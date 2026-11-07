@@ -6,6 +6,12 @@ const $=id=>document.getElementById(id);
 let current=null,sequence=0;
 const title=v=>String(v??'').slice(0,200);
 const safe=v=>title(v).replace(/[\\/:*?"<>|\x00-\x1f]/g,'_');
+const dateVN=value=>{
+ const external=window.Report?.dateVN?.(value);if(external)return external;
+ const d=value instanceof Date?value:new Date(value);
+ if(Number.isNaN(d.getTime()))return '';
+ return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear();
+};
 function verifiedHttps(value){
  try{const u=new URL(String(value||''));return u.protocol==='https:'?u.toString():''}
  catch{return ''}
@@ -119,7 +125,7 @@ async function downloadDirect(){
   if(bytes.length>12*1024*1024||bytes[0]!==37||bytes[1]!==80||
     bytes[2]!==68||bytes[3]!==70||bytes[4]!==45)
    throw Error('Không nhận được PDF gốc từ nhà phát hành (có thể là CAPTCHA hoặc HTML đăng nhập).');
-  const issue=window.Report.dateVN(current.detail?.head?.nlap||current.row.tdlap).split('/').join('');
+  const issue=dateVN(current.detail?.head?.nlap||current.row.tdlap).split('/').join('');
   await window.WebInvoiceApp.saveFile(
    'pdf_goc/'+safe((current.row.kind==='purchase'?'MuaVao_':'BanRa_')+
      current.row.khhdon+'_'+current.row.shdon+'_'+(issue||'KhongRoNgay'))+'.pdf',
@@ -139,7 +145,7 @@ async function downloadFromAddon(){
   const bytes=await bridge?.retrieve(row,window.WebInvoiceApp);
   if(!bytes)throw Error('Chưa có PDF gốc tạm trên Add-on cho hóa đơn này. Mở “Tiếp tục lấy PDF gốc” trên Add-on, hoàn thành xác thực/CAPTCHA và tải PDF rồi thử lại.');
   if(current?.row!==row)return;
-  const issue=window.Report.dateVN(current.detail?.head?.nlap||row.tdlap).split('/').join('');
+  const issue=dateVN(current.detail?.head?.nlap||row.tdlap).split('/').join('');
   await window.WebInvoiceApp.saveFile('pdf_goc/'+safe(
    (row.kind==='purchase'?'MuaVao_':'BanRa_')+row.khhdon+'_'+row.shdon+'_'+(issue||'KhongRoNgay'))+'.pdf',
    bytes,'application/pdf');

@@ -98,8 +98,11 @@ function exportSuffix(){
 function updateScope(){
  const shown=filterRows(),selected=shown.filter(r=>checked.has(keyOf(r))).length;
  const page=visible.map(keyOf);
- $('selectAllInvoices').checked=!!page.length&&page.every(k=>checked.has(k));
- $('selectAllInvoices').indeterminate=!!page.length&&page.some(k=>checked.has(k))&&!page.every(k=>checked.has(k));
+ const selectAll=$('selectAllInvoices');
+ if(selectAll){
+  selectAll.checked=!!page.length&&page.every(k=>checked.has(k));
+  selectAll.indeterminate=!!page.length&&page.some(k=>checked.has(k))&&!page.every(k=>checked.has(k));
+ }
  $('selectionCount').textContent='Đã tick '+selected+'/'+shown.length+
   ' · sẽ xuất '+pickedRows().length+' hóa đơn ('+
   (selected?'đã tick':'toàn bộ đang hiển thị')+')';
@@ -636,7 +639,8 @@ function init(){
   const row=dataset.find(r=>keyOf(r)===button.dataset.issuer);
   if(row)void window.IssuerPdf?.open(row);
  });
- $('selectAllInvoices').addEventListener('change',event=>{
+ const selectAll=$('selectAllInvoices');
+ if(selectAll)selectAll.addEventListener('change',event=>{
   for(const row of visible){
    if(event.target.checked)checked.add(keyOf(row));else checked.delete(keyOf(row));
   }

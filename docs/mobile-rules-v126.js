@@ -10,9 +10,14 @@
  if(!(namedMobile||ipadOS||touchTablet))return;
  const root=document.documentElement;
  root.classList.add('autotax-mobile-lock');
- const viewport=document.querySelector('meta[name="viewport"]');
- if(viewport)viewport.setAttribute('content',
-  'width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover');
+ const lockViewport=()=>{
+  const viewport=document.querySelector('meta[name="viewport"]');
+  if(viewport)viewport.setAttribute('content',
+   'width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover');
+ };
+ lockViewport();
+ if(!document.querySelector('meta[name="viewport"]'))
+  document.addEventListener('DOMContentLoaded',lockViewport,{once:true});
  const style=document.createElement('style');
  style.id='autotax-mobile-lock-style';
  style.textContent='html.autotax-mobile-lock,html.autotax-mobile-lock body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}';

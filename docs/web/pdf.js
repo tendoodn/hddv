@@ -548,12 +548,12 @@
     }
     let sy = doc.y + 42;
     const sg = h.seller;
-    // X509SubjectName và SigningTime chỉ chứng minh XML có thông tin ký;
-    // Dòng Signature valid dùng nhãn xanh theo giao diện; cảnh báo màu đỏ ở đầu trang ghi rõ PDF dựng chưa xác minh chữ ký.
+    // X509SubjectName và SigningTime chỉ chứng minh XML có thông tin ký.
+    // Chỉ hiển thị "Signature valid" khi có kết quả xác minh mật mã đáng tin.
     const signatureVerified = sg?.verified === true ||
       sg?.verification?.valid === true || sg?.validation?.status === 'valid';
-    const GREEN = '0.0 0.62 0.12';
-    const markColor = GREEN;
+    const GREEN = '0.0 0.62 0.12', NEUTRAL = '0.37 0.37 0.37';
+    const markColor = signatureVerified ? GREEN : NEUTRAL;
     const bw = Math.min(242, sw - 5), bx = X0 + sw + (sw - bw) / 2;
     const sourceTime = sg?.time || h.signatureTime || '';
     const displayedDate = sourceTime || h.nlap || row.tdlap || '';
@@ -569,8 +569,8 @@
     const wrapped = details.flatMap((s) => doc.wrap(s, tw, 9));
     const bh = Math.max(58, 24 + wrapped.length * 12 + 6);
     doc.rect(bx, sy, bw, bh, { color: markColor, lw: 1.1 });
-    drawSignatureWatermark(doc, bx, sy, bw, bh);
-    doc.text(bx + 7, sy + 5, 'Signature valid',
+    if (signatureVerified) drawSignatureWatermark(doc, bx, sy, bw, bh);
+    doc.text(bx + 7, sy + 5, signatureVerified ? 'Signature valid' : 'Thông tin ký số',
       { size: 11.5, bold: true, color: markColor });
     wrapped.forEach((t, k) =>
       doc.text(bx + 7, sy + 23 + k * 12, t, { size: 9, bold: true, color: markColor }));

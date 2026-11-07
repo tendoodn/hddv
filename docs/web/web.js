@@ -987,6 +987,8 @@ async function exportFile(kind){
  // while unavailable originals are explicitly marked as reconstructed PDFs.
  // CAPTCHA and issuer authentication are completed on the issuer's own site.
  if(busy)return;
+ try{await window.AutoTaxHeavy?.ensureExport(kind)}
+ catch(error){return show('Không tải được bộ xuất file: '+(error.message||error))}
  if(!window.AutoTaxZipExport)return show('Bộ ZIP chưa tải xong; hãy làm mới trang.');
  busyState(true);show('');
  let success=false;

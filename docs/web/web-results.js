@@ -574,6 +574,10 @@ async function persistMappings(){
 }
 async function exportStock(single=false){
  try{
+  if(!single){
+   await window.AutoTaxHeavy?.ensureExport('stock');
+   if(!window.AutoTaxZipExport)throw Error('Bộ ZIP chưa tải được.');
+  }
   if(stockPlatform==='misa'){
    if(!$('stockWarehouse').value.trim())throw Error('Nhập mã kho MISA.');
    window.TendooImport.nextDocumentNumber($('stockLastDoc').value.trim(),1);

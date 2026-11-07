@@ -62,6 +62,31 @@ const idOf=r=>JSON.stringify([r.kind,r.form,r.khhdon,r.shdon,r.nbmst,r.nmmst]);
 const money=n=>Number(n||0).toLocaleString('vi-VN')+' ₫';
 const safe=s=>String(s||'').replace(/[\\/:*?"<>|\x00-\x1f]/g,'_').slice(0,70);
 const selected=name=>name==='form'?['hddt','mtt']:[...document.querySelectorAll('input[name="'+name+'"]:checked')].map(el=>el.value);
+const localSearchScope=mst=>({userId:String(account?.id||''),mst:normalizedMst(mst||currentSearchMst?.()||'')});
+const localSearchQuery=(start,end)=>({
+ from:String(start||''),to:String(end||''),kinds:selected('kind'),forms:selected('form'),
+ filters:{},mode:selectedMode
+});
+async function restoreLatestLocalResults(){
+ if(busy||rows.length||!account?.id||!window.AutoTaxInvoiceCache?.getLatestSearch)return false;
+ const mst=normalizedMst(currentSearchMst?.()||'');
+ if(!/^(?:\d{10}|\d{12}|\d{13})$/.test(mst))return false;
+ const record=await window.AutoTaxInvoiceCache.getLatestSearch(localSearchScope(mst));
+ if(!record?.rows?.length||busy||rows.length)return false;
+ const query=record.query||{};
+ if(/^\d{4}-\d{2}-\d{2}$/.test(query.from||''))setVnDate('fromDate',query.from);
+ if(/^\d{4}-\d{2}-\d{2}$/.test(query.to||''))setVnDate('toDate',query.to);
+ if(Array.isArray(query.kinds)&&query.kinds.length){
+  const wanted=new Set(query.kinds);
+  for(const el of document.querySelectorAll('input[name="kind"]'))el.checked=wanted.has(el.value);
+ }
+ rows=record.rows.map(r=>({...r}));details.clear();
+ searchedBothKinds=Array.isArray(query.kinds)&&query.kinds.includes('purchase')&&query.kinds.includes('sold');
+ if(window.WebResults?.finish)window.WebResults.finish(rows,record.meta?.skipped||[]);
+ else renderResults(rows,record.meta?.skipped||[]);
+ show('Đã khôi phục '+rows.length+' hóa đơn từ bộ nhớ cục bộ. Bấm Tra Cứu để cập nhật dữ liệu mới.',true);
+ return true;
+}
 const show=(msg,ok=false)=>{const box=$('notice');box.hidden=!msg;box.textContent=msg||'';box.classList.toggle('success',!!ok)};
 const QUOTA_MESSAGE='Hạn mức tài khoản đạt giới hạn. Vui lòng gia hạn thêm';
 const QUOTA_REASONS=new Set(['mst_not_whitelisted','mst_package_expired','mst_capacity_reduced','mst_capacity_reached','invoice_package_required','invoice_quota_exceeded','quota_exceeded','quota_reached','mst_limit_reached']);
@@ -484,6 +509,8 @@ async function refreshAccountCore(epoch){
   if(epoch!==accountRefreshEpoch||account?.id!==requestedUserId)return;
   maybeRemindTaxPassword(profiles.data||[]);
   document.dispatchEvent(new CustomEvent('autotax-web-user-ready',{detail:{userId:account.id}}));
+  if(!rows.length)void restoreLatestLocalResults().catch(error=>
+   console.warn('Chưa khôi phục được lịch sử hóa đơn cục bộ:',error.message));
   if(window.AutoTaxLite===true)show('');
   else if(selectedMode==='invoice')show('Chế độ số tờ: nhập MST bất kỳ, không cần thêm vào danh sách hồ sơ. Hệ thống sẽ trừ lượt hóa đơn mới.',true);
   else if(!profileAllowedMsts.length)show('Chưa có MST được cấp quyền. Khi tra cứu MST đầu tiên, AutoTax sẽ hỏi bạn có muốn cấp phép hay không.');
@@ -711,6 +738,22 @@ async function search(e){
   // Read the next GDT page while Supabase validates the previous one.
   // Nothing reaches the result table until server quota returns allowed_items.
   const authorized=new Map();
+  const cacheScope=localSearchScope(mst);
+  const cacheQuery=localSearchQuery(start,end);
+  let restoredFromCache=0;
+  try{
+   const cached=await window.AutoTaxInvoiceCache?.getSearch?.(cacheScope,cacheQuery);
+   if(cached?.rows?.length){
+    const accepted=await claimRows(cached.rows,mst);
+    for(const row of accepted)authorized.set(idOf(row),row);
+    if(accepted.length){
+     rows=[...authorized.values()];restoredFromCache=rows.length;
+     if(window.WebResults?.finish)window.WebResults.finish(rows,cached.meta?.skipped||[]);
+     else renderResults(rows,cached.meta?.skipped||[]);
+     progress('Đã khôi phục '+rows.length+' hóa đơn từ bộ nhớ cục bộ; đang kiểm tra dữ liệu mới trên cổng Thuế…');
+    }
+   }
+  }catch(error){console.warn('Không đọc được clipboard hóa đơn cục bộ:',error.message)}
   let claimTail=Promise.resolve(),claimFailure=null;
   const onBatch=batch=>{
    claimTail=claimTail.then(async()=>{
@@ -750,6 +793,9 @@ async function search(e){
   searchedBothKinds=selected('kind').includes('purchase')&&selected('kind').includes('sold');
   if(window.WebResults?.finish)window.WebResults.finish(rows,result.skipped||[]);
   else renderResults(rows,result.skipped||[]);
+  void window.AutoTaxInvoiceCache?.putSearch?.(cacheScope,cacheQuery,rows,{
+   skipped:result.skipped||[],restoredFromCache,searchedAt:new Date().toISOString()
+  }).catch(error=>console.warn('Không lưu được clipboard hóa đơn cục bộ:',error.message));
   // XML and product metadata are read even when XML export was not selected.
   // Limit to three portal requests at a time, and never delay showing results.
   const xmlSession=detailEpoch;

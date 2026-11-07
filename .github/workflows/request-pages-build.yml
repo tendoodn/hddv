@@ -80,6 +80,10 @@ jobs:
           grep -Fq '20261107cache126' /tmp/lite.html
           grep -Fq '20261107mstlist125b' /tmp/lite.html
           grep -Fq '126cache1' /tmp/lite.html
+          grep -Fq '/pwa-install-v120.js?v=127-ux1' /tmp/lite.html
+          curl -fsSL --retry 3 --retry-delay 2 "https://tracuuhoadon.top/lite/sw.js?check=$cache_bust" -o /tmp/lite-sw.js
+          grep -Fq 'autotax-lite-static-v127-ux1' /tmp/lite-sw.js
+          grep -Fq '20261107quickshot127' /tmp/lite-sw.js
           grep -Fq '#searchForm .field:nth-child(3){grid-column:1/-1' /tmp/lite.css
           grep -Fq 'max-height:min(214px,48dvh)' /tmp/lite.css
           grep -Fq "client.from('addon_mst_assignments')" /tmp/web.js

@@ -2,6 +2,40 @@
 // Mọi URL + tham số API của hoadondientu.gdt.gov.vn nằm ở đây.
 // Khi Tổng cục Thuế đổi API, chỉ cần sửa file này.
 (() => {
+  const SCRIPT_BASE = (() => {
+    try { return new URL('./', document.currentScript?.src || location.href); }
+    catch { return null; }
+  })();
+  let captchaLoader = null;
+  function loadLocalScript(name) {
+    if (name.startsWith('captcha-svg-templates') && globalThis.SVG_CAPTCHA_TEMPLATES) return Promise.resolve();
+    if (name.startsWith('captcha-svg.js') && globalThis.SvgCaptcha?.solve) return Promise.resolve();
+    const src = SCRIPT_BASE ? new URL(name, SCRIPT_BASE).href : name;
+    const existing = [...document.scripts].find((script) => script.src === src);
+    if (existing?.dataset.autotaxLoaded === '1') return Promise.resolve();
+    return new Promise((resolve, reject) => {
+      const script = existing || document.createElement('script');
+      const done = () => { script.dataset.autotaxLoaded = '1'; resolve(); };
+      const fail = () => reject(new Error('Không tải được bộ giải CAPTCHA cục bộ.'));
+      script.addEventListener('load', done, { once: true });
+      script.addEventListener('error', fail, { once: true });
+      if (!existing) {
+        script.src = src;
+        script.async = true;
+        document.head.append(script);
+      }
+    });
+  }
+  async function ensureCaptchaSolver() {
+    if (globalThis.SvgCaptcha?.solve) return globalThis.SvgCaptcha;
+    if (!captchaLoader) captchaLoader = (async () => {
+      await loadLocalScript('captcha-svg-templates.js?v=130lazycaptcha1');
+      await loadLocalScript('captcha-svg.js?v=130lazycaptcha1');
+      if (!globalThis.SvgCaptcha?.solve) throw new Error('Bộ giải CAPTCHA chưa khởi tạo.');
+      return globalThis.SvgCaptcha;
+    })().catch((error) => { captchaLoader = null; throw error; });
+    return captchaLoader;
+  }
   // Không thao tác giao diện của cổng: mọi việc đi qua fetch tới API của cổng, kèm đúng các header
   // mà axios của cổng tự gắn (Authorization, request-id, Action, End-Point). Thiếu header → 403
   // "Hệ thống phát hiện hành vi không hợp lệ".
@@ -292,7 +326,8 @@
     if (!c?.key || !c?.content) throw new Error('Cổng thuế không trả captcha');
     // Như người gõ captcha: chờ ngẫu nhiên 2, 3 hoặc 4 giây rồi mới gửi
     await sleep(1000 * (2 + Math.floor(Math.random() * 3)));
-    return { ckey: c.key, cvalue: SvgCaptcha.solve(c.content).text };
+    const solver = await ensureCaptchaSolver();
+    return { ckey: c.key, cvalue: solver.solve(c.content).text };
   }
   const captchaError = (e) => e instanceof HttpError && (e.status === 400 || CAPTCHA_ERR.test(`${e.raw} ${e.message}`));
 

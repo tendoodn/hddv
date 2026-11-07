@@ -165,7 +165,7 @@
     try{
      const sourceMax=Math.max(...pages.map(p=>p.width||1));
      let targetWidth=Math.min(1600,sourceMax);
-     const gap=8;
+     const gap=0;
      const projected=()=>pages.reduce((sum,p)=>sum+Math.max(1,Math.round(p.height*targetWidth/(p.width||1))),0)+gap*(pages.length-1);
      let totalHeight=projected();
      const maxHeight=28000,maxArea=60000000;
@@ -178,7 +178,7 @@
       const page=pages[i],h=Math.max(1,Math.round(page.height*shot.width/(page.width||1)));
       ctx.drawImage(page,0,0,page.width,page.height,0,y,shot.width,h);
       y+=h;
-      if(i<pages.length-1){ctx.fillStyle='#d9dee5';ctx.fillRect(0,y,shot.width,gap);y+=gap}
+      if(i<pages.length-1&&gap){ctx.fillStyle='#fff';ctx.fillRect(0,y,shot.width,gap);y+=gap}
      }
      const blob=await new Promise(resolve=>shot.toBlob(resolve,'image/png',.94));
      if(!blob)throw Error('Không tạo được ảnh chụp.');
@@ -199,7 +199,7 @@
    $('invoicePdfZoomIn').addEventListener('click',()=>applyZoom(zoom+.2));
    $('invoicePdfZoomReset').addEventListener('click',()=>applyZoom(1));
   }
-  // Installed Lite PWA: two fingers zoom only the PDF canvas. The dialog stays
+  // Web/Lite/PWA: two fingers zoom only the PDF canvas. The dialog stays
   // fixed to the viewport, while one-finger drag continues to scroll the pages.
   if(canvasHost&&!canvasHost.dataset.pinchReady){
    canvasHost.dataset.pinchReady='1';

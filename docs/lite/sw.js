@@ -9,9 +9,9 @@ const STATIC_ASSETS=[
  '/auth-extension-bridge.js?v=20261107sync121b',
  '/account-flow.js?v=20261107pass8',
  '/web/account-modal.js?v=20261107pass8',
- '/web/captcha-svg-templates.js?v=1',
- '/web/captcha-svg.js?v=1',
- '/web/hddt-api.js?v=20261106xmlfull2',
+
+
+ '/web/hddt-api.js?v=20261107lazycaptcha131',
  '/mst-sync.js?v=118',
  '/team-shared-v119.js?v=20261106teamsync',
  '/web/vault.js?v=20261107mstlist125b',

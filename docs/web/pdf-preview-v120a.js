@@ -3,7 +3,7 @@
  'use strict';
  const $=id=>document.getElementById(id);
  let generation=0,url='',bytes=null,filename='',zoom=1;
- const ZOOM_MIN=.6,ZOOM_MAX=3;
+ const ZOOM_MIN=.4,ZOOM_MAX=5;
  function applyZoom(next){
   zoom=Math.max(ZOOM_MIN,Math.min(ZOOM_MAX,Number(next)||1));
   const host=$('invoicePdfCanvasPages');
@@ -11,6 +11,14 @@
    canvas.style.width=(Number(canvas.dataset.baseWidth)*zoom)+'px';
   });
   const label=$('invoicePdfZoomValue');if(label)label.textContent=Math.round(zoom*100)+'%';
+ }
+ function syncViewerViewport(){
+  const vv=window.visualViewport;
+  const root=document.documentElement.style;
+  root.setProperty('--autotax-pdf-vw',(vv?.width||window.innerWidth)+'px');
+  root.setProperty('--autotax-pdf-vh',(vv?.height||window.innerHeight)+'px');
+  root.setProperty('--autotax-pdf-left',(vv?.offsetLeft||0)+'px');
+  root.setProperty('--autotax-pdf-top',(vv?.offsetTop||0)+'px');
  }
  function clear(){
   generation++;
@@ -30,6 +38,7 @@
   const request=++generation;
   status.hidden=false;status.textContent='Đang dựng bản thể hiện PDF…';
   meta.textContent='Bản dựng từ dữ liệu Thuế · Không phải PDF gốc';
+  syncViewerViewport();
   if(!dialog.open)dialog.showModal();
   try{
    const app=window.WebInvoiceApp;
@@ -142,6 +151,46 @@
   close.textContent='Đóng';
   close.setAttribute('aria-label','Đóng trình xem PDF');
   const actions=dialog.querySelector('.invoice-pdf-actions,.invoice-pdf-buttons')||close.parentElement;
+  if(actions&&!$('quickCaptureInvoicePdf')){
+   const capture=document.createElement('button');
+   capture.id='quickCaptureInvoicePdf';capture.type='button';capture.textContent='Chụp Nhanh';
+   capture.setAttribute('aria-label','Chụp toàn bộ hóa đơn thành một ảnh dài');
+   actions.insertBefore(capture,close);
+   capture.addEventListener('click',async()=>{
+    const pages=[...canvasHost?.querySelectorAll('canvas[data-base-width]')||[]];
+    if(!pages.length)return;
+    capture.disabled=true;
+    const status=$('invoicePdfPreviewStatus'),previous=status?.textContent||'';
+    if(status){status.hidden=false;status.textContent='Đang chụp toàn bộ hóa đơn…'}
+    try{
+     const sourceMax=Math.max(...pages.map(p=>p.width||1));
+     let targetWidth=Math.min(1600,sourceMax);
+     const gap=8;
+     const projected=()=>pages.reduce((sum,p)=>sum+Math.max(1,Math.round(p.height*targetWidth/(p.width||1))),0)+gap*(pages.length-1);
+     let totalHeight=projected();
+     const maxHeight=28000,maxArea=60000000;
+     let factor=Math.min(1,maxHeight/Math.max(1,totalHeight),Math.sqrt(maxArea/Math.max(1,targetWidth*totalHeight)));
+     if(factor<1){targetWidth=Math.max(320,Math.floor(targetWidth*factor));totalHeight=projected()}
+     const shot=document.createElement('canvas');shot.width=Math.round(targetWidth);shot.height=Math.max(1,totalHeight);
+     const ctx=shot.getContext('2d',{alpha:false});ctx.fillStyle='#fff';ctx.fillRect(0,0,shot.width,shot.height);
+     let y=0;
+     for(let i=0;i<pages.length;i++){
+      const page=pages[i],h=Math.max(1,Math.round(page.height*shot.width/(page.width||1)));
+      ctx.drawImage(page,0,0,page.width,page.height,0,y,shot.width,h);
+      y+=h;
+      if(i<pages.length-1){ctx.fillStyle='#d9dee5';ctx.fillRect(0,y,shot.width,gap);y+=gap}
+     }
+     const blob=await new Promise(resolve=>shot.toBlob(resolve,'image/png',.94));
+     if(!blob)throw Error('Không tạo được ảnh chụp.');
+     const href=URL.createObjectURL(blob),a=document.createElement('a');
+     a.href=href;a.download=(filename||'hoa_don.pdf').replace(/\.pdf$/i,'')+'_CHUP_NHANH.png';
+     document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(href),1500);
+     if(status){status.textContent='Đã chụp '+pages.length+' trang hóa đơn thành một ảnh dài.';setTimeout(()=>{if(status.textContent.startsWith('Đã chụp'))status.hidden=true},1800)}
+    }catch(error){
+     if(status){status.hidden=false;status.textContent='Không chụp được hóa đơn: '+(error.message||String(error))}
+    }finally{capture.disabled=false}
+   });
+  }
   if(actions&&!$('invoicePdfZoomOut')){
    const group=document.createElement('span');group.className='invoice-pdf-zoom';
    group.innerHTML='<button id="invoicePdfZoomOut" type="button" aria-label="Thu nhỏ PDF">−</button><output id="invoicePdfZoomValue" aria-live="polite">100%</output><button id="invoicePdfZoomIn" type="button" aria-label="Phóng to PDF">+</button><button id="invoicePdfZoomReset" type="button">Vừa trang</button>';
@@ -203,6 +252,18 @@
    canvasHost.addEventListener('gestureend',event=>{
     event.preventDefault();event.stopPropagation();
    },{passive:false});
+   canvasHost.addEventListener('wheel',event=>{
+    if(!event.ctrlKey)return;
+    const rect=canvasHost.getBoundingClientRect();
+    const localX=event.clientX-rect.left,localY=event.clientY-rect.top;
+    const contentX=(canvasHost.scrollLeft+localX)/Math.max(.01,zoom);
+    const contentY=(canvasHost.scrollTop+localY)/Math.max(.01,zoom);
+    const factor=Math.exp(-Number(event.deltaY||0)*.0022);
+    applyZoom(zoom*factor);
+    canvasHost.scrollLeft=Math.max(0,contentX*zoom-localX);
+    canvasHost.scrollTop=Math.max(0,contentY*zoom-localY);
+    event.preventDefault();event.stopPropagation();
+   },{passive:false});
   }
   close.addEventListener('click',()=>dialog.close());
   dialog.addEventListener('close',clear);
@@ -212,7 +273,10 @@
    document.body.append(a);a.click();a.remove();
   });
   let resizeTimer=0;
-  window.addEventListener('resize',()=>{
+  syncViewerViewport();
+  window.visualViewport?.addEventListener('resize',syncViewerViewport,{passive:true});
+  window.visualViewport?.addEventListener('scroll',syncViewerViewport,{passive:true});
+  window.addEventListener('resize',()=>{syncViewerViewport();
    clearTimeout(resizeTimer);
    resizeTimer=setTimeout(()=>{
     if(zoom!==1||!canvasHost||canvasHost.hidden)return;

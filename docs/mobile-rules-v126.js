@@ -1,0 +1,31 @@
+/* AutoTax V1.2.6 — unified mobile/tablet interaction rules for all site routes. */
+(()=>{'use strict';
+ const ua=navigator.userAgent||'';
+ const touch=Number(navigator.maxTouchPoints||0);
+ const ipadOS=/Macintosh/i.test(ua)&&touch>1;
+ const namedMobile=/Android|iPhone|iPad|iPod|Mobile|Tablet|Silk|Kindle/i.test(ua);
+ const coarse=!!window.matchMedia?.('(pointer:coarse)').matches;
+ const minScreen=Math.min(Number(screen.width||0),Number(screen.height||0));
+ const touchTablet=touch>0&&coarse&&minScreen>0&&minScreen<=1366;
+ if(!(namedMobile||ipadOS||touchTablet))return;
+ const root=document.documentElement;
+ root.classList.add('autotax-mobile-lock');
+ const viewport=document.querySelector('meta[name="viewport"]');
+ if(viewport)viewport.setAttribute('content',
+  'width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover');
+ const style=document.createElement('style');
+ style.id='autotax-mobile-lock-style';
+ style.textContent='html.autotax-mobile-lock,html.autotax-mobile-lock body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}';
+ (document.head||root).append(style);
+ const pdfTarget=e=>e.target?.closest?.('#invoicePdfCanvasPages');
+ const block=e=>{
+  if(pdfTarget(e))return;
+  if((e.touches&&e.touches.length>1)||/^gesture/.test(e.type)){
+   if(e.cancelable)e.preventDefault();
+  }
+ };
+ document.addEventListener('touchmove',block,{passive:false,capture:true});
+ document.addEventListener('gesturestart',block,{passive:false,capture:true});
+ document.addEventListener('gesturechange',block,{passive:false,capture:true});
+ document.addEventListener('gestureend',block,{passive:false,capture:true});
+})();

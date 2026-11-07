@@ -2,12 +2,23 @@
 (()=>{'use strict';
  const ua=navigator.userAgent||'';
  const touch=Number(navigator.maxTouchPoints||0);
- const ipadOS=/Macintosh/i.test(ua)&&touch>1;
- const namedMobile=/Android|iPhone|iPad|iPod|Mobile|Tablet|Silk|Kindle/i.test(ua);
  const coarse=!!window.matchMedia?.('(pointer:coarse)').matches;
+ const mobileToken=/Mobile/i.test(ua);
+ const android=/Android/i.test(ua);
+ const ipadLike=/Macintosh/i.test(ua)&&touch>1;
+ // Respect "Desktop site" on mobile browsers: Android Chromium exposes
+ // userAgentData.mobile=false; iPad desktop mode drops the Mobile token.
+ const uaDataMobile=navigator.userAgentData?.mobile;
+ const desktopRequested=(android&&uaDataMobile===false)||
+  (ipadLike&&!mobileToken);
+ if(desktopRequested){
+  document.documentElement.classList.add('autotax-desktop-request');
+  return;
+ }
+ const namedMobile=/Android|iPhone|iPad|iPod|Mobile|Tablet|Silk|Kindle/i.test(ua);
  const minScreen=Math.min(Number(screen.width||0),Number(screen.height||0));
  const touchTablet=touch>0&&coarse&&minScreen>0&&minScreen<=1366;
- if(!(namedMobile||ipadOS||touchTablet))return;
+ if(!(namedMobile||ipadLike||touchTablet))return;
  const root=document.documentElement;
  root.classList.add('autotax-mobile-lock');
  const lockViewport=()=>{

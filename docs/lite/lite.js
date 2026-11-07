@@ -6,7 +6,8 @@
 const $=id=>document.getElementById(id);
 const takeKind=()=>[...document.querySelectorAll('input[name="kind"]:checked')].map(x=>x.value);
 const keyPrefix='autotax_lite_recent_v1:';
-let owner='',page=1,pageSize=10,kind='purchase',visible=[],pending=0,lastSummary='';
+const importedPrefix='autotax_lite_imported_v1:';
+let owner='',page=1,pageSize=10,kind='purchase',visible=[],pending=0,lastSummary='',imported=new Set();
 let detailEpoch=0,requestedDetails=new Set();
 function getPreference(){
  if(!owner)return null;
@@ -16,6 +17,22 @@ function savePreference(){
  if(!owner)return;
  const item={kinds:takeKind(),from:$('fromDate').value,to:$('toDate').value};
  try{localStorage.setItem(keyPrefix+owner,JSON.stringify(item))}catch{}
+}
+function invoiceLocalKey(row){
+ return [row?.kind||'',row?.form||'',row?.nbmst||'',row?.nmmst||'',row?.khmshdon||'',row?.khhdon||'',row?.shdon||'',row?.mhdon||row?.mccqt||'']
+  .map(v=>String(v).trim()).join('|');
+}
+function loadImported(){
+ imported=new Set();
+ if(!owner)return;
+ try{
+  const values=JSON.parse(localStorage.getItem(importedPrefix+owner)||'[]');
+  if(Array.isArray(values))imported=new Set(values.map(String));
+ }catch{}
+}
+function saveImported(){
+ if(!owner)return;
+ try{localStorage.setItem(importedPrefix+owner,JSON.stringify([...imported]))}catch{}
 }
 function selectKinds(kinds){
  const wanted=new Set(kinds);
@@ -51,8 +68,10 @@ function signedDate(row){
  // A signed date may not exist on unsigned invoices; do not use issue date.
  return formatSign(head.signatureTime||head.seller?.time||row.nky||row.ngayKy||'');
 }
-function partner(row){
- return String(row.kind==='purchase'?(row.nbten||row.nbmst||''):(row.nmten||row.nmmst||'')||'—');
+function customer(row){
+ const cached=window.WebInvoiceApp?.peekDetail?.(row);
+ const head=cached?.head||{};
+ return String(row.nmten||head.buyer?.name||head.buyer?.ten||row.nmmst||head.buyer?.mst||'—');
 }
 function render(){
  const node=$('liteRows');
@@ -85,16 +104,24 @@ function render(){
   const item=display[i],tr=document.createElement('tr');
   const pdf=document.createElement('td'),button=document.createElement('button');
   button.type='button';button.className='lite-pdf';button.dataset.row=String((page-1)*pageSize+i);
-  button.textContent='Xem PDF';
+  button.textContent='Xem';
   pdf.append(button);tr.append(pdf);
-  for(const value of [signedDate(item),partner(item),asMoney(item.tgtttbso)]){
-   const td=document.createElement('td');td.textContent=value;tr.append(td);
-  }
+
+  const signed=document.createElement('td');signed.className='lite-signed-date';signed.textContent=signedDate(item);tr.append(signed);
+  const customerCell=document.createElement('td');customerCell.className='lite-customer';customerCell.textContent=customer(item);tr.append(customerCell);
+
+  const entered=document.createElement('td');entered.className='lite-entered';
+  const check=document.createElement('input');check.type='checkbox';check.className='lite-entered-check';
+  check.dataset.importedKey=invoiceLocalKey(item);check.checked=imported.has(check.dataset.importedKey);
+  check.setAttribute('aria-label','Đã nhập hóa đơn '+(item.khhdon||'')+' '+(item.shdon||''));
+  entered.append(check);tr.append(entered);
+
+  const amount=document.createElement('td');amount.className='lite-amount';amount.textContent=asMoney(item.tgtttbso);tr.append(amount);
   frag.append(tr);
  }
  if(!display.length){
   const tr=document.createElement('tr'),td=document.createElement('td');
-  td.colSpan=4;td.className='lite-empty';
+  td.colSpan=5;td.className='lite-empty';
   td.textContent='Chưa có hóa đơn '+(selected==='sold'?'bán ra':'mua vào')+' trong phiên này.';
   tr.append(td);frag.append(tr);
  }
@@ -115,7 +142,7 @@ function build(){
  section.id='liteResults';
  section.innerHTML='<div class="lite-head"><h2>Kết quả tra cứu</h2><label class="lite-filter" for="liteResultKind">Lọc <select id="liteResultKind"><option value="purchase">Mua vào</option><option value="sold">Bán ra</option></select></label></div>'+
   '<p id="liteCount" class="lite-count"></p>'+
-  '<div class="lite-scroll"><table><thead><tr><th>Xem PDF</th><th>Ngày ký</th><th>Tên đối tác</th><th>Tổng thanh toán</th></tr></thead><tbody id="liteRows"></tbody></table></div>'+
+  '<div class="lite-scroll"><table><thead><tr><th>PDF</th><th>Ngày ký</th><th>Tên khách hàng</th><th>Đã nhập</th><th>Số tiền</th></tr></thead><tbody id="liteRows"></tbody></table></div>'+
   '<nav class="lite-pages" aria-label="Phân trang hóa đơn"><label>Xem <select id="litePageSize" class="lite-page-size"><option value="10">10</option><option value="20">20</option><option value="30">30</option></select></label><button id="litePrev" type="button">‹ Trước</button><span id="litePageInfo">1 / 1</span><button id="liteNext" type="button">Sau ›</button></nav>';
  result.append(section);
  const btn=$('searchBtn');
@@ -153,6 +180,14 @@ function build(){
   if(item&&window.WebPdfPreview?.open)void window.WebPdfPreview.open(item);
   else $('liteStatus').textContent='Không mở được trình xem PDF. Vui lòng tải lại trang.';
  });
+ $('liteRows').addEventListener('change',e=>{
+  const check=e.target.closest('input[data-imported-key]');
+  if(!check)return;
+  const key=String(check.dataset.importedKey||'');
+  if(!key)return;
+  if(check.checked)imported.add(key);else imported.delete(key);
+  saveImported();
+ });
  const checks=[...document.querySelectorAll('input[name="kind"]')];
  checks.forEach(el=>el.addEventListener('change',()=>{
   if(!checks.some(x=>x.checked))el.checked=true;
@@ -176,7 +211,7 @@ function build(){
  document.addEventListener('autotax-web-user-ready',e=>{
   const next=String(e.detail?.userId||'');
   if(next===owner)return;
-  owner=next;detailEpoch++;requestedDetails.clear();
+  owner=next;detailEpoch++;requestedDetails.clear();loadImported();
   const remembered=getPreference();
   if(remembered){
    if(Array.isArray(remembered.kinds)&&remembered.kinds.length)

@@ -4,6 +4,31 @@
  const $=id=>document.getElementById(id);
  let generation=0,url='',bytes=null,filename='',zoom=1;
  const ZOOM_MIN=.4,ZOOM_MAX=5;
+ let pdfJsLoader=null;
+ async function loadPdfJs(){
+  if(pdfJsLoader)return pdfJsLoader;
+  const locations=[
+   ['https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/build/pdf.mjs',
+    'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/build/pdf.worker.mjs'],
+   ['https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/legacy/build/pdf.mjs',
+    'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/legacy/build/pdf.worker.mjs'],
+   ['https://unpkg.com/pdfjs-dist@6.5.438/legacy/build/pdf.mjs',
+    'https://unpkg.com/pdfjs-dist@6.5.438/legacy/build/pdf.worker.mjs']
+  ];
+  pdfJsLoader=(async()=>{
+   let lastError=null;
+   for(const [script,worker] of locations){
+    try{
+     const pdfjs=await import(script);
+     pdfjs.GlobalWorkerOptions.workerSrc=worker;
+     return pdfjs;
+    }catch(error){lastError=error;console.warn('Đổi nguồn hiển thị PDF:',error.message)}
+   }
+   throw lastError||Error('Không tải được PDF.js.');
+  })();
+  try{return await pdfJsLoader}
+  catch(error){pdfJsLoader=null;throw error}
+ }
  function applyZoom(next){
   zoom=Math.max(ZOOM_MIN,Math.min(ZOOM_MAX,Number(next)||1));
   const host=$('invoicePdfCanvasPages');
@@ -65,24 +90,8 @@
    try{
     // Do not rely on Android's missing built-in PDF plug-in. Render PDF
     // pixels with Mozilla PDF.js as canvas inside the current page.
-    const locations=[
-      ['https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/build/pdf.mjs',
-       'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/build/pdf.worker.mjs'],
-      ['https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/legacy/build/pdf.mjs',
-       'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/legacy/build/pdf.worker.mjs'],
-      ['https://unpkg.com/pdfjs-dist@6.5.438/legacy/build/pdf.mjs',
-       'https://unpkg.com/pdfjs-dist@6.5.438/legacy/build/pdf.worker.mjs']
-    ];
-    let doc=null,lastError=null;
-    for(const [script,worker] of locations){
-      try{
-        const pdfjs=await import(script);
-        pdfjs.GlobalWorkerOptions.workerSrc=worker;
-        doc=await pdfjs.getDocument({data:new Uint8Array(bytes),useSystemFonts:true}).promise;
-        break;
-      }catch(error){lastError=error;console.warn('Đổi nguồn hiển thị PDF:',error.message)}
-    }
-    if(!doc)throw lastError||Error('Không tải được PDF.js.');
+    const pdfjs=await loadPdfJs();
+    const doc=await pdfjs.getDocument({data:new Uint8Array(bytes),useSystemFonts:true}).promise;
     for(let n=1;n<=doc.numPages;n++){
       if(request!==generation||!dialog.open)break;
       const page=await doc.getPage(n);
@@ -91,8 +100,10 @@
       const renderScale=width/viewport.width;
       const scaled=page.getViewport({scale:renderScale});
       // V1.2.2: render sharper text while keeping a per-page memory ceiling.
-      const pixelRatio=Math.max(1,Math.min(window.devicePixelRatio||1,3,
-        Math.sqrt(16000000/Math.max(1,scaled.width*scaled.height))));
+      const coarse=window.matchMedia?.('(pointer:coarse)').matches;
+      const pixelBudget=coarse?10000000:16000000;
+      const pixelRatio=Math.max(1,Math.min(window.devicePixelRatio||1,coarse?2.4:3,
+        Math.sqrt(pixelBudget/Math.max(1,scaled.width*scaled.height))));
       const canvas=document.createElement('canvas');
       canvas.width=Math.ceil(scaled.width*pixelRatio);
       canvas.height=Math.ceil(scaled.height*pixelRatio);
@@ -118,6 +129,7 @@
       });
      };
      fit();
+     doc.cleanup?.();
      status.hidden=true;
     }
    }catch(pdfError){
@@ -160,15 +172,16 @@
     const pages=[...canvasHost?.querySelectorAll('canvas[data-base-width]')||[]];
     if(!pages.length)return;
     capture.disabled=true;
-    const status=$('invoicePdfPreviewStatus'),previous=status?.textContent||'';
+    const status=$('invoicePdfPreviewStatus');
     if(status){status.hidden=false;status.textContent='Đang chụp toàn bộ hóa đơn…'}
     try{
      const sourceMax=Math.max(...pages.map(p=>p.width||1));
-     let targetWidth=Math.min(1600,sourceMax);
+     const coarse=window.matchMedia?.('(pointer:coarse)').matches;
+     let targetWidth=Math.min(coarse?1200:1600,sourceMax);
      const gap=0;
      const projected=()=>pages.reduce((sum,p)=>sum+Math.max(1,Math.round(p.height*targetWidth/(p.width||1))),0)+gap*(pages.length-1);
      let totalHeight=projected();
-     const maxHeight=28000,maxArea=60000000;
+     const maxHeight=coarse?22000:28000,maxArea=coarse?32000000:60000000;
      let factor=Math.min(1,maxHeight/Math.max(1,totalHeight),Math.sqrt(maxArea/Math.max(1,targetWidth*totalHeight)));
      if(factor<1){targetWidth=Math.max(320,Math.floor(targetWidth*factor));totalHeight=projected()}
      const shot=document.createElement('canvas');shot.width=Math.round(targetWidth);shot.height=Math.max(1,totalHeight);

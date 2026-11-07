@@ -19,8 +19,7 @@
   heading.className='autotax-footer-title';heading.textContent='AutoTax · Phương Thảo Florist';
 
   const contact=document.createElement('div');contact.className='autotax-footer-contact';
-  contact.append(document.createTextNode('Liên hệ/Zalo: '),$a('0393906086','https://zalo.me/0393906086',true),
-   document.createTextNode(' · SĐT phụ: '),$a('0868838242','tel:0868838242'));
+  contact.append(document.createTextNode('Liên hệ/Zalo: '),$a('0393906086','https://zalo.me/0393906086',true));
 
   const emails=document.createElement('div');emails.className='autotax-footer-emails';
   emails.append(document.createTextNode('Email: '),$a('lienhe@tracuuhoadon.top','mailto:lienhe@tracuuhoadon.top'),
@@ -33,8 +32,7 @@
    $a('Tra cứu MST','/mst'),
    $a('Thiết bị & HĐĐT Viettel','/hddt'),
    $a('Gói AutoTax','/user/#planSection'),
-   $a('Hỗ trợ: 0393906086','tel:0393906086'),
-   $a('SĐT phụ: 0868838242','tel:0868838242')
+   $a('Hỗ trợ: 0393906086','tel:0393906086')
   ]);
 
   const mobile=document.createElement('div');mobile.className='autotax-footer-mobile-links';
@@ -43,8 +41,7 @@
    row('autotax-footer-mobile-row',[$a('Tra cứu MST','/mst'),$a('Thiết bị','/hddt'),$a('Gói AutoTax','/user/#planSection')])
   );
   const support=document.createElement('div');support.className='autotax-footer-mobile-support';
-  support.append(document.createTextNode('Hỗ trợ/Zalo: '),$a('0393906086','https://zalo.me/0393906086',true),
-   document.createTextNode(' · SĐT phụ: '),$a('0868838242','tel:0868838242'));
+  support.append(document.createTextNode('Hỗ trợ/Zalo: '),$a('0393906086','https://zalo.me/0393906086',true));
 
   const bottom=document.createElement('div');bottom.className='autotax-footer-bottom';
   const copy=document.createElement('span');copy.className='autotax-footer-copy';

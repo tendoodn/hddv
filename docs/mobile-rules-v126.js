@@ -35,12 +35,12 @@
  style.id='autotax-mobile-lock-style';
  style.textContent='html.autotax-mobile-lock,html.autotax-mobile-lock body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}';
  (document.head||root).append(style);
- const pdfTarget=e=>e.target?.closest?.('#invoicePdfCanvasPages');
  const block=e=>{
-  if(pdfTarget(e))return;
-  if((e.touches&&e.touches.length>1)||/^gesture/.test(e.type)){
-   if(e.cancelable)e.preventDefault();
-  }
+  const multi=!!e.touches&&e.touches.length>1;
+  const gesture=e.type.startsWith('gesture');
+  if(!multi&&!gesture)return;
+  if(e.target?.closest?.('#invoicePdfCanvasPages'))return;
+  if(e.cancelable)e.preventDefault();
  };
  document.addEventListener('touchmove',block,{passive:false,capture:true});
  document.addEventListener('gesturestart',block,{passive:false,capture:true});

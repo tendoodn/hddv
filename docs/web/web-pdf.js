@@ -1,7 +1,6 @@
-/* AutoTax Web V1.1: two explicit export policies.
- * "tax": prefer a real PDF bundled in GDT's original archive; otherwise build a representation.
- * "original": try actual issuer PDF (or user-attached PDF); if unavailable,
- * rebuild a clearly labelled replacement, NEVER call that PDF the original.
+/* AutoTax source-PDF routing.
+ * Priority: issuer original PDF -> source PDF returned by hoadondientu/CQT.
+ * If neither source returns a real PDF, report an error; do not synthesize a replacement here.
  */
 (()=>{
 'use strict';
@@ -95,10 +94,9 @@ function fromSourceFiles(inv){
 async function pdfForInvoice(row,index,total,mode){
  const invoice=[row.khhdon,row.shdon].filter(Boolean).join('_');
  const app=window.WebInvoiceApp;
- app.progress((mode==='tax'?'Đang kiểm tra PDF từ gói cổng Thuế ':'Đang thử PDF gốc và chuẩn bị PDF dự phòng ')+
+ app.progress((mode==='tax'?'Đang lấy PDF từ cổng Thuế ':'Đang lấy PDF gốc nhà phát hành ')+
   (index+1)+'/'+total);
  const detail=await app.fetchDetail(row);
- // Ngày ký là ngày phát hành ưu tiên; chỉ dùng ngày lập khi XML không có ngày ký.
  const signature=detail?.head?.seller?.time||detail?.head?.signatureTime||'';
  const dateForFilename=window.Report.dateVN(signature||detail?.head?.nlap||row.tdlap).split('/').join('');
  const sellerMst=String(row.nbmst||detail?.head?.seller?.mst||'KhongRoMST').replace(/\D/g,'')||'KhongRoMST';
@@ -106,64 +104,53 @@ async function pdfForInvoice(row,index,total,mode){
  const direction=row.kind==='purchase'?'MuaVao':'BanRa';
  const name=safe(direction+'_'+sellerMst+'_'+invoiceCode+'_'+(dateForFilename||'KhongRoNgay'));
  const lookup=window.HDDT.originalLookup(row,detail.head);
- // Use genuine PDF bytes only if included in a ZIP exported by GDT;
- // a reconstructed representation is NEVER mislabelled as source-original.
+
+ const taxPdf=fromSourceFiles(detail);
  if(mode==='tax'){
-  // Preserve byte-for-byte source PDF if it exists inside the authorized GDT ZIP.
-  // Never label a rendered PDF as the publisher's signed original.
-  const sourcePdf=fromSourceFiles(detail);
-  if(sourcePdf){
+  if(taxPdf){
    return {name:'PDF_NGUON_TU_CONG_THUE/'+name+'.pdf',
-    data:sourcePdf,kind:'tax_attachment',sourceOriginal:true,
+    data:taxPdf,kind:'tax_attachment',sourceOriginal:true,
     providerName:lookup.name||'',providerLink:lookup.link||'',lookupCode:lookup.code||''};
   }
-  const rendered=await window.Pdf.buildInvoicePdf(row,detail,lookup);
-  if(!validPdf(rendered))throw Error('Không dựng được PDF Thuế từ dữ liệu hóa đơn.');
-  return {name:'PDF_THUE_DUNG_TU_DU_LIEU_CQT_KHONG_PHAI_GOC/'+name+'.pdf',
-   data:rendered,kind:'representation',reason:'Dựng từ dữ liệu cổng Thuế; KHÔNG PHẢI PDF GỐC',
-   providerName:lookup.name||'',providerLink:lookup.link||'',lookupCode:lookup.code||''};
+  throw Error('Cổng hoadondientu chưa trả PDF nguồn cho hóa đơn '+invoice+'.');
  }
+
  let bytes=null,failure='';
- // Viettel's actual endpoint is an authenticated POST (not the lookup page).
- // Use an original already captured in the user's authorized Add-on session.
- // This cannot bypass the official slider CAPTCHA or the browser same-origin rule.
- if(window.AutoTaxVinvoiceBridge?.matches(lookup,row,detail)){
+ if(window.AutoTaxIssuerBridge?.matches?.(lookup,row,detail)||
+    window.AutoTaxVinvoiceBridge?.matches?.(lookup,row,detail)){
+  const bridge=window.AutoTaxIssuerBridge||window.AutoTaxVinvoiceBridge;
   try{
-   bytes=await window.AutoTaxVinvoiceBridge.retrieve(row,app);
-   if(!bytes)failure='VInvoice: chưa có PDF gốc được Add-on nhận sau xác thực tại cổng Viettel.';
-  }catch(e){failure='VInvoice: '+(e.message||String(e))}
+   bytes=await bridge.retrieve(row,app);
+   if(!bytes)failure='Add-on chưa có PDF gốc đã nhận từ phiên nhà phát hành.';
+  }catch(e){failure=e.message||String(e)}
  }
  if(!bytes&&lookup.link){
-  try{bytes=await readPdf(lookup.link);
-   if(!bytes&&!failure)failure=window.IssuerPortals?.describe(lookup.link)?
-    'Liên kết tra cứu chưa phải URL tải PDF trực tiếp.':
-    'Miền nhà phát hành chưa nằm trong danh sách hỗ trợ tự động. Hãy tải thủ công từ cổng chính thức.'}
-  catch(e){if(!failure)failure='Không tải được PDF gốc: '+(e.message||String(e))}
+  try{
+   bytes=await readPdf(lookup.link);
+   if(!bytes&&!failure)failure='Liên kết nhà phát hành chưa trả PDF trực tiếp.';
+  }catch(e){if(!failure)failure=e.message||String(e)}
  }else if(!bytes&&!failure){
-  failure='Không có link nhà phát hành trong dữ liệu hóa đơn.';
+  failure='Không có liên kết nhà phát hành trong dữ liệu hóa đơn.';
  }
  if(bytes&&validPdf(bytes)){
   return {name:'PDF_goc_nha_phat_hanh/'+name+'.pdf',
    data:bytes,kind:'original',providerName:lookup.name||'',
    providerLink:lookup.link||'',lookupCode:lookup.code||''};
  }
- // If a PDF was downloaded and attached by the user, keep it distinct
- // from a source-verified PDF. The issuer endpoint was attempted first.
- const uploaded=suppliedPdf.get(invoiceKey(row));
- if(uploaded){
-  return {name:'PDF_nguoi_dung_cung_cap_CHUA_XAC_MINH/'+name+'.pdf',
-   data:uploaded.bytes,kind:'user_supplied',providerName:lookup.name||'',
-   providerLink:lookup.link||'',lookupCode:lookup.code||''};
+
+ // Quy tắc AutoTax: nếu không lấy được PDF gốc từ nhà phát hành,
+ // chỉ dùng PDF thật do cổng hoadondientu/CQT trả về.
+ if(taxPdf){
+  return {name:'PDF_NGUON_TU_CONG_THUE/'+name+'.pdf',
+   data:taxPdf,kind:'tax_attachment',sourceOriginal:true,
+   reason:failure||'Không lấy được PDF gốc nhà phát hành',
+   providerName:lookup.name||'',providerLink:lookup.link||'',lookupCode:lookup.code||''};
  }
- // V1.1 fallback requested by user: an unsuccessful genuine source attempt
- // must not leave the invoice without a usable PDF representation.
- const rendered=await window.Pdf.buildInvoicePdf(row,detail,lookup);
- if(!validPdf(rendered))throw Error('PDF gốc chưa tải được và dựng lại PDF cũng thất bại. '+failure);
- return {name:'PDF_DUNG_LAI_TU_DU_LIEU_CQT_KHONG_PHAI_GOC/'+name+'.pdf',
-  data:rendered,kind:'representation',fallbackAfterFailure:true,
-  reason:failure||'Nhà phát hành chưa cung cấp tệp PDF gốc để tải',
-  providerName:lookup.name||'',providerLink:lookup.link||'',lookupCode:lookup.code||''};
+
+ throw Error('Không lấy được PDF gốc nhà phát hành và cổng hoadondientu chưa có PDF nguồn. '+
+  (failure||''));
 }
+
 async function create(rows,mode='original'){
  if(!['tax','original'].includes(mode))throw Error('Chế độ xuất PDF không hợp lệ.');
  if(!rows.length)throw Error('Không có hóa đơn trong phạm vi xuất.');
@@ -180,36 +167,34 @@ async function create(rows,mode='original'){
   }
  };
  await Promise.all(Array.from({length:Math.min(2,rows.length)},worker));
- const results=outputs.filter(Boolean),originals=results.filter(x=>x.kind==='original').length,
-  rendered=results.filter(x=>x.kind==='representation').length,
+ const results=outputs.filter(Boolean),
+  originals=results.filter(x=>x.kind==='original').length,
   attachments=results.filter(x=>x.kind==='tax_attachment').length,
-  userSupplied=results.filter(x=>x.kind==='user_supplied').length,
-  sourceOriginals=results.filter(x=>x.sourceOriginal).length;
+  userSupplied=0,
+  sourceOriginals=results.filter(x=>x.sourceOriginal).length,
+  rendered=0;
  // Save every PDF independently; preserve a separate provenance report for rebuilt files.
  const guide=[
-  'AutoTax Web V1.1 - BAO CAO NGUON PDF',
-  'Che do: '+(mode==='tax'?'PDF THUE (uu tien PDF tu goi CQT; neu khong co thi dung lai)':'PDF GOC NHA PHAT HANH UU TIEN'),
-  'PDF_goc_nha_phat_hanh: Tap PDF nhan truc tiep tu duong dan nha cung cap, chua tu kiem tra chu ky so.',
-  'PDF_NGUON_TU_CONG_THUE: PDF that co san trong goi nguon do cong Thue tra ve, khac PDF goc nha phat hanh.',
-  'PDF_THUE_DUNG_TU_DU_LIEU_CQT_KHONG_PHAI_GOC: Ban the hien duoc dung tu du lieu cong Thue; KHONG PHAI PDF GOC.',
-  'PDF_DUNG_LAI_TU_DU_LIEU_CQT_KHONG_PHAI_GOC: Ban du phong khi PDF goc chua tai duoc; KHONG PHAI PDF GOC.',
-  'PDF_nguoi_dung_cung_cap_CHUA_XAC_MINH: PDF do nguoi dung gan; chua xac minh nguon va chu ky.',
-  'Neu hoa don co link tra cuu ma nha cung cap yeu cau CAPTCHA/dang nhap, su dung link + ma duoi day de tiep tuc tai ban goc.',
-  'Tong: '+results.length+' tep PDF; PDF NPH '+originals+'; PDF tu CQT '+attachments+'; PDF dung lai '+rendered+'; nguoi dung gan '+userSupplied+'; loi '+errors.length+'.'
+  'AutoTax - BAO CAO NGUON PDF',
+  'Thu tu nguon: NHA PHAT HANH -> CONG HOADONDIENTU/CQT.',
+  'PDF_goc_nha_phat_hanh: PDF nhan truc tiep tu nguon nha phat hanh.',
+  'PDF_NGUON_TU_CONG_THUE: PDF that do cong hoadondientu/CQT tra ve khi khong lay duoc ban nha phat hanh.',
+  'Neu ca hai nguon deu khong co PDF, AutoTax bao loi va khong tao tep thay the.',
+  'Tong: '+results.length+' tep PDF; NPH '+originals+'; CQT '+attachments+'; loi '+errors.length+'.'
  ];
- for(const x of results.filter(x=>x.kind!=='original')){
+ for(const x of results.filter(x=>x.kind==='tax_attachment')){
   guide.push('',x.name,
-   'Loai: '+(x.kind==='representation'?'PDF DUNG LAI, KHONG PHAI GOC':x.kind==='tax_attachment'?'PDF TU CONG THUE':'PDF NGUOI DUNG, CHUA XAC MINH'),
+   'Loai: PDF NGUON TU CONG HOADONDIENTU/CQT',
    'Nha phat hanh: '+(x.providerName||'Chua xac dinh'),
    'Link tra cuu: '+(x.providerLink||'Khong co'),
    'Ma bao mat: '+(x.lookupCode||'Khong co'),
-   'Ly do: '+(x.reason||'Chua xac minh nguon tai'));
+   'Ly do dung nguon CQT: '+(x.reason||'Yeu cau truc tiep PDF tu cong Thue'));
  }
  if(errors.length)guide.push('LOI KHONG XUAT DUOC:',...errors);
- if(!results.length)throw Error('Không có PDF hợp lệ từ nhà phát hành hoặc dữ liệu Thuế.');
+ if(!results.length)throw Error('Không lấy được PDF từ nhà phát hành hoặc cổng hoadondientu/CQT.');
  for(const file of results)
   await app.saveFile(file.name,file.data,'application/pdf');
- if(errors.length||rendered||userSupplied)
+ if(errors.length||attachments)
   await app.saveFile('NGUON_PDF_MA_TRA_CUU.txt',guide.join('\n'),'text/plain');
 
  return {mode,count:results.length,originals,rendered,attachments,userSupplied,sourceOriginals,errors};

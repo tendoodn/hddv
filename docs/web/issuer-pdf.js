@@ -63,11 +63,16 @@ async function open(row){
   $('issuerPdfCode').value=code;
   $('copyIssuerCode').disabled=!code;
   if(link){$('issuerPdfLink').href=link;$('issuerPdfLink').hidden=false;}
-  const viaAddon=!!window.AutoTaxVinvoiceBridge?.matches(source,row,detail);
-  current={row,link,code,detail,viaAddon};
-  $('issuerPdfAttach').disabled=false;
-  $('tryIssuerPdf').textContent=viaAddon?'Lấy PDF Viettel từ Add-on':'Thử tải PDF trực tiếp';
-  $('tryIssuerPdf').disabled=!(viaAddon||directPdfLink(link));
+  const bridge=window.AutoTaxIssuerBridge||window.AutoTaxVinvoiceBridge;
+  const direct=directPdfLink(link);
+  const viaAddon=!!bridge?.matches(source,row,detail)&&await bridge.hasAddon();
+  current={row,link,code,detail,viaAddon,direct};
+  const canAttach=!!window.WebPdfExport?.attachUserPdf;
+  $('issuerPdfAttach').disabled=!canAttach;
+  $('issuerPdfFile').disabled=!canAttach;
+  $('tryIssuerPdf').textContent=direct?'Tải PDF gốc trực tiếp':
+    viaAddon?'Lấy PDF gốc đã nhận từ Add-on':'Thử tải PDF trực tiếp';
+  $('tryIssuerPdf').disabled=!(direct||viaAddon);
   $('issuerPdfHelp').textContent=providerInstructions(source?.name||catalog?.name||'',link)+
    ' Nếu cổng đã xác thực nhưng Web bị CORS chặn, tải tệp trên chính trang phát hành hoặc dùng Add-on để nhận PDF qua phiên trang đó.';
   const previouslyAttached=window.WebPdfExport?.hasUserPdf(row);
@@ -128,21 +133,24 @@ async function downloadFromAddon(){
  if(!current?.row)return;
  const btn=$('tryIssuerPdf'),row=current.row;
  btn.disabled=true;
- status('Đang tìm PDF gốc VInvoice đã được Add-on nhận từ trang Viettel…');
+ status('Đang tìm PDF gốc mà Add-on đã nhận từ phiên nhà phát hành hợp lệ…');
  try{
-  const bytes=await window.AutoTaxVinvoiceBridge?.retrieve(row,window.WebInvoiceApp);
-  if(!bytes)throw Error('Chưa có PDF đã xác thực trong Add-on cho hóa đơn này. Mở Viettel từ mục Tiếp tục lấy PDF gốc trên Add-on, giải CAPTCHA, bấm Tải PDF rồi thử lại.');
+  const bridge=window.AutoTaxIssuerBridge||window.AutoTaxVinvoiceBridge;
+  const bytes=await bridge?.retrieve(row,window.WebInvoiceApp);
+  if(!bytes)throw Error('Chưa có PDF gốc tạm trên Add-on cho hóa đơn này. Mở “Tiếp tục lấy PDF gốc” trên Add-on, hoàn thành xác thực/CAPTCHA và tải PDF rồi thử lại.');
   if(current?.row!==row)return;
   const issue=window.Report.dateVN(current.detail?.head?.nlap||row.tdlap).split('/').join('');
   await window.WebInvoiceApp.saveFile('pdf_goc/'+safe(
    (row.kind==='purchase'?'MuaVao_':'BanRa_')+row.khhdon+'_'+row.shdon+'_'+(issue||'KhongRoNgay'))+'.pdf',
    bytes,'application/pdf');
-  status('Đã lấy PDF thật từ lượt tải hợp lệ tại VInvoice và lưu trong thư mục PDF gốc. AutoTax chưa tự xác minh chữ ký số.');
- }catch(err){status('Chưa thể lấy PDF Viettel: '+(err.message||String(err)))}
- finally{btn.disabled=!current?.viaAddon}
+  status('Đã lấy PDF thật từ bản tạm cục bộ của Add-on và lưu trong thư mục PDF gốc. AutoTax chưa tự xác minh chữ ký số.');
+ }catch(err){status('Chưa thể lấy PDF từ Add-on: '+(err.message||String(err)))}
+ finally{btn.disabled=!(current?.viaAddon||current?.direct)}
 }
+
 async function attachDownloaded(){
  if(!current?.row)return status('Chưa chọn hóa đơn cần gắn tệp.');
+ if(!window.WebPdfExport?.attachUserPdf)return status('Bản Lite không lưu tệp gắn thủ công; hãy tải PDF gốc trực tiếp về máy.');
  const file=$('issuerPdfFile').files?.[0];
  if(!file)return status('Hãy chọn PDF đã tải từ trang nhà phát hành trước.');
  if(file.size>12*1024*1024)return status('PDF không được vượt quá 12 MB.');
@@ -189,7 +197,9 @@ function init(){
   catch{const field=$('issuerPdfCode');field.focus();field.select();
    status('Không thể sao chép tự động. Mã đang được chọn để bạn sao chép bằng Ctrl+C.')}
  });
- $('tryIssuerPdf').addEventListener('click',()=>void (current?.viaAddon?downloadFromAddon():downloadDirect()));
+ $('tryIssuerPdf').addEventListener('click',()=>void (
+  current?.direct?downloadDirect():current?.viaAddon?downloadFromAddon():Promise.resolve()
+ ));
 }
 window.IssuerPdf={open};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();

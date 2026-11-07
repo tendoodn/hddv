@@ -314,6 +314,23 @@ html.autotax-auth-gated #webLoginDialog .autotax-login-actions-grid>a.web-dialog
  #invoicePdfPreviewMeta,#invoicePdfPreviewStatus{font-size:10px!important;margin:3px 0 5px!important;padding:2px 0!important}
 }
 </style>
+<style id="autotax-pdf-viewer-final-v129">
+/* Keep the viewer shell fixed; only the rendered PDF is zoomable/pannable. */
+#invoicePdfPreviewDialog[open]{left:var(--autotax-pdf-left,0px)!important;top:var(--autotax-pdf-top,0px)!important;right:auto!important;bottom:auto!important;width:var(--autotax-pdf-vw,100vw)!important;height:var(--autotax-pdf-vh,100dvh)!important;max-width:none!important;max-height:none!important;margin:0!important;box-sizing:border-box!important}
+#invoicePdfPreviewDialog .invoice-pdf-actions{display:flex!important;flex-flow:row nowrap!important;align-items:center!important;justify-content:flex-end!important;gap:5px!important;min-width:0!important}
+#invoicePdfPreviewDialog .invoice-pdf-zoom{display:inline-flex!important;flex-flow:row nowrap!important;align-items:center!important;gap:3px!important;width:auto!important;min-width:0!important}
+#invoicePdfPreviewDialog .invoice-pdf-actions button{white-space:nowrap!important}
+@media(max-width:640px){
+ #invoicePdfPreviewDialog .invoice-pdf-toolbar{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:5px!important}
+ #invoicePdfPreviewDialog .invoice-pdf-actions{width:100%!important;justify-content:space-between!important;gap:3px!important;overflow:visible!important}
+ #invoicePdfPreviewDialog .invoice-pdf-actions button{min-width:0!important;min-height:32px!important;padding:4px 6px!important;font-size:10px!important;line-height:1.1!important}
+ #invoicePdfPreviewDialog .invoice-pdf-zoom{gap:2px!important;flex:0 1 auto!important}
+ #invoicePdfZoomValue{min-width:34px!important;font-size:9px!important}
+ #invoicePdfZoomReset{max-width:48px!important}
+ #downloadInvoicePdfPreview,#quickCaptureInvoicePdf,#closeInvoicePdfPreview{flex:0 1 auto!important}
+ #invoicePdfCanvasPages{touch-action:pan-x pan-y!important;overflow:auto!important}
+}
+</style>
 </head>
 <body>
 <style>
@@ -724,7 +741,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 <script src="./web/audit.js?v=1"></script>
 <script src="./dialog-lock-v122.js?v=1220"></script>
 <script src="./password-toggle.js?v=116"></script>
-<script src="./site-footer.js?v=127footer1"></script>
+<script src="./site-footer.js?v=129footer2"></script>
 <script src="./release-notice-v128.js?v=1220"></script><dialog id="invoicePdfPreviewDialog" aria-labelledby="invoicePdfPreviewTitle">
  <div class="invoice-pdf-toolbar"><h2 id="invoicePdfPreviewTitle">Xem PDF hóa đơn</h2><div class="invoice-pdf-actions"><button id="downloadInvoicePdfPreview" type="button" disabled>Tải PDF</button><button id="closeInvoicePdfPreview" type="button">Đóng</button></div></div>
  <p id="invoicePdfPreviewMeta">PDF dựng từ dữ liệu Thuế, không phải PDF gốc</p>

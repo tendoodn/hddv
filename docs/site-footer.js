@@ -21,7 +21,8 @@
    $a('Tra cứu MST','/mst'),
    $a('Thiết bị & HĐĐT Viettel','/hddt'),
    $a('Gói AutoTax','/user/#planSection'),
-   $a('Hỗ trợ/Zalo: 0393906086','https://zalo.me/0393906086',true),
+   $a('Hỗ trợ: 0393906086','tel:0393906086'),
+   $a('Zalo: 0393906086','https://zalo.me/0393906086',true),
    $a('SĐT phụ: 0868838242','tel:0868838242')
   ]);
   const mobile=document.createElement('div');mobile.className='autotax-footer-mobile-links';
@@ -35,7 +36,8 @@
    ])
   );
   const support=document.createElement('div');support.className='autotax-footer-mobile-support';
-  support.append(document.createTextNode('Hỗ trợ/Zalo: '),$a('0393906086','https://zalo.me/0393906086',true),
+  support.append(document.createTextNode('Hỗ trợ: '),$a('0393906086','tel:0393906086'),
+   document.createTextNode(' · Zalo: '),$a('0393906086','https://zalo.me/0393906086',true),
    document.createTextNode(' · SĐT phụ: '),$a('0868838242','tel:0868838242'));
   const bottom=document.createElement('div');bottom.className='autotax-footer-bottom';
   const copy=document.createElement('span');copy.className='autotax-footer-copy';

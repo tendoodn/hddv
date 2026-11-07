@@ -68,10 +68,10 @@ function signedDate(row){
  // A signed date may not exist on unsigned invoices; do not use issue date.
  return formatSign(head.signatureTime||head.seller?.time||row.nky||row.ngayKy||'');
 }
-function customer(row){
+function seller(row){
  const cached=window.WebInvoiceApp?.peekDetail?.(row);
  const head=cached?.head||{};
- return String(row.nmten||head.buyer?.name||head.buyer?.ten||row.nmmst||head.buyer?.mst||'—');
+ return String(row.nbten||head.seller?.name||head.seller?.ten||row.nbmst||head.seller?.mst||'—');
 }
 function render(){
  const node=$('liteRows');
@@ -108,7 +108,7 @@ function render(){
   pdf.append(button);tr.append(pdf);
 
   const signed=document.createElement('td');signed.className='lite-signed-date';signed.textContent=signedDate(item);tr.append(signed);
-  const customerCell=document.createElement('td');customerCell.className='lite-customer';customerCell.textContent=customer(item);tr.append(customerCell);
+  const customerCell=document.createElement('td');customerCell.className='lite-customer';customerCell.textContent=seller(item);tr.append(customerCell);
 
   const entered=document.createElement('td');entered.className='lite-entered';
   const check=document.createElement('input');check.type='checkbox';check.className='lite-entered-check';
@@ -142,7 +142,7 @@ function build(){
  section.id='liteResults';
  section.innerHTML='<div class="lite-head"><h2>Kết quả tra cứu</h2><label class="lite-filter" for="liteResultKind">Lọc <select id="liteResultKind"><option value="purchase">Mua vào</option><option value="sold">Bán ra</option></select></label></div>'+
   '<p id="liteCount" class="lite-count"></p>'+
-  '<div class="lite-scroll"><table><thead><tr><th>PDF</th><th>Ngày ký</th><th>Tên khách hàng</th><th>Đã nhập</th><th>Số tiền</th></tr></thead><tbody id="liteRows"></tbody></table></div>'+
+  '<div class="lite-scroll"><table><thead><tr><th>PDF</th><th>Ngày ký</th><th>Tên người bán</th><th>Đã nhập</th><th>Số tiền</th></tr></thead><tbody id="liteRows"></tbody></table></div>'+
   '<nav class="lite-pages" aria-label="Phân trang hóa đơn"><label>Xem <select id="litePageSize" class="lite-page-size"><option value="10">10</option><option value="20">20</option><option value="30">30</option></select></label><button id="litePrev" type="button">‹ Trước</button><span id="litePageInfo">1 / 1</span><button id="liteNext" type="button">Sau ›</button></nav>';
  result.append(section);
  const btn=$('searchBtn');

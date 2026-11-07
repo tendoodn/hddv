@@ -58,15 +58,20 @@ body{background:#090b10!important}
 #liteResults .lite-filter{display:flex;align-items:center;gap:6px;font-size:12px}
 #liteResults .lite-filter select,#liteResults .lite-page-size{border:1px solid #3b4d68;border-radius:9px;background:#1a2737;color:white;padding:8px;font-size:12px}
 #liteResults .lite-scroll{overflow-x:auto;border:1px solid #303b4d;border-radius:10px}
-#liteResults table{width:100%;border-collapse:collapse;table-layout:fixed;min-width:300px}
-#liteResults th,#liteResults td{border-bottom:1px solid #253044;text-align:left;padding:10px 6px;font-size:clamp(10px,2.5vw,12px);overflow-wrap:anywhere}
+#liteResults table{width:100%;border-collapse:collapse;table-layout:fixed;min-width:360px}
+#liteResults th,#liteResults td{border-bottom:1px solid #253044;text-align:left;padding:10px 6px;font-size:clamp(10px,2.5vw,12px);overflow-wrap:anywhere;vertical-align:middle}
 #liteResults th{background:#1b2739;color:#d2e8fb;position:sticky;top:0;font-weight:750}
-#liteResults th:nth-child(1){width:24%}
-#liteResults th:nth-child(2){width:20%}
-#liteResults th:nth-child(3){width:34%}
-#liteResults th:nth-child(4){width:22%;text-align:right}
-#liteResults td:nth-child(4){text-align:right;font-variant-numeric:tabular-nums}
-#liteResults .lite-pdf{padding:6px;border-radius:7px;border:1px solid #247bab;background:#154365;color:white;font-size:11px;white-space:nowrap;cursor:pointer}
+#liteResults th:nth-child(1){width:12%}
+#liteResults th:nth-child(2){width:18%}
+#liteResults th:nth-child(3){width:36%}
+#liteResults th:nth-child(4){width:12%;text-align:center}
+#liteResults th:nth-child(5){width:22%;text-align:right;white-space:nowrap}
+#liteResults td:nth-child(4){text-align:center}
+#liteResults td:nth-child(5){text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;overflow-wrap:normal}
+#liteResults .lite-signed-date{white-space:nowrap}
+#liteResults .lite-entered-check{width:17px;height:17px;accent-color:#56b5fa;cursor:pointer}
+#liteResults .lite-amount{white-space:nowrap;overflow-wrap:normal}
+#liteResults .lite-pdf{padding:6px 8px;border-radius:7px;border:1px solid #247bab;background:#154365;color:white;font-size:11px;white-space:nowrap;cursor:pointer}
 #liteResults .lite-pages{display:flex;justify-content:space-between;align-items:center;gap:7px;margin-top:12px;font-size:12px}
 #liteResults .lite-pages button{padding:8px 10px;border-radius:8px;background:#243954;color:#fff;border:1px solid #3a577b;cursor:pointer}
 #liteResults .lite-pages button:disabled{opacity:.4;cursor:default}

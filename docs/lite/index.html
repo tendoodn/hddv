@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="vi" class="autotax-auth-gated">
 <head>
-<script src="/mobile-rules-v126.js?v=127"></script>
+<script src="/mobile-rules-v126.js?v=130perf1"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <script id="autotax-lite-standalone-zoom-lock">
@@ -12,9 +12,12 @@
  if(viewport)viewport.setAttribute('content','width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover');
  document.documentElement.classList.add('autotax-lite-no-pinch');
  const block=e=>{
- if(e.target?.closest?.('#invoicePdfCanvasPages'))return;
- if((e.touches&&e.touches.length>1)||/^gesture/.test(e.type))e.preventDefault();
-};
+  const multi=!!e.touches&&e.touches.length>1;
+  const gesture=e.type.startsWith('gesture');
+  if(!multi&&!gesture)return;
+  if(e.target?.closest?.('#invoicePdfCanvasPages'))return;
+  if(e.cancelable)e.preventDefault();
+ };
  document.addEventListener('touchmove',block,{passive:false});
  document.addEventListener('gesturestart',block,{passive:false});
  document.addEventListener('gesturechange',block,{passive:false});
@@ -774,11 +777,10 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 <script src="../web/web.js?v=20261107cache126"></script>
 
 <script src="../web/web-results.js?v=20261107lite1"></script>
-<script src="../web/pdf-preview-v120a.js?v=20261107quickshot128"></script>
+<script src="../web/pdf-preview-v120a.js?v=20261107quickshot130shot128"></script>
 <script src="../dialog-lock-v122.js?v=1220"></script>
 <script src="../password-toggle.js?v=116"></script>
-<script src="../lite/lite.js?v=20261107lite1"></script>
-<script src="../site-footer.js?v=129footer2"></script><script src="../release-notice-v128.js?v=1220"></script><dialog id="invoicePdfPreviewDialog" aria-labelledby="invoicePdfPreviewTitle">
+<script src="../lite/lite.js?v=20261107lite1"></script><script src="../release-notice-v128.js?v=1220"></script><dialog id="invoicePdfPreviewDialog" aria-labelledby="invoicePdfPreviewTitle">
  <div class="invoice-pdf-toolbar"><h2 id="invoicePdfPreviewTitle">Xem PDF hóa đơn</h2><div class="invoice-pdf-actions"><button id="downloadInvoicePdfPreview" type="button" disabled>Tải PDF</button><button id="closeInvoicePdfPreview" type="button">Đóng</button></div></div>
  <p id="invoicePdfPreviewMeta">PDF dựng từ dữ liệu Thuế, không phải PDF gốc</p>
  <p id="invoicePdfPreviewStatus" role="status" aria-live="polite">Đang chuẩn bị xem PDF…</p>

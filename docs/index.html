@@ -330,15 +330,13 @@ html.autotax-auth-gated #webLoginDialog .autotax-login-actions-grid>a.web-dialog
  #downloadInvoicePdfPreview,#quickCaptureInvoicePdf,#closeInvoicePdfPreview{flex:0 1 auto!important}
  #invoicePdfCanvasPages{touch-action:pan-x pan-y!important;overflow:auto!important}
 }
-</style>
-<style id="autotax-web-pdf-toolbar-mobile-fix">
-/* Homepage/PWA only: keep all PDF viewer controls on one row without crossing the viewport. */
+</style><style id="autotax-pdf-toolbar-shared-v131">
+/* Shared Web/Lite/PWA PDF viewer toolbar: one row, no text overflow. */
 @media(max-width:640px){
  #invoicePdfPreviewDialog .invoice-pdf-actions{
-   display:flex!important;
-   flex-flow:row nowrap!important;
+   display:grid!important;
+   grid-template-columns:minmax(0,1.65fr) minmax(54px,.72fr) minmax(60px,.88fr) minmax(48px,.62fr)!important;
    align-items:center!important;
-   justify-content:flex-start!important;
    gap:3px!important;
    width:100%!important;
    max-width:100%!important;
@@ -347,27 +345,39 @@ html.autotax-auth-gated #webLoginDialog .autotax-login-actions-grid>a.web-dialog
  }
  #invoicePdfPreviewDialog .invoice-pdf-zoom{
    display:grid!important;
-   grid-template-columns:30px 35px 30px 50px!important;
+   grid-template-columns:30px 36px 30px minmax(48px,1fr)!important;
    gap:2px!important;
-   flex:0 0 151px!important;
-   min-width:151px!important;
-   max-width:151px!important;
+   width:100%!important;
+   min-width:0!important;
+   max-width:100%!important;
  }
  #invoicePdfPreviewDialog .invoice-pdf-actions button,
  #invoicePdfPreviewDialog .invoice-pdf-zoom button{
+   width:100%!important;
    min-width:0!important;
+   max-width:100%!important;
    min-height:31px!important;
-   padding:4px 5px!important;
-   font-size:9px!important;
-   line-height:1!important;
+   padding:4px 3px!important;
+   font-size:clamp(8px,2.25vw,10px)!important;
+   line-height:1.05!important;
    white-space:nowrap!important;
    overflow:hidden!important;
+   text-overflow:clip!important;
+   box-sizing:border-box!important;
  }
- #invoicePdfZoomValue{min-width:35px!important;width:35px!important;text-align:center!important;font-size:9px!important}
- #invoicePdfZoomReset{width:50px!important;max-width:50px!important}
- #downloadInvoicePdfPreview{flex:0 1 58px!important;min-width:48px!important}
- #quickCaptureInvoicePdf{flex:0 1 66px!important;min-width:54px!important}
- #closeInvoicePdfPreview{flex:0 1 52px!important;min-width:44px!important;margin-left:auto!important}
+ #invoicePdfZoomValue{
+   min-width:0!important;
+   width:100%!important;
+   text-align:center!important;
+   font-size:clamp(8px,2.1vw,10px)!important;
+   white-space:nowrap!important;
+ }
+ #invoicePdfZoomReset,
+ #downloadInvoicePdfPreview,
+ #quickCaptureInvoicePdf,
+ #closeInvoicePdfPreview{
+   margin:0!important;
+ }
 }
 </style>
 </head>

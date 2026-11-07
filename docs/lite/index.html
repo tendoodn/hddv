@@ -21,7 +21,7 @@
  document.addEventListener('gestureend',block,{passive:false});
 })();
 </script>
-<style id="autotax-lite-standalone-zoom-style">html.autotax-lite-no-pinch,html.autotax-lite-no-pinch body{touch-action:pan-x pan-y;-webkit-text-size-adjust:115%!important;text-size-adjust:115%!important}html.autotax-lite-no-pinch #liteHome{display:none!important}</style>
+<style id="autotax-lite-standalone-zoom-style">html.autotax-lite-no-pinch,html.autotax-lite-no-pinch body{touch-action:pan-x pan-y;-webkit-text-size-adjust:115%!important;text-size-adjust:115%!important}</style>
 <meta name="theme-color" content="#09090b">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -62,9 +62,9 @@
 <link rel="preconnect" href="https://img.vietqr.io">
 <link rel="dns-prefetch" href="//img.vietqr.io">
 <style>
-#extensionHeaderDownloadBtn.autotax-extension-cta{display:inline-flex!important;align-items:center;justify-content:center;background:transparent!important;color:#60a5fa!important;border:1px solid #2563eb!important;border-radius:9px!important;padding:7px 9px!important;font-size:12px!important;font-weight:700!important;line-height:1.2!important;box-shadow:0 0 0 0 rgba(59,130,246,.15);text-decoration:none!important;animation:autotaxBlueRing 2s ease-in-out infinite}@keyframes autotaxBlueRing{50%{border-color:#93c5fd;box-shadow:0 0 0 4px rgba(59,130,246,.13)}}@media(prefers-reduced-motion:reduce){#extensionHeaderDownloadBtn.autotax-extension-cta{animation:none}}
-#extensionHeaderDownloadBtn.autotax-extension-cta:focus-visible{outline:3px solid #e0153c;outline-offset:4px}
-@media(max-width:640px){#extensionHeaderDownloadBtn.autotax-extension-cta{padding:6px 8px!important;font-size:11px!important}}
+.toplinks .autotax-extension-cta{display:inline-flex!important;align-items:center;justify-content:center;background:transparent!important;color:#60a5fa!important;border:1px solid #2563eb!important;border-radius:9px!important;padding:7px 9px!important;font-size:12px!important;font-weight:700!important;line-height:1.2!important;box-shadow:0 0 0 0 rgba(59,130,246,.15);text-decoration:none!important;animation:autotaxBlueRing 2s ease-in-out infinite}@keyframes autotaxBlueRing{0%,72%,100%{transform:translateX(0) rotate(0);border-color:#27cf72;box-shadow:0 0 0 1px #0f5531}76%{transform:translateX(-2px) rotate(-1deg)}80%{transform:translateX(2px) rotate(1deg)}84%{transform:translateX(-1px) rotate(-.5deg)}88%{transform:translateX(1px) rotate(.5deg)}92%{transform:translateX(0) rotate(0);border-color:#7cf0aa;box-shadow:0 0 0 4px rgba(39,207,114,.12)}}@media(prefers-reduced-motion:reduce){.toplinks .autotax-extension-cta{animation:none!important}}
+.toplinks .autotax-extension-cta:focus-visible{outline:3px solid #e0153c;outline-offset:4px}
+@media(max-width:640px){.toplinks .autotax-extension-cta{padding:6px 8px!important;font-size:11px!important}}
 </style>
 <style id="autotax-lite-pwa-launch-style">
 #autotaxPwaLaunch{display:none}
@@ -151,8 +151,8 @@ html.autotax-lite-no-pinch #autotaxPwaLaunch{position:fixed;inset:0;z-index:2147
  }
 }
 </style><style id="autotax-lite-green-20261107">
-#extensionHeaderDownloadBtn.autotax-extension-cta{border-color:#27cf72!important;color:#57ee9b!important;box-shadow:0 0 0 1px #0f5531!important}
-#extensionHeaderDownloadBtn.autotax-extension-cta:hover{background:#10351f!important}
+.toplinks .autotax-extension-cta{border-color:#27cf72!important;color:#57ee9b!important;box-shadow:0 0 0 1px #0f5531!important}
+.toplinks .autotax-extension-cta:hover{background:#10351f!important}
 #webLiteNow{background:#126b36!important;border-color:#42dc81!important;color:#fff!important}
 #webLiteNow:hover{background:#18874a!important}
 </style>
@@ -340,7 +340,25 @@ html.autotax-auth-gated #webLoginDialog .autotax-login-actions-grid>a.web-dialog
  .autotax-footer-nav .autotax-footer-sep{display:none}
  .autotax-footer-nav .autotax-footer-secondary{margin-top:4px}
 }
-</style></head>
+</style><style id="autotax-pdf-viewer-v127">
+#invoicePdfPreviewDialog[open]{inset:auto!important;left:var(--autotax-pdf-left,0px)!important;top:var(--autotax-pdf-top,0px)!important;width:var(--autotax-pdf-vw,100vw)!important;height:var(--autotax-pdf-vh,100dvh)!important;max-width:none!important;max-height:none!important;margin:0!important;border:0!important;border-radius:0!important;overflow:hidden!important}
+#invoicePdfPreviewDialog .invoice-pdf-toolbar{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:5px!important;align-items:center!important;flex:0 0 auto!important;margin:0 0 6px!important;padding:0 0 6px!important}
+#invoicePdfPreviewDialog .invoice-pdf-toolbar h2{min-width:0!important;margin:0!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+#invoicePdfPreviewDialog .invoice-pdf-actions{display:flex!important;flex-flow:row nowrap!important;align-items:center!important;justify-content:flex-start!important;gap:5px!important;width:100%!important;min-width:0!important;overflow-x:auto!important;scrollbar-width:none}
+#invoicePdfPreviewDialog .invoice-pdf-actions::-webkit-scrollbar{display:none}
+#invoicePdfPreviewDialog .invoice-pdf-zoom{display:inline-flex!important;flex-flow:row nowrap!important;align-items:center!important;gap:4px!important;width:auto!important;min-width:max-content!important;order:0!important}
+#invoicePdfPreviewDialog .invoice-pdf-actions button,#invoicePdfPreviewDialog .invoice-pdf-zoom button{flex:0 0 auto!important;white-space:nowrap!important;min-width:auto!important}
+#quickCaptureInvoicePdf{background:#8a4d0f!important;border-color:#e3a34b!important}
+#closeInvoicePdfPreview{margin-left:auto!important}
+#invoicePdfCanvasPages{flex:1 1 auto!important;min-height:0!important;height:auto!important;max-height:none!important;overflow:auto!important;touch-action:pan-x pan-y!important;overscroll-behavior:contain!important}
+@media(max-width:700px){
+ #invoicePdfPreviewDialog[open]{padding:max(4px,env(safe-area-inset-top,0px)) max(4px,env(safe-area-inset-right,0px)) max(4px,env(safe-area-inset-bottom,0px)) max(4px,env(safe-area-inset-left,0px))!important}
+ #invoicePdfPreviewDialog .invoice-pdf-toolbar button{min-height:32px!important;padding:5px 8px!important;font-size:11px!important}
+ #invoicePdfZoomValue{min-width:38px!important;font-size:10px!important}
+ #invoicePdfPreviewMeta,#invoicePdfPreviewStatus{font-size:10px!important;margin:3px 0 5px!important;padding:2px 0!important}
+}
+</style>
+</head>
 <body>
 <style>
 #autotaxZaloDock{position:fixed;z-index:80;top:78px;right:12px;display:flex;align-items:flex-start;gap:6px;transition:transform .22s ease}
@@ -377,8 +395,8 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 </script>
 <main class="wrap">
   <div class="topbar"><a class="logo" href="/"><img src="../favicon.svg?v=20261102b" alt="Logo AutoTax" width="43" height="43" style="vertical-align:middle;border-radius:9px;margin-right:9px" decoding="async">AUTOTAX <span>LITE V1.2.2</span></a>
-    <a id="liteHome" href="/" title="Quay lại trang chủ AutoTax">Trở lại trang chủ</a>
-    <nav class="toplinks" aria-label="Điều hướng tiện ích"><a id="extensionHeaderDownloadBtn" class="web-search-blink autotax-extension-cta" href="https://drive.google.com/file/d/1MQ01Gu54wgC7YuVLy1g2w3XDaIxzot0M/view?usp=drivesdk" target="_blank" rel="noopener noreferrer">Tải Extension Chrome</a><a href="/tracuumst/" target="_blank" rel="noopener noreferrer">Tra cứu nhanh MST</a><a href="https://hoadondientu.gdt.gov.vn/" target="_blank" rel="noopener noreferrer">Cổng Thuế ↗</a></nav></div>
+    <a id="liteHome" href="/" title="Quay lại trang chủ AutoTax">Về Trang chủ</a>
+    <nav class="toplinks" aria-label="Tải ứng dụng AutoTax"><a id="extensionHeaderDownloadBtn" class="web-search-blink autotax-extension-cta" href="https://drive.google.com/file/d/1MQ01Gu54wgC7YuVLy1g2w3XDaIxzot0M/view?usp=drivesdk" target="_blank" rel="noopener noreferrer">Tải Extension Chrome</a><a id="appsHeaderDownloadBtn" class="web-search-blink autotax-extension-cta" href="https://drive.google.com/file/d/1ZZ2h7SrTmZH429iRVKJ8IVX6k72gMHky/view?usp=drivesdk" target="_blank" rel="noopener noreferrer">Tải Apps</a></nav></div>
   <header class="hero">
     <h1>Tải hóa đơn điện tử hàng loạt</h1>
     <p>Tra cứu hóa đơn → Chọn hồ sơ → Xuất Excel, XML và PDF nhà phát hành</p>
@@ -675,10 +693,6 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
     <p>AutoTax hỗ trợ tra cứu theo mã số thuế và khoảng thời gian, tổng hợp mua vào, bán ra, tiền thuế và xuất dữ liệu hóa đơn ra Excel, XML, HTML hoặc PDF dựng lại. Việc tải PDF gốc phụ thuộc dữ liệu và phương thức xác thực của nhà phát hành.</p>
     <p>Chỉ sử dụng tài khoản cổng Thuế mà bạn có quyền truy cập. Gói MST yêu cầu hồ sơ được cấp quyền; gói số tờ áp dụng hạn mức riêng. <a href="/gioi-thieu/">Tìm hiểu AutoTax</a> và <a href="/user/#planSection">xem các gói sử dụng</a>.</p>
   </section>
-  <footer>
-    <p><strong>AutoTax là công cụ độc lập hỗ trợ tra cứu, không phải website hay ứng dụng chính thức của cơ quan Thuế.</strong> Tài khoản AutoTax và tài khoản cổng Thuế là hai tài khoản khác nhau. Chúng tôi không yêu cầu cung cấp mật khẩu AutoTax qua Zalo, tin nhắn hoặc trang web bên ngoài.</p>
-    <p class="autotax-footer-nav"><span class="autotax-footer-primary"><a href="/gioi-thieu/">Giới thiệu</a> · <a href="/chinh-sach-bao-mat/">Chính sách bảo mật</a> · <a href="/baogia/">Thiết bị &amp; HĐĐT Viettel</a></span><span class="autotax-footer-sep"> · </span><span class="autotax-footer-secondary"><a href="/user/#planSection">Gói AutoTax</a> · Hỗ trợ: 0868838242</span></p>
-  </footer>
 </main>
 <script>window.__autotaxRecoveryFromUrl=/type=recovery/.test(location.hash+location.search);</script>
 
@@ -752,11 +766,11 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 <script src="../web/web.js?v=20261107cache126"></script>
 
 <script src="../web/web-results.js?v=20261107lite1"></script>
-<script src="../web/pdf-preview-v120a.js?v=20261107fullpdf126"></script>
+<script src="../web/pdf-preview-v120a.js?v=20261107quickshot127"></script>
 <script src="../dialog-lock-v122.js?v=1220"></script>
 <script src="../password-toggle.js?v=116"></script>
 <script src="../lite/lite.js?v=20261107lite1"></script>
-<script src="../release-notice-v128.js?v=1220"></script><dialog id="invoicePdfPreviewDialog" aria-labelledby="invoicePdfPreviewTitle">
+<script src="../site-footer.js?v=126footer1"></script><script src="../release-notice-v128.js?v=1220"></script><dialog id="invoicePdfPreviewDialog" aria-labelledby="invoicePdfPreviewTitle">
  <div class="invoice-pdf-toolbar"><h2 id="invoicePdfPreviewTitle">Xem PDF hóa đơn</h2><div class="invoice-pdf-actions"><button id="downloadInvoicePdfPreview" type="button" disabled>Tải PDF</button><button id="closeInvoicePdfPreview" type="button">Đóng</button></div></div>
  <p id="invoicePdfPreviewMeta">PDF dựng từ dữ liệu Thuế, không phải PDF gốc</p>
  <p id="invoicePdfPreviewStatus" role="status" aria-live="polite">Đang chuẩn bị xem PDF…</p>

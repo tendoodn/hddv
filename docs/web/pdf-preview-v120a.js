@@ -37,6 +37,20 @@
   });
   const label=$('invoicePdfZoomValue');if(label)label.textContent=Math.round(zoom*100)+'%';
  }
+ function fitToViewer(){
+  const host=$('invoicePdfCanvasPages');
+  if(!host)return;
+  const available=Math.max(180,Math.floor(host.clientWidth-8));
+  zoom=1;
+  host.querySelectorAll('canvas[data-pdf-width]').forEach(canvas=>{
+   const natural=Number(canvas.dataset.pdfWidth)||available;
+   const width=Math.max(180,Math.min(available,natural>0?available:available,1100));
+   canvas.dataset.baseWidth=String(width);
+   canvas.style.width=width+'px';
+  });
+  host.scrollLeft=0;
+  const label=$('invoicePdfZoomValue');if(label)label.textContent='100%';
+ }
  function syncViewerViewport(){
   const vv=window.visualViewport;
   const root=document.documentElement.style;
@@ -120,15 +134,7 @@
     if(request===generation){
      // At 100%, always fit the PDF to the current viewer width. This also
      // makes orientation changes/resizes adapt to the user's screen ratio.
-     const fit=()=>{
-      if(zoom!==1||!canvasHost?.clientWidth)return;
-      const target=Math.max(220,Math.min(canvasHost.clientWidth-8,1100));
-      canvasHost.querySelectorAll('canvas[data-base-width]').forEach(canvas=>{
-       canvas.dataset.baseWidth=String(target);
-       canvas.style.width=target+'px';
-      });
-     };
-     fit();
+     fitToViewer();
      doc.cleanup?.();
      status.hidden=true;
     }
@@ -210,7 +216,7 @@
    actions.insertBefore(group,download);
    $('invoicePdfZoomOut').addEventListener('click',()=>applyZoom(zoom-.2));
    $('invoicePdfZoomIn').addEventListener('click',()=>applyZoom(zoom+.2));
-   $('invoicePdfZoomReset').addEventListener('click',()=>applyZoom(1));
+   $('invoicePdfZoomReset').addEventListener('click',fitToViewer);
   }
   // Web/Lite/PWA: two fingers zoom only the PDF canvas. The dialog stays
   // fixed to the viewport, while one-finger drag continues to scroll the pages.
@@ -293,11 +299,7 @@
    clearTimeout(resizeTimer);
    resizeTimer=setTimeout(()=>{
     if(zoom!==1||!canvasHost||canvasHost.hidden)return;
-    const target=Math.max(220,Math.min(canvasHost.clientWidth-8,1100));
-    canvasHost.querySelectorAll('canvas[data-base-width]').forEach(canvas=>{
-     canvas.dataset.baseWidth=String(target);
-     canvas.style.width=target+'px';
-    });
+    fitToViewer();
    },80);
   },{passive:true});
   window.addEventListener('pagehide',clear);

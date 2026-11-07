@@ -68,14 +68,14 @@ jobs:
           curl -fsSL --retry 3 --retry-delay 2 "https://tracuuhoadon.top/web/web.js?v=20261107cache126&check=$cache_bust" -o /tmp/web.js
           curl -fsSL --retry 3 --retry-delay 2 "https://tracuuhoadon.top/web/vault.js?v=20261107mstlist125b&check=$cache_bust" -o /tmp/vault.js
           curl -fsSL --retry 3 --retry-delay 2 "https://tracuuhoadon.top/web/invoice-cache-v120.js?v=126cache1&check=$cache_bust" -o /tmp/cache.js
-          curl -fsSL --retry 3 --retry-delay 2 "https://tracuuhoadon.top/mobile-rules-v126.js?v=126a&check=$cache_bust" -o /tmp/mobile.js
+          curl -fsSL --retry 3 --retry-delay 2 "https://tracuuhoadon.top/mobile-rules-v126.js?v=126b&check=$cache_bust" -o /tmp/mobile.js
           grep -Fq 'position:absolute!important' /tmp/web.html
           grep -Fq 'web/web.css?v=125' /tmp/web.html
           grep -Fq 'web/invoice-cache-v120.js?v=126cache1' /tmp/web.html
           grep -Fq 'web/web.js?v=20261107cache126' /tmp/web.html
-          grep -Fq 'web/pdf-preview-v120a.js?v=20261107fullpdf126' /tmp/web.html
+          grep -Fq 'web/pdf-preview-v120a.js?v=20261107quickshot127' /tmp/web.html
           grep -Fq '#invoicePdfPreviewDialog[open]' /tmp/web.html
-          grep -Fq '/mobile-rules-v126.js?v=126a' /tmp/web.html
+          grep -Fq '/mobile-rules-v126.js?v=126b' /tmp/web.html
           grep -Fq 'lite/lite.css?v=125' /tmp/lite.html
           grep -Fq '20261107cache126' /tmp/lite.html
           grep -Fq '20261107mstlist125b' /tmp/lite.html
@@ -88,6 +88,13 @@ jobs:
           grep -Fq 'getLatestSearch' /tmp/cache.js
           grep -Fq 'RETENTION_DAYS=365' /tmp/cache.js
           grep -Fq 'autotax-mobile-lock' /tmp/mobile.js
+          grep -Fq 'desktopRequested' /tmp/mobile.js
+          grep -Fq 'site-footer.js?v=126footer1' /tmp/web.html
+          grep -Fq 'Tải Apps' /tmp/web.html
+          grep -Fq 'quickCaptureInvoicePdf' /tmp/web.html || true
+          curl -fsSL --retry 3 --retry-delay 2 "https://tracuuhoadon.top/web/pdf-preview-v120a.js?v=20261107quickshot127&check=$cache_bust" -o /tmp/pdf-preview.js
+          grep -Fq 'quickCaptureInvoicePdf' /tmp/pdf-preview.js
+          grep -Fq "event.ctrlKey" /tmp/pdf-preview.js
           grep -Fq "input.addEventListener('click',()=>openPicker(true))" /tmp/vault.js
           ! grep -Fq 'id="mstPickerToggle"' /tmp/web.html
           ! grep -Fq 'id="mstPickerToggle"' /tmp/lite.html

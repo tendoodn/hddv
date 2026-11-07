@@ -9,7 +9,7 @@
  // Respect "Desktop site" on mobile browsers: Android Chromium exposes
  // userAgentData.mobile=false; iPad desktop mode drops the Mobile token.
  const uaDataMobile=navigator.userAgentData?.mobile;
- const desktopRequested=(android&&uaDataMobile===false)||
+ const desktopRequested=(uaDataMobile===false&&touch>0&&!mobileToken)||
   (ipadLike&&!mobileToken);
  if(desktopRequested){
   document.documentElement.classList.add('autotax-desktop-request');

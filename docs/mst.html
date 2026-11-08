@@ -107,12 +107,17 @@
   <option value="personal">Cổng người nộp thuế TNCN</option>
  </select>
  <p id="mstOfficialType"></p>
+ <div class="mst-official-captcha" id="mstOfficialCaptchaBox">
+  <div><label>Ảnh CAPTCHA cổng Thuế</label><img id="mstOfficialCaptchaImage" alt="CAPTCHA cổng tra cứu người nộp thuế"></div>
+  <div><label for="mstOfficialCaptchaInput">Nhập CAPTCHA</label><input id="mstOfficialCaptchaInput" type="text" maxlength="12" autocomplete="off" autocapitalize="off" placeholder="Nhập mã trên ảnh"></div>
+  <div><button id="mstOfficialCaptchaSubmit" type="button">Tra chính thức</button><button id="mstOfficialCaptchaReload" type="button">Đổi mã ↻</button></div>
+ </div>
  <div class="mst-official-actions">
   <a id="mstOfficialPortalBusiness" href="https://tracuunnt.gdt.gov.vn/tcnnt/mstdn.jsp" target="_blank" rel="noopener noreferrer">Mở cổng doanh nghiệp</a>
   <a id="mstOfficialPortalPersonal" href="https://tracuunnt.gdt.gov.vn/tcnnt/mstcn.jsp" target="_blank" rel="noopener noreferrer">Mở cổng TNCN</a>
   <button id="mstOfficialClose" type="button">Đóng</button>
  </div>
- <p><strong>Thao tác:</strong> mở cổng phù hợp, nhập MST/CCCD theo trường mà cổng đó hỗ trợ, tự nhập CAPTCHA rồi tra cứu. Chọn đúng nguồn ở ô phía trên trước khi dán một dòng kết quả. Nếu cổng không có hồ sơ, không tự đánh dấu là đã tìm thấy.</p>
+ <p><strong>Thao tác:</strong> nhập CAPTCHA ngay trong khung trên và bấm <strong>Tra chính thức</strong>. Nếu cổng Thuế thay đổi giao diện hoặc tạm chặn kết nối, bạn vẫn có thể mở cổng phù hợp và dùng phần dán dòng kết quả bên dưới.</p>
  <label for="mstOfficialPaste">Dán một dòng kết quả (Ctrl+C trên bảng, Ctrl+V tại đây)</label>
  <textarea id="mstOfficialPaste" maxlength="5000" autocomplete="off" placeholder="TNCN: STT    MST cũ 10 số    Tên người nộp thuế    CQT    CCCD 12 số    Ngày cập nhật    Ghi chú"></textarea>
  <div class="mst-official-actions"><button id="mstOfficialParse" type="button">Đọc dòng đã dán</button></div>
@@ -132,6 +137,6 @@
 </dialog>
 <script src="../web/xlsx.js?v=1"></script>
 <script src="../web/mst-official.js?v=3"></script>
-<script src="../web/mst-lookup.js?v=10"></script>
-<script src="../site-footer.js?v=130contact1"></script>
+<script src="../web/mst-lookup.js?v=123a1"></script>
+<script src="../site-footer.js?v=123a1"></script>
 </body></html>

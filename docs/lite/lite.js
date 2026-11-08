@@ -149,7 +149,7 @@ function build(){
   '<nav class="lite-pages" aria-label="Phân trang hóa đơn"><label>Xem <select id="litePageSize" class="lite-page-size"><option value="10">10</option><option value="20">20</option><option value="30">30</option></select></label><button id="litePrev" type="button">‹ Trước</button><span id="litePageInfo">1 / 1</span><button id="liteNext" type="button">Sau ›</button></nav>';
  result.append(section);
  const btn=$('searchBtn');
- btn.innerHTML='<span>⌕</span> Tìm kiếm hóa đơn';
+ btn.textContent='Tìm kiếm';
  const status=document.createElement('p');status.id='liteStatus';
  status.setAttribute('role','status');status.setAttribute('aria-live','polite');
  const statusBox=$('searchStatusBox');

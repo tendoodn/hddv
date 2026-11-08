@@ -1,7 +1,7 @@
 {
   "id": "/lite/",
-  "name": "AutoTax",
-  "short_name": "AutoTax",
+  "name": "AutoTax Lite",
+  "short_name": "AutoTax Lite",
   "description": "Tra cứu nhanh HĐĐT",
   "start_url": "/lite/",
   "scope": "/lite/",
@@ -11,7 +11,7 @@
   "theme_color": "#09131d",
   "icons": [
     {
-      "src": "/favicon.svg",
+      "src": "/favicon.svg?v=1230",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"

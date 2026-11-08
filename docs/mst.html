@@ -77,14 +77,14 @@
 </style><script defer src="/app-runtime-v123.js?v=1232"></script>\n</head><body>
 <main class="mst-shell">
  <p style="margin:0 0 12px;color:#b8e3d8;font-size:12px">AutoTax / Tra cứu mã số thuế — hỗ trợ MST 10 số, chi nhánh dạng 10-001 và định danh 12 chữ số. Đối chiếu trên cổng chính thức khi cần xác nhận.</p>
- <div class="mst-head"><a href="/"><strong>AUTOTAX V1.2.3</strong> · Tra cứu MST</a><div><a href="/">Tra cứu hóa đơn</a> · <a href="/">Tài khoản</a></div></div>
+ <div class="mst-head"><a href="/"><strong>AUTOTAX V1.2.4</strong> · Tra cứu MST</a><div><a href="/">Tra cứu hóa đơn</a> · <a href="/">Tài khoản</a></div></div>
  <div class="mst-layout">
   <section class="mst-panel" aria-label="Tra cứu danh sách mã số thuế">
    <h1>Tra cứu mã số thuế</h1><p>Phân cách bằng dấu cách, dấu phẩy hoặc xuống dòng. Hỗ trợ 10 số, 10 số–3 số (chi nhánh) và 12 số (mã định danh cá nhân).</p>
    <label for="mstInput" class="mst-label">Danh sách MST <span id="mstInputCount" class="mst-count">0 mã</span></label>
    <textarea id="mstInput" rows="5" maxlength="700" placeholder="3600675874&#10;3600675874-001&#10;012345678901"></textarea>
-   <button type="button" id="startMst" class="mst-button primary">↻ &nbsp;Tra cứu đợt mới</button>
-   <p class="mst-note">Tối đa 20 mã/lượt. <strong>Mã 12 số / CCCD:</strong> giữ nguyên số 0 đầu. AutoTax có thể lấy thông tin hộ kinh doanh 12 số từ nguồn VietQR/XInvoice và vẫn giữ kết quả TNCN để đối chiếu riêng. Hai cổng sử dụng CAPTCHA riêng. Nếu máy chủ không tải được CAPTCHA, hãy mở cổng Thuế trực tiếp bằng liên kết trong hộp tra cứu. Bản Web không tự giải CAPTCHA; có thể cài tiện ích Chrome OCR để hỗ trợ nhận dạng ngay trên cổng Thuế, không yêu cầu Supabase tải ảnh.</p>
+   <button type="button" id="startMst" class="mst-button primary">Tra Cứu</button>
+   <p class="mst-note">Tối đa 20 mã/lượt. <strong>Mã 12 số / CCCD:</strong> giữ nguyên số 0 đầu. AutoTax ưu tiên API Xinvoice để lấy thông tin doanh nghiệp/hộ kinh doanh và vẫn giữ kết quả TNCN để đối chiếu riêng. Hai cổng sử dụng CAPTCHA riêng. Nếu máy chủ không tải được CAPTCHA, hãy mở cổng Thuế trực tiếp bằng liên kết trong hộp tra cứu. Khi cổng Thuế yêu cầu CAPTCHA, AutoTax hiển thị ảnh để người dùng nhập mã; không tự vượt CAPTCHA của cổng Thuế.</p>
    <p id="mstApiStatus" class="mst-api-status" role="status" aria-live="polite">Đang kiểm tra trạng thái API được cấp phép…</p>
   </section>
   <section class="mst-panel" aria-label="Tiến trình và kết quả tra cứu">
@@ -144,5 +144,5 @@
 <script src="../web/xlsx.js?v=1"></script>
 <script src="../web/mst-official.js?v=3"></script>
 <script src="../web/mst-lookup.js?v=123a6"></script>
-<script src="../site-footer-v123d.js?v=123d1"></script>
+<script src="../site-footer-v124.js?v=1240"></script>
 </body></html>

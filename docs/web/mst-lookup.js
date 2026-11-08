@@ -62,7 +62,7 @@ function render(){
   createCell(tr,v.mst);
   const info=document.createElement('td');
   const tag=document.createElement('span');
-  tag.className='mst-kind';tag.textContent=v.type==='personal'?'CÁ NHÂN / 12 SỐ':
+  tag.className='mst-kind';tag.textContent=v.type==='personal'?'12 SỐ · HKD / TNCN':
    v.type==='branch'?'CHI NHÁNH':'DOANH NGHIỆP / MST';
   const name=document.createElement('div');
   name.className='mst-entity';
@@ -107,7 +107,7 @@ function render(){
   copy.addEventListener('click',async()=>{
    try{
     await navigator.clipboard.writeText(v.mst);
-    status(v.type==='personal'?'Đã sao chép CCCD 12 số (giữ số 0 đầu). Vào cổng TNCN, dán vào trường CMND/Thẻ căn cước hoặc MST nếu cổng hỗ trợ, nhập CAPTCHA.':
+    status(v.type==='personal'?'Đã sao chép mã 12 số. Có thể tra trên cả cổng doanh nghiệp/hộ kinh doanh và TNCN ở trường Mã số thuế; nhập CAPTCHA của từng cổng.':
      'Đã sao chép MST. Dán vào đúng cổng Thuế và nhập mã xác nhận.');
    }catch{
     status('Không thể sao chép tự động. Hãy chọn mã trong bảng và bấm Ctrl+C.');
@@ -291,7 +291,10 @@ function clearOfficial(){
  officialSelection=null;officialParsed=null;officialCaptchaSession='';
  $('mstOfficialPaste').value='';
  $('mstOfficialCaptchaInput').value='';
+ $('mstOfficialCaptchaImage').hidden=true;
  $('mstOfficialCaptchaImage').removeAttribute('src');
+ $('mstOfficialCaptchaInput').disabled=true;
+ $('mstOfficialCaptchaSubmit').disabled=true;
  for(const id of ['mstOfficialName','mstOfficialAddress','mstOfficialOffice','mstOfficialStatus'])
   $(id).value='';
  $('mstOfficialConfirm').checked=false;
@@ -310,29 +313,54 @@ async function officialApi(payload){
   if(!res.ok||data.success===false)throw Error(
    data.error==='captcha_invalid'?'CAPTCHA không đúng. Hãy bấm Đổi mã và thử lại.':
    data.error==='official_session_required'?'Phiên CAPTCHA đã hết. Hãy bấm Đổi mã.':
+   /^official_page_http_|^official_captcha_http_|^official_captcha_unavailable|^official_captcha_invalid_type|^official_network_unavailable/.test(String(data.error||''))?
+    'Máy chủ AutoTax chưa kết nối được cổng Thuế ('+data.error+'). Hãy mở cổng trực tiếp bên dưới.':
    data.error||('Cổng Thuế trả HTTP '+res.status));
   return data;
  }finally{clearTimeout(timer)}
 }
 async function loadOfficialCaptcha(){
  if(!officialSelection)return;
- const portal=officialSelection.portal;
- $('mstOfficialCaptchaReload').disabled=true;$('mstOfficialCaptchaSubmit').disabled=true;
- $('mstOfficialNotice').textContent='Đang tải CAPTCHA từ cổng Thuế '+(portal==='personal'?'TNCN':'doanh nghiệp')+'…';
+ const selection=officialSelection,portal=selection.portal;
+ const img=$('mstOfficialCaptchaImage'),hint=$('mstOfficialCaptchaHint');
+ $('mstOfficialCaptchaReload').disabled=true;
+ $('mstOfficialCaptchaSubmit').disabled=true;
+ $('mstOfficialCaptchaInput').disabled=true;
+ $('mstOfficialNotice').textContent='';
+ hint.textContent='Đang tải CAPTCHA cổng Thuế '+(portal==='personal'?'TNCN':'doanh nghiệp / hộ kinh doanh')+'…';
  officialCaptchaSession='';
  $('mstOfficialCaptchaInput').value='';
- $('mstOfficialCaptchaImage').removeAttribute('src');
+ img.hidden=true;img.removeAttribute('src');
+ img.onload=null;img.onerror=null;
  try{
   const data=await officialApi({op:'official_captcha',kind:portal});
-  if(!officialSelection||officialSelection.portal!==portal)return;
-  officialCaptchaSession=String(data.session||'');
-  $('mstOfficialCaptchaImage').src=String(data.image||'');
-  $('mstOfficialNotice').textContent='Nhập mã trên ảnh rồi bấm Tra chính thức.';
+  if(officialSelection!==selection||selection.portal!==portal)return;
+  if(!data.image||!String(data.image).startsWith('data:image/')||!data.session)
+   throw Error('Phản hồi CAPTCHA hoặc phiên không hợp lệ.');
+  img.onload=()=>{
+   if(officialSelection!==selection||selection.portal!==portal)return;
+   img.hidden=false;
+   $('mstOfficialCaptchaInput').disabled=false;
+   $('mstOfficialCaptchaSubmit').disabled=false;
+   hint.textContent='Đã tải ảnh. Nhập mã CAPTCHA trên ảnh để tra cứu. AutoTax chưa có bộ tự giải CAPTCHA.';
+  };
+  img.onerror=()=>{
+   if(officialSelection!==selection||selection.portal!==portal)return;
+   officialCaptchaSession='';
+   img.hidden=true;
+   $('mstOfficialCaptchaInput').disabled=true;
+   $('mstOfficialCaptchaSubmit').disabled=true;
+   hint.textContent='Ảnh CAPTCHA bị lỗi định dạng. Hãy bấm Đổi mã hoặc mở cổng Thuế trực tiếp bên dưới.';
+  };
+  officialCaptchaSession=String(data.session);
+  img.src=String(data.image);
  }catch(error){
-  $('mstOfficialNotice').textContent='Không tải được CAPTCHA cổng Thuế: '+error.message+
-   '. Bạn vẫn có thể mở cổng bên ngoài và dùng phần dán kết quả.';
+  if(officialSelection!==selection||selection.portal!==portal)return;
+  hint.textContent='Không tải được CAPTCHA qua máy chủ AutoTax: '+String(error?.message||error)+
+   ' Bạn có thể mở cổng chính thức ngay bên dưới và nhập CAPTCHA trực tiếp tại đó.';
  }finally{
-  $('mstOfficialCaptchaReload').disabled=false;$('mstOfficialCaptchaSubmit').disabled=false;
+  if(officialSelection===selection&&selection.portal===portal)
+   $('mstOfficialCaptchaReload').disabled=false;
  }
 }
 async function submitOfficialLookup(){
@@ -383,8 +411,9 @@ function selectOfficialPortal(portal){
  $('mstOfficialConfirm').checked=false;
  const selected=state[officialSelection.index]?.officialChecks?.[portal];
  $('mstOfficialType').textContent=portal==='personal'?
-  'Với CCCD 12 số: ưu tiên ô “Số CMND/Thẻ căn cước” trên cổng TNCN; nếu biểu mẫu cho phép tra theo số định danh ở ô “MST”, có thể thử tại đó. Nhập CAPTCHA tại cổng. Có thể thấy MST 10 số cũ và CCCD 12 số trong cùng một dòng.':
-  'Cổng doanh nghiệp: tra bằng MST/chi nhánh, mã 12 số chỉ có kết quả nếu cổng hỗ trợ.';
+  'Cổng TNCN: có thể tra cứu mã 12 số tại ô Mã số thuế. Nhập CAPTCHA do chính cổng Thuế cung cấp; không dùng CAPTCHA của cổng doanh nghiệp.':
+  'Cổng doanh nghiệp/hộ kinh doanh: mã 12 số cũng có thể trả về thông tin hộ kinh doanh. Cần CAPTCHA riêng của cổng này.';
+ $('mstOfficialCaptchaFallback').href=window.MstOfficial.officialUrl(officialSelection.code,portal);
  $('mstOfficialNotice').textContent=selected?
   'Đã có kết quả đã lưu từ cổng này. Có thể tra lại bằng CAPTCHA để cập nhật.':
   'Đang chuẩn bị CAPTCHA cổng Thuế…';

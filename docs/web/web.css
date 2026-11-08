@@ -750,3 +750,18 @@ body.autotax-web-main::after{content:none!important}
 #skuMapDialog .sku-map-sticky-head{position:sticky!important;top:0!important;z-index:12!important;margin:0 -22px 12px!important;padding:14px 22px!important;background:#151519!important;border-bottom:1px solid #34343b!important}
 #skuMapDialog #skuMapList{max-height:none!important}
 @media(max-width:700px){#skuMapDialog.stock-map-dialog{width:96vw!important;max-height:92vh!important;padding:0 12px 12px!important}#skuMapDialog .sku-map-sticky-head{margin:0 -12px 10px!important;padding:10px 12px!important}}
+
+
+/* V1.2.3d: CAPTCHA stays completely invisible until manual fallback is explicitly opened. */
+#captchaBox[hidden],.captcha-row[hidden]{display:none!important}
+/* Search sits on the same invoice-kind row, at the far edge. */
+.autotax-kind-row>#searchBtn.search-btn{
+  margin:0 0 0 auto!important;width:auto!important;min-width:150px!important;min-height:44px!important;
+  height:44px!important;border-radius:12px!important;padding:8px 18px!important;font-size:14px!important;
+  line-height:1!important;gap:0!important;flex:0 0 auto!important
+}
+@media(max-width:700px){
+ .autotax-kind-row{column-gap:8px!important}
+ .autotax-kind-row>.check{font-size:12px!important}
+ .autotax-kind-row>#searchBtn.search-btn{min-width:96px!important;padding:8px 11px!important;font-size:12px!important}
+}

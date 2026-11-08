@@ -818,7 +818,8 @@ body.autotax-web-main::after{content:none!important}
 }
 #webTeamQuotaSummary .quota-line{display:inline}
 #webTeamQuotaSummary .quota-mst-line::before{content:" · "}
-#webTeamQuotaSummary .plan-status-line{display:block!important;margin-top:5px!important;color:#bdf5d2!important;font-weight:700!important}
+#webTeamQuotaSummary .plan-status-line{display:inline!important;margin:0!important;color:#bdf5d2!important;font-weight:700!important}
+#webTeamQuotaSummary .plan-status-line::before{content:" · "}
 #webTeamQuotaSummary .quota-warning{display:block;margin-top:4px;color:#ffe7a8!important;font-weight:700;font-size:11px}
 @media(max-width:700px){
   .autotax-kind-row{
@@ -838,3 +839,6 @@ html.autotax-mobile-lock .autotax-kind-search{grid-column:1!important}
 
 /* Match date guidance typography to the session note above. */
 .date-help{font-size:12px!important;color:#bcbcc5!important;line-height:1.5!important}
+
+@media(max-width:700px){#webTeamQuotaSummary .plan-status-line{display:block!important;margin-top:2px!important}#webTeamQuotaSummary .plan-status-line::before{content:""}}
+@media(display-mode:standalone){#webTeamQuotaSummary .plan-status-line{display:block!important;margin-top:2px!important}#webTeamQuotaSummary .plan-status-line::before{content:""}}

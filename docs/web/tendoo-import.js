@@ -284,7 +284,7 @@
       ['', '2% GTGT, 1% TNCN (Hoạt động kinh doanh khác)']
     ];
     const deduct=[[null],['Không tính thuế'],['Không chịu thuế'],[0],[0.05],[0.08],[0.1]];
-    return Xlsx.buildXlsx([
+    return globalThis.Xlsx.buildXlsx([
       {name:'Sản phẩm',layout:true,rows:[row1,headers,...rows],widths:[34,18,18,18,18,18,22,18,20,30,16,16,16,16,24,16,14,16,18,24,16,16,18,16,18,16,18,16]},
       {name:'Mẫu chọn thuế',layout:true,rows:taxRows,widths:[18,80]},
       {name:'Thuế khấu trừ',layout:true,rows:deduct,widths:[24]}
@@ -316,7 +316,7 @@
       });
       const book=[{name:'Nhap kho',layout:true,
         rows:[...sample.preRows,sample.headers,...data],widths:sample.headers.map(()=>22)}];
-      const bytes=Xlsx.buildXlsx(book);
+      const bytes=globalThis.Xlsx.buildXlsx(book);
       count++;
       files.push({name:'NhapKho_'+cleanFile(invoice.nbmst||'NCC')+'_'+
         cleanFile(invoice.khhdon||'')+'_'+cleanFile(invoice.shdon||count)+'_'+count+'.xlsx',data:bytes});
@@ -368,7 +368,7 @@
         cells[21]=pretax+amountTax;
         return cells;
       });
-      const bytes=Xlsx.buildXlsx([{name:'Nhap kho',layout:true,
+      const bytes=globalThis.Xlsx.buildXlsx([{name:'Nhap kho',layout:true,
         rows:[...sample.preRows,sample.headers,...data],widths:sample.headers.map((h,i)=>
           [4,5,8].includes(i)?32:19)}]);
       count++;lastIssued=doc;

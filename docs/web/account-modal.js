@@ -315,6 +315,9 @@ client.auth.onAuthStateChange((event,session)=>{
  queueMicrotask(()=>{
   const previousUserId=account?.id||null;
   const nextUserId=session?.user?.id||null;
+  // Initial session restoration can finish after a fresh login. Ignore a
+  // stale anonymous bootstrap event instead of hiding the authenticated UI.
+  if(event==='INITIAL_SESSION'&&previousUserId&&!nextUserId)return;
   account=session?.user||null;
   // Supabase emits SIGNED_IN for the same account after tab focus. It is not
   // a fresh login and must not reset controls or refetch the whole account.
@@ -335,6 +338,9 @@ client.auth.onAuthStateChange((event,session)=>{
 });
 $('webAccountNotice').hidden=true;
 client.auth.getSession().then(({data:{session}})=>{
+ // The startup getSession() promise may resolve after signInWithPassword().
+ // Never replace a newer authenticated user with that older null snapshot.
+ if((loginSubmitting||account?.id)&&!session?.user?.id)return;
  account=session?.user||null;update();
  if(window.__autotaxRecoveryFromUrl&&account){
   recovery=true;$('webNewPasswordTitle').textContent='Đặt mật khẩu mới';open('webNewPasswordDialog');

@@ -18,6 +18,25 @@ const lastKey=()=> 'autotax_last_mst_'+owner;
 const searchedKey=()=> 'autotax_last_searched_mst_'+owner;
 const validMst=m=>/^(?:\d{10}|\d{12}|\d{13})$/.test(m);
 const entryKey=mst=>owner+':'+mst;
+const EXT_SOURCE='autotax-extension-auth-v1',WEB_SOURCE='autotax-web-auth-v1';
+let extRequestSeq=0;const extPending=new Map();
+window.addEventListener('message',event=>{
+ if(event.source!==window||event.origin!==location.origin)return;
+ const msg=event.data;
+ if(!msg||msg.source!==EXT_SOURCE||msg.type!=='mst-password-response')return;
+ const pending=extPending.get(String(msg.requestId||''));if(!pending)return;
+ extPending.delete(String(msg.requestId||''));clearTimeout(pending.timer);
+ pending.resolve(String(msg.password||'').slice(0,MAX_PASS)||null);
+});
+function requestExtensionPassword(mst){
+ if(!owner||!validMst(mst))return Promise.resolve(null);
+ const requestId='mst-'+Date.now().toString(36)+'-'+(++extRequestSeq).toString(36);
+ return new Promise(resolve=>{
+  const timer=setTimeout(()=>{extPending.delete(requestId);resolve(null)},650);
+  extPending.set(requestId,{resolve,timer});
+  window.postMessage({source:WEB_SOURCE,type:'mst-password-request',requestId,mst,userId:owner},location.origin);
+ });
+}
 const asArray=v=>v instanceof Uint8Array?v:new Uint8Array(v);
 function notify(message,error=false){
  const e=$('mstPickerNotice');
@@ -296,6 +315,15 @@ async function select(mst){
    else notify('Đã khôi phục mật khẩu MST '+mst+' trên máy.');
    void window.AutoTaxSharedMstVault?.importLocal?.(mst,local)?.catch(e=>
     console.warn('Chưa đồng bộ được mật khẩu cũ:',e.message));
+   return;
+  }
+  const extension=await requestExtensionPassword(mst);
+  if(stamp!==requestSeq||normalize($('mstFree').value||$('mst').value)!==mst||input.value)return;
+  if(extension){
+   input.value=extension;
+   try{await writeStore('credentials',entryKey(mst),await encryptPassword(extension))}catch{}
+   void window.AutoTaxSharedMstVault?.save?.(mst,extension).catch(()=>{});
+   notify('Đã lấy mật khẩu MST từ Add-on và lưu vào Web.');
    return;
   }
   if(cloudResult.status==='rejected')

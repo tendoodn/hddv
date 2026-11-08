@@ -1,7 +1,7 @@
-/* AutoTax V1.2.2 announcement. No tracking or remote dependencies. */
+/* AutoTax V1.2.3 announcement. No tracking or remote dependencies. */
 (()=>{
 'use strict';
-const VERSION='1.2.2', KEY='autotax_release_seen_'+VERSION;
+const VERSION='1.2.3', KEY='autotax_release_seen_'+VERSION;
 function init(){
  try{if(localStorage.getItem(KEY)==='1')return}catch{}
  if(document.getElementById('autotaxReleaseNotice'))return;
@@ -11,7 +11,7 @@ function init(){
  const title=document.createElement('strong');title.textContent='AutoTax V'+VERSION+' đã cập nhật';
  title.style.cssText='display:block;color:#a20d29;font-size:15px';
  const detail=document.createElement('p');
- detail.textContent='Đã đồng bộ Web · Lite · Add-on về một khối. Giao diện, đăng nhập, tên file tải và phản hồi xử lý dùng chung quy tắc; PDF dựng rõ hơn và có phóng to/thu nhỏ. Quyền MST, gói và lịch sử sử dụng được giữ nguyên.';
+ detail.textContent='Cập nhật cài ứng dụng bằng hộp thoại native, logo đồng bộ Web/Lite/Add-on/APK, cải thiện trình xem Lite, điều hướng tài khoản trên APK/PWA và ổn định luồng tra cứu/CAPTCHA. Quyền MST, gói và lịch sử sử dụng được giữ nguyên.';
  detail.style.margin='5px 0';
  const close=document.createElement('button');close.type='button';close.textContent='Đóng thông báo';
  close.style.cssText='background:#bd0e2c;color:white;border:0;border-radius:8px;padding:8px 14px;font-weight:750;cursor:pointer';

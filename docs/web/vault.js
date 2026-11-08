@@ -527,6 +527,6 @@ function init(){
    void forget().catch(e=>notify(e.message,true));
  });
 }
-window.GdtVault={setUser,select,saveAfterLogin,exportCredential,rememberSearch,forget,lock,hasSaved,claimPasswordReminder};
+window.GdtVault={setUser,select,saveAfterLogin,exportCredential,rememberSearch,forget,lock,hasSaved,claimPasswordReminder,getOwner:()=>owner};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();

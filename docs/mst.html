@@ -70,7 +70,7 @@
 @media(max-width:610px){.mst-shell{padding:12px}.mst-panel h1,.mst-panel h2{font-size:21px}.mst-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:18px 0}.mst-stat strong{font-size:25px}.mst-button.secondary{width:100%}}
 .mst-official-captcha{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:stretch;margin:12px 0}
 .mst-captcha-image-box,.mst-captcha-input-box{border:1px solid #484854;border-radius:10px;background:#202026;padding:10px;min-width:0}
-.mst-captcha-image-box img{display:block;width:100%;height:72px;object-fit:contain;background:#fff;border:1px solid #666;border-radius:8px}
+.mst-captcha-image-box img{display:block;width:100%;height:72px;object-fit:contain;background:#fff;border:1px solid #666;border-radius:8px}.mst-captcha-image-box img[hidden]{display:none!important}.mst-captcha-hint{margin:7px 0 0;color:#e8c9a0;font-size:13px;line-height:1.5;white-space:pre-wrap}.mst-captcha-fallback{display:inline-block;margin-top:9px;color:#a9d1ff;text-decoration:underline;font-weight:700}
 .mst-captcha-input-box{display:flex;flex-direction:column;gap:8px}.mst-captcha-input-box label,.mst-captcha-image-box label{margin:0 0 5px!important}
 .mst-captcha-input-box>div{display:flex;gap:8px;flex-wrap:wrap}.mst-captcha-input-box>div button{flex:1;min-width:110px}
 @media(max-width:610px){.mst-official-captcha{grid-template-columns:1fr}.mst-captcha-image-box,.mst-captcha-input-box{grid-column:1}.mst-captcha-input-box>div{display:grid;grid-template-columns:1fr}.mst-captcha-input-box>div button{width:100%}}
@@ -114,7 +114,7 @@
  </select>
  <p id="mstOfficialType"></p>
  <div class="mst-official-captcha" id="mstOfficialCaptchaBox">
-  <div class="mst-captcha-image-box"><label>Ảnh CAPTCHA cổng Thuế</label><img id="mstOfficialCaptchaImage" alt="CAPTCHA cổng tra cứu người nộp thuế"></div>
+  <div class="mst-captcha-image-box"><label>Ảnh CAPTCHA cổng Thuế</label><img id="mstOfficialCaptchaImage" alt="CAPTCHA cổng tra cứu người nộp thuế" hidden><p id="mstOfficialCaptchaHint" class="mst-captcha-hint" role="status" aria-live="polite">Đang chuẩn bị CAPTCHA…</p><a id="mstOfficialCaptchaFallback" class="mst-captcha-fallback" href="https://tracuunnt.gdt.gov.vn/tcnnt/mstcn.jsp" target="_blank" rel="noopener noreferrer">Mở trực tiếp cổng Thuế khi ảnh không tải được</a></div>
   <div class="mst-captcha-input-box"><label for="mstOfficialCaptchaInput">Nhập CAPTCHA</label><input id="mstOfficialCaptchaInput" type="text" maxlength="12" autocomplete="off" autocapitalize="off" placeholder="Nhập mã trên ảnh"><div><button id="mstOfficialCaptchaSubmit" type="button">Tra chính thức</button><button id="mstOfficialCaptchaReload" type="button">Đổi mã ↻</button></div></div>
  </div>
  <div class="mst-official-actions">
@@ -124,7 +124,7 @@
  </div>
  <p><strong>Thao tác:</strong> nhập CAPTCHA ngay trong khung trên và bấm <strong>Tra chính thức</strong>. Nếu cổng Thuế thay đổi giao diện hoặc tạm chặn kết nối, bạn vẫn có thể mở cổng phù hợp và dùng phần dán dòng kết quả bên dưới.</p>
  <label for="mstOfficialPaste">Dán một dòng kết quả (Ctrl+C trên bảng, Ctrl+V tại đây)</label>
- <textarea id="mstOfficialPaste" maxlength="5000" autocomplete="off" placeholder="TNCN: STT    MST cũ 10 số    Tên người nộp thuế    CQT    CCCD 12 số    Ngày cập nhật    Ghi chú"></textarea>
+ <textarea id="mstOfficialPaste" maxlength="5000" autocomplete="off" placeholder="TNCN: STT  MST  Tên người nộp thuế  Cơ quan thuế quản lý  Trạng thái MST"></textarea>
  <div class="mst-official-actions"><button id="mstOfficialParse" type="button">Đọc dòng đã dán</button></div>
  <p id="mstOfficialNotice" role="status" aria-live="polite"></p>
  <div class="mst-official-fields">
@@ -142,6 +142,6 @@
 </dialog>
 <script src="../web/xlsx.js?v=1"></script>
 <script src="../web/mst-official.js?v=3"></script>
-<script src="../web/mst-lookup.js?v=123a3"></script>
+<script src="../web/mst-lookup.js?v=123a4"></script>
 <script src="../site-footer.js?v=123a2"></script>
 </body></html>

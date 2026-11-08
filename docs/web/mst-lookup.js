@@ -17,8 +17,12 @@ async function getApiCapabilities(){
     body:JSON.stringify({op:'capabilities'}),signal:ctrl.signal,cache:'no-store'});
    const data=await res.json().catch(()=>null);
    if(!res.ok||data?.success!==true)throw Error('Nguồn API chưa phản hồi');
-   return {personalApiConfigured:data.personalApiConfigured===true,unknown:false};
-  }catch{return {personalApiConfigured:false,unknown:true}}
+   return {personalApiConfigured:data.personalApiConfigured===true,
+    hkd12Supported:data.hkd12Supported===true,
+    xinvoiceConfigured:data.xinvoiceConfigured===true,
+    vietqrEnabled:data.vietqrEnabled===true,unknown:false};
+  }catch{return {personalApiConfigured:false,hkd12Supported:false,
+    xinvoiceConfigured:false,vietqrEnabled:false,unknown:true}}
   finally{clearTimeout(timer)}
  })();
  return apiCapsPromise;
@@ -27,7 +31,7 @@ const columns=['STT','Mã số thuế','Loại mã','Thông tin API','Địa ch�
  'Cơ quan quản lý API','Trạng thái API','Kết quả API','Nguồn API',
  'Cổng DN - Ghi nhận','Cổng DN - Tên','Cổng DN - Địa chỉ','Cổng DN - CQT','Cổng DN - Trạng thái',
  'Cổng TNCN - Ghi nhận','Cổng TNCN - Tên','Cổng TNCN - Địa chỉ','Cổng TNCN - CQT',
- 'Cổng TNCN - Trạng thái','So sánh tên 2 cổng'];
+ 'Cổng TNCN - Trạng thái','So sánh tên 2 cổng', 'Loại hình API', 'Dữ liệu cập nhật'];
 function normalize(value){
  const s=String(value||'').trim();
  if(!/^\d{10}(?:-\d{3}|\d{3})?$/.test(s)&&!/^\d{12}$/.test(s))return null;
@@ -89,6 +93,12 @@ function render(){
   const address=document.createElement('div');
   address.className='mst-address';
   address.textContent=checks.business?.address||v.address||v.source||'—';
+  if(v.orgType||v.updatedAt){
+   const providerMeta=document.createElement('div');providerMeta.className='mst-source';
+   providerMeta.textContent=[v.orgType, v.updatedAt?'Dữ liệu cập nhật: '+v.updatedAt:'']
+    .filter(Boolean).join(' · ');
+   info.append(providerMeta);
+  }
   if(numberOfChecks){
    const compare=document.createElement('div');compare.className='mst-source';
    compare.textContent='Đối chiếu hai cổng: '+(checks.business?'DN ✓':'DN —')+
@@ -240,8 +250,11 @@ async function run(){
  if(apiStatus)apiStatus.textContent=caps.unknown?
   'Chưa kiểm tra được quyền API 12 số; chưa gửi số định danh đến nguồn ngoài.':
   caps.personalApiConfigured?
-   'Pay2S cho mã 12 số đã được cấu hình (chưa kiểm tra quyền thực tế).':
-   'Chưa cấu hình API có quyền tra mã 12 số. Dùng Chrome OCR dự phòng.';
+   'API Pay2S cá nhân đã cấu hình; XInvoice/VietQR có thể tra hộ kinh doanh.':
+   caps.hkd12Supported?
+    'Đã bật tra hộ kinh doanh 12 số qua '+(caps.xinvoiceConfigured?'XInvoice':'VietQR')+
+    '. Dữ liệu bên thứ ba; không thay thế xác minh TNCN tại cổng Thuế.':
+    'Chưa cấu hình nguồn dữ liệu cho mã 12 số. Dùng Chrome OCR dự phòng.';
  status(parsed.invalid.length?'Bỏ qua '+parsed.invalid.length+' mã sai định dạng: '+
   parsed.invalid.slice(0,3).join(', '):'');
  const chunks=[];
@@ -257,12 +270,12 @@ async function run(){
     const {index,items}=chunks[i];
     let data;
     // Only send 12-digit personal identifiers when the licensed provider is configured.
-    const eligible=items.filter(item=>item.kind!=='personal'||caps.personalApiConfigured);
+    const eligible=items.filter(item=>item.kind!=='personal'||caps.hkd12Supported||caps.personalApiConfigured);
     let apiResults=[];
     try{apiResults=eligible.length?await requestBatch(eligible):[]}
     catch(error){apiResults=eligible.map(item=>errorFor(item,error))}
     let apiIndex=0;
-    data=items.map(item=>item.kind==='personal'&&!caps.personalApiConfigured?{
+    data=items.map(item=>item.kind==='personal'&&!caps.hkd12Supported&&!caps.personalApiConfigured?{
      mst:item.display,type:'personal',name:'',address:'',office:'',
      status:'Chưa có kết quả API được cấp quyền',verified:false,
      source:'Cần API tra cứu mã cá nhân 12 số được cấp phép',
@@ -283,7 +296,7 @@ async function run(){
   await Promise.all(Array.from({length:Math.min(chunks.length,2)},()=>worker()));
   $('mstState').textContent='Đã xử lý toàn bộ danh sách.';
   status('Tra được '+state.filter(x=>x?.verified).length+'/'+total+
-   ' MST có dữ liệu. Các MST chưa xác minh cần đối chiếu nguồn chính thức'+
+   ' MST có dữ liệu từ API. Các MST chưa có dữ liệu cần đối chiếu nguồn chính thức'+
    (parsed.valid.some(x=>x.kind==='personal')?
     '; mã 12 số chưa có dữ liệu API có thể chọn Chrome OCR dự phòng.':'.'));
  }finally{running=false;$('startMst').disabled=false;render()}
@@ -305,7 +318,7 @@ function exportXlsx(){
    r.name||'',r.address||'',r.office||'',r.status||'',
    r.verified?'Có dữ liệu API tham khảo':'Chưa xác minh API',r.source||'',
    ...fields(checks.business),...fields(checks.personal),
-   window.MstOfficial.comparePortalNames(checks)];
+   window.MstOfficial.comparePortalNames(checks),r.orgType||'',r.updatedAt||''];
  });
  const book=[{name:'Tra cứu MST',columns:columns.map(header=>({header,width:32})),rows:array}];
  try{
@@ -554,7 +567,9 @@ void getApiCapabilities().then(caps=>{
  const el=$('mstApiStatus');
  if(!el)return;
  el.textContent=caps.unknown?'Không kết nối được API; mã 12 số sẽ không gửi khi chưa xác minh quyền. Có thể dùng Chrome OCR.':
-  caps.personalApiConfigured?'Pay2S 12 số đã được cấu hình; quyền thực tế sẽ kiểm tra khi tra cứu.':
-   'Chưa có quyền Pay2S cho 12 số; Chrome OCR là phương án dự phòng.';
+  caps.personalApiConfigured?'API Pay2S đã được cấu hình cho TNCN; hộ kinh doanh được tra qua nguồn DN/HKD.':
+  caps.hkd12Supported?'Tra hộ kinh doanh 12 số qua '+(caps.xinvoiceConfigured?'XInvoice':'VietQR')+
+   '; không mặc định xác thực thông tin cá nhân TNCN.':
+   'Chưa có nguồn tra mã 12 số; Chrome OCR là phương án dự phòng.';
 });
 })();

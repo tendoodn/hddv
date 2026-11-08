@@ -286,7 +286,7 @@ async function select(mst){
   const local=localResult.status==='fulfilled'?localResult.value:null;
   if(cloud){
    input.value=cloud;
-   notify('Đã tự điền mật khẩu MST '+mst+' từ kho mã hóa đồng bộ Web/Add-on.');
+   notify('Đã tự điền mật khẩu từ kho mã hóa đồng bộ Web/Add-on.');
    return;
   }
   if(local){

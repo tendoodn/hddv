@@ -5,7 +5,8 @@
 const SUPABASE='https://ucqqjdsoyvvaxswzbhaw.supabase.co';
 const PUBLIC_KEY='sb_publishable_7zUjUap6EkHJZ0Gp12vesw_UY-yB7jJ';
 const GATEWAY=SUPABASE+'/functions/v1/autotax-web-gateway';
-let gatewayRegion='ap-southeast-1'; // Singapore, closer to Viet Nam than the previous Seoul route.
+const GATEWAY_REGIONS=['ap-southeast-1','ap-northeast-1','ap-southeast-2'];
+let gatewayRegion=GATEWAY_REGIONS[0];
 const gatewayUrl=()=>GATEWAY+'?forceFunctionRegion='+gatewayRegion;
 const $=id=>document.getElementById(id);
 const client=window.AutoTaxSharedClient||(window.AutoTaxSharedClient=window.supabase?.createClient(SUPABASE,PUBLIC_KEY));
@@ -13,7 +14,7 @@ window.AutoTaxSharedMstVault?.setAuthProvider(async()=>{
  const {data:{session}}=await client.auth.getSession();
  return {userId:session?.user?.id,token:session?.access_token};
 });
-let account=null,govtToken='',govtMst='',captchaKey='',captchaValue='',captchaUrl='',captchaMode='pending',captchaIssuedAt=0,rows=[],details=new Map();
+let account=null,govtToken='',govtMst='',captchaKey='',captchaValue='',captchaUrl='',captchaMode='pending',captchaIssuedAt=0,captchaSession='',rows=[],details=new Map();
 let busy=false,stopped=false,selectedMode='mst',profileMsts=[],profileAllowedMsts=[],teamAllowedMsts=[],searchedBothKinds=false;
 let mstGrantReturnPending=false;
 const vn=iso=>iso?iso.split('-').reverse().join('/'):'';
@@ -126,7 +127,7 @@ function resetCaptchaImage(){
 }
 function clearGov(){
  govtToken='';govtMst='';details=new Map();rows=[];$('gdtPassword').value='';$('gdtStatus').textContent='Chưa có phiên đăng nhập cổng Thuế.';
- captchaKey='';captchaValue='';captchaMode='pending';captchaIssuedAt=0;
+ captchaKey='';captchaValue='';captchaMode='pending';captchaIssuedAt=0;captchaSession='';
  resetCaptchaImage();
  $('captchaBox').hidden=true;showGatewayHelp(false);
  $('captchaStatus').textContent='Mã xác nhận sẽ được xử lý tự động khi tra cứu.';
@@ -225,14 +226,25 @@ async function getCaptcha(){
  if(!account)return false;
  $('reloadCaptcha').disabled=true;
  $('retryConnectionBtn').disabled=true;
- captchaKey='';captchaValue='';captchaMode='pending';captchaIssuedAt=0;
+ captchaKey='';captchaValue='';captchaMode='pending';captchaIssuedAt=0;captchaSession='';
  $('captchaBox').hidden=true;
  showGatewayHelp(false);
  resetCaptchaImage();
  $('captchaStatus').textContent='Đang kết nối và tải mã xác nhận từ cổng Thuế…';
  try{
-  const res=await authedRequest('captcha');
-  if(!res.ok)throw Error(await messageOf(res));
+  const order=[gatewayRegion,...GATEWAY_REGIONS.filter(x=>x!==gatewayRegion)];
+  let res=null,lastMessage='';
+  for(let i=0;i<order.length;i++){
+   gatewayRegion=order[i];
+   res=await authedRequest('captcha');
+   if(res.ok)break;
+   const probe=await res.clone().json().catch(()=>({}));
+   lastMessage=await messageOf(res.clone());
+   const retryable=['gdt_captcha_timeout','gdt_captcha_unavailable','gdt_connection_unavailable'].includes(probe?.error);
+   if(!retryable||i===order.length-1)break;
+   $('captchaStatus').textContent='Tuyến '+(i+1)+' chưa lấy được CAPTCHA, đang thử tuyến máy chủ khác…';
+  }
+  if(!res?.ok)throw Error(lastMessage||'Không lấy được CAPTCHA từ cổng Thuế.');
   const data=await res.json().catch(()=>null);
   if(!data?.key||!data?.content)
    throw Error('Cổng Thuế chưa trả mã xác nhận hoặc ảnh CAPTCHA.');
@@ -240,10 +252,10 @@ async function getCaptcha(){
   captchaUrl=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));
   const img=$('captchaImage');
   img.src=captchaUrl;
-  // A manual fallback is valid only when the image has actually rendered.
   await img.decode();
   if(!img.naturalWidth)throw Error('Không hiển thị được ảnh CAPTCHA nhận từ cổng Thuế.');
   captchaKey=String(data.key);
+  captchaSession=String(data.session||'').slice(0,3500);
   captchaIssuedAt=Date.now();
   $('captchaInput').value='';
   let result=null;
@@ -259,13 +271,13 @@ async function getCaptcha(){
   if(text.length>=4&&text.length<=8&&/^[a-z0-9]+$/i.test(text)&&confidence>=80){
    captchaValue=text;captchaMode='automatic';
    $('captchaBox').hidden=true;
-   $('captchaStatus').textContent='Đã nhận dạng CAPTCHA (độ tin cậy '+confidence+'%). Không cần nhập mã.';
+   $('captchaStatus').textContent='Đã nhận dạng CAPTCHA tự động · mức tin cậy '+confidence+'%. Không cần nhập mã.';
    return true;
   }
   manualCaptcha('Chưa nhận dạng đủ tin cậy ('+confidence+'%). Vui lòng nhập mã trên ảnh.');
   return false;
  }catch(e){
-  captchaKey='';captchaValue='';captchaMode='error';captchaIssuedAt=0;
+  captchaKey='';captchaValue='';captchaMode='error';captchaIssuedAt=0;captchaSession='';
   resetCaptchaImage();
   $('captchaBox').hidden=true;
   showGatewayHelp(true);
@@ -549,7 +561,8 @@ async function signIntoTax(mst){
    const usingAuto=captchaMode==='automatic';
    const key=captchaKey;
    captchaKey='';captchaValue='';
-   const res=await authedRequest('authenticate',{username,password,ckey:key,cvalue});
+   const session=captchaSession;captchaSession='';
+   const res=await authedRequest('authenticate',{username,password,ckey:key,cvalue,session});
    if(res.ok){
     const json=await res.json().catch(()=>({}));
     const token=extractToken(json),sub=tokenMst(token);
@@ -1102,7 +1115,7 @@ function init(){
  $('reloadCaptcha').addEventListener('click',getCaptcha);
  $('retryConnectionBtn').addEventListener('click',async()=>{
   // A user-requested retry tries a different supported Supabase Edge region once.
-  gatewayRegion=gatewayRegion==='ap-southeast-1'?'ap-northeast-1':'ap-southeast-1';
+  gatewayRegion=GATEWAY_REGIONS[(GATEWAY_REGIONS.indexOf(gatewayRegion)+1)%GATEWAY_REGIONS.length];
   $('captchaStatus').textContent='Đang thử kết nối qua tuyến máy chủ khác…';
   const ok=await getCaptcha();
   if(ok)show('Đã lấy CAPTCHA thành công. Nhấn Tìm kiếm hóa đơn để tiếp tục.',true);

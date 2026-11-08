@@ -38,6 +38,7 @@ async function ensureCommon(){
 }
 async function ensureExport(kind){
  if(kind==='stock'){
+  await load('xlsx.js?v=1240stock1');
   await load('export-zip.js?v=130lazy1');
   return;
  }

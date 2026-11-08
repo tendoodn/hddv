@@ -7,6 +7,22 @@ const API='https://ucqqjdsoyvvaxswzbhaw.supabase.co/functions/v1/autotax-mst-loo
 const state=[];
 let running=false,sequence=0,total=0,completed=0;
 let officialSelection=null,officialParsed=null,officialCaptchaSession='';
+let apiCapsPromise=null;
+async function getApiCapabilities(){
+ if(apiCapsPromise)return apiCapsPromise;
+ apiCapsPromise=(async()=>{
+  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),9000);
+  try{
+   const res=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({op:'capabilities'}),signal:ctrl.signal,cache:'no-store'});
+   const data=await res.json().catch(()=>null);
+   if(!res.ok||data?.success!==true)throw Error('Nguồn API chưa phản hồi');
+   return {personalApiConfigured:data.personalApiConfigured===true,unknown:false};
+  }catch{return {personalApiConfigured:false,unknown:true}}
+  finally{clearTimeout(timer)}
+ })();
+ return apiCapsPromise;
+}
 const columns=['STT','Mã số thuế','Loại mã','Thông tin API','Địa chỉ API',
  'Cơ quan quản lý API','Trạng thái API','Kết quả API','Nguồn API',
  'Cổng DN - Ghi nhận','Cổng DN - Tên','Cổng DN - Địa chỉ','Cổng DN - CQT','Cổng DN - Trạng thái',
@@ -114,6 +130,12 @@ function render(){
    }
   });
   actions.append(copy);
+  const chromeBtn=document.createElement('button');
+  chromeBtn.type='button';chromeBtn.className='mst-personal-copy';
+  chromeBtn.textContent='Chrome OCR (dự phòng)';
+  chromeBtn.title='Mở trợ lý OCR trong Chrome, chỉ thử một lần theo yêu cầu người dùng.';
+  chromeBtn.addEventListener('click',()=>openOfficial(i,v.type==='personal'?'personal':'business',true));
+  actions.append(chromeBtn);
   for(const [portal,label] of [['business','Tra chính thức DN'],['personal','Tra chính thức TNCN']]){
    const importButton=document.createElement('button');
    importButton.type='button';importButton.className='mst-personal-copy';
@@ -136,7 +158,9 @@ function render(){
    'Dữ liệu từ người dùng dán vào: không tự động kiểm chứng tại máy chủ Cục Thuế.':
    v.verified?(v.source||'Nguồn API tham khảo, không phải xác nhận của Cục Thuế'):
    ((v.error==='personal_portal_required'||v.error==='personal_source_not_configured')?
-    'Mã CCCD 12 số: bấm Tra chính thức TNCN, nhập CAPTCHA trong AutoTax để đối chiếu trực tiếp; vẫn có nút mở cổng ngoài làm dự phòng.':
+    'Mã 12 số chưa có dữ liệu API. Chọn Chrome OCR dự phòng hoặc tra trực tiếp cổng Thuế.':
+    v.error==='personal_access_denied'?'Pay2S từ chối quyền tra mã 12 số. Cần cấp phép riêng; chọn Chrome OCR để dự phòng.':
+    v.error==='personal_api_unavailable'?'Chưa kiểm tra được quyền API 12 số. Chọn Chrome OCR để dự phòng.':
     v.error==='rate_limited'?'Nguồn giới hạn lượt; hãy thử lại sau.':
     v.error==='upstream_unavailable'?'Dịch vụ nguồn tạm thời không truy cập được.':
     'Chưa tìm thấy thông tin đủ để xác minh.');
@@ -207,10 +231,17 @@ async function run(){
  if(!parsed.valid.length){status('Vui lòng nhập ít nhất một MST hợp lệ: 10 số, 10 số–3 số hoặc 12 số.');return}
  if(parsed.valid.length>20){status('Chỉ hỗ trợ tối đa 20 MST một lượt. Hãy giảm danh sách.');return}
  running=true;const stamp=++sequence;
+ const caps=await getApiCapabilities();
  if($('mstOfficialDialog').open)$('mstOfficialDialog').close();
  $('startMst').disabled=true;$('mstFilter').value='all';
  state.length=0;total=parsed.valid.length;completed=0;render();
- $('mstState').textContent='Đang truy xuất thông tin từ dịch vụ trung gian…';
+ $('mstState').textContent='Ưu tiên API Pay2S; Chrome OCR là phương án dự phòng.';
+ const apiStatus=$('mstApiStatus');
+ if(apiStatus)apiStatus.textContent=caps.unknown?
+  'Chưa kiểm tra được quyền API 12 số; chưa gửi số định danh đến nguồn ngoài.':
+  caps.personalApiConfigured?
+   'Pay2S cho mã 12 số đã được cấu hình (chưa kiểm tra quyền thực tế).':
+   'Chưa cấu hình API có quyền tra mã 12 số. Dùng Chrome OCR dự phòng.';
  status(parsed.invalid.length?'Bỏ qua '+parsed.invalid.length+' mã sai định dạng: '+
   parsed.invalid.slice(0,3).join(', '):'');
  const chunks=[];
@@ -225,19 +256,18 @@ async function run(){
     const i=next++;if(i>=chunks.length||stamp!==sequence)return;
     const {index,items}=chunks[i];
     let data;
-    // Do NOT upload 12-digit citizen identifiers to the business-only broker.
-    // No approved personal-taxpayer API is connected: an honest local "needs
-    // official lookup" result is safer than a false "not found".
-    const business=items.filter(item=>item.kind!=='personal');
-    let businessResult=[];
-    try{businessResult=business.length?await requestBatch(business):[]}
-    catch(error){businessResult=business.map(item=>errorFor(item,error))}
-    let businessIndex=0;
-    data=items.map(item=>item.kind==='personal'?{
-      mst:item.display,type:'personal',name:'',address:'',office:'',
-      status:'Chưa xác minh tại cổng Thuế TNCN',verified:false,
-      source:'Cổng Thuế TNCN cần CAPTCHA',error:'personal_portal_required'
-    }:businessResult[businessIndex++]);
+    // Only send 12-digit personal identifiers when the licensed provider is configured.
+    const eligible=items.filter(item=>item.kind!=='personal'||caps.personalApiConfigured);
+    let apiResults=[];
+    try{apiResults=eligible.length?await requestBatch(eligible):[]}
+    catch(error){apiResults=eligible.map(item=>errorFor(item,error))}
+    let apiIndex=0;
+    data=items.map(item=>item.kind==='personal'&&!caps.personalApiConfigured?{
+     mst:item.display,type:'personal',name:'',address:'',office:'',
+     status:'Chưa có kết quả API được cấp quyền',verified:false,
+     source:'Cần API tra cứu mã cá nhân 12 số được cấp phép',
+     error:caps.unknown?'personal_api_unavailable':'personal_source_not_configured'
+    }:apiResults[apiIndex++]);
     if(stamp!==sequence)return;
     for(let j=0;j<items.length;j++){
      const item=items[j],out=data[j]||errorFor(item);
@@ -255,10 +285,10 @@ async function run(){
   status('Tra được '+state.filter(x=>x?.verified).length+'/'+total+
    ' MST có dữ liệu. Các MST chưa xác minh cần đối chiếu nguồn chính thức'+
    (parsed.valid.some(x=>x.kind==='personal')?
-    '; mã định danh 12 số cần nguồn được cấp quyền tra cứu cá nhân.':'.'));
+    '; mã 12 số chưa có dữ liệu API có thể chọn Chrome OCR dự phòng.':'.'));
  }finally{running=false;$('startMst').disabled=false;render()}
  if(parsed.valid.length===1&&parsed.valid[0].kind==='personal'&&state[0]&&!state[0].verified){
-  openOfficial(0,'personal');
+  openOfficial(0,'personal',true);
  }
 }
 function exportXlsx(){
@@ -400,7 +430,7 @@ async function submitOfficialLookup(){
   $('mstOfficialCaptchaSubmit').disabled=false;
  }
 }
-function selectOfficialPortal(portal){
+function selectOfficialPortal(portal,options={}){
  if(!officialSelection)return;
  officialSelection.portal=portal;
  $('mstOfficialSource').value=portal;
@@ -418,9 +448,15 @@ function selectOfficialPortal(portal){
   'Đã có kết quả đã lưu từ cổng này. Có thể tra lại bằng CAPTCHA để cập nhật.':
   'Đang chuẩn bị CAPTCHA cổng Thuế…';
  officialSaveState();
- void loadOfficialCaptcha();
+ if(options.chromeFallback){
+  officialCaptchaSession='';
+  $('mstOfficialCaptchaImage').hidden=true;
+  $('mstOfficialCaptchaInput').disabled=true;
+  $('mstOfficialCaptchaSubmit').disabled=true;
+  $('mstOfficialCaptchaHint').textContent='Chrome OCR: cài tiện ích AutoTax MST OCR rồi dùng nút Tra bằng Chrome xuất hiện tại đây. Nếu chưa cài, mở cổng Thuế trực tiếp.';
+ }else void loadOfficialCaptcha();
 }
-function openOfficial(index,portal){
+function openOfficial(index,portal,chromeFallback=false){
  const v=state[index];
  if(!v||running)return status('Chỉ đối chiếu khi kết quả tra cứu đã tải xong.');
  clearOfficial();
@@ -429,7 +465,7 @@ function openOfficial(index,portal){
  $('mstOfficialPortalBusiness').href=window.MstOfficial.officialUrl(v.mst,'business');
  $('mstOfficialPortalPersonal').href=window.MstOfficial.officialUrl(v.mst,'personal');
  $('mstOfficialDialog').showModal();
- selectOfficialPortal(portal);
+ selectOfficialPortal(portal,{chromeFallback});
 }
 function officialSaveState(){
  $('mstOfficialSave').disabled=!officialSelection||!officialParsed?.ok||

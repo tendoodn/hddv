@@ -106,7 +106,7 @@ async function receiveMstState(msg){
  if(session?.user?.id!==userId)return;
  pendingMst={userId,mst,syncedAt:Number(msg.syncedAt)||0};
  // The vault also checks its owner ID; replay after the account picker loads.
- if(document.documentElement.dataset.autotaxSignedIn==='true')applyPendingMst(userId);
+ if(window.GdtVault?.getOwner?.()===userId)applyPendingMst(userId);
 }
 window.addEventListener('message',event=>{
  if(event.source!==window||event.origin!==location.origin)return;

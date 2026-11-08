@@ -84,6 +84,7 @@ function render(){
   .sort((a,b)=>(+(a.time===Number.MAX_SAFE_INTEGER)-+(b.time===Number.MAX_SAFE_INTEGER))||
    (dateSortAsc?(a.time-b.time||a.index-b.index):(b.time-a.time||a.index-b.index))).map(x=>x.row);
  const count=visible.length;
+ const selectedTotal=visible.reduce((sum,row)=>{const value=Number(row?.tgtttbso);return sum+(Number.isFinite(value)?value:0)},0);
  const max=Math.max(1,Math.ceil(count/pageSize));
  page=Math.max(1,Math.min(page,max));
  const display=visible.slice((page-1)*pageSize,page*pageSize);
@@ -131,6 +132,7 @@ function render(){
  node.replaceChildren(frag);
  $('liteCount').textContent='Đang xem '+count+' hóa đơn '+(selected==='sold'?'bán ra':'mua vào')+
   ' · Trang '+page+'/'+max;
+ $('liteTotal').textContent='Tổng tiền: '+asMoney(selectedTotal);
  $('litePageInfo').textContent=page+' / '+max;
  $('litePrev').disabled=page<=1;$('liteNext').disabled=page>=max;
 }
@@ -144,7 +146,7 @@ function build(){
  const section=document.createElement('section');
  section.id='liteResults';
  section.innerHTML='<div class="lite-head"><h2>Kết quả tra cứu</h2><label class="lite-filter" for="liteResultKind">Lọc <select id="liteResultKind"><option value="purchase">Mua vào</option><option value="sold">Bán ra</option></select></label></div>'+
-  '<p id="liteCount" class="lite-count"></p>'+
+  '<div class="lite-count-row"><p id="liteCount" class="lite-count"></p><strong id="liteTotal" class="lite-total">Tổng tiền: 0 ₫</strong></div>'+
   '<div class="lite-scroll"><table><thead><tr><th>PDF</th><th><button id="liteDateSort" type="button" class="lite-sort-date" title="Xếp theo ngày lập">Ngày lập ↑</button></th><th>Tên người bán</th><th>Đã nhập</th><th>Số tiền</th></tr></thead><tbody id="liteRows"></tbody></table></div>'+
   '<nav class="lite-pages" aria-label="Phân trang hóa đơn"><label>Xem <select id="litePageSize" class="lite-page-size"><option value="10">10</option><option value="20">20</option><option value="30">30</option></select></label><button id="litePrev" type="button">‹ Trước</button><span id="litePageInfo">1 / 1</span><button id="liteNext" type="button">Sau ›</button></nav>';
  result.append(section);

@@ -28,6 +28,12 @@ async function open(row){
   const detail=await app.fetchDetail(row);
   if(!dlg.open||stamp!==latest)return;
   const m=new Map([[row.key,detail]]);
+  // Report is lazy-loaded for performance. The validity button must ensure
+  // that module is ready before using the shared risk-sheet engine.
+  if(!window.Report?.buildSheets){
+   await window.AutoTaxHeavy?.ensureExport?.('excel');
+  }
+  if(!window.Report?.buildSheets)throw Error('Bộ kiểm tra tính hợp lệ chưa khởi tạo.');
   // The same engine already used in the addon for the "Kiểm tra rủi ro HĐ" sheet.
   const sheets=window.Report.buildSheets([row],m,{
    mst:app.getMst(),withPdf:false,withLines:false,

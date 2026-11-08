@@ -214,7 +214,7 @@ function finish(list,warnings=[]){
 function resetForSearch(){
  cancelPendingInvoiceRender();
  dataset=[];visible=[];checked.clear();currentResultPage=1;lastStats=null;
- ++mismatchCheckSeq;clearTimeout(mismatchCheckTimer);$('stockMapBtn').hidden=true;$('stockCreateProductsBtn').hidden=true;
+ ++mismatchCheckSeq;clearTimeout(mismatchCheckTimer);$('stockMapBtn').hidden=true;(()=>{const b=$('stockCreateProductsBtn');if(b)b.hidden=true})();
  $('visibleKind').value='all';$('visibleMonth').value='';
  $('results').hidden=true;
 }
@@ -446,7 +446,7 @@ function updateStock(){
 function scheduleMismatchCheck(){
  const id=++mismatchCheckSeq;
  clearTimeout(mismatchCheckTimer);
- $('stockMapBtn').hidden=true;$('stockCreateProductsBtn').hidden=true;
+ $('stockMapBtn').hidden=true;(()=>{const b=$('stockCreateProductsBtn');if(b)b.hidden=true})();
  if(!catalog.length||!validMst(currentMst())||!dataset.some(r=>r.kind==='purchase'))return;
  mismatchCheckTimer=setTimeout(()=>void detectMismatch(id,0),650);
 }
@@ -470,13 +470,13 @@ async function detectMismatch(id,tries){
    const missing=window.TendooImport.missing(batch,detailMap,catalog,skuLinks);
    if(missing.length){
     $('stockMapBtn').hidden=false;
-    $('stockCreateProductsBtn').hidden=stockPlatform!=='tendoo';
+    (()=>{const b=$('stockCreateProductsBtn');if(b)b.hidden=stockPlatform!=='tendoo'})();
     $('stockMapBtn').title='Có '+missing.length+' mặt hàng không khớp mã SKU trong các hóa đơn đã kiểm tra';
-    $('stockCreateProductsBtn').title='Tạo file Tendoo cho '+missing.length+' sản phẩm đang lệch/chưa có SKU';
+    (()=>{const b=$('stockCreateProductsBtn');if(b)b.title='Tạo file Tendoo cho '+missing.length+' sản phẩm đang lệch/chưa có SKU'})();
     return;
    }
   }
-  $('stockMapBtn').hidden=true;$('stockCreateProductsBtn').hidden=true;
+  $('stockMapBtn').hidden=true;(()=>{const b=$('stockCreateProductsBtn');if(b)b.hidden=true})();
  }catch(error){
   console.warn('Không kiểm tra được lệch SKU:',error?.message||error);
  }

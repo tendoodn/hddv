@@ -32,9 +32,11 @@
 <script defer src="/app-runtime-v123.js?v=1232"></script>
 <style id="autotax-hddt-contact-v123a">
 .floating-contact{gap:6px!important;right:22px!important;bottom:24px!important}
-.floating-contact .contact-zalo,.floating-contact .contact-phone{width:35px!important;height:35px!important}
-.floating-contact .contact-zalo img{width:21px!important;height:21px!important;object-fit:contain!important}
-.floating-contact .contact-phone i{font-size:17px!important;color:#fff!important}
+.floating-contact .contact-zalo,.floating-contact .contact-phone{width:35px!important;height:35px!important;min-width:35px!important;min-height:35px!important}
+.floating-contact .contact-zalo img{display:block!important;width:21px!important;height:21px!important;object-fit:contain!important}
+.floating-contact .contact-phone .autotax-phone-glyph{display:block!important;font:700 20px/1 system-ui,sans-serif!important;color:#fff!important;transform:translateY(-1px)}
+.floating-contact .contact-zalo,.floating-contact .contact-phone{animation-duration:2.4s!important}
+@media(max-width:700px){.floating-contact{right:14px!important;bottom:18px!important}}
 </style>
 </head>
 <body>
@@ -1040,14 +1042,12 @@
         <img src="https://upload.wikimedia.org/wikipedia/commons/9/91/Icon_of_Zalo.svg" alt="Zalo">
     </a>
 
-    <a href="tel:0393906086" class="contact-phone phone-btn" title="Gọi Hotline" aria-label="Gọi 0393906086">
-        <i class="fas fa-phone-alt" aria-hidden="true"></i>
-    </a>
+    <a href="tel:0393906086" class="contact-phone phone-btn" title="Gọi Hotline" aria-label="Gọi 0393906086"><span class="autotax-phone-glyph" aria-hidden="true">☎</span></a>
     </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 <script src="../baogia/script.js?v=20261106xssfix138"></script>
 
-<script src="../site-footer.js?v=123a1"></script>
+<script src="../site-footer.js?v=123a2"></script>
 <script id="autotax-hddt-deeplink-v123">
 (()=>{
  const params=new URLSearchParams(location.search);

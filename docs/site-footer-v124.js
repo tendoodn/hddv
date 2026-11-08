@@ -1,6 +1,6 @@
 /* AutoTax V1.2.4 — public footer. Link rows are managed from Admin/Supabase. */
 (()=>{'use strict';
- const API='https://ucqqjdsoyvvaxswzbhaw.supabase.co/rest/v1/rpc/autotax_public_site_links_v123a';
+ const API='https://ucqqjdsoyvvaxswzbhaw.supabase.co/rest/v1/addon_site_links_v118?select=label,url,sort_order&enabled=eq.true&order=sort_order.asc,id.asc';
  const KEY='sb_publishable_7zUjUap6EkHJZ0Gp12vesw_UY-yB7jJ';
  const CACHE='autotax_footer_links_v124',CHANNEL='autotax-site-links-v1';
  const fallback=[];
@@ -16,7 +16,7 @@
  }
  async function loadLinks(section,{fallbackAllowed=true}={}){
   try{
-   const res=await fetch(API+'?_ts='+Date.now(),{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json',Accept:'application/json'},body:'{}',cache:'no-store'});
+   const res=await fetch(API,{method:'GET',headers:{apikey:KEY,Authorization:'Bearer '+KEY,Accept:'application/json','Cache-Control':'no-cache'},cache:'no-store'});
    if(!res.ok)throw Error('HTTP '+res.status);
    const items=clean(await res.json());if(!items.length)throw Error('Cấu hình chân trang đang trống');
    setLinks(section,items,'admin-live');try{localStorage.setItem(CACHE,JSON.stringify(items))}catch{}return true;
@@ -31,10 +31,10 @@
   document.querySelectorAll('.autotax-public-footer').forEach(x=>x.remove());document.getElementById('autotax-public-footer-style')?.remove();
   const section=document.createElement('section');section.className='autotax-public-footer';section.setAttribute('aria-label','Thông tin liên hệ AutoTax');section.hidden=true;
   const heading=document.createElement('strong');heading.className='autotax-footer-title';heading.textContent='AutoTax · Phương Thảo Florist';
-  const contact=document.createElement('div');contact.className='autotax-footer-contact';contact.append(document.createTextNode('Liên hệ/Zalo: '),$a('0393906086','https://zalo.me/0393906086'));
+  const contact=document.createElement('div');contact.className='autotax-footer-contact';contact.append(document.createTextNode('Liên hệ: '),$a('0396.888.079','tel:0396888079'),document.createTextNode(' - '),$a('03939.060.86','tel:0393906086'),document.createTextNode(' · Zalo: '),$a('0393906086','https://zalo.me/0393906086'));
   const emails=document.createElement('div');emails.className='autotax-footer-emails';emails.append(document.createTextNode('Email: '),$a('lienhe@tracuuhoadon.top','mailto:lienhe@tracuuhoadon.top'),document.createTextNode(' · '),$a('ptflorist68@gmail.com','mailto:ptflorist68@gmail.com'));
   const desktop=document.createElement('div');desktop.className='autotax-footer-desktop-links';const mobile=document.createElement('div');mobile.className='autotax-footer-mobile-links';
-  const support=document.createElement('div');support.className='autotax-footer-mobile-support';support.append(document.createTextNode('Hỗ trợ/Zalo: '),$a('0393906086','https://zalo.me/0393906086'));
+  const support=document.createElement('div');support.className='autotax-footer-mobile-support';support.append(document.createTextNode('Liên hệ: '),$a('0396.888.079','tel:0396888079'),document.createTextNode(' - '),$a('03939.060.86','tel:0393906086'),document.createTextNode(' · Zalo: '),$a('0393906086','https://zalo.me/0393906086'));
   const bottom=document.createElement('div');bottom.className='autotax-footer-bottom';const copy=document.createElement('span');copy.className='autotax-footer-copy';copy.textContent='Copyright © 2026 AutoTax - Phương Thảo Florist. All rights reserved.';
   const independent=document.createElement('span');independent.className='autotax-footer-independence';independent.textContent='AutoTax là công cụ độc lập hỗ trợ tra cứu; không phải website hay ứng dụng chính thức của cơ quan Thuế.';bottom.append(copy,independent);section.append(heading,contact,emails,desktop,mobile,support,bottom);
   const st=document.createElement('style');st.id='autotax-public-footer-style';st.textContent=`

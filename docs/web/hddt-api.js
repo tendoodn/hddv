@@ -12,11 +12,13 @@
     if (name.startsWith('captcha-svg.js') && globalThis.SvgCaptcha?.solve) return Promise.resolve();
     const src = SCRIPT_BASE ? new URL(name, SCRIPT_BASE).href : name;
     const existing = [...document.scripts].find((script) => script.src === src);
-    if (existing?.dataset.autotaxLoaded === '1') return Promise.resolve();
+    if (existing?.dataset.autotaxLoaded === '1' ||
+        (name.startsWith('captcha-svg-templates') && globalThis.SVG_CAPTCHA_TEMPLATES) ||
+        (name.startsWith('captcha-svg.js') && globalThis.SvgCaptcha?.solve)) return Promise.resolve();
     return new Promise((resolve, reject) => {
       const script = existing || document.createElement('script');
       const done = () => { script.dataset.autotaxLoaded = '1'; resolve(); };
-      const fail = () => reject(new Error('Không tải được bộ giải CAPTCHA cục bộ.'));
+      const fail = () => { script.dataset.autotaxFailed = '1'; reject(new Error('Không tải được bộ giải CAPTCHA cục bộ.')); };
       script.addEventListener('load', done, { once: true });
       script.addEventListener('error', fail, { once: true });
       if (!existing) {

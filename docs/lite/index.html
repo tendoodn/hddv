@@ -59,8 +59,8 @@
 <link rel="preload" href="../web/hddt-api.js?v=20261108captcha134" as="script">
 <link rel="preload" href="../web/vault.js?v=20261107mstlist125b" as="script">
 <link rel="preload" href="../web/invoice-cache-v120.js?v=126cache1" as="script">
-<link rel="preload" href="../web/web.js?v=20261108v123c" as="script">
-<link rel="preload" href="../lite/lite.js?v=20261108sort123a" as="script">
+<link rel="preload" href="../web/web.js?v=20261108v123d" as="script">
+<link rel="preload" href="../lite/lite.js?v=20261108sort123d" as="script">
 <link rel="stylesheet" href="../web/web.css?v=20261108v123c1">
 <link rel="preconnect" href="https://img.vietqr.io">
 <link rel="dns-prefetch" href="//img.vietqr.io">
@@ -564,6 +564,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
         <fieldset class="field checks autotax-kind-row"><legend>Loại hóa đơn <em>*</em></legend>
           <label class="check"><input type="checkbox" name="kind" value="purchase" checked><span>Hóa đơn mua vào</span></label>
           <label class="check"><input type="checkbox" name="kind" value="sold"><span>Hóa đơn bán ra</span></label>
+          <button id="searchBtn" type="button" class="search-btn inline-search-btn">Tìm kiếm</button>
           <small class="k-hint">Cảnh báo hệ số K chỉ hoạt động khi chọn cả Mua vào và Bán ra.</small>
           <div id="openingStockControl" class="opening-stock-control" hidden>
             <button id="openingStockToggle" type="button" class="outline" aria-expanded="false">Nhập giá trị tồn kho đầu kỳ</button>
@@ -582,8 +583,6 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
         <div class="captcha-image-box"><span>Ảnh CAPTCHA</span><img id="captchaImage" alt="Ảnh CAPTCHA từ cổng Thuế" width="172" height="56" hidden></div>
         <div class="captcha-input-box"><label for="captchaInput">Nhập CAPTCHA</label><input id="captchaInput" type="text" inputmode="text" maxlength="20" placeholder="Nhập mã trên ảnh" autocomplete="off"><button id="reloadCaptcha" type="button" class="outline">Đổi mã ↻</button></div>
       </div>
-      
-      <button id="searchBtn" type="button" class="search-btn"><span>⌕</span> Tìm kiếm hóa đơn</button>
       <div class="progress autotax-terminal" id="progress" aria-live="polite" hidden><div class="autotax-terminal-bar"><span class="autotax-terminal-dots" aria-hidden="true">● ● ●</span><strong>AutoTax / Download Console</strong><span class="spinner" id="downloadConsoleSpinner" aria-hidden="true"></span><span id="downloadConsoleActive" hidden>Đang tải…</span><span id="downloadConsoleDone" class="autotax-console-done" hidden>✓ Đã xong</span><button type="button" id="stopBtn">Dừng</button></div><div id="progressLog" class="autotax-terminal-log" role="log" aria-live="polite" aria-relevant="additions"><div id="progressText" class="autotax-terminal-line">Đang xử lý…</div></div></div>
       <button id="changeOutputFolderWeb" type="button" class="outline">Đổi thư mục lưu tệp</button>
       <small>Chọn thư mục lưu lần đầu khi bấm Tìm kiếm. Các lần sau dùng lại thư mục đã chọn khi trình duyệt còn cấp quyền.</small>
@@ -647,7 +646,8 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
         <span id="stockStatus" role="status"></span>
       </div>
       <div class="stock-map-alert">
-        <button id="stockMapBtn" type="button" class="outline" hidden>Phát hiện lệch mã hàng, bạn có cập nhật không???</button>
+        <button id="stockMapBtn" type="button" class="outline" hidden>Lệch SKU, bấm để liên kết sản phẩm hoặc tạo thêm</button>
+        <button id="stockCreateProductsBtn" type="button" class="outline" hidden>Tải File Tạo Thêm Sản Phẩm</button>
       </div>
     </section>
   </section>
@@ -716,7 +716,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
     <div class="dialog-heading sku-map-sticky-head"><h2 id="skuMapTitle">Liên kết lại mã hàng</h2><button type="button" id="closeSkuMap" class="outline" aria-label="Đóng popup liên kết mã hàng">Đóng ✕</button></div>
     <p>Gõ tên hoặc SKU để chọn sản phẩm trong danh mục. Có thể bỏ qua sản phẩm chưa khớp; file sẽ ghi THIẾU MÃ.</p><input id="stockCatalogReplacement" type="file" accept=".xlsx,.csv" hidden>
     <div id="skuMapList"></div>
-    <div class="stock-actions"><button id="saveSkuMap" type="button">Lưu ánh xạ</button><button id="downloadMappedStock" type="button" class="outline">Lưu &amp; xuất ZIP</button><button id="downloadSingleMappedStock" type="button" class="outline">Tải từng tờ nhập hàng</button><button id="stockCatalogUpdate" type="button" style="background:#e60012;color:#fff;border:1px solid #b80010">Cập nhật lại file mẫu SKU</button></div>
+    <div class="stock-actions"><button id="saveSkuMap" type="button">Liên kết sản phẩm</button><button id="downloadMappedStock" type="button" class="outline">Lưu &amp; xuất ZIP</button><button id="downloadSingleMappedStock" type="button" class="outline">Tải từng tờ nhập hàng</button><button id="stockCatalogUpdate" type="button" style="background:#e60012;color:#fff;border:1px solid #b80010">Cập nhật lại file mẫu SKU</button><button id="stockCreateProductsDialogBtn" type="button" class="outline">Tải File Tạo Thêm Sản Phẩm</button></div>
   </dialog>
   <dialog id="invoiceQuotaDialog" class="autotax-quota-dialog" aria-labelledby="invoiceQuotaTitle">
   <h2 id="invoiceQuotaTitle">Hạn mức tài khoản</h2>
@@ -827,7 +827,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 <script src="../web/date-slide-picker.js?v=1122b"></script>
 <script src="../web/web.js?v=20261108v123c"></script>
 
-<script src="../web/web-results.js?v=20261108sortsku123b1"></script>
+<script src="../web/web-results.js?v=20261108sku123d1"></script>
 <script src="../web/issuer-pdf.js?v=20261107issuerbridge2"></script>
 <script src="../web/pdf-preview-v120a.js?v=20261108fit1"></script>
 <script src="../dialog-lock-v122.js?v=1220"></script>
@@ -839,5 +839,5 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
  <div id="invoicePdfCanvasPages" aria-label="Các trang PDF được hiển thị dưới dạng ảnh" hidden></div>
  <iframe id="invoicePdfPreviewFrame" title="Bản xem PDF hóa đơn" hidden></iframe>
 </dialog>
-<script src="../site-footer.js?v=123c1"></script>
+<script src="../site-footer-v123d.js?v=123d1"></script>
 </body></html>

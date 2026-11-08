@@ -109,7 +109,7 @@ html.autotax-lite-no-pinch #autotaxPwaLaunch{position:fixed;inset:0;z-index:2147
  #webAccountModeSlot #webModeControls label{display:none!important}
 }
 </style><style>.topbar .logo{font-size:18px!important;font-weight:900;letter-spacing:.04em}.topbar .logo span{font-size:15px!important;font-weight:900}@media(max-width:600px){.topbar .logo{font-size:16px!important}.topbar .logo span{font-size:12px!important}.topbar .logo img{width:36px;height:36px}}</style><script>window.AutoTaxLite=true;</script>
-<link rel="stylesheet" href="../lite/lite.css?v=20261108fullscreen1">
+<link rel="stylesheet" href="../lite/lite.css?v=20261108captcha2">
 <style id="autotax-mobile-layout-fix-120">
 /* Keep the settings menu above the other cards, even inside Lite layouts. */
 #webAccountModeSlot,#webAccountTools,#webUserBlock,.account-line{overflow:visible!important}
@@ -808,6 +808,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 </dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.76.1/dist/umd/supabase.js"></script>
+<script id="autotax-supabase-cdn-fallback">if(!window.supabase){document.write('<scr'+'ipt src="https://unpkg.com/@supabase/supabase-js@2.76.1/dist/umd/supabase.js"></scr'+'ipt>')}</script>
 <script src="../auth-extension-bridge.js?v=20261107sync121b"></script>
 <script src="../account-flow.js?v=20261107pass8"></script>
 <script src="../web/account-modal.js?v=20261107pass8"></script>

@@ -7,7 +7,7 @@ const $=id=>document.getElementById(id);
 const takeKind=()=>[...document.querySelectorAll('input[name="kind"]:checked')].map(x=>x.value);
 const keyPrefix='autotax_lite_recent_v1:';
 const importedPrefix='autotax_lite_imported_v1:';
-let owner='',page=1,pageSize=10,kind='purchase',visible=[],pending=0,lastSummary='',imported=new Set(),dateSortAsc=true;
+let owner='',page=1,pageSize=10,kind='purchase',visible=[],pending=0,lastSummary='',imported=new Set(),dateSortAsc=false;
 let detailEpoch=0,requestedDetails=new Set();
 function getPreference(){
  if(!owner)return null;
@@ -147,7 +147,7 @@ function build(){
  section.id='liteResults';
  section.innerHTML='<div class="lite-head"><h2>Kết quả tra cứu</h2><label class="lite-filter" for="liteResultKind">Lọc <select id="liteResultKind"><option value="purchase">Mua vào</option><option value="sold">Bán ra</option></select></label></div>'+
   '<div class="lite-count-row"><p id="liteCount" class="lite-count"></p><strong id="liteTotal" class="lite-total">Tổng tiền: 0 ₫</strong></div>'+
-  '<div class="lite-scroll"><table><thead><tr><th>PDF</th><th><button id="liteDateSort" type="button" class="lite-sort-date" title="Xếp theo ngày lập">Ngày lập ↑</button></th><th>Tên người bán</th><th>Đã nhập</th><th>Số tiền</th></tr></thead><tbody id="liteRows"></tbody></table></div>'+
+  '<div class="lite-scroll"><table><thead><tr><th>PDF</th><th><button id="liteDateSort" type="button" class="lite-sort-date" title="Đang xếp theo ngày lập gần nhất → xa nhất">Ngày lập ↓</button></th><th>Tên người bán</th><th>Đã nhập</th><th>Số tiền</th></tr></thead><tbody id="liteRows"></tbody></table></div>'+
   '<nav class="lite-pages" aria-label="Phân trang hóa đơn"><label>Xem <select id="litePageSize" class="lite-page-size"><option value="10">10</option><option value="20">20</option><option value="30">30</option></select></label><button id="litePrev" type="button">‹ Trước</button><span id="litePageInfo">1 / 1</span><button id="liteNext" type="button">Sau ›</button></nav>';
  result.append(section);
  const btn=$('searchBtn');

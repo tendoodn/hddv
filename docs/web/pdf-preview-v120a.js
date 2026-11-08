@@ -59,6 +59,20 @@
   root.setProperty('--autotax-pdf-left',(vv?.offsetLeft||0)+'px');
   root.setProperty('--autotax-pdf-top',(vv?.offsetTop||0)+'px');
  }
+ async function copyText(value){
+  const text=String(value||'').trim();if(!text)return false;
+  try{await navigator.clipboard.writeText(text);return true}catch{}
+  try{const area=document.createElement('textarea');area.value=text;area.setAttribute('readonly','');area.style.cssText='position:fixed;left:-9999px;top:-9999px';document.body.append(area);area.select();const ok=document.execCommand('copy');area.remove();return ok}catch{return false}
+ }
+ function renderMeta(meta,row,detail){
+  if(!meta)return;
+  const mst=String(detail?.head?.nbmst||row?.nbmst||'').trim();
+  const warning=document.createElement('strong');warning.className='invoice-pdf-rebuilt-warning';warning.textContent='Đây là bản dựng';
+  const seller=document.createElement('span');seller.className='invoice-pdf-seller-mst';seller.textContent=mst?'MST người bán: '+mst:'MST người bán: —';
+  const copy=document.createElement('button');copy.type='button';copy.className='invoice-pdf-copy-mst';copy.textContent='Sao chép';copy.disabled=!mst;
+  copy.addEventListener('click',async()=>{if(!mst)return;const ok=await copyText(mst);copy.textContent=ok?'Đã sao chép':'Không sao chép được';setTimeout(()=>{if(copy.isConnected)copy.textContent='Sao chép'},1400)});
+  meta.replaceChildren(warning,document.createTextNode(' · '),seller,copy);
+ }
  function clear(){
   generation++;
   document.body?.classList.remove('autotax-pdf-open');
@@ -77,7 +91,7 @@
   clear();
   const request=++generation;
   status.hidden=false;status.textContent='Đang dựng bản thể hiện PDF…';
-  meta.textContent='Bản dựng từ dữ liệu Thuế · Không phải PDF gốc';
+  renderMeta(meta,row,null);
   document.body?.classList.add('autotax-pdf-open');
   syncViewerViewport();
   if(!dialog.open)dialog.showModal();
@@ -155,7 +169,7 @@
     console.warn('PDF.js preview unavailable:',pdfError);
    }
    download.disabled=false;
-   meta.textContent=[row.khhdon,row.shdon].filter(Boolean).join(' / ')+' · Bản dựng, không phải PDF gốc';
+   renderMeta(meta,row,detail);
   }catch(error){
    if(request===generation&&dialog.open){
     status.textContent='Không xem được PDF: '+(error.message||String(error));

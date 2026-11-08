@@ -735,22 +735,10 @@ td.audit-info{color:#c6c6db}
  .captcha-input-box>label,.captcha-input-box input,.captcha-input-box .outline{grid-column:1!important;width:100%!important}
 }
 
-/* V1.2.3a Web-only galaxy: dark field with sparse cool stars. Lite keeps its own background. */
-body.autotax-web-main{background:#05070d!important;position:relative;isolation:isolate}
-body.autotax-web-main::before{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;
- background:
-  radial-gradient(ellipse at 16% 18%,rgba(44,72,120,.26) 0 7%,rgba(9,13,25,.11) 21%,transparent 39%),
-  radial-gradient(ellipse at 82% 64%,rgba(53,30,91,.18) 0 5%,rgba(7,9,18,.08) 20%,transparent 37%),
-  radial-gradient(circle at 9% 73%,rgba(178,214,255,.68) 0 1px,transparent 1.8px),
-  radial-gradient(circle at 28% 42%,rgba(255,255,255,.48) 0 1px,transparent 1.7px),
-  radial-gradient(circle at 47% 12%,rgba(142,200,255,.58) 0 1px,transparent 1.8px),
-  radial-gradient(circle at 61% 79%,rgba(255,255,255,.48) 0 1px,transparent 1.8px),
-  radial-gradient(circle at 76% 26%,rgba(170,200,255,.55) 0 1px,transparent 1.8px),
-  radial-gradient(circle at 91% 48%,rgba(255,255,255,.42) 0 1px,transparent 1.8px),
-  linear-gradient(145deg,#02040a 0%,#070b14 42%,#03050b 100%);
- background-size:auto,auto,190px 190px,235px 235px,270px 270px,210px 210px,250px 250px,310px 310px,auto;
- opacity:.96}
-body.autotax-web-main::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.18),rgba(0,0,0,.38))}
+/* V1.2.3c Web-only galaxy image: mostly dark Milky Way field. Lite keeps its own background. */
+body.autotax-web-main{background:#03050b url('../assets/autotax-galaxy-dark.svg') center/cover fixed no-repeat!important;position:relative;isolation:isolate}
+body.autotax-web-main::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.18),rgba(0,0,0,.42))}
+body.autotax-web-main::after{content:none!important}
 
 /* CAPTCHA: image + input side-by-side on desktop, stacked on phone/PWA. */
 .captcha-row{display:grid!important;grid-template-columns:minmax(220px,1fr) minmax(220px,1fr)!important;gap:12px!important;align-items:end!important}

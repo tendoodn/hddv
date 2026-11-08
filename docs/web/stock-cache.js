@@ -103,7 +103,13 @@ async function restore(user,platform,client,mst){
  const local=await loadLocal(user,platform,current);
  try{
   const remote=await loadCloud(user,platform,client,current);
-  if(!remote)return {catalog:local,source:local?'local':'none'};
+  if(!remote){
+   if(local){
+    const synced=await saveCloud(user,platform,local,client);
+    return {catalog:local,source:synced?'online':'local'};
+   }
+   return {catalog:null,source:'none'};
+  }
   if(!local||Date.parse(remote.updatedAt)>Date.parse(local.updatedAt)){
    await saveLocal(user,platform,remote);
    return {catalog:remote,source:'online'};

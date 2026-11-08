@@ -80,6 +80,19 @@ async function save(user,mst,password){
  }catch(e){return {stored:true,changed:true,synced:false,error:e.message}}
 
 }
+async function get(user,mst){
+ if(!user||!valid(mst))return null;
+ // Prefer the latest account-scoped encrypted cloud credential so edits made
+ // on the Web or Add-on appear here. Device-local is a safe offline fallback.
+ try{
+  const cloud=await window.AutoTaxSharedMstVault?.get?.(mst);
+  if(cloud)return String(cloud).slice(0,256);
+ }catch(error){console.warn('Kho mật khẩu MST online chưa sẵn sàng:',error.message)}
+ try{
+  const record=await read(user,mst);
+  return record?String(await decrypt(user,record)).slice(0,256):null;
+ }catch{return null}
+}
 async function forget(user,mst){
  if(!user||!valid(mst))return;
  const db=await database();
@@ -128,5 +141,5 @@ async function transfer(user,mst){
  if(!response?.ok)throw Error(response?.error||'Add-on không nhận được mật khẩu.');
  return true;
 }
-window.AutoTaxProfileVault=Object.freeze({save,forget,migrate});
+window.AutoTaxProfileVault=Object.freeze({save,forget,migrate,get});
 })();

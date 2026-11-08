@@ -67,10 +67,53 @@ async function applyExtensionState(msg){
  }
  finish();
 }
+const MST_AT_PREFIX='autotax_mst_web_sync_at_v124g:';
+const normalizeMst=value=>String(value||'').replace(/\D/g,'');
+const validMst=mst=>/^(?:\d{10}|\d{12}|\d{13})$/.test(mst);
+const mstAt=user=>{try{return Number(localStorage.getItem(MST_AT_PREFIX+user)||0)||0}catch{return 0}};
+const setMstAt=(user,at)=>{try{localStorage.setItem(MST_AT_PREFIX+user,String(at))}catch{}};
+const selectedWebMst=()=>normalizeMst(document.getElementById('mstFree')?.value||
+ document.getElementById('mst')?.value||'');
+let pendingMst=null;
+function sendWebMst(user,mst,at=Math.max(Date.now(),mstAt(user)+1)){
+ if(!user||!validMst(mst))return;
+ setMstAt(user,at);
+ post('mst-push',{userId:user,mst,syncedAt:at});
+}
+function applyPendingMst(userId){
+ const item=pendingMst;
+ if(!item||item.userId!==userId)return;
+ const localAt=mstAt(userId),current=selectedWebMst();
+ if(item.syncedAt>localAt){
+  setMstAt(userId,item.syncedAt);
+  document.dispatchEvent(new CustomEvent('autotax-sync-selected-mst',{detail:item}));
+ }else if(validMst(current)&&localAt>item.syncedAt){
+  sendWebMst(userId,current);
+ }
+ pendingMst=null;
+}
+document.addEventListener('autotax-web-user-ready',event=>{
+ if(event.detail?.userId)applyPendingMst(event.detail.userId);
+});
+document.addEventListener('autotax-web-mst-selected',event=>{
+ const {userId,mst}=event.detail||{};
+ if(userId&&validMst(mst))sendWebMst(userId,mst);
+});
+async function receiveMstState(msg){
+ const mst=normalizeMst(msg.mst),userId=String(msg.userId||'');
+ if(!validMst(mst)||!/^[0-9a-f-]{36}$/i.test(userId))return;
+ const {data:{session}}=await client.auth.getSession();
+ if(session?.user?.id!==userId)return;
+ pendingMst={userId,mst,syncedAt:Number(msg.syncedAt)||0};
+ // The vault also checks its owner ID; replay after the account picker loads.
+ if(document.documentElement.dataset.autotaxSignedIn==='true')applyPendingMst(userId);
+}
 window.addEventListener('message',event=>{
  if(event.source!==window||event.origin!==location.origin)return;
  const msg=event.data;
- if(!msg||msg.source!==EXT_SOURCE||msg.type!=='state')return;
+ if(!msg||msg.source!==EXT_SOURCE)return;
+ if(msg.type==='mst-state'){void receiveMstState(msg).catch(()=>{});return}
+ if(msg.type!=='state')return;
  stateQueue=stateQueue.then(()=>applyExtensionState(msg)).catch(error=>{
   console.warn('AutoTax: chưa đồng bộ được phiên từ Add-on:',error?.message||error);
   finish();

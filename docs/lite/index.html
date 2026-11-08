@@ -579,9 +579,8 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
       </div>
       <div id="captchaBox" class="captcha-row" hidden>
         <div class="captcha-info"><label for="captchaInput">Nhập CAPTCHA thủ công khi cần</label><span>Chỉ hiện khi AutoTax không nhận dạng được mã. Giữ nguyên chữ hoa/thường.</span></div>
-        <img id="captchaImage" alt="Ảnh CAPTCHA từ cổng Thuế" width="172" height="56" hidden>
-        <input id="captchaInput" type="text" inputmode="text" maxlength="20" placeholder="Mã trên ảnh (dự phòng)" autocomplete="off">
-        <button id="reloadCaptcha" type="button" class="outline">Đổi mã ↻</button>
+        <div class="captcha-image-box"><span>Ảnh CAPTCHA</span><img id="captchaImage" alt="Ảnh CAPTCHA từ cổng Thuế" width="172" height="56" hidden></div>
+        <div class="captcha-input-box"><label for="captchaInput">Nhập CAPTCHA</label><input id="captchaInput" type="text" inputmode="text" maxlength="20" placeholder="Nhập mã trên ảnh" autocomplete="off"><button id="reloadCaptcha" type="button" class="outline">Đổi mã ↻</button></div>
       </div>
       
       <button id="searchBtn" type="button" class="search-btn"><span>⌕</span> Tìm kiếm hóa đơn</button>

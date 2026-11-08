@@ -822,3 +822,6 @@ body.autotax-web-main::after{content:none!important}
 html.autotax-mobile-lock .autotax-kind-row{grid-template-columns:1fr!important;column-gap:0!important}
 html.autotax-mobile-lock .autotax-kind-options,
 html.autotax-mobile-lock .autotax-kind-search{grid-column:1!important}
+
+/* Match date guidance typography to the session note above. */
+.date-help{font-size:12px!important;color:#bcbcc5!important;line-height:1.5!important}

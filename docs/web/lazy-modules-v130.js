@@ -31,7 +31,7 @@ async function ensureCommon(){
  if(!common)common=(async()=>{
   await load('xlsx.js?v=130lazy1');
   await load('workbook-fast-v120.js?v=130lazy1');
-  await load('report.js?v=20261107lazy1');
+  await load('report.js?v=20261108sort123a');
   await load('export-zip.js?v=130lazy1');
  })().catch(error=>{common=null;throw error});
  return common;

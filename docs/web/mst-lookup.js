@@ -31,7 +31,7 @@ const columns=['STT','Mã số thuế','Loại mã','Thông tin API','Địa ch�
  'Cơ quan quản lý API','Trạng thái API','Kết quả API','Nguồn API',
  'Cổng DN - Ghi nhận','Cổng DN - Tên','Cổng DN - Địa chỉ','Cổng DN - CQT','Cổng DN - Trạng thái',
  'Cổng TNCN - Ghi nhận','Cổng TNCN - Tên','Cổng TNCN - Địa chỉ','Cổng TNCN - CQT',
- 'Cổng TNCN - Trạng thái','So sánh tên 2 cổng', 'Loại hình API', 'Dữ liệu cập nhật'];
+ 'Cổng TNCN - Trạng thái','So sánh tên 2 cổng', 'Loại hình API', 'Dữ liệu cập nhật','Số bản ghi XInvoice'];
 function normalize(value){
  const s=String(value||'').trim();
  if(!/^\d{10}(?:-\d{3}|\d{3})?$/.test(s)&&!/^\d{12}$/.test(s))return null;
@@ -93,6 +93,22 @@ function render(){
   const address=document.createElement('div');
   address.className='mst-address';
   address.textContent=checks.business?.address||v.address||v.source||'—';
+  if(Array.isArray(v.relatedRecords)&&v.relatedRecords.length){
+   const details=document.createElement('details');
+   details.style.cssText='margin:9px 0;padding:9px;border:1px solid #40434b;border-radius:8px';
+   const summary=document.createElement('summary');summary.style.cursor='pointer';
+   summary.textContent='XInvoice: '+String(v.relatedCount||v.relatedRecords.length+1)+
+    ' bản ghi cùng MST · Xem cơ sở liên quan';
+   details.append(summary);
+   for(const item of v.relatedRecords){
+    const entry=document.createElement('div');entry.className='mst-address';
+    entry.style.cssText='padding:7px 4px;border-top:1px solid #393942';
+    entry.textContent=[item.name,item.orgType,item.address,item.office,item.status]
+     .filter(Boolean).join(' · ');
+    details.append(entry);
+   }
+   info.append(details);
+  }
   if(v.orgType||v.updatedAt){
    const providerMeta=document.createElement('div');providerMeta.className='mst-source';
    providerMeta.textContent=[v.orgType, v.updatedAt?'Dữ liệu cập nhật: '+v.updatedAt:'']
@@ -169,7 +185,8 @@ function render(){
    v.verified?(v.source||'Nguồn API tham khảo, không phải xác nhận của Cục Thuế'):
    ((v.error==='personal_portal_required'||v.error==='personal_source_not_configured')?
     'Mã 12 số chưa có dữ liệu API. Hãy tra trực tiếp cổng Thuế và nhập CAPTCHA khi được yêu cầu.':
-    v.error==='personal_access_denied'?'Pay2S từ chối quyền tra mã 12 số. Cần cấp phép riêng; chọn Chrome OCR để dự phòng.':
+    v.error==='xinvoice_not_configured'?'Chưa cấu hình XInvoice client-id và api-key trong Supabase; chưa thể gọi tra cứu tự động.':
+    v.error==='xinvoice_access_denied'?'XInvoice từ chối truy cập (401/403). Kiểm tra client-id, api-key và gói API.':
     v.error==='personal_api_unavailable'?'Chưa kiểm tra được quyền API 12 số. Có thể tra trực tiếp cổng Thuế.':
     v.error==='rate_limited'?'Nguồn giới hạn lượt; hãy thử lại sau.':
     v.error==='upstream_unavailable'?'Dịch vụ nguồn tạm thời không truy cập được.':
@@ -202,34 +219,9 @@ async function requestRegion(batch,region){
  }finally{clearTimeout(timer)}
 }
 async function requestBatch(batch){
- const zones=['ap-southeast-1','eu-west-1','ap-northeast-1'];
- let result=null,lastError=null;
- for(const zone of zones){
-  // Retry only transport/provider outages. Never amplify upstream 429 quotas or
-  // repeat definitive no-data responses across geographic Edge regions.
-  // Never retry personal IDs without an approved private-taxpayer source.
-  const pending=(result||batch.map(()=>null))
-   .map((value,index)=>({value,item:batch[index],index}))
-   .filter(({value,item})=>item.kind!=='personal'&&
-     (!value||(!value.verified&&value.error==='upstream_unavailable')));
-  const first=!result;
-  const items=first?batch:pending.map(x=>x.item);
-  if(!items.length)break;
-  try{
-   const data=await requestRegion(items,zone);
-   if(first)result=data;
-   else for(let i=0;i<pending.length;i++){
-    if(data[i]?.verified)result[pending[i].index]=data[i];
-   }
-  }catch(error){
-   lastError=error;
-   // Server-side 429 is not a regional outage; honor the retry window.
-   if(error?.message?.includes('giới hạn lượt'))break;
-   continue;
-  }
- }
- if(result)return result;
- throw lastError||Error('Nguồn dữ liệu chưa phản hồi sau các tuyến được phép.');
+ // Single Edge region avoids duplicate billable XInvoice lookups when upstream
+ // is unavailable; the backend handles one lookup and rate limiting.
+ return requestRegion(batch,'ap-southeast-1');
 }
 const errorFor=(item,error)=>({mst:item.display,type:item.kind,name:'',
  address:'',office:'',status:'Chưa xác minh',verified:false,
@@ -245,16 +237,16 @@ async function run(){
  if($('mstOfficialDialog').open)$('mstOfficialDialog').close();
  $('startMst').disabled=true;$('mstFilter').value='all';
  state.length=0;total=parsed.valid.length;completed=0;render();
- $('mstState').textContent='Ưu tiên Xinvoice khi đã cấp quyền. Cổng Thuế chính thức dùng CAPTCHA nhập tay khi cần.';
+ $('mstState').textContent='Ưu tiên XInvoice khi đã cấp quyền. Cổng Thuế chính thức dùng CAPTCHA nhập tay khi cần.';
  const apiStatus=$('mstApiStatus');
  if(apiStatus)apiStatus.textContent=caps.unknown?
   'Chưa kiểm tra được quyền API 12 số; chưa gửi số định danh đến nguồn ngoài.':
   caps.personalApiConfigured?
-   'API Pay2S cá nhân đã cấu hình; Xinvoice là nguồn DN/HKD ưu tiên.':
+   'API XInvoice chỉ tra dữ liệu DN/HKD; xác minh TNCN riêng tại cổng Thuế.':
    caps.hkd12Supported?
-    'Đã bật tra hộ kinh doanh 12 số qua Xinvoice'+
+    'Đã bật tra hộ kinh doanh 12 số qua XInvoice'+
     '. Dữ liệu bên thứ ba; không thay thế xác minh TNCN tại cổng Thuế.':
-    'Chưa cấu hình nguồn dữ liệu cho mã 12 số. Dùng Chrome OCR dự phòng.';
+    'XInvoice chưa được cấu hình. Cần client-id và api-key của nhà cung cấp.';
  status(parsed.invalid.length?'Bỏ qua '+parsed.invalid.length+' mã sai định dạng: '+
   parsed.invalid.slice(0,3).join(', '):'');
  const chunks=[];
@@ -318,7 +310,7 @@ function exportXlsx(){
    r.name||'',r.address||'',r.office||'',r.status||'',
    r.verified?'Có dữ liệu API tham khảo':'Chưa xác minh API',r.source||'',
    ...fields(checks.business),...fields(checks.personal),
-   window.MstOfficial.comparePortalNames(checks),r.orgType||'',r.updatedAt||''];
+   window.MstOfficial.comparePortalNames(checks),r.orgType||'',r.updatedAt||'',r.relatedCount||''];
  });
  const book=[{name:'Tra cứu MST',columns:columns.map(header=>({header,width:32})),rows:array}];
  try{
@@ -567,8 +559,8 @@ void getApiCapabilities().then(caps=>{
  const el=$('mstApiStatus');
  if(!el)return;
  el.textContent=caps.unknown?'Không kết nối được API; mã 12 số sẽ không gửi khi chưa xác minh quyền. Có thể tra trực tiếp cổng Thuế.':
-  caps.personalApiConfigured?'API Pay2S đã được cấu hình cho TNCN; hộ kinh doanh được tra qua nguồn DN/HKD.':
-  caps.hkd12Supported?'Tra hộ kinh doanh 12 số qua Xinvoice; không mặc định xác thực thông tin cá nhân TNCN.':
-   'Chưa có nguồn tra mã 12 số; hãy dùng cổng Thuế và nhập CAPTCHA khi được yêu cầu.';
+  caps.personalApiConfigured?'XInvoice là nguồn duy nhất cho DN/HKD. Tra TNCN tại cổng Thuế.':
+  caps.hkd12Supported?'XInvoice đã được cấu hình: tra DN, chi nhánh và hộ kinh doanh 12 số. Đối chiếu TNCN riêng.':
+   'Chưa cấu hình XInvoice client-id/api-key. Hiện chưa thể tra tự động qua API.';
 });
 })();

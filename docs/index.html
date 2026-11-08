@@ -421,13 +421,13 @@ html.autotax-auth-gated #webLoginDialog .autotax-login-actions-grid > a.web-dial
 @media(prefers-reduced-motion:reduce){
  .toplinks #extensionHeaderDownloadBtn,.toplinks #appsHeaderDownloadBtn{animation:none!important}
 }
-/* Keep the original green CTA's transparent outline treatment, recolored gold. */
-.toplinks #extensionHeaderDownloadBtn{
+/* Both download CTAs reuse the original transparent outline style in gold. */
+.toplinks #extensionHeaderDownloadBtn,.toplinks #appsHeaderDownloadBtn{
  background:transparent!important;color:#facc15!important;
  border:1px solid #eab308!important;
  box-shadow:0 0 0 1px rgba(234,179,8,.28)!important;
 }
-.toplinks #extensionHeaderDownloadBtn:hover{
+.toplinks #extensionHeaderDownloadBtn:hover,.toplinks #appsHeaderDownloadBtn:hover{
  background:rgba(250,204,21,.10)!important;
  color:#fde047!important;border-color:#fde047!important;
 }
@@ -807,7 +807,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.76.1/dist/umd/supabase.js"></script>
 <script id="autotax-supabase-cdn-fallback">if(!window.supabase){document.write('<scr'+'ipt src="https://unpkg.com/@supabase/supabase-js@2.76.1/dist/umd/supabase.js"></scr'+'ipt>')}</script>
-<script src="./auth-extension-bridge.js?v=20261108session124f2"></script>
+<script src="./auth-extension-bridge.js?v=20261108shared124g"></script>
 <script src="./account-flow.js?v=20261107pass8"></script>
 <script src="./web/account-modal.js?v=20261108session124f2"></script>
 <script src="./web/zip.js?v=1"></script>
@@ -826,7 +826,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 <script src="./web/lazy-modules-v130.js?v=1241"></script>
 <script src="./mst-sync.js?v=118"></script>
 <script src="./team-shared-v119.js?v=20261106teamsync"></script>
-<script src="./web/vault.js?v=20261108vault12454"></script>
+<script src="./web/vault.js?v=20261108shared124g"></script>
 <script src="./web/pdf.js?v=20261107pdfrestore1"></script>
 <script src="./web/issuer-archive.js?v=1118"></script>
 <script src="./web/vinvoice-bridge.js?v=122issuerbridge1"></script>
@@ -847,7 +847,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 <script src="./dialog-lock-v122.js?v=1220"></script>
 <script src="./password-toggle.js?v=116"></script>
 <script src="/site-footer-v124.js?v=20261108polish124f"></script>
-<script src="./release-notice-v128.js?v=1240"></script><dialog id="invoicePdfPreviewDialog" aria-labelledby="invoicePdfPreviewTitle">
+<script src="./release-notice-v128.js?v=20261108shared124g"></script><dialog id="invoicePdfPreviewDialog" aria-labelledby="invoicePdfPreviewTitle">
  <div class="invoice-pdf-toolbar"><h2 id="invoicePdfPreviewTitle">Xem PDF hóa đơn</h2><div class="invoice-pdf-actions"><button id="downloadInvoicePdfPreview" type="button" disabled>Tải PDF</button><button id="closeInvoicePdfPreview" type="button">Đóng</button></div></div>
  <p id="invoicePdfPreviewMeta">Đây là bản dựng</p>
  <p id="invoicePdfPreviewStatus" role="status" aria-live="polite">Đang chuẩn bị xem PDF…</p>

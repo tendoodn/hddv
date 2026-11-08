@@ -41,7 +41,7 @@
  function render(){
   document.querySelectorAll('.autotax-public-footer').forEach(x=>x.remove());document.getElementById('autotax-public-footer-style')?.remove();
   const section=document.createElement('section');section.className='autotax-public-footer';section.setAttribute('aria-label','Thông tin liên hệ AutoTax');section.hidden=false;
-  const heading=document.createElement('strong');heading.className='autotax-footer-title';heading.textContent='AutoTax · Phương Thảo Florist';
+  const heading=document.createElement('strong');heading.className='autotax-footer-title';heading.textContent='AutoTax · Tải hóa đơn điện tử hàng loạt';
   const contact=document.createElement('div');contact.className='autotax-footer-contact';contact.append(document.createTextNode('Liên hệ: '),$a('0396.888.079','tel:0396888079'),document.createTextNode(' - '),$a('03939.060.86','tel:0393906086'),document.createTextNode(' · Zalo: '),$a('0393906086','https://zalo.me/0393906086'));
   const emails=document.createElement('div');emails.className='autotax-footer-emails';emails.append(document.createTextNode('Email: '),$a('lienhe@tracuuhoadon.top','mailto:lienhe@tracuuhoadon.top'),document.createTextNode(' · '),$a('ptflorist68@gmail.com','mailto:ptflorist68@gmail.com'));
   const desktop=document.createElement('div');desktop.className='autotax-footer-desktop-links';const mobile=document.createElement('div');mobile.className='autotax-footer-mobile-links';

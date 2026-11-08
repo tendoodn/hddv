@@ -6,7 +6,7 @@ const $=id=>document.getElementById(id);
 const API='https://ucqqjdsoyvvaxswzbhaw.supabase.co/functions/v1/autotax-mst-lookup';
 const state=[];
 let running=false,sequence=0,total=0,completed=0;
-let officialSelection=null,officialParsed=null;
+let officialSelection=null,officialParsed=null,officialCaptchaSession='';
 const columns=['STT','Mã số thuế','Loại mã','Thông tin API','Địa chỉ API',
  'Cơ quan quản lý API','Trạng thái API','Kết quả API','Nguồn API',
  'Cổng DN - Ghi nhận','Cổng DN - Tên','Cổng DN - Địa chỉ','Cổng DN - CQT','Cổng DN - Trạng thái',
@@ -283,14 +283,89 @@ function exportXlsx(){
 }
 // Clipboard data is ephemeral. No localStorage and no server upload.
 function clearOfficial(){
- officialSelection=null;officialParsed=null;
+ officialSelection=null;officialParsed=null;officialCaptchaSession='';
  $('mstOfficialPaste').value='';
+ $('mstOfficialCaptchaInput').value='';
+ $('mstOfficialCaptchaImage').removeAttribute('src');
  for(const id of ['mstOfficialName','mstOfficialAddress','mstOfficialOffice','mstOfficialStatus'])
   $(id).value='';
  $('mstOfficialConfirm').checked=false;
  $('mstOfficialSave').disabled=true;
  $('mstOfficialNoResult').disabled=true;
  $('mstOfficialNotice').textContent='';
+}
+async function officialApi(payload){
+ const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),22000);
+ try{
+  const res=await fetch(API+'?forceFunctionRegion=ap-southeast-1',{
+   method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),
+   cache:'no-store',signal:ctrl.signal
+  });
+  const data=await res.json().catch(()=>({}));
+  if(!res.ok||data.success===false)throw Error(
+   data.error==='captcha_invalid'?'CAPTCHA không đúng. Hãy bấm Đổi mã và thử lại.':
+   data.error==='official_session_required'?'Phiên CAPTCHA đã hết. Hãy bấm Đổi mã.':
+   data.error||('Cổng Thuế trả HTTP '+res.status));
+  return data;
+ }finally{clearTimeout(timer)}
+}
+async function loadOfficialCaptcha(){
+ if(!officialSelection)return;
+ const portal=officialSelection.portal;
+ $('mstOfficialCaptchaReload').disabled=true;$('mstOfficialCaptchaSubmit').disabled=true;
+ $('mstOfficialNotice').textContent='Đang tải CAPTCHA từ cổng Thuế '+(portal==='personal'?'TNCN':'doanh nghiệp')+'…';
+ officialCaptchaSession='';
+ $('mstOfficialCaptchaInput').value='';
+ $('mstOfficialCaptchaImage').removeAttribute('src');
+ try{
+  const data=await officialApi({op:'official_captcha',kind:portal});
+  if(!officialSelection||officialSelection.portal!==portal)return;
+  officialCaptchaSession=String(data.session||'');
+  $('mstOfficialCaptchaImage').src=String(data.image||'');
+  $('mstOfficialNotice').textContent='Nhập mã trên ảnh rồi bấm Tra chính thức.';
+ }catch(error){
+  $('mstOfficialNotice').textContent='Không tải được CAPTCHA cổng Thuế: '+error.message+
+   '. Bạn vẫn có thể mở cổng bên ngoài và dùng phần dán kết quả.';
+ }finally{
+  $('mstOfficialCaptchaReload').disabled=false;$('mstOfficialCaptchaSubmit').disabled=false;
+ }
+}
+async function submitOfficialLookup(){
+ const s=officialSelection;if(!s)return;
+ const captcha=$('mstOfficialCaptchaInput').value.trim();
+ if(!captcha)return $('mstOfficialNotice').textContent='Nhập CAPTCHA trên ảnh trước.';
+ if(!officialCaptchaSession)return void loadOfficialCaptcha();
+ $('mstOfficialCaptchaSubmit').disabled=true;
+ $('mstOfficialNotice').textContent='Đang tra cứu trực tiếp trên cổng Thuế…';
+ try{
+  const data=await officialApi({
+   op:'official_lookup',kind:s.portal,identifier:s.code,captcha,session:officialCaptchaSession
+  });
+  if(!officialSelection||officialSelection.stamp!==s.stamp||officialSelection.portal!==s.portal)return;
+  if(data.error==='captcha_invalid'){
+   $('mstOfficialNotice').textContent='CAPTCHA không đúng. Đang lấy mã mới…';
+   await loadOfficialCaptcha();return;
+  }
+  if(data.found&&data.record){
+   const record=data.record;
+   officialParsed={ok:true,portal:s.portal,serverVerified:true,
+    name:String(record.name||''),address:String(record.address||''),
+    office:String(record.office||''),status:String(record.status||'')};
+   for(const [id,key] of [['mstOfficialName','name'],['mstOfficialAddress','address'],
+    ['mstOfficialOffice','office'],['mstOfficialStatus','status']])
+    $(id).value=officialParsed[key]||'';
+   $('mstOfficialConfirm').checked=false;
+   $('mstOfficialNotice').textContent='Đã nhận dữ liệu từ cổng Thuế. Kiểm tra thông tin và tick xác nhận trước khi lưu.';
+  }else{
+   officialParsed=null;
+   $('mstOfficialNotice').textContent='Cổng Thuế chưa trả dòng khớp với mã này. Có thể thử Đổi mã hoặc mở cổng chính thức để đối chiếu.';
+  }
+  officialSaveState();
+ }catch(error){
+  $('mstOfficialNotice').textContent='Tra cứu cổng Thuế chưa thành công: '+error.message;
+ }finally{
+  $('mstOfficialCaptchaSubmit').disabled=false;
+ }
 }
 function selectOfficialPortal(portal){
  if(!officialSelection)return;
@@ -306,9 +381,10 @@ function selectOfficialPortal(portal){
   'Với CCCD 12 số: ưu tiên ô “Số CMND/Thẻ căn cước” trên cổng TNCN; nếu biểu mẫu cho phép tra theo số định danh ở ô “MST”, có thể thử tại đó. Nhập CAPTCHA tại cổng. Có thể thấy MST 10 số cũ và CCCD 12 số trong cùng một dòng.':
   'Cổng doanh nghiệp: tra bằng MST/chi nhánh, mã 12 số chỉ có kết quả nếu cổng hỗ trợ.';
  $('mstOfficialNotice').textContent=selected?
-  'Đã có một kết quả dán từ cổng này. Muốn thay thế, hãy tra cứu và dán lại một dòng mới.':
-  'Hãy nhập CAPTCHA trên cổng đã chọn, tra cứu rồi sao chép đúng MỘT DÒNG kết quả; không dán cả trang.';
+  'Đã có kết quả đã lưu từ cổng này. Có thể tra lại bằng CAPTCHA để cập nhật.':
+  'Đang chuẩn bị CAPTCHA cổng Thuế…';
  officialSaveState();
+ void loadOfficialCaptcha();
 }
 function openOfficial(index,portal){
  const v=state[index];
@@ -327,6 +403,9 @@ function officialSaveState(){
   !$('mstOfficialConfirm').checked||!$('mstOfficialName').value.trim();
  $('mstOfficialNoResult').disabled=!officialSelection||!$('mstOfficialConfirm').checked;
 }
+$('mstOfficialCaptchaReload').addEventListener('click',()=>void loadOfficialCaptcha());
+$('mstOfficialCaptchaSubmit').addEventListener('click',()=>void submitOfficialLookup());
+$('mstOfficialCaptchaInput').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();void submitOfficialLookup()}});
 $('mstOfficialParse').addEventListener('click',()=>{
  if(!officialSelection)return;
  const parsed=window.MstOfficial.parseCopiedRow(
@@ -359,13 +438,15 @@ $('mstOfficialSave').addEventListener('click',()=>{
   office:$('mstOfficialOffice').value.trim().slice(0,250),
   status:$('mstOfficialStatus').value.trim().slice(0,250),
   source:window.MstOfficial.officialUrl(s.code,s.portal),
-  matchedClipboard:true,manuallyCheckedAt:new Date().toISOString()
+  matchedClipboard:!officialParsed.serverVerified,
+  serverVerified:!!officialParsed.serverVerified,
+  manuallyCheckedAt:new Date().toISOString()
  };
  // Preserve the API result and the OTHER government portal's record. Never
  // promote user-pasted content into a server-verified government fact.
  state[s.index]={...row,officialChecks:{...(row.officialChecks||{}),[s.portal]:record}};
  $('mstOfficialDialog').close();render();
- status('Đã ghi nhận dữ liệu do người dùng dán cho '+s.code+' từ cổng '+
+ status('Đã ghi nhận dữ liệu '+(officialParsed.serverVerified?'nhận trực tiếp qua CAPTCHA':'do người dùng dán')+' cho '+s.code+' từ cổng '+
   (s.portal==='business'?'doanh nghiệp':'TNCN')+
   '. Cổng còn lại vẫn phải kiểm tra riêng; AutoTax không xác minh máy chủ.');
 });

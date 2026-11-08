@@ -71,7 +71,7 @@ async function refreshAdminVisibility(userId){
 let paymentCountdownTimer=null,paymentChannel=null,paymentOrder=null;
 let paymentCreating=false,paymentRequestEpoch=0;
 let paymentStatusPromise=null,postExpiryTimer=null;
-let mstEditing='',mstEditOriginalName='',mstGrantUnlocked=false,canDeleteMstProfiles=false;
+let mstEditing='',mstEditOriginalName='',mstEditPasswordLoaded='',mstGrantUnlocked=false,canDeleteMstProfiles=false;
 let mstPage=1;
 function applyMstPagination(){
  const list=$('mstList');if(!list)return;
@@ -423,6 +423,7 @@ function maybeRemindMstPassword(profile,userId){
 }
 function openMstEditor(profile=null){
  mstEditing=profile?.mst||'';
+ mstEditPasswordLoaded='';
  mstEditOriginalName=String(profile?.display_name||'').trim();
  $('mstProfileTitle').textContent=mstEditing?'Sửa hồ sơ MST '+mstEditing:'Thêm hồ sơ MST';
  $('mstProfileName').value=mstEditOriginalName;
@@ -434,6 +435,20 @@ function openMstEditor(profile=null){
   vnDate(profile.password_updated_at):'Chưa nhập mật khẩu';
  $('mstProfileDialog').showModal();
  (mstEditing?$('mstProfileName'):$('mstProfileNumber')).focus();
+ if(mstEditing){
+  const target=mstEditing;
+  void (async()=>{
+   const {data:{session}}=await client.auth.getSession();
+   if(!session?.user?.id)return;
+   const saved=await window.AutoTaxProfileVault?.get?.(session.user.id,target);
+   // Never replace a password the user has already started typing.
+   if(saved&&mstEditing===target&&$('mstProfileDialog').open&&!$('mstProfilePassword').value){
+    mstEditPasswordLoaded=saved;
+    $('mstProfilePassword').value=saved;
+    $('mstProfilePassword').placeholder='Mật khẩu đã đồng bộ · sửa để thay đổi';
+   }
+  })().catch(error=>console.warn('Chưa đọc được mật khẩu MST để sửa:',error.message));
+ }
 }
 async function loadMstAssignments(expectedUserId=''){
  const list=$("mstList");
@@ -859,7 +874,8 @@ $("mstPassword80Close").addEventListener("click",()=>$("mstPassword80Dialog").cl
 $("mstProfileEditorForm").addEventListener("submit",async e=>{
  e.preventDefault();
  const mst=$("mstProfileNumber").value.replace(/\D/g,''),name=$("mstProfileName").value.trim(),
-  password=$("mstProfilePassword").value;
+  enteredPassword=$("mstProfilePassword").value,
+  password=mstEditing&&enteredPassword===mstEditPasswordLoaded?'':enteredPassword;
  if(!/^(?:\d{10}|\d{12}|\d{13})$/.test(mst))return showMessage("MST phải có 10, 12 hoặc 13 chữ số.",true);
  if(name.length>120)return showMessage("Tên NNT tối đa 120 ký tự.",true);
  const submit=$("mstProfileSave");submit.disabled=true;

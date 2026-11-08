@@ -1,12 +1,19 @@
-/* AutoTax PWA install controller: root Web and scoped sub-apps. */
+/* AutoTax V1.2.3 PWA install controller.
+ * Install controls are shown only when the browser exposes the native install prompt.
+ * Installed PWA and Android WebView shells never show install controls again.
+ */
 (()=>{'use strict';
  const current=new URL(location.href);
  const scope=current.pathname.split('/').filter(Boolean)[0]||'';
  if(!['','lite','user','admin','baogia','pdf','hddt'].includes(scope))return;
  const base=scope?('/'+scope+'/'):'/';
- if('serviceWorker' in navigator&&isSecureContext)
+ const apk=/\bAutoTaxApp\/1\.2\.3\b/i.test(navigator.userAgent);
+ const standalone=()=>window.matchMedia?.('(display-mode: standalone)').matches||
+  window.navigator.standalone===true||apk;
+
+ if('serviceWorker' in navigator&&isSecureContext&&!apk)
   window.addEventListener('DOMContentLoaded',()=>navigator.serviceWorker.register(
-    base+'sw.js'+(scope==='lite'?'?v=132-install1':scope===''?'?v=132-install1':''),
+    base+'sw.js'+(scope==='lite'?'?v=1230':scope===''?'?v=1230':''),
     {scope:base,updateViaCache:'none'}
   ).then(reg=>{if(scope==='lite'||scope==='')void reg.update().catch(()=>{})})
    .catch(error=>console.warn('Không thể đăng ký cài ứng dụng:',error.message)),{once:true});
@@ -15,20 +22,25 @@
  if(!showInstallButton)return;
  let deferred=null;
  const controls=new Set();
- const standalone=()=>window.matchMedia?.('(display-mode: standalone)').matches||
-  window.navigator.standalone===true;
 
+ function setHidden(control,hidden){
+  if(!control)return;
+  control.hidden=hidden;
+  if(hidden)control.style.setProperty('display','none','important');
+  else control.style.removeProperty('display');
+ }
+ function hideAll(){
+  const header=document.getElementById('appsHeaderDownloadBtn');
+  setHidden(header,true);
+  document.getElementById('autotaxInstallApp')?.remove();
+  for(const control of controls)setHidden(control,true);
+ }
  async function install(){
-  if(standalone())return;
-  if(deferred){
-   const event=deferred;deferred=null;
-   event.prompt();
-   await event.userChoice.catch(()=>{});
-   return;
-  }
-  alert(/iPhone|iPad/i.test(navigator.userAgent)?
-   'Trong Safari, bấm Chia sẻ → Thêm vào Màn hình chính.':
-   'Trong trình duyệt, mở menu ⋮ → Thêm vào màn hình chính hoặc Cài đặt ứng dụng.');
+  if(standalone()||!deferred)return;
+  const event=deferred;
+  deferred=null;
+  try{event.prompt();await event.userChoice}catch{}
+  hideAll();
  }
  function bind(control){
   if(!control||control.dataset.autotaxInstallBound==='1')return;
@@ -45,9 +57,9 @@
   controls.add(control);
  }
  function attach(){
-  if(standalone())return;
+  if(standalone()||!deferred){hideAll();return}
   const header=document.getElementById('appsHeaderDownloadBtn');
-  if(header){header.textContent='Cài ứng dụng';bind(header)}
+  if(header){header.textContent='Cài Apps';setHidden(header,false);bind(header)}
   if(scope==='lite'&&!document.getElementById('autotaxInstallApp')){
    const button=document.createElement('button');button.type='button';button.id='autotaxInstallApp';
    button.textContent='Cài ứng dụng';
@@ -55,9 +67,10 @@
    bind(button);document.body.append(button);
   }
  }
- window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;attach()});
- window.addEventListener('appinstalled',()=>{
-  deferred=null;for(const control of controls)control.hidden=true;
+ window.addEventListener('beforeinstallprompt',event=>{
+  event.preventDefault();deferred=event;
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',attach,{once:true});else attach();
  });
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',attach,{once:true});else attach();
+ window.addEventListener('appinstalled',()=>{deferred=null;hideAll()});
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',hideAll,{once:true});else hideAll();
 })();

@@ -719,6 +719,7 @@ async function search(e){
   const info=await HDDT.getSessionInfo();
   if(!info?.ready||String(info.mst||'').replace(/\D/g,'')!==mst)
     throw Error('Phiên cổng Thuế hết hạn hoặc MST không khớp.');
+  rememberLastSearchMst(mst);
   if(info.company)await assignAutoMstName(mst,info.company,'cổng Thuế đã đăng nhập');
   // Read the next GDT page while Supabase validates the previous one.
   // Nothing reaches the result table until server quota returns allowed_items.

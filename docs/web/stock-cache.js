@@ -35,7 +35,7 @@ async function cryptoKey(){
  return key;
 }
 // Exactly one encrypted catalog per account and software; the saved MST identifies its owner profile.
-const keyOf=(user,platform)=>user+':'+platform;
+const keyOf=(user,platform,mst)=>user+':'+platform+':'+taxId(mst);
 const taxId=v=>String(v||'').replace(/\D/g,'');
 const validMst=v=>/^(?:\d{10}|\d{12}|\d{13})$/.test(taxId(v));
 const valid=v=>!!v&&Array.isArray(v.products)&&v.products.length>0&&
@@ -48,7 +48,7 @@ async function saveLocal(user,platform,value){
  const iv=crypto.getRandomValues(new Uint8Array(12));
  const bytes=await crypto.subtle.encrypt({name:'AES-GCM',iv},await cryptoKey(),
   new TextEncoder().encode(JSON.stringify(value)));
- await tx('catalogs','readwrite','put',keyOf(user,platform),
+ await tx('catalogs','readwrite','put',keyOf(user,platform,value.mst),
   {iv:Array.from(iv),data:bytes});
  return value;
 }
@@ -68,10 +68,10 @@ async function entitled(client){
  const {data,error}=await client.rpc('addon_has_data_storage');
  return !error&&data===true;
 }
-async function loadCloud(user,platform,client){
+async function loadCloud(user,platform,client,mst){
  if(!client||!await entitled(client))return null;
  const {data,error}=await client.from('addon_user_stock_catalogs')
-  .select('catalog').eq('user_id',user).eq('platform',platform).maybeSingle();
+  .select('catalog').eq('user_id',user).eq('platform',platform).eq('mst',taxId(mst)).maybeSingle();
  if(error)throw Error(error.message);
  return valid(data?.catalog)?data.catalog:null;
 }

@@ -10,7 +10,7 @@ const SOURCE='autotax-web-auth-v1',EXT_SOURCE='autotax-extension-auth-v1';
 const WEB_AT='autotax_auth_web_sync_at_v1';
 const client=window.AutoTaxSharedClient||(window.AutoTaxSharedClient=window.supabase?.createClient(BASE,KEY));
 if(!client)return;
-let applying=false,resolved=false,lastSent='',stateQueue=Promise.resolve();
+let applying=false,resolved=false,lastSent='',lastObservedToken='',stateQueue=Promise.resolve();
 let resolveReady;
 window.AutoTaxAuthBridgeReady=new Promise(resolve=>{resolveReady=resolve});
 const finish=()=>{if(resolved)return;resolved=true;resolveReady?.()};
@@ -121,10 +121,18 @@ window.addEventListener('message',event=>{
 });
 client.auth.onAuthStateChange((event,session)=>{
  queueMicrotask(()=>{
+  if(event==='INITIAL_SESSION'){lastObservedToken=session?.access_token||'';return}
   if(applying)return;
-  if(['SIGNED_IN','TOKEN_REFRESHED','USER_UPDATED'].includes(event)&&session)
+  if(['SIGNED_IN','TOKEN_REFRESHED','USER_UPDATED'].includes(event)&&session){
+   // Supabase also emits SIGNED_IN on tab focus. A focus event is NOT
+   // a fresh login and must not override a newer Add-on logout.
+   if(event==='SIGNED_IN'&&lastObservedToken===session.access_token)return;
+   lastObservedToken=session.access_token;
    pushState('signed_in',session);
-  else if(event==='SIGNED_OUT')pushState('signed_out',null);
+  }else if(event==='SIGNED_OUT'){
+   lastObservedToken='';
+   pushState('signed_out',null);
+  }
  });
 });
 // Publish only explicit sign-in/out changes, not an initial snapshot that could

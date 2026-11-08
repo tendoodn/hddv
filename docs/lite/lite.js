@@ -62,11 +62,12 @@ function formatSign(raw){
  if(m)return m[0];
  return '—';
 }
-function signedDate(row){
- const cached=window.WebInvoiceApp?.peekDetail?.(row);
- const head=cached?.head||{};
- // A signed date may not exist on unsigned invoices; do not use issue date.
- return formatSign(head.signatureTime||head.seller?.time||row.nky||row.ngayKy||'');
+function issueDate(row){return formatSign(row?.tdlap||row?.nlap||'')}
+function issueTime(row){
+ const raw=String(row?.tdlap||row?.nlap||'').trim();if(!raw)return Number.MAX_SAFE_INTEGER;
+ let m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\D|$)/.exec(raw);if(m)return Date.UTC(+m[3],+m[2]-1,+m[1]);
+ m=/^(\d{4})-(\d{2})-(\d{2})(?:\D|$)/.exec(raw);if(m)return Date.UTC(+m[1],+m[2]-1,+m[3]);
+ const t=Date.parse(raw);return Number.isFinite(t)?t:Number.MAX_SAFE_INTEGER;
 }
 function seller(row){
  const cached=window.WebInvoiceApp?.peekDetail?.(row);
@@ -79,8 +80,9 @@ function render(){
  const source=window.WebInvoiceApp?.getRows?.()||[];
  const kinds=takeKind();
  const selected=kinds.length===1?kinds[0]:kind;
- visible=source.filter(x=>x.kind===selected).map((row,index)=>({row,index,time:Number.isFinite(new Date(row.tdlap||row.nlap||'').getTime())?new Date(row.tdlap||row.nlap||'').getTime():0}))
-  .sort((a,b)=>dateSortAsc?(a.time-b.time||a.index-b.index):(b.time-a.time||a.index-b.index)).map(x=>x.row);
+ visible=source.filter(x=>x.kind===selected).map((row,index)=>({row,index,time:issueTime(row)}))
+  .sort((a,b)=>(+(a.time===Number.MAX_SAFE_INTEGER)-+(b.time===Number.MAX_SAFE_INTEGER))||
+   (dateSortAsc?(a.time-b.time||a.index-b.index):(b.time-a.time||a.index-b.index))).map(x=>x.row);
  const count=visible.length;
  const max=Math.max(1,Math.ceil(count/pageSize));
  page=Math.max(1,Math.min(page,max));
@@ -108,7 +110,7 @@ function render(){
   button.textContent='Xem';
   pdf.append(button);tr.append(pdf);
 
-  const signed=document.createElement('td');signed.className='lite-signed-date';signed.textContent=signedDate(item);tr.append(signed);
+  const signed=document.createElement('td');signed.className='lite-signed-date';signed.textContent=issueDate(item);tr.append(signed);
   const customerCell=document.createElement('td');customerCell.className='lite-customer';customerCell.textContent=seller(item);tr.append(customerCell);
 
   const entered=document.createElement('td');entered.className='lite-entered';
@@ -143,7 +145,7 @@ function build(){
  section.id='liteResults';
  section.innerHTML='<div class="lite-head"><h2>Kết quả tra cứu</h2><label class="lite-filter" for="liteResultKind">Lọc <select id="liteResultKind"><option value="purchase">Mua vào</option><option value="sold">Bán ra</option></select></label></div>'+
   '<p id="liteCount" class="lite-count"></p>'+
-  '<div class="lite-scroll"><table><thead><tr><th>PDF</th><th><button id="liteDateSort" type="button" class="lite-sort-date" title="Xếp theo ngày lập">Ngày ký ↑</button></th><th>Tên người bán</th><th>Đã nhập</th><th>Số tiền</th></tr></thead><tbody id="liteRows"></tbody></table></div>'+
+  '<div class="lite-scroll"><table><thead><tr><th>PDF</th><th><button id="liteDateSort" type="button" class="lite-sort-date" title="Xếp theo ngày lập">Ngày lập ↑</button></th><th>Tên người bán</th><th>Đã nhập</th><th>Số tiền</th></tr></thead><tbody id="liteRows"></tbody></table></div>'+
   '<nav class="lite-pages" aria-label="Phân trang hóa đơn"><label>Xem <select id="litePageSize" class="lite-page-size"><option value="10">10</option><option value="20">20</option><option value="30">30</option></select></label><button id="litePrev" type="button">‹ Trước</button><span id="litePageInfo">1 / 1</span><button id="liteNext" type="button">Sau ›</button></nav>';
  result.append(section);
  const btn=$('searchBtn');
@@ -168,7 +170,7 @@ function build(){
  }
  $('liteDateSort').addEventListener('click',()=>{
   dateSortAsc=!dateSortAsc;page=1;
-  $('liteDateSort').textContent='Ngày ký '+(dateSortAsc?'↑':'↓');
+  $('liteDateSort').textContent='Ngày lập '+(dateSortAsc?'↑':'↓');
   $('liteDateSort').title=dateSortAsc?'Đang xếp theo ngày lập xa nhất → gần nhất':'Đang xếp theo ngày lập gần nhất → xa nhất';
   render();
  });

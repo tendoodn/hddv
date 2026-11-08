@@ -17,12 +17,8 @@ async function getApiCapabilities(){
     body:JSON.stringify({op:'capabilities'}),signal:ctrl.signal,cache:'no-store'});
    const data=await res.json().catch(()=>null);
    if(!res.ok||data?.success!==true)throw Error('Nguồn API chưa phản hồi');
-   return {personalApiConfigured:data.personalApiConfigured===true,
-    hkd12Supported:data.hkd12Supported===true,
-    xinvoiceConfigured:data.xinvoiceConfigured===true,
-    vietqrEnabled:false,unknown:false};
-  }catch{return {personalApiConfigured:false,hkd12Supported:false,
-    xinvoiceConfigured:false,vietqrEnabled:false,unknown:true}}
+   return {xinvoiceConfigured:data.xinvoiceConfigured===true,unknown:false};
+  }catch{return {xinvoiceConfigured:false,unknown:true}}
   finally{clearTimeout(timer)}
  })();
  return apiCapsPromise;
@@ -240,13 +236,10 @@ async function run(){
  $('mstState').textContent='Ưu tiên XInvoice khi đã cấp quyền. Cổng Thuế chính thức dùng CAPTCHA nhập tay khi cần.';
  const apiStatus=$('mstApiStatus');
  if(apiStatus)apiStatus.textContent=caps.unknown?
-  'Chưa kiểm tra được quyền API 12 số; chưa gửi số định danh đến nguồn ngoài.':
-  caps.personalApiConfigured?
-   'API XInvoice chỉ tra dữ liệu DN/HKD; xác minh TNCN riêng tại cổng Thuế.':
-   caps.hkd12Supported?
-    'Đã bật tra hộ kinh doanh 12 số qua XInvoice'+
-    '. Dữ liệu bên thứ ba; không thay thế xác minh TNCN tại cổng Thuế.':
-    'XInvoice chưa được cấu hình. Cần client-id và api-key của nhà cung cấp.';
+  'Chưa kiểm tra được trạng thái XInvoice. Vui lòng thử lại.':
+  caps.xinvoiceConfigured?
+   'XInvoice đã được cấu hình: tra DN/chi nhánh/HKD 12 số, TNCN đối chiếu riêng tại cổng Thuế.':
+   'Chưa cấu hình XInvoice client-id và api-key; không có nguồn API tự động khác.';
  status(parsed.invalid.length?'Bỏ qua '+parsed.invalid.length+' mã sai định dạng: '+
   parsed.invalid.slice(0,3).join(', '):'');
  const chunks=[];
@@ -262,16 +255,16 @@ async function run(){
     const {index,items}=chunks[i];
     let data;
     // Only send 12-digit personal identifiers when the licensed provider is configured.
-    const eligible=items.filter(item=>item.kind!=='personal'||caps.hkd12Supported||caps.personalApiConfigured);
+    const eligible=items.filter(item=>item.kind!=='personal'||caps.xinvoiceConfigured);
     let apiResults=[];
     try{apiResults=eligible.length?await requestBatch(eligible):[]}
     catch(error){apiResults=eligible.map(item=>errorFor(item,error))}
     let apiIndex=0;
-    data=items.map(item=>item.kind==='personal'&&!caps.hkd12Supported&&!caps.personalApiConfigured?{
+    data=items.map(item=>item.kind==='personal'&&!caps.xinvoiceConfigured?{
      mst:item.display,type:'personal',name:'',address:'',office:'',
      status:'Chưa có kết quả API được cấp quyền',verified:false,
      source:'Cần API tra cứu mã cá nhân 12 số được cấp phép',
-     error:caps.unknown?'personal_api_unavailable':'personal_source_not_configured'
+     error:caps.unknown?'personal_api_unavailable':'xinvoice_not_configured'
     }:apiResults[apiIndex++]);
     if(stamp!==sequence)return;
     for(let j=0;j<items.length;j++){
@@ -558,9 +551,8 @@ render();
 void getApiCapabilities().then(caps=>{
  const el=$('mstApiStatus');
  if(!el)return;
- el.textContent=caps.unknown?'Không kết nối được API; mã 12 số sẽ không gửi khi chưa xác minh quyền. Có thể tra trực tiếp cổng Thuế.':
-  caps.personalApiConfigured?'XInvoice là nguồn duy nhất cho DN/HKD. Tra TNCN tại cổng Thuế.':
-  caps.hkd12Supported?'XInvoice đã được cấu hình: tra DN, chi nhánh và hộ kinh doanh 12 số. Đối chiếu TNCN riêng.':
-   'Chưa cấu hình XInvoice client-id/api-key. Hiện chưa thể tra tự động qua API.';
+ el.textContent=caps.unknown?'Chưa kết nối được XInvoice; bạn vẫn có thể đối chiếu trên cổng Thuế.':
+  caps.xinvoiceConfigured?'XInvoice đã cấu hình: tra cứu tự động DN, chi nhánh, hộ kinh doanh 12 số.':
+  'XInvoice chưa được cấu hình client-id/api-key trong Supabase. Không dùng VietQR hay nguồn API khác.';
 });
 })();

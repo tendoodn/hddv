@@ -31,7 +31,7 @@ let dateSortAsc=false;
 const RESULT_PAGE_SIZES=new Set([10,20,30]);
 let resultPageSize=10;
 let currentResultPage=1;
-let stockPlatform='tendoo',mappingReady=false,catalogRestoreSeq=0,catalogFilename='',catalogMst='',activeMst='';
+let stockPlatform='tendoo',mappingReady=false,catalogRestoreSeq=0,catalogFilename='',catalogMst='',activeMst='',data365Active=false;
 let stagedCatalog=null,mismatchCheckSeq=0,mismatchCheckTimer=null,mstChangeTimer=null;
 const currentMst=()=>String($('mstFree')?$('mstFree').value:(app()?.getMst?.()||'')).replace(/\D/g,'');
 const validMst=mst=>/^(?:\d{10}|\d{12}|\d{13})$/.test(mst);
@@ -42,6 +42,8 @@ function skuFeedback(message='',error=false){
 function updateSkuDialog(){
  const user=app()?.getAccount?.()?.id,mst=currentMst();
  const platform=stockPlatform==='misa'?'MISA':'Tendoo';
+ const dataBtn=$('stockSkuData365');
+ if(dataBtn)dataBtn.hidden=!!data365Active;
  const has=!!catalogFilename&&catalogMst===mst;
  const label=has?'Tài khoản này đã tải lên SKU':'Tài khoản này chưa tải lên SKU';
  $('stockSkuState').textContent=label+' · '+platform+' · MST '+(validMst(mst)?mst:'chưa chọn');
@@ -51,8 +53,16 @@ function updateSkuDialog(){
  $('stockSkuSave').disabled=!user||!validMst(mst)||!pending;
  $('stockSkuChoose').disabled=!user||!validMst(mst);
 }
+async function refreshData365State(){
+ const client=app()?.getClient?.(),user=app()?.getAccount?.()?.id;
+ if(!client||!user){data365Active=false;updateSkuDialog();return false}
+ try{data365Active=!!await cache()?.entitled?.(client)}
+ catch{data365Active=false}
+ updateSkuDialog();return data365Active;
+}
 function openSkuConfig(){
  updateSkuDialog();skuFeedback();
+ void refreshData365State();
  const dialog=$('stockSkuDialog');if(!dialog.open)dialog.showModal();
 }
 const cache=()=>window.AutoTaxWebStockCache;
@@ -413,6 +423,7 @@ async function allocateSpnCodes(entries){
 }
 async function commitCatalogFile(file,prepared){
  const user=app()?.getAccount?.()?.id,client=app()?.getClient?.();
+ await refreshData365State();
  const platform=stockPlatform,mst=currentMst();
  if(!user)throw Error('Đăng nhập AutoTax trước khi lưu danh mục.');
  if(!validMst(mst))throw Error('Vui lòng chọn MST hồ sơ (10, 12 hoặc 13 số) trước khi lưu SKU.');
@@ -426,14 +437,17 @@ async function commitCatalogFile(file,prepared){
  skuLinks={};mappingReady=false;
  await loadLinks();
  let online=false;
- try{online=await cache().saveCloud(user,platform,payload,client)}
- catch(error){stockStatus('Đã lưu mã hóa trên máy, chưa đồng bộ online: '+error.message,true)}
+ try{
+  online=await cache().saveCloud(user,platform,payload,client);
+  if(online){data365Active=true;updateSkuDialog()}
+ }catch(error){stockStatus('Đã lưu mã hóa trên máy, chưa đồng bộ online: '+error.message,true)}
  stagedCatalog=null;
  updateSkuDialog();scheduleMismatchCheck();
  return {count:items.length,online};
 }
 async function restoreCatalog(){
  const seq=++catalogRestoreSeq,user=app()?.getAccount?.()?.id,platform=stockPlatform,mst=currentMst();
+ void refreshData365State();
  catalog=[];catalogKey='';catalogMst='';skuLinks={};mappingReady=false;catalogFilename='';
  scheduleMismatchCheck();
  updateSkuDialog();
@@ -535,6 +549,16 @@ async function saveSkuConfig(){
 async function useData365(){
  const user=app()?.getAccount?.()?.id,client=app()?.getClient?.();
  if(!user)return skuFeedback('Vui lòng đăng nhập AutoTax trước khi thanh toán DATA365.',true);
+ if(await refreshData365State()){
+  if(catalog.length&&catalogMst===currentMst()){
+   try{
+    const payload=cache().makePayload(catalogFilename,catalog,currentMst());
+    await cache().saveCloud(user,stockPlatform,payload,client);
+    skuFeedback('DATA365 đang hoạt động. Đã đồng bộ '+catalog.length+' SKU online.');
+   }catch(error){skuFeedback('DATA365 đang hoạt động nhưng đồng bộ lỗi: '+error.message,true)}
+  }else skuFeedback('DATA365 đang hoạt động cho tài khoản này.');
+  return;
+ }
  if(!window.AutoTaxData365Payment)return skuFeedback('Bộ thanh toán đang tải. Vui lòng làm mới trang.',true);
  try{
   await window.AutoTaxData365Payment.open({
@@ -547,6 +571,7 @@ async function useData365(){
     // The webhook may activate DATA365 a few seconds after marking the order paid.
     for(let n=0;n<4;n++){
      if(await cache().entitled(client)){
+      data365Active=true;updateSkuDialog();
       const payload=cache().makePayload(catalogFilename,catalog,mst);
       await cache().saveCloud(user,stockPlatform,payload,client);
       skuFeedback('DATA365 đã được kích hoạt và đồng bộ '+catalog.length+' SKU online.');

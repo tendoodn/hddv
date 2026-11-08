@@ -197,23 +197,46 @@
     const suggestion=String(line?.ma??'').trim().replace(/[\r\n\t]+/g,' ').slice(0,80);
     return 'THIẾU MÃ'+(suggestion?' gợi ý '+suggestion:'');
   }
+  function linkedAliasProduct(line,items,links,key){
+    const current=String(key||'');
+    const lineTokens=current.split(' ').filter(Boolean);
+    for(const [alias,sku] of Object.entries(links||{})){
+      const product=items.find(p=>p.sku===sku);if(!product)continue;
+      const productKey=norm(product.name),productTokens=productKey.split(' ').filter(Boolean);
+      // Learned aliases remain useful when the invoice adds a suffix to the catalog name.
+      if(productTokens.length>=2&&(current.startsWith(productKey+' ')||current.endsWith(' '+productKey)))
+        return product;
+      // Also learn stable suffixes from a manually linked alias:
+      // "sbc - hàng km" -> ABC makes a later "abc - hàng km" resolve to ABC.
+      const aliasTokens=String(alias).split(' ').filter(Boolean);
+      const aliasTail=aliasTokens.slice(1),lineTail=lineTokens.slice(1);
+      if(aliasTail.length>=2&&aliasTail.length===lineTail.length&&aliasTail.every((t,i)=>t===lineTail[i]))
+        return product;
+    }
+    return null;
+  }
   function findProduct(line,items,links={}){
     const key=norm(line.ten),linked=links[key];
     if(linked){const product=items.find(p=>p.sku===linked);if(product)return product}
     const exactSku=String(line.ma||'').trim();
     if(exactSku){const found=items.find(p=>p.sku===exactSku);if(found)return found}
-    const same=items.filter(p=>norm(p.name)===key);return same.length===1?same[0]:null;
+    const same=items.filter(p=>norm(p.name)===key);if(same.length===1)return same[0];
+    return linkedAliasProduct(line,items,links,key);
   }
   function missing(rows,details,items,links={}){
     const miss=new Map();
     for(const r of rows.filter(x=>x.kind==='purchase')){
       for(const line of goods(details.get(r.key)?.lines)){
-        if(!findProduct(line,items,links))miss.set(norm(line.ten),String(line.ten));
+        if(findProduct(line,items,links))continue;
+        const key=norm(line.ten);if(!key||miss.has(key))continue;
+        const price=Number(line.dgia);
+        miss.set(key,{key,name:String(line.ten||'').trim(),code:String(line.ma||'').trim(),
+          unit:String(line.dvt||'').trim(),price:Number.isFinite(price)?Math.trunc(price):0});
       }
     }
-    return [...miss].map(([key,name])=>({key,name}));
+    return [...miss.values()];
   }
-  function taxRate(v,mtt){
+    function taxRate(v,mtt){
     // The actual Tendoo template stores VAT as an Excel fraction (0.08), not '8%'.
     // MTT purchases are non-VAT for this import flow, as requested.
     if(mtt)return 'Không chịu thuế';
@@ -233,6 +256,49 @@
     return 'Không tính thuế';
   }
   const num=value=>{const n=Number(value);return Number.isFinite(n)?n:0};
+  function makeProductCreationFile(entries){
+    if(!globalThis.Xlsx?.buildXlsx)throw Error('Bộ tạo Excel chưa sẵn sàng.');
+    const row1=Array(28).fill('');
+    row1[20]='Đơn vị cơ bản';row1[22]='Đơn vị quy đổi 1';row1[24]='Đơn vị quy đổi 2';row1[26]='Đơn vị quy đổi 3';
+    const headers=['Tên sản phẩm*','Ảnh Sản Phẩm','Nhóm phân loại 1','Tên phân loại 1','Nhóm phân loại 2','Tên phân loại 2',
+      'Mã sản phẩm(SKU)','Mã vạch sản phẩm','Danh mục','Mô tả sản phẩm','Giá bán','Giá khuyến mãi','Cảnh báo tồn thấp',
+      'Số lượng mua tối thiểu','Giá sỉ tương ứng với số lượng mua tối thiểu','Giá sỉ','Tình trạng','Hiển thị ở Website',
+      'Ảnh Phân Loại','Tỷ lệ thuế GTGT (%)','Tên đơn vị','Giá vốn','Tên đơn vị quy đổi','Số lượng quy đổi',
+      'Tên đơn vị quy đổi','Số lượng quy đổi','Tên đơn vị quy đổi','Số lượng quy đổi'];
+    const rows=[];
+    const seen=new Set();
+    for(const entry of entries||[]){
+      const key=norm(entry?.name);if(!key||seen.has(key))continue;seen.add(key);
+      const cells=Array(28).fill('');
+      const price=Number.isFinite(Number(entry?.price))?Math.trunc(Number(entry.price)):0;
+      cells[0]=String(entry?.name||'').trim();
+      cells[6]=String(entry?.code||'').trim();
+      cells[10]=price;
+      cells[20]=String(entry?.unit||'').trim();
+      cells[21]=price;
+      rows.push(cells);
+    }
+    if(!rows.length)throw Error('Không có sản phẩm lệch mã để tạo file.');
+    const taxRows=[
+      ['Mẫu chọn thuế','Tỷ lệ thuế GTGT (%)'],
+      ['', '1% GTGT, 0,5% TNCN (Phân phối, cung cấp hàng hóa)'],
+      ['', 'Không chịu thuế GTGT, 0.5% TNCN (Phân phối, cung cấp hàng hóa)'],
+      ['', '5% GTGT, 2% TNCN (Dịch vụ, xây dựng không bao thầu nguyên vật liệu)'],
+      ['', 'Không chịu thuế GTGT, 2% TNCN (Dịch vụ, xây dựng không bao thầu nguyên vật liệu)'],
+      ['', '5% GTGT, 5% TNCN (Hoạt động cho thuê tài sản, đại lý bảo hiểm, đại lý xổ số, đại lý bán hàng đa cấp)'],
+      ['', 'Không chịu thuế GTGT, 5% TNCN (Hoạt động cho thuê tài sản, đại lý bảo hiểm, đại lý xổ số, đại lý bán hàng đa cấp)'],
+      ['', '3% GTGT, 1,5% TNCN (Sản xuất, vận tải, dịch vụ gắn với hàng hóa, xây dựng có bao thầu nguyên vật liệu)'],
+      ['', 'Không chịu thuế GTGT, 1.5% TNCN (Sản xuất, vận tải, dịch vụ gắn với hàng hóa, xây dựng có bao thầu nguyên vật liệu)'],
+      ['', '5% GTGT, 5% TNCN (Hoạt động cung cấp sản phẩm và dịch vụ nội dung thông tin số về giải trí, trò chơi điện tử, phim số, ảnh số, nhạc số, quảng cáo số)'],
+      ['', '2% GTGT, 1% TNCN (Hoạt động kinh doanh khác)']
+    ];
+    const deduct=[[null],['Không tính thuế'],['Không chịu thuế'],[0],[0.05],[0.08],[0.1]];
+    return Xlsx.buildXlsx([
+      {name:'Sản phẩm',layout:true,rows:[row1,headers,...rows],widths:[34,18,18,18,18,18,22,18,20,30,16,16,16,16,24,16,14,16,18,24,16,16,18,16,18,16,18,16]},
+      {name:'Mẫu chọn thuế',layout:true,rows:taxRows,widths:[18,80]},
+      {name:'Thuế khấu trừ',layout:true,rows:deduct,widths:[24]}
+    ]);
+  }
   function makePackage(rows,details,items,sample,links={}){
     if(sample?.platform==='misa')return makeMisaPackage(rows,details,items,sample,links,arguments[5]||{});
     const misses=missing(rows,details,items,links);
@@ -326,5 +392,5 @@
       (skipped?'Bo qua '+skipped+' hoa don thieu chi tiet.\n':'')});
     return {zip:Zip.writeZip(files),count,skipped,missing:misses.length,lastIssued};
   }
-  window.TendooImport={normalize:norm,workbook,catalog,validateCatalogLayout,template,builtinTemplate,nextDocumentNumber,searchCatalog,missing,makePackage};
+  window.TendooImport={normalize:norm,workbook,catalog,validateCatalogLayout,template,builtinTemplate,nextDocumentNumber,searchCatalog,missing,makeProductCreationFile,makePackage};
 })();

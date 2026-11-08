@@ -847,6 +847,9 @@
   // rows: hóa đơn đã tra cứu; details: Map key → { source, head, lines?, fees? } (rỗng nếu không tải chi tiết)
   // opts.sheets: sheet thêm người dùng chọn; originals: Map refKey → hóa đơn gốc ngoài khoảng ngày (tải riêng)
   function buildSheets(rows, details, opts = {}) {
+    const orderedRows=(Array.isArray(rows)?rows:[]).map((row,index)=>({row,index,time:(()=>{const t=new Date(row?.tdlap||row?.nlap||'').getTime();return Number.isFinite(t)?t:0})()}))
+      .sort((a,b)=>a.time-b.time||a.index-b.index).map(x=>x.row);
+    rows=orderedRows;
     const want = { reduction: true, risk: true, seller: true, adjust: true, hdkd: false, gtgt: false, ...opts.sheets };
     // Tách danh sách hóa đơn thành hai sheet độc lập; giữ nguyên bộ cột, dữ liệu và tổng cộng.
     const sheets = [

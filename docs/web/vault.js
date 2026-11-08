@@ -445,6 +445,11 @@ function claimPasswordReminder(mst){
 }
 function lock(){requestSeq++;keyEpoch++;deviceKey=null;deviceKeyPromise=null;$('gdtPassword').value=''}
 function init(){
+ document.addEventListener('autotax-vault-unlocked',event=>{
+  const mst=normalize($('mstFree').value||$('mst').value);
+  if(event.detail?.userId===owner&&/^(?:\d{10}|\d{12}|\d{13})$/.test(mst)&&!$('gdtPassword').value)
+   void select(mst).catch(error=>notify('Kho MST chưa tự điền lại được: '+error.message,true));
+ });
  const input=$('mstFree'),selector=$('mst'),toggle=$('mstPickerToggle');
  if(toggle)toggle.addEventListener('click',event=>{
   event.preventDefault();event.stopPropagation();

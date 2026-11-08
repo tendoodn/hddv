@@ -61,6 +61,7 @@
  }
  function clear(){
   generation++;
+  document.body?.classList.remove('autotax-pdf-open');
   const frame=$('invoicePdfPreviewFrame');
   if(frame){frame.removeAttribute('src');frame.hidden=true}
   const canvasHost=$('invoicePdfCanvasPages');if(canvasHost){canvasHost.replaceChildren();canvasHost.hidden=true}
@@ -77,6 +78,7 @@
   const request=++generation;
   status.hidden=false;status.textContent='Đang dựng bản thể hiện PDF…';
   meta.textContent='Bản dựng từ dữ liệu Thuế · Không phải PDF gốc';
+  document.body?.classList.add('autotax-pdf-open');
   syncViewerViewport();
   if(!dialog.open)dialog.showModal();
   try{

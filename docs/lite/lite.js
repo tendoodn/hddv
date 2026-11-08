@@ -62,9 +62,13 @@ function formatSign(raw){
  if(m)return m[0];
  return '—';
 }
-function issueDate(row){return formatSign(row?.tdlap||row?.nlap||'')}
+function signatureRaw(row){
+ const detail=window.WebInvoiceApp?.peekDetail?.(row),head=detail?.head||{};
+ return String(head.signatureTime||head.seller?.time||row?.nky||row?.ngayKy||row?.ngayky||'').trim();
+}
+function issueDate(row){return formatSign(signatureRaw(row))}
 function issueTime(row){
- const raw=String(row?.tdlap||row?.nlap||'').trim();if(!raw)return Number.MAX_SAFE_INTEGER;
+ const raw=signatureRaw(row)||String(row?.tdlap||row?.nlap||'').trim();if(!raw)return Number.MAX_SAFE_INTEGER;
  let m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\D|$)/.exec(raw);if(m)return Date.UTC(+m[3],+m[2]-1,+m[1]);
  m=/^(\d{4})-(\d{2})-(\d{2})(?:\D|$)/.exec(raw);if(m)return Date.UTC(+m[1],+m[2]-1,+m[3]);
  const t=Date.parse(raw);return Number.isFinite(t)?t:Number.MAX_SAFE_INTEGER;
@@ -147,7 +151,7 @@ function build(){
  section.id='liteResults';
  section.innerHTML='<div class="lite-head"><h2>Kết quả tra cứu</h2><label class="lite-filter" for="liteResultKind">Lọc <select id="liteResultKind"><option value="purchase">Mua vào</option><option value="sold">Bán ra</option></select></label></div>'+
   '<div class="lite-count-row"><p id="liteCount" class="lite-count"></p><strong id="liteTotal" class="lite-total">Tổng tiền: 0 ₫</strong></div>'+
-  '<div class="lite-scroll"><table><thead><tr><th>PDF</th><th><button id="liteDateSort" type="button" class="lite-sort-date" title="Đang xếp theo ngày lập gần nhất → xa nhất">Ngày lập ↓</button></th><th>Tên người bán</th><th>Đã nhập</th><th>Số tiền</th></tr></thead><tbody id="liteRows"></tbody></table></div>'+
+  '<div class="lite-scroll"><table><thead><tr><th>PDF</th><th><button id="liteDateSort" type="button" class="lite-sort-date" title="Đang xếp theo ngày ký gần nhất → xa nhất">Ngày ký ↓</button></th><th>Tên người bán</th><th>Đã nhập</th><th>Số tiền</th></tr></thead><tbody id="liteRows"></tbody></table></div>'+
   '<nav class="lite-pages" aria-label="Phân trang hóa đơn"><label>Xem <select id="litePageSize" class="lite-page-size"><option value="10">10</option><option value="20">20</option><option value="30">30</option></select></label><button id="litePrev" type="button">‹ Trước</button><span id="litePageInfo">1 / 1</span><button id="liteNext" type="button">Sau ›</button></nav>';
  result.append(section);
  const btn=$('searchBtn');
@@ -172,8 +176,8 @@ function build(){
  }
  $('liteDateSort').addEventListener('click',()=>{
   dateSortAsc=!dateSortAsc;page=1;
-  $('liteDateSort').textContent='Ngày lập '+(dateSortAsc?'↑':'↓');
-  $('liteDateSort').title=dateSortAsc?'Đang xếp theo ngày lập xa nhất → gần nhất':'Đang xếp theo ngày lập gần nhất → xa nhất';
+  $('liteDateSort').textContent='Ngày ký '+(dateSortAsc?'↑':'↓');
+  $('liteDateSort').title=dateSortAsc?'Đang xếp theo ngày ký xa nhất → gần nhất':'Đang xếp theo ngày ký gần nhất → xa nhất';
   render();
  });
  $('liteResultKind').addEventListener('change',e=>{

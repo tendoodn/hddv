@@ -310,6 +310,7 @@
     key: `${kind}:${FORMS[form].ep}:${d.id}`, kind, form, month, id: d.id,
     nbmst: d.nbmst, nbten: d.nbten, nmmst: d.nmmst, nmten: d.nmten || d.nmtnmua,
     khmshdon: d.khmshdon, khhdon: d.khhdon, shdon: d.shdon, tdlap: d.tdlap,
+    nky: d.nky ?? d.ngayKy ?? d.ngayky ?? '',
     // tgtphi: phí, lệ phí ngoài hàng hóa (XML: TToan/DSLPhi) – đã nằm trong tgtttbso nhưng không trong tgtcthue
     tgtcthue: num(d.tgtcthue), tgtthue: num(d.tgtthue), tgtphi: num(d.tgtphi), tgtttbso: num(d.tgtttbso), dvtte: d.dvtte || 'VND', tgia: num(d.tgia),
     tthai: d.tthai, ttxly: d.ttxly,

@@ -85,10 +85,12 @@ async function restoreLatestLocalResults(){
  if(window.WebResults?.finish)window.WebResults.finish(rows,record.meta?.skipped||[]);
  else renderResults(rows,record.meta?.skipped||[]);
  {
-  const mobile=document.documentElement.classList.contains('autotax-mobile-lock')||
-   window.matchMedia?.('(display-mode: standalone)').matches;
+  const phoneOrPwa=document.documentElement.classList.contains('autotax-mobile-lock')||
+   window.matchMedia?.('(max-width:700px)').matches||
+   window.matchMedia?.('(display-mode: standalone)').matches||
+   window.navigator.standalone===true;
   show('Đã khôi phục '+rows.length+' hóa đơn từ bộ nhớ cục bộ.'+
-   (mobile?'\n':' ')+'Bấm Tra Cứu để cập nhật dữ liệu mới.',true);
+   (phoneOrPwa?'\n':' ')+'Bấm Tra Cứu để cập nhật dữ liệu mới.',true);
  }
  return true;
 }

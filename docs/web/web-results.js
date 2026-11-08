@@ -27,7 +27,7 @@ const invoiceMonth=r=>{
  return m?m[3]+'-'+m[2].padStart(2,'0'):'';
 };
 let dataset=[],checked=new Set(),visible=[],catalog=[],skuLinks={},pendingSku={},catalogKey='';
-let dateSortAsc=true;
+let dateSortAsc=false;
 const RESULT_PAGE_SIZES=new Set([10,20,30]);
 let resultPageSize=10;
 let currentResultPage=1;

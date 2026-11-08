@@ -1,4 +1,4 @@
-/* AutoTax V1.2.3 PWA install controller.
+/* AutoTax V1.2.4 PWA install controller.
  * Install controls are shown only when the browser exposes the native install prompt.
  * Installed PWA and Android WebView shells never show install controls again.
  */
@@ -7,13 +7,13 @@
  const scope=current.pathname.split('/').filter(Boolean)[0]||'';
  if(!['','lite','user','admin','baogia','pdf','hddt'].includes(scope))return;
  const base=scope?('/'+scope+'/'):'/';
- const apk=/\bAutoTaxApp\/1\.2\.3\b/i.test(navigator.userAgent);
+ const apk=/\bAutoTaxApp\/[0-9.]+\b/i.test(navigator.userAgent);
  const standalone=()=>window.matchMedia?.('(display-mode: standalone)').matches||
   window.navigator.standalone===true||apk;
 
  if('serviceWorker' in navigator&&isSecureContext&&!apk)
   window.addEventListener('DOMContentLoaded',()=>navigator.serviceWorker.register(
-    base+'sw.js'+(scope==='lite'?'?v=1232':scope===''?'?v=1232':''),
+    base+'sw.js'+(scope==='lite'?'?v=12442':scope===''?'?v=12442':''),
     {scope:base,updateViaCache:'none'}
   ).then(reg=>{if(scope==='lite'||scope==='')void reg.update().catch(()=>{})})
    .catch(error=>console.warn('Không thể đăng ký cài ứng dụng:',error.message)),{once:true});
@@ -59,13 +59,7 @@
  function attach(){
   if(standalone()||!deferred){hideAll();return}
   const header=document.getElementById('appsHeaderDownloadBtn');
-  if(header){header.textContent='Cài Apps';setHidden(header,false);bind(header)}
-  if(scope==='lite'&&!document.getElementById('autotaxInstallApp')){
-   const button=document.createElement('button');button.type='button';button.id='autotaxInstallApp';
-   button.textContent='Cài ứng dụng';
-   button.style.cssText='position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:900;min-height:38px;padding:8px 13px;border-radius:10px;background:#116b4b;border:1px solid #58d9a0;color:white;box-shadow:0 6px 22px #0005;font:700 12px system-ui;cursor:pointer';
-   bind(button);document.body.append(button);
-  }
+  if(header){header.textContent='Tải App';setHidden(header,false);bind(header)}
  }
  window.addEventListener('beforeinstallprompt',event=>{
   event.preventDefault();deferred=event;

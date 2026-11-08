@@ -1,12 +1,19 @@
-/* AutoTax V1.2.3 runtime behavior for browser/PWA/APK shells. */
+/* AutoTax V1.2.4 runtime behavior for browser/PWA/APK shells. */
 (()=>{'use strict';
  const ua=navigator.userAgent||'';
- const match=/\bAutoTaxApp\/1\.2\.3\s+(Full|Lite)\b/i.exec(ua);
+ const match=/\bAutoTaxApp\/1\.2\.(?:3|4)\s+(Full|Lite)\b/i.exec(ua);
  const apk=!!match;
  const pwa=window.matchMedia?.('(display-mode: standalone)').matches||window.navigator.standalone===true;
  const edition=match?.[1]?.toLowerCase()||'';
- document.documentElement.dataset.autotaxRuntime=apk?'apk':pwa?'pwa':'web';
+ const runtime=apk?'apk':pwa?'pwa':'web';
+ const storageScope=apk?'apk-app-sandbox':'web-origin';
+ document.documentElement.dataset.autotaxRuntime=runtime;
+ document.documentElement.dataset.autotaxStorageScope=storageScope;
  if(edition)document.documentElement.dataset.autotaxEdition=edition;
+ window.AutoTaxRuntime=Object.freeze({
+  kind:runtime,edition,storageScope,
+  localDataPolicy:apk?'kept-until-app-data-cleared':'shared-by-browser-origin'
+ });
 
  function hide(node){if(!node)return;node.hidden=true;node.style.setProperty('display','none','important')}
  function removeEscapedNewlines(){

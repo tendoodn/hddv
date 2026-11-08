@@ -2,8 +2,18 @@
 (()=>{'use strict';
  const API='https://ucqqjdsoyvvaxswzbhaw.supabase.co/rest/v1/addon_site_links_v118?select=label,url,sort_order&enabled=eq.true&order=sort_order.asc,id.asc';
  const KEY='sb_publishable_7zUjUap6EkHJZ0Gp12vesw_UY-yB7jJ';
- const CACHE='autotax_footer_links_v124',CHANNEL='autotax-site-links-v1';
- const fallback=[];
+ const CACHE='autotax_footer_links_v1241',CHANNEL='autotax-site-links-v1';
+ const fallback=[
+  {label:'Giới thiệu AutoTax',url:'https://tracuuhoadon.top/gioi-thieu/'},
+  {label:'Cổng Thuế',url:'https://hoadondientu.gdt.gov.vn/'},
+  {label:'Tra cứu MST',url:'https://tracuuhoadon.top/mst'},
+  {label:'Thiết bị & HĐĐT Viettel',url:'https://tracuuhoadon.top/hddt'},
+  {label:'Gói AutoTax – Mua và Gia hạn',url:'https://tracuuhoadon.top/user/#planSection'},
+  {label:'Công cụ PDF',url:'https://tracuuhoadon.top/pdf/'},
+  {label:'Trang tính K',url:'https://tracuuhoadon.top/k'},
+  {label:'Tra cứu hóa đơn Web',url:'https://tracuuhoadon.top/'},
+  {label:'Chính sách bảo mật',url:'https://tracuuhoadon.top/chinh-sach-bao-mat/'}
+ ];
  const clean=data=>(Array.isArray(data)?data:[]).map(x=>({label:String(x.label||'').trim().slice(0,100),url:String(x.url||'').trim().slice(0,600)})).filter(x=>x.label&&x.url);
  const $a=(label,href)=>{const a=document.createElement('a');a.textContent=label;a.href=href;try{const u=new URL(href,location.origin);if(u.origin!==location.origin){a.target='_blank';a.rel='noopener noreferrer'}}catch{}return a};
  const dot=()=>{const s=document.createElement('span');s.className='autotax-footer-dot';s.textContent='·';return s};
@@ -24,12 +34,13 @@
    console.warn('AutoTax footer chưa lấy được cấu hình Admin:',error.message);
    if(!fallbackAllowed)return false;
    let items=[];try{items=clean(JSON.parse(localStorage.getItem(CACHE)||'[]'))}catch{}
-   setLinks(section,items,items.length?'admin-cache':'admin-unavailable');return false;
+   if(!items.length)items=fallback;
+   setLinks(section,items,items===fallback?'fallback':'admin-cache');return false;
   }
  }
  function render(){
   document.querySelectorAll('.autotax-public-footer').forEach(x=>x.remove());document.getElementById('autotax-public-footer-style')?.remove();
-  const section=document.createElement('section');section.className='autotax-public-footer';section.setAttribute('aria-label','Thông tin liên hệ AutoTax');section.hidden=true;
+  const section=document.createElement('section');section.className='autotax-public-footer';section.setAttribute('aria-label','Thông tin liên hệ AutoTax');section.hidden=false;
   const heading=document.createElement('strong');heading.className='autotax-footer-title';heading.textContent='AutoTax · Phương Thảo Florist';
   const contact=document.createElement('div');contact.className='autotax-footer-contact';contact.append(document.createTextNode('Liên hệ: '),$a('0396.888.079','tel:0396888079'),document.createTextNode(' - '),$a('03939.060.86','tel:0393906086'),document.createTextNode(' · Zalo: '),$a('0393906086','https://zalo.me/0393906086'));
   const emails=document.createElement('div');emails.className='autotax-footer-emails';emails.append(document.createTextNode('Email: '),$a('lienhe@tracuuhoadon.top','mailto:lienhe@tracuuhoadon.top'),document.createTextNode(' · '),$a('ptflorist68@gmail.com','mailto:ptflorist68@gmail.com'));
@@ -44,7 +55,8 @@
 .autotax-footer-bottom{border-top:1px solid #536e80;padding-top:9px;margin-top:2px;display:flex;align-items:flex-start;justify-content:space-between;gap:20px}.autotax-footer-copy{font-size:11px;color:#bbc9d6;white-space:nowrap}.autotax-footer-independence{margin-left:auto;max-width:720px;text-align:right;font-size:11px;line-height:1.55;color:#f1f5f9}
 @media(max-width:700px){.autotax-public-footer{padding:18px 15px;font-size:11px;gap:7px}.autotax-footer-title,.autotax-footer-contact,.autotax-footer-emails{text-align:center}.autotax-footer-desktop-links{display:none}.autotax-footer-mobile-links,.autotax-footer-mobile-support{display:block}.autotax-footer-mobile-row{display:flex;align-items:center;justify-content:center;white-space:nowrap}.autotax-footer-mobile-row .autotax-footer-dot{margin:0 6px}.autotax-footer-mobile-support{text-align:center}.autotax-footer-bottom{display:grid;gap:5px;text-align:center}.autotax-footer-copy{white-space:normal}.autotax-footer-independence{margin:0;max-width:none;text-align:center;font-size:10px}}
 `;document.head.append(st);document.body.append(section);
-  const refresh=()=>void loadLinks(section,{fallbackAllowed:section.hidden});window.AutoTaxSiteFooter=Object.freeze({refresh});window.addEventListener('autotax-site-links-updated',refresh);
+  setLinks(section,fallback,'fallback');
+  const refresh=()=>void loadLinks(section,{fallbackAllowed:true});window.AutoTaxSiteFooter=Object.freeze({refresh});window.addEventListener('autotax-site-links-updated',refresh);
   try{const channel=new BroadcastChannel(CHANNEL);channel.addEventListener('message',refresh)}catch{}
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});void loadLinks(section,{fallbackAllowed:true});setInterval(()=>void loadLinks(section,{fallbackAllowed:false}),10000);
  }

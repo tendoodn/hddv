@@ -409,6 +409,18 @@ async function saveAfterLogin(mst,password){
   }
  }catch(e){notify('Không thể lưu mật khẩu vào bộ nhớ được mã hóa: '+(e.message||e),true);return {stored:false}}
 }
+async function exportCredential(mst){
+ const number=normalize(mst);
+ if(!owner||!validMst(number)||profiles.some(p=>p.mst===number&&p.source==='team'))return null;
+ try{
+  const cloud=await window.AutoTaxSharedMstVault?.get?.(number);
+  if(cloud)return String(cloud).slice(0,MAX_PASS);
+ }catch{}
+ try{
+  const record=await readStore('credentials',entryKey(number));
+  return record?String(await decryptPassword(record)).slice(0,MAX_PASS):null;
+ }catch{return null}
+}
 async function forget(mst=normalize($('mstFree').value||$('mst').value)){
  if(!owner||!mst||profiles.some(p=>p.mst===mst&&p.source==='team'))return;
  await window.AutoTaxSharedMstVault?.remove(mst);
@@ -484,6 +496,6 @@ function init(){
    void forget().catch(e=>notify(e.message,true));
  });
 }
-window.GdtVault={setUser,select,saveAfterLogin,rememberSearch,forget,lock,hasSaved,claimPasswordReminder};
+window.GdtVault={setUser,select,saveAfterLogin,exportCredential,rememberSearch,forget,lock,hasSaved,claimPasswordReminder};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();

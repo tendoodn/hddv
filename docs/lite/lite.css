@@ -243,3 +243,7 @@ body{background:#090b10!important}
 
 /* Keep the shared date hint visible in Lite at the same note size. */
 #searchForm .field:nth-child(3)>.date-help{display:block!important;grid-column:1/-1!important;font-size:12px!important;line-height:1.5!important;color:#bcbcc5!important;margin-top:1px!important}
+
+/* V1.2.4.2: same dense galaxy field as Web, tuned for narrow/mobile viewports. */
+body{background:#02040a url('../assets/autotax-galaxy-dark.svg?v=1242') center/cover fixed no-repeat!important;position:relative;isolation:isolate}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.06),rgba(0,0,0,.28))}

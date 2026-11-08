@@ -62,7 +62,11 @@
  async function copyText(value){
   const text=String(value||'').trim();if(!text)return false;
   try{await navigator.clipboard.writeText(text);return true}catch{}
-  try{const area=document.createElement('textarea');area.value=text;area.setAttribute('readonly','');area.style.cssText='position:fixed;left:-9999px;top:-9999px';document.body.append(area);area.select();const ok=document.execCommand('copy');area.remove();return ok}catch{return false}
+  try{
+   const area=document.createElement('textarea');area.value=text;area.setAttribute('readonly','');
+   area.style.cssText='position:fixed;left:-9999px;top:-9999px';document.body.append(area);
+   area.select();const ok=document.execCommand('copy');area.remove();return ok;
+  }catch{return false}
  }
  function renderInvoiceTitle(row){
   const title=$('invoicePdfPreviewTitle');if(!title)return;
@@ -76,7 +80,11 @@
   const warning=document.createElement('strong');warning.className='invoice-pdf-rebuilt-warning';warning.textContent='Đây là bản dựng';
   const seller=document.createElement('span');seller.className='invoice-pdf-seller-mst';seller.textContent=mst?'MST người bán: '+mst:'MST người bán: —';
   const copy=document.createElement('button');copy.type='button';copy.className='invoice-pdf-copy-mst';copy.textContent='Sao chép';copy.disabled=!mst;
-  copy.addEventListener('click',async()=>{if(!mst)return;const ok=await copyText(mst);copy.textContent=ok?'Đã sao chép':'Không sao chép được';setTimeout(()=>{if(copy.isConnected)copy.textContent='Sao chép'},1400)});
+  copy.addEventListener('click',async()=>{
+   if(!mst)return;
+   const ok=await copyText(mst);copy.textContent=ok?'Đã sao chép':'Không sao chép được';
+   setTimeout(()=>{if(copy.isConnected)copy.textContent='Sao chép'},1400);
+  });
   meta.replaceChildren(warning,document.createTextNode(' · '),seller,copy);
  }
  function clear(){

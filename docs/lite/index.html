@@ -56,12 +56,12 @@
 <meta property="og:image:alt" content="Biểu tượng AutoTax - công cụ tra cứu hóa đơn điện tử độc lập">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"AutoTax Lite","applicationCategory":"BusinessApplication","operatingSystem":"Web","url":"https://tracuuhoadon.top/lite/","description":"Tra cứu hóa đơn mua vào, bán ra và xem PDF nhanh trên điện thoại; không xuất file.","inLanguage":"vi","offers":{"@type":"Offer","url":"https://tracuuhoadon.top/user/#planSection"}}</script>
 <meta name="description" content="AutoTax Lite: tra cứu hóa đơn điện tử mua vào, bán ra trên điện thoại. Xem PDF, ngày ký, tên đối tác, tổng thanh toán; phân trang 10–30 hóa đơn.">
-<link rel="preload" href="../web/hddt-api.js?v=20261108captcha134" as="script">
+<link rel="preload" href="../web/hddt-api.js?v=20261108sign1243" as="script">
 <link rel="preload" href="../web/vault.js?v=20261108note123d4" as="script">
 <link rel="preload" href="../web/invoice-cache-v120.js?v=126cache1" as="script">
 <link rel="preload" href="../web/web.js?v=20261108layout123d3" as="script">
-<link rel="preload" href="../lite/lite.js?v=20261108sort1242" as="script">
-<link rel="stylesheet" href="../web/web.css?v=20261108note123d4">
+<link rel="preload" href="../lite/lite.js?v=20261108sign1243" as="script">
+<link rel="stylesheet" href="../web/web.css?v=20261108ui1243">
 <link rel="preconnect" href="https://img.vietqr.io">
 <link rel="dns-prefetch" href="//img.vietqr.io">
 <style>
@@ -616,7 +616,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
         <button id="exportExcel" type="button">Tải Excel</button>
         <button id="exportXml" type="button">Tải XML</button>
         <button id="exportHtml" type="button">Tải HTML</button>
-        <button id="exportPdfTax" type="button" title="PDF dựng từ dữ liệu Thuế, không phải PDF gốc.">Tải PDF dựng lại</button>
+        <button id="exportPdfTax" type="button" title="Đây là bản dựng.">Tải PDF dựng lại</button>
         <button id="exportPdf" type="button" title="Thử lấy PDF thực từ nhà phát hành. Nếu không thể truy cập do CAPTCHA hoặc phiên đăng nhập, AutoTax xuất bản dựng có nhãn KHÔNG PHẢI GỐC và hướng dẫn lấy tệp chính thức.">Thử lấy PDF gốc</button>
       </div>
     </div>
@@ -821,7 +821,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 <script src="../web/issuer-portals.js?v=1118"></script>
 <script src="../web/issuer-archive.js?v=122issuerbridge1"></script>
 <script src="../web/vinvoice-bridge.js?v=122issuerbridge1"></script>
-<script src="../web/hddt-api.js?v=20261108captcha134"></script>
+<script src="../web/hddt-api.js?v=20261108sign1243"></script>
 
 <script src="../mst-sync.js?v=118"></script>
 <script src="../team-shared-v119.js?v=20261106teamsync"></script>
@@ -832,17 +832,17 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 <script src="../web/date-slide-picker.js?v=1122b"></script>
 <script src="../web/web.js?v=20261108layout123d3"></script>
 
-<script src="../web/web-results.js?v=20261108sort1242"></script>
+<script src="../web/web-results.js?v=20261108sortfix1243"></script>
 <script src="../web/issuer-pdf.js?v=20261107issuerbridge2"></script>
-<script src="../web/pdf-preview-v120a.js?v=20261108fit1"></script>
+<script src="../web/pdf-preview-v120a.js?v=20261108meta1243"></script>
 <script src="../dialog-lock-v122.js?v=1220"></script>
 <script src="../password-toggle.js?v=116"></script>
-<script src="../lite/lite.js?v=20261108sort1242"></script><script src="../release-notice-v128.js?v=1240"></script><dialog id="invoicePdfPreviewDialog" aria-labelledby="invoicePdfPreviewTitle">
+<script src="../lite/lite.js?v=20261108sign1243"></script><script src="../release-notice-v128.js?v=1240"></script><dialog id="invoicePdfPreviewDialog" aria-labelledby="invoicePdfPreviewTitle">
  <div class="invoice-pdf-toolbar"><h2 id="invoicePdfPreviewTitle">Xem PDF hóa đơn</h2><div class="invoice-pdf-actions"><button id="downloadInvoicePdfPreview" type="button" disabled>Tải PDF</button><button id="closeInvoicePdfPreview" type="button">Đóng</button></div></div>
- <p id="invoicePdfPreviewMeta">PDF dựng từ dữ liệu Thuế, không phải PDF gốc</p>
+ <p id="invoicePdfPreviewMeta">Đây là bản dựng</p>
  <p id="invoicePdfPreviewStatus" role="status" aria-live="polite">Đang chuẩn bị xem PDF…</p>
  <div id="invoicePdfCanvasPages" aria-label="Các trang PDF được hiển thị dưới dạng ảnh" hidden></div>
  <iframe id="invoicePdfPreviewFrame" title="Bản xem PDF hóa đơn" hidden></iframe>
 </dialog>
-<script src="/site-footer-v124.js?v=12441"></script>
+<script src="/site-footer-v124.js?v=12443"></script>
 </body></html>

@@ -8,18 +8,48 @@
  document.documentElement.dataset.autotaxRuntime=apk?'apk':pwa?'pwa':'web';
  if(edition)document.documentElement.dataset.autotaxEdition=edition;
 
+ function hide(node){if(!node)return;node.hidden=true;node.style.setProperty('display','none','important')}
+ function removeEscapedNewlines(){
+  for(const node of [...document.body?.childNodes||[]]){
+   if(node.nodeType===Node.TEXT_NODE&&/^(?:\s*\\n\s*)+$/.test(node.nodeValue||''))node.remove();
+  }
+  for(const el of document.querySelectorAll('[data-autotax-runtime-artifact]'))el.remove();
+ }
+ function accountPath(kind){
+  if(kind==='renew')return '/user/#planSection';
+  if(kind==='grant')return '/user/?panel=mst';
+  return '/user/';
+ }
+ function bindInternalAccountActions(){
+  if(!apk)return;
+  const pairs=[['webRenewNow','renew'],['webMstGrantNow','grant'],['lic-renew-now','renew'],['lic-manage-account','account']];
+  for(const [id,kind] of pairs){
+   const el=document.getElementById(id);if(!el||el.dataset.autotaxApkBound==='1')continue;
+   el.dataset.autotaxApkBound='1';
+   el.removeAttribute?.('target');el.removeAttribute?.('rel');
+   el.addEventListener('click',event=>{event.preventDefault();location.href=accountPath(kind)},true);
+  }
+ }
  function apply(){
+  removeEscapedNewlines();
   if(apk||pwa){
-   const install=document.getElementById('appsHeaderDownloadBtn');if(install){install.hidden=true;install.style.setProperty('display','none','important')}
+   hide(document.getElementById('appsHeaderDownloadBtn'));
    document.getElementById('autotaxInstallApp')?.remove();
   }
   if(!apk)return;
-  // APK already has edition-aware native navigation; avoid duplicate Web controls.
-  const lite=document.getElementById('webLiteNow');if(lite){lite.hidden=true;lite.style.setProperty('display','none','important')}
-  const back=document.getElementById('returnSearchLink');if(back){back.hidden=true;back.style.setProperty('display','none','important')}
+
+  // Native APK owns navigation: suppress Web/PWA headers and duplicate app controls.
+  for(const node of document.querySelectorAll('body>header,.topbar,#autotaxPwaLaunch'))hide(node);
+  hide(document.getElementById('webLiteNow'));
+  hide(document.getElementById('liteHome'));
+  hide(document.getElementById('returnSearchLink'));
+  hide(document.getElementById('extensionHeaderDownloadBtn'));
   for(const link of document.querySelectorAll('a[href^="/user"],a[href^="https://tracuuhoadon.top/user"]')){
    link.removeAttribute('target');link.removeAttribute('rel');
   }
+  bindInternalAccountActions();
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',apply,{once:true});else apply();
+ new MutationObserver(()=>{if(document.body){removeEscapedNewlines();if(apk)bindInternalAccountActions()}})
+  .observe(document.documentElement,{childList:true,subtree:true});
 })();

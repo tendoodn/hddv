@@ -40,7 +40,7 @@
      }).eq('id',record.id);
      if(error)throw error;
      notice('Đã lưu '+v.label+' vào cấu hình chân trang.');
-     await load();
+     await load();window.dispatchEvent(new CustomEvent('autotax-site-links-updated'));
     }catch(e){notice('Không lưu được: '+e.message,true);save.disabled=false}
    });
    const remove=node('button','Xóa');remove.type='button';remove.className='secondary';
@@ -49,7 +49,7 @@
     remove.disabled=true;
     const {error}=await client.from(TABLE).delete().eq('id',record.id);
     if(error){notice('Không xóa được: '+error.message,true);remove.disabled=false;return}
-    notice('Đã xóa liên kết '+record.label);await load();
+    notice('Đã xóa liên kết '+record.label);await load();window.dispatchEvent(new CustomEvent('autotax-site-links-updated'));
    });
    for(const child of [labelInput,urlInput,orderInput,enabled]){
     const cell=node('td');cell.append(child);row.append(cell);
@@ -73,7 +73,7 @@
     const {error}=await client.from(TABLE).insert({...value,sort_order:(Number(last?.[0]?.sort_order)||0)+10,enabled:true});
     if(error)throw error;
     $('siteLinkText').value='';$('siteLinkUrl').value='';
-    notice('Đã thêm liên kết '+value.label);await load();
+    notice('Đã thêm liên kết '+value.label);await load();window.dispatchEvent(new CustomEvent('autotax-site-links-updated'));
    }catch(e){notice('Không thêm được: '+e.message,true)}
    finally{btn.disabled=false}
   });

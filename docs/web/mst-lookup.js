@@ -67,13 +67,15 @@ function render(){
   const name=document.createElement('div');
   name.className='mst-entity';
   const checks=v.officialChecks||{},numberOfChecks=Number(!!checks.business)+Number(!!checks.personal);
-  name.textContent=v.name||checks.business?.name||checks.personal?.name||'Chưa có dữ liệu xác minh';
+  const officialVerified=Object.values(checks).some(x=>x?.serverVerified===true&&x.found!==false);
+  const verified=!!v.verified||officialVerified;
+  name.textContent=checks.business?.name||checks.personal?.name||v.name||'Chưa có dữ liệu xác minh';
   const address=document.createElement('div');
   address.className='mst-address';
-  address.textContent=v.address||v.source||'—';
+  address.textContent=checks.business?.address||v.address||v.source||'—';
   if(numberOfChecks){
    const compare=document.createElement('div');compare.className='mst-source';
-   compare.textContent='Đối chiếu thủ công: '+(checks.business?'DN ✓':'DN —')+
+   compare.textContent='Đối chiếu hai cổng: '+(checks.business?'DN ✓':'DN —')+
     ' · '+(checks.personal?'TNCN ✓':'TNCN —')+
     (numberOfChecks===2?' · '+window.MstOfficial.comparePortalNames(checks):'');
    info.append(compare);
@@ -83,7 +85,7 @@ function render(){
     const source=document.createElement('div');source.className='mst-address';
     source.textContent=record.found===false?
       label+': người dùng ghi nhận không thấy kết quả (chưa xác minh máy chủ)':
-      label+' (người dùng dán): '+record.name+(record.status?' · '+record.status:'');
+      label+(record.serverVerified?' (đã nhận qua API Thuế)':' (người dùng dán)')+': '+record.name+(record.status?' · '+record.status:'');
     info.append(source);
    }
   }
@@ -121,16 +123,16 @@ function render(){
   }
   info.append(actions);
   tr.append(info);
-  createCell(tr,v.office||'Chưa có dữ liệu');
+  createCell(tr,checks.business?.office||checks.personal?.office||v.office||'Chưa có dữ liệu');
   const cell=document.createElement('td'),pill=document.createElement('span');
-  pill.className='mst-pill '+(v.verified?'ok':'error');
-  pill.textContent=numberOfChecks===2?'Đã ghi nhận cả 2 cổng · chưa xác minh tự động':
+  pill.className='mst-pill '+(verified?'ok':'error');
+  pill.textContent=officialVerified?'Đã nhận kết quả từ cổng Thuế qua API':numberOfChecks===2?'Đã ghi nhận cả 2 cổng · chưa xác minh tự động':
    numberOfChecks===1?'Đã ghi nhận 1 cổng · chưa xác minh tự động':v.verified?
    (v.status&&v.status!=='Chưa có dữ liệu trạng thái'?v.status:'Có dữ liệu API · chưa xác minh trạng thái'):
    '⚠ Chưa có dữ liệu xác minh';
   cell.append(pill);
   const small=document.createElement('div');small.className='mst-source';
-  small.textContent=numberOfChecks?
+  small.textContent=officialVerified?'Dữ liệu nhận qua CAPTCHA từ cổng Thuế, có thể tra lại để cập nhật.':numberOfChecks?
    'Dữ liệu từ người dùng dán vào: không tự động kiểm chứng tại máy chủ Cục Thuế.':
    v.verified?(v.source||'Nguồn API tham khảo, không phải xác nhận của Cục Thuế'):
    ((v.error==='personal_portal_required'||v.error==='personal_source_not_configured')?
@@ -447,11 +449,12 @@ $('mstOfficialSave').addEventListener('click',()=>{
  };
  // Preserve the API result and the OTHER government portal's record. Never
  // promote user-pasted content into a server-verified government fact.
- state[s.index]={...row,officialChecks:{...(row.officialChecks||{}),[s.portal]:record}};
+ state[s.index]={...row,officialChecks:{...(row.officialChecks||{}),[s.portal]:record},
+  ...(officialParsed.serverVerified?{verified:true,name:record.name,office:record.office,status:record.status,address:record.address,source:'Cổng Thuế · CAPTCHA'}:{})};
  $('mstOfficialDialog').close();render();
  status('Đã ghi nhận dữ liệu '+(officialParsed.serverVerified?'nhận trực tiếp qua CAPTCHA':'do người dùng dán')+' cho '+s.code+' từ cổng '+
   (s.portal==='business'?'doanh nghiệp':'TNCN')+
-  '. Cổng còn lại vẫn phải kiểm tra riêng; AutoTax không xác minh máy chủ.');
+  '. Cổng còn lại vẫn phải kiểm tra riêng.');
 });
 // An absent result is also a user-reported observation, not a government
 // response verified by AutoTax. It must not erase the other portal's check.

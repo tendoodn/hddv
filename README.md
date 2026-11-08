@@ -1,50 +1,57 @@
-# AutoTax — Quản lý và tra cứu hóa đơn điện tử
+# AutoTax V1.2.3 — Nguồn chính thức
 
-![Logo AutoTax](docs/favicon.svg)
+Dự án AutoTax bản phát hành **1.2.3**. Repository private này là nguồn chuẩn để bảo trì Web, Lite, Add-on, Android và Supabase.
 
-**AutoTax V1.2.3 · Public Web Runtime**
+## Thành phần
 
-AutoTax hỗ trợ quản lý tài khoản và hồ sơ MST, tra cứu hóa đơn mua vào/bán ra, xuất dữ liệu và làm việc trên Web, Lite, Chrome Add-on và Android.
+- `official/`: Chrome Add-on AutoTax V1.2.3.
+- `docs/`: Website `tracuuhoadon.top`, gồm Web đầy đủ, Lite, User/Admin và các trang dịch vụ.
+- `android-lite/`: Android WebView shell, build hai flavor **AutoTax** và **AutoTax Lite**.
+- `addon-portal/supabase/`: migrations, Edge Functions và tài liệu vận hành backend.
+- `tests/v32/`: regression tests cho đăng nhập, gói, quota, Team Mode, CAPTCHA, xuất dữ liệu và các luồng dùng chung.
+- `auth/email-templates/`: mẫu email xác thực/khôi phục AutoTax.
 
-## Tính năng chính
+## Điểm chính của V1.2.3
 
-- Quản lý MST 10 số, chi nhánh 13 số và CCCD/MST 12 số theo quyền sử dụng.
-- Tra cứu hóa đơn điện tử và hóa đơn máy tính tiền theo khoảng ngày.
-- Xuất Excel, XML, HTML và các dữ liệu phục vụ đối chiếu/nhập kho.
-- Quản lý gói MST, số tờ và Combo; ghi nhớ hóa đơn đã đọc để tránh trừ lượt lặp.
-- Team Mode: nhóm, thành viên, phân quyền MST/số tờ và lịch sử sử dụng.
-- Đồng bộ SKU và xuất dữ liệu nhập kho MISA/Tendoo.
-- PDF nguồn do AutoTax phụ trách theo thứ tự **nhà phát hành → cổng hoadondientu/CQT**.
-- PWA dùng hộp thoại cài ứng dụng native của trình duyệt.
-- Android có hai bản: **AutoTax** và **AutoTax Lite**.
-
-## Điểm mới V1.2.3
-
+- Cài Web/PWA bằng **native browser install prompt**; không còn popup hướng dẫn giả khi trình duyệt chưa cấp quyền cài.
+- Ẩn nút cài ứng dụng khi đã chạy trong PWA hoặc APK.
 - Đồng bộ logo AutoTax trên Web, Lite, Add-on, PWA và Android.
-- Nút **Cài Apps** chỉ xuất hiện khi trình duyệt thực sự hỗ trợ cài PWA; khi đã chạy trong PWA/APK thì nút được ẩn.
-- Lite tối ưu trình xem hóa đơn cho màn hình điện thoại.
-- APK bỏ native header và dùng footer 4 mục: Tra cứu HĐĐT, Tra cứu MST, Báo giá HĐĐT, Tài khoản.
-- Trang `/user/` khi chưa đăng nhập chuyển về trang chủ thay vì 404.
-- Cải thiện luồng đăng nhập, CAPTCHA và tra cứu trên Web/Lite/Add-on.
-- Bộ cài Chrome và APK 1.2.3 được phát hành tại thư mục Drive chính thức.
+- Lite dùng trình xem hóa đơn tối ưu cho màn hình điện thoại và bảng danh sách có trạng thái “Đã nhập” lưu cục bộ.
+- APK không có native header, có thanh điều hướng 4 mục: Tra cứu HĐĐT, Tra cứu MST, Báo giá HĐĐT, Tài khoản.
+- Trang `/user/` khi chưa đăng nhập chuyển về trang chủ, không chuyển sang 404.
+- Web/Lite/Add-on giữ chung logic đăng nhập, CAPTCHA, quyền MST và cache hóa đơn.
+- Luồng PDF nguồn do AutoTax phụ trách ưu tiên **nhà phát hành → cổng hoadondientu/CQT**. Không thay đổi renderer PDF riêng.
 
-## Liên kết
+## Bảo mật
 
-- [Tra cứu hóa đơn Web](https://tracuuhoadon.top/)
-- [AutoTax Lite](https://tracuuhoadon.top/lite/)
-- [Tài khoản AutoTax](https://tracuuhoadon.top/user/)
-- [Tra cứu MST](https://tracuuhoadon.top/mst)
-- [Thiết bị & HĐĐT Viettel](https://tracuuhoadon.top/hddt)
-- [Bộ cài AutoTax](https://drive.google.com/drive/folders/1q8l5pDqb0UzxFF2ma7Nm6KQyGX9UB0WF)
+- Mật khẩu cổng Thuế được mã hóa cục bộ; kho đồng bộ chỉ lưu ciphertext.
+- Phiên AutoTax Web ↔ Add-on được đồng bộ trên cùng trình duyệt qua bridge cục bộ.
+- Không đưa khóa giải mã hoặc mật khẩu Thuế plaintext lên Supabase.
 
-## Liên hệ
+## Phát hành
 
-- Zalo / hỗ trợ chính: **0393906086**
-- Email: **lienhe@tracuuhoadon.top**
-- Email phụ: **ptflorist68@gmail.com**
+Chrome Add-on:
+- ZIP: `AutoTax.1.2.3.zip`
+- CRX chỉ phát hành khi đóng gói bằng đúng khóa ký hiện hành để giữ nguyên Extension ID.
 
-Copyright © 2026 AutoTax - Phương Thảo Florist. All rights reserved.
+Android:
+- AutoTax: flavor `full`
+- AutoTax Lite: flavor `lite`
+- versionName `1.2.3`, versionCode `1230`
 
-## Cấu trúc phát hành
+Web Pages được đồng bộ từ nguồn private sang `tendoodn/hddv`.
 
-Repository public này chỉ giữ tài nguyên Web tĩnh cần thiết cho GitHub Pages. Mã nguồn Add-on, Android, Auth và backend được bảo trì trong repository private `tendoodn/tax`.
+## Ghi chú vận hành
+
+Không xóa migrations/backend đang dùng chỉ vì advisor báo unused. Không thay đổi luồng PDF dựng nếu không có yêu cầu riêng của chủ dự án.
+
+
+### Điều hướng APK V1.2.3
+
+- APK **AutoTax** mở trang tra cứu đầy đủ `/`; APK **AutoTax Lite** mở `/lite/`.
+- Không hiển thị header Web hoặc nút cài ứng dụng bên trong APK.
+- Footer native có 4 nút: **Tra cứu HĐĐT · Tra cứu MST · Báo giá HĐĐT · Tài khoản**.
+- Báo giá HĐĐT mở `/hddt/?autotax_panel=hddt` và tự bật thẻ HĐĐT Viettel.
+- Khi ở trang tra cứu trong APK, **Gia hạn / Cấp phép quản lý MST** chuyển sang trang tài khoản trong cùng WebView.
+- Khi ở trang tài khoản trong APK, nút quay lại tra cứu của Web bị ẩn vì đã có footer native.
+- Web/PWA chỉ hiện **Cài Apps** khi trình duyệt thực sự phát sự kiện cài PWA; không dùng popup hướng dẫn giả.

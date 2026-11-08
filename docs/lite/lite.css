@@ -189,3 +189,52 @@ body{background:#090b10!important}
  #searchForm .autotax-kind-row .check{padding:8px 5px!important;font-size:10.5px!important}
  #searchForm .autotax-kind-row>#searchBtn{min-width:78px!important;padding:7px 7px!important;font-size:11px!important}
 }
+
+
+/* V1.2.3d Lite now mirrors the main Web credential/search layout. */
+#searchForm .autotax-kind-row{
+  grid-column:1/-1!important;display:grid!important;
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
+  column-gap:7px!important;row-gap:7px!important;align-items:end!important;
+  margin:5px 0 4px!important;width:100%!important
+}
+#searchForm .autotax-kind-row>legend{grid-column:1/-1!important}
+#searchForm .autotax-kind-options{
+  grid-column:1!important;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:5px!important;min-width:0!important
+}
+#searchForm .autotax-kind-options .check{
+  display:flex!important;align-items:center!important;justify-content:flex-start!important;
+  width:100%!important;height:41px!important;min-height:41px!important;margin:0!important;padding:0 7px!important;
+  border:1px solid #33465d!important;border-radius:10px!important;background:#172334!important;
+  gap:6px!important;white-space:nowrap!important;font-size:clamp(10px,2.7vw,13px)!important;box-sizing:border-box!important
+}
+#searchForm .autotax-kind-search{grid-column:2!important;display:flex!important;width:100%!important;min-width:0!important}
+#searchForm .autotax-kind-search>#searchBtn{
+  width:100%!important;min-width:0!important;height:41px!important;min-height:41px!important;
+  margin:0!important;border-radius:10px!important;padding:0 10px!important;font-size:13px!important;clear:none!important
+}
+#searchForm .autotax-kind-row>.k-hint,#searchForm .autotax-kind-row>#openingStockControl{grid-column:1/-1!important}
+#searchStatusBox{grid-column:1/-1!important}
+#liteStatus{margin:6px 0 0!important}
+@media(max-width:700px){
+ #searchForm .fields{grid-template-columns:1fr!important}
+ #searchForm .field{grid-column:1!important}
+ #searchForm .field:nth-child(3){grid-column:1!important}
+ #searchForm .autotax-kind-row{grid-template-columns:1fr!important;column-gap:0!important}
+ #searchForm .autotax-kind-options{grid-column:1!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #searchForm .autotax-kind-search{grid-column:1!important}
+ #searchForm .autotax-kind-search>#searchBtn{width:100%!important}
+}
+
+/* V1.2.3d Lite exact control sizing parity with Web. */
+#searchForm .mst-combobox,
+#searchForm .mst-combobox #mstFree,
+#searchForm .password-wrap,
+#searchForm #gdtPassword{
+  height:49px!important;min-height:49px!important
+}
+#searchForm .autotax-kind-options .check,
+#searchForm .autotax-kind-search>#searchBtn{
+  height:49px!important;min-height:49px!important
+}

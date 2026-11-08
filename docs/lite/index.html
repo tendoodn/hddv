@@ -622,7 +622,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
     </div>
     <p class="result-help">Phạm vi tải được xác định tự động: nếu có hóa đơn đã tick trong danh sách đang hiển thị thì chỉ tải các hóa đơn đó; nếu không tick, tải tất cả hóa đơn thuộc bộ lọc hiện tại. Không cần chọn thêm chế độ xuất. Việc lấy PDF gốc phụ thuộc nhà phát hành và bước xác thực hợp lệ.</p>
     <p class="result-help" id="originalPdfPolicy"><strong>Thử lấy PDF gốc:</strong> chỉ tệp PDF nhận trực tiếp từ nhà phát hành mới được xếp vào thư mục PDF gốc. Tệp dựng từ dữ liệu Thuế hoặc do người dùng gắn được tách riêng và ghi rõ <strong>KHÔNG PHẢI PDF GỐC</strong>. AutoTax không tự vượt CAPTCHA hoặc xác minh chữ ký số.</p>
-    <div class="table-wrap"><table><thead><tr><th><label class="row-select"><input id="selectAllInvoices" type="checkbox" title="Chọn toàn bộ hóa đơn đang hiển thị"><span>Chọn</span></label></th><th>Loại</th><th><button id="sortInvoiceDate" type="button" class="table-sort-btn" title="Xếp theo ngày lập">Ngày lập ↑</button></th><th>Ký hiệu / Số HĐ</th><th>Đối tác</th><th>Tổng thanh toán</th><th>Thuế</th><th>Trạng thái</th><th>Thao tác hóa đơn</th></tr></thead><tbody id="resultRows"></tbody></table></div>
+    <div class="table-wrap"><table><thead><tr><th><label class="row-select"><input id="selectAllInvoices" type="checkbox" title="Chọn toàn bộ hóa đơn đang hiển thị"><span>Chọn</span></label></th><th>Loại</th><th><button id="sortInvoiceDate" type="button" class="table-sort-btn" title="Xếp theo ngày lập">Ngày lập ↓</button></th><th>Ký hiệu / Số HĐ</th><th>Đối tác</th><th>Tổng thanh toán</th><th>Thuế</th><th>Trạng thái</th><th>Thao tác hóa đơn</th></tr></thead><tbody id="resultRows"></tbody></table></div>
     <nav id="resultPageNav" class="result-page-nav" aria-label="Phân trang kết quả hóa đơn">
       <label for="resultPageSize" class="result-page-size-label">Số tờ/trang
         <select id="resultPageSize" aria-label="Số hóa đơn mỗi trang">
@@ -837,7 +837,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 <script src="../web/pdf-preview-v120a.js?v=20261108fit1"></script>
 <script src="../dialog-lock-v122.js?v=1220"></script>
 <script src="../password-toggle.js?v=116"></script>
-<script src="../lite/lite.js?v=20261108layout123d3"></script><script src="../release-notice-v128.js?v=1240"></script><dialog id="invoicePdfPreviewDialog" aria-labelledby="invoicePdfPreviewTitle">
+<script src="../lite/lite.js?v=20261108sort1242"></script><script src="../release-notice-v128.js?v=1240"></script><dialog id="invoicePdfPreviewDialog" aria-labelledby="invoicePdfPreviewTitle">
  <div class="invoice-pdf-toolbar"><h2 id="invoicePdfPreviewTitle">Xem PDF hóa đơn</h2><div class="invoice-pdf-actions"><button id="downloadInvoicePdfPreview" type="button" disabled>Tải PDF</button><button id="closeInvoicePdfPreview" type="button">Đóng</button></div></div>
  <p id="invoicePdfPreviewMeta">PDF dựng từ dữ liệu Thuế, không phải PDF gốc</p>
  <p id="invoicePdfPreviewStatus" role="status" aria-live="polite">Đang chuẩn bị xem PDF…</p>

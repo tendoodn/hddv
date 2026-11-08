@@ -509,7 +509,7 @@ async function detectMismatch(id,tries){
     $('stockMapBtn').hidden=false;
     (()=>{const b=$('stockCreateProductsBtn');if(b)b.hidden=stockPlatform!=='tendoo'})();
     $('stockMapBtn').title='Có '+missing.length+' mặt hàng không khớp mã SKU trong các hóa đơn đã kiểm tra';
-    (()=>{const b=$('stockCreateProductsBtn');if(b)b.title='Tạo file Tendoo cho '+missing.length+' sản phẩm đang lệch/chưa có SKU'})();
+    (()=>{const b=$('stockCreateProductsBtn');if(b)b.title='Tải file tạo thêm sản phẩm Tendoo cho '+missing.length+' sản phẩm đang lệch/chưa có SKU'})();
     return;
    }
   }
@@ -620,7 +620,7 @@ async function openMapping(){
    if(!missing.length){$('stockMapBtn').hidden=true;stockStatus('Tất cả SKU đã khớp mã hàng.');return;}
    renderMappings(missing);
    $('skuMapDialog').showModal();
-   stockStatus('Cần ánh xạ '+missing.length+' tên sản phẩm; chưa khớp có thể bỏ qua.');
+   stockStatus('Cần liên kết '+missing.length+' tên sản phẩm; chưa khớp có thể bỏ qua.');
   });
  }catch(e){stockStatus(e.message,true)}
 }

@@ -704,12 +704,25 @@ async function buy(packageCode,button,options={}){
   if(!session)throw Error("Vui lòng đăng nhập lại trước khi thanh toán.");
   const response=await fetch(BASE+"/functions/v1/addon-create-order",{
    method:"POST",headers:{apikey:PUBLIC_KEY,Authorization:"Bearer "+session.access_token,"Content-Type":"application/json"},
-   body:JSON.stringify({package_code:packageCode,coupon_code:options.coupon||null,replace_order_id:options.replaceId||null})
+   body:JSON.stringify({package_code:packageCode,coupon_code:options.coupon||null,replace_order_id:options.replaceId||null,mst_purchase_mode:options.purchaseMode||null})
   });
   const result=await response.json();
   if(requestEpoch!==paymentRequestEpoch)return;
-  if(!response.ok||!result.success||!result.payment?.qr_url)throw Error(result.error||"Không tạo được đơn hàng.");
-  if(mstPackageMeta.has(packageCode)){
+  if(!response.ok||!result.success)throw Error(result.error||"Không tạo được đơn hàng.");
+  if(result.auto_activated||Number(result.order?.amount_vnd)===0){
+   $('paymentArea').hidden=true;
+   paymentOrder=null;
+   await refresh();
+   showMessage("Mã khuyến mãi đã giảm đơn về 0đ. Gói "+packageCode+" đã được kích hoạt thành công.",false);
+   const dlg=$('paymentSuccessDialog');
+   if(dlg){
+    const text=$('paymentSuccessText');if(text)text.textContent="Gói "+packageCode+" đã được kích hoạt bằng mã khuyến mãi.";
+    if(!dlg.open)dlg.showModal();
+   }
+   return;
+  }
+  if(!result.payment?.qr_url)throw Error("Máy chủ chưa trả mã QR thanh toán.");
+  if(mstPackageMeta.has(packageCode)&&!result.order?.mst_purchase_mode){
    const mode=options.purchaseMode||'capacity';
    await rpc('autotax_set_mst_purchase_mode_v120',{p_order_id:result.order.order_id,p_mode:mode});
   }

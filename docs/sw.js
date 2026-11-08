@@ -1,4 +1,4 @@
-const CACHE='autotax-root-static-v12442';
+const CACHE='autotax-root-static-v12444';
 const STATIC=['/favicon.svg?v=12441','/apple-touch-icon.png?v=12441','/manifest.webmanifest?v=12441'];
 self.addEventListener('install',event=>{self.skipWaiting();event.waitUntil(caches.open(CACHE).then(c=>Promise.allSettled(STATIC.map(u=>c.add(u)))))});
 self.addEventListener('activate',event=>event.waitUntil((async()=>{for(const key of await caches.keys())if(key.startsWith('autotax-root-static-')&&key!==CACHE)await caches.delete(key);await self.clients.claim()})()));

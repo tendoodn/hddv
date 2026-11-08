@@ -30,14 +30,14 @@
  }
  async function loadLinks(section){
   try{
-   const url=API+'?select=label,url,sort_order&enabled=eq.true&order=sort_order.asc,id.asc';
+   const url=API+'?select=label,url,sort_order,updated_at&enabled=eq.true&order=sort_order.asc,id.asc&_ts='+Date.now();
    const res=await fetch(url,{headers:{apikey:KEY,Accept:'application/json'},cache:'no-store'});
    if(!res.ok)throw Error('HTTP '+res.status);
    const data=await res.json();
    const items=(Array.isArray(data)?data:[]).map(x=>({
     label:String(x.label||'').trim().slice(0,100),url:String(x.url||'').trim().slice(0,600)
    })).filter(x=>x.label&&x.url);
-   if(items.length)setLinks(section,items);
+   if(items.length){setLinks(section,items);section.dataset.footerSource='admin';section.dataset.footerUpdated=String(Date.now())}
   }catch(error){console.warn('AutoTax footer dùng cấu hình dự phòng:',error.message)}
  }
  function render(){
@@ -72,6 +72,11 @@
 @media(max-width:700px){.autotax-public-footer{padding:18px 15px;font-size:11px;gap:7px}.autotax-footer-title,.autotax-footer-contact,.autotax-footer-emails{text-align:center}.autotax-footer-desktop-links{display:none}.autotax-footer-mobile-links,.autotax-footer-mobile-support{display:block}.autotax-footer-mobile-row{display:flex;align-items:center;justify-content:center;white-space:nowrap}.autotax-footer-mobile-row .autotax-footer-dot{margin:0 6px}.autotax-footer-mobile-support{text-align:center}.autotax-footer-bottom{display:grid;gap:5px;text-align:center}.autotax-footer-copy{white-space:normal}.autotax-footer-independence{margin:0;max-width:none;text-align:center;font-size:10px}}
 `;document.head.append(st);document.body.append(section);
   setLinks(section,fallback);void loadLinks(section);
+  const refresh=()=>void loadLinks(section);
+  window.AutoTaxSiteFooter=Object.freeze({refresh});
+  window.addEventListener('autotax-site-links-updated',refresh);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+  setInterval(refresh,30000);
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',render,{once:true});else render();
 })();

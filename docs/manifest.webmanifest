@@ -9,7 +9,7 @@
   "description": "Tra cứu hóa đơn điện tử mua vào, bán ra và quản lý AutoTax.",
   "icons": [
     {
-      "src": "/favicon.svg",
+      "src": "/favicon.svg?v=1230",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"

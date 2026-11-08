@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="vi" class="autotax-auth-gated">
 <head>
-<script src="/mobile-rules-v126.js?v=130perf1"></script>
+<script src="/mobile-rules-v126.js?v=20261108text120"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#09090b">
@@ -30,7 +30,7 @@
 <meta property="og:image:alt" content="Biểu tượng AutoTax - công cụ tra cứu hóa đơn điện tử độc lập">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"AutoTax","applicationCategory":"BusinessApplication","operatingSystem":"Web, Chrome","url":"https://tracuuhoadon.top/","description":"Công cụ độc lập hỗ trợ tra cứu hóa đơn điện tử, quản lý MST, xem PDF, lưu cục bộ và xuất Excel, XML, HTML, PDF.","inLanguage":"vi","offers":{"@type":"Offer","url":"https://tracuuhoadon.top/user/#planSection"}}</script>
 <meta name="description" content="Tra cứu hóa đơn điện tử mua vào, bán ra theo MST và khoảng ngày. Xem PDF hóa đơn, tổng hợp thuế, xuất Excel/XML và dùng AutoTax Lite trên điện thoại.">
-<link rel="stylesheet" href="./web/web.css?v=20261108table2">
+<link rel="stylesheet" href="./web/web.css?v=20261108text120">
 <link rel="preconnect" href="https://img.vietqr.io">
 <link rel="dns-prefetch" href="//img.vietqr.io">
 <style>
@@ -563,7 +563,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
     </div>
     <p class="result-help">Phạm vi tải được xác định tự động: nếu có hóa đơn đã tick trong danh sách đang hiển thị thì chỉ tải các hóa đơn đó; nếu không tick, tải tất cả hóa đơn thuộc bộ lọc hiện tại. Không cần chọn thêm chế độ xuất. Việc lấy PDF gốc phụ thuộc nhà phát hành và bước xác thực hợp lệ.</p>
     <p class="result-help" id="originalPdfPolicy"><strong>Thử lấy PDF gốc:</strong> chỉ tệp PDF nhận trực tiếp từ nhà phát hành mới được xếp vào thư mục PDF gốc. Tệp dựng từ dữ liệu Thuế hoặc do người dùng gắn được tách riêng và ghi rõ <strong>KHÔNG PHẢI PDF GỐC</strong>. AutoTax không tự vượt CAPTCHA hoặc xác minh chữ ký số.</p>
-    <div class="table-wrap"><table><thead><tr><th class="result-select-head">Chọn</th><th>Loại</th><th>Ngày lập</th><th>Ký hiệu / Số HĐ</th><th>Đối tác</th><th>Tổng thanh toán</th><th>Trạng thái</th><th>Đã nhập</th><th>Thao tác hóa đơn</th></tr></thead><tbody id="resultRows"></tbody></table></div>
+    <div class="table-wrap"><table><thead><tr><th class="result-select-head"><label class="row-select result-select-stack"><span>Chọn</span><input id="selectAllInvoices" type="checkbox" title="Chọn toàn bộ hóa đơn đang hiển thị" aria-label="Chọn toàn bộ hóa đơn đang hiển thị"></label></th><th>Loại</th><th>Ngày lập</th><th>Ký hiệu / Số HĐ</th><th>Đối tác</th><th>Tổng thanh toán</th><th>Trạng thái</th><th>Đã nhập</th><th>Thao tác hóa đơn</th></tr></thead><tbody id="resultRows"></tbody></table></div>
     <nav id="resultPageNav" class="result-page-nav" aria-label="Phân trang kết quả hóa đơn">
       <label for="resultPageSize" class="result-page-size-label">Số tờ/trang
         <select id="resultPageSize" aria-label="Số hóa đơn mỗi trang">

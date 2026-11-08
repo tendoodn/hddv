@@ -27,6 +27,7 @@ const invoiceMonth=r=>{
  return m?m[3]+'-'+m[2].padStart(2,'0'):'';
 };
 let dataset=[],checked=new Set(),visible=[],catalog=[],skuLinks={},pendingSku={},catalogKey='';
+let dateSortAsc=true;
 const RESULT_PAGE_SIZES=new Set([10,20,30]);
 let resultPageSize=10;
 let currentResultPage=1;
@@ -79,9 +80,26 @@ function syncOpeningStock(){
 
 const getPopupDisabled=()=>{try{return localStorage.getItem(alertPref)==='1'}catch{return false}};
 const setPopupDisabled=value=>{try{localStorage.setItem(alertPref,value?'1':'0')}catch{}};
+const issueTime=row=>{
+ const raw=row?.tdlap||row?.nlap||'';
+ const t=new Date(raw).getTime();
+ return Number.isFinite(t)?t:0;
+};
+function sortInvoiceRows(rows){
+ return rows.map((row,index)=>({row,index,time:issueTime(row)}))
+  .sort((a,b)=>dateSortAsc?(a.time-b.time||a.index-b.index):(b.time-a.time||a.index-b.index))
+  .map(x=>x.row);
+}
+function updateDateSortHeader(){
+ const btn=$('sortInvoiceDate');if(!btn)return;
+ btn.textContent='Ngày lập '+(dateSortAsc?'↑':'↓');
+ btn.title=dateSortAsc?'Đang xếp ngày xa nhất → gần nhất. Bấm để đảo.':
+  'Đang xếp ngày gần nhất → xa nhất. Bấm để đảo.';
+ btn.setAttribute('aria-sort',dateSortAsc?'ascending':'descending');
+}
 function filterRows(){
  const kind=$('visibleKind').value,month=$('visibleMonth').value;
- return dataset.filter(row=>(kind==='all'||row.kind===kind)&&(!month||invoiceMonth(row)===month));
+ return sortInvoiceRows(dataset.filter(row=>(kind==='all'||row.kind===kind)&&(!month||invoiceMonth(row)===month)));
 }
 function pickedRows(){
  const shown=filterRows();
@@ -196,7 +214,7 @@ function finish(list,warnings=[]){
 function resetForSearch(){
  cancelPendingInvoiceRender();
  dataset=[];visible=[];checked.clear();currentResultPage=1;lastStats=null;
- ++mismatchCheckSeq;clearTimeout(mismatchCheckTimer);$('stockMapBtn').hidden=true;
+ ++mismatchCheckSeq;clearTimeout(mismatchCheckTimer);$('stockMapBtn').hidden=true;$('stockCreateProductsBtn').hidden=true;
  $('visibleKind').value='all';$('visibleMonth').value='';
  $('results').hidden=true;
 }
@@ -428,7 +446,7 @@ function updateStock(){
 function scheduleMismatchCheck(){
  const id=++mismatchCheckSeq;
  clearTimeout(mismatchCheckTimer);
- $('stockMapBtn').hidden=true;
+ $('stockMapBtn').hidden=true;$('stockCreateProductsBtn').hidden=true;
  if(!catalog.length||!validMst(currentMst())||!dataset.some(r=>r.kind==='purchase'))return;
  mismatchCheckTimer=setTimeout(()=>void detectMismatch(id,0),650);
 }
@@ -452,11 +470,13 @@ async function detectMismatch(id,tries){
    const missing=window.TendooImport.missing(batch,detailMap,catalog,skuLinks);
    if(missing.length){
     $('stockMapBtn').hidden=false;
+    $('stockCreateProductsBtn').hidden=stockPlatform!=='tendoo';
     $('stockMapBtn').title='Có '+missing.length+' mặt hàng không khớp mã SKU trong các hóa đơn đã kiểm tra';
+    $('stockCreateProductsBtn').title='Tạo file Tendoo cho '+missing.length+' sản phẩm đang lệch/chưa có SKU';
     return;
    }
   }
-  $('stockMapBtn').hidden=true;
+  $('stockMapBtn').hidden=true;$('stockCreateProductsBtn').hidden=true;
  }catch(error){
   console.warn('Không kiểm tra được lệch SKU:',error?.message||error);
  }
@@ -566,6 +586,20 @@ async function openMapping(){
    stockStatus('Cần ánh xạ '+missing.length+' tên sản phẩm; chưa khớp có thể bỏ qua.');
   });
  }catch(e){stockStatus(e.message,true)}
+}
+async function createMissingProductsFile(){
+ try{
+  if(stockPlatform!=='tendoo')throw Error('Tạo thêm sản phẩm hiện dùng mẫu Tendoo.');
+  await window.AutoTaxHeavy?.ensureExport('excel');
+  await withPurchaseDetails(async(target,detailMap)=>{
+   const missing=window.TendooImport.missing(target,detailMap,catalog,skuLinks);
+   if(!missing.length)throw Error('Không còn sản phẩm lệch mã để tạo.');
+   const bytes=window.TendooImport.makeProductCreationFile(missing);
+   await app().saveFile('Tao_Them_SP_Tendoo.xlsx',bytes,
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+   stockStatus('Đã tạo file Tendoo cho '+missing.length+' sản phẩm lệch/chưa có mã.');
+  });
+ }catch(error){stockStatus('Không tạo được file sản phẩm: '+(error.message||error),true)}
 }
 async function persistMappings(){
  const known=new Set(catalog.map(p=>p.sku));
@@ -724,7 +758,9 @@ function init(){
  });
  if(!window.AutoTaxLite)updateStock();
 }
-window.WebResults={render,append,finish,resetForSearch,exportRows:pickedRows,filteredRows:filterRows,exportSuffix,init};
+window.WebResults={render,append,finish,resetForSearch,exportRows:pickedRows,filteredRows:filterRows,exportSuffix,
+ sortRows:rows=>sortInvoiceRows(Array.isArray(rows)?rows:[]),
+ getDateSortAsc:()=>dateSortAsc,init};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
 

@@ -13,7 +13,7 @@ const $=id=>document.getElementById(id);
 const normalize=v=>String(v||'').replace(/\D/g,'');
 const MAX_PASS=256;
 const DB_NAME='autotax_gdt_device_credentials_v2';
-let owner='',profiles=[],dbPromise=null,deviceKey=null,deviceKeyPromise=null,keyEpoch=0,requestSeq=0,profileSetEpoch=0,invoiceMode=false,lastRenderedPickerFingerprint='';
+let owner='',profiles=[],dbPromise=null,deviceKey=null,deviceKeyPromise=null,keyEpoch=0,requestSeq=0,profileSetEpoch=0,invoiceMode=false,lastRenderedPickerFingerprint='',mutingMstSync=false;
 const lastKey=()=> 'autotax_last_mst_'+owner;
 const searchedKey=()=> 'autotax_last_searched_mst_'+owner;
 const validMst=m=>/^(?:\d{10}|\d{12}|\d{13})$/.test(m);
@@ -265,7 +265,12 @@ function updateChosen(){
   }
  }
 }
-async function select(mst){
+async function select(mst,{userAction=false}={}){
+ if(owner&&validMst(mst)&&userAction&&!mutingMstSync){
+  document.dispatchEvent(new CustomEvent('autotax-web-mst-selected',{
+   detail:{userId:owner,mst}
+  }));
+ }
  const input=$('gdtPassword');input.value='';input.classList.remove('tax-secret-revealed');
  const borrowed=profiles.some(p=>p.mst===mst&&p.source==='team');
  const eye=$('togglePassword'),forget=$('mstForgetPassword');
@@ -444,7 +449,28 @@ function claimPasswordReminder(mst){
  return true;
 }
 function lock(){requestSeq++;keyEpoch++;deviceKey=null;deviceKeyPromise=null;$('gdtPassword').value=''}
+function applySyncedMst(mst){
+ const value=normalize(mst);
+ if(!owner||!validMst(value)||normalize($('mstFree').value||$('mst').value)===value)return;
+ mutingMstSync=true;
+ try{
+  const input=$('mstFree'),selector=$('mst');
+  input.value=value;
+  selector.value=profiles.some(p=>p.mst===value)?value:'';
+  selector.dispatchEvent(new Event('change',{bubbles:true}));
+  // In invoice mode and for not-yet-listed MSTs, the typed value remains valid.
+  if(!selector.value)input.value=value;
+ }finally{mutingMstSync=false}
+}
 function init(){
+ document.addEventListener('autotax-sync-selected-mst',event=>{
+  if(event.detail?.userId===owner)applySyncedMst(event.detail.mst);
+ });
+ // Browser tabs and installed PWA share the same origin-level MST preference.
+ window.addEventListener('storage',event=>{
+  if(owner&&event.key===lastKey()&&validMst(normalize(event.newValue)))
+   applySyncedMst(event.newValue);
+ });
  document.addEventListener('autotax-vault-unlocked',event=>{
   const mst=normalize($('mstFree').value||$('mst').value);
   if(event.detail?.userId===owner&&/^(?:\d{10}|\d{12}|\d{13})$/.test(mst)&&!$('gdtPassword').value)
@@ -468,7 +494,7 @@ function init(){
   }else selector.value='';
   requestSeq++;$('gdtPassword').value='';
   openPicker();updateChosen();
-  if(exact&&selector.value===exact.mst)void select(exact.mst);
+  if(exact&&selector.value===exact.mst)void select(exact.mst,{userAction:true});
  });
  input.addEventListener('keydown',event=>{
   if(event.key==='ArrowDown'){openPicker(true);event.preventDefault();return}
@@ -487,13 +513,13 @@ function init(){
  document.addEventListener('keydown',event=>{if(event.key==='Escape')closePicker()});
  selector.addEventListener('change',()=>{
   input.value=selector.value;input.hidden=false;closePicker();
-  void select(selector.value);
+  void select(selector.value,{userAction:true});
  });
  input.addEventListener('change',()=>{
   const mst=normalize(input.value);
   if(/^(?:\d{10}|\d{12}|\d{13})$/.test(mst)&&selector.value!==mst){
    selector.value=profiles.some(p=>p.mst===mst)?mst:'';
-   void select(mst);
+   void select(mst,{userAction:true});
   }
  });
  $('mstForgetPassword').addEventListener('click',()=>{

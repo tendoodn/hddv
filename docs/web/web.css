@@ -765,3 +765,60 @@ body.autotax-web-main::after{content:none!important}
  .autotax-kind-row>.check{font-size:12px!important}
  .autotax-kind-row>#searchBtn.search-btn{min-width:96px!important;padding:8px 11px!important;font-size:12px!important}
 }
+
+
+/* V1.2.3d layout refinement: exact two-column alignment with MST/password row. */
+.autotax-kind-row{
+  grid-column:1/-1!important;
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
+  column-gap:24px!important;
+  row-gap:8px!important;
+  align-items:end!important;
+  width:100%!important;
+}
+.autotax-kind-row>legend{grid-column:1/-1!important;float:none!important;min-width:0!important;width:auto!important;margin:0 0 2px!important}
+.autotax-kind-options{
+  grid-column:1!important;
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:10px!important;
+  min-width:0!important;
+}
+.autotax-kind-options>.check{
+  display:flex!important;align-items:center!important;justify-content:flex-start!important;
+  gap:9px!important;width:100%!important;min-width:0!important;height:49px!important;min-height:49px!important;
+  margin:0!important;padding:0 13px!important;border:1px solid #33343b!important;border-radius:16px!important;
+  background:#1b1b20!important;white-space:nowrap!important;box-sizing:border-box!important;
+}
+.autotax-kind-options>.check input{flex:0 0 auto!important}
+.autotax-kind-search{grid-column:2!important;display:flex!important;align-items:end!important;min-width:0!important;width:100%!important}
+.autotax-kind-search>#searchBtn.search-btn{
+  width:100%!important;min-width:0!important;height:49px!important;min-height:49px!important;
+  margin:0!important;padding:0 16px!important;border-radius:16px!important;font-size:15px!important;line-height:1!important;
+}
+.autotax-kind-row>.k-hint,.autotax-kind-row>.opening-stock-control{grid-column:1/-1!important;min-width:0!important}
+.search-status-box{grid-column:1/-1!important;min-width:0!important}
+#webTeamQuotaSummary{
+  color:#d8ffe8!important;background:#132d20!important;border:1px solid #2f7d4e!important;
+  border-radius:12px!important;padding:11px 14px!important;margin:8px 0 12px!important;
+}
+#webTeamQuotaSummary .quota-line{display:inline}
+#webTeamQuotaSummary .quota-mst-line::before{content:" · "}
+#webTeamQuotaSummary .plan-status-line{display:block!important;margin-top:5px!important;color:#bdf5d2!important;font-weight:700!important}
+#webTeamQuotaSummary .quota-warning{display:block;margin-top:4px;color:#ffe7a8!important;font-weight:700;font-size:11px}
+@media(max-width:700px){
+  .autotax-kind-row{
+    grid-template-columns:1fr!important;column-gap:0!important;row-gap:9px!important
+  }
+  .autotax-kind-options{grid-column:1!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+  .autotax-kind-search{grid-column:1!important}
+  .autotax-kind-search>#searchBtn.search-btn{width:100%!important;height:49px!important;min-height:49px!important}
+  .autotax-kind-row>.k-hint,.autotax-kind-row>.opening-stock-control{grid-column:1!important}
+  #webTeamQuotaSummary .quota-line{display:block}
+  #webTeamQuotaSummary .quota-mst-line::before{content:""}
+  #webTeamQuotaSummary .quota-line+.quota-line{margin-top:2px}
+}
+html.autotax-mobile-lock .autotax-kind-row{grid-template-columns:1fr!important;column-gap:0!important}
+html.autotax-mobile-lock .autotax-kind-options,
+html.autotax-mobile-lock .autotax-kind-search{grid-column:1!important}

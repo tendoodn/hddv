@@ -686,3 +686,23 @@ td.audit-info{color:#c6c6db}
 @media(max-width:700px){
  #notice{white-space:pre-line!important}
 }
+
+
+/* V1.2.2 mobile readability: keep the master checkbox on line 2 under "Chọn". */
+.result-select-head{vertical-align:middle!important;text-align:center!important}
+.result-select-head .result-select-stack{
+ display:flex!important;flex-direction:column!important;align-items:center!important;
+ justify-content:center!important;gap:7px!important;width:100%!important;white-space:nowrap!important
+}
+.result-select-head .result-select-stack>span{display:block!important;line-height:1.1!important}
+.result-select-head #selectAllInvoices{
+ display:block!important;visibility:visible!important;opacity:1!important;
+ width:19px!important;height:19px!important;min-width:19px!important;min-height:19px!important;
+ margin:0 auto!important;accent-color:#e60012!important;cursor:pointer!important
+}
+@media(max-width:700px){
+ html.autotax-mobile-lock,html.autotax-mobile-lock body{
+  -webkit-text-size-adjust:120%!important;text-size-adjust:120%!important
+ }
+ #notice{white-space:pre-line!important}
+}

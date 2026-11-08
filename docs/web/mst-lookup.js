@@ -20,7 +20,7 @@ async function getApiCapabilities(){
    return {personalApiConfigured:data.personalApiConfigured===true,
     hkd12Supported:data.hkd12Supported===true,
     xinvoiceConfigured:data.xinvoiceConfigured===true,
-    vietqrEnabled:data.vietqrEnabled===true,unknown:false};
+    vietqrEnabled:false,unknown:false};
   }catch{return {personalApiConfigured:false,hkd12Supported:false,
     xinvoiceConfigured:false,vietqrEnabled:false,unknown:true}}
   finally{clearTimeout(timer)}
@@ -142,8 +142,8 @@ function render(){
   actions.append(copy);
   const chromeBtn=document.createElement('button');
   chromeBtn.type='button';chromeBtn.className='mst-personal-copy';
-  chromeBtn.textContent='Chrome OCR (dự phòng)';
-  chromeBtn.title='Mở trợ lý OCR trong Chrome, chỉ thử một lần theo yêu cầu người dùng.';
+  chromeBtn.textContent='Mở tra cứu Thuế';
+  chromeBtn.title='Mở luồng đối chiếu cổng Thuế chính thức; CAPTCHA do người dùng nhập.';
   chromeBtn.addEventListener('click',()=>openOfficial(i,v.type==='personal'?'personal':'business',true));
   actions.append(chromeBtn);
   for(const [portal,label] of [['business','Tra chính thức DN'],['personal','Tra chính thức TNCN']]){
@@ -168,9 +168,9 @@ function render(){
    'Dữ liệu từ người dùng dán vào: không tự động kiểm chứng tại máy chủ Cục Thuế.':
    v.verified?(v.source||'Nguồn API tham khảo, không phải xác nhận của Cục Thuế'):
    ((v.error==='personal_portal_required'||v.error==='personal_source_not_configured')?
-    'Mã 12 số chưa có dữ liệu API. Chọn Chrome OCR dự phòng hoặc tra trực tiếp cổng Thuế.':
+    'Mã 12 số chưa có dữ liệu API. Hãy tra trực tiếp cổng Thuế và nhập CAPTCHA khi được yêu cầu.':
     v.error==='personal_access_denied'?'Pay2S từ chối quyền tra mã 12 số. Cần cấp phép riêng; chọn Chrome OCR để dự phòng.':
-    v.error==='personal_api_unavailable'?'Chưa kiểm tra được quyền API 12 số. Chọn Chrome OCR để dự phòng.':
+    v.error==='personal_api_unavailable'?'Chưa kiểm tra được quyền API 12 số. Có thể tra trực tiếp cổng Thuế.':
     v.error==='rate_limited'?'Nguồn giới hạn lượt; hãy thử lại sau.':
     v.error==='upstream_unavailable'?'Dịch vụ nguồn tạm thời không truy cập được.':
     'Chưa tìm thấy thông tin đủ để xác minh.');
@@ -245,14 +245,14 @@ async function run(){
  if($('mstOfficialDialog').open)$('mstOfficialDialog').close();
  $('startMst').disabled=true;$('mstFilter').value='all';
  state.length=0;total=parsed.valid.length;completed=0;render();
- $('mstState').textContent='Ưu tiên XInvoice (khi đã cấp quyền), tiếp theo VietQR và các nguồn DN; Chrome OCR là dự phòng.';
+ $('mstState').textContent='Ưu tiên Xinvoice khi đã cấp quyền. Cổng Thuế chính thức dùng CAPTCHA nhập tay khi cần.';
  const apiStatus=$('mstApiStatus');
  if(apiStatus)apiStatus.textContent=caps.unknown?
   'Chưa kiểm tra được quyền API 12 số; chưa gửi số định danh đến nguồn ngoài.':
   caps.personalApiConfigured?
-   'API Pay2S cá nhân đã cấu hình; XInvoice/VietQR có thể tra hộ kinh doanh.':
+   'API Pay2S cá nhân đã cấu hình; Xinvoice là nguồn DN/HKD ưu tiên.':
    caps.hkd12Supported?
-    'Đã bật tra hộ kinh doanh 12 số qua '+(caps.xinvoiceConfigured?'XInvoice':'VietQR')+
+    'Đã bật tra hộ kinh doanh 12 số qua Xinvoice'+
     '. Dữ liệu bên thứ ba; không thay thế xác minh TNCN tại cổng Thuế.':
     'Chưa cấu hình nguồn dữ liệu cho mã 12 số. Dùng Chrome OCR dự phòng.';
  status(parsed.invalid.length?'Bỏ qua '+parsed.invalid.length+' mã sai định dạng: '+
@@ -566,10 +566,9 @@ render();
 void getApiCapabilities().then(caps=>{
  const el=$('mstApiStatus');
  if(!el)return;
- el.textContent=caps.unknown?'Không kết nối được API; mã 12 số sẽ không gửi khi chưa xác minh quyền. Có thể dùng Chrome OCR.':
+ el.textContent=caps.unknown?'Không kết nối được API; mã 12 số sẽ không gửi khi chưa xác minh quyền. Có thể tra trực tiếp cổng Thuế.':
   caps.personalApiConfigured?'API Pay2S đã được cấu hình cho TNCN; hộ kinh doanh được tra qua nguồn DN/HKD.':
-  caps.hkd12Supported?'Tra hộ kinh doanh 12 số qua '+(caps.xinvoiceConfigured?'XInvoice':'VietQR')+
-   '; không mặc định xác thực thông tin cá nhân TNCN.':
-   'Chưa có nguồn tra mã 12 số; Chrome OCR là phương án dự phòng.';
+  caps.hkd12Supported?'Tra hộ kinh doanh 12 số qua Xinvoice; không mặc định xác thực thông tin cá nhân TNCN.':
+   'Chưa có nguồn tra mã 12 số; hãy dùng cổng Thuế và nhập CAPTCHA khi được yêu cầu.';
 });
 })();

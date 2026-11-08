@@ -2,8 +2,8 @@
 <html lang="vi"><head>
 <script src="/mobile-rules-v126.js?v=130perf1"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="canonical" href="https://tracuuhoadon.top/mst"><meta name="description" content="AutoTax tra cứu mã số thuế 10 số, chi nhánh 13 số và định danh 12 số, tổng hợp danh sách MST để đối chiếu và xác minh.">
 <link rel="icon" type="image/x-icon" href="./favicon.ico?v=20261102b">
-<link rel="icon" type="image/svg+xml" href="./favicon.svg?v=1232">
-<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=1232">
+<link rel="icon" type="image/svg+xml" href="./favicon.svg?v=1240">
+<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=1240">
 <title>Tra cứu mã số thuế · AutoTax</title>
 <link rel="stylesheet" href="./web/web.css?v=8">
 <style>
@@ -74,7 +74,7 @@
 .mst-captcha-input-box{display:flex;flex-direction:column;gap:8px}.mst-captcha-input-box label,.mst-captcha-image-box label{margin:0 0 5px!important}
 .mst-captcha-input-box>div{display:flex;gap:8px;flex-wrap:wrap}.mst-captcha-input-box>div button{flex:1;min-width:110px}
 @media(max-width:610px){.mst-official-captcha{grid-template-columns:1fr}.mst-captcha-image-box,.mst-captcha-input-box{grid-column:1}.mst-captcha-input-box>div{display:grid;grid-template-columns:1fr}.mst-captcha-input-box>div button{width:100%}}
-</style><script defer src="/app-runtime-v123.js?v=1232"></script>\n</head><body>
+</style><script defer src="/app-runtime-v123.js?v=1240"></script>\n</head><body>
 <main class="mst-shell">
  <p style="margin:0 0 12px;color:#b8e3d8;font-size:12px">AutoTax / Tra cứu mã số thuế — hỗ trợ MST 10 số, chi nhánh dạng 10-001 và định danh 12 chữ số. Đối chiếu trên cổng chính thức khi cần xác nhận.</p>
  <div class="mst-head"><a href="/"><strong>AUTOTAX V1.2.4</strong> · Tra cứu MST</a><div><a href="/">Tra cứu hóa đơn</a> · <a href="/">Tài khoản</a></div></div>
@@ -101,7 +101,7 @@
     <select id="mstFilter"><option value="all">Tất cả</option><option value="ok">Đã có dữ liệu</option><option value="missing">Chưa xác minh</option></select></label></div>
    <div class="mst-table-wrap"><table class="mst-table"><thead><tr><th>STT</th><th>Mã số thuế</th><th>Thông tin người nộp thuế</th><th>Cơ quan quản lý</th><th>Trạng thái</th></tr></thead><tbody id="mstResults"></tbody></table></div>
    <div class="mst-progress-note" id="noticeMst" role="status" aria-live="polite"></div>
-   <p class="mst-foot">Nguồn tự động: ưu tiên XInvoice khi có khóa API, sau đó VietQR (hỗ trợ một số MST hộ kinh doanh 12 số) và các nguồn doanh nghiệp công khai. Với mã 12 số, đây chỉ là dữ liệu hộ kinh doanh, không phải xác minh danh tính TNCN. Nguồn TaiHoaDon.online chưa tích hợp vì API hiện yêu cầu phiên website và chưa có quyền tích hợp được xác nhận. Trạng thái và cơ quan thuế chỉ hiện nếu nguồn trả về. Mỗi MST có thể đối chiếu qua CAPTCHA hoặc kiểm tra thủ công tại cả hai cổng chính thức: <a href="https://tracuunnt.gdt.gov.vn/tcnnt/mstdn.jsp" target="_blank" rel="noopener noreferrer">cổng Thuế doanh nghiệp</a> và <a href="https://tracuunnt.gdt.gov.vn/tcnnt/mstcn.jsp" target="_blank" rel="noopener noreferrer">cổng Thuế cá nhân</a>. Không mặc định đánh dấu “Đang hoạt động” nếu nguồn không xác minh.</p>
+   <p class="mst-foot">Nguồn tự động: ưu tiên Xinvoice khi có khóa API, sau đó các nguồn doanh nghiệp công khai đã được cấu hình. Với mã 12 số, đây chỉ là dữ liệu hộ kinh doanh, không phải xác minh danh tính TNCN. Nguồn TaiHoaDon.online chưa tích hợp vì API hiện yêu cầu phiên website và chưa có quyền tích hợp được xác nhận. Trạng thái và cơ quan thuế chỉ hiện nếu nguồn trả về. Mỗi MST có thể đối chiếu qua CAPTCHA hoặc kiểm tra thủ công tại cả hai cổng chính thức: <a href="https://tracuunnt.gdt.gov.vn/tcnnt/mstdn.jsp" target="_blank" rel="noopener noreferrer">cổng Thuế doanh nghiệp</a> và <a href="https://tracuunnt.gdt.gov.vn/tcnnt/mstcn.jsp" target="_blank" rel="noopener noreferrer">cổng Thuế cá nhân</a>. Không mặc định đánh dấu “Đang hoạt động” nếu nguồn không xác minh.</p>
   </section>
  </div>
 </main>

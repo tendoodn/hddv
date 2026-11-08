@@ -714,16 +714,8 @@ async function search(e){
   return show('MST phải có 10, 12 hoặc 13 chữ số hợp lệ.');
  if(!start||!end||start>end)return show('Khoảng ngày chưa hợp lệ. Nhập ngày/tháng/năm (dd/mm/yyyy).');
  if(!selected('kind').length||!selected('form').length)return show('Chọn ít nhất một loại và một hình thức hóa đơn.');
- // Lite only views authorized invoices and must never request output-folder access.
- if(!window.AutoTaxLite){
-  try{
-   const folder=await AutoTaxDownloadFolder.prepare();
-   show('Thư mục lưu: '+folder,true);
-  }catch(error){
-   if(error.name!=='AbortError')show('Không chọn được thư mục lưu: '+error.message);
-   return;
-  }
- }
+ // Searching invoices must not require download-folder permissions.
+ // Browser/PWA users can search first; output storage is handled only when exporting.
  stopped=false;quotaExceededDuringSearch=false;busyState(true);
  // Invalidate the previous background XML scan before starting a new search.
  detailEpoch++;pendingDetails.clear();details.clear();

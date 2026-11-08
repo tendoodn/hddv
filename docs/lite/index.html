@@ -57,7 +57,7 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"AutoTax Lite","applicationCategory":"BusinessApplication","operatingSystem":"Web","url":"https://tracuuhoadon.top/lite/","description":"Tra cứu hóa đơn mua vào, bán ra và xem PDF nhanh trên điện thoại; không xuất file.","inLanguage":"vi","offers":{"@type":"Offer","url":"https://tracuuhoadon.top/user/#planSection"}}</script>
 <meta name="description" content="AutoTax Lite: tra cứu hóa đơn điện tử mua vào, bán ra trên điện thoại. Xem PDF, ngày ký, tên đối tác, tổng thanh toán; phân trang 10–30 hóa đơn.">
 <link rel="preload" href="../web/hddt-api.js?v=20261108sign1243" as="script">
-<link rel="preload" href="../web/vault.js?v=20261108vault12454" as="script">
+<link rel="preload" href="../web/vault.js?v=20261108shared124g" as="script">
 <link rel="preload" href="../web/invoice-cache-v120.js?v=126cache1" as="script">
 <link rel="preload" href="../web/web.js?v=20261108captchaConfidence12455" as="script">
 <link rel="preload" href="../lite/lite.js?v=20261108sign1243" as="script">
@@ -457,13 +457,13 @@ html.autotax-auth-gated #webLoginDialog .autotax-login-actions-grid > a.web-dial
 @media(prefers-reduced-motion:reduce){
  .toplinks #extensionHeaderDownloadBtn,.toplinks #appsHeaderDownloadBtn{animation:none!important}
 }
-/* Keep the original green CTA's transparent outline treatment, recolored gold. */
-.toplinks #extensionHeaderDownloadBtn{
+/* Both download CTAs reuse the original transparent outline style in gold. */
+.toplinks #extensionHeaderDownloadBtn,.toplinks #appsHeaderDownloadBtn{
  background:transparent!important;color:#facc15!important;
  border:1px solid #eab308!important;
  box-shadow:0 0 0 1px rgba(234,179,8,.28)!important;
 }
-.toplinks #extensionHeaderDownloadBtn:hover{
+.toplinks #extensionHeaderDownloadBtn:hover,.toplinks #appsHeaderDownloadBtn:hover{
  background:rgba(250,204,21,.10)!important;
  color:#fde047!important;border-color:#fde047!important;
 }
@@ -859,7 +859,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.76.1/dist/umd/supabase.js"></script>
 <script id="autotax-supabase-cdn-fallback">if(!window.supabase){document.write('<scr'+'ipt src="https://unpkg.com/@supabase/supabase-js@2.76.1/dist/umd/supabase.js"></scr'+'ipt>')}</script>
-<script src="../auth-extension-bridge.js?v=20261108session124f2"></script>
+<script src="../auth-extension-bridge.js?v=20261108shared124g"></script>
 <script src="../account-flow.js?v=20261107pass8"></script>
 <script src="../web/account-modal.js?v=20261108session124f2"></script>
 <script src="../web/zip.js?v=1"></script>
@@ -872,7 +872,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 
 <script src="../mst-sync.js?v=118"></script>
 <script src="../team-shared-v119.js?v=20261106teamsync"></script>
-<script src="../web/vault.js?v=20261108vault12454"></script>
+<script src="../web/vault.js?v=20261108shared124g"></script>
 <script src="../web/pdf.js?v=20261107pdfrestore1"></script>
 <script src="../web/invoice-cache-v120.js?v=126cache1"></script>
 <script src="../member-cache-reset-v122.js?v=1127cache"></script>
@@ -884,7 +884,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 <script src="../web/pdf-preview-v120a.js?v=20261108title1244"></script>
 <script src="../dialog-lock-v122.js?v=1220"></script>
 <script src="../password-toggle.js?v=116"></script>
-<script src="../lite/lite.js?v=20261108sign1243"></script><script src="../release-notice-v128.js?v=1240"></script><dialog id="invoicePdfPreviewDialog" aria-labelledby="invoicePdfPreviewTitle">
+<script src="../lite/lite.js?v=20261108sign1243"></script><script src="../release-notice-v128.js?v=20261108shared124g"></script><dialog id="invoicePdfPreviewDialog" aria-labelledby="invoicePdfPreviewTitle">
  <div class="invoice-pdf-toolbar"><h2 id="invoicePdfPreviewTitle">Xem PDF hóa đơn</h2><div class="invoice-pdf-actions"><button id="downloadInvoicePdfPreview" type="button" disabled>Tải PDF</button><button id="closeInvoicePdfPreview" type="button">Đóng</button></div></div>
  <p id="invoicePdfPreviewMeta">Đây là bản dựng</p>
  <p id="invoicePdfPreviewStatus" role="status" aria-live="polite">Đang chuẩn bị xem PDF…</p>

@@ -15,8 +15,14 @@
     return new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Ho_Chi_Minh',
       day:'2-digit',month:'2-digit',year:'numeric'}).format(dt);
   };
-  const sortKey = (r) => `${r.tdlap || ''}|${r.khhdon}|${String(r.shdon).padStart(10, '0')}`;
-  const sorted = (rows) => rows.slice().sort((a, b) => sortKey(a).localeCompare(sortKey(b)));
+  // Sort by the invoice's Vietnam calendar date, not the response's mixed ISO/dd/mm strings.
+  const sortKey = (r) => {
+    const formatted=dateVN(r.tdlap||r.nlap||'');
+    const hit=/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(formatted);
+    const day=hit?[hit[3],pad(hit[2]),pad(hit[1])].join('-'):'9999-99-99';
+    return day+'|'+String(r.khhdon||'')+'|'+String(r.shdon||'').padStart(10,'0');
+  };
+  const sorted = (rows) => rows.slice().sort((a, b) => sortKey(a).localeCompare(sortKey(b),'vi'));
   const partner = (r) => (r.kind === 'purchase' ? [r.nbmst, r.nbten] : [r.nmmst, r.nmten]);
   // Cộng số tiền có phần lẻ (vd tiền thuế .6) → làm tròn 2 chữ số để tránh sai số dấu phẩy động
   const round2 = (n) => Math.round(n * 100) / 100;

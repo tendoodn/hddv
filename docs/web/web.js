@@ -96,6 +96,13 @@ async function restoreLatestLocalResults(){
  return true;
 }
 const show=(msg,ok=false)=>{const box=$('notice');box.hidden=!msg;box.textContent=msg||'';box.classList.toggle('success',!!ok)};
+function setPlanStatusLine(message){
+ const box=$('webTeamQuotaSummary');if(!box)return;
+ let line=box.querySelector('.plan-status-line');
+ if(!line){line=document.createElement('span');line.className='plan-status-line';box.append(line)}
+ line.textContent=String(message||'').trim();line.hidden=!line.textContent;
+ if(line.textContent)box.hidden=false;
+}
 const QUOTA_MESSAGE='Hạn mức tài khoản đạt giới hạn. Vui lòng gia hạn thêm';
 const QUOTA_REASONS=new Set(['mst_not_whitelisted','mst_package_expired','mst_capacity_reduced','mst_capacity_reached','invoice_package_required','invoice_quota_exceeded','quota_exceeded','quota_reached','mst_limit_reached']);
 let quotaExceededDuringSearch=false;
@@ -435,26 +442,22 @@ async function refreshAccountCore(epoch){
   const ownMst=Number(msts.active_quantity||0),groupMst=Number(ent.data?.team_mst_package_capacity||0);
   const teamMstShared=Number(ent.data?.team_mst_count||0),invoiceMstShared=Number(ent.data?.team_invoice_shared_mst_count||0);
   const totalSheets=ownSheets+groupSheets;
-  if(window.AutoTaxLite===true){
-   $('webTeamQuotaSummary').hidden=true;
-  }else{
-   $('webTeamQuotaSummary').hidden=false;
-   $('webTeamQuotaSummary').replaceChildren();
-   const quotaInvoice=document.createElement('span');
-   quotaInvoice.className='quota-line quota-invoice-line';
-   quotaInvoice.textContent='Hóa đơn: '+totalSheets.toLocaleString('vi-VN')+' / '+totalBought.toLocaleString('vi-VN')+
-    ' (cá nhân '+ownSheets.toLocaleString('vi-VN')+', nhóm '+groupSheets.toLocaleString('vi-VN')+')';
-   const quotaMst=document.createElement('span');
-   quotaMst.className='quota-line quota-mst-line';
-   quotaMst.textContent='MST: '+(ownMst+groupMst).toLocaleString('vi-VN')+
-    ' (cá nhân '+ownMst.toLocaleString('vi-VN')+', nhóm '+groupMst.toLocaleString('vi-VN')+
-    ', đã chia sẻ '+teamMstShared.toLocaleString('vi-VN')+')';
-   $('webTeamQuotaSummary').append(quotaInvoice,quotaMst);
-   if(groupSheets>0&&invoiceMstShared===0){
-    const warn=document.createElement('span');warn.className='quota-warning';
-    warn.textContent='Chờ trưởng nhóm cấp MST để sử dụng gói nhóm.';
-    $('webTeamQuotaSummary').append(warn);
-   }
+  $('webTeamQuotaSummary').hidden=false;
+  $('webTeamQuotaSummary').replaceChildren();
+  const quotaInvoice=document.createElement('span');
+  quotaInvoice.className='quota-line quota-invoice-line';
+  quotaInvoice.textContent='Hóa đơn: '+totalSheets.toLocaleString('vi-VN')+' / '+totalBought.toLocaleString('vi-VN')+
+   ' (cá nhân '+ownSheets.toLocaleString('vi-VN')+', nhóm '+groupSheets.toLocaleString('vi-VN')+')';
+  const quotaMst=document.createElement('span');
+  quotaMst.className='quota-line quota-mst-line';
+  quotaMst.textContent='MST: '+(ownMst+groupMst).toLocaleString('vi-VN')+
+   ' (cá nhân '+ownMst.toLocaleString('vi-VN')+', nhóm '+groupMst.toLocaleString('vi-VN')+
+   ', đã chia sẻ '+teamMstShared.toLocaleString('vi-VN')+')';
+  $('webTeamQuotaSummary').append(quotaInvoice,quotaMst);
+  if(groupSheets>0&&invoiceMstShared===0){
+   const warn=document.createElement('span');warn.className='quota-warning';
+   warn.textContent='Chờ trưởng nhóm cấp MST để sử dụng gói nhóm.';
+   $('webTeamQuotaSummary').append(warn);
   }
   $('webUsageModeHint').textContent=dual?
     'Hai chế độ dùng chung tài khoản, không chạy cùng lúc. Gói chưa chọn được bảo lưu.':
@@ -497,10 +500,13 @@ async function refreshAccountCore(epoch){
   document.dispatchEvent(new CustomEvent('autotax-web-user-ready',{detail:{userId:account.id}}));
   if(!rows.length)void restoreLatestLocalResults().catch(error=>
    console.warn('Chưa khôi phục được lịch sử hóa đơn cục bộ:',error.message));
-  if(window.AutoTaxLite===true)show('');
-  else if(selectedMode==='invoice')show('Chế độ số tờ: nhập MST bất kỳ, không cần thêm vào danh sách hồ sơ. Hệ thống sẽ trừ lượt hóa đơn mới.',true);
-  else if(!profileAllowedMsts.length)show('Chưa có MST được cấp quyền. Khi tra cứu MST đầu tiên, AutoTax sẽ hỏi bạn có muốn cấp phép hay không.');
-  else show('Gói MST: đã cấp quyền '+profileAllowedMsts.length+' MST. Chỉ các MST trong danh sách cấp quyền được tra cứu.',true);
+  if(selectedMode==='invoice')
+   setPlanStatusLine('Chế độ số tờ: nhập MST bất kỳ; hệ thống chỉ trừ lượt hóa đơn mới.');
+  else if(!profileAllowedMsts.length)
+   setPlanStatusLine('Gói MST: chưa có MST được cấp quyền. Khi tra cứu MST đầu tiên, AutoTax sẽ hỏi cấp phép.');
+  else
+   setPlanStatusLine('Gói MST: đã cấp quyền '+profileAllowedMsts.length+' MST. Chỉ các MST trong danh sách cấp quyền được tra cứu.');
+  if($('notice')?.textContent==='Đã tải hồ sơ MST. Trạng thái gói AutoTax đang được tải lại.')show('');
  }catch(e){
   if(epoch===accountRefreshEpoch)show('Không đồng bộ được quyền AutoTax: '+e.message);
  }

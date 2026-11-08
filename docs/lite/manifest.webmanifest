@@ -11,16 +11,10 @@
   "theme_color": "#09131d",
   "icons": [
     {
-      "src": "/favicon.svg?v=1232",
+      "src": "/favicon.svg?v=1242",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"
-    },
-    {
-      "src": "/apple-touch-icon.png?v=1232",
-      "sizes": "180x180",
-      "type": "image/png",
-      "purpose": "any"
     }
   ],
   "prefer_related_applications": false

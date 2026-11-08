@@ -174,3 +174,18 @@ body{background:#090b10!important}
 #captchaBox .captcha-info,#captchaBox .captcha-image-box,#captchaBox .captcha-input-box{grid-column:1!important;width:100%!important}
 #captchaBox .captcha-input-box{display:grid!important;grid-template-columns:1fr!important}
 #captchaBox .captcha-input-box>label,#captchaBox .captcha-input-box input,#captchaBox .captcha-input-box button{grid-column:1!important;width:100%!important}
+
+
+/* V1.2.3d: hidden CAPTCHA cannot be reopened by inherited Web display rules. */
+#captchaBox[hidden]{display:none!important}
+#searchForm .autotax-kind-row>#searchBtn{
+  flex:0 0 auto!important;width:auto!important;min-width:96px!important;min-height:39px!important;height:39px!important;
+  margin:0 0 0 auto!important;border-radius:9px!important;padding:7px 10px!important;font-size:12px!important;
+  clear:none!important
+}
+#searchForm .autotax-kind-row .check{flex:0 1 auto!important}
+@media(max-width:420px){
+ #searchForm .autotax-kind-row{gap:5px!important}
+ #searchForm .autotax-kind-row .check{padding:8px 5px!important;font-size:10.5px!important}
+ #searchForm .autotax-kind-row>#searchBtn{min-width:78px!important;padding:7px 7px!important;font-size:11px!important}
+}

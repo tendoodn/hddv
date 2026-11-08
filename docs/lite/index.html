@@ -457,6 +457,16 @@ html.autotax-auth-gated #webLoginDialog .autotax-login-actions-grid > a.web-dial
 @media(prefers-reduced-motion:reduce){
  .toplinks #extensionHeaderDownloadBtn,.toplinks #appsHeaderDownloadBtn{animation:none!important}
 }
+/* Keep the original green CTA's transparent outline treatment, recolored gold. */
+.toplinks #extensionHeaderDownloadBtn{
+ background:transparent!important;color:#facc15!important;
+ border:1px solid #eab308!important;
+ box-shadow:0 0 0 1px rgba(234,179,8,.28)!important;
+}
+.toplinks #extensionHeaderDownloadBtn:hover{
+ background:rgba(250,204,21,.10)!important;
+ color:#fde047!important;border-color:#fde047!important;
+}
 </style>
 </head>
 <body>
@@ -849,9 +859,9 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.76.1/dist/umd/supabase.js"></script>
 <script id="autotax-supabase-cdn-fallback">if(!window.supabase){document.write('<scr'+'ipt src="https://unpkg.com/@supabase/supabase-js@2.76.1/dist/umd/supabase.js"></scr'+'ipt>')}</script>
-<script src="../auth-extension-bridge.js?v=20261107sync121b"></script>
+<script src="../auth-extension-bridge.js?v=20261108session124f2"></script>
 <script src="../account-flow.js?v=20261107pass8"></script>
-<script src="../web/account-modal.js?v=20261108vault12454"></script>
+<script src="../web/account-modal.js?v=20261108session124f2"></script>
 <script src="../web/zip.js?v=1"></script>
 
 

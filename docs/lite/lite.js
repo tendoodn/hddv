@@ -7,7 +7,7 @@ const $=id=>document.getElementById(id);
 const takeKind=()=>[...document.querySelectorAll('input[name="kind"]:checked')].map(x=>x.value);
 const keyPrefix='autotax_lite_recent_v1:';
 const importedPrefix='autotax_lite_imported_v1:';
-let owner='',page=1,pageSize=10,kind='purchase',visible=[],pending=0,lastSummary='',imported=new Set();
+let owner='',page=1,pageSize=10,kind='purchase',visible=[],pending=0,lastSummary='',imported=new Set(),dateSortAsc=true;
 let detailEpoch=0,requestedDetails=new Set();
 function getPreference(){
  if(!owner)return null;
@@ -79,7 +79,8 @@ function render(){
  const source=window.WebInvoiceApp?.getRows?.()||[];
  const kinds=takeKind();
  const selected=kinds.length===1?kinds[0]:kind;
- visible=source.filter(x=>x.kind===selected);
+ visible=source.filter(x=>x.kind===selected).map((row,index)=>({row,index,time:Number.isFinite(new Date(row.tdlap||row.nlap||'').getTime())?new Date(row.tdlap||row.nlap||'').getTime():0}))
+  .sort((a,b)=>dateSortAsc?(a.time-b.time||a.index-b.index):(b.time-a.time||a.index-b.index)).map(x=>x.row);
  const count=visible.length;
  const max=Math.max(1,Math.ceil(count/pageSize));
  page=Math.max(1,Math.min(page,max));
@@ -142,7 +143,7 @@ function build(){
  section.id='liteResults';
  section.innerHTML='<div class="lite-head"><h2>Kết quả tra cứu</h2><label class="lite-filter" for="liteResultKind">Lọc <select id="liteResultKind"><option value="purchase">Mua vào</option><option value="sold">Bán ra</option></select></label></div>'+
   '<p id="liteCount" class="lite-count"></p>'+
-  '<div class="lite-scroll"><table><thead><tr><th>PDF</th><th>Ngày ký</th><th>Tên người bán</th><th>Đã nhập</th><th>Số tiền</th></tr></thead><tbody id="liteRows"></tbody></table></div>'+
+  '<div class="lite-scroll"><table><thead><tr><th>PDF</th><th><button id="liteDateSort" type="button" class="lite-sort-date" title="Xếp theo ngày lập">Ngày ký ↑</button></th><th>Tên người bán</th><th>Đã nhập</th><th>Số tiền</th></tr></thead><tbody id="liteRows"></tbody></table></div>'+
   '<nav class="lite-pages" aria-label="Phân trang hóa đơn"><label>Xem <select id="litePageSize" class="lite-page-size"><option value="10">10</option><option value="20">20</option><option value="30">30</option></select></label><button id="litePrev" type="button">‹ Trước</button><span id="litePageInfo">1 / 1</span><button id="liteNext" type="button">Sau ›</button></nav>';
  result.append(section);
  const btn=$('searchBtn');
@@ -165,6 +166,12 @@ function build(){
   window.addEventListener('resize',repositionPicker,{passive:true});
   window.addEventListener('scroll',repositionPicker,{passive:true});
  }
+ $('liteDateSort').addEventListener('click',()=>{
+  dateSortAsc=!dateSortAsc;page=1;
+  $('liteDateSort').textContent='Ngày ký '+(dateSortAsc?'↑':'↓');
+  $('liteDateSort').title=dateSortAsc?'Đang xếp theo ngày lập xa nhất → gần nhất':'Đang xếp theo ngày lập gần nhất → xa nhất';
+  render();
+ });
  $('liteResultKind').addEventListener('change',e=>{
   kind=e.target.value;page=1;queueRender();
  });

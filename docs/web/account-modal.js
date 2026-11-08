@@ -124,6 +124,7 @@ $('webLoginForm').addEventListener('submit',async e=>{
   const signedInUserId=account.id;
   if(!account.app_metadata?.autotax_force_password_change&&window.AutoTaxSharedMstVault?.unlock){
    void Promise.resolve().then(()=>window.AutoTaxSharedMstVault.unlock(signedInUserId,password))
+    .then(()=>{if(account?.id===signedInUserId)document.dispatchEvent(new CustomEvent('autotax-vault-unlocked',{detail:{userId:signedInUserId}}))})
     .catch(error=>{
       console.warn('Kho MST chưa mở khóa:',error.message||error);
       if(account?.id===signedInUserId)

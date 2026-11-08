@@ -99,7 +99,7 @@ const show=(msg,ok=false)=>{const box=$('notice');box.hidden=!msg;box.textConten
 function setPlanStatusLine(message){
  const box=$('webTeamQuotaSummary');if(!box)return;
  let line=box.querySelector('.plan-status-line');
- if(!line){line=document.createElement('span');line.className='plan-status-line';box.append(line)}
+ if(!line){line=document.createElement('span');line.className='plan-status-line';box.insertBefore(line,box.querySelector('.quota-warning'))}
  line.textContent=String(message||'').trim();line.hidden=!line.textContent;
  if(line.textContent)box.hidden=false;
 }
@@ -505,7 +505,7 @@ async function refreshAccountCore(epoch){
   else if(!profileAllowedMsts.length)
    setPlanStatusLine('Gói MST: chưa có MST được cấp quyền. Khi tra cứu MST đầu tiên, AutoTax sẽ hỏi cấp phép.');
   else
-   setPlanStatusLine('Gói MST: đã cấp quyền '+profileAllowedMsts.length+' MST. Chỉ các MST trong danh sách cấp quyền được tra cứu.');
+   setPlanStatusLine('Gói MST: đã cấp quyền '+profileAllowedMsts.length+' MST.');
   if($('notice')?.textContent==='Đã tải hồ sơ MST. Trạng thái gói AutoTax đang được tải lại.')show('');
  }catch(e){
   if(epoch===accountRefreshEpoch)show('Không đồng bộ được quyền AutoTax: '+e.message);

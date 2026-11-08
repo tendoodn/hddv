@@ -80,14 +80,22 @@ function syncOpeningStock(){
 
 const getPopupDisabled=()=>{try{return localStorage.getItem(alertPref)==='1'}catch{return false}};
 const setPopupDisabled=value=>{try{localStorage.setItem(alertPref,value?'1':'0')}catch{}};
+// The tax service may return ISO timestamps OR Vietnamese dd/mm/yyyy dates.
+// Date.parse("06/11/2026") assumes MM/DD in Chrome and sorts November incorrectly.
 const issueTime=row=>{
- const raw=row?.tdlap||row?.nlap||'';
- const t=new Date(raw).getTime();
- return Number.isFinite(t)?t:0;
+ const raw=String(row?.tdlap||row?.nlap||'').trim();
+ if(!raw)return Number.MAX_SAFE_INTEGER;
+ let m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\D|$)/.exec(raw);
+ if(m)return Date.UTC(+m[3],+m[2]-1,+m[1]);
+ m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);
+ if(m)return Date.UTC(+m[1],+m[2]-1,+m[3]);
+ const t=Date.parse(raw);
+ return Number.isFinite(t)?t:Number.MAX_SAFE_INTEGER;
 };
 function sortInvoiceRows(rows){
  return rows.map((row,index)=>({row,index,time:issueTime(row)}))
-  .sort((a,b)=>dateSortAsc?(a.time-b.time||a.index-b.index):(b.time-a.time||a.index-b.index))
+  .sort((a,b)=>(+(a.time===Number.MAX_SAFE_INTEGER)-+(b.time===Number.MAX_SAFE_INTEGER))||
+   (dateSortAsc?(a.time-b.time||a.index-b.index):(b.time-a.time||a.index-b.index)))
   .map(x=>x.row);
 }
 function updateDateSortHeader(){
@@ -333,8 +341,9 @@ async function showDetail(row){
 }
 function mappingStorageKey(){
  const user=app()?.getAccount?.()?.id||'anonymous';
- return 'autotax_web_sku_map_v2_'+user+'_'+stockPlatform+'_'+catalogKey;
+ return 'autotax_web_sku_alias_v3_'+user+'_'+stockPlatform+'_'+currentMst();
 }
+function aliasCatalogKey(){return 'aliases:'+currentMst()}
 function fingerprint(items){
  let h=2166136261;
  for(const p of items){
@@ -349,13 +358,18 @@ async function loadLinks(){
  try{
   const value=JSON.parse(localStorage.getItem(mappingStorageKey())||'{}');
   skuLinks=Object.fromEntries(Object.entries(value).filter(([,sku])=>available.has(sku)));
+  // One-time migration from the old catalog-fingerprint-scoped local map.
+  const legacy='autotax_web_sku_map_v2_'+(app()?.getAccount?.()?.id||'anonymous')+'_'+stockPlatform+'_'+catalogKey;
+  const old=JSON.parse(localStorage.getItem(legacy)||'{}');
+  for(const [key,sku] of Object.entries(old||{}))if(available.has(sku)&&!skuLinks[key])skuLinks[key]=sku;
+  localStorage.setItem(mappingStorageKey(),JSON.stringify(skuLinks));
  }catch{}
  const client=app()?.getClient?.(), userId=app()?.getAccount?.()?.id;
- if(!client||!userId)return;
+ if(!client||!userId||!await cache()?.entitled?.(client))return;
  try{
   const {data,error}=await client.from('addon_user_sku_mappings')
    .select('product_key,sku').eq('user_id',userId).eq('platform',stockPlatform)
-   .eq('catalog_key',catalogKey).limit(1000);
+   .eq('catalog_key',aliasCatalogKey()).limit(2000);
   if(error)throw error;
   for(const item of data||[]){
    if(item.product_key&&available.has(item.sku))skuLinks[item.product_key]=item.sku;
@@ -366,13 +380,36 @@ async function loadLinks(){
 async function saveLinks(){
  try{localStorage.setItem(mappingStorageKey(),JSON.stringify(skuLinks))}catch{}
  const client=app()?.getClient?.(), userId=app()?.getAccount?.()?.id;
- if(!client||!userId||!Object.keys(skuLinks).length)return;
+ if(!client||!userId||!Object.keys(skuLinks).length||!await cache()?.entitled?.(client))return;
  const data=Object.entries(skuLinks).map(([product_key,sku])=>({
-  user_id:userId,platform:stockPlatform,catalog_key:catalogKey,product_key,sku,
+  user_id:userId,platform:stockPlatform,catalog_key:aliasCatalogKey(),product_key,sku,
   updated_at:new Date().toISOString()
  }));
  const {error}=await client.from('addon_user_sku_mappings').upsert(data,{onConflict:'user_id,platform,catalog_key,product_key'});
- if(error)throw new Error('Đã lưu cục bộ nhưng đồng bộ tài khoản lỗi: '+error.message);
+ if(error)throw new Error('Đã lưu cục bộ nhưng đồng bộ DATA365 lỗi: '+error.message);
+}
+async function allocateSpnCodes(entries){
+ const list=(entries||[]).map(x=>({...x}));
+ const need=list.filter(x=>!String(x.code||'').trim()).length;
+ if(!need)return list;
+ const userId=app()?.getAccount?.()?.id||'anonymous',mst=currentMst();
+ const localKey='autotax_spn_counter_v123a_'+userId+'_'+mst;
+ let start=1;
+ try{start=Math.max(1,Number(localStorage.getItem(localKey)||1)||1)}catch{}
+ const client=app()?.getClient?.();
+ if(client&&userId!=='anonymous'&&await cache()?.entitled?.(client)){
+  try{
+   const {data,error}=await client.rpc('autotax_allocate_spn_v123a',{p_mst:mst,p_count:need});
+   if(error)throw error;
+   start=Number(data?.[0]?.start_number||start);
+  }catch(error){console.warn('Không cấp được bộ đếm SPN DATA365, dùng cục bộ:',error.message)}
+ }
+ let next=start;
+ for(const item of list){
+  if(!String(item.code||'').trim())item.code='SPN'+String(next++).padStart(4,'0');
+ }
+ try{localStorage.setItem(localKey,String(next))}catch{}
+ return list;
 }
 async function commitCatalogFile(file,prepared){
  const user=app()?.getAccount?.()?.id,client=app()?.getClient?.();
@@ -594,10 +631,11 @@ async function createMissingProductsFile(){
   await withPurchaseDetails(async(target,detailMap)=>{
    const missing=window.TendooImport.missing(target,detailMap,catalog,skuLinks);
    if(!missing.length)throw Error('Không còn sản phẩm lệch mã để tạo.');
-   const bytes=window.TendooImport.makeProductCreationFile(missing);
+   const prepared=await allocateSpnCodes(missing);
+   const bytes=window.TendooImport.makeProductCreationFile(prepared);
    await app().saveFile('Tao_Them_SP_Tendoo.xlsx',bytes,
     'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-   stockStatus('Đã tạo file Tendoo cho '+missing.length+' sản phẩm lệch/chưa có mã.');
+   stockStatus('Đã tạo file Tendoo cho '+prepared.length+' sản phẩm; mã trống được cấp SPN theo bộ đếm liên tục.');
   });
  }catch(error){stockStatus('Không tạo được file sản phẩm: '+(error.message||error),true)}
 }
@@ -739,6 +777,8 @@ function init(){
  $('mstFree').addEventListener('input',changedMst);
  $('mst').addEventListener('change',changedMst);
  $('stockMapBtn').addEventListener('click',openMapping);
+ $('stockCreateProductsBtn')?.addEventListener('click',()=>void createMissingProductsFile());
+ $('stockCreateProductsDialogBtn')?.addEventListener('click',()=>void createMissingProductsFile());
  $('stockDownloadBtn').addEventListener('click',()=>void exportStock(false));
  $('stockSingleBtn').addEventListener('click',()=>void exportStock(true));
  syncOpeningStock();

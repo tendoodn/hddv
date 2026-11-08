@@ -258,6 +258,9 @@ async function getCaptcha(){
   captchaSession=String(data.session||'').slice(0,3500);
   captchaIssuedAt=Date.now();
   $('captchaInput').value='';
+  // Offscreen decoding, with no visible flicker unless human fallback is required.
+  $('captchaImage').hidden=true;
+  $('captchaBox').hidden=true;
   let result=null;
   try{
    const solver=await window.HDDT?.ensureCaptchaSolver?.();
@@ -268,11 +271,10 @@ async function getCaptcha(){
   }
   const text=String(result?.text||'').trim();
   const confidence=Number(result?.confidence||0);
-  $('captchaImage').hidden=false;
-  $('captchaBox').hidden=false;
   if(text.length>=4&&text.length<=8&&/^[a-z0-9]+$/i.test(text)&&confidence>=80){
    captchaValue=text;captchaMode='automatic';
-   $('captchaStatus').textContent='Đã nhận dạng CAPTCHA tự động · mức tin cậy '+confidence+'%. Có thể nhập lại mã trong ô nếu cần.';
+   $('captchaInput').value=text;
+   $('captchaStatus').textContent='Đã xử lý mã xác nhận tự động.';
    return true;
   }
   manualCaptcha('Chưa nhận dạng đủ tin cậy ('+confidence+'%). Vui lòng nhập mã trên ảnh.');

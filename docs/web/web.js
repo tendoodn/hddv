@@ -84,7 +84,12 @@ async function restoreLatestLocalResults(){
  searchedBothKinds=Array.isArray(query.kinds)&&query.kinds.includes('purchase')&&query.kinds.includes('sold');
  if(window.WebResults?.finish)window.WebResults.finish(rows,record.meta?.skipped||[]);
  else renderResults(rows,record.meta?.skipped||[]);
- show('Đã khôi phục '+rows.length+' hóa đơn từ bộ nhớ cục bộ. Bấm Tra Cứu để cập nhật dữ liệu mới.',true);
+ {
+  const mobile=document.documentElement.classList.contains('autotax-mobile-lock')||
+   window.matchMedia?.('(display-mode: standalone)').matches;
+  show('Đã khôi phục '+rows.length+' hóa đơn từ bộ nhớ cục bộ.'+
+   (mobile?'\n':' ')+'Bấm Tra Cứu để cập nhật dữ liệu mới.',true);
+ }
  return true;
 }
 const show=(msg,ok=false)=>{const box=$('notice');box.hidden=!msg;box.textContent=msg||'';box.classList.toggle('success',!!ok)};

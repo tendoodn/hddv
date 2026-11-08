@@ -268,10 +268,11 @@ async function getCaptcha(){
   }
   const text=String(result?.text||'').trim();
   const confidence=Number(result?.confidence||0);
+  $('captchaImage').hidden=false;
+  $('captchaBox').hidden=false;
   if(text.length>=4&&text.length<=8&&/^[a-z0-9]+$/i.test(text)&&confidence>=80){
    captchaValue=text;captchaMode='automatic';
-   $('captchaBox').hidden=true;
-   $('captchaStatus').textContent='Đã nhận dạng CAPTCHA tự động · mức tin cậy '+confidence+'%. Không cần nhập mã.';
+   $('captchaStatus').textContent='Đã nhận dạng CAPTCHA tự động · mức tin cậy '+confidence+'%. Có thể nhập lại mã trong ô nếu cần.';
    return true;
   }
   manualCaptcha('Chưa nhận dạng đủ tin cậy ('+confidence+'%). Vui lòng nhập mã trên ảnh.');
@@ -547,7 +548,7 @@ async function signIntoTax(mst){
  if(!password)throw Error('Hãy nhập mật khẩu cổng Thuế.');
  if(!captchaKey||Date.now()-captchaIssuedAt>120000)await getCaptcha();
  if(!captchaKey)throw Error('Không lấy được CAPTCHA từ cổng Thuế. Hãy bấm Đổi mã và thử lại.');
- const getValue=()=>captchaMode==='automatic'?captchaValue:$('captchaInput').value.trim();
+ const getValue=()=>$('captchaInput').value.trim()||(captchaMode==='automatic'?captchaValue:'');
  if(!getValue()){
   $('captchaBox').hidden=false;
   throw Error('Không nhận dạng được CAPTCHA tự động. Hãy nhập mã trên ảnh.');

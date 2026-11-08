@@ -208,89 +208,50 @@ function normalizeCaptchaSvg(content){
    throw Error('Không đọc được CAPTCHA SVG từ cổng Thuế.');
  return doc.documentElement.outerHTML;
 }
+function setCaptchaStatus(text='',visible=false){
+ const el=$('captchaStatus');if(!el)return;
+ el.textContent=text;el.hidden=!visible;
+}
 function manualCaptcha(msg){
  if(!captchaKey||!captchaUrl||!$('captchaImage').naturalWidth){
-  captchaMode='error';
-  $('captchaBox').hidden=true;showGatewayHelp(true);
-  $('captchaStatus').textContent='Không có ảnh CAPTCHA hợp lệ để nhập thủ công.';
-  return;
+  captchaMode='error';$('captchaBox').hidden=true;showGatewayHelp(true);
+  setCaptchaStatus('Không có ảnh CAPTCHA hợp lệ để nhập thủ công.',true);return;
  }
- captchaMode='manual';captchaValue='';
- showGatewayHelp(false);
- $('captchaImage').hidden=false;
- $('captchaBox').hidden=false;
- $('captchaInput').value='';
- $('captchaStatus').textContent=msg||'Không đủ độ tin cậy để tự đọc mã. Vui lòng nhập CAPTCHA trên ảnh.';
+ captchaMode='manual';captchaValue='';showGatewayHelp(false);
+ $('captchaImage').hidden=false;$('captchaBox').hidden=false;$('captchaInput').value='';
+ setCaptchaStatus(msg||'Không đủ độ tin cậy để tự đọc mã. Vui lòng nhập CAPTCHA trên ảnh.',true);
 }
-async function getCaptcha(){
+async function getCaptcha(options={}){
+ const silentAttempt=Number(options?.silentAttempt)||0;
  if(!account)return false;
- $('reloadCaptcha').disabled=true;
- $('retryConnectionBtn').disabled=true;
+ $('reloadCaptcha').disabled=true;$('retryConnectionBtn').disabled=true;
  captchaKey='';captchaValue='';captchaMode='pending';captchaIssuedAt=0;captchaSession='';
- $('captchaBox').hidden=true;
- showGatewayHelp(false);
- resetCaptchaImage();
- $('captchaStatus').textContent='Đang kết nối và tải mã xác nhận từ cổng Thuế…';
+ $('captchaBox').hidden=true;setCaptchaStatus('',false);showGatewayHelp(false);resetCaptchaImage();
  try{
-  const order=[gatewayRegion,...GATEWAY_REGIONS.filter(x=>x!==gatewayRegion)];
-  let res=null,lastMessage='';
+  const order=[gatewayRegion,...GATEWAY_REGIONS.filter(x=>x!==gatewayRegion)];let res=null,lastMessage='';
   for(let i=0;i<order.length;i++){
-   gatewayRegion=order[i];
-   res=await authedRequest('captcha');
-   if(res.ok)break;
-   const probe=await res.clone().json().catch(()=>({}));
-   lastMessage=await messageOf(res.clone());
+   gatewayRegion=order[i];res=await authedRequest('captcha');if(res.ok)break;
+   const probe=await res.clone().json().catch(()=>({}));lastMessage=await messageOf(res.clone());
    const retryable=['gdt_captcha_timeout','gdt_captcha_unavailable','gdt_connection_unavailable'].includes(probe?.error);
    if(!retryable||i===order.length-1)break;
-   $('captchaStatus').textContent='Tuyến '+(i+1)+' chưa lấy được CAPTCHA, đang thử tuyến máy chủ khác…';
   }
   if(!res?.ok)throw Error(lastMessage||'Không lấy được CAPTCHA từ cổng Thuế.');
-  const data=await res.json().catch(()=>null);
-  if(!data?.key||!data?.content)
-   throw Error('Cổng Thuế chưa trả mã xác nhận hoặc ảnh CAPTCHA.');
-  const svg=normalizeCaptchaSvg(data.content);
-  captchaUrl=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));
-  const img=$('captchaImage');
-  img.src=captchaUrl;
-  await img.decode();
-  if(!img.naturalWidth)throw Error('Không hiển thị được ảnh CAPTCHA nhận từ cổng Thuế.');
-  captchaKey=String(data.key);
-  captchaSession=String(data.session||'').slice(0,3500);
-  captchaIssuedAt=Date.now();
-  $('captchaInput').value='';
-  // Offscreen decoding, with no visible flicker unless human fallback is required.
-  $('captchaImage').hidden=true;
-  $('captchaBox').hidden=true;
-  let result=null;
-  try{
-   const solver=await window.HDDT?.ensureCaptchaSolver?.();
-   result=solver?.solve?.(svg)||window.SvgCaptcha?.solve?.(svg)||null;
-  }catch(_){
-   manualCaptcha('Không nạp được bộ giải CAPTCHA tự động. Vui lòng nhập mã trên ảnh để tiếp tục.');
-   return false;
-  }
-  const text=String(result?.text||'').trim();
-  const confidence=Number(result?.confidence||0);
+  const data=await res.json().catch(()=>null);if(!data?.key||!data?.content)throw Error('Cổng Thuế chưa trả mã xác nhận hoặc ảnh CAPTCHA.');
+  const svg=normalizeCaptchaSvg(data.content);captchaUrl=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));
+  const img=$('captchaImage');img.src=captchaUrl;await img.decode();if(!img.naturalWidth)throw Error('Không hiển thị được ảnh CAPTCHA nhận từ cổng Thuế.');
+  captchaKey=String(data.key);captchaSession=String(data.session||'').slice(0,3500);captchaIssuedAt=Date.now();$('captchaInput').value='';
+  $('captchaImage').hidden=true;$('captchaBox').hidden=true;
+  let result=null;try{const solver=await window.HDDT?.ensureCaptchaSolver?.();result=solver?.solve?.(svg)||window.SvgCaptcha?.solve?.(svg)||null}catch(error){console.warn('Không nạp được bộ giải CAPTCHA tự động:',error?.message||error)}
+  const text=String(result?.text||'').trim(),confidence=Number(result?.confidence||0);
   if(text.length>=4&&text.length<=8&&/^[a-z0-9]+$/i.test(text)&&confidence>=80){
-   captchaValue=text;captchaMode='automatic';
-   $('captchaInput').value=text;
-   $('captchaStatus').textContent='Đã xử lý mã xác nhận tự động.';
-   return true;
+   captchaValue=text;captchaMode='automatic';$('captchaInput').value=text;setCaptchaStatus('',false);return true;
   }
-  manualCaptcha('Chưa nhận dạng đủ tin cậy ('+confidence+'%). Vui lòng nhập mã trên ảnh.');
-  return false;
+  if(silentAttempt<1)return await getCaptcha({silentAttempt:silentAttempt+1});
+  manualCaptcha('AutoTax đã thử tự nhận dạng 2 mã nhưng chưa đủ tin cậy ('+Math.round(confidence)+'%). Vui lòng nhập mã trên ảnh.');return false;
  }catch(e){
-  captchaKey='';captchaValue='';captchaMode='error';captchaIssuedAt=0;captchaSession='';
-  resetCaptchaImage();
-  $('captchaBox').hidden=true;
-  showGatewayHelp(true);
-  $('captchaStatus').textContent='Kết nối cổng Thuế chưa sẵn sàng — không có CAPTCHA để nhập.';
-  show('Không tải được CAPTCHA: '+e.message);
-  return false;
- }finally{
-  $('reloadCaptcha').disabled=false;
-  $('retryConnectionBtn').disabled=false;
- }
+  captchaKey='';captchaValue='';captchaMode='error';captchaIssuedAt=0;captchaSession='';resetCaptchaImage();$('captchaBox').hidden=true;showGatewayHelp(true);
+  setCaptchaStatus('Kết nối cổng Thuế chưa sẵn sàng — không có CAPTCHA để nhập.',true);show('Không tải được CAPTCHA: '+e.message);return false;
+ }finally{$('reloadCaptcha').disabled=false;$('retryConnectionBtn').disabled=false}
 }
 // Account-owned display name: prefer the authenticated GDT profile name;
  // fall back only to an invoice buyer/seller name whose MST matches this session.

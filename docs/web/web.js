@@ -14,7 +14,7 @@ window.AutoTaxSharedMstVault?.setAuthProvider(async()=>{
  const {data:{session}}=await client.auth.getSession();
  return {userId:session?.user?.id,token:session?.access_token};
 });
-let account=null,govtToken='',govtMst='',captchaKey='',captchaValue='',captchaUrl='',captchaMode='pending',captchaIssuedAt=0,captchaSession='',rows=[],details=new Map();
+let account=null,govtToken='',govtMst='',captchaKey='',captchaValue='',captchaUrl='',captchaMode='pending',captchaIssuedAt=0,captchaSession='',captchaRecognitionScore=null,rows=[],details=new Map();
 let busy=false,stopped=false,selectedMode='mst',profileMsts=[],profileAllowedMsts=[],teamAllowedMsts=[],searchedBothKinds=false;
 let mstGrantReturnPending=false;
 const vn=iso=>iso?iso.split('-').reverse().join('/'):'';
@@ -134,10 +134,10 @@ function resetCaptchaImage(){
 }
 function clearGov(){
  govtToken='';govtMst='';details=new Map();rows=[];$('gdtPassword').value='';$('gdtStatus').textContent='Chưa có phiên đăng nhập cổng Thuế.';
- captchaKey='';captchaValue='';captchaMode='pending';captchaIssuedAt=0;captchaSession='';
+ captchaKey='';captchaValue='';captchaMode='pending';captchaIssuedAt=0;captchaSession='';captchaRecognitionScore=null;
  resetCaptchaImage();
  $('captchaBox').hidden=true;showGatewayHelp(false);
- $('captchaStatus').textContent='Mã xác nhận sẽ được xử lý tự động khi tra cứu.';
+ setCaptchaStatus('',false);
  $('results').hidden=true;
  // Redundant top-of-search totals were removed; results use #results only.
 }
@@ -216,8 +216,10 @@ function normalizeCaptchaSvg(content){
  return doc.documentElement.outerHTML;
 }
 function setCaptchaStatus(text='',visible=false){
- const el=$('captchaStatus');if(!el)return;
- el.textContent=text;el.hidden=!visible;
+ for(const id of ['captchaStatus','captchaConfidenceLite']){
+  const el=$(id);if(!el)continue;
+  el.textContent=text;el.hidden=!visible;
+ }
 }
 function manualCaptcha(msg){
  if(!captchaKey||!captchaUrl||!$('captchaImage').naturalWidth){
@@ -232,7 +234,7 @@ async function getCaptcha(options={}){
  const silentAttempt=Number(options?.silentAttempt)||0;
  if(!account)return false;
  $('reloadCaptcha').disabled=true;$('retryConnectionBtn').disabled=true;
- captchaKey='';captchaValue='';captchaMode='pending';captchaIssuedAt=0;captchaSession='';
+ captchaKey='';captchaValue='';captchaMode='pending';captchaIssuedAt=0;captchaSession='';captchaRecognitionScore=null;
  $('captchaBox').hidden=true;setCaptchaStatus('',false);showGatewayHelp(false);resetCaptchaImage();
  try{
   const order=[gatewayRegion,...GATEWAY_REGIONS.filter(x=>x!==gatewayRegion)];let res=null,lastMessage='';
@@ -250,11 +252,15 @@ async function getCaptcha(options={}){
   $('captchaImage').hidden=true;$('captchaBox').hidden=true;
   let result=null;try{const solver=await window.HDDT?.ensureCaptchaSolver?.();result=solver?.solve?.(svg)||window.SvgCaptcha?.solve?.(svg)||null}catch(error){console.warn('Không nạp được bộ giải CAPTCHA tự động:',error?.message||error)}
   const text=String(result?.text||'').trim(),confidence=Number(result?.confidence||0);
+  captchaRecognitionScore=result&&Number.isFinite(Number(result.confidence))?
+   Math.max(0,Math.min(100,Math.round(confidence))):null;
   if(text.length>=4&&text.length<=8&&/^[a-z0-9]+$/i.test(text)&&confidence>=80){
-   captchaValue=text;captchaMode='automatic';$('captchaInput').value=text;setCaptchaStatus('',false);return true;
+   captchaValue=text;captchaMode='automatic';$('captchaInput').value=text;
+   setCaptchaStatus('CAPTCHA nhận dạng tự động · độ tin cậy '+captchaRecognitionScore+'% (ước tính, chưa được cổng Thuế xác thực).',true);
+   return true;
   }
   if(silentAttempt<1)return await getCaptcha({silentAttempt:silentAttempt+1});
-  manualCaptcha('AutoTax đã thử tự nhận dạng 2 mã nhưng chưa đủ tin cậy ('+Math.round(confidence)+'%). Vui lòng nhập mã trên ảnh.');return false;
+  manualCaptcha('CAPTCHA: '+(captchaRecognitionScore===null?'chưa có điểm tin cậy':'độ tin cậy nhận dạng '+captchaRecognitionScore+'% (ước tính)')+'. Vui lòng nhập mã trên ảnh.');return false;
  }catch(e){
   captchaKey='';captchaValue='';captchaMode='error';captchaIssuedAt=0;captchaSession='';resetCaptchaImage();$('captchaBox').hidden=true;showGatewayHelp(true);
   setCaptchaStatus('Kết nối cổng Thuế chưa sẵn sàng — không có CAPTCHA để nhập.',true);show('Không tải được CAPTCHA: '+e.message);return false;
@@ -552,7 +558,9 @@ async function signIntoTax(mst){
      if(stampError)console.warn('Chưa lưu được mốc mật khẩu:',stampError.message);
     }
     $('gdtStatus').textContent='Đã xác thực cổng Thuế cho MST '+mst+' · phiên chỉ ở bộ nhớ tab.';
-    $('captchaStatus').textContent='Đã đăng nhập bằng mã xác nhận tự xử lý.';
+    setCaptchaStatus(usingAuto&&captchaRecognitionScore!==null?
+     'CAPTCHA đã được cổng Thuế chấp nhận · độ tin cậy nhận dạng '+captchaRecognitionScore+'% (ước tính).':
+     'CAPTCHA nhập thủ công đã được cổng Thuế chấp nhận.',true);
     // A first-time grant decision is shared across Web and Chrome Add-on.
     // Do not automatically grant an MST simply because login succeeded.
     await refreshAccount();

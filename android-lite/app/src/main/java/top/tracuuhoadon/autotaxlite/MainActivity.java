@@ -1,0 +1,184 @@
+package top.tracuuhoadon.autotaxlite;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.graphics.Color;
+import android.graphics.Insets;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.view.Gravity;
+import android.view.View;
+import android.view.WindowInsets;
+import android.webkit.CookieManager;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.widget.Toast;
+
+public final class MainActivity extends Activity {
+    private static final String SITE = "https://tracuuhoadon.top";
+    private static final int CHOOSE_FILE = 1027;
+    private boolean fullEdition;
+    private WebView web;
+    private ValueCallback<Uri[]> fileChooser;
+
+    private int dp(float value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+    private TextView text(String value, int size, int color) {
+        TextView label = new TextView(this);
+        label.setText(value);
+        label.setTextColor(color);
+        label.setTextSize(size);
+        label.setGravity(Gravity.CENTER);
+        return label;
+    }
+    private void load(String path) {
+        if (web != null) web.loadUrl(SITE + path);
+    }
+    private TextView action(String caption, String url) {
+        TextView btn = text(caption, 10, Color.WHITE);
+        btn.setGravity(Gravity.CENTER);
+        btn.setMinHeight(dp(50));
+        btn.setMaxLines(2);
+        btn.setPadding(dp(3), dp(3), dp(3), dp(3));
+        btn.setContentDescription("Mở " + caption);
+        btn.setOnClickListener(v -> load(url));
+        btn.setLayoutParams(new LinearLayout.LayoutParams(0, dp(54), 1f));
+        return btn;
+    }
+
+    @Override public void onCreate(Bundle saved) {
+        super.onCreate(saved);
+        fullEdition = getPackageName().endsWith(".full");
+        getWindow().setStatusBarColor(Color.rgb(6, 16, 25));
+        getWindow().setNavigationBarColor(Color.rgb(6, 16, 25));
+        if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
+        WebView.setWebContentsDebuggingEnabled(false);
+
+        LinearLayout shell = new LinearLayout(this);
+        shell.setOrientation(LinearLayout.VERTICAL);
+        shell.setBackgroundColor(Color.rgb(7, 18, 29));
+        shell.setOnApplyWindowInsetsListener((view, insets) -> {
+            int top, bottom, left, right;
+            if (Build.VERSION.SDK_INT >= 30) {
+                Insets safe = insets.getInsets(WindowInsets.Type.systemBars() |
+                    WindowInsets.Type.displayCutout());
+                top = safe.top; bottom = safe.bottom; left = safe.left; right = safe.right;
+            } else {
+                top = insets.getSystemWindowInsetTop();
+                bottom = insets.getSystemWindowInsetBottom();
+                left = insets.getSystemWindowInsetLeft();
+                right = insets.getSystemWindowInsetRight();
+            }
+            view.setPadding(left, top, right, bottom);
+            return insets;
+        });
+        setContentView(shell);
+        shell.requestApplyInsets();
+
+        // V1.2.3: no native header. The Web page owns its own header.
+        web = new WebView(this);
+        web.setBackgroundColor(Color.rgb(10, 16, 24));
+        web.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        shell.addView(web, new LinearLayout.LayoutParams(-1, 0, 1f));
+
+        WebSettings settings = web.getSettings();
+        settings.setJavaScriptEnabled(true);
+        settings.setDomStorageEnabled(true);
+        settings.setAllowFileAccess(false);
+        settings.setAllowContentAccess(true);
+        settings.setJavaScriptCanOpenWindowsAutomatically(false);
+        settings.setSupportMultipleWindows(false);
+        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) settings.setSafeBrowsingEnabled(true);
+        settings.setMediaPlaybackRequiresUserGesture(true);
+        settings.setSupportZoom(false);
+        settings.setBuiltInZoomControls(false);
+        settings.setDisplayZoomControls(false);
+        settings.setUseWideViewPort(true);
+        settings.setLoadWithOverviewMode(true);
+        settings.setCacheMode(WebSettings.LOAD_DEFAULT);
+        settings.setUserAgentString(settings.getUserAgentString() +
+            " AutoTaxApp/1.2.3 " + (fullEdition ? "Full" : "Lite"));
+
+        CookieManager.getInstance().setAcceptCookie(true);
+        CookieManager.getInstance().setAcceptThirdPartyCookies(web, false);
+
+        web.setWebViewClient(new WebViewClient() {
+            @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                if (!request.isForMainFrame()) return false;
+                Uri url = request.getUrl();
+                if (url == null || !"https".equalsIgnoreCase(url.getScheme())) return true;
+                String host = url.getHost();
+                if ("tracuuhoadon.top".equalsIgnoreCase(host)) return false;
+                try { startActivity(new Intent(Intent.ACTION_VIEW, url)); }
+                catch (Exception ex) {
+                    Toast.makeText(MainActivity.this, "Không mở được liên kết ngoài.", Toast.LENGTH_SHORT).show();
+                }
+                return true;
+            }
+            @Override public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+                if (request.isForMainFrame()) Toast.makeText(MainActivity.this,
+                    "Không tải được AutoTax. Kiểm tra Internet rồi thử lại.", Toast.LENGTH_LONG).show();
+            }
+        });
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override public boolean onShowFileChooser(WebView view,
+                ValueCallback<Uri[]> callback, FileChooserParams params) {
+                if (fileChooser != null) fileChooser.onReceiveValue(null);
+                fileChooser = callback;
+                try {
+                    startActivityForResult(params.createIntent(), CHOOSE_FILE);
+                    return true;
+                } catch (Exception ex) {
+                    fileChooser = null;
+                    callback.onReceiveValue(null);
+                    Toast.makeText(MainActivity.this, "Không có ứng dụng chọn tệp",
+                        Toast.LENGTH_SHORT).show();
+                    return true;
+                }
+            }
+        });
+
+        // Native footer is the APK navigation. Both editions always have 4 items.
+        LinearLayout nav = new LinearLayout(this);
+        nav.setGravity(Gravity.CENTER_VERTICAL);
+        nav.setBackgroundColor(Color.rgb(13, 44, 59));
+        shell.addView(nav, new LinearLayout.LayoutParams(-1, dp(54)));
+        nav.addView(action("Tra cứu HĐĐT", fullEdition ? "/" : "/lite/"));
+        nav.addView(action("Tra cứu MST", "/mst"));
+        nav.addView(action("Báo giá HĐĐT", "/hddt/?autotax_panel=hddt"));
+        nav.addView(action("Tài khoản", "/user/"));
+
+        if (saved == null) load(fullEdition ? "/" : "/lite/");
+        else web.restoreState(saved);
+    }
+
+    @Override protected void onSaveInstanceState(Bundle out) {
+        if (web != null) web.saveState(out);
+        super.onSaveInstanceState(out);
+    }
+    @Override protected void onActivityResult(int request, int result, Intent data) {
+        super.onActivityResult(request, result, data);
+        if (request != CHOOSE_FILE || fileChooser == null) return;
+        fileChooser.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result, data));
+        fileChooser = null;
+    }
+    @Override public void onBackPressed() {
+        if (web != null && web.canGoBack()) web.goBack();
+        else super.onBackPressed();
+    }
+    @Override protected void onDestroy() {
+        if (fileChooser != null) { fileChooser.onReceiveValue(null); fileChooser = null; }
+        if (web != null) { web.stopLoading(); web.destroy(); web = null; }
+        super.onDestroy();
+    }
+}

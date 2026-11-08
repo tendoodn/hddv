@@ -1,23 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-labelledby="title">
-<title>AutoTax V1.2.4</title>
-<defs>
- <linearGradient id="panel" x1="0" y1="0" x2="1" y2="1">
-   <stop offset="0" stop-color="#131D29"/>
-   <stop offset=".62" stop-color="#070D15"/>
-   <stop offset="1" stop-color="#030508"/>
- </linearGradient>
- <linearGradient id="signal" x1="0" y1="0" x2="1" y2="1">
-   <stop offset="0" stop-color="#7AF5FF"/>
-   <stop offset=".5" stop-color="#21CEFF"/>
-   <stop offset="1" stop-color="#4387FF"/>
- </linearGradient>
-</defs>
-<rect x="0" y="0" width="512" height="512" rx="112" fill="url(#panel)"/>
-<rect x="15" y="15" width="482" height="482" rx="99" fill="none" stroke="#334657" stroke-width="2"/>
-<!-- Original AutoTax A monogram: speed, accuracy and automation. -->
-<path d="M112 386L214 158Q232 120 250 158L352 386" fill="none" stroke="#F2F7FF" stroke-width="38" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M175 313H288" fill="none" stroke="url(#signal)" stroke-width="34" stroke-linecap="round"/>
-<!-- Distinct circuit-check indicator: never a reuse of legacy Tendoo curves. -->
-<path d="M306 290L335 319L388 257" fill="none" stroke="url(#signal)" stroke-width="27" stroke-linecap="round" stroke-linejoin="round"/>
+<title>AutoTax</title>
+<path fill="#07121B" d="M112 0H400C462 0 512 50 512 112V400C512 462 462 512 400 512H112C50 512 0 462 0 400V112C0 50 50 0 112 0Z"/>
+<path fill="none" stroke="#334657" stroke-width="3" d="M112 15H400C455 15 497 57 497 112V400C497 455 455 497 400 497H112C57 497 15 455 15 400V112C15 57 57 15 112 15Z"/>
+<path fill="none" stroke="#F2F7FF" stroke-width="38" stroke-linecap="round" stroke-linejoin="round" d="M112 386L214 158Q232 120 250 158L352 386"/>
+<path fill="none" stroke="#21CEFF" stroke-width="34" stroke-linecap="round" d="M175 313H288"/>
+<path fill="none" stroke="#3EA8FF" stroke-width="27" stroke-linecap="round" stroke-linejoin="round" d="M306 290L335 319L388 257"/>
 <circle cx="386" cy="158" r="17" fill="#3ECDEB"/>
 </svg>

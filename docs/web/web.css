@@ -748,9 +748,9 @@ td.audit-info{color:#c6c6db}
  .captcha-input-box>label,.captcha-input-box input,.captcha-input-box .outline{grid-column:1!important;width:100%!important}
 }
 
-/* V1.2.3c Web-only galaxy image: mostly dark Milky Way field. Lite keeps its own background. */
-body.autotax-web-main{background:#03050b url('../assets/autotax-galaxy-dark.svg') center/cover fixed no-repeat!important;position:relative;isolation:isolate}
-body.autotax-web-main::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.18),rgba(0,0,0,.42))}
+/* V1.2.4.2 galaxy: denser stars with a restrained Milky Way band and soft bright edges. */
+body.autotax-web-main{background:#02040a url('../assets/autotax-galaxy-dark.svg?v=1242') center/cover fixed no-repeat!important;position:relative;isolation:isolate}
+body.autotax-web-main::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.08),rgba(0,0,0,.30))}
 body.autotax-web-main::after{content:none!important}
 
 /* CAPTCHA: image + input side-by-side on desktop, stacked on phone/PWA. */

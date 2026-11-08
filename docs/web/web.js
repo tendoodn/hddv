@@ -247,8 +247,11 @@ async function getCaptcha(){
   captchaIssuedAt=Date.now();
   $('captchaInput').value='';
   let result=null;
-  try{result=window.SvgCaptcha?.solve(svg)||null;}catch(_){
-   manualCaptcha('Cổng Thuế đã thay đổi mẫu CAPTCHA. Vui lòng nhập mã trên ảnh để tiếp tục.');
+  try{
+   const solver=await window.HDDT?.ensureCaptchaSolver?.();
+   result=solver?.solve?.(svg)||window.SvgCaptcha?.solve?.(svg)||null;
+  }catch(_){
+   manualCaptcha('Không nạp được bộ giải CAPTCHA tự động. Vui lòng nhập mã trên ảnh để tiếp tục.');
    return false;
   }
   const text=String(result?.text||'').trim();

@@ -238,3 +238,6 @@ body{background:#090b10!important}
 #searchForm .autotax-kind-search>#searchBtn{
   height:49px!important;min-height:49px!important
 }
+
+/* Keep the shared date hint visible in Lite at the same note size. */
+#searchForm .field:nth-child(3)>.date-help{display:block!important;grid-column:1/-1!important;font-size:12px!important;line-height:1.5!important;color:#bcbcc5!important;margin-top:1px!important}

@@ -713,14 +713,16 @@ async function buy(packageCode,button,options={}){
   const result=await response.json();
   if(requestEpoch!==paymentRequestEpoch)return;
   if(!response.ok||!result.success)throw Error(result.error||"Không tạo được đơn hàng.");
-  if(result.auto_activated||Number(result.order?.amount_vnd)===0){
-   $('paymentArea').hidden=true;
+  if(result.auto_activated||Number(result.order?.amount_vnd)<=0){
+   closePayment();
    paymentOrder=null;
    await refresh();
-   showMessage("Mã khuyến mãi đã giảm đơn về 0đ. Gói "+packageCode+" đã được kích hoạt thành công.",false);
+   const note="Mã khuyến mãi đã giảm đơn về 0đ. Gói "+packageCode+" đã được cộng tự động thành công.";
+   showMessage(note,false);
    const dlg=$('paymentSuccessDialog');
    if(dlg){
-    const text=$('paymentSuccessText');if(text)text.textContent="Gói "+packageCode+" đã được kích hoạt bằng mã khuyến mãi.";
+    const info=$('paymentSuccessInfo');if(info)info.textContent="Gói "+packageCode+" đã được kích hoạt bằng mã khuyến mãi.";
+    const balance=$('paymentSuccessBalance');if(balance)balance.textContent="Không cần quét QR hoặc chuyển khoản.";
     if(!dlg.open)dlg.showModal();
    }
    return;

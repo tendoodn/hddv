@@ -47,7 +47,7 @@
  function attach(){
   if(standalone())return;
   const header=document.getElementById('appsHeaderDownloadBtn');
-  if(header){header.textContent='Cài Apps';bind(header)}
+  if(header){header.textContent='Cài ứng dụng';bind(header)}
   if(scope==='lite'&&!document.getElementById('autotaxInstallApp')){
    const button=document.createElement('button');button.type='button';button.id='autotaxInstallApp';
    button.textContent='Cài ứng dụng';

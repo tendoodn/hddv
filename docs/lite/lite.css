@@ -166,3 +166,11 @@ body{background:#090b10!important}
  display:block!important;width:100%!important;min-width:0!important;
  min-height:42px!important;margin:0!important;box-sizing:border-box!important;
 }
+
+#liteResults .lite-sort-date{appearance:none;border:0;background:transparent;color:inherit;font:inherit;font-weight:700;padding:0;white-space:nowrap;cursor:pointer}
+#liteResults .lite-sort-date:focus-visible{outline:1px solid #5eb9ff;outline-offset:2px;border-radius:3px}
+
+#captchaBox:not([hidden]){display:grid!important;grid-template-columns:1fr!important;gap:8px!important}
+#captchaBox .captcha-info,#captchaBox .captcha-image-box,#captchaBox .captcha-input-box{grid-column:1!important;width:100%!important}
+#captchaBox .captcha-input-box{display:grid!important;grid-template-columns:1fr!important}
+#captchaBox .captcha-input-box>label,#captchaBox .captcha-input-box input,#captchaBox .captcha-input-box button{grid-column:1!important;width:100%!important}

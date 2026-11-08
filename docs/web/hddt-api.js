@@ -771,5 +771,5 @@
     return Object.fromEntries(msts.filter((m) => store.msts[m]).map((m) => [m, store.msts[m]]));
   }
 
-  window.HDDT = { KINDS, FORMS, TTHAI, TTXLY, DELAY, originalLookup, getSessionInfo, splitMonths, splitDays, splitFor, search, fetchInvoice, fetchOriginal, invoiceFromXml, illegalCheck, sleep };
+  window.HDDT = { KINDS, FORMS, TTHAI, TTXLY, DELAY, originalLookup, getSessionInfo, splitMonths, splitDays, splitFor, search, fetchInvoice, fetchOriginal, invoiceFromXml, illegalCheck, sleep, ensureCaptchaSolver };
 })();

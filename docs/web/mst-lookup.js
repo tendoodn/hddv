@@ -112,10 +112,10 @@ function render(){
    }
   });
   actions.append(copy);
-  for(const [portal,label] of [['business','Ghi nhận từ DN'],['personal','Ghi nhận từ TNCN']]){
+  for(const [portal,label] of [['business','Tra chính thức DN'],['personal','Tra chính thức TNCN']]){
    const importButton=document.createElement('button');
    importButton.type='button';importButton.className='mst-personal-copy';
-   importButton.textContent=checks[portal]?'Sửa kết quả '+(portal==='business'?'DN':'TNCN'):label;
+   importButton.textContent=checks[portal]?'Tra lại '+(portal==='business'?'DN':'TNCN'):label;
    importButton.addEventListener('click',()=>openOfficial(i,portal));
    actions.append(importButton);
   }
@@ -134,7 +134,7 @@ function render(){
    'Dữ liệu từ người dùng dán vào: không tự động kiểm chứng tại máy chủ Cục Thuế.':
    v.verified?(v.source||'Nguồn API tham khảo, không phải xác nhận của Cục Thuế'):
    ((v.error==='personal_portal_required'||v.error==='personal_source_not_configured')?
-    'Mã CCCD 12 số: mở cổng Thuế TNCN, nhập tại ô Số CMND/Thẻ căn cước hoặc MST theo biểu mẫu đang hiển thị, nhập CAPTCHA và ghi nhận đúng dòng kết quả. AutoTax chưa có API cá nhân được cấp phép.':
+    'Mã CCCD 12 số: bấm Tra chính thức TNCN, nhập CAPTCHA trong AutoTax để đối chiếu trực tiếp; vẫn có nút mở cổng ngoài làm dự phòng.':
     v.error==='rate_limited'?'Nguồn giới hạn lượt; hãy thử lại sau.':
     v.error==='upstream_unavailable'?'Dịch vụ nguồn tạm thời không truy cập được.':
     'Chưa tìm thấy thông tin đủ để xác minh.');
@@ -255,6 +255,9 @@ async function run(){
    (parsed.valid.some(x=>x.kind==='personal')?
     '; mã định danh 12 số cần nguồn được cấp quyền tra cứu cá nhân.':'.'));
  }finally{running=false;$('startMst').disabled=false;render()}
+ if(parsed.valid.length===1&&parsed.valid[0].kind==='personal'&&state[0]&&!state[0].verified){
+  openOfficial(0,'personal');
+ }
 }
 function exportXlsx(){
  const rows=state.filter(Boolean);

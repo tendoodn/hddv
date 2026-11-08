@@ -78,7 +78,7 @@
    <label for="mstInput" class="mst-label">Danh sách MST <span id="mstInputCount" class="mst-count">0 mã</span></label>
    <textarea id="mstInput" rows="5" maxlength="700" placeholder="3600675874&#10;3600675874-001&#10;012345678901"></textarea>
    <button type="button" id="startMst" class="mst-button primary">↻ &nbsp;Tra cứu đợt mới</button>
-   <p class="mst-note">Tối đa 20 mã/lượt. <strong>CCCD 12 số:</strong> AutoTax giữ nguyên cả số 0 đầu, không gửi số định danh đến API doanh nghiệp và không tự kết luận “không tồn tại”. Mở cổng Thuế TNCN, nhập vào ô <em>Số CMND/Thẻ căn cước</em> (hoặc ô MST nếu giao diện hiện tại hỗ trợ số định danh), nhập CAPTCHA rồi ghi nhận kết quả. Dòng trả về có thể chứa cả MST 10 số trước đây và CCCD 12 số.</p>
+   <p class="mst-note">Tối đa 20 mã/lượt. <strong>CCCD 12 số:</strong> AutoTax giữ nguyên cả số 0 đầu, không gửi số định danh đến API doanh nghiệp. Khi cần đối chiếu, AutoTax tải CAPTCHA từ cổng Thuế TNCN để bạn nhập ngay trong trang và gửi truy vấn theo trường CMND/Thẻ căn cước; nút mở cổng chính thức vẫn có sẵn làm dự phòng.</p>
   </section>
   <section class="mst-panel" aria-label="Tiến trình và kết quả tra cứu">
    <div class="mst-title-line"><div><h2>Tiến trình tra cứu</h2><p id="mstState" style="margin:0">Nhập mã số thuế rồi bấm tra cứu.</p></div><button id="downloadMst" type="button" disabled class="mst-button secondary">⇩ Tải file Excel <span id="downloadCount"></span></button></div>
@@ -137,6 +137,6 @@
 </dialog>
 <script src="../web/xlsx.js?v=1"></script>
 <script src="../web/mst-official.js?v=3"></script>
-<script src="../web/mst-lookup.js?v=123a1"></script>
+<script src="../web/mst-lookup.js?v=123a2"></script>
 <script src="../site-footer.js?v=123a1"></script>
 </body></html>

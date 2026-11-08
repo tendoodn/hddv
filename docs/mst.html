@@ -20,7 +20,7 @@
 .mst-panel textarea{width:100%;margin:10px 0 14px;border:1px solid #323239;border-radius:9px;padding:15px;resize:vertical;min-height:130px;background:#19191b;color:#fff;font:600 16px/1.5 system-ui}
 .mst-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid #3a3a40;border-radius:9px;background:#1b1b1e;color:#fff;cursor:pointer;padding:12px 15px;font-weight:750;font-size:14px;min-height:45px}
 .mst-button:disabled{opacity:.5;cursor:wait}.mst-button.primary{background:#232326;width:100%;margin:12px 0}.mst-button.secondary{color:#83b6ff}
-.mst-note{font-size:12px!important;color:#a3a3ad!important;margin-top:12px!important;margin-bottom:0!important}
+.mst-note{font-size:12px!important;color:#a3a3ad!important;margin-top:12px!important;margin-bottom:0!important}.mst-api-status{margin-top:10px!important;border:1px solid #334a52;background:#17252b;color:#b8e4f5!important;border-radius:8px;padding:9px 12px;line-height:1.55}
 .mst-title-line{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
 .mst-progress-top{font-weight:750;font-size:14px;margin-top:36px;display:flex;justify-content:space-between}
 .mst-track{height:12px;border-radius:99px;background:#25252c;overflow:hidden;margin-top:12px}
@@ -84,7 +84,8 @@
    <label for="mstInput" class="mst-label">Danh sách MST <span id="mstInputCount" class="mst-count">0 mã</span></label>
    <textarea id="mstInput" rows="5" maxlength="700" placeholder="3600675874&#10;3600675874-001&#10;012345678901"></textarea>
    <button type="button" id="startMst" class="mst-button primary">↻ &nbsp;Tra cứu đợt mới</button>
-   <p class="mst-note">Tối đa 20 mã/lượt. <strong>Mã 12 số / CCCD:</strong> giữ nguyên số 0 đầu. Có thể tìm thấy kết quả hộ kinh doanh trên cổng doanh nghiệp và thông tin cá nhân tại cổng TNCN. Hai cổng sử dụng CAPTCHA riêng. Nếu máy chủ không tải được CAPTCHA, hãy mở cổng Thuế trực tiếp bằng liên kết trong hộp tra cứu. AutoTax hiện chưa có tính năng tự nhận diện CAPTCHA.</p>
+   <p class="mst-note">Tối đa 20 mã/lượt. <strong>Mã 12 số / CCCD:</strong> giữ nguyên số 0 đầu. Có thể tìm thấy kết quả hộ kinh doanh trên cổng doanh nghiệp và thông tin cá nhân tại cổng TNCN. Hai cổng sử dụng CAPTCHA riêng. Nếu máy chủ không tải được CAPTCHA, hãy mở cổng Thuế trực tiếp bằng liên kết trong hộp tra cứu. Bản Web không tự giải CAPTCHA; có thể cài tiện ích Chrome OCR để hỗ trợ nhận dạng ngay trên cổng Thuế, không yêu cầu Supabase tải ảnh.</p>
+   <p id="mstApiStatus" class="mst-api-status" role="status" aria-live="polite">Đang kiểm tra trạng thái API được cấp phép…</p>
   </section>
   <section class="mst-panel" aria-label="Tiến trình và kết quả tra cứu">
    <div class="mst-title-line"><div><h2>Tiến trình tra cứu</h2><p id="mstState" style="margin:0">Nhập mã số thuế rồi bấm tra cứu.</p></div><button id="downloadMst" type="button" disabled class="mst-button secondary">⇩ Tải file Excel <span id="downloadCount"></span></button></div>
@@ -100,7 +101,7 @@
     <select id="mstFilter"><option value="all">Tất cả</option><option value="ok">Đã có dữ liệu</option><option value="missing">Chưa xác minh</option></select></label></div>
    <div class="mst-table-wrap"><table class="mst-table"><thead><tr><th>STT</th><th>Mã số thuế</th><th>Thông tin người nộp thuế</th><th>Cơ quan quản lý</th><th>Trạng thái</th></tr></thead><tbody id="mstResults"></tbody></table></div>
    <div class="mst-progress-note" id="noticeMst" role="status" aria-live="polite"></div>
-   <p class="mst-foot">Nguồn tự động: VietQR và các dịch vụ dữ liệu doanh nghiệp qua AutoTax (không phải dữ liệu đã xác minh trực tiếp từ Cục Thuế). Trạng thái và cơ quan thuế chỉ hiện nếu nguồn trả về. Mỗi MST có thể đối chiếu qua CAPTCHA hoặc kiểm tra thủ công tại cả hai cổng chính thức: <a href="https://tracuunnt.gdt.gov.vn/tcnnt/mstdn.jsp" target="_blank" rel="noopener noreferrer">cổng Thuế doanh nghiệp</a> và <a href="https://tracuunnt.gdt.gov.vn/tcnnt/mstcn.jsp" target="_blank" rel="noopener noreferrer">cổng Thuế cá nhân</a>. Không mặc định đánh dấu “Đang hoạt động” nếu nguồn không xác minh.</p>
+   <p class="mst-foot">Nguồn tự động: ưu tiên Pay2S có giấy phép, sau đó các nguồn dữ liệu doanh nghiệp được hỗ trợ (không phải xác minh trực tiếp của Cục Thuế). API 12 số chỉ dùng nếu đã được cấu hình quyền riêng; nếu chưa có, chọn Chrome OCR dự phòng. Trạng thái và cơ quan thuế chỉ hiện nếu nguồn trả về. Mỗi MST có thể đối chiếu qua CAPTCHA hoặc kiểm tra thủ công tại cả hai cổng chính thức: <a href="https://tracuunnt.gdt.gov.vn/tcnnt/mstdn.jsp" target="_blank" rel="noopener noreferrer">cổng Thuế doanh nghiệp</a> và <a href="https://tracuunnt.gdt.gov.vn/tcnnt/mstcn.jsp" target="_blank" rel="noopener noreferrer">cổng Thuế cá nhân</a>. Không mặc định đánh dấu “Đang hoạt động” nếu nguồn không xác minh.</p>
   </section>
  </div>
 </main>
@@ -142,6 +143,6 @@
 </dialog>
 <script src="../web/xlsx.js?v=1"></script>
 <script src="../web/mst-official.js?v=3"></script>
-<script src="../web/mst-lookup.js?v=123a4"></script>
+<script src="../web/mst-lookup.js?v=123a5"></script>
 <script src="../site-footer.js?v=123b1"></script>
 </body></html>

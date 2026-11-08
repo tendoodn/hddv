@@ -245,7 +245,7 @@ async function run(){
  if($('mstOfficialDialog').open)$('mstOfficialDialog').close();
  $('startMst').disabled=true;$('mstFilter').value='all';
  state.length=0;total=parsed.valid.length;completed=0;render();
- $('mstState').textContent='Ưu tiên API Pay2S; Chrome OCR là phương án dự phòng.';
+ $('mstState').textContent='Ưu tiên XInvoice (khi đã cấp quyền), tiếp theo VietQR và các nguồn DN; Chrome OCR là dự phòng.';
  const apiStatus=$('mstApiStatus');
  if(apiStatus)apiStatus.textContent=caps.unknown?
   'Chưa kiểm tra được quyền API 12 số; chưa gửi số định danh đến nguồn ngoài.':

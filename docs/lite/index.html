@@ -420,6 +420,44 @@ html.autotax-auth-gated #webLoginDialog .autotax-login-actions-grid>a.web-dialog
 }
 </style>
 <style id="autotax-install-visibility-v123">#appsHeaderDownloadBtn[hidden]{display:none!important}</style>
+<style id="autotax-polish-v124f">
+#webLoginDialog .autotax-login-actions-grid > #webLoginToSignup,
+#webLoginDialog .autotax-login-actions-grid > #webLoginToForgot,
+#webLoginDialog .autotax-login-actions-grid > a.web-dialog-button,
+html.autotax-auth-gated #webLoginDialog .autotax-login-actions-grid > a.web-dialog-button{
+  appearance:none!important;display:flex!important;align-items:center!important;justify-content:center!important;
+  min-height:48px!important;padding:10px 12px!important;
+  color:#fff!important;background:#656974!important;border:0!important;
+  border-radius:14px!important;box-shadow:none!important;
+  font:inherit!important;font-weight:800!important;line-height:1.3!important;
+  text-align:center!important;text-decoration:none!important;
+}
+#webLoginDialog .autotax-login-actions-grid > #webLoginToSignup:hover,
+#webLoginDialog .autotax-login-actions-grid > #webLoginToForgot:hover,
+#webLoginDialog .autotax-login-actions-grid > a.web-dialog-button:hover,
+html.autotax-auth-gated #webLoginDialog .autotax-login-actions-grid > a.web-dialog-button:hover{
+ background:#797e89!important;border-color:transparent!important;
+}
+.toplinks #extensionHeaderDownloadBtn,.toplinks #appsHeaderDownloadBtn{
+ background:#facc15!important;color:#24200c!important;border:1px solid #eab308!important;
+ font-weight:800!important;border-radius:9px!important;text-shadow:none!important;
+ box-shadow:0 0 0 1px rgba(234,179,8,.28)!important;
+ animation:autotaxGoldRing 2.1s ease-in-out infinite!important;
+}
+.toplinks #extensionHeaderDownloadBtn:hover,.toplinks #appsHeaderDownloadBtn:hover{
+ background:#fde047!important;color:#1c1917!important;border-color:#fef08a!important;
+}
+.toplinks #extensionHeaderDownloadBtn:focus-visible,.toplinks #appsHeaderDownloadBtn:focus-visible{
+ outline:3px solid #fde68a!important;outline-offset:3px!important;
+}
+@keyframes autotaxGoldRing{
+ 0%,65%,100%{box-shadow:0 0 0 1px rgba(234,179,8,.28)}
+ 80%{box-shadow:0 0 0 4px rgba(250,204,21,.22)}
+}
+@media(prefers-reduced-motion:reduce){
+ .toplinks #extensionHeaderDownloadBtn,.toplinks #appsHeaderDownloadBtn{animation:none!important}
+}
+</style>
 </head>
 <body>
 <style>
@@ -458,9 +496,9 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 <main class="wrap">
   <div class="topbar"><a class="logo" href="/"><img src="/favicon.svg?v=12441" alt="Logo AutoTax" width="43" height="43" style="vertical-align:middle;border-radius:9px;margin-right:9px" decoding="async">AUTOTAX <span>LITE V1.2.4</span></a>
     <a id="liteHome" href="/" title="Quay lại trang chủ AutoTax">Về Trang chủ</a>
-    <nav class="toplinks" aria-label="Tải ứng dụng AutoTax"><a id="extensionHeaderDownloadBtn" class="web-search-blink autotax-extension-cta" href="https://drive.google.com/file/d/11RKYs_mCb5yI7dTc3UyGRekmdbPoyCjt/view?usp=drivesdk" target="_blank" rel="noopener noreferrer">Tải Extension Chrome</a><a id="appsHeaderDownloadBtn" class="web-search-blink autotax-extension-cta" href="#" role="button" hidden>Tải App</a></nav></div>
+    <nav class="toplinks" aria-label="Tải ứng dụng AutoTax"><a id="extensionHeaderDownloadBtn" class="web-search-blink autotax-extension-cta" href="https://drive.google.com/file/d/1zYsQ2lrA6kFBquSYLPK1mEc_TumbcqYS/view?usp=drivesdk" target="_blank" rel="noopener noreferrer">Tải Extension Chrome</a><a id="appsHeaderDownloadBtn" class="web-search-blink autotax-extension-cta" href="#" role="button" hidden>Tải App</a></nav></div>
   <header class="hero">
-    <h1>Tải hóa đơn điện tử hàng loạt</h1>
+    <h1>Tải Hóa Đơn Điện Tử Hàng Loạt</h1>
     <p>Tra cứu hóa đơn → Chọn hồ sơ → Xuất Excel, XML và PDF nhà phát hành</p>
 </header>
 <dialog id="webLoginDialog" class="web-account-dialog" aria-labelledby="webLoginTitle">
@@ -621,8 +659,6 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
         <button id="exportPdf" type="button" title="Thử lấy PDF thực từ nhà phát hành. Nếu không thể truy cập do CAPTCHA hoặc phiên đăng nhập, AutoTax xuất bản dựng có nhãn KHÔNG PHẢI GỐC và hướng dẫn lấy tệp chính thức.">Thử lấy PDF gốc</button>
       </div>
     </div>
-    <p class="result-help">Phạm vi tải được xác định tự động: nếu có hóa đơn đã tick trong danh sách đang hiển thị thì chỉ tải các hóa đơn đó; nếu không tick, tải tất cả hóa đơn thuộc bộ lọc hiện tại. Không cần chọn thêm chế độ xuất. Việc lấy PDF gốc phụ thuộc nhà phát hành và bước xác thực hợp lệ.</p>
-    <p class="result-help" id="originalPdfPolicy"><strong>Thử lấy PDF gốc:</strong> chỉ tệp PDF nhận trực tiếp từ nhà phát hành mới được xếp vào thư mục PDF gốc. Tệp dựng từ dữ liệu Thuế hoặc do người dùng gắn được tách riêng và ghi rõ <strong>KHÔNG PHẢI PDF GỐC</strong>. AutoTax không tự vượt CAPTCHA hoặc xác minh chữ ký số.</p>
     <div class="table-wrap"><table><thead><tr><th><label class="row-select"><input id="selectAllInvoices" type="checkbox" title="Chọn toàn bộ hóa đơn đang hiển thị"><span>Chọn</span></label></th><th>Loại</th><th><button id="sortInvoiceDate" type="button" class="table-sort-btn" title="Xếp theo ngày lập">Ngày lập ↓</button></th><th>Ký hiệu / Số HĐ</th><th>Đối tác</th><th>Tổng thanh toán</th><th>Thuế</th><th>Trạng thái</th><th>Thao tác hóa đơn</th></tr></thead><tbody id="resultRows"></tbody></table></div>
     <nav id="resultPageNav" class="result-page-nav" aria-label="Phân trang kết quả hóa đơn">
       <label for="resultPageSize" class="result-page-size-label">Số tờ/trang
@@ -845,5 +881,5 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
  <div id="invoicePdfCanvasPages" aria-label="Các trang PDF được hiển thị dưới dạng ảnh" hidden></div>
  <iframe id="invoicePdfPreviewFrame" title="Bản xem PDF hóa đơn" hidden></iframe>
 </dialog>
-<script src="/site-footer-v124.js?v=20261108bottom12454"></script>
+<script src="/site-footer-v124.js?v=20261108polish124f"></script>
 </body></html>

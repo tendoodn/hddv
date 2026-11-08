@@ -517,6 +517,19 @@ td.audit-info{color:#c6c6db}
 #stockMapBtn[hidden]{display:none!important}
 #stockMapBtn:not([hidden]){padding:9px 13px;border-radius:9px;border:1px solid #d09148;background:#3b2a1c;color:#ffe8bb;font-size:12px;font-weight:850;cursor:pointer}
 #stockMapBtn:not([hidden]):hover{background:#614128}
+#stockSingleBtn{background:transparent!important;border-color:#e45b64!important;color:#ffd4d8!important}
+#stockSingleBtn:hover{background:#421f24!important;border-color:#ff737d!important}
+#stockCreateProductsBtn:not([hidden]),#stockCreateProductsDialogBtn{padding:9px 13px;border-radius:9px;border:1px solid #cf7378!important;background:#4a292c!important;color:#ffd8da!important;font-size:12px;font-weight:850;cursor:pointer}
+#stockCreateProductsBtn:not([hidden]):hover,#stockCreateProductsDialogBtn:hover{background:#633236!important;border-color:#ea858b!important}
+.stock-map-alert{gap:8px;flex-wrap:wrap}
+@keyframes autotax-sku-soft-shake{0%,82%,100%{transform:translateX(0)}86%{transform:translateX(-1.5px)}90%{transform:translateX(1.5px)}94%{transform:translateX(-1px)}98%{transform:translateX(1px)}}
+#stockMapBtn:not([hidden]){animation:autotax-sku-soft-shake 3.2s ease-in-out infinite}
+#invoicePdfPreviewMeta{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#invoicePdfPreviewMeta .invoice-pdf-rebuilt-warning{color:#ff3b3b!important;font-weight:900}
+#invoicePdfPreviewMeta .invoice-pdf-copy-mst{min-height:26px;padding:3px 8px;border-radius:7px;border:1px solid #7c8794;background:#20242a;color:#eef2f7;font:700 11px system-ui;cursor:pointer}
+#invoicePdfPreviewMeta .invoice-pdf-copy-mst:disabled{opacity:.45;cursor:default}
+@media(prefers-reduced-motion:reduce){#stockMapBtn:not([hidden]){animation:none}}
+
 @media(max-width:600px){.stock-sku-dialog{padding:14px}.stock-sku-dialog-actions{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 /* V1.1.22h — one aligned row for platform and SKU template action. */

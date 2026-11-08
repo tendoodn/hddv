@@ -719,6 +719,10 @@ function init(){
   updateScope();
  });
  // No redundant export-scope selector: changes to filters/checkboxes update the export set.
+ $('sortInvoiceDate')?.addEventListener('click',()=>{
+  dateSortAsc=!dateSortAsc;currentResultPage=1;updateDateSortHeader();renderVisible();
+ });
+ updateDateSortHeader();
  $('visibleKind').addEventListener('change',()=>{currentResultPage=1;renderVisible()});
  $('visibleMonth').addEventListener('change',()=>{currentResultPage=1;renderVisible()});
  $('clearVisibleMonth').addEventListener('click',()=>{$('visibleMonth').value='';currentResultPage=1;renderVisible()});
@@ -810,7 +814,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  const toolbar=document.createElement('div');toolbar.className='invoice-pdf-toolbar';
  const title=document.createElement('div');
  const heading=document.createElement('strong');heading.id='invoicePdfPreviewTitle';heading.textContent='Thông tin hóa đơn';
- const meta=document.createElement('small');meta.id='invoicePdfPreviewMeta';meta.textContent='Bản dựng từ dữ liệu Thuế · Không phải PDF gốc';
+ const meta=document.createElement('small');meta.id='invoicePdfPreviewMeta';meta.textContent='Đây là bản dựng';
  title.append(heading,meta);toolbar.append(title);
  const actions=document.createElement('div');actions.className='invoice-pdf-buttons';
  const download=document.createElement('button');download.id='downloadInvoicePdfPreview';download.type='button';download.className='outline';download.disabled=true;download.textContent='↓ Tải PDF';

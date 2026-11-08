@@ -526,6 +526,7 @@ td.audit-info{color:#c6c6db}
 #stockMapBtn:not([hidden]){animation:autotax-sku-soft-shake 3.2s ease-in-out infinite}
 #invoicePdfPreviewMeta{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 #invoicePdfPreviewMeta .invoice-pdf-rebuilt-warning{color:#ff3b3b!important;font-weight:900}
+#invoicePdfPreviewMeta .invoice-pdf-seller-mst{color:inherit}
 #invoicePdfPreviewMeta .invoice-pdf-copy-mst{min-height:26px;padding:3px 8px;border-radius:7px;border:1px solid #7c8794;background:#20242a;color:#eef2f7;font:700 11px system-ui;cursor:pointer}
 #invoicePdfPreviewMeta .invoice-pdf-copy-mst:disabled{opacity:.45;cursor:default}
 @media(prefers-reduced-motion:reduce){#stockMapBtn:not([hidden]){animation:none}}

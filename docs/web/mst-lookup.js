@@ -548,4 +548,13 @@ $('mstFilter').addEventListener('change',render);
 $('startMst').addEventListener('click',()=>void run());
 $('downloadMst').addEventListener('click',exportXlsx);
 render();
+// Read-only capability check. Never transmit a personal identifier until the
+// provider has been explicitly configured for 12-digit personal lookups.
+void getApiCapabilities().then(caps=>{
+ const el=$('mstApiStatus');
+ if(!el)return;
+ el.textContent=caps.unknown?'Không kết nối được API; mã 12 số sẽ không gửi khi chưa xác minh quyền. Có thể dùng Chrome OCR.':
+  caps.personalApiConfigured?'Pay2S 12 số đã được cấu hình; quyền thực tế sẽ kiểm tra khi tra cứu.':
+   'Chưa có quyền Pay2S cho 12 số; Chrome OCR là phương án dự phòng.';
+});
 })();

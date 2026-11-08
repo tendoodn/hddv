@@ -31,8 +31,8 @@
   async function ensureCaptchaSolver() {
     if (globalThis.SvgCaptcha?.solve) return globalThis.SvgCaptcha;
     if (!captchaLoader) captchaLoader = (async () => {
-      await loadLocalScript('captcha-svg-templates.js?v=123captcha2');
-      await loadLocalScript('captcha-svg.js?v=123captcha2');
+      await loadLocalScript('captcha-svg-templates.js?v=123captcha3');
+      await loadLocalScript('captcha-svg.js?v=123captcha3');
       if (!globalThis.SvgCaptcha?.solve) throw new Error('Bộ giải CAPTCHA chưa khởi tạo.');
       return globalThis.SvgCaptcha;
     })().catch((error) => { captchaLoader = null; throw error; });

@@ -86,9 +86,6 @@ body{background:#090b10!important}
  .topbar .logo img{width:29px!important;height:29px!important}
 }
 
-/* Lite has PDF viewing only; no ZIP, Excel, or PDF download controls. */
-#downloadInvoicePdfPreview{display:none!important}
-#invoicePdfPreviewDialog .invoice-pdf-toolbar{padding:9px}
 
 /* Mobile MST drawer uses the viewport, never the half-width MST input column. */
 @media(max-width:700px){
@@ -142,14 +139,6 @@ body{background:#090b10!important}
 #liteStatus:empty:before{content:""}
 
 
-/* PDF viewer must use the real visual viewport, not Lite's 80% page scale. */
-body.autotax-pdf-open{
-  zoom:1!important;
-  transform:none!important;
-  transform-origin:top left!important;
-  width:100%!important;
-  max-width:100%!important;
-}
 
 /* V1.2.2 CAPTCHA fallback: never squeeze the manual input into the image row. */
 #captchaBox:not([hidden]){

@@ -64,6 +64,12 @@
   try{await navigator.clipboard.writeText(text);return true}catch{}
   try{const area=document.createElement('textarea');area.value=text;area.setAttribute('readonly','');area.style.cssText='position:fixed;left:-9999px;top:-9999px';document.body.append(area);area.select();const ok=document.execCommand('copy');area.remove();return ok}catch{return false}
  }
+ function renderInvoiceTitle(row){
+  const title=$('invoicePdfPreviewTitle');if(!title)return;
+  const symbol=String(row?.khhdon||'').trim(),number=String(row?.shdon||'').trim();
+  const suffix=[symbol,number?('Số '+number):''].filter(Boolean).join(' · ');
+  title.textContent='Thông tin hóa đơn'+(suffix?' · '+suffix:'');
+ }
  function renderMeta(meta,row,detail){
   if(!meta)return;
   const mst=String(detail?.head?.nbmst||row?.nbmst||'').trim();
@@ -91,6 +97,7 @@
   clear();
   const request=++generation;
   status.hidden=false;status.textContent='Đang dựng bản thể hiện PDF…';
+  renderInvoiceTitle(row);
   renderMeta(meta,row,null);
   document.body?.classList.add('autotax-pdf-open');
   syncViewerViewport();

@@ -30,32 +30,31 @@ function pushState(state,session,syncedAt=Date.now()){
 async function applyExtensionState(msg){
  const extAt=Number(msg.syncedAt)||0,currentAt=webAt();
  const {data:{session:current}}=await client.auth.getSession();
- // No shared timestamp yet: only import a valid Add-on session. Never let an
- // old browser session overwrite an explicit Add-on logout marker.
- if(extAt===0){
-  if(msg.state==='signed_in'&&validSession(msg.session)&&!current){
-   applying=true;
-   try{await client.auth.setSession({access_token:msg.session.access_token,refresh_token:msg.session.refresh_token})}
-   finally{queueMicrotask(()=>{applying=false})}
-  }else if(current)pushState('signed_in',current,Date.now());
+ // An authenticated Web session is authoritative for this origin. An older
+ // Add-on logout (or a stale session from another account) must never call
+ // signOut or replace a freshly authenticated Web session.
+ if(current){
+  const sameSession=msg.state==='signed_in'&&validSession(msg.session)&&
+   msg.session.user.id===current.user.id&&msg.session.access_token===current.access_token;
+  if(!sameSession||extAt===0){
+   pushState('signed_in',current,Math.max(Date.now(),currentAt+1,extAt+1));
+  }
   finish();return;
  }
- if(extAt>currentAt){
+ // Only an unauthenticated Web tab may inherit a valid Add-on login. Do not
+ // revive a session older than the last explicit Web sign-out/sync marker.
+ if(msg.state==='signed_in'&&validSession(msg.session)){
+  if(currentAt>0&&extAt<=currentAt){finish();return}
   applying=true;
   try{
-   if(msg.state==='signed_in'&&validSession(msg.session)){
-    await client.auth.setSession({access_token:msg.session.access_token,refresh_token:msg.session.refresh_token});
-   }else{
-    await client.auth.signOut({scope:'local'}).catch(()=>null);
-   }
-   setWebAt(extAt);
+   await client.auth.setSession({
+    access_token:msg.session.access_token,refresh_token:msg.session.refresh_token
+   });
+   setWebAt(Math.max(Date.now(),extAt));
   }finally{queueMicrotask(()=>{applying=false})}
- }else if(currentAt>extAt){
-  pushState(current?'signed_in':'signed_out',current,currentAt);
- }else if(msg.state==='signed_out'&&current){
-  applying=true;
-  try{await client.auth.signOut({scope:'local'}).catch(()=>null)}
-  finally{queueMicrotask(()=>{applying=false})}
+ }else if(extAt>currentAt){
+  // Record the Add-on's state but never sign a user out of the Web.
+  setWebAt(extAt);
  }
  finish();
 }

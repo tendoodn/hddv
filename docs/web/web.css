@@ -670,3 +670,19 @@ td.audit-info{color:#c6c6db}
    Keep them out of browser password managers while preserving masked display. */
 .tax-secret-input{-webkit-text-security:disc!important}
 .tax-secret-input.tax-secret-revealed{-webkit-text-security:none!important}
+
+
+/* Result select-all stays below the word "Chọn", never beside it. */
+.result-select-head .result-select-stack{
+ display:flex!important;
+ flex-direction:column!important;
+ align-items:center!important;
+ justify-content:center!important;
+ gap:6px!important;
+ width:100%!important;
+ margin:0!important;
+}
+.result-select-head .result-select-stack input{margin:0!important}
+@media(max-width:700px){
+ #notice{white-space:pre-line!important}
+}

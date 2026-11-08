@@ -76,33 +76,30 @@
     if(best.score<min)throw Error('Không nhận dạng được hàng tiêu đề trong file Excel Tendoo.');
     return best;
   }
-  // Layouts are pinned to the two real merchant exports supplied by users:
-  // MISA: "Danh sách hàng hóa" with a title on row 1 and 7 headers on row 3.
-  // Tendoo: "BÁO CÁO SẢN PHẨM" with SKU in column G on row 2.
-  // Do NOT loosely accept an unrelated spreadsheet just because two columns
-  // happen to be named SKU and name; otherwise mappings can be corrupted.
+  // V1.2.4: recognize real Tendoo/MISA exports by semantic headers instead of
+  // hard-coding a single row/column position. Merchant exports can prepend titles,
+  // add optional columns, or move SKU while preserving the documented header names.
   function validateCatalogLayout(rows,expectedPlatform){
-    const hMisa=(rows[2]||[]).map(norm),hTendoo=(rows[1]||[]).map(norm);
-    const misa=norm(rows[0]?.[0])==='danh sach hang hoa' &&
-      ['stt','ma hang hoa','ten hang hoa','gia ban','don vi tinh','loai hang hoa','trang thai']
-        .every((v,i)=>hMisa[i]===v);
-    const tendoo=['stt','ten san pham','nhom phan loai 1','ten phan loai 1',
-      'nhom phan loai 2','ten phan loai 2','ma san pham sku','trang thai']
-        .every((v,i)=>hTendoo[i]===v);
-    const platform=expectedPlatform==='misa'?'misa':expectedPlatform==='tendoo'?'tendoo':null;
-    if(!(platform==='misa'?misa:platform==='tendoo'?tendoo:misa||tendoo))
-      throw Error('File không hợp lệ, vui lòng tải lại. Chỉ hỗ trợ Danh sách hàng hóa MISA hoặc BC_San_Pham Tendoo đúng cấu trúc.');
-    return misa?'misa':'tendoo';
+    const h=header(rows,2);
+    const labels=(h.headers||[]).map(norm);
+    const looksMisa=labels.some(x=>x==='ma hang hoa')&&labels.some(x=>x==='ten hang hoa');
+    const looksTendoo=labels.some(x=>x==='ma san pham sku'||x==='sku')&&
+      labels.some(x=>x==='ten san pham'||x==='ten san pham nguyen lieu');
+    const expected=expectedPlatform==='misa'?'misa':expectedPlatform==='tendoo'?'tendoo':null;
+    if(expected==='misa'&&!looksMisa)
+      throw Error('File chưa đúng Danh sách hàng hóa MISA: cần cột Mã hàng hóa và Tên hàng hóa.');
+    if(expected==='tendoo'&&!looksTendoo)
+      throw Error('File chưa đúng BC_San_Pham Tendoo: cần cột Tên sản phẩm và Mã sản phẩm (SKU).');
+    if(!expected&&!looksMisa&&!looksTendoo)
+      throw Error('Không nhận dạng được danh mục MISA/Tendoo theo tên cột.');
+    return {format:expected||(looksMisa?'misa':'tendoo'),header:h};
   }
   async function catalog(file,expectedPlatform){
     const rows=await workbook(file);
-    const format=validateCatalogLayout(rows,expectedPlatform);
-    const h=header(rows,2);
+    const checked=validateCatalogLayout(rows,expectedPlatform);
+    const format=checked.format,h=checked.header;
     if(h.columns.sku==null||h.columns.name==null)
       throw Error('File không hợp lệ, vui lòng tải lại. Thiếu cột mã SKU hoặc tên sản phẩm.');
-    if(format==='misa'&&(h.index!==2||h.columns.sku!==1||h.columns.name!==2)||
-       format==='tendoo'&&(h.index!==1||h.columns.sku!==6||h.columns.name!==1))
-      throw Error('File không hợp lệ, vui lòng tải lại. Cột SKU không đúng vị trí mẫu.');
     const out=[],seen=new Set();
     for(const row of rows.slice(h.index+1)){
       const sku=String(row[h.columns.sku]??'').trim(),name=String(row[h.columns.name]??'').trim();
@@ -190,12 +187,6 @@
       a.product.name.localeCompare(b.product.name,'vi')||
       a.product.sku.localeCompare(b.product.sku,'vi'));
     return matches.slice(0,max).map(x=>x.product);
-  }
-  // File xuất luôn ưu tiên SKU trong danh mục. Khi thiếu liên kết chỉ ghi gợi ý mã trên hóa đơn, không coi là mã đã xác thực.
-  function outputSku(line,product){
-    if(product?.sku)return product.sku;
-    const suggestion=String(line?.ma??'').trim().replace(/[\r\n\t]+/g,' ').slice(0,80);
-    return 'THIẾU MÃ'+(suggestion?' gợi ý '+suggestion:'');
   }
   function linkedAliasProduct(line,items,links,key){
     const current=String(key||'');
@@ -310,7 +301,7 @@
         const product=findProduct(line,items,links);
         const cells=Array(sample.headers.length).fill('');
         const set=(role,value)=>{if(sample.columns[role]!=null)cells[sample.columns[role]]=value};
-        set('sku',outputSku(line,product));set('name',product?.name||String(line.ten));set('unit',line.dvt||product?.unit||'');
+        set('sku',product?.sku||'THIẾU MÃ');set('name',product?.name||String(line.ten));set('unit',line.dvt||product?.unit||'');
         set('type',product?.type||'Sản phẩm');set('quantity',num(line.sl));
         set('price',num(line.dgia));
         // STCKhau is a percentage. The Tendoo sample expects the fraction 0.03, not 3.
@@ -332,7 +323,7 @@
     }
     if(!files.length)throw Error('Không có hóa đơn mua vào đủ dữ liệu chi tiết.');
     files.push({name:'HUONG_DAN.txt',data:'AutoTax / Tendoo - '+count+' hoa don mua vao\n'+
-      'San pham chua khop giu ten va ghi THIẾU MÃ gợi ý [mã trên hóa đơn] neu co. Day chi la goi y, phai doi chieu.\n'+
+      'San pham chua khop duoc giu nguyen ten va ghi THIẾU MÃ trong cot SKU. Vui long doi chieu truoc khi nhap.\n'+
       'Mau: '+(sample.fileName||'mau Tendoo da tai')+'\n'+
       'Moi hoa don la mot file Excel. Can kiem tra truoc khi nhap kho.\n'+
       'Hoa don MTT duoc gan muc Khong chiu thue (KCT).\n'+
@@ -365,7 +356,7 @@
         cells[0]='Nhập kho mua hàng';cells[1]=date;cells[2]=doc;
         cells[4]=String(invoice.nbten||'');
         cells[5]='Nhập theo HĐ '+invoiceRef;
-        cells[7]=outputSku(line,product);
+        cells[7]=product?.sku||'THIẾU MÃ';
         cells[8]=product?.name||String(line.ten);
         cells[11]=warehouse;cells[13]=line.dvt||product?.unit||'';
         cells[14]=n;cells[15]=price;cells[16]=pretax;
@@ -387,7 +378,7 @@
     if(!files.length)throw Error('Không có hóa đơn mua vào đủ chi tiết để nhập kho MISA.');
     files.push({name:'HUONG_DAN.txt',data:'AutoTax / MISA eShop - '+count+' hoa don\n'+
       'Ma kho: '+warehouse+'\n'+'Ma chung tu cuoi duoc tao: '+lastIssued+'\n'+
-      'THIẾU MÃ gợi ý [mã trên hóa đơn]: chua lien ket SKU, kiem tra truoc khi nhap MISA.\n'+
+      'THIẾU MÃ: san pham chua co ma trong danh muc, can sua truoc khi nhap MISA.\n'+
       'Ngay chung tu lay tu ngay hoa don, kiem tra trong MISA truoc khi nhap.\n'+
       (skipped?'Bo qua '+skipped+' hoa don thieu chi tiet.\n':'')});
     return {zip:Zip.writeZip(files),count,skipped,missing:misses.length,lastIssued};

@@ -139,6 +139,13 @@ function render(){
    official.textContent=label;
    actions.append(official);
   }
+  // Explicit source link for diagnostics: opens the provider URL only on click.
+  const xinvoiceLink=document.createElement('a');
+  xinvoiceLink.href='https://api.xinvoice.vn/gdt-api/tax-payer/'+encodeURIComponent(v.mst);
+  xinvoiceLink.target='_blank';xinvoiceLink.rel='noopener noreferrer';
+  xinvoiceLink.textContent='Xem JSON XInvoice';
+  xinvoiceLink.title='Mở phản hồi trực tiếp của nhà cung cấp XInvoice trong tab mới.';
+  actions.append(xinvoiceLink);
   const copy=document.createElement('button');
   copy.type='button';copy.className='mst-personal-copy';
   copy.textContent='Sao chép mã';
@@ -156,7 +163,7 @@ function render(){
   chromeBtn.type='button';chromeBtn.className='mst-personal-copy';
   chromeBtn.textContent='Mở tra cứu Thuế';
   chromeBtn.title='Mở luồng đối chiếu cổng Thuế chính thức; CAPTCHA do người dùng nhập.';
-  chromeBtn.addEventListener('click',()=>openOfficial(i,v.type==='personal'?'personal':'business'));
+  chromeBtn.addEventListener('click',()=>openOfficial(i,'business'));
   actions.append(chromeBtn);
   for(const [portal,label] of [['business','Tra chính thức DN'],['personal','Tra chính thức TNCN']]){
    const importButton=document.createElement('button');

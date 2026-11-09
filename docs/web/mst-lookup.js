@@ -115,7 +115,7 @@ function render(){
    const compare=document.createElement('div');compare.className='mst-source';
    compare.textContent='Đối chiếu hai cổng: '+(checks.business?'DN ✓':'DN —')+
     ' · '+(checks.personal?'TNCN ✓':'TNCN —')+
-    (numberOfChecks===2?' · '+window.MstOfficial.comparePortalNames(checks):'');
+    (numberOfChecks===2?' · '+window.MstOfficial.comparePortalNames(checks,v.mst):'');
    info.append(compare);
    for(const [portal,label] of [['business','Cổng DN'],['personal','Cổng TNCN']]){
     const record=checks[portal];
@@ -156,7 +156,7 @@ function render(){
   chromeBtn.type='button';chromeBtn.className='mst-personal-copy';
   chromeBtn.textContent='Mở tra cứu Thuế';
   chromeBtn.title='Mở luồng đối chiếu cổng Thuế chính thức; CAPTCHA do người dùng nhập.';
-  chromeBtn.addEventListener('click',()=>openOfficial(i,v.type==='personal'?'personal':'business',true));
+  chromeBtn.addEventListener('click',()=>openOfficial(i,v.type==='personal'?'personal':'business'));
   actions.append(chromeBtn);
   for(const [portal,label] of [['business','Tra chính thức DN'],['personal','Tra chính thức TNCN']]){
    const importButton=document.createElement('button');
@@ -303,7 +303,7 @@ function exportXlsx(){
    r.name||'',r.address||'',r.office||'',r.status||'',
    r.verified?'Có dữ liệu API tham khảo':'Chưa xác minh API',r.source||'',
    ...fields(checks.business),...fields(checks.personal),
-   window.MstOfficial.comparePortalNames(checks),r.orgType||'',r.updatedAt||'',r.relatedCount||''];
+   window.MstOfficial.comparePortalNames(checks,r.mst),r.orgType||'',r.updatedAt||'',r.relatedCount||''];
  });
  const book=[{name:'Tra cứu MST',columns:columns.map(header=>({header,width:32})),rows:array}];
  try{
@@ -341,7 +341,9 @@ async function officialApi(payload){
   if(!res.ok||data.success===false)throw Error(
    data.error==='captcha_invalid'?'CAPTCHA không đúng. Hãy bấm Đổi mã và thử lại.':
    data.error==='official_session_required'?'Phiên CAPTCHA đã hết. Hãy bấm Đổi mã.':
-   /^official_page_http_|^official_captcha_http_|^official_captcha_unavailable|^official_captcha_invalid_type|^official_network_unavailable/.test(String(data.error||''))?
+   data.error==='official_response_unrecognized'?
+    'Cổng Thuế chưa trả bảng kết quả nhận diện được. Không có nghĩa MST không tồn tại. Hãy đổi CAPTCHA hoặc mở cổng trực tiếp.':
+   /^official_(?:page|captcha)_(?:http_|network_unavailable)|^official_captcha_(?:unavailable|invalid_type)/.test(String(data.error||''))?
     'Máy chủ AutoTax chưa kết nối được cổng Thuế ('+data.error+'). Hãy mở cổng trực tiếp bên dưới.':
    data.error||('Cổng Thuế trả HTTP '+res.status));
   return data;

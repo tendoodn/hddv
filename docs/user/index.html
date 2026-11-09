@@ -349,6 +349,21 @@ body .topbar a.logo span,body header .brand span{font-size:50%!important;line-he
 #accountGreeting{animation:autotaxUserGreetingPulse 2s ease-in-out infinite}
 @media(prefers-reduced-motion:reduce){#accountGreeting{animation:none!important}}
 @media(max-width:520px){#paymentArea.autotax-payment-modal{padding:13px;width:calc(100vw - 12px)}}
+</style><style id="autotax-mst-search-v12416">
+#mstAllowControls .actions{display:flex!important;align-items:center!important;gap:8px!important;flex-wrap:wrap}
+#mstPermissionSearch{
+ margin-left:auto!important;flex:0 1 250px!important;min-width:170px!important;
+ width:250px!important;max-width:100%!important;box-sizing:border-box!important;
+ min-height:36px!important;height:36px!important;padding:7px 12px!important;
+ border:1px solid #e9b8c0!important;border-radius:10px!important;
+ background:#fff!important;color:#263343!important;font:inherit!important;
+ font-size:13px!important;line-height:1.3!important;
+}
+#mstPermissionSearch::placeholder{color:#828996}
+#mstPermissionSearch:focus{border-color:#dc1631!important;outline:2px solid #dc16312c!important;outline-offset:1px}
+#mstSearchEmpty{margin:10px 4px 14px;text-align:center}
+#mstSearchEmpty[hidden]{display:none!important}
+@media(max-width:650px){#mstPermissionSearch{margin-left:0!important;flex:1 1 100%!important;width:100%!important}}
 </style></head>
 <body>
 <main class="wrap"><h1 class="autotax-page-title" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">Thông tin tài khoản AutoTax</h1>
@@ -434,9 +449,13 @@ body .topbar a.logo span,body header .brand span{font-size:50%!important;line-he
     <button id="mstGrantAllow" type="button" hidden>Lưu cấu hình</button>
     <button id="mstGrantCancel" type="button" class="secondary" hidden>Hủy chỉnh sửa</button>
     <span id="mstAllowedSummary" class="muted" role="status"></span>
+    <input id="mstPermissionSearch" class="mst-permission-search" type="search"
+      placeholder="Tìm MST hoặc tên đơn vị…" aria-label="Tìm MST hoặc tên đơn vị"
+      autocomplete="off" spellcheck="false">
    </div>
   </div></div>
   <div id="mstList"></div>
+  <p id="mstSearchEmpty" class="muted mst-search-empty" role="status" hidden>Không tìm thấy MST phù hợp.</p>
   <nav id="mstPager" class="mst-pager" aria-label="Phân trang hồ sơ MST">
    <label for="mstPageSize">Số MST mỗi trang <select id="mstPageSize" aria-label="Hiển thị số MST mỗi trang"><option value="3" selected>3</option><option value="5">5</option><option value="10">10</option></select></label>
    <span id="mstPageInfo" role="status">Trang 1 / 1</span>
@@ -609,7 +628,7 @@ body .topbar a.logo span,body header .brand span{font-size:50%!important;line-he
 <script src="./profile-credential.js?v=20261108password12454"></script>
 <script src="./data365-payment.js?v=20261106qrspeed"></script>
 <script src="./account-flow.js?v=20261107pass8"></script>
-<script src="./customer.js?v=20261109authfix12416"></script>
+<script src="./customer.js?v=20261109mstsearch12416"></script>
 <script src="./account-settings-v120.js?v=20261109avatar12411"></script>
 <script src="./combo-portal-v118.js?v=1118combo3"></script>
 <style>

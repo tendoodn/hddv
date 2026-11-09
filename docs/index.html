@@ -448,25 +448,10 @@ html.autotax-auth-gated #webLoginDialog .autotax-login-actions-grid > a.web-dial
  <a href="tel:0386888079">Gọi 0386.888.079</a>
 </div>
 <script>
-(function(){
- const dock=document.getElementById('autotaxZaloDock');
- const button=document.getElementById('autotaxZaloSlide');
- if(!dock||!button)return;
- function setOpen(open){
-  dock.classList.toggle('collapsed',!open);
-  button.setAttribute('aria-expanded',String(open));
-  button.textContent=open?'Zalo ▶':'Zalo ◀';
- }
- button.addEventListener('click',()=>setOpen(dock.classList.contains('collapsed')));
- // Close when tapping anywhere except the Zalo toggle, including phone links.
- document.addEventListener('pointerdown',event=>{
-  if(dock.classList.contains('collapsed')||event.target.closest('#autotaxZaloSlide'))return;
-  setOpen(false);
- },{capture:true,passive:true});
- document.addEventListener('keydown',event=>{
-  if(event.key==='Escape'&&!dock.classList.contains('collapsed'))setOpen(false);
- });
-})();
+document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
+ const dock=document.getElementById('autotaxZaloDock'),open=dock.classList.toggle('collapsed')===false;
+ this.setAttribute('aria-expanded',String(open));this.textContent=open?'Zalo ▶':'Zalo ◀';
+});
 </script>
 <main class="wrap">
   <div class="topbar"><a class="logo" href="/"><img src="/favicon.svg?v=12441" alt="Logo AutoTax" width="43" height="43" style="vertical-align:middle;border-radius:9px;margin-right:9px" decoding="async">AUTOTAX <span>WEB V1.2.4.11</span></a>

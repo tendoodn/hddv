@@ -999,24 +999,10 @@
  <a href="tel:0386888079">Gọi 0386.888.079</a>
 </div>
 <script>
-(function(){
- const dock=document.getElementById('autotaxHddtZaloDock');
- const button=document.getElementById('autotaxHddtZaloSlide');
- if(!dock||!button)return;
- function setOpen(open){
-  dock.classList.toggle('collapsed',!open);
-  button.setAttribute('aria-expanded',String(open));
-  button.textContent=open?'Zalo ▶':'Zalo ◀';
- }
- button.addEventListener('click',()=>setOpen(dock.classList.contains('collapsed')));
- document.addEventListener('pointerdown',event=>{
-  if(dock.classList.contains('collapsed')||event.target.closest('#autotaxHddtZaloSlide'))return;
-  setOpen(false);
- },{capture:true,passive:true});
- document.addEventListener('keydown',event=>{
-  if(event.key==='Escape'&&!dock.classList.contains('collapsed'))setOpen(false);
- });
-})();
+document.getElementById('autotaxHddtZaloSlide')?.addEventListener('click',function(){
+ const dock=document.getElementById('autotaxHddtZaloDock'),open=dock.classList.toggle('collapsed')===false;
+ this.setAttribute('aria-expanded',String(open));this.textContent=open?'Zalo ▶':'Zalo ◀';
+});
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 <script src="../baogia/script.js?v=20261106xssfix138"></script>

@@ -86,6 +86,29 @@
   void downloadFromAnchor(target).catch(error=>
    console.error('AutoTax APK không lưu được file:',error?.message||error));
  },true);
+ // Direct image/PDF/document links must be handled inside Android even if
+ // the issuing site forgot to add the HTML download attribute.
+ const downloadLinkPattern=/\.(?:pdf|xml|xlsx?|csv|zip|png|jpe?g|webp|gif|bmp|heic|avif|svg|txt)(?:$)/i;
+ function isDirectDownload(href){
+  try{
+   const u=new URL(href,location.href);
+   if(u.protocol!=='https:')return false;
+   if(downloadLinkPattern.test(u.pathname))return true;
+   const keys=['download','attachment','export','filetype','format'];
+   return keys.some(key=>{
+    const value=u.searchParams.get(key);
+    return value!==null&&(/^(?:1|true|yes|pdf|xml|xlsx?|zip|png|jpe?g|webp|csv)$/i.test(value)||key==='download');
+   });
+  }catch{return false}
+ }
+ document.addEventListener('click',event=>{
+  const anchor=event.target?.closest?.('a[href]');
+  if(!anchor||anchor.hasAttribute('download')||!isDirectDownload(anchor.href))return;
+  event.preventDefault();
+  void downloadFromAnchor(anchor).catch(error=>
+   console.error('AutoTax APK không tải được liên kết tệp:',error?.message||error));
+ },true);
+
  async function changeFolder(){
   return new Promise((resolve,reject)=>{
    let settled=false;

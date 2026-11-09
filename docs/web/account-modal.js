@@ -203,15 +203,20 @@ function positionAccountMenu(){
  menu.style.top=Math.max(6,rect.bottom+7)+'px';
  menu.style.left=Math.max(8,Math.min(rect.left,window.innerWidth-212))+'px';
 }
-$('webSettingsToggle').addEventListener('click',()=>{
+function toggleWebAccountMenu(){
  const menu=$('webSettingsMenu');menu.hidden=!menu.hidden;
  $('webSettingsToggle').setAttribute('aria-expanded',String(!menu.hidden));
  positionAccountMenu();
+}
+$('webSettingsToggle').addEventListener('click',toggleWebAccountMenu);
+$('webAvatar').addEventListener('click',toggleWebAccountMenu);
+$('webAvatar').addEventListener('keydown',e=>{
+ if(e.key==='Enter'||e.key===' '){e.preventDefault();toggleWebAccountMenu()}
 });
 window.addEventListener('resize',positionAccountMenu,{passive:true});
 window.addEventListener('scroll',positionAccountMenu,{passive:true});
 document.addEventListener('pointerdown',e=>{
- if(!e.target.closest('.web-settings-wrap')){
+ if(!e.target.closest('.web-settings-wrap,#webAvatar')){
   $('webSettingsMenu').hidden=true;$('webSettingsToggle').setAttribute('aria-expanded','false');
  }
 });

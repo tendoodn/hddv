@@ -56,9 +56,9 @@
 body.autotax-footer-host{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;margin:0}
 body.autotax-footer-host>main,body.autotax-footer-host>.wrap{flex-grow:1;flex-shrink:0}
 .autotax-public-footer{display:grid;gap:9px;margin:auto 0 0;padding:24px clamp(15px,4vw,40px);background:rgba(20,35,50,1);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#f3f7fa;border-top:2px solid rgba(83,110,128,.72);font:400 13px/1.6 system-ui,-apple-system,Segoe UI,sans-serif;box-sizing:border-box;width:100%;max-width:none;flex:0 0 auto}
-/* Web and Lite: 35% opaque background; other pages: fully opaque. */
+/* Web and Lite: 10% opaque background; other pages: fully opaque. */
 body.autotax-footer-host.autotax-footer-web>.autotax-public-footer,
-body.autotax-footer-host.autotax-footer-lite>.autotax-public-footer{background:rgba(20,35,50,.35)}
+body.autotax-footer-host.autotax-footer-lite>.autotax-public-footer{background:rgba(20,35,50,.10)}
 /* Compensate Lite's 80% body zoom to reach the physical bottom of viewport. */
 body.autotax-footer-host.autotax-footer-lite{min-height:125vh;min-height:125dvh}
 body.autotax-footer-host.autotax-footer-lite>main.wrap{flex:1 0 auto}

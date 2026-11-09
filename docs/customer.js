@@ -191,8 +191,13 @@ function closePayment(){
  if(paymentChannel){void client.removeChannel(paymentChannel);paymentChannel=null}
  ordersWatch=null;paymentCloseTimer=null;paymentCountdownTimer=null;postExpiryTimer=null;
  paymentOrder=null;
- $("paymentArea").hidden=true;
+ const popup=$("paymentArea");
+ if(popup.open)popup.close();
+ popup.hidden=true;
  $("paymentQr").removeAttribute("src");
+ $("paymentCouponCode").disabled=false;
+ $("applyPaymentCoupon").disabled=false;
+ $("checkPaymentBtn").disabled=false;
 }
 async function refresh(){
  if(checking)return;
@@ -602,7 +607,7 @@ async function loadMstAssignments(expectedUserId=''){
  updateMstGrantPreview();
 }
 
-// Bank QR is displayed for five minutes, based on the server-issued deadline.
+// Bank QR is valid for ten minutes, based on the server-issued deadline.
 // A transfer cannot be technically revoked at the bank; late confirmation
 // continues to be accepted and reflected in the entitlement balance.
 function qrRemainingMilliseconds(order){
@@ -616,19 +621,22 @@ function qrCountdownText(ms){
 function expireQrDisplay(order){
  if(paymentOrder!==order||order.expired||order.completed)return;
  order.expired=true;
- $("paymentArea").hidden=true;
- $("paymentQr").removeAttribute("src");
+ $("paymentQr").hidden=true;
+ $("paymentCountdown").textContent="00:00";
+ $("paymentInfo").textContent="QR đã hết hạn sau 10 phút. Không chuyển qua QR cũ; bấm Đóng QR để thoát. Nếu đã chuyển khoản, hệ thống tiếp tục kiểm tra.";
  if(paymentCountdownTimer){clearInterval(paymentCountdownTimer);paymentCountdownTimer=null}
  if(ordersWatch){clearInterval(ordersWatch);ordersWatch=null}
  // Retain reconciliation monitoring for a limited time if bank confirmation is slow.
  ordersWatch=setInterval(()=>{void checkPaymentStatus()},10000);
- postExpiryTimer=setTimeout(()=>{if(paymentOrder===order)closePayment()},600000);
- showMessage("QR đã hết thời gian hiển thị (5 phút). Không nên chuyển khoản bằng mã QR cũ. Nếu đã chuyển khoản, hệ thống vẫn theo dõi xác nhận từ ngân hàng.",true);
+ /* Do not auto-close expired QR dialogs. */
+ showMessage("QR đã hết thời gian thanh toán (10 phút). Không nên chuyển khoản bằng mã QR cũ. Nếu đã chuyển khoản, hệ thống vẫn theo dõi xác nhận từ ngân hàng.",true);
 }
 async function finishPaidOrder(order){
  if(paymentOrder!==order||order.completed)return;
  order.completed=true;
- closePayment();
+ if(ordersWatch){clearInterval(ordersWatch);ordersWatch=null}
+ if(paymentCountdownTimer){clearInterval(paymentCountdownTimer);paymentCountdownTimer=null}
+ if(paymentChannel){void client.removeChannel(paymentChannel);paymentChannel=null}
  let balancesText="Thông tin gói đã ghi nhận trên máy chủ.";
  try{
   await refresh();
@@ -658,8 +666,13 @@ async function finishPaidOrder(order){
  $("paymentSuccessInfo").textContent="Đã nhận thanh toán cho gói "+order.packageCode+
    (order.purchaseMode==='duration'?" · Đã cộng thời gian cho các MST đang có và cấp thêm suất MST còn dư.":order.purchaseMode==='capacity'?" · Đã tăng số lượng MST.":".");
  $("paymentSuccessBalance").textContent=balancesText;
- showPaymentSuccess();
- showMessage("Thanh toán thành công! Đã cập nhật gói sử dụng.");
+ $("paymentInfo").textContent="✓ Thanh toán thành công! Gói "+order.packageCode+" đã được kích hoạt. "+balancesText.replace(/\n/g," · ");
+ $("paymentQr").hidden=true;
+ $("paymentCountdown").closest('[role="timer"]').hidden=true;
+ $("paymentCouponCode").disabled=true;
+ $("applyPaymentCoupon").disabled=true;
+ $("checkPaymentBtn").disabled=true;
+ showMessage("Thanh toán thành công! Bấm Đóng QR để thoát.");
 }
 async function checkPaymentStatus(manual=false){
  const order=paymentOrder;
@@ -675,7 +688,7 @@ async function checkPaymentStatus(manual=false){
     showMessage("Đơn hàng không còn chờ thanh toán (trạng thái: "+status.status+"). Vui lòng tạo đơn khác.",true);
     return;
    }
-   if(manual)showMessage(order.expired?"QR đã hết 5 phút, chưa ghi nhận thanh toán.":"Đơn hàng đang chờ ngân hàng xác nhận.");
+   if(manual)showMessage(order.expired?"QR đã hết 10 phút, chưa ghi nhận thanh toán.":"Đơn hàng đang chờ ngân hàng xác nhận.");
   }catch(error){
    if(manual)showMessage("Không kiểm tra được thanh toán: "+prettyError(error),true);
   }
@@ -710,6 +723,7 @@ async function buy(packageCode,button,options={}){
  closePayment();
  const requestEpoch=paymentRequestEpoch;
  $('paymentArea').hidden=false;
+ if(!$('paymentArea').open)$('paymentArea').showModal();
  $('paymentInfo').textContent='Đang tạo đơn '+packageCode+' và mã QR bảo mật…';
  $('paymentQr').hidden=true;
  $('paymentQrLoading').hidden=false;
@@ -782,7 +796,7 @@ async function buy(packageCode,button,options={}){
   const reducedMotion=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   $("paymentArea").scrollIntoView({behavior:reducedMotion?"instant":"smooth",block:"center"});
   showMessage("Đã tạo đơn "+packageCode+(order.purchaseMode==='duration'?" · Tăng thời gian dùng":order.purchaseMode==='capacity'?" · Tăng số lượng dùng":"")+
-    ". QR tự ẩn sau 5 phút; hệ thống theo dõi thanh toán tự động.");
+    ". QR có thời hạn 10 phút; hộp thanh toán chỉ đóng khi bạn bấm Đóng QR.");
   function tick(){
    if(paymentOrder!==order||order.completed||order.expired)return;
    const remaining=qrRemainingMilliseconds(order);
@@ -938,6 +952,25 @@ $("usageMode").addEventListener("change",async e=>{
  catch(error){showMessage(prettyError(error),true);e.target.value=state?.mode||"mst"}
 });
 $("closePaymentBtn").addEventListener("click",closePayment);
+$("paymentArea").addEventListener("cancel",e=>e.preventDefault());
+$("downloadPaymentQr").addEventListener("click",async()=>{
+ const btn=$("downloadPaymentQr"),src=$("paymentQr").src;
+ if(!paymentOrder||paymentOrder.expired||paymentOrder.completed||!src||$("paymentQr").hidden)return;
+ btn.disabled=true;
+ try{
+  const qrUrl=new URL(src);
+  if(qrUrl.protocol!=="https:"||qrUrl.hostname!=="img.vietqr.io")throw Error("Nguồn QR không hợp lệ.");
+  const res=await fetch(src,{mode:"cors",cache:"no-store"});
+  if(!res.ok)throw Error("Không tải được ảnh QR.");
+  const blob=await res.blob();if(!blob.type.startsWith("image/"))throw Error("Máy chủ không trả ảnh.");
+  const objectUrl=URL.createObjectURL(blob);
+  const a=document.createElement("a");a.href=objectUrl;a.download="AutoTax-QR-"+paymentOrder.packageCode+".png";
+  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(objectUrl),15000);
+ }catch(e){
+  window.open(src,"_blank","noopener,noreferrer");
+  showMessage("Ảnh QR đã mở ở tab mới; nếu trình duyệt chặn tải, hãy chọn Lưu ảnh.",true);
+ }finally{btn.disabled=false}
+});
 $("checkPaymentBtn").addEventListener("click",()=>{void checkPaymentStatus(true)});
 $("closePaymentSuccessBtn").addEventListener("click",closePaymentSuccess);
 // Force-password reset uses the signed-in token, validated again by Supabase.

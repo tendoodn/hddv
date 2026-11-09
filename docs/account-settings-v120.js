@@ -49,12 +49,17 @@ function showProfile(){
  $('accountAvatarUpload').value='';void render();
  if(!dialog.open)dialog.showModal();
 }
-toggle.addEventListener('click',()=>{
+function toggleAccountMenu(){
  const willOpen=menu.hidden;menu.hidden=!willOpen;
  toggle.setAttribute('aria-expanded',String(willOpen));
+}
+toggle.addEventListener('click',toggleAccountMenu);
+$('accountAvatar').addEventListener('click',toggleAccountMenu);
+$('accountAvatar').addEventListener('keydown',e=>{
+ if(e.key==='Enter'||e.key===' '){e.preventDefault();toggleAccountMenu()}
 });
 document.addEventListener('pointerdown',e=>{
- if(!menu.hidden&&!e.target.closest('.autotax-settings-wrap'))hideMenu();
+ if(!menu.hidden&&!e.target.closest('.autotax-settings-wrap,#accountAvatar'))hideMenu();
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape')hideMenu()});
 $('accountEditProfile').addEventListener('click',showProfile);

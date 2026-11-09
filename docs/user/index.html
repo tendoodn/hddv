@@ -337,12 +337,23 @@ body .topbar a.logo img,body header .brand img{width:43px!important;height:43px!
 body .topbar a.logo span,body header .brand span{font-size:50%!important;line-height:1.15!important;font-weight:800!important}
 @media(max-width:600px){body .topbar a.logo img,body header .brand img{width:36px!important;height:36px!important}}
 </style><script defer src="/app-runtime-v123.js?v=12441"></script>
-<link rel="stylesheet" href="/autotax-ui-v1249.css?v=20261109d">
-</head>
+<link rel="stylesheet" href="/autotax-ui-v1249.css?v=20261109e">
+<style id="autotax-qr-popup-v12411">
+#paymentArea.autotax-payment-modal{box-sizing:border-box;position:fixed;inset:0;width:min(620px,calc(100vw - 20px));height:max-content;max-height:calc(100dvh - 22px);margin:auto;overflow:auto;overscroll-behavior:contain;border:1px solid #e2b0b8;border-radius:17px;padding:20px;background:#fff;color:#1f2937;box-shadow:0 24px 80px rgba(10,15,25,.45);z-index:5000}
+#paymentArea.autotax-payment-modal[hidden]{display:none!important}
+#paymentArea.autotax-payment-modal::backdrop{background:rgba(4,7,14,.78);backdrop-filter:blur(4px)}
+#paymentArea #downloadPaymentQr{min-height:38px;margin:2px auto 12px}
+#accountAvatar{cursor:pointer}
+#accountAvatar:focus-visible{outline:2px solid #e11d48;outline-offset:3px}
+@keyframes autotaxUserGreetingPulse{0%,100%{opacity:1}50%{opacity:.53}}
+#accountGreeting{animation:autotaxUserGreetingPulse 2s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){#accountGreeting{animation:none!important}}
+@media(max-width:520px){#paymentArea.autotax-payment-modal{padding:13px;width:calc(100vw - 12px)}}
+</style></head>
 <body>
 <main class="wrap"><h1 class="autotax-page-title" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">Thông tin tài khoản AutoTax</h1>
 <header>
-  <a class="brand" href="/" aria-label="Về trang chủ AutoTax"><img src="/favicon.svg?v=12441" alt="AutoTax" width="34" height="34" style="vertical-align:middle;border-radius:9px;margin-right:8px">AUTOTAX <span>V1.2.4.10</span></a>
+  <a class="brand" href="/" aria-label="Về trang chủ AutoTax"><img src="/favicon.svg?v=12441" alt="AutoTax" width="34" height="34" style="vertical-align:middle;border-radius:9px;margin-right:8px">AUTOTAX <span>V1.2.4.11</span></a>
   <nav class="actions portal-header-actions" aria-label="Điều hướng AutoTax"><a href="/admin/" id="adminLink" class="portal-admin-link" hidden>Quản trị</a><a href="/" id="returnSearchLink" class="portal-admin-link portal-return-search" title="Quay trở lại trang tra cứu hóa đơn">QUAY TRỞ LẠI TRA CỨU</a></nav>
 </header>
 
@@ -380,7 +391,7 @@ body .topbar a.logo span,body header .brand span{font-size:50%!important;line-he
  <div class="panel" id="autotaxAccountSummary">
   <div class="row portal-account-head">
    <div class="autotax-welcome">
-    <img id="accountAvatar" src="/favicon.svg?v=12441" alt="Ảnh đại diện" width="52" height="52">
+    <img id="accountAvatar" role="button" tabindex="0" aria-haspopup="true" aria-controls="accountSettingsMenu" aria-label="Mở cài đặt tài khoản" title="Mở cài đặt tài khoản" src="/favicon.svg?v=12441" alt="Ảnh đại diện" width="52" height="52">
     <div class="autotax-welcome-copy"><strong id="accountGreeting">Xin chào bạn !!!</strong><span>Chúc bạn có một ngày mới tốt lành.</span><span id="userEmail" hidden></span></div>
    </div>
    <div class="portal-head-tools">
@@ -480,8 +491,8 @@ body .topbar a.logo span,body header .brand span{font-size:50%!important;line-he
 
 
 
- <div class="panel" id="paymentArea" hidden>
-  <h2>Thanh toán chuyển khoản</h2>
+ <dialog class="panel autotax-payment-modal" id="paymentArea" aria-modal="true" aria-labelledby="paymentHeading" hidden>
+  <h2 id="paymentHeading">Thanh toán chuyển khoản</h2>
   <p id="paymentInfo" class="notice"></p>
   <div class="autotax-coupon-box">
    <label for="paymentCouponCode">Mã giảm giá (nếu có)</label>
@@ -490,12 +501,13 @@ body .topbar a.logo span,body header .brand span{font-size:50%!important;line-he
    <small>Áp dụng mã sẽ tạo QR mới theo số tiền được máy chủ xác nhận. QR cũ sẽ hết hiệu lực.</small>
    <p id="paymentCouponStatus" class="muted" role="status" aria-live="polite"></p>
   </div>
-  <p class="muted" role="timer" aria-live="off">Thời gian hiển thị QR còn lại: <strong id="paymentCountdown">05:00</strong></p>
+  <p class="muted" role="timer" aria-live="off">Thời gian hiển thị QR còn lại: <strong id="paymentCountdown">10:00</strong></p>
   <p id="paymentQrLoading" class="muted" role="status" aria-live="polite" hidden>Đang tải ảnh QR thanh toán…</p>
   <img id="paymentQr" alt="QR thanh toán gói AutoTax">
+   <button id="downloadPaymentQr" type="button" class="secondary">Tải ảnh QR</button>
   <div class="actions"><button id="checkPaymentBtn" class="secondary">Kiểm tra thanh toán</button><button id="closePaymentBtn" class="secondary">Đóng QR</button></div>
-  <small>QR tự ẩn sau 5 phút. Chỉ chuyển đúng số tiền và nội dung. Nếu ngân hàng xử lý chậm, hệ thống vẫn tiếp tục theo dõi và ghi nhận giao dịch thật.</small>
- </div>
+  <small>QR có thời hạn 10 phút. Hộp QR chỉ đóng khi bấm Đóng QR. Hệ thống vẫn theo dõi các khoản chuyển ngân hàng xử lý chậm.</small>
+ </dialog>
  <dialog id="mstPurchaseModeDialog" class="payment-success-modal" aria-labelledby="mstPurchaseModeTitle" aria-describedby="mstPurchaseModeDescription">
   <h2 id="mstPurchaseModeTitle">Bạn muốn sử dụng gói MST như thế nào?</h2>
   <p id="mstPurchaseModeDescription">Chọn cách cộng hạn mức cho số MST đã đăng ký.</p>
@@ -597,8 +609,8 @@ body .topbar a.logo span,body header .brand span{font-size:50%!important;line-he
 <script src="./profile-credential.js?v=20261108password12454"></script>
 <script src="./data365-payment.js?v=20261106qrspeed"></script>
 <script src="./account-flow.js?v=20261107pass8"></script>
-<script src="./customer.js?v=20261108password12454"></script>
-<script src="./account-settings-v120.js?v=20261107pass8"></script>
+<script src="./customer.js?v=20261109pay12411"></script>
+<script src="./account-settings-v120.js?v=20261109avatar12411"></script>
 <script src="./combo-portal-v118.js?v=1118combo3"></script>
 <style>
 .autotax-team-shared-passwords{margin-top:14px}
@@ -612,7 +624,7 @@ body .topbar a.logo span,body header .brand span{font-size:50%!important;line-he
 <script src="./extension-link-v118.js?v=1119header1"></script>
 <script src="./customer-feedback.js?v=116"></script>
 <script src="./password-toggle.js?v=116"></script>
-<script src="/site-footer-v124.js?v=20261108polish124f"></script>
+<script src="/site-footer-v124.js?v=20261109opacity12411"></script>
 <script src="./user/route-panels.js?v=20261106grantcenter136"></script>
 <script src="./release-notice-v128.js?v=20261109v1249"></script>
 <script src="../dialog-lock-v122.js?v=1220"></script></body>

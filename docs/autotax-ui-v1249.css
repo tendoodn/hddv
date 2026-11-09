@@ -101,3 +101,25 @@ html.autotax-auth-gated #webLoginDialog .autotax-login-actions-grid>a.web-dialog
   line-height:1.35!important;white-space:normal!important;overflow-wrap:anywhere!important;
  }
 }
+
+/* 1.2.4.9 final Lite compatibility: legacy Lite selector hides non-lite result
+   children with !important. Keep cache restore visible below the results header. */
+body:has(#liteResults) #results>#localCacheRecoveryLine:not([hidden]){
+ display:block!important;visibility:visible!important;
+ color:#16a34a!important;border:0!important;background:transparent!important;
+ white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
+ font-weight:700!important;
+}
+/* Two visual lines for seller/partner cells on narrow Lite/PWA/APK screens. */
+@media(max-width:800px){
+ #liteResults .lite-customer{
+  display:-webkit-box!important;-webkit-line-clamp:2!important;line-clamp:2!important;
+  -webkit-box-orient:vertical!important;overflow:hidden!important;
+  line-height:1.35!important;max-height:2.7em!important;
+  white-space:normal!important;overflow-wrap:anywhere!important;
+ }
+}
+/* Mirror the same dark selection controls on Lite, without the old blue accents. */
+#searchForm .autotax-kind-options .check input[type=checkbox]{
+ accent-color:#ffffff!important;
+}

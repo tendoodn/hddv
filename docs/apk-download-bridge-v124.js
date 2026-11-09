@@ -1,4 +1,4 @@
-/* AutoTax Android 1.2.4: native saves for PDF, ZIP, XLSX, XML and full-page PNG.
+/* AutoTax Android 1.2.4.16: direct native downloads for PDF, ZIP, XLSX, XML and images.
  * Loaded only by the trusted AutoTax Android WebView. Does not affect Web/PWA.
  * File bytes stay on-device: the bridge streams bounded base64 chunks into the
  * Android app cache and publishes the result through MediaStore or chosen SAF.
@@ -10,6 +10,7 @@
  if(!native||!token||!/\bAutoTaxApp\/1\.2\.(?:3|4)\b/i.test(navigator.userAgent))return;
  window.__AutoTaxApkDownloadBridgeReady=true;
  const MAX_BYTES=128*1024*1024,CHUNK=48*1024;
+ const nativeAck=/\bAutoTaxApp\/1\.2\.4\.16\b/i.test(navigator.userAgent);
  const safeName=name=>String(name||'AutoTax_export').replace(/[\\/:*?"<>|\x00-\x1f]/g,'_').slice(0,150);
  async function saveBlob(name,data,mime='application/octet-stream'){
   const blob=data instanceof Blob?data:new Blob([data],{type:mime});
@@ -28,6 +29,24 @@
     if(!native.appendChunk(token,id,btoa(binary)))
      throw Error('APK không nhận được đầy đủ nội dung tệp.');
    }
+   if(nativeAck){
+    return await new Promise((resolve,reject)=>{
+     const cleanup=()=>{clearTimeout(timer);window.removeEventListener('autotax-native-download-result',onResult)};
+     const onResult=event=>{
+      if(event.detail?.id!==id)return;
+      cleanup();
+      if(event.detail?.ok)resolve(fileName);
+      else reject(Error(event.detail?.message||'APK không ghi được tệp.'));
+     };
+     const timer=setTimeout(()=>{
+      cleanup();reject(Error('Chưa nhận được xác nhận lưu tệp từ Android.'));
+     },120000);
+     window.addEventListener('autotax-native-download-result',onResult);
+     if(!native.finishFile(token,id)){
+      cleanup();reject(Error('APK không thể hoàn tất tệp.'));
+     }
+    });
+   }
    if(!native.finishFile(token,id))throw Error('APK không thể hoàn tất tệp.');
    return fileName;
   }catch(error){
@@ -37,6 +56,12 @@
  }
  async function downloadFromAnchor(anchor){
   const href=anchor.href;
+  if(/^https:\/\//i.test(href)){
+   if(!native.downloadHttps(token,href,anchor.getAttribute('download')||'',
+       'application/octet-stream',navigator.userAgent))
+    throw Error('Android không chấp nhận đường dẫn tải HTTPS này.');
+   return anchor.getAttribute('download')||'Tệp tải xuống';
+  }
   const response=await fetch(href);
   if(!response.ok)throw Error('Không đọc được tệp tải xuống.');
   const blob=await response.blob();
@@ -47,7 +72,7 @@
  const originalClick=HTMLAnchorElement.prototype.click;
  HTMLAnchorElement.prototype.click=function(){
   const url=String(this.href||'');
-  if(this.hasAttribute('download')&&/^(?:blob:|data:)/i.test(url)){
+  if(this.hasAttribute('download')&&/^(?:blob:|data:|https:\/\/)/i.test(url)){
    void downloadFromAnchor(this).catch(error=>
     console.error('AutoTax APK không lưu được file:',error?.message||error));
    return;
@@ -56,7 +81,7 @@
  };
  document.addEventListener('click',event=>{
   const target=event.target?.closest?.('a[download]');
-  if(!target||!/^(?:blob:|data:)/i.test(target.href||''))return;
+  if(!target||!/^(?:blob:|data:|https:\/\/)/i.test(target.href||''))return;
   event.preventDefault();
   void downloadFromAnchor(target).catch(error=>
    console.error('AutoTax APK không lưu được file:',error?.message||error));

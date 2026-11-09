@@ -7,10 +7,10 @@
  'use strict';
  if(window.__AutoTaxApkDownloadBridgeReady)return;
  const native=window.AutoTaxAndroid,token=window.__AutoTaxNativeToken;
- if(!native||!token||!/\\bAutoTaxApp\\/1\\.2\\.(?:3|4)\\b/i.test(navigator.userAgent))return;
+ if(!native||!token||!/\bAutoTaxApp\/1\.2\.(?:3|4)\b/i.test(navigator.userAgent))return;
  window.__AutoTaxApkDownloadBridgeReady=true;
  const MAX_BYTES=128*1024*1024,CHUNK=48*1024;
- const safeName=name=>String(name||'AutoTax_export').replace(/[\\/:*?"<>|\\x00-\\x1f]/g,'_').slice(0,150);
+ const safeName=name=>String(name||'AutoTax_export').replace(/[\\/:*?"<>|\x00-\x1f]/g,'_').slice(0,150);
  async function saveBlob(name,data,mime='application/octet-stream'){
   const blob=data instanceof Blob?data:new Blob([data],{type:mime});
   if(!blob.size||blob.size>MAX_BYTES)

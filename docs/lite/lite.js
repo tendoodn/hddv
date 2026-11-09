@@ -154,6 +154,11 @@ function build(){
   '<div class="lite-scroll"><table><thead><tr><th>PDF</th><th><button id="liteDateSort" type="button" class="lite-sort-date" title="Đang xếp theo ngày ký gần nhất → xa nhất">Ngày ký ↓</button></th><th>Tên người bán</th><th>Đã nhập</th><th>Số tiền</th></tr></thead><tbody id="liteRows"></tbody></table></div>'+
   '<nav class="lite-pages" aria-label="Phân trang hóa đơn"><label>Xem <select id="litePageSize" class="lite-page-size"><option value="10">10</option><option value="20">20</option><option value="30">30</option></select></label><button id="litePrev" type="button">‹ Trước</button><span id="litePageInfo">1 / 1</span><button id="liteNext" type="button">Sau ›</button></nav>';
  result.append(section);
+ // The desktop result header is hidden in Lite; move the green cache line
+ // directly below Lite's own "Kết quả tra cứu" heading instead.
+ const cached=$('localCacheRecoveryLine');
+ const liteHead=section.querySelector('.lite-head');
+ if(cached&&liteHead)liteHead.insertAdjacentElement('afterend',cached);
  const btn=$('searchBtn');
  btn.textContent='Tìm kiếm';
  const status=document.createElement('p');status.id='liteStatus';

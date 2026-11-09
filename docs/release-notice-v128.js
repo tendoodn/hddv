@@ -1,7 +1,7 @@
 /* AutoTax V1.2.4 announcement. No tracking or remote dependencies. */
 (()=>{
 'use strict';
-const VERSION='1.2.4',REVISION='1.2.4.g',KEY='autotax_release_seen_'+VERSION+'_'+REVISION;
+const VERSION='1.2.4',REVISION='1.2.4.9',KEY='autotax_release_seen_'+VERSION+'_'+REVISION;
 function init(){
  try{if(localStorage.getItem(KEY)==='1')return}catch{}
  if(document.getElementById('autotaxReleaseNotice'))return;
@@ -11,7 +11,7 @@ function init(){
  const title=document.createElement('strong');title.textContent='AutoTax V'+VERSION+' · cập nhật '+REVISION;
  title.style.cssText='display:block;color:#a20d29;font-size:15px';
  const detail=document.createElement('p');
- detail.textContent='Bản '+REVISION+': đồng bộ đăng nhập và đăng xuất Web/PWA với Add-on, chỉ lần cài Add-on đầu tiên mới đăng xuất phiên Web; chọn MST ở một bên sẽ cập nhật bên còn lại. Nút cài Extension và Tải App viền vàng, nền trong suốt. APK vẫn sử dụng vùng dữ liệu ứng dụng riêng, không chia sẻ bộ nhớ cục bộ với Web/PWA. Phiên bản tổng hệ thống tiếp tục là 1.2.4.';
+ detail.textContent='Bản '+REVISION+': làm mới màu vàng tươi và các nút đăng nhập; thông báo khôi phục hóa đơn nằm dưới Kết quả tra cứu, tên đối tác gọn hai dòng trên điện thoại. Add-on nhớ tài khoản theo lựa chọn, xuất ZIP MST_TenDoanhNghiep và mở Báo giá HĐĐT. Web/PWA chia sẻ phiên với Add-on; APK giữ dữ liệu riêng. Chức năng lưu file APK mới chỉ khả dụng sau khi biên dịch và cài bản Android mới.';
  detail.style.margin='5px 0';
  const close=document.createElement('button');close.type='button';close.textContent='Đóng thông báo';
  close.style.cssText='background:#bd0e2c;color:white;border:0;border-radius:8px;padding:8px 14px;font-weight:750;cursor:pointer';

@@ -1066,6 +1066,8 @@ async function refreshTeamBalances(){
 // Focusing another browser tab is NOT a request to reload the User portal.
 // Keep a low-frequency background quota check, skipping hidden pages and edits.
 setInterval(()=>{void refreshTeamBalances()},60000);
+window.addEventListener('focus',()=>{void refreshTeamBalances()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refreshTeamBalances()});
 // A cross-tab SIGNED_OUT event must not force a full-page redirect or leave
 // account details exposed. Confirm the session, then hide the workspace only.
 client.auth.onAuthStateChange((event,session)=>{

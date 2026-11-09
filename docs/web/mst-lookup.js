@@ -181,7 +181,7 @@ function render(){
    v.verified?(v.source||'Nguồn API tham khảo, không phải xác nhận của Cục Thuế'):
    ((v.error==='personal_portal_required'||v.error==='personal_source_not_configured')?
     'Mã 12 số chưa có dữ liệu API. Hãy tra trực tiếp cổng Thuế và nhập CAPTCHA khi được yêu cầu.':
-    v.error==='xinvoice_not_configured'?'Chưa cấu hình XInvoice client-id và api-key trong Supabase; chưa thể gọi tra cứu tự động.':
+    v.error==='xinvoice_not_configured'?'XInvoice yêu cầu client-id và api-key. Cần cấu hình hai khóa trong Supabase để nhận dữ liệu API.':
     v.error==='xinvoice_access_denied'?'XInvoice từ chối truy cập (401/403). Kiểm tra client-id, api-key và gói API.':
     v.error==='personal_api_unavailable'?'Chưa kiểm tra được quyền API 12 số. Có thể tra trực tiếp cổng Thuế.':
     v.error==='rate_limited'?'Nguồn giới hạn lượt; hãy thử lại sau.':
@@ -233,13 +233,13 @@ async function run(){
  if($('mstOfficialDialog').open)$('mstOfficialDialog').close();
  $('startMst').disabled=true;$('mstFilter').value='all';
  state.length=0;total=parsed.valid.length;completed=0;render();
- $('mstState').textContent='Ưu tiên XInvoice khi đã cấp quyền. Cổng Thuế chính thức dùng CAPTCHA nhập tay khi cần.';
+ $('mstState').textContent='Đang thử tra cứu XInvoice (ưu tiên API tax-payer). Cổng Thuế dùng CAPTCHA khi cần đối chiếu.';
  const apiStatus=$('mstApiStatus');
  if(apiStatus)apiStatus.textContent=caps.unknown?
   'Chưa kiểm tra được trạng thái XInvoice. Vui lòng thử lại.':
   caps.xinvoiceConfigured?
-   'XInvoice đã được cấu hình: tra DN/chi nhánh/HKD 12 số, TNCN đối chiếu riêng tại cổng Thuế.':
-   'Chưa cấu hình XInvoice client-id và api-key; không có nguồn API tự động khác.';
+   'XInvoice đã có API key: ưu tiên /tax-payer cho DN/chi nhánh/HKD 12 số.':
+   'Chưa cấu hình API key: AutoTax sẽ thử GET XInvoice công khai; nếu bị từ chối cần client-id và api-key.';
  status(parsed.invalid.length?'Bỏ qua '+parsed.invalid.length+' mã sai định dạng: '+
   parsed.invalid.slice(0,3).join(', '):'');
  const chunks=[];
@@ -254,18 +254,12 @@ async function run(){
     const i=next++;if(i>=chunks.length||stamp!==sequence)return;
     const {index,items}=chunks[i];
     let data;
-    // Only send 12-digit personal identifiers when the licensed provider is configured.
-    const eligible=items.filter(item=>item.kind!=='personal'||caps.xinvoiceConfigured);
-    let apiResults=[];
-    try{apiResults=eligible.length?await requestBatch(eligible):[]}
-    catch(error){apiResults=eligible.map(item=>errorFor(item,error))}
-    let apiIndex=0;
-    data=items.map(item=>item.kind==='personal'&&!caps.xinvoiceConfigured?{
-     mst:item.display,type:'personal',name:'',address:'',office:'',
-     status:'Chưa có kết quả API được cấp quyền',verified:false,
-     source:'Cần API tra cứu mã cá nhân 12 số được cấp phép',
-     error:caps.unknown?'personal_api_unavailable':'xinvoice_not_configured'
-    }:apiResults[apiIndex++]);
+    // The user explicitly requested these lookups. The Edge broker only
+    // exposes 12-digit XInvoice results when they are labeled household HKD.
+    // Never gate the request on a separately fetched capability flag: the
+    // API may permit a public GET even without configured credentials.
+    try{data=await requestBatch(items)}
+    catch(error){data=items.map(item=>errorFor(item,error))}
     if(stamp!==sequence)return;
     for(let j=0;j<items.length;j++){
      const item=items[j],out=data[j]||errorFor(item);
@@ -286,7 +280,7 @@ async function run(){
     '; mã 12 số chưa có dữ liệu API có thể chọn Chrome OCR dự phòng.':'.'));
  }finally{running=false;$('startMst').disabled=false;render()}
  if(parsed.valid.length===1&&parsed.valid[0].kind==='personal'&&state[0]&&!state[0].verified){
-  openOfficial(0,'personal',true);
+  openOfficial(0,'business');
  }
 }
 function exportXlsx(){
@@ -554,7 +548,7 @@ void getApiCapabilities().then(caps=>{
  const el=$('mstApiStatus');
  if(!el)return;
  el.textContent=caps.unknown?'Chưa kết nối được XInvoice; bạn vẫn có thể đối chiếu trên cổng Thuế.':
-  caps.xinvoiceConfigured?'XInvoice đã cấu hình: tra cứu tự động DN, chi nhánh, hộ kinh doanh 12 số.':
-  'XInvoice chưa được cấu hình client-id/api-key trong Supabase. Không dùng VietQR hay nguồn API khác.';
+  caps.xinvoiceConfigured?'XInvoice đã cấu hình: tra cứu DN, chi nhánh, HKD 12 số.':
+  'XInvoice chưa có API key: vẫn thử GET công khai; nếu bị từ chối cần client-id/api-key. Không dùng VietQR.';
 });
 })();

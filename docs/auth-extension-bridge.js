@@ -40,12 +40,12 @@ window.AutoTaxAuthBridgeExplicitLogin=session=>{
  pushState('signed_in',session,Date.now(),true);
 };
 const post=(type,data={})=>window.postMessage({source:SOURCE,type,...data},location.origin);
-function pushState(state,session,syncedAt=Date.now(),explicitLogin=false){
+function pushState(state,session,syncedAt=Date.now(),explicitLogin=false,explicitLogout=false){
  if(state==='signed_in'&&logoutFenced()&&!explicitLogin)return;
  const at=Math.max(syncedAt,webAt()+1);
  const payload={state,session:state==='signed_in'?compact(session):null,syncedAt:at,
-  ...(explicitLogin?{explicitLogin:true}:{})};
- const fp=JSON.stringify([payload.state,payload.session?.access_token||'',payload.session?.refresh_token||'',at,explicitLogin]);
+  ...(explicitLogin?{explicitLogin:true}:{}),...(explicitLogout?{explicitLogout:true}:{})};
+ const fp=JSON.stringify([payload.state,payload.session?.access_token||'',payload.session?.refresh_token||'',at,explicitLogin,explicitLogout]);
  if(fp===lastSent)return;
  lastSent=fp;setWebAt(at);post('push',payload);
 }
@@ -57,7 +57,8 @@ async function applyExtensionState(msg){
  if(window.__autotaxLoginBusy){finish();return}
  // A click on Add-on "Đăng xuất" beats all old Web tokens and timestamps.
  // Apply it once, across every Web tab, even if webAt was artificially newer.
- if(msg.state==='signed_out'&&msg.authSource==='extension'&&extAt>seenExtensionLogout()){
+ if(msg.state==='signed_out'&&['extension','web'].includes(msg.authSource)&&
+    extAt>seenExtensionLogout()){
   setLogoutFence(true,extAt);
   setWebAt(Math.max(extAt,webAt()));
   lastObservedToken='';
@@ -195,7 +196,9 @@ client.auth.onAuthStateChange((event,session)=>{
    pushState('signed_in',session);
   }else if(event==='SIGNED_OUT'){
    lastObservedToken='';
-   pushState('signed_out',null);
+   // This is an actual browser sign-out, not an initial snapshot or tab focus.
+   // Propagate it as an authoritative logout, including to all Add-on panels.
+   pushState('signed_out',null,Date.now(),false,true);
   }
  });
 });

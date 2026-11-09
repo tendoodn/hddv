@@ -13,9 +13,23 @@
 
  if('serviceWorker' in navigator&&isSecureContext&&!apk)
   window.addEventListener('DOMContentLoaded',()=>navigator.serviceWorker.register(
-    base+'sw.js'+(scope==='lite'?'?v=124g1':scope===''?'?v=124g1':''),
+    base+'sw.js'+(scope==='lite'?'?v=12412-contact':scope===''?'?v=12412-contact':''),
     {scope:base,updateViaCache:'none'}
-  ).then(reg=>{if(scope==='lite'||scope==='')void reg.update().catch(()=>{})})
+  ).then(reg=>{
+   if(scope==='lite'||scope==='')void reg.update().catch(()=>{});
+   // Reload once after a newly activated worker takes control, only when the
+   // user is not entering information or performing a scan/payment.
+   const marker='autotax-updated-sw-v12412-contact';
+   navigator.serviceWorker.addEventListener('controllerchange',()=>{
+    try{
+     if(sessionStorage.getItem(marker)||document.hidden||document.querySelector('dialog[open]')||
+       document.body.classList.contains('autotax-scanning')||
+       document.activeElement?.matches('input,select,textarea,[contenteditable="true"]'))return;
+     sessionStorage.setItem(marker,'1');
+     location.reload();
+    }catch(error){console.warn('AutoTax PWA cập nhật:',error.message)}
+   });
+  })
    .catch(error=>console.warn('Không thể đăng ký cài ứng dụng:',error.message)),{once:true});
 
  const showInstallButton=scope===''||scope==='lite';

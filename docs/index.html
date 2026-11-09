@@ -381,7 +381,7 @@ html.autotax-auth-gated #webLoginDialog .autotax-login-actions-grid>a.web-dialog
  }
 }
 </style>
-<script defer src="/pwa-install-v120.js?v=124g1"></script>
+<script defer src="/pwa-install-v120.js?v=20261109contact12412"></script>
 <script defer src="/app-runtime-v123.js?v=12441"></script>
 <style id="autotax-install-visibility-v123">#appsHeaderDownloadBtn[hidden]{display:none!important}</style>
 <style id="autotax-polish-v124f">
@@ -445,13 +445,28 @@ html.autotax-auth-gated #webLoginDialog .autotax-login-actions-grid > a.web-dial
 <div id="autotaxZaloDock" class="collapsed">
  <button type="button" id="autotaxZaloSlide" aria-expanded="false" aria-label="Trượt mở liên hệ Zalo">Zalo ◀</button>
  <a href="https://zalo.me/0393906086" target="_blank" rel="noopener noreferrer">Nhắn Zalo 0393906086</a>
- <a href="tel:0393906086">Gọi 0393906086</a>
+ <a href="tel:0386888079">Gọi 0386.888.079</a>
 </div>
 <script>
-document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
- const dock=document.getElementById('autotaxZaloDock'),open=dock.classList.toggle('collapsed')===false;
- this.setAttribute('aria-expanded',String(open));this.textContent=open?'Zalo ▶':'Zalo ◀';
-});
+(function(){
+ const dock=document.getElementById('autotaxZaloDock');
+ const button=document.getElementById('autotaxZaloSlide');
+ if(!dock||!button)return;
+ function setOpen(open){
+  dock.classList.toggle('collapsed',!open);
+  button.setAttribute('aria-expanded',String(open));
+  button.textContent=open?'Zalo ▶':'Zalo ◀';
+ }
+ button.addEventListener('click',()=>setOpen(dock.classList.contains('collapsed')));
+ // Close when tapping anywhere except the Zalo toggle, including phone links.
+ document.addEventListener('pointerdown',event=>{
+  if(dock.classList.contains('collapsed')||event.target.closest('#autotaxZaloSlide'))return;
+  setOpen(false);
+ },{capture:true,passive:true});
+ document.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&!dock.classList.contains('collapsed'))setOpen(false);
+ });
+})();
 </script>
 <main class="wrap">
   <div class="topbar"><a class="logo" href="/"><img src="/favicon.svg?v=12441" alt="Logo AutoTax" width="43" height="43" style="vertical-align:middle;border-radius:9px;margin-right:9px" decoding="async">AUTOTAX <span>WEB V1.2.4.11</span></a>
@@ -848,7 +863,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 <script src="./web/audit.js?v=20261108audit1"></script>
 <script src="./dialog-lock-v122.js?v=1220"></script>
 <script src="./password-toggle.js?v=116"></script>
-<script src="/site-footer-v124.js?v=20261109opacity12411"></script>
+<script src="/site-footer-v124.js?v=20261109phone12412"></script>
 <script src="./release-notice-v128.js?v=20261109v1249"></script><dialog id="invoicePdfPreviewDialog" aria-labelledby="invoicePdfPreviewTitle">
  <div class="invoice-pdf-toolbar"><h2 id="invoicePdfPreviewTitle">Xem PDF hóa đơn</h2><div class="invoice-pdf-actions"><button id="downloadInvoicePdfPreview" type="button" disabled>Tải PDF</button><button id="closeInvoicePdfPreview" type="button">Đóng</button></div></div>
  <p id="invoicePdfPreviewMeta">Đây là bản dựng</p>

@@ -85,17 +85,19 @@ async function restoreLatestLocalResults(){
  searchedBothKinds=Array.isArray(query.kinds)&&query.kinds.includes('purchase')&&query.kinds.includes('sold');
  if(window.WebResults?.finish)window.WebResults.finish(rows,record.meta?.skipped||[]);
  else renderResults(rows,record.meta?.skipped||[]);
- {
-  const phoneOrPwa=document.documentElement.classList.contains('autotax-mobile-lock')||
-   window.matchMedia?.('(max-width:700px)').matches||
-   window.matchMedia?.('(display-mode: standalone)').matches||
-   window.navigator.standalone===true;
-  show('Đã khôi phục '+rows.length+' hóa đơn từ bộ nhớ cục bộ.'+
-   (phoneOrPwa?'\n':' ')+'Bấm Tra Cứu để cập nhật dữ liệu mới.',true);
- }
+
+ show('Đã khôi phục '+rows.length+' hóa đơn từ bộ nhớ cục bộ. Bấm Tra Cứu để cập nhật dữ liệu mới.',true);
  return true;
 }
-const show=(msg,ok=false)=>{const box=$('notice');box.hidden=!msg;box.textContent=msg||'';box.classList.toggle('success',!!ok)};
+const show=(msg,ok=false)=>{
+ const box=$('notice'),cached=$('localCacheRecoveryLine');
+ if(cached&&/^Đã khôi phục \d+ hóa đơn từ bộ nhớ cục bộ/.test(String(msg||''))){
+  cached.textContent=String(msg).replace(/\s+/g,' ').trim();cached.hidden=false;
+  box.hidden=true;box.textContent='';return;
+ }
+ if(cached&&(!msg||!ok))cached.hidden=true;
+ box.hidden=!msg;box.textContent=msg||'';box.classList.toggle('success',!!ok);
+};
 function setPlanStatusLine(message){
  const box=$('webTeamQuotaSummary');if(!box)return;
  let line=box.querySelector('.plan-status-line');

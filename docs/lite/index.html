@@ -468,6 +468,7 @@ html.autotax-auth-gated #webLoginDialog .autotax-login-actions-grid > a.web-dial
  color:#fde047!important;border-color:#fde047!important;
 }
 </style>
+<link rel="stylesheet" href="/autotax-ui-v1249.css?v=20261109a">
 </head>
 <body>
 <style>
@@ -504,7 +505,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 })();
 </script>
 <main class="wrap">
-  <div class="topbar"><a class="logo" href="/"><img src="/favicon.svg?v=12441" alt="Logo AutoTax" width="43" height="43" style="vertical-align:middle;border-radius:9px;margin-right:9px" decoding="async">AUTOTAX <span>LITE V1.2.4</span></a>
+  <div class="topbar"><a class="logo" href="/"><img src="/favicon.svg?v=12441" alt="Logo AutoTax" width="43" height="43" style="vertical-align:middle;border-radius:9px;margin-right:9px" decoding="async">AUTOTAX <span>LITE V1.2.4.9</span></a>
     <a id="liteHome" href="/" title="Quay lại trang chủ AutoTax">Về Trang chủ</a>
     <nav class="toplinks" aria-label="Tải ứng dụng AutoTax"><a id="extensionHeaderDownloadBtn" class="web-search-blink autotax-extension-cta" href="https://drive.google.com/file/d/1vDAZqaVWyvZvrOW6cjdMqia4ow42Kfrz/view?usp=drivesdk" target="_blank" rel="noopener noreferrer">Tải Extension Chrome</a><a id="appsHeaderDownloadBtn" class="web-search-blink autotax-extension-cta" href="#" role="button" hidden>Tải App</a></nav></div>
   <header class="hero">
@@ -645,6 +646,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
   </section>
   <section id="results" class="result-card" hidden>
     <div class="result-head"><div><h2>Kết quả tra cứu</h2><p id="resultSummary"></p></div></div>
+    <p id="localCacheRecoveryLine" aria-live="polite" role="status" hidden></p>
     <p class="k-description">K = Tổng bán ra / (Tổng mua vào + Tồn đầu kỳ). Nếu thiếu số liệu tồn đầu, mua vào hoặc bán ra, giá trị thiếu được tính là 1. Đây là chỉ số tham khảo theo công thức đã chọn, không phải kết luận của cơ quan Thuế.</p>
     <div class="invoice-stats" aria-label="Tổng hợp hóa đơn theo loại">
       <div><span>Mua vào</span><strong id="purchaseTotal">0 ₫</strong></div>

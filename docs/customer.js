@@ -76,14 +76,25 @@ let mstPage=1;
 function applyMstPagination(){
  const list=$('mstList');if(!list)return;
  const perPage=Number($('mstPageSize')?.value)||3;
- const rows=Array.from(list.querySelectorAll(':scope > .mst-row'));
+ const allRows=Array.from(list.querySelectorAll(':scope > .mst-row'));
+ const keyword=String($('mstPermissionSearch')?.value||'').trim().normalize('NFD')
+  .replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('vi-VN');
+ const rows=keyword?allRows.filter(row=>row.textContent.normalize('NFD')
+  .replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('vi-VN').includes(keyword)):allRows;
  const pages=Math.max(1,Math.ceil(rows.length/perPage));
  mstPage=Math.min(Math.max(1,mstPage),pages);
- rows.forEach((row,i)=>{row.hidden=i<(mstPage-1)*perPage||i>=mstPage*perPage});
- $('mstPageInfo').textContent='Trang '+mstPage+' / '+pages+' · '+rows.length+' MST';
+ const visible=new Set(rows.slice((mstPage-1)*perPage,mstPage*perPage));
+ allRows.forEach(row=>{row.hidden=!visible.has(row)});
+ const noResults=$('mstSearchEmpty');if(noResults)noResults.hidden=!keyword||rows.length>0;
+ $('mstPageInfo').textContent='Trang '+mstPage+' / '+pages+' · '+rows.length+
+  (keyword?' MST phù hợp':' MST');
  $('mstPagePrev').disabled=mstPage<=1;
  $('mstPageNext').disabled=mstPage>=pages;
 }
+
+// Search changes only the visible MST cards, never their checked/selected state.
+$('mstPermissionSearch')?.addEventListener('input',()=>{mstPage=1;applyMstPagination()});
+$('mstPermissionSearch')?.addEventListener('search',()=>{mstPage=1;applyMstPagination()});
 
 // Limit old MST migration to 2 concurrent background reads to keep the UI responsive.
 const legacyMstQueue=[],legacyMstQueued=new Set();

@@ -698,6 +698,25 @@ td.audit-info{color:#c6c6db}
 .tax-secret-input.tax-secret-revealed{-webkit-text-security:none!important}
 
 
+/* AutoTax UI alignment: align the invoice select column on one fixed axis.
+   Only the heading of the payment column moves; values remain untouched. */
+#results .table-wrap>table>thead>tr>th.result-select-head,
+#results .table-wrap>table>tbody>tr>td:first-child{
+ width:64px!important;min-width:64px!important;max-width:64px!important;
+ padding-left:0!important;padding-right:0!important;
+ text-align:center!important;box-sizing:border-box;
+}
+#results .table-wrap>table>thead>tr>th.result-select-head .result-select-stack{
+ display:flex!important;flex-direction:column!important;align-items:center!important;
+ justify-content:center!important;margin:0 auto!important;width:100%!important;
+}
+#results .table-wrap>table>tbody>tr>td:first-child .invoice-select{
+ display:block!important;margin:0 auto!important;
+ width:19px!important;height:19px!important;
+}
+#results .table-wrap>table>thead>tr>th.result-payment-head .result-payment-label{
+ display:inline-block;position:relative;left:8px;white-space:nowrap;
+}
 /* Result select-all stays below the word "Chọn", never beside it. */
 .result-select-head .result-select-stack{
  display:flex!important;

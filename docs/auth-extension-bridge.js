@@ -8,6 +8,8 @@ const BASE='https://ucqqjdsoyvvaxswzbhaw.supabase.co';
 const KEY='sb_publishable_7zUjUap6EkHJZ0Gp12vesw_UY-yB7jJ';
 const SOURCE='autotax-web-auth-v1',EXT_SOURCE='autotax-extension-auth-v1';
 const WEB_AT='autotax_auth_web_sync_at_v1';
+const EXT_LOGOUT_SEEN='autotax_ext_logout_seen_v12415';
+const WEB_LOGOUT_FENCE='autotax_web_logout_fence_v12415';
 const client=window.AutoTaxSharedClient||(window.AutoTaxSharedClient=window.supabase?.createClient(BASE,KEY));
 if(!client)return;
 let applying=false,resolved=false,lastSent='',lastObservedToken='',stateQueue=Promise.resolve();
@@ -21,11 +23,29 @@ const compact=s=>validSession(s)?{
 }:null;
 const webAt=()=>{try{return Number(localStorage.getItem(WEB_AT)||0)||0}catch{return 0}};
 const setWebAt=value=>{try{localStorage.setItem(WEB_AT,String(value))}catch{}};
+const seenExtensionLogout=()=>{try{return Number(localStorage.getItem(EXT_LOGOUT_SEEN)||0)||0}catch{return 0}};
+const logoutFenced=()=>{try{return localStorage.getItem(WEB_LOGOUT_FENCE)==='1'}catch{return false}};
+const setLogoutFence=(on,at=0)=>{
+ try{
+  if(on){localStorage.setItem(WEB_LOGOUT_FENCE,'1');
+   if(at>seenExtensionLogout())localStorage.setItem(EXT_LOGOUT_SEEN,String(at));
+  }else localStorage.removeItem(WEB_LOGOUT_FENCE);
+ }catch{}
+};
+window.AutoTaxAuthBridgeExplicitLogin=session=>{
+ if(!validSession(session))return;
+ // The Web login form confirmed real credentials, not a focus/refresh event.
+ setLogoutFence(false);
+ lastObservedToken=session.access_token;
+ pushState('signed_in',session,Date.now(),true);
+};
 const post=(type,data={})=>window.postMessage({source:SOURCE,type,...data},location.origin);
-function pushState(state,session,syncedAt=Date.now()){
+function pushState(state,session,syncedAt=Date.now(),explicitLogin=false){
+ if(state==='signed_in'&&logoutFenced()&&!explicitLogin)return;
  const at=Math.max(syncedAt,webAt()+1);
- const payload={state,session:state==='signed_in'?compact(session):null,syncedAt:at};
- const fp=JSON.stringify([payload.state,payload.session?.access_token||'',payload.session?.refresh_token||'',at]);
+ const payload={state,session:state==='signed_in'?compact(session):null,syncedAt:at,
+  ...(explicitLogin?{explicitLogin:true}:{})};
+ const fp=JSON.stringify([payload.state,payload.session?.access_token||'',payload.session?.refresh_token||'',at,explicitLogin]);
  if(fp===lastSent)return;
  lastSent=fp;setWebAt(at);post('push',payload);
 }
@@ -35,6 +55,18 @@ async function applyExtensionState(msg){
  // Explicit user login takes precedence over an extension state arriving
  // during the password verification request.
  if(window.__autotaxLoginBusy){finish();return}
+ // A click on Add-on "Đăng xuất" beats all old Web tokens and timestamps.
+ // Apply it once, across every Web tab, even if webAt was artificially newer.
+ if(msg.state==='signed_out'&&msg.authSource==='extension'&&extAt>seenExtensionLogout()){
+  setLogoutFence(true,extAt);
+  setWebAt(Math.max(extAt,webAt()));
+  lastObservedToken='';
+  applying=true;
+  try{
+   if(current)await client.auth.signOut({scope:'local'});
+  }finally{applying=false}
+  finish();return;
+ }
  // Initial extension install is not a user logout: let the active Web
  // account seed the extension instead of signing Web out.
  if(msg.initialInstall===true&&msg.state==='signed_out'&&current){
@@ -48,6 +80,7 @@ async function applyExtensionState(msg){
   finish();return;
  }
  if(msg.state==='signed_in'&&validSession(msg.session)){
+  if(logoutFenced()){finish();return}
   // Ignore an identical token; avoid repeated SIGNED_IN events and refresh loops.
   if(!current||current.user.id!==msg.session.user.id){
    if(extAt<=webAt()){finish();return}
@@ -129,6 +162,7 @@ client.auth.onAuthStateChange((event,session)=>{
   if(event==='INITIAL_SESSION'){lastObservedToken=session?.access_token||'';return}
   if(applying)return;
   if(['SIGNED_IN','TOKEN_REFRESHED','USER_UPDATED'].includes(event)&&session){
+   if(logoutFenced())return;
    // Supabase also emits SIGNED_IN on tab focus. A focus event is NOT
    // a fresh login and must not override a newer Add-on logout.
    if(event==='SIGNED_IN'&&lastObservedToken===session.access_token)return;

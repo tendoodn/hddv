@@ -1,0 +1,106 @@
+name: Build separately signed AutoTax R2 APKs (1.2.4.16)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  android-r2:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Require the NEW dedicated R2 key; never use the original APK release key
+        shell: bash
+        env:
+          R2_KEY: ${{ secrets.AUTOTAX_APK_SIGNING_KEY_R2_B64 }}
+          R2_CERT: ${{ secrets.AUTOTAX_APK_SIGNING_CERT_R2_B64 }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$R2_KEY" || -z "$R2_CERT" ]]; then
+            echo "::error::R2 signing secrets are missing. No APK will be released."
+            exit 1
+          fi
+      - name: Prepare Android SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -path '*/bin/sdkmanager' | head -n 1)"
+          test -n "$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+      - name: Use different app IDs for the new signer in this job ONLY
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          path=Path("android-lite/app/build.gradle")
+          src=path.read_text()
+          old="    buildTypes {\n        debug {"
+          new="    buildTypes {\n        release {\n            applicationIdSuffix '.r2'\n            versionNameSuffix '-R2'\n        }\n        debug {"
+          assert src.count(old)==1, "Build script layout changed; refusing unsafe APK package"
+          path.write_text(src.replace(old,new,1))
+          PY
+          grep -q "applicationIdSuffix '.r2'" android-lite/app/build.gradle
+          grep -q 'getPackageName().endsWith(".full.r2")' android-lite/app/src/main/java/top/tracuuhoadon/autotaxlite/MainActivity.java
+      - name: Verify embedded native file bridge and compile Full + Lite
+        shell: bash
+        run: |
+          node --check android-lite/app/src/main/assets/apk-download-bridge.js
+          gradle --no-daemon -p android-lite :app:assembleFullRelease :app:assembleLiteRelease
+      - name: Sign using NEW R2 PEM, verify signer, inspect actual package IDs
+        shell: bash
+        env:
+          R2_KEY: ${{ secrets.AUTOTAX_APK_SIGNING_KEY_R2_B64 }}
+          R2_CERT: ${{ secrets.AUTOTAX_APK_SIGNING_CERT_R2_B64 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          KEY="$RUNNER_TEMP/autotax-r2-key.pem"
+          CERT="$RUNNER_TEMP/autotax-r2-cert.pem"
+          printf '%s' "$R2_KEY" | base64 -d > "$KEY"
+          printf '%s' "$R2_CERT" | base64 -d > "$CERT"
+          openssl pkey -in "$KEY" -check -noout >/dev/null
+          EXPECTED="8ad87538b047a231b2a5c86f97be9ff089ab14b4328e642877c8f7c316815d2a"
+          FINGERPRINT="$(openssl x509 -in "$CERT" -outform DER | sha256sum | cut -d ' ' -f 1)"
+          [[ "$FINGERPRINT" == "$EXPECTED" ]] || { echo "::error::Wrong certificate for AutoTax R2."; exit 1; }
+          openssl pkey -in "$KEY" -pubout -outform DER > "$RUNNER_TEMP/r2-key-pub.der"
+          openssl x509 -in "$CERT" -pubkey -noout | openssl pkey -pubin -outform DER > "$RUNNER_TEMP/r2-cert-pub.der"
+          cmp "$RUNNER_TEMP/r2-key-pub.der" "$RUNNER_TEMP/r2-cert-pub.der"
+          mkdir -p dist
+          SDK="$ANDROID_HOME/build-tools/35.0.0"
+          for edition in Full Lite; do
+            if [[ "$edition" == Full ]]; then
+              INPUT="android-lite/app/build/outputs/apk/full/release/app-full-release-unsigned.apk"
+              OUTPUT="dist/AutoTax_R2_V1.2.4.16.apk"
+              APPID="top.tracuuhoadon.autotaxlite.full.r2"
+            else
+              INPUT="android-lite/app/build/outputs/apk/lite/release/app-lite-release-unsigned.apk"
+              OUTPUT="dist/AutoTax_Lite_R2_V1.2.4.16.apk"
+              APPID="top.tracuuhoadon.autotaxlite.r2"
+            fi
+            test -s "$INPUT"
+            ALIGNED="$RUNNER_TEMP/${edition}-r2-aligned.apk"
+            "$SDK/zipalign" -f 4 "$INPUT" "$ALIGNED"
+            "$SDK/apksigner" sign --key "$KEY" --cert "$CERT" --v2-signing-enabled true --out "$OUTPUT" "$ALIGNED"
+            "$SDK/apksigner" verify --verbose --print-certs "$OUTPUT" > "$RUNNER_TEMP/${edition}-verify.txt"
+            grep -qi "$EXPECTED" "$RUNNER_TEMP/${edition}-verify.txt"
+            grep -q 'Verified using v2 scheme.*true' "$RUNNER_TEMP/${edition}-verify.txt"
+            "$SDK/aapt" dump badging "$OUTPUT" | grep -F "package: name='$APPID'"
+            unzip -t "$OUTPUT" | tail -1
+          done
+          rm -f "$KEY" "$CERT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AutoTax_1.2.4.16_R2_NEW_CERT_separate_APK_IDs
+          path: |
+            dist/AutoTax_R2_V1.2.4.16.apk
+            dist/AutoTax_Lite_R2_V1.2.4.16.apk
+          if-no-files-found: error
+          retention-days: 30

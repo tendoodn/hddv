@@ -232,9 +232,14 @@
      }
      const blob=await new Promise(resolve=>shot.toBlob(resolve,'image/png',.94));
      if(!blob)throw Error('Không tạo được ảnh chụp.');
-     const href=URL.createObjectURL(blob),a=document.createElement('a');
-     a.href=href;a.download=(filename||'hoa_don.pdf').replace(/\.pdf$/i,'')+'_CHUP_NHANH.png';
-     document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(href),1500);
+     const pictureName=(filename||'hoa_don.pdf').replace(/\.pdf$/i,'')+'_CHUP_NHANH.png';
+     if(window.AutoTaxNativeDownloads?.isAvailable){
+      await window.AutoTaxNativeDownloads.saveBlob(pictureName,blob,'image/png');
+     }else{
+      const href=URL.createObjectURL(blob),a=document.createElement('a');
+      a.href=href;a.download=pictureName;
+      document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(href),1500);
+     }
      if(status){status.textContent='Đã chụp '+pages.length+' trang hóa đơn thành một ảnh dài.';setTimeout(()=>{if(status.textContent.startsWith('Đã chụp'))status.hidden=true},1800)}
     }catch(error){
      if(status){status.hidden=false;status.textContent='Không chụp được hóa đơn: '+(error.message||String(error))}
@@ -317,8 +322,19 @@
   }
   close.addEventListener('click',()=>dialog.close());
   dialog.addEventListener('close',clear);
-  download.addEventListener('click',()=>{
+  download.addEventListener('click',async()=>{
    if(!bytes||!url)return;
+   if(window.AutoTaxNativeDownloads?.isAvailable){
+    download.disabled=true;
+    try{
+     await window.AutoTaxNativeDownloads.saveBlob(filename||'hoa_don.pdf',
+      new Blob([bytes],{type:'application/pdf'}),'application/pdf');
+    }catch(error){
+     const status=$('invoicePdfPreviewStatus');
+     if(status){status.hidden=false;status.textContent='Không tải được PDF: '+(error.message||String(error))}
+    }finally{download.disabled=false}
+    return;
+   }
    const a=document.createElement('a');a.href=url;a.download=filename;
    document.body.append(a);a.click();a.remove();
   });

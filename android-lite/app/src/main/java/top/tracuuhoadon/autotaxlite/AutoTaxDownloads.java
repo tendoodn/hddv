@@ -46,7 +46,7 @@ import java.util.concurrent.atomic.AtomicLong;
  */
 public final class AutoTaxDownloads {
     public static final int PICK_FOLDER = 1028, SAVE_LEGACY = 1029;
-    private static final String PREFS = "autotax_android_downloads_v12416";
+    private static final String PREFS = "autotax_android_downloads_v124";
     private static final String FOLDER = "folder_uri";
     private static final long MAX_BYTES = 128L * 1024L * 1024L;
     private static final int MAX_CHUNK_BASE64 = 350000;

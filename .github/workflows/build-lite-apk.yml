@@ -1,4 +1,4 @@
-name: Build AutoTax V1.2.4 Lite and Full APKs
+name: Build AutoTax 1.2.4.16 Lite and Full TEST APKs
 on:
   push:
     branches: [main]
@@ -29,23 +29,28 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.10.2'
+      - name: Check bundled APK native bridge and Java sources
+        run: |
+          node --check android-lite/app/src/main/assets/apk-download-bridge.js
+          test -s android-lite/app/src/main/java/top/tracuuhoadon/autotaxlite/AutoTaxDownloads.java
+          grep -q 'archiveInApp' android-lite/app/src/main/java/top/tracuuhoadon/autotaxlite/AutoTaxDownloads.java
       - name: Build two independently installable hybrid Android apps
         run: gradle --no-daemon --stacktrace -p android-lite :app:assembleLiteDebug :app:assembleFullDebug
       - name: Verify branded Android APKs
         run: |
           set -euo pipefail
-          cp android-lite/app/build/outputs/apk/lite/debug/app-lite-debug.apk AutoTax_Lite_V1.2.4.apk
-          cp android-lite/app/build/outputs/apk/full/debug/app-full-debug.apk AutoTax_V1.2.4.apk
-          for apk in AutoTax_Lite_V1.2.4.apk AutoTax_V1.2.4.apk; do
+          cp android-lite/app/build/outputs/apk/lite/debug/app-lite-debug.apk AutoTax_Lite_V1.2.4.16.apk
+          cp android-lite/app/build/outputs/apk/full/debug/app-full-debug.apk AutoTax_V1.2.4.16.apk
+          for apk in AutoTax_Lite_V1.2.4.16.apk AutoTax_V1.2.4.16.apk; do
             test -s "$apk"
             file "$apk"
             unzip -t "$apk" | tail -1
           done
       - uses: actions/upload-artifact@v4
         with:
-          name: AutoTax_V1.2.4_Android_Lite_and_Full_debug_signed
+          name: AutoTax_V1.2.4.16_Android_Lite_and_Full_TEST_debug_signed
           path: |
-            AutoTax_Lite_V1.2.4.apk
-            AutoTax_V1.2.4.apk
+            AutoTax_Lite_V1.2.4.16.apk
+            AutoTax_V1.2.4.16.apk
           if-no-files-found: error
           retention-days: 30

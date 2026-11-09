@@ -1,7 +1,7 @@
 /* AutoTax Lite PWA static accelerator v1.2.4.
    Cache only public static runtime assets. Never cache invoice/API responses,
    credentials, Supabase requests, GDT requests, or HTML navigation responses. */
-const STATIC_CACHE='autotax-lite-static-v124g-icons';
+const STATIC_CACHE='autotax-lite-static-v12412-contact';
 const STATIC_ASSETS=[
  '/lite/manifest.webmanifest?v=124g1',
  '/icons/pwa-icon-192.png?v=124g1',
@@ -65,11 +65,12 @@ self.addEventListener('fetch',event=>{
  event.respondWith((async()=>{
   const cache=await caches.open(STATIC_CACHE);
   const hit=await cache.match(req);
-  const fresh=fetch(req).then(res=>{
-   if(res.ok)void cache.put(req,res.clone());
+  // Network-first for scripts and styles: no stale CSS/JS on an online PWA.
+  // Previously cache-first returned an old file even after a successful deploy.
+  const fresh=await fetch(req,{cache:'no-cache'}).then(res=>{
+   if(res.ok)event.waitUntil(cache.put(req,res.clone()));
    return res;
   }).catch(()=>null);
-  if(hit){event.waitUntil(fresh);return hit}
-  return await fresh||Response.error();
+  return fresh||hit||Response.error();
  })());
 });

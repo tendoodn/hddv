@@ -201,7 +201,7 @@ html.autotax-lite-no-pinch #autotaxPwaLaunch{position:fixed;inset:0;z-index:2147
 html:not([data-autotax-signed-in="true"]) #webModeControls{display:none!important}
 </style>
 <link rel="manifest" href="/lite/manifest.webmanifest?v=124g1">
-<script defer src="/pwa-install-v120.js?v=124g1"></script>
+<script defer src="/pwa-install-v120.js?v=20261109contact12412"></script>
 <script defer src="/app-runtime-v123.js?v=12441"></script>
 <script defer src="/extension-link-v120.js?v=20261107final120"></script>
 <style id="autotax-v121-auth-gate">
@@ -481,13 +481,28 @@ html.autotax-auth-gated #webLoginDialog .autotax-login-actions-grid > a.web-dial
 <div id="autotaxZaloDock" class="collapsed">
  <button type="button" id="autotaxZaloSlide" aria-expanded="false" aria-label="Trượt mở liên hệ Zalo">Zalo ◀</button>
  <a href="https://zalo.me/0393906086" target="_blank" rel="noopener noreferrer">Nhắn Zalo 0393906086</a>
- <a href="tel:0393906086">Gọi 0393906086</a>
+ <a href="tel:0386888079">Gọi 0386.888.079</a>
 </div>
 <script>
-document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
- const dock=document.getElementById('autotaxZaloDock'),open=dock.classList.toggle('collapsed')===false;
- this.setAttribute('aria-expanded',String(open));this.textContent=open?'Zalo ▶':'Zalo ◀';
-});
+(function(){
+ const dock=document.getElementById('autotaxZaloDock');
+ const button=document.getElementById('autotaxZaloSlide');
+ if(!dock||!button)return;
+ function setOpen(open){
+  dock.classList.toggle('collapsed',!open);
+  button.setAttribute('aria-expanded',String(open));
+  button.textContent=open?'Zalo ▶':'Zalo ◀';
+ }
+ button.addEventListener('click',()=>setOpen(dock.classList.contains('collapsed')));
+ // Close when tapping anywhere except the Zalo toggle, including phone links.
+ document.addEventListener('pointerdown',event=>{
+  if(dock.classList.contains('collapsed')||event.target.closest('#autotaxZaloSlide'))return;
+  setOpen(false);
+ },{capture:true,passive:true});
+ document.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&!dock.classList.contains('collapsed'))setOpen(false);
+ });
+})();
 </script>
 <div id="autotaxPwaLaunch" aria-hidden="true">
  <img src="/favicon.svg?v=12441" alt="">
@@ -893,5 +908,5 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
  <div id="invoicePdfCanvasPages" aria-label="Các trang PDF được hiển thị dưới dạng ảnh" hidden></div>
  <iframe id="invoicePdfPreviewFrame" title="Bản xem PDF hóa đơn" hidden></iframe>
 </dialog>
-<script src="/site-footer-v124.js?v=20261109opacity12411"></script>
+<script src="/site-footer-v124.js?v=20261109phone12412"></script>
 </body></html>

@@ -67,10 +67,35 @@ async function applyExtensionState(msg){
   }finally{applying=false}
   finish();return;
  }
+ // A passive or uninitialized Add-on snapshot must never sign the Web out.
+ // Only a deliberate user logout from the Add-on is authoritative here.
+ if(msg.state==='unknown'||(msg.state==='signed_out'&&msg.authSource!=='extension')){
+  if(current)pushState('signed_in',current,Math.max(Date.now(),extAt+1));
+  finish();return;
+ }
  // Initial extension install is not a user logout: let the active Web
  // account seed the extension instead of signing Web out.
- if(msg.initialInstall===true&&msg.state==='signed_out'&&current){
+ if((msg.initialInstall===true||msg.state==='unknown')&&current){
   pushState('signed_in',current,Math.max(Date.now(),extAt+1));finish();return;
+ }
+ // A confirmed login in the Add-on wins over a previously cached Web
+ // account. A silent token refresh is not a user account switch.
+ if(msg.state==='signed_in'&&msg.authSource==='extension'&&
+    msg.explicitLogin===true&&validSession(msg.session)){
+  setLogoutFence(false);
+  applying=true;
+  try{
+   if(!current||current.user.id!==msg.session.user.id||
+      current.access_token!==msg.session.access_token){
+    const {error}=await client.auth.setSession({
+     access_token:msg.session.access_token,refresh_token:msg.session.refresh_token
+    });
+    if(error)throw error;
+   }
+  }finally{applying=false}
+  lastObservedToken=msg.session.access_token;
+  setWebAt(Math.max(extAt,webAt()));
+  finish();return;
  }
  const at=webAt();
  if(extAt<=at){

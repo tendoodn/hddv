@@ -35,6 +35,11 @@ async function applyExtensionState(msg){
  // Explicit user login takes precedence over an extension state arriving
  // during the password verification request.
  if(window.__autotaxLoginBusy){finish();return}
+ // Initial extension install is not a user logout: let the active Web
+ // account seed the extension instead of signing Web out.
+ if(msg.initialInstall===true&&msg.state==='signed_out'&&current){
+  pushState('signed_in',current,Math.max(Date.now(),extAt+1));finish();return;
+ }
  const at=webAt();
  if(extAt<=at){
   // Two-way last-action-wins: relay the more recent Web session to Add-on.
@@ -44,7 +49,7 @@ async function applyExtensionState(msg){
  }
  if(msg.state==='signed_in'&&validSession(msg.session)){
   // Ignore an identical token; avoid repeated SIGNED_IN events and refresh loops.
-  if(!current||current.user.id!==msg.session.user.id||current.access_token!==msg.session.access_token){
+  if(!current||current.user.id!==msg.session.user.id){
    if(extAt<=webAt()){finish();return}
    applying=true;
    try{

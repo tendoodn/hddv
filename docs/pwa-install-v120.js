@@ -13,7 +13,7 @@
 
  if('serviceWorker' in navigator&&isSecureContext&&!apk)
   window.addEventListener('DOMContentLoaded',()=>navigator.serviceWorker.register(
-    base+'sw.js'+(scope==='lite'?'?v=12442':scope===''?'?v=12442':''),
+    base+'sw.js'+(scope==='lite'?'?v=124g1':scope===''?'?v=124g1':''),
     {scope:base,updateViaCache:'none'}
   ).then(reg=>{if(scope==='lite'||scope==='')void reg.update().catch(()=>{})})
    .catch(error=>console.warn('Không thể đăng ký cài ứng dụng:',error.message)),{once:true});

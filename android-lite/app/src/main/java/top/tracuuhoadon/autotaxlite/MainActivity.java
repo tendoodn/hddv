@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.Insets;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -216,6 +217,23 @@ public final class MainActivity extends Activity {
         nav.addView(action("Tra cứu MST", "/mst"));
         nav.addView(action("Báo giá HĐĐT", "/hddt/?autotax_panel=hddt"));
         nav.addView(action("Tài khoản", "/user/"));
+
+        // Native offline file shelf; remains available without loading the website.
+        TextView savedFiles=text("Tệp đã lưu",12,Color.WHITE);
+        savedFiles.setTypeface(null,android.graphics.Typeface.BOLD);
+        savedFiles.setPadding(dp(10),0,dp(10),0);
+        savedFiles.setContentDescription("Xem và xuất lại tệp đã tải trong AutoTax");
+        GradientDrawable shelfBackground=new GradientDrawable();
+        shelfBackground.setColor(Color.rgb(13,76,100));
+        shelfBackground.setCornerRadius(dp(12));
+        shelfBackground.setStroke(dp(1),Color.rgb(54,164,210));
+        savedFiles.setBackground(shelfBackground);
+        savedFiles.setElevation(dp(6));
+        FrameLayout.LayoutParams shelfPosition=new FrameLayout.LayoutParams(
+            dp(92),dp(39),Gravity.END|Gravity.BOTTOM);
+        shelfPosition.setMargins(dp(8),0,dp(10),dp(66));
+        frame.addView(savedFiles,shelfPosition);
+        savedFiles.setOnClickListener(v->downloads.showSavedDownloads());
 
         // The splash is a real native overlay: never a browser tab or remote asset.
         LinearLayout launch=new LinearLayout(this);

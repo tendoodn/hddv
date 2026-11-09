@@ -1,6 +1,7 @@
 package top.tracuuhoadon.autotaxlite;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Context;
@@ -29,6 +30,9 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -466,6 +470,84 @@ public final class AutoTaxDownloads {
         }catch(Exception error){show("Không tải được "+name+": "+error.getMessage());}
         finally{if(spool!=null)spool.delete();}
     }
+    /** Offline file shelf. Reads only APK-private files, never WebView origin storage. */
+    public void showSavedDownloads(){
+        activity.runOnUiThread(()->{
+            File root=new File(activity.getFilesDir(),LOCAL_EXPORTS);
+            File[] list=root.listFiles(File::isFile);
+            if(list==null||list.length==0){
+                show("Chưa có tệp nào trong bộ nhớ AutoTax.");
+                return;
+            }
+            Arrays.sort(list,Comparator.comparingLong(File::lastModified).reversed());
+            int count=Math.min(list.length,120);
+            String[] labels=new String[count];
+            for(int i=0;i<count;i++){
+                File item=list[i];
+                long kb=(item.length()+1023)/1024;
+                labels[i]=item.getName()+"  ·  "+kb+" KB";
+            }
+            new AlertDialog.Builder(activity)
+                .setTitle("Tệp AutoTax đã lưu ("+list.length+")")
+                .setItems(labels,(dialog,which)->showSavedFileActions(list[which]))
+                .setNegativeButton("Đóng",null).show();
+        });
+    }
+    private void showSavedFileActions(File file){
+        if(file==null||!file.isFile())return;
+        final String[] options={"Xuất lại ra Downloads/Ảnh","Xóa bản lưu trong AutoTax"};
+        new AlertDialog.Builder(activity)
+            .setTitle(file.getName())
+            .setItems(options,(dialog,index)->{
+                if(index==0){
+                    new Thread(()->exportSavedFile(file),"AutoTax-ExportStored").start();
+                }else{
+                    new AlertDialog.Builder(activity)
+                      .setTitle("Xóa tệp?")
+                      .setMessage("Xóa bản lưu cục bộ trong AutoTax: "+file.getName()+
+                        ". Tệp đã xuất sang Downloads hoặc Ảnh không bị ảnh hưởng.")
+                      .setNegativeButton("Hủy",null)
+                      .setPositiveButton("Xóa",(d,w)->{
+                          if(file.delete())show("Đã xóa: "+file.getName());
+                          else show("Không xóa được tệp.");
+                      }).show();
+                }
+            })
+            .setNeutralButton("Trở lại",(dialog,which)->showSavedDownloads()).show();
+    }
+    private void exportSavedFile(File original){
+        Spool copy=null;boolean queued=false;
+        try{
+            File root=new File(activity.getFilesDir(),LOCAL_EXPORTS);
+            if(!original.isFile()||!original.getCanonicalFile().getParentFile()
+                .equals(root.getCanonicalFile()))
+                throw new IllegalStateException("Tệp không nằm trong bộ nhớ AutoTax.");
+            String mime=inferredMime(original.getName(),null);
+            copy=new Spool("reexport"+counter.incrementAndGet(),
+                File.createTempFile("autotax_reexport_",".partial",activity.getCacheDir()),
+                original.getName(),mime);
+            copyInto(original,copy.output);
+            copy.output=null;
+            copy.bytes=original.length();
+            boolean exported=false;
+            if(preferences.contains(FOLDER)){
+                try{exported=intoSafFolder(copy);}
+                catch(Exception ignored){preferences.edit().remove(FOLDER).apply();}
+            }
+            if(!exported){
+                if(Build.VERSION.SDK_INT>=29){
+                    intoPublicMediaStore(copy);
+                }else{
+                    synchronized(legacySaves){legacySaves.addLast(copy);}
+                    queued=true;promptNextLegacy();
+                }
+            }
+            show("Đã yêu cầu xuất lại: "+original.getName());
+        }catch(Exception error){
+            show("Không xuất lại được tệp: "+error.getMessage());
+        }finally{if(copy!=null&&!queued)copy.delete();}
+    }
+
     public void close(){
         for(Spool spool:spools.values())spool.delete();
         spools.clear();

@@ -399,6 +399,11 @@ async function saveAfterLogin(mst,password){
    if(old)previous=await decryptPassword(old);
   }catch{}
   await writeStore('credentials',entryKey(mst),await encryptPassword(password));
+  // Publish MST metadata only; the Add-on reads the personal credential
+  // from the authenticated Web page and encrypts it in its own IndexedDB.
+  document.dispatchEvent(new CustomEvent('autotax-web-mst-selected',{
+   detail:{userId:owner,mst}
+  }));
   try{await window.AutoTaxTeamShared?.syncOwnedPassword?.(mst,password)}
   catch(e){console.warn('Chưa đồng bộ mật khẩu cho nhóm:',e.message)}
   try{

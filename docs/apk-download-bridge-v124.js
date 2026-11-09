@@ -62,8 +62,22 @@
    console.error('AutoTax APK không lưu được file:',error?.message||error));
  },true);
  async function changeFolder(){
-  native.chooseFolder(token);
-  return 'Đang mở hộp chọn thư mục Android…';
+  return new Promise((resolve,reject)=>{
+   let settled=false;
+   const finish=(error)=>{
+    if(settled)return;settled=true;
+    clearTimeout(timeout);
+    window.removeEventListener('autotax-apk-folder-changed',ok);
+    window.removeEventListener('autotax-apk-folder-cancelled',cancel);
+    if(error)reject(error);else resolve(folderName());
+   };
+   const ok=()=>finish();
+   const cancel=()=>finish(Error('Bạn chưa chọn thư mục lưu.'));
+   const timeout=setTimeout(()=>finish(Error('Hộp chọn thư mục chưa hoàn thành.')),120000);
+   window.addEventListener('autotax-apk-folder-changed',ok,{once:true});
+   window.addEventListener('autotax-apk-folder-cancelled',cancel,{once:true});
+   try{native.chooseFolder(token)}catch(error){finish(error)}
+  });
  }
  function folderName(){try{return native.folderName(token)}catch{return 'Downloads/AutoTax'}}
  window.AutoTaxNativeDownloads=Object.freeze({

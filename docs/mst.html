@@ -84,7 +84,7 @@
    <label for="mstInput" class="mst-label">Danh sách MST <span id="mstInputCount" class="mst-count">0 mã</span></label>
    <textarea id="mstInput" rows="5" maxlength="700" placeholder="3600675874&#10;3600675874-001&#10;012345678901"></textarea>
    <button type="button" id="startMst" class="mst-button primary">Tra Cứu</button>
-   <p class="mst-note">Tối đa 20 mã/lượt. <strong>Mã 12 số / CCCD:</strong> giữ nguyên số 0 đầu. AutoTax chỉ gọi XInvoice để lấy thông tin doanh nghiệp/hộ kinh doanh; mã 12 số có thể trả nhiều cơ sở liên quan và không thay thế tra cứu danh tính TNCN. Hai cổng sử dụng CAPTCHA riêng. Nếu máy chủ không tải được CAPTCHA, hãy mở cổng Thuế trực tiếp bằng liên kết trong hộp tra cứu. Trên Web có thể nhập CAPTCHA thủ công. Nếu dùng Chrome, tiện ích AutoTax MST OCR 1.6 có thể nhận dạng ảnh trong đúng tab cổng Thuế và thử tra một lần khi đủ tin cậy; không bảo đảm thành công trên mọi mã.</p>
+   <p class="mst-note">Tối đa 20 mã/lượt. <strong>Mã 12 số / CCCD:</strong> giữ nguyên số 0 đầu. AutoTax chỉ gọi XInvoice để lấy thông tin doanh nghiệp/hộ kinh doanh; mã 12 số có thể trả nhiều cơ sở liên quan và không thay thế tra cứu danh tính TNCN. Ở mã 12 số, tên cá nhân trên cổng TNCN có thể khác tên hộ kinh doanh trên cổng doanh nghiệp, cần đối chiếu bằng cùng mã. Hai cổng sử dụng CAPTCHA riêng. Nếu máy chủ không tải được CAPTCHA, hãy mở cổng Thuế trực tiếp bằng liên kết trong hộp tra cứu. Trên Web có thể nhập CAPTCHA thủ công. Nếu dùng Chrome, tiện ích AutoTax MST OCR 1.6 có thể nhận dạng ảnh trong đúng tab cổng Thuế và thử tra một lần khi đủ tin cậy; không bảo đảm thành công trên mọi mã.</p>
    <p id="mstApiStatus" class="mst-api-status" role="status" aria-live="polite">Đang kiểm tra trạng thái API được cấp phép…</p>
   </section>
   <section class="mst-panel" aria-label="Tiến trình và kết quả tra cứu">
@@ -142,7 +142,7 @@
  <p><strong>Riêng tư:</strong> kết quả hai cổng được lưu tách biệt trong tab hiện tại, không gửi nội dung dán lên Supabase. Excel sẽ có cột riêng cho từng cổng và cảnh báo khi tên khác nhau. Không có kết quả ở một cổng không có nghĩa MST không tồn tại.</p>
 </dialog>
 <script src="../web/xlsx.js?v=1"></script>
-<script src="../web/mst-official.js?v=3"></script>
-<script src="../web/mst-lookup.js?v=1241"></script>
+<script src="../web/mst-official.js?v=4"></script>
+<script src="../web/mst-lookup.js?v=1242"></script>
 <script src="/site-footer-v124.js?v=20261108polish124f"></script>
 </body></html>

@@ -112,6 +112,7 @@ $('webLoginForm').addEventListener('submit',async e=>{
   if(error)throw Error(accountFlow.message(error));
   account=data.user||data.session?.user||null;
   if(!account?.id)throw Error('Không nhận được phiên đăng nhập hợp lệ.');
+  window.AutoTaxAuthBridgeExplicitLogin?.(data.session);
   saveEmail(account.email||email);
   // The account is authenticated. Close the popup immediately, without waiting
   // for vault decryption or the larger quota/profile refresh.
@@ -309,7 +310,9 @@ $('webNewPasswordForm').addEventListener('submit',async e=>{
   try{await window.AutoTaxSharedMstVault?.rekey(pass)}catch(err){console.warn('Kho MST cần mở lại sau reset:',err.message)}
   const {data,error}=await client.auth.signInWithPassword({email,password:pass});
   if(error)throw Error('Đã đổi mật khẩu, nhưng cần đăng nhập lại: '+authErrorVi(error));
-  account=data.user;saveEmail(email);
+  account=data.user;
+  window.AutoTaxAuthBridgeExplicitLogin?.(data.session);
+  saveEmail(email);
   try{await window.AutoTaxSharedMstVault?.unlock(data.user.id,pass)}catch(err){console.warn('Kho MST chưa mở khóa:',err.message)}
   recovery=false;window.__autotaxRecoveryFromUrl=false;$('webNewPassword').value='';$('webNewPasswordConfirm').value='';
   closeAll();update();await window.AutoTaxRefreshWebAccount?.({force:true});

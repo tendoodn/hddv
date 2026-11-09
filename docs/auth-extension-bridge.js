@@ -57,8 +57,9 @@ async function applyExtensionState(msg){
  if(window.__autotaxLoginBusy){finish();return}
  // A click on Add-on "Đăng xuất" beats all old Web tokens and timestamps.
  // Apply it once, across every Web tab, even if webAt was artificially newer.
- if(msg.state==='signed_out'&&['extension','web'].includes(msg.authSource)&&
-    extAt>seenExtensionLogout()){
+ const authoritativeLogout=msg.state==='signed_out'&&
+  ['extension','web'].includes(msg.authSource);
+ if(authoritativeLogout&&(extAt>seenExtensionLogout()||(logoutFenced()&&!!current))){
   setLogoutFence(true,extAt);
   setWebAt(Math.max(extAt,webAt()));
   lastObservedToken='';
@@ -70,7 +71,8 @@ async function applyExtensionState(msg){
  }
  // A passive or uninitialized Add-on snapshot must never sign the Web out.
  // Only a deliberate user logout from the Add-on is authoritative here.
- if(msg.state==='unknown'||(msg.state==='signed_out'&&msg.authSource!=='extension')){
+ if(msg.state==='unknown'||(msg.state==='signed_out'&&
+    !['extension','web'].includes(msg.authSource))){
   if(current)pushState('signed_in',current,Math.max(Date.now(),extAt+1));
   finish();return;
  }

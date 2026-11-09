@@ -9,6 +9,13 @@ android {
         versionCode 12416
         versionName '1.2.4.16'
     }
+    buildTypes {
+        debug {
+            // Test builds coexist with the original release-signed apps.
+            applicationIdSuffix '.test'
+            versionNameSuffix '-test'
+        }
+    }
     flavorDimensions 'edition'
     productFlavors {
         lite {

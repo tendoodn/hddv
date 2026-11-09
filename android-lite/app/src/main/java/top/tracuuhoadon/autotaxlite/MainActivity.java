@@ -76,7 +76,8 @@ public final class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
-        fullEdition = getPackageName().endsWith(".full");
+        // The debug ".test" suffix must not make the Full edition render as Lite.
+        fullEdition = getPackageName().endsWith(".full") || getPackageName().contains(".full.test");
         getWindow().setStatusBarColor(Color.rgb(6, 16, 25));
         getWindow().setNavigationBarColor(Color.rgb(6, 16, 25));
         if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);

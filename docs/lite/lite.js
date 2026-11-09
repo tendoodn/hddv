@@ -116,7 +116,9 @@ function render(){
   pdf.append(button);tr.append(pdf);
 
   const signed=document.createElement('td');signed.className='lite-signed-date';signed.textContent=issueDate(item);tr.append(signed);
-  const customerCell=document.createElement('td');customerCell.className='lite-customer';customerCell.textContent=seller(item);tr.append(customerCell);
+  const customerCell=document.createElement('td');customerCell.className='lite-customer';
+  const partnerText=document.createElement('span');partnerText.className='lite-customer-name';partnerText.textContent=seller(item);
+  customerCell.append(partnerText);tr.append(customerCell);
 
   const entered=document.createElement('td');entered.className='lite-entered';
   const check=document.createElement('input');check.type='checkbox';check.className='lite-entered-check';

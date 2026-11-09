@@ -294,7 +294,7 @@ public final class AutoTaxDownloads {
     }
     /** Keep an independent, persistent copy in this APK's private data directory.
      * The Web origin may be cleared or updated without deleting these exports. */
-    private String archiveInApp(Spool spool) throws Exception {
+    private synchronized String archiveInApp(Spool spool) throws Exception {
         File root=new File(activity.getFilesDir(),LOCAL_EXPORTS);
         if(!root.isDirectory()&&!root.mkdirs())
             throw new IllegalStateException("Không tạo được kho tệp riêng của AutoTax.");

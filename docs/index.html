@@ -432,7 +432,7 @@ html.autotax-auth-gated #webLoginDialog .autotax-login-actions-grid > a.web-dial
  color:#fde047!important;border-color:#fde047!important;
 }
 </style>
-<link rel="stylesheet" href="/autotax-ui-v1249.css?v=20261109d">
+<link rel="stylesheet" href="/autotax-ui-v1249.css?v=20261109e">
 </head>
 <body class="autotax-web-main">
 <style>
@@ -454,7 +454,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 });
 </script>
 <main class="wrap">
-  <div class="topbar"><a class="logo" href="/"><img src="/favicon.svg?v=12441" alt="Logo AutoTax" width="43" height="43" style="vertical-align:middle;border-radius:9px;margin-right:9px" decoding="async">AUTOTAX <span>WEB V1.2.4.10</span></a>
+  <div class="topbar"><a class="logo" href="/"><img src="/favicon.svg?v=12441" alt="Logo AutoTax" width="43" height="43" style="vertical-align:middle;border-radius:9px;margin-right:9px" decoding="async">AUTOTAX <span>WEB V1.2.4.11</span></a>
     <nav class="toplinks" aria-label="Tải ứng dụng AutoTax"><a id="extensionHeaderDownloadBtn" class="web-search-blink autotax-extension-cta" href="https://drive.google.com/file/d/1NkFeR5oQP8VYO_B7XcgOHcz8_nigF2Sp/view?usp=drivesdk" target="_blank" rel="noopener noreferrer">Tải Extension Chrome</a><a id="appsHeaderDownloadBtn" class="web-search-blink autotax-extension-cta" href="#" role="button" hidden>Tải App</a></nav></div>
   <header class="hero">
     <h1>Tải Hóa Đơn Điện Tử Hàng Loạt</h1>
@@ -486,9 +486,9 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
              <button type="button" id="webLogout">Đăng xuất</button>
             </nav>
            </div>
-           <img id="webAvatar" src="/favicon.svg?v=12441" alt="" width="30" height="30">
+           <img id="webAvatar" role="button" tabindex="0" aria-haspopup="true" aria-controls="webSettingsMenu" aria-label="Mở cài đặt tài khoản" title="Mở cài đặt tài khoản" src="/favicon.svg?v=12441" alt="" width="30" height="30">
            <strong id="webGreeting"><span class="web-greeting-text">Xin chào bạn</span></strong>
-           <a id="webRenewNow" href="/user/#planSection" title="Gia hạn hoặc mua thêm gói AutoTax">Gia hạn</a>
+           <a id="webRenewNow" href="/user/#planSection" title="Gia hạn hoặc mua thêm gói AutoTax">Gia hạn gói</a>
            <a id="webMstGrantNow" href="/user/?panel=mst" title="Mở cấu hình danh sách MST được phép sử dụng">Cấp phép cho MST</a>
            <a id="webLiteNow" href="/lite/" title="Tra cứu hóa đơn bằng giao diện rút gọn cho điện thoại">Bản Rút Gọn</a>
           </div>
@@ -723,7 +723,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
   <h2 id="invoiceQuotaTitle">Hạn mức tài khoản</h2>
   <p>Hạn mức tài khoản đạt giới hạn. Vui lòng gia hạn thêm</p>
   <div class="autotax-quota-actions">
-   <a href="/user/" class="autotax-quota-renew" target="_blank" rel="noopener noreferrer">Gia hạn</a>
+   <a href="/user/" class="autotax-quota-renew" target="_blank" rel="noopener noreferrer">Gia hạn gói</a>
    <button type="button" id="invoiceQuotaClose" class="autotax-quota-close">Đóng</button>
   </div>
  </dialog>
@@ -731,7 +731,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
   <h2 id="mstLimitTitle">Hạn mức tài khoản</h2>
   <p>Hạn mức tài khoản đạt giới hạn. Vui lòng gia hạn thêm</p>
   <div class="autotax-quota-actions">
-   <a href="/user/" class="autotax-quota-renew" target="_blank" rel="noopener noreferrer">Gia hạn</a>
+   <a href="/user/" class="autotax-quota-renew" target="_blank" rel="noopener noreferrer">Gia hạn gói</a>
    <button type="button" id="mstLimitClose" class="autotax-quota-close">Đóng</button>
   </div>
  </dialog>
@@ -811,7 +811,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 <script id="autotax-supabase-cdn-fallback">if(!window.supabase){document.write('<scr'+'ipt src="https://unpkg.com/@supabase/supabase-js@2.76.1/dist/umd/supabase.js"></scr'+'ipt>')}</script>
 <script src="./auth-extension-bridge.js?v=20261108shared124g2"></script>
 <script src="./account-flow.js?v=20261107pass8"></script>
-<script src="./web/account-modal.js?v=20261108session124f2"></script>
+<script src="./web/account-modal.js?v=20261109avatar12411"></script>
 <script src="./web/zip.js?v=1"></script>
 
 
@@ -828,7 +828,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 <script src="./web/lazy-modules-v130.js?v=1241"></script>
 <script src="./mst-sync.js?v=118"></script>
 <script src="./team-shared-v119.js?v=20261106teamsync"></script>
-<script src="./web/vault.js?v=20261108shared124g"></script>
+<script src="./web/vault.js?v=20261109recents12411"></script>
 <script src="./web/pdf.js?v=20261107pdfrestore1"></script>
 <script src="./web/issuer-archive.js?v=1118"></script>
 <script src="./web/vinvoice-bridge.js?v=122issuerbridge1"></script>
@@ -848,7 +848,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 <script src="./web/audit.js?v=20261108audit1"></script>
 <script src="./dialog-lock-v122.js?v=1220"></script>
 <script src="./password-toggle.js?v=116"></script>
-<script src="/site-footer-v124.js?v=20261108polish124f"></script>
+<script src="/site-footer-v124.js?v=20261109opacity12411"></script>
 <script src="./release-notice-v128.js?v=20261109v1249"></script><dialog id="invoicePdfPreviewDialog" aria-labelledby="invoicePdfPreviewTitle">
  <div class="invoice-pdf-toolbar"><h2 id="invoicePdfPreviewTitle">Xem PDF hóa đơn</h2><div class="invoice-pdf-actions"><button id="downloadInvoicePdfPreview" type="button" disabled>Tải PDF</button><button id="closeInvoicePdfPreview" type="button">Đóng</button></div></div>
  <p id="invoicePdfPreviewMeta">Đây là bản dựng</p>

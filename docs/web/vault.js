@@ -229,10 +229,6 @@ function renderPicker(){
     readonly.className='mst-picker-readonly';readonly.textContent='MST chia sẻ · chỉ xem';
     card.append(readonly);
    }
-  }else{
-   const manage=document.createElement('a');manage.href='/user';
-   manage.target='_blank';manage.rel='noopener noreferrer';manage.className='mst-picker-remove';
-   manage.textContent='Quản lý';card.append(manage);
   }
   menu.append(card);
  }
@@ -252,16 +248,17 @@ function renderPicker(){
 }
 function updateChosen(){
  const mst=$('mst').value;
+ let lastSearched='';
+ try{lastSearched=owner?normalize(localStorage.getItem(searchedKey())||''):''}catch{}
  for(const card of $('mstPickerMenu').querySelectorAll('.mst-picker-card')){
-  const selected=card.querySelector('strong')?.textContent===mst;
-  card.classList.toggle('selected',selected);
+  const profileId=card.querySelector('.mst-picker-tax-id')?.textContent||'';
+  card.classList.toggle('selected',profileId===mst);
   card.querySelector('.mst-picker-selected')?.remove();
-  if(selected){
-   const badge=document.createElement('span');badge.className='mst-picker-selected';
-   badge.textContent='Gần đây';
-   const head=card.querySelector('.mst-picker-head');
-   const permission=head?.querySelector('.mst-picker-permission');
-   if(permission)head.insertBefore(badge,permission);else head?.append(badge);
+  card.querySelector('.mst-picker-recent')?.remove();
+  if(profileId&&profileId===lastSearched){
+   const badge=document.createElement('span');
+   badge.className='mst-picker-recent';badge.textContent='Gần đây';
+   badge.title='MST đã tra cứu gần nhất';card.append(badge);
   }
  }
 }

@@ -6,8 +6,8 @@ android {
         applicationId 'top.tracuuhoadon.autotaxlite'
         minSdk 24
         targetSdk 35
-        versionCode 1240
-        versionName '1.2.4'
+        versionCode 12416
+        versionName '1.2.4.16'
     }
     flavorDimensions 'edition'
     productFlavors {

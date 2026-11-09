@@ -7,6 +7,7 @@ import android.graphics.Insets;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowInsets;
@@ -19,6 +20,8 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.LinearLayout;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -28,7 +31,23 @@ public final class MainActivity extends Activity {
     private boolean fullEdition;
     private WebView web;
     private ValueCallback<Uri[]> fileChooser;
+    private AutoTaxDownloads downloads;
+    private View splash;
+    private long splashBegan;
+    private boolean splashFinished;
 
+    private void dismissSplash() {
+        if(splash==null||splashFinished)return;
+        splashFinished=true;
+        long remaining=Math.max(0,1050-(SystemClock.uptimeMillis()-splashBegan));
+        splash.postDelayed(()->{
+            if(splash!=null){
+                splash.animate().alpha(0f).setDuration(240).withEndAction(()->{
+                    if(splash!=null){splash.setVisibility(View.GONE);splash=null;}
+                }).start();
+            }
+        },remaining);
+    }
     private int dp(float value) {
         return Math.round(value * getResources().getDisplayMetrics().density);
     }
@@ -81,11 +100,16 @@ public final class MainActivity extends Activity {
             view.setPadding(left, top, right, bottom);
             return insets;
         });
-        setContentView(shell);
+        FrameLayout frame=new FrameLayout(this);
+        frame.addView(shell,new FrameLayout.LayoutParams(-1,-1));
+        setContentView(frame);
         shell.requestApplyInsets();
+        splashBegan=SystemClock.uptimeMillis();
 
         // V1.2.3: no native header. The Web page owns its own header.
         web = new WebView(this);
+        downloads=new AutoTaxDownloads(this,web);
+        web.addJavascriptInterface(downloads.jsBridge(),"AutoTaxAndroid");
         web.setBackgroundColor(Color.rgb(10, 16, 24));
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         shell.addView(web, new LinearLayout.LayoutParams(-1, 0, 1f));
@@ -108,18 +132,32 @@ public final class MainActivity extends Activity {
         settings.setLoadWithOverviewMode(true);
         settings.setCacheMode(WebSettings.LOAD_DEFAULT);
         settings.setUserAgentString(settings.getUserAgentString() +
-            " AutoTaxApp/1.2.4 " + (fullEdition ? "Full" : "Lite"));
+            " AutoTaxApp/1.2.4.16 " + (fullEdition ? "Full" : "Lite"));
 
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, false);
 
         web.setWebViewClient(new WebViewClient() {
+            @Override public void onPageStarted(WebView view,String url,android.graphics.Bitmap favicon) {
+                super.onPageStarted(view,url,favicon);
+                downloads.setMainFrameUrl(url);
+            }
+            @Override public void onPageFinished(WebView view,String url) {
+                super.onPageFinished(view,url);
+                downloads.setMainFrameUrl(url);
+                if(url!=null&&url.startsWith(SITE+"/"))
+                    view.evaluateJavascript(downloads.installScript(),null);
+                dismissSplash();
+            }
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 if (!request.isForMainFrame()) return false;
                 Uri url = request.getUrl();
                 if (url == null || !"https".equalsIgnoreCase(url.getScheme())) return true;
                 String host = url.getHost();
                 if ("tracuuhoadon.top".equalsIgnoreCase(host)) return false;
+                if (AutoTaxDownloads.looksLikeDownloadUrl(url) &&
+                    downloads.handleHttpDownload(url.toString(),
+                        web.getSettings().getUserAgentString(),null,null,-1)) return true;
                 try { startActivity(new Intent(Intent.ACTION_VIEW, url)); }
                 catch (Exception ex) {
                     Toast.makeText(MainActivity.this, "Không mở được liên kết ngoài.", Toast.LENGTH_SHORT).show();
@@ -135,10 +173,15 @@ public final class MainActivity extends Activity {
                     "if(!s){s=document.createElement('style');s.id='autotax-apk-native-style';"+
                     "s.textContent='body>header,.topbar,#autotaxPwaLaunch,#appsHeaderDownloadBtn,#autotaxInstallApp{display:none!important}';"+
                     "document.head.appendChild(s)}})();", null);
+                if(url!=null&&url.startsWith(SITE+"/"))
+                    view.evaluateJavascript(downloads.installScript(),null);
             }
             @Override public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
-                if (request.isForMainFrame()) Toast.makeText(MainActivity.this,
-                    "Không tải được AutoTax. Kiểm tra Internet rồi thử lại.", Toast.LENGTH_LONG).show();
+                if (request.isForMainFrame()){
+                    dismissSplash();
+                    Toast.makeText(MainActivity.this,
+                        "Không tải được AutoTax. Kiểm tra Internet rồi thử lại.", Toast.LENGTH_LONG).show();
+                }
             }
         });
         web.setWebChromeClient(new WebChromeClient() {
@@ -158,6 +201,10 @@ public final class MainActivity extends Activity {
                 }
             }
         });
+        // HTTP(S) files use Android's DownloadManager; blob/data links use
+        // the bounded JavaScript-to-native bridge for MediaStore or SAF.
+        web.setDownloadListener((url,userAgent,contentDisposition,mimeType,length)->
+            downloads.handleHttpDownload(url,userAgent,contentDisposition,mimeType,length));
 
         // Native footer is the APK navigation. Both editions always have 4 items.
         LinearLayout nav = new LinearLayout(this);
@@ -169,16 +216,45 @@ public final class MainActivity extends Activity {
         nav.addView(action("Báo giá HĐĐT", "/hddt/?autotax_panel=hddt"));
         nav.addView(action("Tài khoản", "/user/"));
 
+        // The splash is a real native overlay: never a browser tab or remote asset.
+        LinearLayout launch=new LinearLayout(this);
+        launch.setOrientation(LinearLayout.VERTICAL);
+        launch.setGravity(Gravity.CENTER);
+        launch.setBackgroundColor(Color.rgb(7,18,29));
+        ImageView logo=new ImageView(this);
+        logo.setImageResource(R.drawable.autotax_icon);
+        LinearLayout.LayoutParams logoParams=new LinearLayout.LayoutParams(dp(116),dp(116));
+        logoParams.bottomMargin=dp(22);
+        launch.addView(logo,logoParams);
+        TextView brand=text("AutoTax",30,Color.WHITE);
+        brand.setTypeface(null,android.graphics.Typeface.BOLD);
+        launch.addView(brand,new LinearLayout.LayoutParams(-1,dp(50)));
+        TextView caption=text("Tải nhanh hoá đơn hàng loạt",15,Color.rgb(170,208,232));
+        LinearLayout.LayoutParams captionParams=new LinearLayout.LayoutParams(-1,dp(40));
+        captionParams.topMargin=dp(7);
+        launch.addView(caption,captionParams);
+        frame.addView(launch,new FrameLayout.LayoutParams(-1,-1));
+        splash=launch;
+        splash.postDelayed(this::dismissSplash,8500);
+
         if (saved == null) load(fullEdition ? "/" : "/lite/");
         else web.restoreState(saved);
     }
 
+    @Override protected void onPause(){
+        CookieManager.getInstance().flush();
+        super.onPause();
+    }
     @Override protected void onSaveInstanceState(Bundle out) {
         if (web != null) web.saveState(out);
         super.onSaveInstanceState(out);
     }
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
+        if(request==AutoTaxDownloads.PICK_FOLDER||request==AutoTaxDownloads.SAVE_LEGACY){
+            if(downloads!=null)downloads.onActivityResult(request,result,data);
+            return;
+        }
         if (request != CHOOSE_FILE || fileChooser == null) return;
         fileChooser.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result, data));
         fileChooser = null;
@@ -189,6 +265,7 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onDestroy() {
         if (fileChooser != null) { fileChooser.onReceiveValue(null); fileChooser = null; }
+        if(downloads!=null){downloads.close();downloads=null;}
         if (web != null) { web.stopLoading(); web.destroy(); web = null; }
         super.onDestroy();
     }

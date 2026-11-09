@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Vector adaptation of the original AutoTax favicon.svg monogram (A + cyan check). -->
+<!-- CANONICAL AutoTax icon source (legacy APK identity). Web/PWA/Add-on assets must follow this vector; do not reverse-sync from Web. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="512dp" android:height="512dp"
     android:viewportWidth="512" android:viewportHeight="512">

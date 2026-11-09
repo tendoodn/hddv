@@ -1,25 +1,18 @@
-# AutoTax Android V1.2.3
+# AutoTax Android 1.2.4.16
 
-Android WebView shell cho hai phiên bản:
+Two native Android packages built from the same source: **AutoTax Full** and **AutoTax Lite**. Their package IDs (and cookies, WebView database, files and preferences) are separate.
 
-- **AutoTax** (flavor `full`) mở `https://tracuuhoadon.top/`.
-- **AutoTax Lite** (flavor `lite`) mở `https://tracuuhoadon.top/lite/`.
+- Native splash: canonical APK logo, “AutoTax”, “Tải nhanh hoá đơn hàng loạt”.
+- Generated Excel/XML/ZIP/PDF/PNG/HTML uses `AutoTaxNativeDownloads.saveBlob`.
+- Direct HTTPS downloads and image/PDF links are handled by Android, not an external browser.
+- Every successfully received export is first archived inside each APK's app-private files directory (`files/AutoTaxDownloads`); this is unaffected by browser cache or website changes, but is removed when the user clears Android app data or uninstalls the app.
+- Files are also copied to `Downloads/AutoTax` or `Pictures/AutoTax`, or a SAF folder selected by the user. On Android 7–9 the Storage Access Framework requests a destination.
+- Live tax lookups, account synchronization and other online backend functions still need internet access. The app does **not** promise fully offline tax lookups.
+- Authentication and MST password vault stay in Android's own WebView storage, isolated from Chrome and from the other flavor.
 
-## V1.2.3
-
-- Bỏ native header; WebView sử dụng toàn bộ vùng nội dung phía trên footer.
-- Footer native có đúng 4 mục: Tra cứu HĐĐT, Tra cứu MST, Báo giá HĐĐT, Tài khoản.
-- Báo giá HĐĐT mở `/hddt/?autotax_panel=hddt` và tự chuyển sang bảng giá HĐĐT Viettel.
-- User-Agent chứa `AutoTaxApp/1.2.3 Full|Lite` để Website ẩn nút cài Apps, nút Bản rút gọn và điều chỉnh điều hướng nội bộ.
-- Logo dùng cùng biểu tượng AutoTax A + dấu check màu xanh với Web/Add-on.
-- HTTPS only; không bỏ qua lỗi SSL; không xin quyền microphone/camera/location.
-- Đây là APK debug-signed để cài nội bộ, không phải khóa Play Store release.
-
-Build:
+Build release:
 ```bash
-gradle --no-daemon -p android-lite :app:assembleLiteDebug :app:assembleFullDebug
+gradle --no-daemon -p android-lite :app:assembleLiteRelease :app:assembleFullRelease
 ```
 
-Output:
-- `android-lite/app/build/outputs/apk/lite/debug/app-lite-debug.apk`
-- `android-lite/app/build/outputs/apk/full/debug/app-full-debug.apk`
+Official release must be signed with the preserved AutoTax signing certificate. A newly debug-signed APK cannot be installed over an existing production app without uninstalling the original.

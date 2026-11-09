@@ -79,7 +79,7 @@ function applyMstPagination(){
  const allRows=Array.from(list.querySelectorAll(':scope > .mst-row'));
  const keyword=String($('mstPermissionSearch')?.value||'').trim().normalize('NFD')
   .replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('vi-VN');
- const rows=keyword?allRows.filter(row=>row.textContent.normalize('NFD')
+ const rows=keyword?allRows.filter(row=>(row.dataset.searchText||row.dataset.mst||'').normalize('NFD')
   .replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('vi-VN').includes(keyword)):allRows;
  const pages=Math.max(1,Math.ceil(rows.length/perPage));
  mstPage=Math.min(Math.max(1,mstPage),pages);
@@ -486,6 +486,7 @@ async function loadMstAssignments(expectedUserId=''){
  for(const item of rows||[]){
   const line=document.createElement("div");line.className="mst-row";
   line.dataset.mst=String(item.mst);
+  line.dataset.searchText=String(item.mst||'')+' '+String(item.display_name||'');
   const allow=document.createElement("label");allow.className="mst-allow-check";
   allow.title="Chọn MST này để được tra cứu trong chế độ gói MST";
   const check=document.createElement("input");check.type="checkbox";check.className="mst-allow-checkbox";
@@ -580,6 +581,7 @@ async function loadMstAssignments(expectedUserId=''){
   if(ownSet.has(borrowedMst.mst))continue;
   const line=document.createElement("div");line.className="mst-row";
   line.dataset.mst=String(borrowedMst.mst);
+  line.dataset.searchText=String(borrowedMst.mst||'')+' '+String(borrowedMst.display_name||'');
   const flag=document.createElement("span");flag.className="mst-permission-status";
   const sourceAllowed=borrowedMst.can_use_mst_package===true;
   const personalAllowed=borrowedMst.personally_authorized===true;

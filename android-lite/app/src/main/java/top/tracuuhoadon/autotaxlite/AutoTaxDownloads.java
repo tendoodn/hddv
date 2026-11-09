@@ -430,6 +430,7 @@ public final class AutoTaxDownloads {
             String next=address;
             final String originalHost=Uri.parse(address).getHost();
             HttpURLConnection connection=null;
+            long expectedLength=-1;
             for(int redirect=0;redirect<5;redirect++){
                 connection=(HttpURLConnection)new URL(next).openConnection();
                 connection.setConnectTimeout(15000);connection.setReadTimeout(25000);
@@ -449,8 +450,8 @@ public final class AutoTaxDownloads {
                     next=redirected.toString();connection.disconnect();connection=null;continue;
                 }
                 if(code<200||code>=300)throw new IllegalStateException("Máy chủ trả lỗi "+code);
-                long expected=connection.getContentLengthLong();
-                if(expected>MAX_BYTES)throw new IllegalStateException("Tệp vượt giới hạn 128 MB.");
+                expectedLength=connection.getContentLengthLong();
+                if(expectedLength>MAX_BYTES)throw new IllegalStateException("Tệp vượt giới hạn 128 MB.");
                 break;
             }
             if(connection==null)throw new IllegalStateException("Quá nhiều chuyển hướng.");
@@ -466,6 +467,8 @@ public final class AutoTaxDownloads {
                     spool.output.write(buffer,0,n);
                 }
             }finally{connection.disconnect();spool.close();}
+            if(expectedLength>=0&&spool.bytes!=expectedLength)
+                throw new IllegalStateException("Tệp tải chưa đủ dữ liệu ("+spool.bytes+"/"+expectedLength+" bytes).");
             saveSpool(spool);spool=null;
         }catch(Exception error){show("Không tải được "+name+": "+error.getMessage());}
         finally{if(spool!=null)spool.delete();}

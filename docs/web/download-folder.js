@@ -124,15 +124,18 @@ async function restored(){
  await Promise.race([restore,delay(650)]);
 }
 function shownName(){
+ if(window.AutoTaxNativeDownloads?.isAvailable)return window.AutoTaxNativeDownloads.folderName();
  if(root?.name)return root.name.toLowerCase()===DEFAULT_DIR.toLowerCase()?
   root.name:root.name+'/'+DEFAULT_DIR;
  return 'Downloads/'+DEFAULT_DIR;
 }
 async function prepare(){
+ if(window.AutoTaxNativeDownloads?.isAvailable)return shownName();
  await restored();
  return shownName();
 }
 async function pickChange(){
+ if(window.AutoTaxNativeDownloads?.isAvailable)return window.AutoTaxNativeDownloads.changeFolder();
  await restored();
  const previous=root;
  const isPanel=window.location?.protocol==='chrome-extension:'&&
@@ -207,6 +210,10 @@ async function browserDownload(parts,data,mime){
  return name;
 }
 async function save(path,data,mime='application/octet-stream'){
+ if(window.AutoTaxNativeDownloads?.isAvailable){
+  const relative=folderFor(path);
+  return window.AutoTaxNativeDownloads.saveBlob(relative.join('__'),data,mime);
+ }
  await restored();
  const parts=folderFor(path);
  const relative=root?.name?.toLowerCase()===DEFAULT_DIR.toLowerCase()?parts.slice(1):parts;
@@ -214,6 +221,8 @@ async function save(path,data,mime='application/octet-stream'){
  return browserDownload(parts,data,mime);
 }
 async function saveRootFile(filename,data,mime='application/octet-stream'){
+ if(window.AutoTaxNativeDownloads?.isAvailable)
+  return window.AutoTaxNativeDownloads.saveBlob(safe(filename),data,mime);
  await restored();
  const name=safe(filename);
  if(await tryHandle([name],data,mime))return name;
@@ -226,6 +235,11 @@ async function saveRootFile(filename,data,mime='application/octet-stream'){
  return name;
 }
 async function saveRootArchive(filename,bytes){
+ if(window.AutoTaxNativeDownloads?.isAvailable){
+  const name=safe(filename);
+  if(!/\.zip$/i.test(name))throw Error('Tệp xuất phải là ZIP.');
+  return window.AutoTaxNativeDownloads.saveBlob(name,bytes,'application/zip');
+ }
  await restored();
  const name=safe(filename);
  if(!/\.zip$/i.test(name))throw Error('Tệp xuất phải là ZIP.');

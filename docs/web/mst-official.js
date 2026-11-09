@@ -83,12 +83,15 @@ window.MstOfficial=Object.freeze({normalize,parseCopiedRow,
   if(!n)return null;
   return OFFICIAL[portal==='business'||portal==='personal'?portal:n.kind];
  },
- comparePortalNames:(checks)=>{
+ comparePortalNames:(checks,code)=>{
   const a=checks?.business?.name,b=checks?.personal?.name;
   if(!a||!b)return 'Chưa đối chiếu đủ 2 cổng';
   const norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'')
     .replace(/đ/gi,'d').toLowerCase().replace(/\s+/g,' ').trim();
-  return norm(a)===norm(b)?'Tên khớp giữa 2 nguồn nhập thủ công':'Tên khác nhau giữa 2 cổng — cần kiểm tra';
+  if(norm(a)===norm(b))return 'Tên trùng nhau giữa hai cổng';
+    return normalize(code)?.kind==='personal'?
+     'Cổng DN có thể ghi tên hộ kinh doanh, cổng TNCN ghi tên cá nhân — hãy đối chiếu theo mã 12 số':
+     'Tên khác nhau giữa hai cổng — cần kiểm tra';
  }
 });
 })();

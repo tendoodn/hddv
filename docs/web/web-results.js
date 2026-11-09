@@ -263,7 +263,9 @@ function renderVisible(){
    [r.khhdon,r.shdon].filter(Boolean).join(' / '),partner||'—',
    money(r.tgtttbso),window.HDDT?.TTHAI?.[r.tthai]||'—'];
   values.forEach((value,i)=>{
-   const td=document.createElement('td');td.textContent=value;
+   const td=document.createElement('td');
+   if(i===3){const span=document.createElement('span');span.textContent=value;td.className='autotax-partner-name';td.append(span)}
+   else td.textContent=value;
    if(i===4)td.className='money';tr.append(td);
   });
   const importedCell=document.createElement('td'),importedBox=document.createElement('input');

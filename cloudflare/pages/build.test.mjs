@@ -1,0 +1,51 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {existsSync,readFileSync,readdirSync,statSync} from 'node:fs';
+import {resolve,join} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {spawnSync} from 'node:child_process';
+const ROOT=resolve(fileURLToPath(new URL('../../',import.meta.url)));
+const SOURCE=join(ROOT,'docs'),DIST=join(ROOT,'.cloudflare-pages-dist');
+const run=mode=>{
+ const result=spawnSync(process.execPath,['cloudflare/pages/build.mjs','--mode='+mode],
+  {cwd:ROOT,encoding:'utf8',timeout:20000});
+ assert.equal(result.status,0,'Build '+mode+' failed:\n'+result.stderr+'\n'+result.stdout);
+ return result.stdout;
+};
+const read=name=>readFileSync(join(DIST,name),'utf8');
+test('staging mirrors current public AutoTax website and blocks search indexing',()=>{
+ const log=run('staging');
+ assert.match(log,/"mode":"staging"/);
+ assert(existsSync(join(DIST,'index.html')));
+ for(const path of ['lite/index.html','user/index.html','admin/index.html','baogia/index.html',
+  'pdf/index.html','hddt/index.html','404.html','sw.js','lite/sw.js',
+  'web/web.js','web/hddt-api.js','web/web-results.js','version.json']){
+  assert(existsSync(join(DIST,path)),path+' missing');
+ }
+ assert(!existsSync(join(DIST,'CNAME')),'GitHub Pages CNAME leaked to Cloudflare');
+ assert(!existsSync(join(DIST,'.nojekyll')));
+ assert(!existsSync(join(DIST,'cloudflare-staging-banner.js.map')));
+ assert(read('_headers').includes('X-Robots-Tag: noindex'));
+ assert(read('robots.txt').includes('Disallow: /'));
+ assert(read('index.html').includes('/cloudflare-staging-banner.js'));
+ assert(read('lite/index.html').includes('/cloudflare-staging-banner.js'));
+ assert.equal(read('sw.js'),readFileSync(join(SOURCE,'sw.js'),'utf8'),
+  'Do not silently modify production PWA service worker');
+});
+test('production candidate does not modify frontend and preserves public routes',()=>{
+ const log=run('production');
+ assert.match(log,/"mode":"production"/);
+ assert(!existsSync(join(DIST,'cloudflare-staging-banner.js')));
+ for(const route of ['index.html','lite/index.html','admin/index.html',
+  'user/index.html','baogia/index.html','pdf/index.html',
+  'web/web.js','auth-extension-bridge.js','sw.js','lite/sw.js']){
+  assert.equal(read(join(DIST,route)),readFileSync(join(SOURCE,route),'utf8'),
+    'Production asset changed: '+route);
+ }
+ assert(!read('_headers').includes('noindex'),'Production must remain indexable');
+ assert(read('_headers').includes('/sw.js'),'SW cache rules absent');
+ assert.equal(read('robots.txt'),readFileSync(join(SOURCE,'robots.txt'),'utf8'));
+ assert(!existsSync(join(DIST,'CNAME')));
+ assert.equal(readFileSync(join(SOURCE,'CNAME'),'utf8').trim(),'tracuuhoadon.top',
+  'Build must not alter current GitHub Pages custom domain file');
+});

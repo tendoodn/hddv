@@ -32,7 +32,7 @@
 <meta property="og:image:alt" content="Biểu tượng AutoTax - công cụ tra cứu hóa đơn điện tử độc lập">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"AutoTax","applicationCategory":"BusinessApplication","operatingSystem":"Web, Chrome","url":"https://tracuuhoadon.top/","description":"Công cụ độc lập hỗ trợ tra cứu hóa đơn điện tử, quản lý MST, xem PDF, lưu cục bộ và xuất Excel, XML, HTML, PDF.","inLanguage":"vi","offers":{"@type":"Offer","url":"https://tracuuhoadon.top/user/#planSection"}}</script>
 <meta name="description" content="Tra cứu hóa đơn điện tử mua vào, bán ra theo MST và khoảng ngày. Xem PDF hóa đơn, tổng hợp thuế, xuất Excel/XML và dùng AutoTax Lite trên điện thoại.">
-<link rel="stylesheet" href="./web/web.css?v=20261110stock-inline1">
+<link rel="stylesheet" href="./web/web.css?v=20261110desktop-grid-v3">
 <link rel="preconnect" href="https://img.vietqr.io">
 <link rel="dns-prefetch" href="//img.vietqr.io">
 <style>
@@ -620,25 +620,26 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 
     </form>
     <script>
-    /* Desktop-only layout: preserve the original mobile/PWA DOM placement. */
+    /* Desktop browser only: MST + password are two subcolumns of the left half;
+       dates + invoice options occupy the right half. Leave mobile DOM intact. */
     (() => {
       const fields = document.querySelector('#searchForm .fields');
       const stock = document.getElementById('openingStockControl');
-      const kind = fields && fields.querySelector('.autotax-kind-row');
-      const password = document.getElementById('gdtPassword')?.closest('.field');
-      if (!fields || !stock || !kind || !password) return;
-      const desktop = window.matchMedia('(min-width: 900px) and (hover: hover) and (pointer: fine)');
-      function applyStockPlacement() {
+      const kind = fields?.querySelector('.autotax-kind-row');
+      const mst = document.getElementById('mstFree')?.closest('.field');
+      if (!fields || !stock || !kind || !mst) return;
+      const desktop = window.matchMedia('(min-width:1024px) and (hover:hover) and (pointer:fine) and (display-mode:browser)');
+      function applyDesktopLayout() {
         if (desktop.matches) {
-          if (stock.parentElement !== fields) password.insertAdjacentElement('afterend', stock);
+          mst.insertAdjacentElement('afterend',stock);
           fields.classList.add('autotax-desktop-search-layout');
         } else {
           fields.classList.remove('autotax-desktop-search-layout');
           if (stock.parentElement !== kind) kind.appendChild(stock);
         }
       }
-      applyStockPlacement();
-      desktop.addEventListener('change', applyStockPlacement);
+      applyDesktopLayout();
+      desktop.addEventListener('change',applyDesktopLayout);
     })();
     </script>
   </section>

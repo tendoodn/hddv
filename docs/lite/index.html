@@ -490,6 +490,12 @@ html.autotax-auth-gated #webLoginDialog .autotax-login-actions-grid > a.web-dial
  #webAccountModeSlot #webModeControls select{width:100%!important;min-width:0!important;max-width:100%!important;font-size:clamp(9px,1.8vw,11px)!important}
 }
 </style>
+<style id="autotax-integrated-wordmark-v12418">
+body .topbar a.logo,body header a.brand{display:inline-flex!important;align-items:center!important;gap:8px!important;min-width:0;white-space:nowrap!important}
+body .topbar a.logo img.autotax-wordmark,body header a.brand img.autotax-wordmark{width:clamp(145px,18vw,200px)!important;height:auto!important;max-height:46px!important;min-width:0!important;max-width:none!important;object-fit:contain!important;object-position:left center!important;border:0!important;border-radius:0!important;margin:0!important;padding:0!important;background:transparent!important;flex:none}
+body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-height:1.2!important;white-space:nowrap!important}
+@media(max-width:600px){body .topbar a.logo img.autotax-wordmark,body header a.brand img.autotax-wordmark{width:clamp(118px,32vw,155px)!important;max-height:38px!important}body .topbar a.logo>span,body header a.brand>span{font-size:10px!important}}
+</style>
 </head>
 <body>
 <style>
@@ -526,7 +532,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 })();
 </script>
 <main class="wrap">
-  <div class="topbar"><a class="logo" href="/"><img src="/favicon.svg?v=12417" alt="Logo AutoTax" width="43" height="43" style="vertical-align:middle;border-radius:9px;margin-right:9px" decoding="async">AUTOTAX <span>LITE V1.2.4.18</span></a>
+  <div class="topbar"><a class="logo" href="/"><img class="autotax-wordmark" src="/assets/autotax-wordmark-white-v12418.svg" alt="AUTOTAX" width="185" height="36" decoding="async"><span>LITE V1.2.4.18</span></a>
     <a id="liteHome" href="/" title="Quay lại trang chủ AutoTax">Về Trang chủ</a>
     <nav class="toplinks" aria-label="Tải ứng dụng AutoTax"><a id="extensionHeaderDownloadBtn" class="web-search-blink autotax-extension-cta" href="https://drive.google.com/file/d/1lzgvedheRB_TvI40scnYdn4meRqsGIAU/view?usp=drivesdk" target="_blank" rel="noopener noreferrer">Tải Extension Chrome</a><a id="appsHeaderDownloadBtn" class="web-search-blink autotax-extension-cta" href="#" role="button" hidden>Tải App</a></nav></div>
   <header class="hero">

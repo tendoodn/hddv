@@ -17,8 +17,9 @@ async function getApiCapabilities(){
     body:JSON.stringify({op:'capabilities'}),signal:ctrl.signal,cache:'no-store'});
    const data=await res.json().catch(()=>null);
    if(!res.ok||data?.success!==true)throw Error('Nguồn API chưa phản hồi');
-   return {xinvoiceConfigured:data.xinvoiceConfigured===true,unknown:false};
-  }catch{return {xinvoiceConfigured:false,unknown:true}}
+   return {xinvoiceConfigured:data.xinvoiceConfigured===true,
+     personalApiConfigured:data.personalApiConfigured===true,unknown:false};
+  }catch{return {xinvoiceConfigured:false,personalApiConfigured:false,unknown:true}}
   finally{clearTimeout(timer)}
  })();
  return apiCapsPromise;
@@ -89,12 +90,13 @@ function render(){
   // Official TNCN must never be silently replaced by a household name.
   const personalVerified=v.type==='personal'&&checks.personal?.serverVerified&&checks.personal?.found;
   name.textContent=personalVerified?checks.personal.name:
-   v.personalOnly?'Chưa có kết quả TNCN từ cổng Thuế':
+   v.personalOnly?(v.name||'Chưa có kết quả TNCN'):
    checks.business?.name||v.name||checks.personal?.name||'Chưa có dữ liệu xác minh';
   const address=document.createElement('div');
   address.className='mst-address';
   address.textContent=personalVerified?
    (checks.personal.address||'Cổng TNCN không công bố địa chỉ trong bảng tra cứu'):
+   v.personalOnly?(v.address||v.source||'Chưa có địa chỉ TNCN'):
    checks.business?.address||v.address||v.source||'—';
   if(Array.isArray(v.relatedRecords)&&v.relatedRecords.length){
    const details=document.createElement('details');
@@ -252,7 +254,7 @@ async function run(){
  running=true;const stamp=++sequence;
  const caps=await getApiCapabilities();
  if($('mstOfficialDialog').open)$('mstOfficialDialog').close();
- $('startMst').disabled=true;$('mstFilter').value='all';
+ $('startMst').disabled=true;$('startPersonalMst').disabled=true;$('mstFilter').value='all';
  state.length=0;total=parsed.valid.length;completed=0;render();
  $('mstState').textContent='Đang thử tra cứu XInvoice (ưu tiên API tax-payer). Cổng Thuế dùng CAPTCHA khi cần đối chiếu.';
  const apiStatus=$('mstApiStatus');
@@ -299,30 +301,82 @@ async function run(){
    ' MST có dữ liệu từ API. Các MST chưa có dữ liệu cần đối chiếu nguồn chính thức'+
    (parsed.valid.some(x=>x.kind==='personal')?
     '; mã 12 số chưa có dữ liệu API có thể chọn Chrome OCR dự phòng.':'.'));
- }finally{running=false;$('startMst').disabled=false;render()}
+ }finally{running=false;$('startMst').disabled=false;$('startPersonalMst').disabled=false;render()}
  if(parsed.valid.length===1&&parsed.valid[0].kind==='personal'&&state[0]&&!state[0].verified){
   openOfficial(0,'personal');
  }
 }
-// TNCN-only lookup: skip business/HKD providers and request the official
-// mstcn.jsp session for exactly one 12-digit identifier.
-function runPersonal(){
+// TNCN-only lookup: use the approved personal API when configured and
+// automatically fall back to the official GDT CAPTCHA when it is unavailable.
+async function runPersonal(){
  if(running)return status('Đang có yêu cầu tra cứu khác.');
  const parsed=parseInput();
  if(parsed.invalid.length||parsed.valid.length!==1||parsed.valid[0].kind!=='personal')
   return status('Tra TNCN yêu cầu đúng một mã định danh 12 chữ số. Không nhập cùng MST khác.');
- const code=parsed.valid[0].display;
- sequence++;
+ const code=parsed.valid[0].display,stamp=++sequence;
  if($('mstOfficialDialog').open)$('mstOfficialDialog').close();
- state.length=0;total=1;completed=1;
+ state.length=0;total=1;completed=0;
  $('mstFilter').value='all';
  state[0]={mst:code,type:'personal',personalOnly:true,name:'',address:'',office:'',
-  status:'Chưa đối chiếu',source:'Cổng Thuế TNCN · CAPTCHA thủ công',
-  verified:false};
+  status:'Đang tra cứu TNCN',source:'Nguồn TNCN 12 số',verified:false};
+ running=true;
+ $('startMst').disabled=true;$('startPersonalMst').disabled=true;
+ $('mstState').textContent='Đang kiểm tra quyền truy cập API TNCN 12 số…';
  render();
- $('mstState').textContent='Tra TNCN 12 số · Cục Thuế (không qua API HKD)';
- status('Nhập CAPTCHA để nhận tên cá nhân và trạng thái MST từ đúng cổng Thuế TNCN.');
- openOfficial(0,'personal');
+ let matched=false,explanation='';
+ try{
+  const caps=await getApiCapabilities();
+  if(stamp!==sequence)return;
+  if(caps.personalApiConfigured||caps.unknown){
+   const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),23000);
+   try{
+    const res=await fetch(API+'?forceFunctionRegion=ap-southeast-1',{
+     method:'POST',headers:{'Content-Type':'application/json'},
+     body:JSON.stringify({op:'personal_lookup',identifier:code}),
+     cache:'no-store',signal:ctrl.signal
+    });
+    const data=await res.json().catch(()=>null);
+    if(data?.success&&data.found&&data.record?.mst===code&&
+       data.record?.personalOnly===true&&String(data.record?.name||'').trim()){
+     state[0]={...data.record,mst:code,type:'personal',personalOnly:true,verified:true};
+     matched=true;
+    }else{
+     const error=data?.error||'personal_api_unavailable';
+     explanation={
+      personal_api_not_approved:'Pay2S chưa cấp quyền tra cứu cá nhân 12 số (HTTP 403).',
+      personal_api_invalid_key:'Secret Key Pay2S không hợp lệ (HTTP 401).',
+      personal_api_not_found:'Pay2S chưa có bản ghi khớp; không có nghĩa MST không tồn tại.',
+      personal_api_not_configured:'Chưa cấu hình quyền tra cứu cá nhân Pay2S trong Supabase.',
+      personal_api_rate_limited:'Pay2S đang giới hạn lượt tra cứu.',
+      personal_api_business_only:'API chỉ trả dữ liệu HKD; không dùng tên HKD làm tên cá nhân.',
+      personal_api_identifier_mismatch:'API trả sai mã định danh; bỏ qua để tránh nhầm người.'
+     }[error]||'API TNCN chưa trả dữ liệu cá nhân hợp lệ.';
+    }
+   }catch(e){
+    explanation=e?.name==='AbortError'?'Hết thời gian phản hồi từ API TNCN.':
+     'Không kết nối được API TNCN.';
+   }finally{clearTimeout(timer)}
+  }else{
+   explanation='Chưa có Secret Key Pay2S được phê duyệt tra cứu cá nhân 12 số.';
+  }
+ }finally{
+  running=false;completed=1;
+  $('startMst').disabled=false;$('startPersonalMst').disabled=false;
+  render();
+ }
+ if(stamp!==sequence)return;
+ if(matched){
+  $('mstState').textContent='Đã nhận dữ liệu TNCN từ API Pay2S';
+  status('Đã tra được tên cá nhân 12 số từ Pay2S. Đây là dữ liệu tham khảo; có thể chọn “Tra chính thức TNCN” để đối chiếu Cục Thuế.');
+ }else{
+  state[0]={...state[0],status:'Chưa có dữ liệu TNCN API',
+   source:'Cổng Thuế TNCN · cần CAPTCHA',verified:false,
+   error:'personal_portal_required'};
+  render();
+  $('mstState').textContent='Tra TNCN 12 số · đối chiếu cổng Thuế bằng CAPTCHA';
+  status((explanation?explanation+' ':'')+'Chuyển sang CAPTCHA cổng Thuế TNCN.');
+  openOfficial(0,'personal');
+ }
 }
 function exportXlsx(){
  const rows=state.filter(Boolean);
@@ -595,5 +649,10 @@ void getApiCapabilities().then(caps=>{
  el.textContent=caps.unknown?'Chưa kết nối được XInvoice; bạn vẫn có thể đối chiếu trên cổng Thuế.':
   caps.xinvoiceConfigured?'XInvoice đã cấu hình: tra cứu DN, chi nhánh, HKD 12 số.':
   'XInvoice chưa có API key: vẫn thử GET công khai; nếu bị từ chối cần client-id/api-key. Không dùng VietQR.';
+ const personal=$('mstPersonalApiStatus');
+ if(personal)personal.textContent=caps.personalApiConfigured?
+  'TNCN 12 số: đã cấu hình Pay2S (quyền thực tế kiểm tra khi tra cứu).':
+  caps.unknown?'TNCN 12 số: chưa kiểm tra được cấu hình API.':
+  'TNCN 12 số: chưa có quyền API Pay2S, dùng CAPTCHA cổng Thuế cá nhân.';
 });
 })();

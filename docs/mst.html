@@ -49,6 +49,11 @@
 .mst-personal-actions a{color:#88baff;text-decoration:underline;font-size:12px}
 .mst-personal-copy{border:1px solid #44445a;background:#232331;color:#ececf3;border-radius:7px;min-height:32px;padding:5px 9px;cursor:pointer;font-size:12px}
 .mst-personal-copy:hover{border-color:#88baff}
+.mst-search-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:stretch}
+.mst-search-actions .mst-button{flex:1 1 180px}
+.mst-button.personal{background:#146b63!important;border-color:#27b5a1!important;color:#fff!important;font-weight:750!important}
+.mst-button.personal:hover{background:#197f75!important}
+.mst-personal-help{margin:9px 0 2px;font-size:12px;color:#b5eedb;line-height:1.5}
 .mst-official-dialog{width:min(680px,calc(100% - 24px));max-height:88vh;overflow-y:auto;margin:auto;padding:24px;border:1px solid #41414c;border-radius:16px;background:#161619;color:#f2f2f6;box-shadow:0 20px 70px #000b}
 .mst-official-dialog::backdrop{background:#000b}
 .mst-official-dialog h2{font-size:20px;margin:0 0 10px}
@@ -83,7 +88,11 @@
    <h1>Tra cứu mã số thuế</h1><p>Phân cách bằng dấu cách, dấu phẩy hoặc xuống dòng. Hỗ trợ 10 số, 10 số–3 số (chi nhánh) và 12 số (mã định danh cá nhân).</p>
    <label for="mstInput" class="mst-label">Danh sách MST <span id="mstInputCount" class="mst-count">0 mã</span></label>
    <textarea id="mstInput" rows="5" maxlength="700" placeholder="3600675874&#10;3600675874-001&#10;012345678901"></textarea>
-   <button type="button" id="startMst" class="mst-button primary">Tra Cứu</button>
+   <div class="mst-search-actions">
+    <button type="button" id="startMst" class="mst-button primary">Tra Cứu DN / HKD</button>
+    <button type="button" id="startPersonalMst" class="mst-button personal">Tra TNCN 12 số</button>
+   </div>
+   <p class="mst-personal-help">Tra TNCN 12 số: nhập đúng <strong>một</strong> số định danh 12 chữ số, tự mở CAPTCHA cổng Thuế cá nhân. AutoTax đọc kết quả sau khi bạn nhập CAPTCHA; không chuyển mã này qua API HKD.</p>
    <p class="mst-note">Tối đa 20 mã/lượt. <strong>Mã 12 số / CCCD:</strong> giữ nguyên số 0 đầu. Khi bấm Tra Cứu, AutoTax gửi MST đến XInvoice qua Supabase để lấy dữ liệu doanh nghiệp/hộ kinh doanh; với mã 12 số chỉ nhận kết quả được xác định là HKD, có thể trả nhiều cơ sở liên quan và không thay thế tra cứu danh tính TNCN. Ở mã 12 số, tên cá nhân trên cổng TNCN có thể khác tên hộ kinh doanh trên cổng doanh nghiệp, cần đối chiếu bằng cùng mã. Hai cổng sử dụng CAPTCHA riêng. Nếu máy chủ không tải được CAPTCHA, hãy mở cổng Thuế trực tiếp bằng liên kết trong hộp tra cứu. Trên Web có thể nhập CAPTCHA thủ công. Nếu dùng Chrome, tiện ích AutoTax MST OCR 1.6 có thể nhận dạng ảnh trong đúng tab cổng Thuế và thử tra một lần khi đủ tin cậy; không bảo đảm thành công trên mọi mã.</p>
    <p id="mstApiStatus" class="mst-api-status" role="status" aria-live="polite">Đang kiểm tra trạng thái API được cấp phép…</p>
   </section>
@@ -101,7 +110,7 @@
     <select id="mstFilter"><option value="all">Tất cả</option><option value="ok">Đã có dữ liệu</option><option value="missing">Chưa xác minh</option></select></label></div>
    <div class="mst-table-wrap"><table class="mst-table"><thead><tr><th>STT</th><th>Mã số thuế</th><th>Thông tin người nộp thuế</th><th>Cơ quan quản lý</th><th>Trạng thái</th></tr></thead><tbody id="mstResults"></tbody></table></div>
    <div class="mst-progress-note" id="noticeMst" role="status" aria-live="polite"></div>
-   <p class="mst-foot">Nguồn tra cứu tự động duy nhất: XInvoice, ưu tiên API <code>tax-payer</code> chính thức; thử GET công khai khi chưa có khóa nhưng nhà cung cấp có thể yêu cầu <code>client-id</code> và <code>api-key</code>. Có nút “Xem JSON XInvoice” ở từng kết quả để mở nguồn trực tiếp. Không sử dụng VietQR hoặc các API doanh nghiệp khác. Với mã 12 số, đây chỉ là dữ liệu hộ kinh doanh, không phải xác minh danh tính TNCN. Nguồn TaiHoaDon.online chưa tích hợp vì API hiện yêu cầu phiên website và chưa có quyền tích hợp được xác nhận. Trạng thái và cơ quan thuế chỉ hiện nếu nguồn trả về. Mỗi MST có thể đối chiếu qua CAPTCHA hoặc kiểm tra thủ công tại cả hai cổng chính thức: <a href="https://tracuunnt.gdt.gov.vn/tcnnt/mstdn.jsp" target="_blank" rel="noopener noreferrer">cổng Thuế doanh nghiệp</a> và <a href="https://tracuunnt.gdt.gov.vn/tcnnt/mstcn.jsp" target="_blank" rel="noopener noreferrer">cổng Thuế cá nhân</a>. Không mặc định đánh dấu “Đang hoạt động” nếu nguồn không xác minh.</p>
+   <p class="mst-foot">Nguồn tra cứu DN/HKD: XInvoice, ưu tiên API <code>tax-payer</code> chính thức; thử GET công khai khi chưa có khóa nhưng nhà cung cấp có thể yêu cầu <code>client-id</code> và <code>api-key</code>. Có nút “Xem JSON XInvoice” ở từng kết quả để mở nguồn trực tiếp. Không sử dụng VietQR hoặc các API doanh nghiệp khác. Với mã 12 số, đây chỉ là dữ liệu hộ kinh doanh, không phải xác minh danh tính TNCN. Nguồn TaiHoaDon.online chưa tích hợp vì API hiện yêu cầu phiên website và chưa có quyền tích hợp được xác nhận. Trạng thái và cơ quan thuế chỉ hiện nếu nguồn trả về. Mỗi MST có thể đối chiếu qua CAPTCHA hoặc kiểm tra thủ công tại cả hai cổng chính thức: <a href="https://tracuunnt.gdt.gov.vn/tcnnt/mstdn.jsp" target="_blank" rel="noopener noreferrer">cổng Thuế doanh nghiệp</a> và <a href="https://tracuunnt.gdt.gov.vn/tcnnt/mstcn.jsp" target="_blank" rel="noopener noreferrer">cổng Thuế cá nhân</a>. Không mặc định đánh dấu “Đang hoạt động” nếu nguồn không xác minh.</p>
   </section>
  </div>
 </main>
@@ -143,6 +152,6 @@
 </dialog>
 <script src="../web/xlsx.js?v=1"></script>
 <script src="../web/mst-official.js?v=4"></script>
-<script src="../web/mst-lookup.js?v=1243"></script>
+<script src="../web/mst-lookup.js?v=1244"></script>
 <script src="/site-footer-v124.js?v=20261108polish124f"></script>
 </body></html>

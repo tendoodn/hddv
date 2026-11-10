@@ -617,6 +617,28 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
       <small>Chọn thư mục lưu lần đầu khi bấm Tìm kiếm. Các lần sau dùng lại thư mục đã chọn khi trình duyệt còn cấp quyền.</small>
 
     </form>
+    <script>
+    /* Desktop-only layout: preserve the original mobile/PWA DOM placement. */
+    (() => {
+      const fields = document.querySelector('#searchForm .fields');
+      const stock = document.getElementById('openingStockControl');
+      const kind = fields && fields.querySelector('.autotax-kind-row');
+      const password = document.getElementById('gdtPassword')?.closest('.field');
+      if (!fields || !stock || !kind || !password) return;
+      const desktop = window.matchMedia('(min-width: 900px) and (hover: hover) and (pointer: fine)');
+      function applyStockPlacement() {
+        if (desktop.matches) {
+          if (stock.parentElement !== fields) password.insertAdjacentElement('afterend', stock);
+          fields.classList.add('autotax-desktop-search-layout');
+        } else {
+          fields.classList.remove('autotax-desktop-search-layout');
+          if (stock.parentElement !== kind) kind.appendChild(stock);
+        }
+      }
+      applyStockPlacement();
+      desktop.addEventListener('change', applyStockPlacement);
+    })();
+    </script>
   </section>
   <section id="results" class="result-card" hidden>
     <div class="result-head"><div><h2>Kết quả tra cứu</h2><p id="resultSummary"></p></div></div>

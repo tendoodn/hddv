@@ -41,16 +41,16 @@
  function names(){
   const p=period(),base=p.mst+'_'+p.from+'_'+p.to;
   return {
-   excel:'Bang_Thong_Ke_'+base+'.xlsx',
+   excel:'Bang_ke_chi_tiet_'+base+'.xlsx',
    xml:'XML_'+base+'.zip',html:'HTML_'+base+'.zip',
    pdfTax:'PDF_Dung_Tu_Thue_'+base+'.zip',
    pdf:'PDF_Goc_'+base+'.zip',
-   all:p.mst+'_'+p.alias+'.zip'
+   all:'Tai_tat_ca_'+base+'.zip'
   };
  }
  function isKind(file,kind){
   const n=file.name.toLowerCase();
-  if(kind==='excel')return /\.xlsx$/i.test(n);
+  if(kind==='excel')return /\.xlsx$/i.test(n)&&!/\/(?:nhap_hang|nhapkho|nhaphang)\//i.test(file.name)&&!/tao_them_sp/i.test(n);
   if(kind==='xml')return /\.xml$/i.test(n);
   if(kind==='html')return /\.html?$/i.test(n);
   const tax=/^(?:pdf_thue_|pdf_dung_tu_thue\/|pdf_nguon_tu_cong_thue\/)/i.test(file.name);
@@ -64,7 +64,7 @@
    const pieces=f.name.replace(/\\/g,'/').split('/').filter(Boolean);
    let name=basename(f.name);
    // Invoice-specific HTML packages often repeat the same "index.html" filename.
-   if(kind==='html'&&pieces.length>2)name=safe(pieces.at(-2))+'_'+name;
+   if(kind==='html'&&pieces.length>2){const invoice=safe(pieces.at(-2));name=/^index\.html?$/i.test(name)?invoice+'.html':invoice+'_'+name;}
    const dot=name.lastIndexOf('.'),stem=dot===-1?name:name.slice(0,dot),ext=dot===-1?'':name.slice(dot);
    let suffix=2;
    while(used.has(name.toLocaleLowerCase('vi-VN')))name=stem+'_'+suffix+++ext;
@@ -110,32 +110,29 @@
   }
   if(label==='all'||label==='TatCa'){
    const books=group(files,'excel');
-   if(books.length!==1)throw Error('Gói tổng thiếu một bảng kê Excel.');
+   if(books.length!==1)throw Error('Gói tổng thiếu đúng một bảng kê Excel.');
    const all=[{name:output.excel,data:books[0].data}];
-   // Files inside each folder are flat; only one TXT summarizes provenance.
-   // Both genuine issuer PDFs and PDFs rebuilt from tax data belong in the
-   // combined archive. One unique source note per PDF category.
-   const folders={pdfTax:'PDF',pdf:'PDF',xml:'XML',html:'HTML'};
-   const used=new Set(all.map(item=>item.name.toLowerCase()));
-   const addUnique=(requested,data)=>{
-    const dot=requested.lastIndexOf('.'),stem=dot<0?requested:requested.slice(0,dot);
-    const ext=dot<0?'':requested.slice(dot);
-    let name=requested,suffix=2;
-    while(used.has(name.toLowerCase()))name=stem+'_'+suffix+++ext;
-    used.add(name.toLowerCase());all.push({name,data});
-   };
-   for(const [kind,folder] of Object.entries(folders)){
-    try{
-     for(const file of category(files,kind)){
-      const fname=file.name==='THONG_TIN_NGUON.txt'&&folder==='PDF'?
-       (kind==='pdfTax'?'THONG_TIN_NGUON_PDF_THUE.txt':'THONG_TIN_NGUON_PDF_GOC.txt'):
-       file.name;
-      addUnique(folder+'/'+fname,file.data);
-     }
-    }catch(e){console.warn('AutoTax: '+kind,e.message)}
+   for(const kind of ['xml','html']){
+    const selected=group(files,kind);
+    if(selected.length)all.push({name:output[kind],data:window.Zip.writeZip(category(files,kind))});
    }
-   all.push({name:'THONG_TIN_NGUON_EXCEL.txt',data:enc.encode(
-    sourceText('excel',books,'Bang thong ke XLSX nam tai thu muc goc: '+output.excel))});
+   const pdfEntries=[];
+   for(const kind of ['pdf','pdfTax']){
+    if(!group(files,kind).length)continue;
+    for(const file of category(files,kind))pdfEntries.push({
+     name:file.name==='THONG_TIN_NGUON.txt'?'THONG_TIN_NGUON_'+(kind==='pdfTax'?'THUE':'GOC')+'.txt':file.name,
+     data:file.data});
+   }
+   if(pdfEntries.length){
+    const used=new Set(),normalized=[];
+    for(const file of pdfEntries){let name=file.name,n=2;
+     const dot=name.lastIndexOf('.'),stem=dot<0?name:name.slice(0,dot),ext=dot<0?'':name.slice(dot);
+     while(used.has(name.toLowerCase()))name=stem+'_'+n+++ext;
+     used.add(name.toLowerCase());normalized.push({name,data:file.data});
+    }
+    all.push({name:'PDF_'+[period().mst,period().from,period().to].join('_')+'.zip',data:window.Zip.writeZip(normalized)});
+   }
+   for(const f of files)if(/\.xlsx$/i.test(f.name)&&!isKind(f,'excel'))all.push({name:basename(f.name),data:f.data});
    await storage.saveRootArchive(output.all,window.Zip.writeZip(all));
    return output.all;
   }
@@ -145,7 +142,7 @@
    return output[label];
   }
   if(!files.length)throw Error('Không có tệp xuất phiếu nhập kho.');
-  const name='NhapHang_'+period().mst+'.zip';
+  const p=period(),name='Nhap_kho_'+p.mst+'_'+p.from+'_'+p.to+'.zip';
   await storage.saveRootArchive(name,window.Zip.writeZip(files.map(f=>({name:basename(f.name),data:f.data}))));
   return name;
  }

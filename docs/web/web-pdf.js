@@ -102,7 +102,7 @@ async function pdfForInvoice(row,index,total,mode){
  const sellerMst=String(row.nbmst||detail?.head?.seller?.mst||'KhongRoMST').replace(/\D/g,'')||'KhongRoMST';
  const invoiceCode=safe(String(row.mhdon||row.mccqt||[row.khhdon,row.shdon].filter(Boolean).join('_')||'KhongRoMa'));
  const direction=row.kind==='purchase'?'MuaVao':'BanRa';
- const name=safe(direction+'_'+sellerMst+'_'+invoiceCode+'_'+(dateForFilename||'KhongRoNgay'));
+ const name=safe(sellerMst+'_'+(row.khhdon||'KhongKyHieu')+'_'+(row.shdon||'KhongSo'));
  const lookup=window.HDDT.originalLookup(row,detail.head);
 
  const taxPdf=fromSourceFiles(detail);

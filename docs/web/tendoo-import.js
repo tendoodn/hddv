@@ -275,12 +275,12 @@
     for(const entry of entries||[]){
       const key=norm(entry?.name);if(!key||seen.has(key))continue;seen.add(key);
       const cells=Array(28).fill('');
-      const price=Number.isFinite(Number(entry?.price))?Math.trunc(Number(entry.price)):0;
+      const price=Number.isFinite(Number(entry?.price))?Number(entry.price):0;
       cells[0]=String(entry?.name||'').trim();
       cells[6]=String(entry?.code||'').trim();
-      cells[10]=price;
+      cells[10]={v:price,s:'price3'};
       cells[20]=String(entry?.unit||'').trim();
-      cells[21]=price;
+      cells[21]={v:price,s:'price3'};
       rows.push(cells);
     }
     if(!rows.length)throw Error('Không có sản phẩm lệch mã để tạo file.');
@@ -317,7 +317,7 @@
         const set=(role,value)=>{if(sample.columns[role]!=null)cells[sample.columns[role]]=value};
         set('sku',product?.sku||'THIẾU MÃ');set('name',product?.name||String(line.ten));set('unit',line.dvt||product?.unit||'');
         set('type',product?.type||'Sản phẩm');set('quantity',num(line.sl));
-        set('price',num(line.dgia));
+        set('price',{v:num(line.dgia),s:'price3'});
         // STCKhau is a percentage. The Tendoo sample expects the fraction 0.03, not 3.
         const rawDiscount=num(line.ck),discount=rawDiscount>1?rawDiscount/100:rawDiscount;
         if(rawDiscount>0&&discount<=1)set('discount',discount);
@@ -333,15 +333,15 @@
         rows:[...sample.preRows,sample.headers,...data],widths:sample.headers.map(()=>22)}];
       const bytes=globalThis.Xlsx.buildXlsx(book);
       count++;
-      files.push({name:'NhapKho_'+cleanFile(invoice.nbmst||'NCC')+'_'+
-        cleanFile(invoice.khhdon||'')+'_'+cleanFile(invoice.shdon||count)+'_'+count+'.xlsx',data:bytes});
+      files.push({name:'Nhap_kho_'+cleanFile(invoice.nbmst||'KhongMST')+'_'+
+        cleanFile(invoice.khhdon||'KhongKyHieu')+'_'+cleanFile(invoice.shdon||count)+'.xlsx',data:bytes});
     }
     if(!files.length)throw Error('Không có hóa đơn mua vào đủ dữ liệu chi tiết.');
     files.push({name:'HUONG_DAN.txt',data:'AutoTax / Tendoo - '+count+' hoa don mua vao\n'+
       'San pham chua khop duoc giu nguyen ten va ghi THIẾU MÃ trong cot SKU. Vui long doi chieu truoc khi nhap.\n'+
       'Mau: '+(sample.fileName||'mau Tendoo da tai')+'\n'+
       'Moi hoa don la mot file Excel. Can kiem tra truoc khi nhap kho.\n'+
-      'Hoa don MTT duoc gan muc Khong chiu thue (KCT).\n'+
+      'Thue suat lay tu chi tiet hoa don; gia tri 0.08 hien thi 8 phan tram.\n'+
       (skipped?'Bo qua '+skipped+' hoa don thieu dong san pham.\n':'')});
     return {zip:Zip.writeZip(files),count,skipped,missing:misses.length};
   }
@@ -374,7 +374,7 @@
         cells[7]=product?.sku||'THIẾU MÃ';
         cells[8]=product?.name||String(line.ten);
         cells[11]=warehouse;cells[13]=line.dvt||product?.unit||'';
-        cells[14]=n;cells[15]=price;cells[16]=pretax;
+        cells[14]=n;cells[15]={v:price,s:'price3'};cells[16]=pretax;
         if(line.ck!=null&&num(line.ck)>0){
           const ck=num(line.ck);cells[17]=ck>1?ck/100:ck;
         }

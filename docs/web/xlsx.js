@@ -30,6 +30,7 @@
   }
   // Numeric 0.08 displayed as 8% for Tendoo template imports.
   addXf('pct', '<xf numFmtId="9" borderId="1" applyNumberFormat="1" applyBorder="1"/>');
+  addXf('price3', '<xf numFmtId="166" borderId="1" applyNumberFormat="1" applyBorder="1"/>');
   addXf('hd', '<xf fontId="1" fillId="2" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>');
   addXf('big', '<xf fontId="4" applyFont="1"/>');
   addXf('sum', '<xf numFmtId="3" fontId="1" borderId="1" applyNumberFormat="1" applyFont="1" applyBorder="1"/>');
@@ -46,7 +47,7 @@
   xfs.push('<xf numFmtId="9" applyNumberFormat="1"/>', '<xf numFmtId="10" applyNumberFormat="1"/>');
   const STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
-<numFmts count="2"><numFmt numFmtId="164" formatCode="#,##0.####"/><numFmt numFmtId="165" formatCode="#,##0.0"/></numFmts>
+<numFmts count="3"><numFmt numFmtId="164" formatCode="#,##0.####"/><numFmt numFmtId="165" formatCode="#,##0.0"/><numFmt numFmtId="166" formatCode="#,##0.000"/></numFmts>
 <fonts count="7"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><sz val="8"/><name val="Calibri"/></font><font><b/><sz val="8"/><name val="Calibri"/></font><font><b/><sz val="13"/><name val="Calibri"/></font><font><i/><sz val="10"/><color rgb="FF555555"/><name val="Calibri"/></font><font><u/><sz val="11"/><color rgb="FF0563C1"/><name val="Calibri"/></font></fonts>
 <fills count="${4 + Object.keys(FILLS).length}"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE6F0FA"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFCCFFCC"/></patternFill></fill>${Object.values(FILLS).map((c) => `<fill><patternFill patternType="solid"><fgColor rgb="${c}"/></patternFill></fill>`).join('')}</fills>
 <borders count="2"><border/><border><left style="thin"/><right style="thin"/><top style="thin"/><bottom style="thin"/><diagonal/></border></borders>
@@ -62,6 +63,9 @@
     if (fill) return `<c r="${ref}" t="inlineStr" s="${FILL_STYLE[fill]}"><is><t xml:space="preserve">${esc(v)}</t></is></c>`;
     if ((type === 'number' || type === 'int') && typeof v === 'number' && Number.isFinite(v)) {
       return `<c r="${ref}" s="${bold ? 5 : type === 'int' ? 2 : 3}"><v>${v}</v></c>`;
+    }
+    if (type === 'price3' && typeof v === 'number' && Number.isFinite(v)) {
+      return `<c r="${ref}" s="${LAYOUT_STYLE.price3}"><v>${v}</v></c>`;
     }
     if (type === 'pct' && typeof v === 'number' && Number.isFinite(v)) {
       return `<c r="${ref}" s="${PCT_STYLE + (Number.isInteger(Math.round(v * 1e6) / 1e4) ? 0 : 1)}"><v>${v}</v></c>`;

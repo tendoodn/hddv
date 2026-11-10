@@ -193,6 +193,10 @@
   // The same columns and order apply to Chi tiết mua vào and Chi tiết bán ra.
   const DETAIL_TEMPLATE_HEADERS = ["Ký hiệu mẫu số","Ký hiệu hóa đơn","Số hóa đơn","Ngày lập","Ngày người bán ký số","MCCQT","Ngày CQT ký số","Đơn vị tiền tệ","Tỷ giá","Tên người bán/Tên người xuất hàng","Người lập","Điểm bán hàng","MST người bán/MST người xuất hàng","Địa chỉ người bán","Tên người mua/Tên người nhận hàng","Họ tên người mua","MST người mua/MST người nhận hàng","Địa chỉ người mua","Địa chỉ giao hàng","Số phương tiện","Mã khách hàng","Căn cước công dân","Hình thức thanh toán","Tính chất","Mã vật tư","Số lô","Hạn sử dụng","Tên hàng hóa, dịch vụ","Mã bill","Đơn vị tính","Số lượng","Đơn giá","Chiết khấu","Thuế suất","Thành tiền chưa thuế","Tiền thuế","Tổng tiền mặt hàng","Tổng tiền chiết khấu thương mại","Tổng tiền phí","Tổng tiền thanh toán","Trạng thái hóa đơn","Hóa đơn liên quan","Thông tin liên quan","Kết quả kiểm tra hóa đơn","Link tra cứu","Mã tra cứu","Ghi chú XML","Thông tin thêm"];
   const DETAIL_TEMPLATE_NUMERIC = new Set([8,30,31,32,34,35,36,37,38,39]);
+  const xlsNumber=v=>{
+    if(v==null||String(v).trim()==='')return null;
+    const n=Number(v);return Number.isFinite(n)?n:null;
+  };
   function linesSheet(rows, details, name = 'Chi tiết sản phẩm') {
     const out=[],sums=new Map();
     const xmlVal=(d,section,tags,lineIndex)=>{
@@ -258,7 +262,7 @@
             l.tthueTinh?'Tiền thuế được tính từ dòng hàng':''].filter(Boolean).join('; ')
         ];
         if(values.length!==DETAIL_TEMPLATE_HEADERS.length)throw Error('Sai ánh xạ mẫu Excel chi tiết');
-        out.push(values.map((v,i)=>DETAIL_TEMPLATE_NUMERIC.has(i)?v:textValue(v)));
+        out.push(values.map((v,i)=>DETAIL_TEMPLATE_NUMERIC.has(i)?xlsNumber(v):textValue(v)));
         sum.amount+=Number(l.thtien)||0;sum.tax+=Number(tax)||0;
       }
     }
@@ -273,7 +277,7 @@
     }
     const cols=DETAIL_TEMPLATE_HEADERS.map((header,i)=>({
       header,width:Math.min(42,Math.max(12,header.length*0.85)),
-      type:DETAIL_TEMPLATE_NUMERIC.has(i)?(i===30||i===31||i===8?'number':'int'):'text'
+      type:DETAIL_TEMPLATE_NUMERIC.has(i)?(i===31?'price3':i===30||i===8?'number':'int'):'text'
     }));
     for(const i of [2,12,16,20,21,24,28,45])cols[i].type='text';
     return {name,boldRows,columns:cols,rows:out};
@@ -516,7 +520,7 @@
     ['nmmst', 'MST người mua', 14], ['nmten', 'Tên người mua', 30], ['nmdchi', 'Địa chỉ người mua', 30],
     ['cthue', 'Tiền chưa thuế', 14, 'Int'], ['thue', 'Tiền thuế', 12, 'Int'], ['tong', 'Tổng thanh toán', 14, 'Int'], ['tthai', 'Trạng thái', 18]];
   const LINE = [['tchat', 'Tính chất', 14], ['ten', 'Tên hàng hóa, dịch vụ', 36], ['dvt', 'ĐVT', 8], ['sl', 'Số lượng', 10, 'Dec'],
-    ['dgia', 'Đơn giá', 13, 'Dec'], ['tsuat', 'Thuế suất', 9], ['thtien', 'Thành tiền', 14, 'Int'], ['tthue', 'Tiền thuế', 12, 'Int']];
+    ['dgia', 'Đơn giá', 13, 'price3'], ['tsuat', 'Thuế suất', 9], ['thtien', 'Thành tiền', 14, 'Int'], ['tthue', 'Tiền thuế', 12, 'Int']];
   const LEFT = [...INFO, ['lydo', 'Lý do', 30], ...LINE], RIGHT = [...INFO, ...LINE];
   const MONEY_KEYS = new Set(['cthue', 'thue', 'tong']);
   const same = (a, b) => (typeof a === 'number' || typeof b === 'number' ? Math.abs((Number(a) || 0) - (Number(b) || 0)) < 0.005

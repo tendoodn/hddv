@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 682 132" width="682" height="132" role="img" aria-labelledby="title desc">
+<title id="title">AUTOTAX</title><desc id="desc">Chữ A AutoTax cách điệu tích hợp vào tên AUTOTAX, không có nền.</desc>
+<g transform="translate(-12 -23) scale(.34)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path d="M112 386L214 158Q232 120 250 158L352 386" stroke="#172033" stroke-width="38"/>
+<path d="M175 313H288" stroke="#21CEFF" stroke-width="34"/>
+<path d="M306 290L335 319L388 257" stroke="#3EA8FF" stroke-width="27"/>
+<circle cx="386" cy="158" r="17" fill="#3ECDEB" stroke="none"/>
+</g>
+<text x="129" y="111" textLength="534" lengthAdjust="spacingAndGlyphs" font-family="Inter,Arial Black,Arial,Helvetica,sans-serif" font-size="109" font-weight="900" fill="#172033" letter-spacing="-1">UTOTAX</text>
+</svg>

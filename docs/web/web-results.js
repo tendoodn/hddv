@@ -814,7 +814,7 @@ function init(){
  syncOpeningStock();
  document.querySelectorAll('input[name="kind"]').forEach(el=>el.addEventListener('change',()=>{syncOpeningStock();if(lastStats&&!window.AutoTaxLite)kAlert(lastStats,false)}));
  const stockSaveButton=$('openingStockSave');
- const stockDesktop=()=>window.matchMedia('(min-width:900px) and (hover:hover) and (pointer:fine)').matches&&!window.AutoTaxLite;
+ const stockDesktop=()=>window.matchMedia('(min-width:1024px) and (hover:hover) and (pointer:fine) and (display-mode:browser)').matches&&!window.AutoTaxLite;
  const stockStorageKey=()=>{
   const taxId=($('mstFree')?.value||$('mst')?.value||'').trim();
   const from=($('fromDate')?.value||'').trim();

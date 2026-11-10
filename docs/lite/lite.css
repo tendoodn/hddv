@@ -264,3 +264,12 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 #webTeamQuotaSummary .quota-line{font-size:inherit!important;line-height:inherit!important}
 #webTeamQuotaSummary .quota-warning{font-size:10px!important;margin-top:2px!important}
 #webTeamQuotaSummary[hidden]{display:none!important}
+
+
+/* Inline calendar button: keep DD/MM/YYYY readable beside the overlaid icon
+   on narrow Lite, installed PWA and Android WebView screens. */
+#searchForm .field:nth-child(3) .vn-date-field > input:not([type=date]){
+  box-sizing:border-box!important;
+  padding-left:6px!important;
+  padding-right:33px!important;
+}

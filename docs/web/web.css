@@ -911,3 +911,49 @@ html.autotax-mobile-lock .autotax-kind-search{grid-column:1!important}
   #searchForm .autotax-desktop-search-layout > .autotax-kind-row .autotax-kind-options {width:100%}
   #searchForm .autotax-desktop-search-layout > .autotax-kind-row .autotax-kind-search {width:100%}
 }
+
+/* Desktop browser: equal invoice-type choices; K warning above search action. */
+@media (min-width:900px) and (hover:hover) and (pointer:fine) and (display-mode:browser) {
+  body.autotax-web-main #searchForm .autotax-desktop-search-layout > .autotax-kind-row {
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr)!important;
+    row-gap:10px!important;
+    align-content:start!important;
+    justify-items:stretch!important;
+  }
+  body.autotax-web-main #searchForm .autotax-desktop-search-layout .autotax-kind-options {
+    order:1!important;
+    grid-column:1!important;
+    display:grid!important;
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    width:100%!important;
+    max-width:none!important;
+    gap:10px!important;
+  }
+  body.autotax-web-main #searchForm .autotax-desktop-search-layout .autotax-kind-options > .check {
+    width:100%!important;
+    min-width:0!important;
+    justify-content:center!important;
+    padding-inline:8px!important;
+    white-space:normal!important;
+    text-align:center;
+  }
+  body.autotax-web-main #searchForm .autotax-desktop-search-layout .autotax-kind-row > .k-hint {
+    order:2!important;
+    grid-column:1!important;
+    width:100%!important;
+    margin:0!important;
+    text-align:left;
+  }
+  body.autotax-web-main #searchForm .autotax-desktop-search-layout .autotax-kind-search {
+    order:3!important;
+    grid-column:1!important;
+    width:100%!important;
+    max-width:none!important;
+    justify-content:stretch!important;
+  }
+  body.autotax-web-main #searchForm .autotax-desktop-search-layout .autotax-kind-search > #searchBtn.search-btn {
+    width:100%!important;
+    max-width:none!important;
+  }
+}

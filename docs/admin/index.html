@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi"><head>
-<meta name="application-version" content="1.2.4.17">
+<meta name="application-version" content="1.2.4.18">
 <script src="/mobile-rules-v126.js?v=130perf1"></script><meta name="robots" content="noindex,nofollow"><base href="/">
 <!-- Authentication and Admin authorization are verified by Supabase during boot.
      Do not redirect from synchronous localStorage checks during token rotation. --><noscript><meta http-equiv="refresh" content="0;url=/"></noscript><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style id="autotax-early-zoom-v12410">/* Apply the intended 80% zoom before first paint, not after other portal styles. */
@@ -127,7 +127,7 @@ body .topbar a.logo img,body header .brand img{width:43px!important;height:43px!
 body .topbar a.logo span,body header .brand span{font-size:50%!important;line-height:1.15!important;font-weight:800!important}
 @media(max-width:600px){body .topbar a.logo img,body header .brand img{width:36px!important;height:36px!important}}
 </style></head><body><main class="wrap"><h1 style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap">Quản trị AutoTax</h1>
-<header><a class="brand" href="/" aria-label="Về trang chủ AutoTax"><img src="/favicon.svg?v=12417" alt="AutoTax" width="34" height="34">AUTOTAX <span>V1.2.4.17 · ADMIN</span></a><div class="actions"><a href="/user" class="secondary admin-nav-pill">← Cổng khách hàng</a><a href="#adminDiscountCodes" class="secondary admin-nav-pill">Mã giảm giá</a><button id="logout" class="secondary">Đăng xuất</button></div></header>
+<header><a class="brand" href="/" aria-label="Về trang chủ AutoTax"><img src="/favicon.svg?v=12417" alt="AutoTax" width="34" height="34">AUTOTAX <span>V1.2.4.18 · ADMIN</span></a><div class="actions"><a href="/user" class="secondary admin-nav-pill">← Cổng khách hàng</a><a href="#adminDiscountCodes" class="secondary admin-nav-pill">Mã giảm giá</a><button id="logout" class="secondary">Đăng xuất</button></div></header>
 <div id="adminSessionPending" class="panel" role="status" aria-live="polite" hidden>Đang kết nối trang quản trị…</div>
 <!-- Admin login removed: sign in from the main Web. -->
 <section id="app" class="hidden"><div class="panel" id="customerPanel"><div class="row"><h2>Quản lý khách hàng</h2><button id="reload" hidden aria-hidden="true">Làm mới</button></div><div class="row admin-filter-row">
@@ -295,6 +295,16 @@ body .topbar a.logo span,body header .brand span{font-size:50%!important;line-he
  <button class="tab secondary" data-tab="logs">Nhật ký quản trị</button>
  <button class="tab secondary" data-tab="feedback">Quản lý phản ánh</button>
 </div>
+<section id="adminSystemAnnouncementPanel" class="panel">
+ <h2>Thông báo toàn hệ thống</h2>
+ <p class="sub">Chỉ Admin quyết định nội dung và thời điểm gửi. Soạn thảo không tự phát thông báo; chỉ khi bấm <strong>Gửi thông báo</strong> mới phát hành cho Web, Lite, PWA và Add-on.</p>
+ <label for="adminAnnouncementTitle">Tiêu đề</label>
+ <input id="adminAnnouncementTitle" maxlength="140" placeholder="Tiêu đề thông báo" style="display:block;width:100%;margin:6px 0 12px">
+ <label for="adminAnnouncementBody">Nội dung</label>
+ <textarea id="adminAnnouncementBody" maxlength="4000" rows="5" placeholder="Nhập lời nhắn cho toàn hệ thống" style="display:block;width:100%;min-width:0;margin:6px 0 12px;border:1px solid #cbd5e1;border-radius:9px;padding:10px;font:inherit"></textarea>
+ <div class="actions"><button id="adminSendAnnouncement" type="button">Gửi thông báo</button><button id="adminStopAnnouncement" type="button" class="secondary">Thu hồi thông báo</button></div>
+ <p id="adminAnnouncementStatus" role="status" class="sub"></p>
+</section>
 <section id="feedbackPanel" class="panel hidden">
  <div class="row"><h2>Phản ánh khách hàng</h2>
   <button id="reloadAdminFeedback" type="button" class="secondary">Làm mới phản ánh</button></div>
@@ -989,4 +999,28 @@ void bootOnce();
 <script src="./admin-issuers-v1.js?v=20261106footer134"></script>
 <script src="./password-toggle.js?v=116"></script>
 <script src="/site-footer-v124.js?v=20261109phone12412"></script>
+<script>
+/* Admin-only send; authorization is rechecked in Supabase RPC, never trusted from UI. */
+(()=>{
+ const send=document.getElementById('adminSendAnnouncement');
+ const stop=document.getElementById('adminStopAnnouncement');
+ const title=document.getElementById('adminAnnouncementTitle');
+ const body=document.getElementById('adminAnnouncementBody');
+ const status=document.getElementById('adminAnnouncementStatus');
+ async function publish(active){
+  const heading=title.value.trim(),message=body.value.trim();
+  if(active&&(!heading||!message)){status.textContent='Vui lòng nhập tiêu đề và nội dung.';return}
+  if(!window.confirm(active?'Gửi thông báo này đến toàn hệ thống?':'Thu hồi thông báo đang hiển thị?'))return;
+  send.disabled=true;stop.disabled=true;status.textContent='Đang xử lý…';
+  try{
+   const {error}=await client.rpc('addon_admin_publish_announcement',{p_title:heading,p_body:message,p_active:active});
+   if(error)throw error;
+   status.textContent=active?'Đã gửi thông báo thành công.':'Đã thu hồi thông báo.';
+  }catch(e){status.textContent='Không thực hiện được: '+(e.message||e)}
+  finally{send.disabled=false;stop.disabled=false}
+ }
+ send.addEventListener('click',()=>void publish(true));
+ stop.addEventListener('click',()=>void publish(false));
+})();
+</script>
 <script src="../release-notice-v128.js?v=20261110v12417"></script></body></html>

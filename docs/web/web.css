@@ -1201,3 +1201,131 @@ html.autotax-mobile-lock .autotax-kind-search{grid-column:1!important}
   word-break:normal!important;line-height:1.45!important;
   height:auto!important;
 }
+
+
+/* 2026-11-10 v4: two left-hand rows finish exactly with the right-hand Search button. */
+@media (min-width:1024px) and (hover:hover) and (pointer:fine) and (display-mode:browser) {
+  body.autotax-web-main #searchForm > .fields.autotax-desktop-search-layout{
+    grid-template-rows:auto minmax(0,auto) 41px auto!important;
+    row-gap:9px!important;
+    align-items:stretch!important;
+    max-width:100%!important;
+  }
+  body.autotax-web-main #searchForm .autotax-desktop-search-layout > #openingStockControl:not([hidden]){
+    grid-column:1!important;grid-row:2/4!important;
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr) auto!important;
+    grid-template-rows:max-content 41px!important;
+    row-gap:8px!important;column-gap:6px!important;
+    align-content:space-between!important;align-self:stretch!important;
+    width:100%!important;min-width:0!important;
+    padding:0!important;margin:0!important;
+    border:0!important;background:transparent!important;
+  }
+  body.autotax-web-main #searchForm .autotax-desktop-search-layout #openingStockControl > label[for="kIndustry"]{
+    grid-column:1/-1!important;grid-row:1!important;
+    display:block!important;width:100%!important;min-width:0!important;
+    align-self:start!important;
+    margin:0!important;font-size:11px!important;line-height:1.35!important;
+  }
+  body.autotax-web-main #searchForm .autotax-desktop-search-layout #kIndustry{
+    width:100%!important;margin-top:5px!important;
+    height:41px!important;min-height:41px!important;
+  }
+  body.autotax-web-main #searchForm .autotax-desktop-search-layout #openingStockToggle{
+    grid-column:1/-1!important;grid-row:2!important;
+    align-self:end!important;min-height:41px!important;height:41px!important;
+  }
+  body.autotax-web-main #searchForm .autotax-desktop-search-layout #openingStockEditor:not([hidden]){
+    grid-column:1!important;grid-row:2!important;align-self:end!important;
+  }
+  body.autotax-web-main #searchForm .autotax-desktop-search-layout #openingStockSave:not([hidden]){
+    grid-column:2!important;grid-row:2!important;align-self:end!important;
+  }
+  body.autotax-web-main #searchForm .autotax-desktop-search-layout > .field-note {
+    grid-column:2!important;grid-row:2!important;
+    align-self:start!important;min-width:0!important;
+  }
+  body.autotax-web-main #searchForm .autotax-desktop-search-layout > .autotax-kind-row {
+    grid-column:3!important;grid-row:2/4!important;
+    align-self:stretch!important;align-content:stretch!important;
+    display:grid!important;grid-template-columns:minmax(0,1fr)!important;
+    grid-template-rows:auto 37px minmax(41px,1fr)!important;
+    gap:6px!important;
+  }
+  body.autotax-web-main #searchForm .autotax-desktop-search-layout .autotax-kind-row > legend {
+    grid-column:1!important;grid-row:1!important;align-self:start!important;
+  }
+  body.autotax-web-main #searchForm .autotax-desktop-search-layout .autotax-kind-options {
+    grid-column:1!important;grid-row:2!important;align-self:start!important;
+  }
+  body.autotax-web-main #searchForm .autotax-desktop-search-layout .autotax-kind-search {
+    grid-column:1!important;grid-row:3!important;align-self:end!important;
+  }
+  body.autotax-web-main #searchForm .autotax-desktop-search-layout .autotax-kind-search > #searchBtn {
+    min-height:41px!important;height:41px!important;
+  }
+  body.autotax-web-main #searchForm .autotax-desktop-search-layout > .autotax-desktop-folder-row{
+    grid-column:2!important;grid-row:3!important;
+    display:flex!important;align-items:center!important;
+    min-height:41px!important;height:41px!important;
+    gap:7px!important;width:100%!important;min-width:0!important;
+    overflow:hidden!important;
+  }
+  body.autotax-web-main #searchForm .autotax-desktop-folder-row > #changeOutputFolderWeb{
+    flex:0 0 auto!important;
+    max-width:55%!important;min-height:41px!important;height:41px!important;
+    padding:7px 10px!important;margin:0!important;
+    font-size:11px!important;white-space:nowrap!important;
+    overflow:hidden!important;text-overflow:ellipsis!important;
+  }
+  body.autotax-web-main #searchForm .autotax-desktop-folder-row > small{
+    display:-webkit-box!important;flex:1 1 auto!important;
+    min-width:0!important;max-height:35px!important;
+    margin:0!important;padding:0!important;
+    font-size:10px!important;line-height:1.35!important;
+    white-space:normal!important;overflow:hidden!important;
+    -webkit-box-orient:vertical;-webkit-line-clamp:2;
+    overflow-wrap:anywhere;
+  }
+  body.autotax-web-main #searchForm .autotax-desktop-search-layout > #searchStatusBox{
+    grid-column:1/-1!important;grid-row:4!important;
+  }
+}
+/* Rounded action buttons on all web-based AutoTax versions. */
+#openingStockControl #openingStockToggle,
+#openingStockControl #openingStockSave,
+#changeOutputFolderWeb,
+#clearVisibleMonth {
+  border-radius:10px!important;
+}
+/* Calendar button occupies the interior of the existing date-input border,
+   preserving all IDs and the existing month-swiping calendar handlers. */
+#searchForm .field .date-pair .vn-date-field {
+  display:flex!important;position:relative!important;
+  align-items:center!important;gap:0!important;
+  min-width:0!important;
+}
+#searchForm .field .date-pair .vn-date-field > input:not([type=date]) {
+  flex:1 1 auto!important;width:100%!important;min-width:0!important;
+  max-width:100%!important;box-sizing:border-box!important;
+  padding-left:8px!important;padding-right:36px!important;
+}
+#searchForm .field .date-pair .vn-date-field > button[id$="DatePick"] {
+  position:absolute!important;top:50%!important;right:3px!important;
+  left:auto!important;transform:translateY(-50%)!important;
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  flex:none!important;min-width:29px!important;width:29px!important;
+  max-width:29px!important;min-height:0!important;
+  height:calc(100% - 6px)!important;
+  margin:0!important;padding:0!important;
+  border:0!important;border-radius:8px!important;
+  background:transparent!important;box-shadow:none!important;
+  color:inherit!important;font-size:16px!important;line-height:1!important;
+  cursor:pointer!important;z-index:2!important;
+}
+#searchForm .field .date-pair .vn-date-field > button[id$="DatePick"]:hover,
+#searchForm .field .date-pair .vn-date-field > button[id$="DatePick"]:focus-visible {
+  background:rgba(148,163,184,.16)!important;
+  outline-offset:-2px!important;
+}

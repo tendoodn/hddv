@@ -166,8 +166,7 @@ function kAlert(stats,allowPopup=true){
  $('kRatio').classList.toggle('warning',!!warn);
  $('kRatioSource').textContent=!ready?'Chỉ hiện khi tra cả Mua vào và Bán ra.':
   k?.mode==='invalid'?'Giá trị tồn đầu kỳ không hợp lệ.':
-  'K = Bán ra / (Mua vào + Tồn đầu kỳ) · ngưỡng '+threshold+
-  (k?.mode==='defaulted'?' · giá trị thiếu tính là 1':'');
+  'K = Bán ra / (Mua vào + Tồn đầu kỳ)';
  if(warn&&allowPopup&&!getPopupDisabled()){
   const txt='Bán ra: '+money(k.sales)+'; Mua vào: '+money(k.purchase)+
    '; Tồn đầu: '+money(k.stock)+'; K = '+k.value.toFixed(2)+
@@ -264,7 +263,7 @@ function renderVisible(){
    money(r.tgtttbso),window.HDDT?.TTHAI?.[r.tthai]||'—'];
   values.forEach((value,i)=>{
    const td=document.createElement('td');
-   if(i===3){const span=document.createElement('span');span.textContent=value;td.className='autotax-partner-name';td.append(span)}
+   if(i===3){td.className='autotax-partner-cell';td.textContent=value}
    else td.textContent=value;
    if(i===4)td.className='money';tr.append(td);
   });

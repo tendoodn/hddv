@@ -1,0 +1,28 @@
+# AutoTax Render Static preview configuration.
+# Deploy this Blueprint from branch deploy/render-static-preview-20261110.
+# Intentionally excludes tracuuhoadon.top; never change production DNS until tests pass.
+services:
+  - type: web
+    name: autotax-static-preview
+    runtime: static
+    repo: https://github.com/tendoodn/hddv
+    branch: deploy/render-static-preview-20261110
+    buildCommand: 'echo "AutoTax static files ready"'
+    staticPublishPath: ./docs
+    autoDeployTrigger: off
+    headers:
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - path: /index.html
+        name: Cache-Control
+        value: no-cache
+      - path: /manifest.webmanifest
+        name: Cache-Control
+        value: no-cache
+      - path: /service-worker.js
+        name: Cache-Control
+        value: no-cache

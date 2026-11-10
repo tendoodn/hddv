@@ -1,7 +1,7 @@
 /* AutoTax V1.2.4 announcement. No tracking or remote dependencies. */
 (()=>{
 'use strict';
-const VERSION='1.2.4.16',REVISION='1.2.4.16',KEY='autotax_release_seen_'+VERSION+'_'+REVISION;
+const VERSION='1.2.4.17',REVISION='1.2.4.17',KEY='autotax_release_seen_'+VERSION+'_'+REVISION;
 function init(){
  try{if(localStorage.getItem(KEY)==='1')return}catch{}
  if(document.getElementById('autotaxReleaseNotice'))return;
@@ -11,7 +11,7 @@ function init(){
  const title=document.createElement('strong');title.textContent='AutoTax V'+VERSION+' · cập nhật '+REVISION;
  title.style.cssText='display:block;color:#a20d29;font-size:15px';
  const detail=document.createElement('p');
- detail.textContent='Bản '+REVISION+': đồng nhất phiên bản Web, Lite, Add-on và ứng dụng Android. APK có splash AutoTax và bộ lưu tải xuống native cho PDF, Excel, XML, ZIP, ảnh chụp; bản lưu nằm riêng trong bộ nhớ ứng dụng và trong Downloads/Ảnh. Chức năng APK cần cài đặt phiên bản Android mới. Dữ liệu MST và quyền sử dụng được giữ nguyên.';
+ detail.textContent='Bản '+REVISION+': Web, Lite, User, Admin và PDF đồng bộ phiên bản. Add-on 1.2.4.17_alpha bổ sung Chi tiết hóa đơn dạng popup trên tab hiện hành và Xem đơn nháp trên Tendoo bằng ID phiếu thực tế. APK 1.2.4.17 cần được build/ký mới trước khi cài; không thay thế bằng APK cũ. Dữ liệu tài khoản/MST vẫn giữ nguyên.';
  detail.style.margin='5px 0';
  const close=document.createElement('button');close.type='button';close.textContent='Đóng thông báo';
  close.style.cssText='background:#bd0e2c;color:white;border:0;border-radius:8px;padding:8px 14px;font-weight:750;cursor:pointer';

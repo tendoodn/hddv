@@ -1,4 +1,4 @@
-/* AutoTax V1.2.4.16 runtime behavior for browser/PWA/APK shells. */
+/* AutoTax V1.2.4.17 runtime behavior for browser/PWA/APK shells. */
 (()=>{'use strict';
  const ua=navigator.userAgent||'';
  const match=/\bAutoTaxApp\/1\.2\.(?:3|4)\s+(Full|Lite)\b/i.exec(ua);

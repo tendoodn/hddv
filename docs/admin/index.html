@@ -1,5 +1,6 @@
 <!doctype html>
 <html lang="vi"><head>
+<meta name="application-version" content="1.2.4.17">
 <script src="/mobile-rules-v126.js?v=130perf1"></script><meta name="robots" content="noindex,nofollow"><base href="/">
 <!-- Authentication and Admin authorization are verified by Supabase during boot.
      Do not redirect from synchronous localStorage checks during token rotation. --><noscript><meta http-equiv="refresh" content="0;url=/"></noscript><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style id="autotax-early-zoom-v12410">/* Apply the intended 80% zoom before first paint, not after other portal styles. */
@@ -7,9 +8,9 @@
 @supports not (zoom:.8){body{transform:scale(.8);transform-origin:top left;width:125%}}
 header>a.brand{color:inherit;text-decoration:none;cursor:pointer}
 header>a.brand:focus-visible{outline:2px solid #e11d48;outline-offset:3px;border-radius:6px}
-</style><link rel="icon" type="image/x-icon" href="/favicon.svg?v=12416">
-<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=12416">
-<link rel="apple-touch-icon" sizes="180x180" href="/favicon.svg?v=12416">
+</style><link rel="icon" type="image/x-icon" href="/favicon.svg?v=12417">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=12417">
+<link rel="apple-touch-icon" sizes="180x180" href="/favicon.svg?v=12417">
 <title>Admin AutoTax - Tra Cứu &amp; Tải HĐĐT</title>
 <style>
 :root{font-family:Inter,system-ui,sans-serif;color:#172033;background:#f4f7fb}*{box-sizing:border-box}body{margin:0}.wrap{max-width:1150px;margin:auto;padding:28px 16px}header,.row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.brand{font-weight:850;font-size:20px}.brand span{color:#2563eb}.panel,.card{background:#fff;border:1px solid #e2e8f0;border-radius:15px;padding:18px;margin:14px 0;box-shadow:0 6px 22px #1e293b08}h1{font-size:26px}button{border:0;border-radius:9px;padding:10px 14px;font-weight:700;background:#2563eb;color:white;cursor:pointer}button.secondary{background:#eaf0f9;color:#172033}button.danger{background:#dc2626}button:disabled{opacity:.5}input,select{padding:11px;border:1px solid #cbd5e1;border-radius:9px;font:inherit;min-width:230px}.muted,small{color:#64748b}.hidden{display:none!important}.notice{padding:12px;border-radius:9px;background:#eff6ff;color:#1e40af;white-space:pre-wrap;margin-top:12px}.error{background:#fef2f2;color:#991b1b}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.tab.active{background:#172033;color:#fff}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:760px}th,td{text-align:left;padding:11px;border-bottom:1px solid #e2e8f0;font-size:13px;vertical-align:top}th{background:#f8fafc}.pill{display:inline-block;padding:4px 8px;border-radius:99px;background:#dcfce7;color:#166534;font-size:12px}.pill.off{background:#fee2e2;color:#991b1b}.actions{display:flex;gap:7px;flex-wrap:wrap}.sub{font-size:12px;color:#64748b;margin-top:5px}.history-modal{width:min(1280px,98vw);max-width:98vw;max-height:88vh;overflow:auto;border:1px solid #cbd5e1;border-radius:16px;padding:22px;background:#fff;color:#172033;box-shadow:0 18px 65px #0f172a33}.history-modal::backdrop{background:#0f172a99}.history-modal .tablewrap table{min-width:1330px}
@@ -126,7 +127,7 @@ body .topbar a.logo img,body header .brand img{width:43px!important;height:43px!
 body .topbar a.logo span,body header .brand span{font-size:50%!important;line-height:1.15!important;font-weight:800!important}
 @media(max-width:600px){body .topbar a.logo img,body header .brand img{width:36px!important;height:36px!important}}
 </style></head><body><main class="wrap"><h1 style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap">Quản trị AutoTax</h1>
-<header><a class="brand" href="/" aria-label="Về trang chủ AutoTax"><img src="/favicon.svg?v=12416" alt="AutoTax" width="34" height="34">AUTOTAX <span>V1.2.4.16 · ADMIN</span></a><div class="actions"><a href="/user" class="secondary admin-nav-pill">← Cổng khách hàng</a><a href="#adminDiscountCodes" class="secondary admin-nav-pill">Mã giảm giá</a><button id="logout" class="secondary">Đăng xuất</button></div></header>
+<header><a class="brand" href="/" aria-label="Về trang chủ AutoTax"><img src="/favicon.svg?v=12417" alt="AutoTax" width="34" height="34">AUTOTAX <span>V1.2.4.17 · ADMIN</span></a><div class="actions"><a href="/user" class="secondary admin-nav-pill">← Cổng khách hàng</a><a href="#adminDiscountCodes" class="secondary admin-nav-pill">Mã giảm giá</a><button id="logout" class="secondary">Đăng xuất</button></div></header>
 <div id="adminSessionPending" class="panel" role="status" aria-live="polite" hidden>Đang kết nối trang quản trị…</div>
 <!-- Admin login removed: sign in from the main Web. -->
 <section id="app" class="hidden"><div class="panel" id="customerPanel"><div class="row"><h2>Quản lý khách hàng</h2><button id="reload" hidden aria-hidden="true">Làm mới</button></div><div class="row admin-filter-row">
@@ -988,4 +989,4 @@ void bootOnce();
 <script src="./admin-issuers-v1.js?v=20261106footer134"></script>
 <script src="./password-toggle.js?v=116"></script>
 <script src="/site-footer-v124.js?v=20261109phone12412"></script>
-<script src="../release-notice-v128.js?v=20261109v12416"></script></body></html>
+<script src="../release-notice-v128.js?v=20261110v12417"></script></body></html>

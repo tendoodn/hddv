@@ -992,7 +992,7 @@ async function exportFile(kind){
   if(kind==='all'){
    const warnings=[];
    await window.AutoTaxZipExport.batch(async()=>{
-    for(const type of ['excel','xml','html','pdfTax']){
+    for(const type of ['excel','xml','html','pdf','pdfTax']){
      const point=window.AutoTaxZipExport.mark();
      try{await exportFileCore(type)}
      catch(error){window.AutoTaxZipExport.rollback(point);warnings.push(type+': '+error.message)}

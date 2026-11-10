@@ -957,3 +957,25 @@ html.autotax-mobile-lock .autotax-kind-search{grid-column:1!important}
     max-width:none!important;
   }
 }
+
+
+/* Compact quota text without background/card on Web, mobile browsers and PWA. */
+#webTeamQuotaSummary{
+  margin:4px 0 8px!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  color:#cbd5e1!important;
+  font-size:11px!important;
+  font-weight:500!important;
+  line-height:1.4!important;
+}
+#webTeamQuotaSummary .quota-line,
+#webTeamQuotaSummary .plan-status-line{font-size:inherit!important;line-height:inherit!important;font-weight:500!important}
+#webTeamQuotaSummary .quota-warning{font-size:10px!important;font-weight:500!important}
+#webTeamQuotaSummary[hidden]{display:none!important}
+@media(max-width:700px),(display-mode:standalone){
+  #webTeamQuotaSummary{font-size:10px!important;line-height:1.35!important}
+}

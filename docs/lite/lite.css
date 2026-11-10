@@ -247,3 +247,20 @@ body{background:#090b10!important}
 /* V1.2.4.2: same dense galaxy field as Web, tuned for narrow/mobile viewports. */
 body{background:#02040a url('../assets/autotax-galaxy-dark.svg?v=1242') center/cover fixed no-repeat!important;position:relative;isolation:isolate}
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.06),rgba(0,0,0,.28))}
+
+
+/* Compact quota text for Lite/mobile/PWA/APK; keep hidden semantics. */
+#webTeamQuotaSummary:not([hidden]){
+  display:block!important;
+  margin:4px 0 7px!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  color:#cbd5e1!important;
+  font:500 10px/1.35 system-ui,sans-serif!important;
+}
+#webTeamQuotaSummary .quota-line{font-size:inherit!important;line-height:inherit!important}
+#webTeamQuotaSummary .quota-warning{font-size:10px!important;margin-top:2px!important}
+#webTeamQuotaSummary[hidden]{display:none!important}

@@ -32,7 +32,7 @@
 <meta property="og:image:alt" content="Biểu tượng AutoTax - công cụ tra cứu hóa đơn điện tử độc lập">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"AutoTax","applicationCategory":"BusinessApplication","operatingSystem":"Web, Chrome","url":"https://tracuuhoadon.top/","description":"Công cụ độc lập hỗ trợ tra cứu hóa đơn điện tử, quản lý MST, xem PDF, lưu cục bộ và xuất Excel, XML, HTML, PDF.","inLanguage":"vi","offers":{"@type":"Offer","url":"https://tracuuhoadon.top/user/#planSection"}}</script>
 <meta name="description" content="Tra cứu hóa đơn điện tử mua vào, bán ra theo MST và khoảng ngày. Xem PDF hóa đơn, tổng hợp thuế, xuất Excel/XML và dùng AutoTax Lite trên điện thoại.">
-<link rel="stylesheet" href="./web/web.css?v=20261110k-partner-fix1">
+<link rel="stylesheet" href="./web/web.css?v=20261110folder-calendar-v1">
 <link rel="preconnect" href="https://img.vietqr.io">
 <link rel="dns-prefetch" href="//img.vietqr.io">
 <style>
@@ -619,22 +619,35 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 
     </form>
     <script>
-    /* Desktop browser only: MST + password are two subcolumns of the left half;
-       dates + invoice options occupy the right half. Leave mobile DOM intact. */
+    /* Desktop homepage only: industry and session on the first lower row,
+       stock input and folder chooser underneath; original mobile DOM restored. */
     (() => {
-      const fields = document.querySelector('#searchForm .fields');
+      const form = document.getElementById('searchForm');
+      const fields = form?.querySelector('.fields');
       const stock = document.getElementById('openingStockControl');
       const kind = fields?.querySelector('.autotax-kind-row');
       const mst = document.getElementById('mstFree')?.closest('.field');
-      if (!fields || !stock || !kind || !mst) return;
+      const folderButton = document.getElementById('changeOutputFolderWeb');
+      const folderHelp = folderButton?.nextElementSibling;
+      const progress = document.getElementById('progress');
+      if (!fields || !stock || !kind || !mst || !folderButton || !folderHelp || !progress) return;
+      const folderRow = document.createElement('div');
+      folderRow.className = 'autotax-desktop-folder-row';
+      folderRow.setAttribute('aria-label', 'Thư mục lưu tệp');
+      folderHelp.title = folderHelp.textContent.trim();
       const desktop = window.matchMedia('(min-width:1024px) and (hover:hover) and (pointer:fine) and (display-mode:browser)');
       function applyDesktopLayout() {
         if (desktop.matches) {
-          mst.insertAdjacentElement('afterend',stock);
+          if (stock.parentElement !== fields) mst.insertAdjacentElement('afterend',stock);
+          if (folderRow.parentElement !== fields) fields.append(folderRow);
+          folderRow.append(folderButton,folderHelp);
           fields.classList.add('autotax-desktop-search-layout');
         } else {
           fields.classList.remove('autotax-desktop-search-layout');
           if (stock.parentElement !== kind) kind.appendChild(stock);
+          progress.insertAdjacentElement('afterend',folderButton);
+          folderButton.insertAdjacentElement('afterend',folderHelp);
+          folderRow.remove();
         }
       }
       applyDesktopLayout();

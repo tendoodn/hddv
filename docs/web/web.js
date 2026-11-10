@@ -936,7 +936,7 @@ async function exportFileCore(kind){
     for(const [name,data] of Object.entries(det.files)){
       if(!/\.xml$/i.test(name))continue;
       const issue=Report.dateVN(det?.head?.seller?.time||det?.head?.signatureTime||det?.head?.nlap||row.tdlap).split('/').join('');
-      const seller=String(inv?.head?.nbmst||row.nbmst||'KhongMST').replace(/[^0-9]/g,'')||'KhongMST';
+      const seller=String(det?.head?.nbmst||row.nbmst||'KhongMST').replace(/[^0-9]/g,'')||'KhongMST';
       z.push({name:safe(seller+'_'+(row.khhdon||'KhongKyHieu')+'_'+(row.shdon||'KhongSo'))+'.xml',data});
     }
    }

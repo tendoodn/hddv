@@ -68,7 +68,14 @@ if(mode==='staging'){
 }else{
  assert(existsSync(join(OUTPUT,'robots.txt')),'Missing production robots.txt');
  assert(!existsSync(join(OUTPUT,'CNAME')),'GitHub Pages CNAME should not be deployed');
- const routes=['/',...stats.html.map(f=>'/'+f),...stats.workers.map(f=>'/'+f)];
+ const routes=['/',...stats.html.flatMap(f=>{
+  const out=['/'+f];
+  if(f.endsWith('/index.html')){
+   const pretty='/'+f.slice(0,-'index.html'.length);
+   out.push(pretty,pretty.slice(0,-1));
+  }
+  return out;
+ }),...stats.workers.map(f=>'/'+f)];
  for(const route of new Set(routes))headers.push('',route,'  Cache-Control: no-store');
 }
 write('_headers',headers.join('\n')+'\n');

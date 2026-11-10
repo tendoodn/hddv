@@ -39,7 +39,7 @@ test('production candidate does not modify frontend and preserves public routes'
  for(const route of ['index.html','lite/index.html','admin/index.html',
   'user/index.html','baogia/index.html','pdf/index.html',
   'web/web.js','auth-extension-bridge.js','sw.js','lite/sw.js']){
-  assert.equal(read(join(DIST,route)),readFileSync(join(SOURCE,route),'utf8'),
+  assert.equal(read(route),readFileSync(join(SOURCE,route),'utf8'),
     'Production asset changed: '+route);
  }
  assert(!read('_headers').includes('noindex'),'Production must remain indexable');

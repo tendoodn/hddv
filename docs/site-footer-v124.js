@@ -68,9 +68,25 @@ body.autotax-footer-host.autotax-footer-lite>main.wrap{flex:1 0 auto}
 @media(max-width:700px){.autotax-public-footer{padding:18px 15px;font-size:11px;gap:7px}.autotax-footer-title,.autotax-footer-contact,.autotax-footer-emails{text-align:center}.autotax-footer-desktop-links{display:none}.autotax-footer-mobile-links,.autotax-footer-mobile-support{display:block}.autotax-footer-mobile-row{display:flex;align-items:center;justify-content:center;white-space:nowrap}.autotax-footer-mobile-row .autotax-footer-dot{margin:0 6px}.autotax-footer-mobile-support{text-align:center}.autotax-footer-bottom{display:grid;gap:5px;text-align:center}.autotax-footer-copy{white-space:normal}.autotax-footer-independence{margin:0;max-width:none;text-align:center;font-size:10px}}
 `;document.head.append(st);document.body.append(section);
   setLinks(section,fallback,'fallback');
-  const refresh=()=>void loadLinks(section,{fallbackAllowed:true});window.AutoTaxSiteFooter=Object.freeze({refresh});window.addEventListener('autotax-site-links-updated',refresh);
-  try{const channel=new BroadcastChannel(CHANNEL);channel.addEventListener('message',refresh)}catch{}
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});void loadLinks(section,{fallbackAllowed:true});setInterval(()=>void loadLinks(section,{fallbackAllowed:false}),10000);
+  // Avoid polling Supabase every 10 seconds in every open tab.
+  // Admin updates still propagate immediately through the existing events.
+  const REFRESH_MS=3*60*1000;
+  let lastRefreshAt=0,requestInFlight=null;
+  const refresh=(force=false)=>{
+   if(requestInFlight)return requestInFlight;
+   if(!force&&Date.now()-lastRefreshAt<REFRESH_MS)return Promise.resolve(false);
+   lastRefreshAt=Date.now();
+   requestInFlight=loadLinks(section,{fallbackAllowed:true})
+    .finally(()=>{requestInFlight=null});
+   return requestInFlight;
+  };
+  window.AutoTaxSiteFooter=Object.freeze({refresh:()=>refresh(true)});
+  window.addEventListener('autotax-site-links-updated',()=>{void refresh(true)});
+  try{const channel=new BroadcastChannel(CHANNEL);
+   channel.addEventListener('message',()=>{void refresh(true)})}catch{}
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refresh()});
+  void refresh(true);
+  setInterval(()=>{if(!document.hidden)void refresh()},REFRESH_MS);
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',render,{once:true});else render();
 })();

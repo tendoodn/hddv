@@ -44,13 +44,13 @@
    excel:'Bang_ke_chi_tiet_'+base+'.xlsx',
    xml:'XML_'+base+'.zip',html:'HTML_'+base+'.zip',
    pdfTax:'PDF_Dung_Tu_Thue_'+base+'.zip',
-   pdf:'PDF_Goc_'+base+'.zip',
+   pdf:'PDF_'+base+'.zip',
    all:'Tai_tat_ca_'+base+'.zip'
   };
  }
  function isKind(file,kind){
   const n=file.name.toLowerCase();
-  if(kind==='excel')return /\.xlsx$/i.test(n)&&!/\/(?:nhap_hang|nhapkho|nhaphang)\//i.test(file.name)&&!/tao_them_sp/i.test(n);
+  if(kind==='excel')return /\.xlsx$/i.test(n)&&!/\/(?:nhap_hang|nhapkho|nhaphang)\//i.test(file.name)&&!/^nhap_kho_/i.test(basename(file.name))&&!/tao_them_sp/i.test(n);
   if(kind==='xml')return /\.xml$/i.test(n);
   if(kind==='html')return /\.html?$/i.test(n);
   const tax=/^(?:pdf_thue_|pdf_dung_tu_thue\/|pdf_nguon_tu_cong_thue\/)/i.test(file.name);

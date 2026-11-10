@@ -886,3 +886,28 @@ html.autotax-mobile-lock .autotax-kind-search{grid-column:1!important}
     max-width: 500px !important;
   }
 }
+
+
+/* 2026-11-10: desktop search form, 2 balanced columns. No mobile/PWA impact. */
+@media (min-width:900px) and (hover:hover) and (pointer:fine) {
+  #searchForm .fields.autotax-desktop-search-layout {
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    column-gap:clamp(18px,2.2vw,36px);
+    row-gap:14px;
+    align-items:start;
+  }
+  #searchForm .autotax-desktop-search-layout > .field:nth-child(1) {grid-column:1;grid-row:1}
+  #searchForm .autotax-desktop-search-layout > .field:nth-child(2) {grid-column:1;grid-row:2}
+  #searchForm .autotax-desktop-search-layout > #openingStockControl {grid-column:1;grid-row:3;min-width:0;margin:0;padding:12px 14px;gap:8px;align-self:start}
+  #searchForm .autotax-desktop-search-layout > .field:nth-child(4) {grid-column:2;grid-row:1}
+  #searchForm .autotax-desktop-search-layout > .field:nth-child(5) {grid-column:2;grid-row:2}
+  #searchForm .autotax-desktop-search-layout > .autotax-kind-row {grid-column:2!important;grid-row:3;min-width:0;width:100%;margin:0;align-self:start}
+  #searchForm .autotax-desktop-search-layout > #openingStockControl[hidden] {display:none!important}
+  #searchForm .autotax-desktop-search-layout > #openingStockControl .outline {font-size:13px;padding:7px 11px;min-height:34px;max-width:100%;white-space:normal;text-align:left}
+  #searchForm .autotax-desktop-search-layout > #openingStockControl label {display:block;min-width:0;font-size:12px;line-height:1.45}
+  #searchForm .autotax-desktop-search-layout > #openingStockControl select,
+  #searchForm .autotax-desktop-search-layout > #openingStockControl input {box-sizing:border-box;width:100%;max-width:100%;margin-top:5px;min-height:39px;font-size:13px}
+  #searchForm .autotax-desktop-search-layout > #openingStockControl small {font-size:11px;line-height:1.4}
+  #searchForm .autotax-desktop-search-layout > .autotax-kind-row .autotax-kind-options {width:100%}
+  #searchForm .autotax-desktop-search-layout > .autotax-kind-row .autotax-kind-search {width:100%}
+}

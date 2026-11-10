@@ -44,6 +44,8 @@ test('production candidate does not modify frontend and preserves public routes'
  }
  assert(!read('_headers').includes('noindex'),'Production must remain indexable');
  assert(read('_headers').includes('/sw.js'),'SW cache rules absent');
+ for(const url of ['/lite/','/admin/','/user/','/pdf/'])
+  assert(read('_headers').includes(url+'\n  Cache-Control: no-store'),url+' HTML cache control missing');
  assert.equal(read('robots.txt'),readFileSync(join(SOURCE,'robots.txt'),'utf8'));
  assert(!existsSync(join(DIST,'CNAME')));
  assert.equal(readFileSync(join(SOURCE,'CNAME'),'utf8').trim(),'tracuuhoadon.top',

@@ -1115,3 +1115,9 @@ html.autotax-mobile-lock .autotax-kind-search{grid-column:1!important}
     white-space:normal!important;overflow-wrap:anywhere!important;
   }
 }
+
+/* Visibility guard: an author-level flex/grid rule must never reveal a hidden field. */
+#openingStockControl[hidden]{display:none!important}
+@media (min-width:1024px) and (hover:hover) and (pointer:fine) and (display-mode:browser){
+  #searchForm .autotax-desktop-search-layout > #searchStatusBox:empty{display:none!important}
+}

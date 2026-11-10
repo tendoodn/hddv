@@ -78,17 +78,24 @@ function render(){
   createCell(tr,v.mst);
   const info=document.createElement('td');
   const tag=document.createElement('span');
-  tag.className='mst-kind';tag.textContent=v.type==='personal'?'12 SỐ · HKD / TNCN':
+  tag.className='mst-kind';tag.textContent=v.personalOnly?'12 SỐ · CÁ NHÂN TNCN':
+   v.type==='personal'?'12 SỐ · HKD / TNCN':
    v.type==='branch'?'CHI NHÁNH':'DOANH NGHIỆP / MST';
   const name=document.createElement('div');
   name.className='mst-entity';
   const checks=v.officialChecks||{},numberOfChecks=Number(!!checks.business)+Number(!!checks.personal);
   const officialVerified=Object.values(checks).some(x=>x?.serverVerified===true&&x.found!==false);
   const verified=!!v.verified||officialVerified;
-  name.textContent=checks.business?.name||checks.personal?.name||v.name||'Chưa có dữ liệu xác minh';
+  // Official TNCN must never be silently replaced by a household name.
+  const personalVerified=v.type==='personal'&&checks.personal?.serverVerified&&checks.personal?.found;
+  name.textContent=personalVerified?checks.personal.name:
+   v.personalOnly?'Chưa có kết quả TNCN từ cổng Thuế':
+   checks.business?.name||v.name||checks.personal?.name||'Chưa có dữ liệu xác minh';
   const address=document.createElement('div');
   address.className='mst-address';
-  address.textContent=checks.business?.address||v.address||v.source||'—';
+  address.textContent=personalVerified?
+   (checks.personal.address||'Cổng TNCN không công bố địa chỉ trong bảng tra cứu'):
+   checks.business?.address||v.address||v.source||'—';
   if(Array.isArray(v.relatedRecords)&&v.relatedRecords.length){
    const details=document.createElement('details');
    details.style.cssText='margin:9px 0;padding:9px;border:1px solid #40434b;border-radius:8px';
@@ -128,6 +135,11 @@ function render(){
    }
   }
   info.append(tag,name,address);
+  if(personalVerified&&!v.personalOnly&&v.name&&v.name!==checks.personal.name){
+   const hkd=document.createElement('div');hkd.className='mst-source';
+   hkd.textContent='HKD từ XInvoice (riêng biệt): '+v.name;
+   info.append(hkd);
+  }
   // Official portals require their own CAPTCHA session. We do not send tax IDs
   // in query strings and we never claim that an arbitrary pasted row is verified.
   const actions=document.createElement('div');
@@ -145,7 +157,7 @@ function render(){
   xinvoiceLink.target='_blank';xinvoiceLink.rel='noopener noreferrer';
   xinvoiceLink.textContent='Xem JSON XInvoice';
   xinvoiceLink.title='Mở phản hồi trực tiếp của nhà cung cấp XInvoice trong tab mới.';
-  actions.append(xinvoiceLink);
+  if(!v.personalOnly)actions.append(xinvoiceLink);
   const copy=document.createElement('button');
   copy.type='button';copy.className='mst-personal-copy';
   copy.textContent='Sao chép mã';
@@ -161,9 +173,9 @@ function render(){
   actions.append(copy);
   const chromeBtn=document.createElement('button');
   chromeBtn.type='button';chromeBtn.className='mst-personal-copy';
-  chromeBtn.textContent='Mở tra cứu Thuế';
-  chromeBtn.title='Mở luồng đối chiếu cổng Thuế chính thức; CAPTCHA do người dùng nhập.';
-  chromeBtn.addEventListener('click',()=>openOfficial(i,'business'));
+  chromeBtn.textContent=v.type==='personal'?'Tra TNCN 12 số':'Mở tra cứu Thuế';
+  chromeBtn.title='Tra cứu trên đúng cổng TNCN; CAPTCHA nhập trong AutoTax.';
+  chromeBtn.addEventListener('click',()=>openOfficial(i,v.type==='personal'?'personal':'business'));
   actions.append(chromeBtn);
   for(const [portal,label] of [['business','Tra chính thức DN'],['personal','Tra chính thức TNCN']]){
    const importButton=document.createElement('button');
@@ -174,10 +186,12 @@ function render(){
   }
   info.append(actions);
   tr.append(info);
-  createCell(tr,checks.business?.office||checks.personal?.office||v.office||'Chưa có dữ liệu');
+  createCell(tr,personalVerified?checks.personal.office||'Chưa có dữ liệu':
+   checks.business?.office||v.office||checks.personal?.office||'Chưa có dữ liệu');
   const cell=document.createElement('td'),pill=document.createElement('span');
   pill.className='mst-pill '+(verified?'ok':'error');
-  pill.textContent=officialVerified?'Đã nhận kết quả từ cổng Thuế qua API':numberOfChecks===2?'Đã ghi nhận cả 2 cổng · chưa xác minh tự động':
+  pill.textContent=personalVerified?'Đã xác minh TNCN tại cổng Thuế':
+   officialVerified?'Đã nhận kết quả từ cổng Thuế qua API':numberOfChecks===2?'Đã ghi nhận cả 2 cổng · chưa xác minh tự động':
    numberOfChecks===1?'Đã ghi nhận 1 cổng · chưa xác minh tự động':v.verified?
    (v.status&&v.status!=='Chưa có dữ liệu trạng thái'?v.status:'Có dữ liệu API · chưa xác minh trạng thái'):
    '⚠ Chưa có dữ liệu xác minh';
@@ -287,8 +301,28 @@ async function run(){
     '; mã 12 số chưa có dữ liệu API có thể chọn Chrome OCR dự phòng.':'.'));
  }finally{running=false;$('startMst').disabled=false;render()}
  if(parsed.valid.length===1&&parsed.valid[0].kind==='personal'&&state[0]&&!state[0].verified){
-  openOfficial(0,'business');
+  openOfficial(0,'personal');
  }
+}
+// TNCN-only lookup: skip business/HKD providers and request the official
+// mstcn.jsp session for exactly one 12-digit identifier.
+function runPersonal(){
+ if(running)return status('Đang có yêu cầu tra cứu khác.');
+ const parsed=parseInput();
+ if(parsed.invalid.length||parsed.valid.length!==1||parsed.valid[0].kind!=='personal')
+  return status('Tra TNCN yêu cầu đúng một mã định danh 12 chữ số. Không nhập cùng MST khác.');
+ const code=parsed.valid[0].display;
+ sequence++;
+ if($('mstOfficialDialog').open)$('mstOfficialDialog').close();
+ state.length=0;total=1;completed=1;
+ $('mstFilter').value='all';
+ state[0]={mst:code,type:'personal',personalOnly:true,name:'',address:'',office:'',
+  status:'Chưa đối chiếu',source:'Cổng Thuế TNCN · CAPTCHA thủ công',
+  verified:false};
+ render();
+ $('mstState').textContent='Tra TNCN 12 số · Cục Thuế (không qua API HKD)';
+ status('Nhập CAPTCHA để nhận tên cá nhân và trạng thái MST từ đúng cổng Thuế TNCN.');
+ openOfficial(0,'personal');
 }
 function exportXlsx(){
  const rows=state.filter(Boolean);
@@ -513,10 +547,13 @@ $('mstOfficialSave').addEventListener('click',()=>{
   serverVerified:!!officialParsed.serverVerified,
   manuallyCheckedAt:new Date().toISOString()
  };
- // Preserve the API result and the OTHER government portal's record. Never
- // promote user-pasted content into a server-verified government fact.
+ // A TNCN record must not overwrite the independent XInvoice HKD record.
+ // Only promote official details into the main columns for TNCN-only queries.
+ const promote=officialParsed.serverVerified&&(row.personalOnly||row.type!=='personal');
  state[s.index]={...row,officialChecks:{...(row.officialChecks||{}),[s.portal]:record},
-  ...(officialParsed.serverVerified?{verified:true,name:record.name,office:record.office,status:record.status,address:record.address,source:'Cổng Thuế · CAPTCHA'}:{})};
+  ...(officialParsed.serverVerified?{verified:true}:{}),
+  ...(promote?{name:record.name,office:record.office,status:record.status,
+   address:record.address,source:'Cổng Thuế · CAPTCHA'}:{})};
  $('mstOfficialDialog').close();render();
  status('Đã ghi nhận dữ liệu '+(officialParsed.serverVerified?'nhận trực tiếp qua CAPTCHA':'do người dùng dán')+' cho '+s.code+' từ cổng '+
   (s.portal==='business'?'doanh nghiệp':'TNCN')+
@@ -547,6 +584,7 @@ $('mstInput').addEventListener('input',()=>{
 });
 $('mstFilter').addEventListener('change',render);
 $('startMst').addEventListener('click',()=>void run());
+$('startPersonalMst').addEventListener('click',runPersonal);
 $('downloadMst').addEventListener('click',exportXlsx);
 render();
 // Read-only capability check. Never transmit a personal identifier until the

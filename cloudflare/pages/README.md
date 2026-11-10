@@ -1,5 +1,18 @@
 # Di chuyển website AutoTax từ GitHub Pages sang Cloudflare Pages
 
+## Preview Cloudflare được ưu tiên (11/11/2026)
+
+- Địa chỉ mới do chủ dự án tạo: **https://tracuuhoadon.pages.dev/**. Đây là URL thử nghiệm được ưu tiên khi kiểm thử Web/Lite/PWA. **Không phải** tên miền production `tracuuhoadon.top`.
+- Preview trước đây: `https://autotax-web-staging.pages.dev/`, giữ làm dự phòng.
+- Cần bảo đảm Pages project `tracuuhoadon` dùng repo `tendoodn/hddv`, branch `feature/cloudflare-pages-autotax-20261110`, framework None, build command:
+
+      node --test cloudflare/pages/build.test.mjs && node cloudflare/pages/build.mjs --mode=staging
+
+- Output: `.cloudflare-pages-dist`. Banner cảnh báo staging màu cam + header noindex phải xuất hiện; **không gắn custom domain production** và không dùng staging để thanh toán.
+- Supabase GDT gateway v7 và MST lookup v20 đã bổ sung CORS exact-origin cho cả hai Pages URL. Nơi lưu trạng thái kỹ thuật: PR #17 và #18 tại repo private `tendoodn/tax`.
+- Đăng nhập từ trang Pages đã được người quản trị thử ở hostname cũ; **chưa xác minh luồng lấy CAPTCHA/tra cứu** sau khi đổi sang domain này.
+
+
 **Phạm vi:** Chỉ chuyển nơi lưu trữ và phục vụ website tĩnh (Web/Lite/PWA/Admin/User/PDF). Giữ nguyên GitHub repo lưu mã nguồn, Supabase Auth/RLS/SePay/GDT, Google Drive và Chrome Add-on. Không sửa production, không chuyển DNS trước khi staging đạt.
 
 ## Vì sao chọn repository hddv?

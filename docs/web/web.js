@@ -925,7 +925,7 @@ async function exportFileCore(kind){
     withLines:true,withPdf:true,
     sheets:{reduction:true,hdkd:true,risk:true,seller:false,adjust:true,gtgt:false}
    });
-   await saveFile('BangKe_'+fileBase+'.xlsx',await window.AutoTaxFastWorkbook.build(book),
+   await saveFile('Bang_ke_chi_tiet_'+safe(govtMst)+'_'+stamp+'.xlsx',await window.AutoTaxFastWorkbook.build(book),
     'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
    show('Đã tạo Excel '+book.length+' sheet.'+(book.notes?.length?' Ghi chú: '+book.notes.join('; '):''),true);
   }else if(kind==='xml'){
@@ -936,8 +936,8 @@ async function exportFileCore(kind){
     for(const [name,data] of Object.entries(det.files)){
       if(!/\.xml$/i.test(name))continue;
       const issue=Report.dateVN(det?.head?.seller?.time||det?.head?.signatureTime||det?.head?.nlap||row.tdlap).split('/').join('');
-      z.push({name:(safe((row.kind==='purchase'?'MuaVao_':'BanRa_')+
-        row.khhdon+'_'+row.shdon+'_'+(issue||'KhongRoNgay'))+'_'+safe(name)).replace(/\.xml$/i,'')+'.xml',data});
+      const seller=String(inv?.head?.nbmst||row.nbmst||'KhongMST').replace(/[^0-9]/g,'')||'KhongMST';
+      z.push({name:safe(seller+'_'+(row.khhdon||'KhongKyHieu')+'_'+(row.shdon||'KhongSo'))+'.xml',data});
     }
    }
    if(!z.length)throw Error('Không tìm thấy XML gốc từ cổng Thuế trong danh sách hóa đơn. Không xuất dữ liệu giả.');
@@ -950,8 +950,8 @@ async function exportFileCore(kind){
     const inv=detail.get(row.key);
     if(!inv?.files)continue;
     const issue=Report.dateVN(inv?.head?.seller?.time||inv?.head?.signatureTime||inv?.head?.nlap||row.tdlap).split('/').join('');
-    const prefix=safe((row.kind==='purchase'?'MuaVao_':'BanRa_')+
-      row.khhdon+'_'+row.shdon+'_'+(issue||'KhongRoNgay'));
+    const seller=String(inv?.head?.nbmst||row.nbmst||'KhongMST').replace(/[^0-9]/g,'')||'KhongMST';
+    const prefix=safe(seller+'_'+(row.khhdon||'KhongKyHieu')+'_'+(row.shdon||'KhongSo'));
     for(const [name,data] of Object.entries(inv.files)){
      if(/\.(?:xml|pdf)$/i.test(name))continue;
      await saveFile('html/'+prefix+'/'+name,data,'text/html');n++;

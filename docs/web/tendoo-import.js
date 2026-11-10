@@ -222,7 +222,7 @@
         const key=norm(line.ten);if(!key||miss.has(key))continue;
         const price=Number(line.dgia);
         miss.set(key,{key,name:String(line.ten||'').trim(),code:String(line.ma||'').trim(),
-          unit:String(line.dvt||'').trim(),price:Number.isFinite(price)?Math.trunc(price):0});
+          unit:String(line.dvt||'').trim(),price:Number.isFinite(price)?Number(price.toFixed(3)):0});
       }
     }
     return [...miss.values()];

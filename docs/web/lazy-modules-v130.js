@@ -29,22 +29,22 @@ function load(name){
 let common=null,pdf=null;
 async function ensureCommon(){
  if(!common)common=(async()=>{
-  await load('xlsx.js?v=12417vat2');
+  await load('xlsx.js?v=12417price3');
   await load('workbook-fast-v120.js?v=130lazy1');
-  await load('report.js?v=20261108sort123a');
-  await load('export-zip.js?v=130lazy1');
+  await load('report.js?v=12417price3');
+  await load('export-zip.js?v=12417names');
  })().catch(error=>{common=null;throw error});
  return common;
 }
 async function ensureExport(kind){
  if(kind==='stock'){
-  await load('xlsx.js?v=12417vat2');
-  await load('export-zip.js?v=130lazy1');
+  await load('xlsx.js?v=12417price3');
+  await load('export-zip.js?v=12417names');
   return;
  }
  await ensureCommon();
  if(kind==='pdf'||kind==='pdfTax'||kind==='all'){
-  if(!pdf)pdf=load('web-pdf.js?v=20261107sourcehierarchy1').catch(error=>{pdf=null;throw error});
+  if(!pdf)pdf=load('web-pdf.js?v=12417names').catch(error=>{pdf=null;throw error});
   await pdf;
  }
 }

@@ -1,4 +1,5 @@
 import {test} from 'node:test';
+import './usage-regression.test.mjs';
 import assert from 'node:assert/strict';
 import {existsSync,readFileSync,readdirSync,statSync} from 'node:fs';
 import {resolve,join} from 'node:path';

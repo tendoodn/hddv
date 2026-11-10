@@ -139,7 +139,7 @@ public final class AutoTaxDownloads {
             try{
                 String id=Long.toString(counter.incrementAndGet(),36);
                 File file=File.createTempFile("autotax_",".partial",activity.getCacheDir());
-                spools.put(id,new Spool(id,file,safeName(fileName),safeMime(mime)));
+                spools.put(id,new Spool(id,file,safeName(fileName),inferredMime(safeName(fileName),mime)));
                 return id;
             }catch(Exception error){show("Không tạo được tệp tạm AutoTax.");return "";}
         }
@@ -225,17 +225,23 @@ public final class AutoTaxDownloads {
             Spool spool;
             synchronized(legacySaves){spool=legacySaves.pollFirst();legacyPromptOpen=false;}
             if(spool!=null){
+                boolean exported=false;
                 try{
-                    if(result==Activity.RESULT_OK&&data!=null&&data.getData()!=null)
+                    if(result==Activity.RESULT_OK&&data!=null&&data.getData()!=null){
                         copyInto(spool.file,activity.getContentResolver().openOutputStream(data.getData(),"w"));
+                        exported=true;
+                        show("Đã lưu file vào thư mục bạn chọn: "+spool.name);
+                    }else show("Đã hủy xuất file; bản sao vẫn nằm trong kho AutoTax.");
                 }catch(Exception error){show("Lưu file chưa thành công: "+error.getMessage());}
-                finally{spool.delete();}
+                finally{
+                    completed(spool,exported,exported?"Đã xuất tệp ra thư mục được chọn.":"Chưa xuất được ra ngoài; bản sao vẫn nằm trong kho AutoTax.");
+                    spool.delete();
+                }
             }
             promptNextLegacy();
         }
     }
     private void promptNextLegacy(){
-        if(Build.VERSION.SDK_INT>=29)return;
         activity.runOnUiThread(()->{
             Spool spool;
             synchronized(legacySaves){
@@ -358,14 +364,19 @@ public final class AutoTaxDownloads {
             }
             if(!publicSaved){
                 if(Build.VERSION.SDK_INT>=29){
-                    intoPublicMediaStore(spool);
-                    publicSaved=true;
-                    message="Đã lưu: "+spool.name+" (AutoTax và Downloads/Ảnh)";
-                }else{
+                    try{
+                        intoPublicMediaStore(spool);
+                        publicSaved=true;
+                        message="Đã lưu vào Downloads/AutoTax hoặc Ảnh/AutoTax: "+spool.name;
+                    }catch(Exception mediaError){
+                        android.util.Log.w("AutoTaxDownloads","Public MediaStore export failed, requesting SAF",mediaError);
+                    }
+                }
+                if(!publicSaved){
                     synchronized(legacySaves){legacySaves.addLast(spool);}
                     queuedForLegacySave=true;
                     promptNextLegacy();
-                    message="Đã lưu trong AutoTax. Chọn nơi xuất thêm tệp nếu muốn.";
+                    message="Đã lưu bản dự phòng trong AutoTax. Hãy chọn vị trí lưu file trên thiết bị.";
                 }
             }
         }catch(Exception error){
@@ -377,7 +388,7 @@ public final class AutoTaxDownloads {
         }finally{
             if(!queuedForLegacySave)spool.delete();
             show(message);
-            completed(spool,archived,message);
+            if(!queuedForLegacySave)completed(spool,publicSaved,message);
         }
     }
     /** HTTPS downloads stay in the app instead of opening the system browser.

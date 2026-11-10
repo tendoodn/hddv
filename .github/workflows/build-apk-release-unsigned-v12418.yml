@@ -1,0 +1,79 @@
+name: Build AutoTax V1.2.4.18 release APKs for offline signing
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'android-lite/**'
+      - '.github/workflows/build-apk-release-unsigned-v12418.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: autotax-unsigned-apk-v12418-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  unsigned-release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Validate native APK download bridge
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --check android-lite/app/src/main/assets/apk-download-bridge.js
+          grep -q "versionCode 12418" android-lite/app/build.gradle
+          grep -q "versionName '1.2.4.18'" android-lite/app/build.gradle
+          grep -q 'completed(spool,publicSaved,message)' android-lite/app/src/main/java/top/tracuuhoadon/autotaxlite/AutoTaxDownloads.java
+          grep -q 'AutoTaxApp/1.2.4.18' android-lite/app/src/main/java/top/tracuuhoadon/autotaxlite/MainActivity.java
+      - name: Install SDK and Gradle
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -path '*/bin/sdkmanager' | head -n1)"
+          test -n "$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+      - name: Compile both production flavors without embedding any private key
+        run: gradle --no-daemon --stacktrace -p android-lite :app:assembleFullRelease :app:assembleLiteRelease
+      - name: Align both release APKs and verify package metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK="$ANDROID_HOME/build-tools/35.0.0"
+          mkdir -p dist
+          for edition in Lite Full; do
+            case "$edition" in
+              Lite)
+                INPUT=android-lite/app/build/outputs/apk/lite/release/app-lite-release-unsigned.apk
+                OUTPUT=dist/AutoTax_Lite_V1.2.4.18_aligned_unsigned.apk
+                ;;
+              Full)
+                INPUT=android-lite/app/build/outputs/apk/full/release/app-full-release-unsigned.apk
+                OUTPUT=dist/AutoTax_V1.2.4.18_aligned_unsigned.apk
+                ;;
+            esac
+            test -s "$INPUT"
+            "$SDK/zipalign" -f 4 "$INPUT" "$OUTPUT"
+            "$SDK/zipalign" -c 4 "$OUTPUT"
+            "$SDK/aapt" dump badging "$OUTPUT" | grep -F "versionCode='12418'"
+            "$SDK/aapt" dump badging "$OUTPUT" | grep -F "versionName='1.2.4.18'"
+            unzip -t "$OUTPUT" >/dev/null
+            sha256sum "$OUTPUT"
+          done
+          test -s "$SDK/lib/apksigner.jar"
+          cp "$SDK/lib/apksigner.jar" dist/android-apksigner-35.0.0.jar
+          echo 'UNSIGNED ONLY — must sign locally with private AutoTax APK key and verify v2 signature before publication.' > dist/UNSIGNED_DO_NOT_PUBLISH.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: autotax-v12418-unsigned-for-private-signing
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 2

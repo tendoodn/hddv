@@ -813,11 +813,44 @@ function init(){
  $('stockSingleBtn').addEventListener('click',()=>void exportStock(true));
  syncOpeningStock();
  document.querySelectorAll('input[name="kind"]').forEach(el=>el.addEventListener('change',()=>{syncOpeningStock();if(lastStats&&!window.AutoTaxLite)kAlert(lastStats,false)}));
- $('fromDate').addEventListener('change',()=>{$('openingStockInput').value='';syncOpeningStock();if(lastStats&&!window.AutoTaxLite)kAlert(lastStats,false)});
+ const stockSaveButton=$('openingStockSave');
+ const stockDesktop=()=>window.matchMedia('(min-width:900px) and (hover:hover) and (pointer:fine)').matches&&!window.AutoTaxLite;
+ const stockStorageKey=()=>{
+  const taxId=($('mstFree')?.value||$('mst')?.value||'').trim();
+  const from=($('fromDate')?.value||'').trim();
+  return taxId&&from?'autotax:opening-stock:'+encodeURIComponent(taxId)+':'+encodeURIComponent(from):null;
+ };
+ const restoreStock=()=>{
+  const key=stockStorageKey();
+  try{$('openingStockInput').value=key?(localStorage.getItem(key)||''):''}catch{$('openingStockInput').value=''}
+ };
+ const finishStockEdit=save=>{
+  if(save){
+   const key=stockStorageKey();
+   try{if(key)localStorage.setItem(key,$('openingStockInput').value.trim())}catch{}
+  }
+  $('openingStockEditor').hidden=true;
+  if(stockSaveButton)stockSaveButton.hidden=true;
+  $('openingStockToggle').setAttribute('aria-expanded','false');
+  if(stockDesktop()){
+   const value=$('openingStockInput').value.trim();
+   $('openingStockToggle').textContent=value?'Tồn đầu kỳ: '+value+' đ':'Nhập giá trị tồn kho đầu kỳ';
+  }
+  if(lastStats&&!window.AutoTaxLite)kAlert(lastStats,false);
+ };
+ restoreStock();
+ $('fromDate').addEventListener('change',()=>{restoreStock();syncOpeningStock();if(lastStats&&!window.AutoTaxLite)kAlert(lastStats,false)});
+ $('mstFree')?.addEventListener('change',()=>{restoreStock();finishStockEdit(false)});
  $('openingStockToggle').addEventListener('click',()=>{
   const input=$('openingStockEditor'),now=input.hidden;
-  input.hidden=!now;$('openingStockToggle').setAttribute('aria-expanded',String(now));
+  input.hidden=!now;
+  $('openingStockToggle').setAttribute('aria-expanded',String(now));
+  if(stockSaveButton)stockSaveButton.hidden=!now||!stockDesktop();
   if(now)$('openingStockInput').focus();
+ });
+ stockSaveButton?.addEventListener('click',()=>finishStockEdit(true));
+ $('openingStockInput').addEventListener('keydown',event=>{
+  if(event.key==='Enter'&&stockDesktop()&&!$('openingStockEditor').hidden){event.preventDefault();finishStockEdit(true)}
  });
  $('openingStockInput').addEventListener('input',()=>{if(lastStats&&!window.AutoTaxLite)kAlert(lastStats,false)});
  $('kIndustry').addEventListener('change',()=>{if(lastStats&&!window.AutoTaxLite)kAlert(lastStats,true)});

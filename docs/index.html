@@ -32,7 +32,7 @@
 <meta property="og:image:alt" content="Biểu tượng AutoTax - công cụ tra cứu hóa đơn điện tử độc lập">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"AutoTax","applicationCategory":"BusinessApplication","operatingSystem":"Web, Chrome","url":"https://tracuuhoadon.top/","description":"Công cụ độc lập hỗ trợ tra cứu hóa đơn điện tử, quản lý MST, xem PDF, lưu cục bộ và xuất Excel, XML, HTML, PDF.","inLanguage":"vi","offers":{"@type":"Offer","url":"https://tracuuhoadon.top/user/#planSection"}}</script>
 <meta name="description" content="Tra cứu hóa đơn điện tử mua vào, bán ra theo MST và khoảng ngày. Xem PDF hóa đơn, tổng hợp thuế, xuất Excel/XML và dùng AutoTax Lite trên điện thoại.">
-<link rel="stylesheet" href="./web/web.css?v=20261110desktop-grid-v4">
+<link rel="stylesheet" href="./web/web.css?v=20261110k-partner-fix1">
 <link rel="preconnect" href="https://img.vietqr.io">
 <link rel="dns-prefetch" href="//img.vietqr.io">
 <style>
@@ -586,7 +586,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
           <label>Phiên làm việc</label><p id="gdtStatus">Mật khẩu được nhớ dạng mã hóa trên máy sau khi xác thực thành công.</p><p id="captchaStatus" class="captcha-status" aria-live="polite" hidden>AutoTax sẽ tự nhận dạng CAPTCHA. Bạn chỉ cần MST và mật khẩu.</p>
           <button id="clearGdt" type="button" class="text-btn">Xóa phiên Thuế</button>
         </div>
-        <fieldset class="field checks autotax-kind-row"><legend>Loại hóa đơn <em>*</em></legend>
+        <fieldset class="field checks autotax-kind-row"><legend><span class="autotax-kind-title">Loại hóa đơn <em>*</em></span><small class="k-hint">Cảnh báo hệ số K chỉ hoạt động khi chọn cả Mua vào và Bán ra.</small></legend>
           <div class="autotax-kind-options">
             <label class="check"><input type="checkbox" name="kind" value="purchase" checked><span>Hóa đơn mua vào</span></label>
             <label class="check"><input type="checkbox" name="kind" value="sold"><span>Hóa đơn bán ra</span></label>
@@ -594,7 +594,6 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
           <div class="autotax-kind-search">
             <button id="searchBtn" type="button" class="search-btn inline-search-btn">Tìm kiếm</button>
           </div>
-          <small class="k-hint">Cảnh báo hệ số K chỉ hoạt động khi chọn cả Mua vào và Bán ra.</small>
           <div id="openingStockControl" class="opening-stock-control" hidden>
             <button id="openingStockToggle" type="button" class="outline" aria-expanded="false">Nhập giá trị tồn kho đầu kỳ</button>
             <label id="openingStockEditor" hidden for="openingStockInput">Giá trị tồn kho đầu kỳ (đồng)
@@ -651,7 +650,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
       <div><span>Mua vào</span><strong id="purchaseTotal">0 ₫</strong></div>
       <div><span>Tiền thuế</span><strong id="totalVat">0 ₫</strong></div>
       <div><span>Bán ra</span><strong id="salesTotal">0 ₫</strong></div>
-      <div><span>Hệ số K (tham khảo)</span><strong id="kRatio">—</strong><small id="kRatioSource" class="k-ratio-source"></small></div>
+      <div class="k-ratio-card"><div class="k-ratio-heading"><span>Hệ số K (tham khảo)</span><small id="kRatioSource" class="k-ratio-source"></small></div><strong id="kRatio">—</strong></div>
     </div>
     <div class="export-toolbar">
       <label for="visibleKind">Lọc hiển thị
@@ -894,7 +893,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 
 <script src="./extension-link-v118.js?v=121account2"></script>
 <script src="./data365-payment.js?v=1123data365qr1"></script>
-<script src="./web/web-results.js?v=20261110desktop-grid-v3"></script>
+<script src="./web/web-results.js?v=20261110k-partner-fix1"></script>
 <script src="./web/pdf-preview-v120a.js?v=20261109apkfiles124"></script>
 <script src="./web/issuer-pdf.js?v=20261107issuerbridge2"></script>
 <script src="./web/audit.js?v=20261108audit1"></script>

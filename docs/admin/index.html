@@ -126,8 +126,14 @@ body .topbar a.logo span,body header .brand span{font-size:7.5px!important;line-
 body .topbar a.logo img,body header .brand img{width:43px!important;height:43px!important;max-width:none!important;max-height:none!important;object-fit:contain!important}
 body .topbar a.logo span,body header .brand span{font-size:50%!important;line-height:1.15!important;font-weight:800!important}
 @media(max-width:600px){body .topbar a.logo img,body header .brand img{width:36px!important;height:36px!important}}
-</style></head><body><main class="wrap"><h1 style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap">Quản trị AutoTax</h1>
-<header><a class="brand" href="/" aria-label="Về trang chủ AutoTax"><img src="/favicon.svg?v=12417" alt="AutoTax" width="34" height="34">AUTOTAX <span>V1.2.4.18 · ADMIN</span></a><div class="actions"><a href="/user" class="secondary admin-nav-pill">← Cổng khách hàng</a><a href="#adminDiscountCodes" class="secondary admin-nav-pill">Mã giảm giá</a><button id="logout" class="secondary">Đăng xuất</button></div></header>
+</style><style id="autotax-integrated-wordmark-v12418">
+body .topbar a.logo,body header a.brand{display:inline-flex!important;align-items:center!important;gap:8px!important;min-width:0;white-space:nowrap!important}
+body .topbar a.logo img.autotax-wordmark,body header a.brand img.autotax-wordmark{width:clamp(145px,18vw,200px)!important;height:auto!important;max-height:46px!important;min-width:0!important;max-width:none!important;object-fit:contain!important;object-position:left center!important;border:0!important;border-radius:0!important;margin:0!important;padding:0!important;background:transparent!important;flex:none}
+body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-height:1.2!important;white-space:nowrap!important}
+@media(max-width:600px){body .topbar a.logo img.autotax-wordmark,body header a.brand img.autotax-wordmark{width:clamp(118px,32vw,155px)!important;max-height:38px!important}body .topbar a.logo>span,body header a.brand>span{font-size:10px!important}}
+</style>
+</head><body><main class="wrap"><h1 style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap">Quản trị AutoTax</h1>
+<header><a class="brand" href="/" aria-label="Về trang chủ AutoTax"><img class="autotax-wordmark" src="/assets/autotax-wordmark-ink-v12418.svg" alt="AUTOTAX" width="185" height="36" decoding="async"><span>V1.2.4.18 · ADMIN</span></a><div class="actions"><a href="/user" class="secondary admin-nav-pill">← Cổng khách hàng</a><a href="#adminDiscountCodes" class="secondary admin-nav-pill">Mã giảm giá</a><button id="logout" class="secondary">Đăng xuất</button></div></header>
 <div id="adminSessionPending" class="panel" role="status" aria-live="polite" hidden>Đang kết nối trang quản trị…</div>
 <!-- Admin login removed: sign in from the main Web. -->
 <section id="app" class="hidden"><div class="panel" id="customerPanel"><div class="row"><h2>Quản lý khách hàng</h2><button id="reload" hidden aria-hidden="true">Làm mới</button></div><div class="row admin-filter-row">

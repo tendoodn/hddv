@@ -955,10 +955,6 @@ for(let i=0;i<r.images.length;i++){
    }
   }
   block.append(cb);
-  if(mode==='docs'||mode==='makepdf'){
-    const one=document.createElement('button');one.className='secondary';one.textContent='↓ PDF tờ '+(i+1);
-    one.disabled=!obj.data;one.onclick=()=>exportSheet(r,i,ri);block.append(one);
-  }
   if(mode==='makepdf'){
    const dl=document.createElement('button');dl.type='button';dl.className='secondary';
    dl.textContent='↓ Tải ảnh đã xử lý';dl.disabled=!obj.data;dl.onclick=()=>exportProcessedImage(r,ri,i);block.append(dl);
@@ -1267,7 +1263,6 @@ async function buildPdf(r){
  }
  return blob;
 }
-async function exportSheet(r,pageIndex,ri){try{const obj=r.images[pageIndex];if(!obj?.data)throw Error('Chưa tải ảnh tờ này');const blob=await buildPdf({...r,images:[obj]});downloadBlob(blob,String(ri+1).padStart(2,'0')+compactPdfName(r.name)+'_to'+(pageIndex+1)+'.pdf')}catch(e){console.error(e);alert('Lỗi xuất tờ: '+e.message)}}
 async function exportSingle(r,i){try{const blob=await buildPdf(r);downloadBlob(blob,numberedPdfName(r,i))}catch(e){console.error(e);alert('Lỗi xuất PDF: '+e.message)}}
 async function exportAll(){if(!records.length)return alert('Chưa có hồ sơ.');
  if(mode==='makepdf'){

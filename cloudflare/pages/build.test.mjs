@@ -1,4 +1,6 @@
 import {test} from 'node:test';
+import {RELEASE_BRANCH,modeForBranch} from './build-by-branch.mjs';
+
 import './usage-regression.test.mjs';
 import assert from 'node:assert/strict';
 import {existsSync,readFileSync,readdirSync,statSync} from 'node:fs';
@@ -51,4 +53,11 @@ test('production candidate does not modify frontend and preserves public routes'
  assert(!existsSync(join(DIST,'CNAME')));
  assert.equal(readFileSync(join(SOURCE,'CNAME'),'utf8').trim(),'tracuuhoadon.top',
   'Build must not alter current GitHub Pages custom domain file');
+});
+
+test('branch-aware build fails closed to staging except the reviewed release branch',()=>{
+ assert.equal(modeForBranch(RELEASE_BRANCH),'production');
+ for(const branch of ['main','feature/cloudflare-pages-autotax-20261110',
+   'release/autotax-pages-production-20261111-malicious','',undefined])
+  assert.equal(modeForBranch(branch),'staging');
 });

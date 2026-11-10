@@ -979,3 +979,48 @@ html.autotax-mobile-lock .autotax-kind-search{grid-column:1!important}
 @media(max-width:700px),(display-mode:standalone){
   #webTeamQuotaSummary{font-size:10px!important;line-height:1.35!important}
 }
+
+
+/* Desktop opening stock editor: single compact row with inline Save and industry. */
+#openingStockSave[hidden],#openingStockEditor[hidden]{display:none!important}
+#openingStockSave{display:none}
+@media(min-width:900px) and (hover:hover) and (pointer:fine) and (display-mode:browser){
+  body.autotax-web-main #searchForm .autotax-desktop-search-layout > #openingStockControl:not([hidden]){
+    display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;
+    align-items:center!important;gap:8px!important;min-height:48px!important;
+    padding:7px 9px!important;overflow:hidden;
+  }
+  body.autotax-web-main #searchForm .autotax-desktop-search-layout #openingStockToggle{
+    flex:0 1 auto;min-width:0;max-width:46%;white-space:nowrap!important;
+    text-overflow:ellipsis;overflow:hidden;padding:9px 10px!important;
+    margin:0!important;font-size:12px!important;
+  }
+  body.autotax-web-main #searchForm .autotax-desktop-search-layout #openingStockEditor:not([hidden]){
+    display:block!important;flex:1 1 35%;min-width:75px;margin:0!important;
+    font-size:0!important;line-height:0!important;
+  }
+  body.autotax-web-main #searchForm .autotax-desktop-search-layout #openingStockInput{
+    width:100%!important;min-height:35px!important;height:35px!important;
+    margin:0!important;padding:6px 9px!important;font-size:12px!important;line-height:1.3!important;
+  }
+  body.autotax-web-main #searchForm .autotax-desktop-search-layout #openingStockSave:not([hidden]){
+    display:inline-flex!important;flex:none!important;align-items:center;
+    justify-content:center;min-height:35px!important;padding:7px 10px!important;
+    white-space:nowrap;font-size:12px!important;
+  }
+  body.autotax-web-main #searchForm .autotax-desktop-search-layout #openingStockControl:has(#openingStockEditor:not([hidden])) #openingStockToggle{
+    display:none!important;
+  }
+  body.autotax-web-main #searchForm .autotax-desktop-search-layout #openingStockControl > label[for="kIndustry"]{
+    flex:1 1 42%;min-width:115px;max-width:none;display:block!important;
+    margin:0!important;overflow:hidden;font-size:0!important;line-height:0!important;
+  }
+  body.autotax-web-main #searchForm .autotax-desktop-search-layout #kIndustry{
+    margin:0!important;min-height:35px!important;height:35px!important;
+    padding:5px 25px 5px 9px!important;font-size:12px!important;line-height:1.35!important;
+    overflow:hidden;text-overflow:ellipsis;
+  }
+  body.autotax-web-main #searchForm .autotax-desktop-search-layout #openingStockHint{
+    display:none!important;
+  }
+}

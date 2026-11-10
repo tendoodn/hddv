@@ -227,10 +227,24 @@
     }
     return [...miss.values()];
   }
+  function vatSource(line,row){
+    const explicit=[line?.tsuat,line?.ltsuat,line?.thueSuat,line?.taxRate,
+      line?.vatRate,line?.vat_rate,line?.tax_rate]
+      .find(v=>v!==null&&v!==undefined&&String(v).trim()!=='');
+    if(explicit!==undefined)return explicit;
+    const groups=Array.isArray(row?.rates)?row.rates:Array.isArray(row?.thttltsuat)?row.thttltsuat:[];
+    const rated=groups.filter(g=>g&&g.tsuat!==null&&g.tsuat!==undefined&&String(g.tsuat).trim()!=='');
+    return rated.length===1?rated[0].tsuat:'';
+  }
+  function vatRateForLine(line,row){
+    const raw=vatSource(line,row);
+    if((raw===''||raw==null)&&row?.form==='mtt'&&Number(row?.tgtthue||0)===0&&
+       !(row?.rates||[]).length)return 'Không chịu thuế';
+    return taxRate(raw,false);
+  }
     function taxRate(v,mtt){
-    // The actual Tendoo template stores VAT as an Excel fraction (0.08), not '8%'.
-    // MTT purchases are non-VAT for this import flow, as requested.
-    if(mtt)return 'Không chịu thuế';
+    // Tendoo expects numeric fractions (0.08); never discard an explicit VAT
+    // rate on a cash-register invoice merely because its form is MTT.
     const str=String(v??'').trim();
     const normalized=norm(str);
     if(/kct|khong chiu thue/.test(normalized))return 'Không chịu thuế';
@@ -244,7 +258,7 @@
       return n<=1?n:n<=100?n/100:'Không tính thuế';
     }
     // Unknown rates must not be silently presented as 0% or VAT deductible.
-    return 'Không tính thuế';
+    return '';
   }
   const num=value=>{const n=Number(value);return Number.isFinite(n)?n:0};
   function makeProductCreationFile(entries){
@@ -308,7 +322,8 @@
         const rawDiscount=num(line.ck),discount=rawDiscount>1?rawDiscount/100:rawDiscount;
         if(rawDiscount>0&&discount<=1)set('discount',discount);
         const mtt=invoice.form==='mtt';
-        set('tax',taxRate(line.tsuat,mtt));
+        const vat=vatRateForLine(line,invoice);
+        set('tax',typeof vat==='number'?{v:vat,s:'pct'}:vat);
         // Monetary discount/tax columns are optional, never populate with guessed values.
         if(!mtt&&line.tthue!=null&&Number.isFinite(Number(line.tthue)))
           set('taxAmount',Number(line.tthue));
@@ -349,7 +364,7 @@
         const product=findProduct(line,items,links);
         const cells=Array(sample.headers.length).fill('');
         const n=num(line.sl),price=num(line.dgia);
-        const tax=misaTax(line.tsuat,invoice.form==='mtt');
+        const tax=misaTax(vatSource(line,invoice),invoice.form==='mtt'&&!vatSource(line,invoice));
         const pretax=line.thtien!=null&&Number.isFinite(Number(line.thtien))?
           Number(line.thtien):n*price;
         const amountTax=invoice.form==='mtt'?0:(line.tthue!=null&&Number.isFinite(Number(line.tthue))?Number(line.tthue):0);
@@ -383,5 +398,5 @@
       (skipped?'Bo qua '+skipped+' hoa don thieu chi tiet.\n':'')});
     return {zip:Zip.writeZip(files),count,skipped,missing:misses.length,lastIssued};
   }
-  window.TendooImport={normalize:norm,workbook,catalog,validateCatalogLayout,template,builtinTemplate,nextDocumentNumber,searchCatalog,missing,makeProductCreationFile,makePackage};
+  window.TendooImport={normalize:norm,workbook,catalog,validateCatalogLayout,template,builtinTemplate,nextDocumentNumber,searchCatalog,missing,makeProductCreationFile,makePackage,vatSource,vatRateForLine};
 })();

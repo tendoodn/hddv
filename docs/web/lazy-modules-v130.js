@@ -29,7 +29,7 @@ function load(name){
 let common=null,pdf=null;
 async function ensureCommon(){
  if(!common)common=(async()=>{
-  await load('xlsx.js?v=130lazy1');
+  await load('xlsx.js?v=12417vat2');
   await load('workbook-fast-v120.js?v=130lazy1');
   await load('report.js?v=20261108sort123a');
   await load('export-zip.js?v=130lazy1');
@@ -38,7 +38,7 @@ async function ensureCommon(){
 }
 async function ensureExport(kind){
  if(kind==='stock'){
-  await load('xlsx.js?v=1240stock1');
+  await load('xlsx.js?v=12417vat2');
   await load('export-zip.js?v=130lazy1');
   return;
  }

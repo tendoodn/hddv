@@ -5,10 +5,13 @@
 const buttons=['extensionDownloadBtn','extensionHeaderDownloadBtn'].map(id=>document.getElementById(id)).filter(Boolean);
 if(!buttons.length||!window.supabase)return;
 const client=window.AutoTaxSharedClient||window.supabase.createClient('https://ucqqjdsoyvvaxswzbhaw.supabase.co','sb_publishable_7zUjUap6EkHJZ0Gp12vesw_UY-yB7jJ');
-let lastCheck=0;
-async function updateLink(){
- if(Date.now()-lastCheck<30000)return;
+const CHECK_INTERVAL_MS=5*60*1000;
+let lastCheck=0,requestInFlight=null;
+function updateLink(){
+ if(requestInFlight)return requestInFlight;
+ if(Date.now()-lastCheck<CHECK_INTERVAL_MS)return Promise.resolve();
  lastCheck=Date.now();
+ requestInFlight=(async()=>{
  try{
   const {data,error}=await client.from('addon_public_settings').select('value').eq('setting_key','extension_download_url').maybeSingle();
   if(error)throw error;
@@ -20,10 +23,14 @@ async function updateLink(){
    button.title='Tải gói Extension AutoTax mới nhất từ '+parsed.hostname;
   }
  }catch(e){console.warn('AutoTax: không đồng bộ được link tải Extension',e)}
+ finally{requestInFlight=null}
+ })();
+ return requestInFlight;
 }
+window.AutoTaxExtensionLatest=Object.freeze({refresh:updateLink});
 void updateLink();
 window.addEventListener('focus',()=>void updateLink());
 for(const button of buttons)button.addEventListener('pointerenter',()=>void updateLink());
 // Keep an already-open account page in sync after an automated Drive release.
-setInterval(()=>{if(!document.hidden)void updateLink()},60000);
+setInterval(()=>{if(!document.hidden)void updateLink()},CHECK_INTERVAL_MS);
 })();

@@ -30,6 +30,9 @@ function entitlementSnapshot(license){
   'team_invoice_spendable_remaining','team_invoice_purchased',
   'team_mst_package_capacity','team_mst_count','team_invoice_shared_mst_count',
   'team_shared_msts','team_memberships','team_mode','team_id',
+  // A leader can swap/revoke shared MST rights without changing quota totals.
+  // Entitlement snapshots must detect that permission change and refresh UI.
+  'team_mst_allowed_msts','team_mst_shared_profiles',
   'trial_used','trial_expires_at','ever_had_package'];
  return JSON.stringify(keys.map(key=>license[key]??null));
 }

@@ -6,6 +6,7 @@ import './gateway-beta-routing.test.mjs';
 import './payment-polling.test.mjs';
 import './user-storage-ui-cache.test.mjs';
 import './team-profile-dedupe.test.mjs';
+import './package-catalog-budget.test.mjs';
 import assert from 'node:assert/strict';
 import {existsSync,readFileSync,readdirSync,statSync} from 'node:fs';
 import {resolve,join} from 'node:path';

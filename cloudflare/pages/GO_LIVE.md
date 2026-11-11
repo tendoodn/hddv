@@ -6,11 +6,12 @@
 - Site `https://tracuuhoadon.pages.dev/` đăng nhập, tải CAPTCHA và tra cứu hóa đơn thành công theo thử nghiệm do người quản trị xác nhận.
 - Supabase Gateway v7, MST lookup v20 hỗ trợ exact CORS origin mới.
 - Tối ưu cache mã hóa cá nhân MST: gộp các lần gọi đồng thời và cache ciphertext 5 giây, không cache plaintext.
-- Chân trang cập nhật do Admin quản lý có sự kiện thông báo trực tiếp, giới hạn polling ở 3 phút.
+- Chân trang đã chuyển **tĩnh hoàn toàn** (Web/Lite/User/Admin/PDF): không gọi `addon_site_links_v118`, không setInterval, không giữ UI Admin chỉnh footer động. Web production cũ đã đồng bộ cùng tệp bằng GitHub Pages mirror.
 - Đã cấu hình trình build an toàn `cloudflare/pages/build-by-branch.mjs`:
   - đúng nhánh `release/autotax-pages-production-20261111` → production;
   - nhánh khác (kể cả `main`/staging) → staging (banner cam + noindex).
-- Cloudflare Pages build và bộ kiểm thử chạy qua Cloudflare, **không dùng GitHub Actions**.
+- **Đã MERGE:** PR #7 từ staging vào nhánh release, commit `2395cda` (11/11/2026); Cloudflare Pages build **SUCCESS**, preview `https://release-autotax-pages-produc.tracuuhoadon.pages.dev/`. GitHub repo `main` cũng đã nhận nhánh staging qua PR #5, commit `2bf4e85`, và có Cloudflare build **SUCCESS**.
+- **Chưa cutover:** Cloudflare đánh dấu release là **Branch Preview**, chưa phải deployment chính. Build SUCCESS không tự chứng minh DNS, cookie/Auth, GDT, SePay hay PDF trên tên miền chính đã đạt kiểm thử.
 
 ## Công việc trên Dashboard Cloudflare
 
@@ -47,7 +48,7 @@ Chỉ làm sau khi kiểm tra bản staging đã tối ưu và chuẩn bị sao 
 ## Ngân sách
 
 - Supabase hiện 17 MB DB, 4 tài khoản Auth, phần tải tăng bất thường từ REST kho mật khẩu MST (29.858 GET + 29.856 OPTIONS trong một giờ).
-- Chưa có bằng chứng nên chuyển PostgreSQL hoặc Auth sang Neon lúc này; sẽ tăng rủi ro phá hỏng license/team/payment.
+- **Neon không thuộc kiến trúc AutoTax.** Supabase tiếp tục giữ PostgreSQL, Auth, RLS, gói/hạn mức, trừ lượt, Team Mode và SePay. Cloudflare Pages/Worker chỉ giảm tải hosting/gateway; không chuyển database sang Neon.
 - Cloudflare Pages static có giới hạn file/build nhưng không tính GDT Worker request cho HTML/CSS/JS tĩnh.
 - Worker Free có 100.000 requests/ngày và 10 ms CPU/invocation; muốn 300 khách hàng cần đo thực tế rồi mới mở rollout.
 - Giữ budget GitHub Actions $0. Các build Cloudflare Pages và Workers hoạt động riêng.

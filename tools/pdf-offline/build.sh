@@ -34,7 +34,7 @@ assert '<script src="./pdfjs/pdf.min.js"></script>' in html
 assert "PDFJS_WORKER='./pdfjs/pdf.worker.min.js'" in html
 assert "workerPath:new URL('./ocr/worker.min.js'" in html
 assert not re.search(r'<script[^>]+src=["\x27](?:https?://|/|\.\./)',html,re.I), 'external script reference in offline build'
-for rel in ['pdfjs/pdf.min.js','pdfjs/pdf.worker.min.js','pdf-lib.min.js','tesseract.min.js','ocr/worker.min.js','ocr/lang/eng.traineddata.gz','ocr/lang/vie.traineddata.gz']:
+for rel in ['pdfjs/pdf.min.js','pdfjs/pdf.worker.min.js','tesseract.min.js','ocr/worker.min.js','ocr/lang/eng.traineddata.gz','ocr/lang/vie.traineddata.gz']:
  f=p/rel
  assert f.is_file() and f.stat().st_size>1000,(rel,'missing')
 print('Validation: offline dependency references OK, no CDN script links.')

@@ -100,7 +100,7 @@ test('Public release-link polling is throttled and duplicate Web/User loaders re
  assert.match(extensionSource,/requestInFlight/);
  assert.match(extensionSource,/window\.AutoTaxExtensionLatest=Object\.freeze/);
  assert.match(customerSource,/window\.AutoTaxExtensionLatest\?\.refresh/);
- assert.match(userHtml,/customer\.js\?v=20261111teamdedupe1/,'User Team Mode and payment code must not be stale');
+ assert.match(userHtml,/customer\.js\?v=20261111packagebudget1/,'User Team Mode and payment code must not be stale');
  assert.doesNotMatch(webHtml,/extension-link-v120\.js/);
  assert.doesNotMatch(userHtml,/extension-link-v120\.js/);
  assert.match(liteHtml,/extension-link-v120\.js/,'Lite keeps one-time release lookup');

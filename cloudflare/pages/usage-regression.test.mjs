@@ -81,3 +81,32 @@ test('Admin footer editing UI and client are no longer loaded',()=>{
  assert.match(adminHtml,/issuerRegistryPanel/,'Do not disturb issuer admin function');
  assert.match(adminHtml,/unlockPackage/,'Do not disturb grant code function');
 });
+
+// Redundant public-settings and announcement reads are optional to GDT invoice search.
+const announcementSource=readFileSync(new URL('../../docs/release-notice-v128.js',import.meta.url),'utf8');
+const extensionSource=readFileSync(new URL('../../docs/extension-link-v118.js',import.meta.url),'utf8');
+const customerSource=readFileSync(new URL('../../docs/customer.js',import.meta.url),'utf8');
+const webHtml=readFileSync(new URL('../../docs/index.html',import.meta.url),'utf8');
+const userHtml=readFileSync(new URL('../../docs/user/index.html',import.meta.url),'utf8');
+const liteHtml=readFileSync(new URL('../../docs/lite/index.html',import.meta.url),'utf8');
+
+test('Public release-link polling is throttled and duplicate Web/User loaders removed',()=>{
+ assert.match(extensionSource,/CHECK_INTERVAL_MS=5\*60\*1000/);
+ assert.match(extensionSource,/requestInFlight/);
+ assert.match(extensionSource,/window\.AutoTaxExtensionLatest=Object\.freeze/);
+ assert.match(customerSource,/window\.AutoTaxExtensionLatest\?\.refresh/);
+ assert.doesNotMatch(webHtml,/extension-link-v120\.js/);
+ assert.doesNotMatch(userHtml,/extension-link-v120\.js/);
+ assert.match(liteHtml,/extension-link-v120\.js/,'Lite keeps one-time release lookup');
+ for(const html of [webHtml,userHtml])
+  assert.match(html,/extension-link-v118\.js\?v=20261111cost1/);
+});
+test('Admin announcements remain dynamic but no longer poll Supabase every 90 seconds',()=>{
+ assert.match(announcementSource,/CHECK_INTERVAL_MS=5\*60\*1000/);
+ assert.match(announcementSource,/Date\.now\(\)-lastCheckedAt<CHECK_INTERVAL_MS/);
+ assert.doesNotMatch(announcementSource,/setInterval\(\(\)=>\{void refresh\(\)\},90000\)/);
+ assert.match(announcementSource,/window\.addEventListener\('focus'/);
+ assert.match(announcementSource,/visibilitychange/);
+ for(const html of [webHtml,userHtml,liteHtml])
+  assert.match(html,/release-notice-v128\.js\?v=20261111cost1/);
+});

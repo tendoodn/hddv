@@ -310,7 +310,7 @@ async function refresh(){
   setMstGrantUnlocked(false);
   $("trialArea").hidden=!!license.ever_had_package||!!license.trial_used||!!license.allowed;
   $("trialStatus").textContent=license.trial_used?"Email đã nhận dùng thử trước đây.":"";
-  await Promise.all([loadMstAssignments(session.user.id),loadPackages()]);
+  await Promise.all([loadMstAssignments(session.user.id),loadPackages(session.user.id)]);
   lastQuotaSnapshot=entitlementSnapshot(license);
   if($("accountMessage").textContent.includes("Chưa đồng bộ được dữ liệu Supabase V3.2"))showMessage("");
  }catch(error){
@@ -385,11 +385,41 @@ function chooseMstPurchaseMode(packageCode){
   dialog.showModal();
  });
 }
+// UI-only DATA365 purchase-card state. Supabase RLS remains authoritative for
+// all catalog reads/writes. Never cache or infer a storage *permission* here.
+const STORAGE_PLAN_UI_TTL_MS=30000;
+const storagePlanUiCache=new Map();
+function clearStoragePlanUiCache(){storagePlanUiCache.clear()}
+async function storageActiveForPlanUi(userId){
+ if(!userId)return false;
+ const now=Date.now(),cached=storagePlanUiCache.get(userId);
+ if(cached&&(cached.pending||cached.expiresAt>now))
+  return cached.pending||cached.active;
+ const entry={pending:null,active:false,expiresAt:0};
+ const request=rpc("addon_has_data_storage")
+  .then(active=>{
+   const value=active===true;
+   if(storagePlanUiCache.get(userId)===entry){
+    entry.active=value;entry.expiresAt=Date.now()+STORAGE_PLAN_UI_TTL_MS;
+    entry.pending=null;
+   }
+   return value;
+  })
+  .catch(error=>{
+   if(storagePlanUiCache.get(userId)===entry)storagePlanUiCache.delete(userId);
+   console.warn('AutoTax: chưa xác minh được trạng thái hiển thị DATA365:',error.message);
+   return false;
+  });
+ entry.pending=request;
+ if(storagePlanUiCache.size>=6)storagePlanUiCache.clear();
+ storagePlanUiCache.set(userId,entry);
+ return request;
+}
 const mstPackageMeta=new Map();
-async function loadPackages(){
+async function loadPackages(userId){
  const [rows,storageActive]=await Promise.all([
   rpc("addon_list_packages"),
-  rpc("addon_has_data_storage").catch(()=>false)
+  storageActiveForPlanUi(userId)
  ]);
  const list=$("packageList");list.replaceChildren();
  const defaults=['T100','T200','T500','T1000','T5000','MST1','MST5','MST10','MST20','MST50'];
@@ -664,6 +694,7 @@ async function finishPaidOrder(order){
  if(paymentChannel){void client.removeChannel(paymentChannel);paymentChannel=null}
  let balancesText="Thông tin gói đã ghi nhận trên máy chủ.";
  try{
+  clearStoragePlanUiCache();
   await refresh();
   const licenses=await rpc("autotax_my_entitlements_v118");
   state=licenses;
@@ -728,7 +759,7 @@ async function buy(packageCode,button,options={}){
   try{
    await window.AutoTaxData365Payment.open({
     client,
-    onPaid:async()=>{await refresh();},
+    onPaid:async()=>{clearStoragePlanUiCache();await refresh();},
     onClose:()=>{const old=$("paymentSuccessDialog");if(old?.open)old.close();}
    });
   }catch(error){showMessage("Không mở được DATA365: "+prettyError(error),true)}

@@ -62,8 +62,8 @@ test('Cache is user-scoped and a failed status request does not poison the next 
 test('Cached DATA365 display never substitutes for fresh server-side catalog permission',()=>{
  assert.match(customer,/loadPackages\(session\.user\.id\)/);
  assert.match(customer,/storageActiveForPlanUi\(userId\)/);
- assert.match(customer,/clearStoragePlanUiCache\(\);await refresh\(\)/);
- assert.match(customer,/clearStoragePlanUiCache\(\);\s*await refresh\(\)/);
+ assert.match(customer,/clearStoragePlanUiCache\(\);clearPackageCatalogUiCache\(\);await refresh\(\)/);
+ assert.match(customer,/clearStoragePlanUiCache\(\);clearPackageCatalogUiCache\(\);\s*await refresh\(\)/);
  assert.match(stock,/if\(!client\|\|!await entitled\(client\)\)return false/);
  assert.match(stock,/client\.from\('addon_user_stock_catalogs'\)/);
 });

@@ -81,7 +81,9 @@ async function entitled(client){
 }
 async function loadCloud(user,platform,client,mst){
  const current=taxId(mst);
- if(!client||!validMst(current)||!await entitled(client))return null;
+ // SELECT is protected by Supabase RLS (user_id + addon_has_data_storage).
+ // Skip the redundant preflight RPC; saveCloud retains a fresh check and RLS.
+ if(!client||!validMst(current))return null;
  const {data,error}=await client.from('addon_user_stock_catalogs')
   .select('catalog').eq('user_id',user).eq('platform',platform).eq('mst',current).maybeSingle();
  if(error)throw Error(error.message);

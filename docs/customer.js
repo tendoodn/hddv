@@ -633,6 +633,17 @@ function qrCountdownText(ms){
  return String(Math.floor(seconds/60)).padStart(2,"0")+":"+
   String(seconds%60).padStart(2,"0");
 }
+// Payment status is authoritative in Supabase, never inferred from QR events.
+ // Realtime gives immediate notifications; interval polling remains a fallback.
+function paymentPollingInterval(status,expired=false){
+ if(expired)return 10000;
+ return status==='SUBSCRIBED'?15000:6000;
+}
+function armPaymentStatusPolling(order,intervalMs){
+ if(paymentOrder!==order||order.completed)return;
+ if(ordersWatch){clearInterval(ordersWatch);ordersWatch=null}
+ ordersWatch=setInterval(()=>{void checkPaymentStatus()},intervalMs);
+}
 function expireQrDisplay(order){
  if(paymentOrder!==order||order.expired||order.completed)return;
  order.expired=true;
@@ -640,9 +651,8 @@ function expireQrDisplay(order){
  $("paymentCountdown").textContent="00:00";
  $("paymentInfo").textContent="QR đã hết hạn sau 10 phút. Không chuyển qua QR cũ; bấm Đóng QR để thoát. Nếu đã chuyển khoản, hệ thống tiếp tục kiểm tra.";
  if(paymentCountdownTimer){clearInterval(paymentCountdownTimer);paymentCountdownTimer=null}
- if(ordersWatch){clearInterval(ordersWatch);ordersWatch=null}
- // Retain reconciliation monitoring for a limited time if bank confirmation is slow.
- ordersWatch=setInterval(()=>{void checkPaymentStatus()},10000);
+ // Keep checking after QR expiry in case the bank webhook arrives late.
+ armPaymentStatusPolling(order,paymentPollingInterval('EXPIRED',true));
  /* Do not auto-close expired QR dialogs. */
  showMessage("QR đã hết thời gian thanh toán (10 phút). Không nên chuyển khoản bằng mã QR cũ. Nếu đã chuyển khoản, hệ thống vẫn theo dõi xác nhận từ ngân hàng.",true);
 }
@@ -822,13 +832,22 @@ async function buy(packageCode,button,options={}){
   }
   tick();
   paymentCountdownTimer=setInterval(tick,1000);
-  ordersWatch=setInterval(()=>{void checkPaymentStatus()},2500);
-  // Realtime is immediate when available; polling above remains the fallback.
+  armPaymentStatusPolling(order,paymentPollingInterval('CONNECTING'));
+  // Realtime is immediate when available. Poll less often only after SUBSCRIBED.
+  // If the channel disconnects, restore a faster bounded polling fallback.
   paymentChannel=client.channel("autotax-order-"+order.id)
    .on("postgres_changes",{
     event:"UPDATE",schema:"public",table:"addon_orders",filter:"id=eq."+order.id
    },()=>{void checkPaymentStatus()})
-   .subscribe();
+   .subscribe(status=>{
+    if(paymentOrder!==order||order.completed||order.expired)return;
+    if(status==='SUBSCRIBED'){
+     armPaymentStatusPolling(order,paymentPollingInterval(status));
+     void checkPaymentStatus();
+    }else if(['CHANNEL_ERROR','TIMED_OUT','CLOSED'].includes(status)){
+     armPaymentStatusPolling(order,paymentPollingInterval(status));
+    }
+   });
   void checkPaymentStatus();
  }catch(error){
   if(requestEpoch===paymentRequestEpoch){
@@ -1082,6 +1101,10 @@ async function refreshTeamBalances(){
 // Keep a low-frequency background quota check, skipping hidden pages and edits.
 setInterval(()=>{void refreshTeamBalances()},60000);
 window.addEventListener('focus',()=>{void refreshTeamBalances()});
+// Reconcile pending payments immediately when returning to this tab.
+document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden&&paymentOrder&&!paymentOrder.completed)void checkPaymentStatus();
+});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refreshTeamBalances()});
 // A cross-tab SIGNED_OUT event must not force a full-page redirect or leave
 // account details exposed. Confirm the session, then hide the workspace only.

@@ -67,10 +67,10 @@ test('All enabled footer links are frozen in the static source without Supabase 
  ];
  const labels=[...footerSource.matchAll(/\{label:'([^']+)',url:'([^']+)'\}/g)];
  assert.deepEqual(labels.map(m=>m[1]),expected);
- assert.equal((footerSource.match(/0396\\.888\\.079/g)||[]).length,2,
+ assert.equal((footerSource.match(/0396\.888\.079/g)||[]).length,2,
   'Desktop and mobile static footer must use the correct support number');
  assert.equal((footerSource.match(/tel:0396888079/g)||[]).length,2);
- assert.doesNotMatch(footerSource,/0386\\.888\\.079/);
+ assert.doesNotMatch(footerSource,/0386\.888\.079/);
 
  for(const [,label,url] of labels){
   assert(url.startsWith('https://'),label+' must link over HTTPS');
@@ -144,8 +144,8 @@ test('Stock catalog read uses server RLS without redundant entitlement RPC; writ
 test('Legacy footer entry points remain static and never re-enable Supabase polling',()=>{
  for(const file of ['site-footer-v123d.js','site-footer.js']){
   const source=readFileSync(new URL('../../docs/'+file,import.meta.url),'utf8');
-  assert.match(source,/site-footer-v124\\.js/);
-  for(const forbidden of [/fetch\\(/,/setInterval\\(/,/BroadcastChannel/,/\/rest\/v1\//])
+  assert.match(source,/site-footer-v124\.js/);
+  for(const forbidden of [/fetch\(/,/setInterval\(/,/BroadcastChannel/,/\/rest\/v1\//])
    assert.doesNotMatch(source,forbidden,file+' must not restore dynamic footer');
  }
 });

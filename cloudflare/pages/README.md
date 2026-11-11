@@ -1,5 +1,15 @@
 # Di chuyển website AutoTax từ GitHub Pages sang Cloudflare Pages
 
+## Quyết định kiến trúc đã chốt 11/11/2026
+
+- **Nhà mới là Cloudflare Pages + Cloudflare Workers. Không chuyển hệ thống sang Neon.**
+- **Supabase tiếp tục giữ PostgreSQL, Auth, quyền MST/Team Mode, hạn mức/trừ lượt, SePay và dữ liệu nghiệp vụ.** Cloudflare không được tự quyết định hoặc cache quyền MST.
+- **Footer là nội dung tĩnh trong source docs/site-footer-v124.js.** Không đọc addon_site_links_v118, không polling bằng timer, không phục hồi giao diện chỉnh footer động ở Admin. Chỉnh footer bằng code và phát hành như một tài nguyên tĩnh.
+- Ưu tiên giảm truy vấn lặp trong trình duyệt: cache ngắn dữ liệu MST đã mã hóa; gộp yêu cầu đồng thời; không cache mật khẩu Thuế đã giải mã; tối ưu thông báo/URL phát hành.
+- Chuyển hosting web và chuyển lưu lượng GDT Worker là **hai việc độc lập**. Chỉ chuyển DNS/traffic production sau khi test CORS, Auth, PWA, SePay, quota, Team Mode, PDF/XML và có rollback.
+- Worker chỉ dùng thử nghiệm pilot/beta được xác thực server; không chuyển quota RPC hay SePay sang Worker chỉ để tiết kiệm tài nguyên.
+
+
 ## Preview Cloudflare được ưu tiên (11/11/2026)
 
 - Địa chỉ mới do chủ dự án tạo: **https://tracuuhoadon.pages.dev/**. Đây là URL thử nghiệm được ưu tiên khi kiểm thử Web/Lite/PWA. **Không phải** tên miền production `tracuuhoadon.top`.

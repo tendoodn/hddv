@@ -37,6 +37,8 @@ let adminRoleCheckedUser='',adminRoleCheckedAt=0,adminRoleRequest=0;
 async function refreshExtensionDownloadLink(){
  const anchor=$('extensionDownloadBtn');
  if(!anchor)return;
+ // Reuse the shared live-link refresh; do not issue a second identical Supabase request.
+ if(window.AutoTaxExtensionLatest?.refresh){await window.AutoTaxExtensionLatest.refresh();return}
  try{
   const {data,error}=await client.from('addon_public_settings').select('value').eq('setting_key','extension_download_url').maybeSingle();
   if(error)throw error;

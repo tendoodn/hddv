@@ -235,18 +235,7 @@ body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-
 <label for="adminUsageModeSelect">Chế độ sử dụng<select id="adminUsageModeSelect"><option value="mst">MST</option><option value="invoice">Số tờ</option></select></label>
 <p id="adminUsageModeMessage" class="notice error" role="alert" hidden></p>
 <div class="actions"><button id="adminUsageModeSave" type="button">Lưu</button><button id="adminUsageModeClose" class="secondary" type="button">Đóng</button></div>
-</dialog><div class="panel"><h2>Tạo mã unlock theo gói</h2><p class="sub">Mỗi mã chỉ mở khóa đúng một gói đã chọn, sử dụng một lần cho một tài khoản. Số lượng và thời hạn MST được chốt tại lúc tạo mã.</p><div class="actions"><label>Chọn gói <select id="unlockPackage"></select></label><label>Hạn sử dụng mã <input id="unlockExpiry" type="datetime-local"></label><button id="createUnlock">Tạo mã unlock</button></div><div id="unlockCreated" class="notice hidden"></div><h3>Danh sách mã unlock</h3><div class="tablewrap"><table><thead><tr><th>Mã unlock</th><th>Gói được mở</th><th>Hạn mã</th><th>Trạng thái</th><th>Ngày tạo</th><th>Thao tác</th></tr></thead><tbody id="unlocks"></tbody></table></div></div><section id="siteLinkAdmin" class="panel">
- <div class="row"><h2>Quản lý liên kết chân trang</h2><button id="reloadSiteLinks" type="button" class="secondary">Làm mới liên kết</button></div>
- <p class="sub">Quản lý nội dung hiển thị và đường link của các nút ở chân trang AutoTax (Web, Admin, Add-on và công cụ). Chỉ Admin được thêm, sửa hoặc xóa; khách truy cập chỉ đọc các liên kết đã bật.</p>
- <form id="siteLinkAdd" class="actions">
-  <label>Nội dung hiển thị <input id="siteLinkText" type="text" required maxlength="100" placeholder="Ví dụ Motel Nam Mỹ"></label>
-  <label>Đường link <input id="siteLinkUrl" type="text" required maxlength="600" placeholder="https://nammy.tendoo.net/vi/home"></label>
-  <button id="siteLinkAddBtn" type="submit">Thêm liên kết</button>
- </form>
- <p class="muted" id="siteLinksCount"></p>
- <div class="tablewrap"><table><thead><tr><th>Nội dung hiển thị</th><th>Đường link</th><th>Thứ tự</th><th>Hiển thị</th><th>Thao tác</th></tr></thead><tbody id="siteLinksBody"></tbody></table></div>
- <p id="siteLinksMessage" class="notice" role="status"></p>
-</section><section class="panel" id="issuerRegistryPanel">
+</dialog><div class="panel"><h2>Tạo mã unlock theo gói</h2><p class="sub">Mỗi mã chỉ mở khóa đúng một gói đã chọn, sử dụng một lần cho một tài khoản. Số lượng và thời hạn MST được chốt tại lúc tạo mã.</p><div class="actions"><label>Chọn gói <select id="unlockPackage"></select></label><label>Hạn sử dụng mã <input id="unlockExpiry" type="datetime-local"></label><button id="createUnlock">Tạo mã unlock</button></div><div id="unlockCreated" class="notice hidden"></div><h3>Danh sách mã unlock</h3><div class="tablewrap"><table><thead><tr><th>Mã unlock</th><th>Gói được mở</th><th>Hạn mã</th><th>Trạng thái</th><th>Ngày tạo</th><th>Thao tác</th></tr></thead><tbody id="unlocks"></tbody></table></div></div><section class="panel" id="issuerRegistryPanel">
  <details id="issuerRegistryFold" class="admin-fold">
   <summary>Danh sách nhà phát hành · Thông tin chân PDF dựng</summary>
   <div class="admin-fold-content">
@@ -327,7 +316,7 @@ body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-
  const sections=[
   'Quản lý khách hàng','Quản lý MST liên kết',
   'Giá và cấu hình gói AutoTax','Mã giảm giá thanh toán QR',
-  'Tạo mã unlock theo gói','Quản lý liên kết chân trang'
+  'Tạo mã unlock theo gói'
  ];
  for(const name of sections){
   const panel=Array.from(document.querySelectorAll('#app > .panel')).find(parent=>{
@@ -399,7 +388,6 @@ async function boot(){
  clearTimeout(adminPendingTimer);
  $("adminSessionPending").hidden=true;
  $("app").classList.remove("hidden");
- void window.AdminSiteLinks?.load?.();
  // Lỗi tải một bảng không được đá Admin ra khỏi giao diện hoặc kích hoạt lại boot.
  try{await loadUsers()}
  catch(e){msg("msg","Lỗi tải danh sách người dùng: "+(e.message||e),true)}
@@ -1001,10 +989,9 @@ void bootOnce();
 <script src="./admin-discounts-v119.js?v=1"></script>
 <script src="./admin-mode-v120.js?v=1120fix3"></script>
 <script src="./admin-feedback.js?v=116"></script>
-<script src="../admin-site-links.js?v=1240"></script>
 <script src="./admin-issuers-v1.js?v=20261106footer134"></script>
 <script src="./password-toggle.js?v=116"></script>
-<script src="/site-footer-v124.js?v=20261109phone12412"></script>
+<script src="/site-footer-v124.js?v=20261111staticfooter1"></script>
 <script>
 /* Admin-only send; authorization is rechecked in Supabase RPC, never trusted from UI. */
 (()=>{
@@ -1029,4 +1016,4 @@ void bootOnce();
  stop.addEventListener('click',()=>void publish(false));
 })();
 </script>
-<script src="../release-notice-v128.js?v=20261110admin12418"></script></body></html>
+<script src="../release-notice-v128.js?v=20261111cost1"></script></body></html>

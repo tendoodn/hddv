@@ -5,6 +5,11 @@
 const SUPABASE='https://ucqqjdsoyvvaxswzbhaw.supabase.co';
 const PUBLIC_KEY='sb_publishable_7zUjUap6EkHJZ0Gp12vesw_UY-yB7jJ';
 const GATEWAY=SUPABASE+'/functions/v1/autotax-web-gateway';
+// Non-Admin Cloudflare canary is explicit, server-allowlisted and disabled for all users by default.
+// The Worker rechecks MST/Team Mode entitlement for EACH GDT GET. No quota claims run here.
+const CF_BETA_ENDPOINT='https://autotax-gdt-gateway-preview.cogio34.workers.dev/';
+const CF_BETA_REQUESTED=new URLSearchParams(location.search).get('autotax_cf_beta')==='1';
+let cfBetaUser='',cfBetaStatusPromise=null;
 const GATEWAY_REGIONS=['ap-southeast-1','ap-northeast-1','ap-southeast-2'];
 let gatewayRegion=GATEWAY_REGIONS[0];
 const gatewayUrl=()=>GATEWAY+'?forceFunctionRegion='+gatewayRegion;
@@ -143,14 +148,42 @@ function clearGov(){
  $('results').hidden=true;
  // Redundant top-of-search totals were removed; results use #results only.
 }
+// Beta flag does not authorize traffic. Supabase Auth identity and the Worker's
+// GDT_BETA_USER_IDS allowlist must both pass before routing any government request.
+async function cfBetaAllowed(token,user,signal){
+ if(!CF_BETA_REQUESTED||!user)return false;
+ if(cfBetaUser!==user){cfBetaUser=user;cfBetaStatusPromise=null;}
+ if(!cfBetaStatusPromise){
+  cfBetaStatusPromise=fetch(CF_BETA_ENDPOINT,{
+   method:'POST',signal,headers:{'Content-Type':'application/json',
+    apikey:PUBLIC_KEY,Authorization:'Bearer '+token},
+   body:JSON.stringify({op:'beta_status'})
+  }).then(async r=>r.ok&&(await r.json().catch(()=>({})))?.allowed===true).catch(()=>false);
+ }
+ return cfBetaStatusPromise;
+}
 async function authedRequest(op,data={},signal){
  const {data:sessionData}=await client.auth.getSession();
  const token=sessionData?.session?.access_token;
  if(!token)throw Error('Phiên AutoTax đã hết hạn. Vui lòng đăng nhập lại ở trang tài khoản.');
- const res=await fetch(gatewayUrl(),{method:'POST',signal,headers:{'Content-Type':'application/json',
+ const useBeta=await cfBetaAllowed(token,sessionData?.session?.user?.id,signal);
+ const request=beta=>fetch(beta?CF_BETA_ENDPOINT:gatewayUrl(),{
+  method:'POST',signal,headers:{'Content-Type':'application/json',
    apikey:PUBLIC_KEY,Authorization:'Bearer '+token},
-   body:JSON.stringify({op,...data})});
- return res;
+  body:JSON.stringify({op:beta?'beta_'+op:op,...data})
+ });
+ if(!useBeta)return request(false);
+ try{
+  const result=await request(true);
+  // Tax login/CAPTCHA credentials are never retried. Only GET and CAPTCHA
+  // can fall back on transient 502/503/504, never on revoked MST rights/403/429.
+  if(['get','captcha'].includes(op)&&[502,503,504].includes(result.status))
+   return request(false);
+  return result;
+ }catch(error){
+  if(!signal?.aborted&&['get','captcha'].includes(op))return request(false);
+  throw error;
+ }
 }
 const messageOf=async res=>{
  const data=await res.json().catch(()=>({}));

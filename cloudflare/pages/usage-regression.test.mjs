@@ -57,10 +57,27 @@ test('Web/Addon MST AES-GCM vault coalesces 30 simultaneous reads, caches cipher
  assert.doesNotMatch(mstSource,/localStorage\.setItem/);
 });
 
-test('Footer uses 3-minute refresh instead of 10-second polling and still updates on Admin broadcasts',()=>{
- assert.match(footerSource,/REFRESH_MS=3\*60\*1000/);
- assert.match(footerSource,/autotax-site-links-updated/);
- assert.match(footerSource,/channel\.addEventListener\('message'/);
- assert.match(footerSource,/if\(!document\.hidden\)void refresh\(\)/);
- assert.doesNotMatch(footerSource,/setInterval\([^;]*10000/);
+const adminHtml=readFileSync(new URL('../../docs/admin/index.html',import.meta.url),'utf8');
+
+test('All enabled footer links are frozen in the static source without Supabase read traffic',()=>{
+ const expected=[
+  'Giới thiệu AutoTax','Cổng Thuế','Tra cứu MST','Thiết bị & HĐĐT Viettel',
+  'Gói AutoTax – Mua và Gia hạn','Motel Nam Mỹ','Công cụ PDF','Trang tính K',
+  'Tra cứu hóa đơn Web','Chính sách bảo mật','Tải APK cho Android'
+ ];
+ const labels=[...footerSource.matchAll(/\{label:'([^']+)',url:'([^']+)'\}/g)];
+ assert.deepEqual(labels.map(m=>m[1]),expected);
+ for(const [,label,url] of labels){
+  assert(url.startsWith('https://'),label+' must link over HTTPS');
+ }
+ assert.match(footerSource,/setLinks\(section,fallback,'static'\)/);
+ for(const forbidden of [/fetch\(/,/setInterval\(/,/BroadcastChannel/,/localStorage/,/\/rest\/v1\//,/autotax-site-links-updated/]){
+  assert.doesNotMatch(footerSource,forbidden,'Footer must not access Supabase or refresh in background');
+ }
+});
+test('Admin footer editing UI and client are no longer loaded',()=>{
+ for(const forbidden of [/siteLinkAdmin/,/siteLinkAdd/,/AdminSiteLinks/,/admin-site-links\.js/,/Quản lý liên kết chân trang/])
+  assert.doesNotMatch(adminHtml,forbidden);
+ assert.match(adminHtml,/issuerRegistryPanel/,'Do not disturb issuer admin function');
+ assert.match(adminHtml,/unlockPackage/,'Do not disturb grant code function');
 });

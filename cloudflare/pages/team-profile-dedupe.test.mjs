@@ -74,5 +74,5 @@ test('Same entitlement RPC source feeds Web, Lite and User with bumped cache key
  assert.doesNotMatch(web,/let \[ent,profiles,sharedRows,invalidated\]/);
  assert.match(webHtml,/web\/web\.js\?v=20261111teamdedupe1/);
  assert.match(liteHtml,/web\/web\.js\?v=20261111teamdedupe1/);
- assert.match(userHtml,/customer\.js\?v=20261111packagebudget1/);
+ assert.match(userHtml,/customer\.js\?v=20261111teamsnapshot1/);
 });

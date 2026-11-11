@@ -1,20 +1,18 @@
-/* AutoTax V1.2.4 — public footer. Link rows are managed from Admin/Supabase. */
+/* AutoTax fixed footer (11/11/2026). Links frozen from enabled Admin configuration. */
 (()=>{'use strict';
- const API='https://ucqqjdsoyvvaxswzbhaw.supabase.co/rest/v1/addon_site_links_v118?select=label,url,sort_order&enabled=eq.true&order=sort_order.asc,id.asc';
- const KEY='sb_publishable_7zUjUap6EkHJZ0Gp12vesw_UY-yB7jJ';
- const CACHE='autotax_footer_links_v1241',CHANNEL='autotax-site-links-v1';
  const fallback=[
   {label:'Giới thiệu AutoTax',url:'https://tracuuhoadon.top/gioi-thieu/'},
   {label:'Cổng Thuế',url:'https://hoadondientu.gdt.gov.vn/'},
   {label:'Tra cứu MST',url:'https://tracuuhoadon.top/mst'},
   {label:'Thiết bị & HĐĐT Viettel',url:'https://tracuuhoadon.top/hddt'},
   {label:'Gói AutoTax – Mua và Gia hạn',url:'https://tracuuhoadon.top/user/#planSection'},
+  {label:'Motel Nam Mỹ',url:'https://nammy.tendoo.net/vi/home'},
   {label:'Công cụ PDF',url:'https://tracuuhoadon.top/pdf/'},
   {label:'Trang tính K',url:'https://tracuuhoadon.top/k'},
   {label:'Tra cứu hóa đơn Web',url:'https://tracuuhoadon.top/'},
-  {label:'Chính sách bảo mật',url:'https://tracuuhoadon.top/chinh-sach-bao-mat/'}
+  {label:'Chính sách bảo mật',url:'https://tracuuhoadon.top/chinh-sach-bao-mat/'},
+  {label:'Tải APK cho Android',url:'https://drive.google.com/drive/u/3/folders/1q8l5pDqb0UzxFF2ma7Nm6KQyGX9UB0WF'}
  ];
- const clean=data=>(Array.isArray(data)?data:[]).map(x=>({label:String(x.label||'').trim().slice(0,100),url:String(x.url||'').trim().slice(0,600)})).filter(x=>x.label&&x.url);
  const $a=(label,href)=>{const a=document.createElement('a');a.textContent=label;a.href=href;try{const u=new URL(href,location.origin);if(u.origin!==location.origin){a.target='_blank';a.rel='noopener noreferrer'}}catch{}return a};
  const dot=()=>{const s=document.createElement('span');s.className='autotax-footer-dot';s.textContent='·';return s};
  const row=(cls,items)=>{const nav=document.createElement('nav');nav.className=cls;items.forEach((item,i)=>{if(i)nav.append(dot());nav.append($a(item.label,item.url))});return nav};
@@ -23,20 +21,6 @@
   desktop.replaceChildren(row('autotax-footer-desktop-links-inner',items));mobile.replaceChildren();
   for(let i=0;i<items.length;i+=3)mobile.append(row('autotax-footer-mobile-row',items.slice(i,i+3)));
   section.dataset.footerSource=source;section.dataset.footerUpdated=String(Date.now());section.hidden=false;
- }
- async function loadLinks(section,{fallbackAllowed=true}={}){
-  try{
-   const res=await fetch(API,{method:'GET',headers:{apikey:KEY,Authorization:'Bearer '+KEY,Accept:'application/json','Cache-Control':'no-cache'},cache:'no-store'});
-   if(!res.ok)throw Error('HTTP '+res.status);
-   const items=clean(await res.json());if(!items.length)throw Error('Cấu hình chân trang đang trống');
-   setLinks(section,items,'admin-live');try{localStorage.setItem(CACHE,JSON.stringify(items))}catch{}return true;
-  }catch(error){
-   console.warn('AutoTax footer chưa lấy được cấu hình Admin:',error.message);
-   if(!fallbackAllowed)return false;
-   let items=[];try{items=clean(JSON.parse(localStorage.getItem(CACHE)||'[]'))}catch{}
-   if(!items.length)items=fallback;
-   setLinks(section,items,items===fallback?'fallback':'admin-cache');return false;
-  }
  }
  function render(){
   document.querySelectorAll('.autotax-public-footer').forEach(x=>x.remove());document.getElementById('autotax-public-footer-style')?.remove();
@@ -67,26 +51,9 @@ body.autotax-footer-host.autotax-footer-lite>main.wrap{flex:1 0 auto}
 .autotax-footer-bottom{border-top:1px solid #536e80;padding-top:9px;margin-top:2px;display:flex;align-items:flex-start;justify-content:space-between;gap:20px}.autotax-footer-copy{font-size:11px;color:#bbc9d6;white-space:nowrap}.autotax-footer-independence{margin-left:auto;max-width:720px;text-align:right;font-size:11px;line-height:1.55;color:#f1f5f9}
 @media(max-width:700px){.autotax-public-footer{padding:18px 15px;font-size:11px;gap:7px}.autotax-footer-title,.autotax-footer-contact,.autotax-footer-emails{text-align:center}.autotax-footer-desktop-links{display:none}.autotax-footer-mobile-links,.autotax-footer-mobile-support{display:block}.autotax-footer-mobile-row{display:flex;align-items:center;justify-content:center;white-space:nowrap}.autotax-footer-mobile-row .autotax-footer-dot{margin:0 6px}.autotax-footer-mobile-support{text-align:center}.autotax-footer-bottom{display:grid;gap:5px;text-align:center}.autotax-footer-copy{white-space:normal}.autotax-footer-independence{margin:0;max-width:none;text-align:center;font-size:10px}}
 `;document.head.append(st);document.body.append(section);
-  setLinks(section,fallback,'fallback');
-  // Avoid polling Supabase every 10 seconds in every open tab.
-  // Admin updates still propagate immediately through the existing events.
-  const REFRESH_MS=3*60*1000;
-  let lastRefreshAt=0,requestInFlight=null;
-  const refresh=(force=false)=>{
-   if(requestInFlight)return requestInFlight;
-   if(!force&&Date.now()-lastRefreshAt<REFRESH_MS)return Promise.resolve(false);
-   lastRefreshAt=Date.now();
-   requestInFlight=loadLinks(section,{fallbackAllowed:true})
-    .finally(()=>{requestInFlight=null});
-   return requestInFlight;
-  };
-  window.AutoTaxSiteFooter=Object.freeze({refresh:()=>refresh(true)});
-  window.addEventListener('autotax-site-links-updated',()=>{void refresh(true)});
-  try{const channel=new BroadcastChannel(CHANNEL);
-   channel.addEventListener('message',()=>{void refresh(true)})}catch{}
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refresh()});
-  void refresh(true);
-  setInterval(()=>{if(!document.hidden)void refresh()},REFRESH_MS);
+  // Static footer: no runtime network calls, browser storage or refresh timers.
+  setLinks(section,fallback,'static');
+  window.AutoTaxSiteFooter=Object.freeze({refresh:()=>Promise.resolve(true)});
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',render,{once:true});else render();
 })();

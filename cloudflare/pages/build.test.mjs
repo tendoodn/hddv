@@ -67,3 +67,16 @@ test('branch-aware build fails closed to staging except the reviewed release bra
    'release/autotax-pages-production-20261111-malicious','',undefined])
   assert.equal(modeForBranch(branch),'staging');
 });
+
+
+test('GitHub workflow names with colon are quoted to keep Actions YAML valid',()=>{
+ const dir=join(ROOT,'.github/workflows');
+ for(const file of readdirSync(dir).filter(name=>/\.ya?ml$/.test(name))){
+  const source=readFileSync(join(dir,file),'utf8');
+  const title=source.split(/\r?\n/).find(line=>/^name:\s/.test(line));
+  assert.ok(title,'Workflow must have a title: '+file);
+  const value=title.slice('name:'.length).trim();
+  assert.ok(/^["']/.test(value)||!/: /.test(value),
+   'Unquoted colon makes GitHub Actions workflow invalid: '+file);
+ }
+});

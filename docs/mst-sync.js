@@ -67,6 +67,38 @@
   if(method!=='GET')return null;
   return r.json();
  }
+ // Cache only AES-GCM ciphertext in memory for 5 seconds, never a decrypted
+ // tax password. Coalesce simultaneous reads from Web/Lite/extension bridge.
+ // Invalidate immediately on any local password write, delete or rekey.
+ const MST_ROW_CACHE_MS=5000,ROW_CACHE_LIMIT=64;
+ const rowCache=new Map();
+ const invalidateRowCache=()=>rowCache.clear();
+ async function readCachedRows(ctx,mst){
+  const key=ctx.userId+'|'+mst,now=Date.now();
+  const item=rowCache.get(key);
+  if(item&&(item.pending||item.expiresAt>now)){
+   return item.pending||item.rows;
+  }
+  const fresh={pending:null,rows:null,expiresAt:0};
+  const pending=getRows(ctx,mst);
+  fresh.pending=pending;
+  if(rowCache.size>=ROW_CACHE_LIMIT)rowCache.clear();
+  rowCache.set(key,fresh);
+  try{
+   const rows=await pending;
+   // If save/remove/rekey invalidated the cache while the request was
+   // outstanding, do not reinsert a stale response.
+   if(rowCache.get(key)===fresh){
+    fresh.rows=rows;
+    fresh.expiresAt=Date.now()+MST_ROW_CACHE_MS;
+    fresh.pending=null;
+   }
+   return rows;
+  }catch(error){
+   if(rowCache.get(key)===fresh)rowCache.delete(key);
+   throw error;
+  }
+ }
  const ownerFilter=(user)=>'user_id=eq.'+encodeURIComponent(user);
  async function getRows(ctx,mst){
   const conditions=ownerFilter(ctx.userId)+(mst?'&mst=eq.'+encodeURIComponent(mst):'');
@@ -104,13 +136,14 @@
    }
   }
   await keyOp(user,'set',newKey);
+  invalidateRowCache();
   return {unlocked:true,needsRekey:false};
  }
  async function get(mst){
   const m=mstOf(mst);
   if(!VALID.test(m))throw Error('MST không hợp lệ.');
   const ctx=await context(),key=await requireKey(ctx.userId);
-  const rows=await getRows(ctx,m);
+  const rows=await readCachedRows(ctx,m);
   if(!rows?.length)return null;
   try{return await uncrypt(key,rows[0]);}
   catch{throw Error('Mật khẩu MST đã mã hóa bằng khóa khác. Vui lòng kiểm tra mật khẩu tài khoản AutoTax.')}
@@ -122,12 +155,14 @@
   const ctx=await context(),key=await requireKey(ctx.userId);
   const payload={user_id:ctx.userId,mst:m,...await crypt(key,password),updated_at:new Date().toISOString()};
   await cloud(ctx,'POST','',payload,{Prefer:'resolution=merge-duplicates,return=minimal'});
+  invalidateRowCache();
   return {stored:true};
  }
  async function remove(mst){
   const ctx=await context(),m=mstOf(mst);
   if(!VALID.test(m))return;
   await cloud(ctx,'DELETE',ownerFilter(ctx.userId)+'&mst=eq.'+encodeURIComponent(m),null,{Prefer:'return=minimal'});
+  invalidateRowCache();
  }
  async function importLocal(mst,localPassword){
   if(!localPassword)return false;
@@ -146,6 +181,7 @@
   }
   if(payload.length)await cloud(ctx,'POST','',payload,{Prefer:'resolution=merge-duplicates,return=minimal'});
   await keyOp(ctx.userId,'set',newKey);
+  invalidateRowCache();
   return {updated:payload.length};
  }
  async function unlocked(){try{const ctx=await context();return !!await keyOp(ctx.userId,'get')}catch{return false}}

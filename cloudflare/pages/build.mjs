@@ -1,0 +1,89 @@
+#!/usr/bin/env node
+/**
+ * AutoTax Cloudflare Pages static site packer (Node 20+, no npm).
+ * Commands:
+ * node cloudflare/pages/build.mjs --mode=staging
+ * node cloudflare/pages/build.mjs --mode=production
+ * GitHub Pages remains untouched until a separate, approved DNS cutover.
+ */
+import {existsSync,mkdirSync,readdirSync,rmSync,lstatSync,readFileSync,writeFileSync,copyFileSync} from 'node:fs';
+import {extname,join,relative,resolve,sep} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import assert from 'node:assert/strict';
+const ROOT=resolve(fileURLToPath(new URL('../../',import.meta.url)));
+const SOURCE=join(ROOT,'docs');
+const OUTPUT=join(ROOT,'.cloudflare-pages-dist');
+const flag=process.argv.find(x=>x.startsWith('--mode='));
+const mode=flag?.slice(7)||'staging';
+assert(['staging','production'].includes(mode),'Mode must be staging or production');
+assert(existsSync(join(SOURCE,'index.html')),'Missing docs/index.html');
+const EXT=new Set(['.html','.htm','.js','.mjs','.css','.json','.webmanifest','.svg',
+ '.png','.jpg','.jpeg','.gif','.webp','.avif','.ico','.woff','.woff2',
+ '.ttf','.otf','.wasm','.xml','.pdf','.txt']);
+const SKIP=new Set(['CNAME','.nojekyll','_headers','_redirects','Thumbs.db','desktop.ini']);
+const stats={files:0,bytes:0,html:[],workers:[],skipped:[]};
+rmSync(OUTPUT,{force:true,recursive:true});
+mkdirSync(OUTPUT,{recursive:true});
+function visit(folder){
+ for(const ent of readdirSync(folder,{withFileTypes:true}).sort((a,b)=>a.name.localeCompare(b.name))){
+  const from=join(folder,ent.name);
+  const rel=relative(SOURCE,from).split(sep).join('/');
+  if(ent.isSymbolicLink())throw Error('Refusing symlink: '+rel);
+  if(ent.name.startsWith('.')||SKIP.has(ent.name)||/\.test\.(?:m?js|cjs)$/.test(ent.name)
+    ||rel.split('/').includes('tests')){stats.skipped.push(rel);continue}
+  if(ent.isDirectory()){visit(from);continue}
+  if(!ent.isFile())continue;
+  if(!EXT.has(extname(ent.name).toLowerCase())){stats.skipped.push(rel);continue}
+  const size=lstatSync(from).size;
+  if(size>25*1024*1024)throw Error('File exceeds Pages Free 25MiB limit: '+rel);
+  if(++stats.files>20000)throw Error('Pages Free 20,000-file limit exceeded');
+  stats.bytes+=size;
+  const to=join(OUTPUT,rel);
+  mkdirSync(resolve(to,'..'),{recursive:true});
+  copyFileSync(from,to);
+  if(/\.html?$/i.test(rel))stats.html.push(rel);
+  if(/(^|\/)sw\.js$/i.test(rel))stats.workers.push(rel);
+ }
+}
+visit(SOURCE);
+const REQUIRED=['index.html','lite/index.html','user/index.html','admin/index.html',
+ 'baogia/index.html','pdf/index.html','hddt/index.html','404.html',
+ 'manifest.webmanifest','sw.js','auth-extension-bridge.js','web/web.js','web/hddt-api.js'];
+for(const file of REQUIRED)assert(existsSync(join(OUTPUT,file)),'Missing critical website file: '+file);
+const write=(name,content)=>writeFileSync(join(OUTPUT,name),content,'utf8');
+const headers=['/*','  X-Content-Type-Options: nosniff','  Referrer-Policy: no-referrer'];
+if(mode==='staging'){
+ const banner="(function(){'use strict';const f=()=>{if(document.getElementById('autotax-cf-staging'))return;const e=document.createElement('div');e.id='autotax-cf-staging';e.setAttribute('role','status');e.style.cssText='position:fixed;top:0;left:0;right:0;z-index:2147483550;background:#9a3412;color:white;padding:5px;text-align:center;font:700 12px system-ui;pointer-events:none';e.textContent='AUTOTAX CLOUDFLARE STAGING — KHÔNG PHẢI WEBSITE CHÍNH THỨC / KHÔNG THANH TOÁN';document.body.appendChild(e)};document.readyState==='loading'?document.addEventListener('DOMContentLoaded',f,{once:true}):f()})();";
+ write('cloudflare-staging-banner.js',banner);
+ const tag='<script src="/cloudflare-staging-banner.js" defer></script>';
+ for(const file of stats.html){
+  const path=join(OUTPUT,file);
+  const html=readFileSync(path,'utf8');
+  assert(/<\/head>/i.test(html),'HTML missing </head>: '+file);
+  writeFileSync(path,html.replace(/<\/head>/i,tag+'\n</head>'));
+ }
+ write('robots.txt','User-agent: *\nDisallow: /\n');
+ headers.push('  X-Robots-Tag: noindex, nofollow, noarchive');
+ headers.push('  Cache-Control: no-store');
+}else{
+ assert(existsSync(join(OUTPUT,'robots.txt')),'Missing production robots.txt');
+ assert(!existsSync(join(OUTPUT,'CNAME')),'GitHub Pages CNAME should not be deployed');
+ const routes=['/',...stats.html.flatMap(f=>{
+  const out=['/'+f];
+  if(f.endsWith('/index.html')){
+   const pretty='/'+f.slice(0,-'index.html'.length);
+   out.push(pretty,pretty.slice(0,-1));
+  }
+  return out;
+ }),...stats.workers.map(f=>'/'+f)];
+ for(const route of new Set(routes))headers.push('',route,'  Cache-Control: no-store');
+}
+write('_headers',headers.join('\n')+'\n');
+console.log('AutoTax Pages static build',JSON.stringify({
+ mode,source:'tendoodn/hddv/docs',files:stats.files,
+ html:stats.html.length,serviceWorkers:stats.workers.length,
+ bytes:stats.bytes,skipped:stats.skipped.length
+}));
+console.log(mode==='staging'
+ ? 'STAGING ONLY. Protect with Cloudflare Access; DO NOT attach live domain.'
+ : 'PRODUCTION CANDIDATE. DNS cutover requires separate verified approval.');

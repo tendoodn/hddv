@@ -4,7 +4,8 @@
 const API='https://ucqqjdsoyvvaxswzbhaw.supabase.co/rest/v1/addon_system_announcements?select=title,body,revision,active&active=eq.true&id=eq.1&limit=1';
 const PUBLIC_KEY='sb_publishable_7zUjUap6EkHJZ0Gp12vesw_UY-yB7jJ';
 const PREFIX='autotax_admin_announcement_seen_';
-let loading=false;
+let loading=false,lastCheckedAt=-Infinity;
+const CHECK_INTERVAL_MS=5*60*1000;
 function storageKey(revision){return PREFIX+String(revision);}
 async function seen(revision){
  const key=storageKey(revision);
@@ -47,8 +48,8 @@ function render(item){
  document.body.appendChild(node);
 }
 async function refresh(){
- if(loading||document.hidden)return;
- loading=true;
+ if(loading||document.hidden||Date.now()-lastCheckedAt<CHECK_INTERVAL_MS)return;
+ loading=true;lastCheckedAt=Date.now();
  try{
   const response=await fetch(API,{headers:{apikey:PUBLIC_KEY,accept:'application/json'},cache:'no-store'});
   if(!response.ok)throw Error('HTTP '+response.status);
@@ -63,6 +64,6 @@ async function refresh(){
  }catch(error){console.warn('Chưa đọc được thông báo AutoTax:',error?.message||error)}
  finally{loading=false;}
 }
-function init(){void refresh();setInterval(()=>{void refresh()},90000);}
+function init(){void refresh();setInterval(()=>{void refresh()},CHECK_INTERVAL_MS);window.addEventListener('focus',()=>void refresh());document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refresh()});}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();

@@ -110,3 +110,28 @@ test('Admin announcements remain dynamic but no longer poll Supabase every 90 se
  for(const html of [webHtml,userHtml,liteHtml])
   assert.match(html,/release-notice-v128\.js\?v=20261111cost1/);
 });
+
+const stockCatalogSource=readFileSync(new URL('../../docs/web/stock-cache.js',import.meta.url),'utf8');
+test('Stock catalog read uses server RLS without redundant entitlement RPC; writes still check paid plan',async()=>{
+ const context={window:{}};
+ runInNewContext(stockCatalogSource,context);
+ const cache=context.window.AutoTaxWebStockCache;
+ const catalog={mst:'0123456789',products:[{sku:'A',name:'Sample'}],updatedAt:'2026-11-11T00:00:00Z'};
+ let checks=0,reads=0,writes=0,allowed=true;
+ const chain={eq(){return this},maybeSingle:async()=>({data:allowed?{catalog}:null,error:null})};
+ const client={
+  rpc:async(name)=>{assert.equal(name,'addon_has_data_storage');checks++;return {data:allowed,error:null}},
+  from:(name)=>{assert.equal(name,'addon_user_stock_catalogs');return {
+   select:()=>{reads++;return chain},upsert:async()=>{writes++;return {error:null}}
+  }}
+ };
+ assert.deepEqual(JSON.parse(JSON.stringify(await cache.loadCloud('user','misa',client,catalog.mst))),catalog);
+ assert.equal(reads,1);assert.equal(checks,0,'RLS protects SELECT without a preflight RPC');
+ assert.equal(await cache.saveCloud('user','misa',catalog,client),true);
+ assert.equal(checks,1);assert.equal(writes,1);
+ allowed=false;
+ assert.equal(await cache.loadCloud('user','misa',client,catalog.mst),null);
+ assert.equal(checks,1);
+ assert.equal(await cache.saveCloud('user','misa',catalog,client),false);
+ assert.equal(checks,2);assert.equal(writes,1,'Denied writes must not reach upsert');
+});

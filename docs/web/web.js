@@ -358,6 +358,12 @@ function maybeRemindTaxPassword(profiles){
  // Coalesce same-account refreshes, but let a new account or explicit mode
  // change invalidate an older response before it can touch the UI.
 let accountRefreshEpoch=0,accountRefreshFlight=null,accountRefreshOwner=null;
+
+async function teamProfilesFromEntitlementsOrFetch(ent,fetchFallback){
+ const rows=ent?.error?null:ent?.data?.team_mst_shared_profiles;
+ if(Array.isArray(rows))return {data:rows,error:null};
+ return fetchFallback();
+}
 function refreshAccount({force=false}={}){
  const wanted=account?.id||null;
  if(!force&&accountRefreshFlight&&accountRefreshOwner===wanted)
@@ -405,6 +411,9 @@ async function refreshAccountCore(epoch){
   show('');
   $('authStatus').textContent=account.email+' · Đã kết nối';
   $('accountEmailLabel').textContent=account.email||'Tài khoản AutoTax';
+  // A normal account refresh already contains the shared Team Mode rows.
+  // This is a presentation reuse ONLY; entitlement checks still happen live
+  // inside every server-side MST/Team RPC and every GDT lookup.
   // Run cache invalidation and account RPCs concurrently: returning to a tab
   // must not pay an extra sequential network round trip before rendering MSTs.
   const requestedUserId=account.id;
@@ -414,12 +423,17 @@ async function refreshAccountCore(epoch){
    console.warn('Không kiểm tra được reset cache thành viên:',error.message);
    return null;
   });
-  let [ent,profiles,sharedRows,invalidated]=await Promise.all([
+  // The entitlement RPC already invokes autotax_team_shared_mst_profiles_v119
+  // and returns the exact row array. A second RPC repeats the same expensive
+  // team permission work. Fetch separately ONLY on failed/legacy responses.
+  let [ent,profiles,invalidated]=await Promise.all([
    client.rpc('autotax_my_entitlements_v118'),
    client.rpc('addon_list_my_mst_assignments'),
-   client.rpc('autotax_team_shared_mst_profiles_v119'),
    resetPromise
   ]);
+  if(epoch!==accountRefreshEpoch||account?.id!==requestedUserId)return;
+  const sharedRows=await teamProfilesFromEntitlementsOrFetch(ent,
+   ()=>client.rpc('autotax_team_shared_mst_profiles_v119'));
   if(epoch!==accountRefreshEpoch||account?.id!==requestedUserId)return;
   if(invalidated?.cleared&&!busy){
    details.clear();pendingDetails.clear();rows=[];

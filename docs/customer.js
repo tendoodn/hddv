@@ -421,10 +421,38 @@ async function storageActiveForPlanUi(userId){
  storagePlanUiCache.set(userId,entry);
  return request;
 }
+// Public package catalog: UI-only, short-lived and independent of account rights.
+// Server-side order creation remains authoritative for price, availability,
+// discounts and activation. Never use these cached rows to authorize a purchase.
+const PACKAGE_CATALOG_UI_TTL_MS=30000;
+let packageCatalogUiRows=null,packageCatalogUiPending=null,packageCatalogUiExpiresAt=0;
+function clearPackageCatalogUiCache(){
+ packageCatalogUiRows=null;packageCatalogUiPending=null;packageCatalogUiExpiresAt=0;
+}
+async function packageCatalogForUi(){
+ if(packageCatalogUiPending)return packageCatalogUiPending;
+ if(Array.isArray(packageCatalogUiRows)&&Date.now()<packageCatalogUiExpiresAt)
+  return packageCatalogUiRows;
+ let pending;
+ pending=Promise.resolve().then(()=>rpc("addon_list_packages")).then(rows=>{
+  if(!Array.isArray(rows))throw Error('Danh sách gói không hợp lệ.');
+  if(packageCatalogUiPending===pending){
+   packageCatalogUiRows=rows;
+   packageCatalogUiExpiresAt=Date.now()+PACKAGE_CATALOG_UI_TTL_MS;
+   packageCatalogUiPending=null;
+  }
+  return rows;
+ }).catch(error=>{
+  if(packageCatalogUiPending===pending)clearPackageCatalogUiCache();
+  throw error;
+ });
+ packageCatalogUiPending=pending;
+ return pending;
+}
 const mstPackageMeta=new Map();
 async function loadPackages(userId){
  const [rows,storageActive]=await Promise.all([
-  rpc("addon_list_packages"),
+  packageCatalogForUi(),
   storageActiveForPlanUi(userId)
  ]);
  const list=$("packageList");list.replaceChildren();
@@ -704,7 +732,7 @@ async function finishPaidOrder(order){
  if(paymentChannel){void client.removeChannel(paymentChannel);paymentChannel=null}
  let balancesText="Thông tin gói đã ghi nhận trên máy chủ.";
  try{
-  clearStoragePlanUiCache();
+  clearStoragePlanUiCache();clearPackageCatalogUiCache();
   await refresh();
   const licenses=await rpc("autotax_my_entitlements_v118");
   state=licenses;
@@ -769,7 +797,7 @@ async function buy(packageCode,button,options={}){
   try{
    await window.AutoTaxData365Payment.open({
     client,
-    onPaid:async()=>{clearStoragePlanUiCache();await refresh();},
+    onPaid:async()=>{clearStoragePlanUiCache();clearPackageCatalogUiCache();await refresh();},
     onClose:()=>{const old=$("paymentSuccessDialog");if(old?.open)old.close();}
    });
   }catch(error){showMessage("Không mở được DATA365: "+prettyError(error),true)}

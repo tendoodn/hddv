@@ -310,7 +310,13 @@ async function refresh(){
   setMstGrantUnlocked(false);
   $("trialArea").hidden=!!license.ever_had_package||!!license.trial_used||!!license.allowed;
   $("trialStatus").textContent=license.trial_used?"Email đã nhận dùng thử trước đây.":"";
-  await Promise.all([loadMstAssignments(session.user.id),loadPackages(session.user.id)]);
+  // Reuse the fresh Team Mode snapshot from the entitlement response here.
+  // Explicit MST edits call loadMstAssignments() without a snapshot and still
+  // query Supabase, so they never reuse an old permission decision.
+  await Promise.all([
+   loadMstAssignments(session.user.id,Array.isArray(license.team_mst_shared_profiles)?license.team_mst_shared_profiles:null),
+   loadPackages(session.user.id)
+  ]);
   lastQuotaSnapshot=entitlementSnapshot(license);
   if($("accountMessage").textContent.includes("Chưa đồng bộ được dữ liệu Supabase V3.2"))showMessage("");
  }catch(error){
@@ -498,12 +504,16 @@ function openMstEditor(profile=null){
   })().catch(error=>console.warn('Chưa đọc được mật khẩu MST để sửa:',error.message));
  }
 }
-async function loadMstAssignments(expectedUserId=''){
+async function loadMstAssignments(expectedUserId='',freshSharedFromEntitlements=null){
  const list=$("mstList");
  const [rows,deletePermission,borrowed]=await Promise.all([
   rpc("addon_list_my_mst_assignments"),
   rpc("addon_my_mst_deletion_allowed_v115"),
-  rpc("autotax_team_shared_mst_profiles_v119")
+  // Only the same refresh() call may supply this already-authorized result.
+  // An empty array is valid. All other callers get fresh team permissions.
+  Array.isArray(freshSharedFromEntitlements)
+   ? Promise.resolve(freshSharedFromEntitlements)
+   : rpc("autotax_team_shared_mst_profiles_v119")
  ]);
  const shared=Array.isArray(borrowed)?borrowed:[];
  const sharedByMst=new Map(shared.map(row=>[String(row.mst||''),row]));

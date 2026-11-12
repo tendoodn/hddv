@@ -341,7 +341,7 @@
         const product=findProduct(line,items,links);
         const cells=Array(sample.headers.length).fill('');
         const set=(role,value)=>{if(sample.columns[role]!=null)cells[sample.columns[role]]=value};
-        set('sku',product?.sku||'THIẾU MÃ');set('name',product?.name||String(line.ten));set('unit',line.dvt||product?.unit||'');
+        set('sku',product?.sku||String(line.ma||'').trim()||'THIẾU MÃ');set('name',product?.name||String(line.ten));set('unit',line.dvt||product?.unit||'');
         set('type',product?.type||'Sản phẩm');set('quantity',num(line.sl));
         set('price',{v:num(line.dgia),s:'price3'});
         // STCKhau is a percentage. The Tendoo sample expects the fraction 0.03, not 3.
@@ -397,7 +397,7 @@
         cells[0]='Nhập kho mua hàng';cells[1]=date;cells[2]=doc;
         cells[4]=String(invoice.nbten||'');
         cells[5]='Nhập theo HĐ '+invoiceRef;
-        cells[7]=product?.sku||'THIẾU MÃ';
+        cells[7]=product?.sku||String(line.ma||'').trim()||'THIẾU MÃ';
         cells[8]=product?.name||String(line.ten);
         cells[11]=warehouse;cells[13]=line.dvt||product?.unit||'';
         cells[14]=n;cells[15]={v:price,s:'price3'};cells[16]=pretax;

@@ -227,8 +227,7 @@
     }
     candidates.sort((a,b)=>b.ratio-a.ratio||b.prefix-a.prefix);
     if(!candidates.length)return null;
-    if(candidates.length>1&&(candidates[0].prefix===candidates[1].prefix||
-        candidates[0].ratio-candidates[1].ratio<0.12))return null;
+    if(candidates.length>1)return null; // Ambiguous product names require explicit SKU choice.
     return candidates[0].p;
   }
   function findProduct(line,items,links={}){

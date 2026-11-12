@@ -303,7 +303,9 @@
       const price=Number.isFinite(Number(entry?.price))?Number(entry.price):0;
       cells[0]=String(entry?.name||'').trim();
       cells[6]=String(entry?.code||'').trim();
-      cells[10]={v:price,s:'price3'};
+      const sale=entry?.salePrice==null||entry.salePrice===''?price:Number(entry.salePrice);
+      if(!Number.isFinite(sale)||sale<0)throw Error('Giá bán không hợp lệ: '+String(entry.name||''));
+      cells[10]={v:sale,s:'price3'};
       cells[20]=String(entry?.unit||'').trim();
       cells[21]={v:price,s:'price3'};
       rows.push(cells);

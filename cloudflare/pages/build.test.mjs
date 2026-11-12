@@ -3,6 +3,11 @@ import {RELEASE_BRANCH,modeForBranch} from './build-by-branch.mjs';
 
 import './usage-regression.test.mjs';
 import './gateway-beta-routing.test.mjs';
+import './payment-polling.test.mjs';
+import './user-storage-ui-cache.test.mjs';
+import './team-profile-dedupe.test.mjs';
+import './team-quota-snapshot.test.mjs';
+import './package-catalog-budget.test.mjs';
 import assert from 'node:assert/strict';
 import {existsSync,readFileSync,readdirSync,statSync} from 'node:fs';
 import {resolve,join} from 'node:path';
@@ -61,4 +66,17 @@ test('branch-aware build fails closed to staging except the reviewed release bra
  for(const branch of ['main','feature/cloudflare-pages-autotax-20261110',
    'release/autotax-pages-production-20261111-malicious','',undefined])
   assert.equal(modeForBranch(branch),'staging');
+});
+
+
+test('GitHub workflow names with colon are quoted to keep Actions YAML valid',()=>{
+ const dir=join(ROOT,'.github/workflows');
+ for(const file of readdirSync(dir).filter(name=>/\.ya?ml$/.test(name))){
+  const source=readFileSync(join(dir,file),'utf8');
+  const title=source.split(/\r?\n/).find(line=>/^name:\s/.test(line));
+  assert.ok(title,'Workflow must have a title: '+file);
+  const value=title.slice('name:'.length).trim();
+  assert.ok(/^["']/.test(value)||!/: /.test(value),
+   'Unquoted colon makes GitHub Actions workflow invalid: '+file);
+ }
 });

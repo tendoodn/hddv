@@ -1,10 +1,7 @@
-name: Request Pages rebuild for AutoTax
+name: "Manual fallback: rebuild legacy GitHub Pages"
+# Cloudflare Pages is the deployment target. Legacy GitHub Pages rebuilds
+# are manual-only to avoid duplicate publish requests and repeated HTTP probes.
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'docs/**'
-      - '.github/workflows/request-pages-build.yml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -33,36 +30,35 @@ jobs:
               print('Could not request Pages build:',error.code,error.read().decode()[:1000])
               raise
           PY
-      - name: Verify 1.2.4.17 Web, Lite, User and Admin on the live domain
+      - name: Verify fallback routes and static footer (limited read-only probes)
         shell: bash
         run: |
           python3 - <<'PY'
-          import json,time,urllib.request,urllib.error,sys
+          import time,urllib.request
           root='https://tracuuhoadon.top'
-          checks=[
-            ('/',b'WEB V1.2.4.17'),
-            ('/lite/',b'LITE V1.2.4.17'),
-            ('/user/',b'V1.2.4.17'),
-            ('/admin/',b'V1.2.4.17'),
-            ('/release-notice-v128.js',b"VERSION='1.2.4.17'"),
-            ('/version.json',b'"version": "1.2.4.17"')
-          ]
-          for attempt in range(1,25):
-            failed=[]
-            for path,marker in checks:
-              url=root+path+('?check='+str(int(time.time())) if '?' not in path else '')
-              req=urllib.request.Request(url,headers={'Cache-Control':'no-cache','User-Agent':'AutoTax-release-verifier/1.2.4.17'})
+          routes=['/','/lite/','/user/','/admin/']
+          for attempt in range(1,6):
+            failures=[]
+            for path in routes+['/site-footer-v124.js']:
+              request=urllib.request.Request(
+                root+path+'?legacy-check='+str(int(time.time())),
+                headers={'Cache-Control':'no-cache','User-Agent':'AutoTax-legacy-fallback-check'})
               try:
-                with urllib.request.urlopen(req,timeout=14) as response:
+                with urllib.request.urlopen(request,timeout=10) as response:
                   body=response.read()
-                  if response.status!=200 or marker not in body:
-                    failed.append(path+' stale marker or non-200')
+                  if response.status!=200 or not body:
+                    failures.append(path+': empty or non-200')
+                  elif path.endswith('.js') and (
+                    b'AutoTax fixed footer' not in body or
+                    b'fetch(' in body or b'setInterval(' in body):
+                    failures.append(path+': dynamic footer still served')
               except Exception as error:
-                failed.append(path+': '+str(error)[:120])
-            if not failed:
-              print('LIVE_OK: AutoTax 1.2.4.17 visible on all six public endpoints.')
-              sys.exit(0)
-            print('attempt',attempt,'pending:',failed,flush=True)
-            if attempt<24: time.sleep(5)
-          raise SystemExit('Live AutoTax 1.2.4.17 verification did not converge; Pages may still be deploying.')
+                failures.append(path+': '+str(error)[:120])
+            if not failures:
+              print('Legacy fallback: four routes and static footer verified.')
+              break
+            print('attempt',attempt,'pending:',failures,flush=True)
+            if attempt==5:
+              raise SystemExit('Fallback not ready; do not infer Cloudflare readiness.')
+            time.sleep(3)
           PY

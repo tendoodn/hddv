@@ -30,6 +30,9 @@ function entitlementSnapshot(license){
   'team_invoice_spendable_remaining','team_invoice_purchased',
   'team_mst_package_capacity','team_mst_count','team_invoice_shared_mst_count',
   'team_shared_msts','team_memberships','team_mode','team_id',
+  // A leader can swap/revoke shared MST rights without changing quota totals.
+  // Entitlement snapshots must detect that permission change and refresh UI.
+  'team_mst_allowed_msts','team_mst_shared_profiles',
   'trial_used','trial_expires_at','ever_had_package'];
  return JSON.stringify(keys.map(key=>license[key]??null));
 }
@@ -310,7 +313,13 @@ async function refresh(){
   setMstGrantUnlocked(false);
   $("trialArea").hidden=!!license.ever_had_package||!!license.trial_used||!!license.allowed;
   $("trialStatus").textContent=license.trial_used?"Email đã nhận dùng thử trước đây.":"";
-  await Promise.all([loadMstAssignments(session.user.id),loadPackages()]);
+  // Reuse the fresh Team Mode snapshot from the entitlement response here.
+  // Explicit MST edits call loadMstAssignments() without a snapshot and still
+  // query Supabase, so they never reuse an old permission decision.
+  await Promise.all([
+   loadMstAssignments(session.user.id,Array.isArray(license.team_mst_shared_profiles)?license.team_mst_shared_profiles:null),
+   loadPackages(session.user.id)
+  ]);
   lastQuotaSnapshot=entitlementSnapshot(license);
   if($("accountMessage").textContent.includes("Chưa đồng bộ được dữ liệu Supabase V3.2"))showMessage("");
  }catch(error){
@@ -385,11 +394,69 @@ function chooseMstPurchaseMode(packageCode){
   dialog.showModal();
  });
 }
+// UI-only DATA365 purchase-card state. Supabase RLS remains authoritative for
+// all catalog reads/writes. Never cache or infer a storage *permission* here.
+const STORAGE_PLAN_UI_TTL_MS=30000;
+const storagePlanUiCache=new Map();
+function clearStoragePlanUiCache(){storagePlanUiCache.clear()}
+async function storageActiveForPlanUi(userId){
+ if(!userId)return false;
+ const now=Date.now(),cached=storagePlanUiCache.get(userId);
+ if(cached&&(cached.pending||cached.expiresAt>now))
+  return cached.pending||cached.active;
+ const entry={pending:null,active:false,expiresAt:0};
+ const request=rpc("addon_has_data_storage")
+  .then(active=>{
+   const value=active===true;
+   if(storagePlanUiCache.get(userId)===entry){
+    entry.active=value;entry.expiresAt=Date.now()+STORAGE_PLAN_UI_TTL_MS;
+    entry.pending=null;
+   }
+   return value;
+  })
+  .catch(error=>{
+   if(storagePlanUiCache.get(userId)===entry)storagePlanUiCache.delete(userId);
+   console.warn('AutoTax: chưa xác minh được trạng thái hiển thị DATA365:',error.message);
+   return false;
+  });
+ entry.pending=request;
+ if(storagePlanUiCache.size>=6)storagePlanUiCache.clear();
+ storagePlanUiCache.set(userId,entry);
+ return request;
+}
+// Public package catalog: UI-only, short-lived and independent of account rights.
+// Server-side order creation remains authoritative for price, availability,
+// discounts and activation. Never use these cached rows to authorize a purchase.
+const PACKAGE_CATALOG_UI_TTL_MS=30000;
+let packageCatalogUiRows=null,packageCatalogUiPending=null,packageCatalogUiExpiresAt=0;
+function clearPackageCatalogUiCache(){
+ packageCatalogUiRows=null;packageCatalogUiPending=null;packageCatalogUiExpiresAt=0;
+}
+async function packageCatalogForUi(){
+ if(packageCatalogUiPending)return packageCatalogUiPending;
+ if(Array.isArray(packageCatalogUiRows)&&Date.now()<packageCatalogUiExpiresAt)
+  return packageCatalogUiRows;
+ let pending;
+ pending=Promise.resolve().then(()=>rpc("addon_list_packages")).then(rows=>{
+  if(!Array.isArray(rows))throw Error('Danh sách gói không hợp lệ.');
+  if(packageCatalogUiPending===pending){
+   packageCatalogUiRows=rows;
+   packageCatalogUiExpiresAt=Date.now()+PACKAGE_CATALOG_UI_TTL_MS;
+   packageCatalogUiPending=null;
+  }
+  return rows;
+ }).catch(error=>{
+  if(packageCatalogUiPending===pending)clearPackageCatalogUiCache();
+  throw error;
+ });
+ packageCatalogUiPending=pending;
+ return pending;
+}
 const mstPackageMeta=new Map();
-async function loadPackages(){
+async function loadPackages(userId){
  const [rows,storageActive]=await Promise.all([
-  rpc("addon_list_packages"),
-  rpc("addon_has_data_storage").catch(()=>false)
+  packageCatalogForUi(),
+  storageActiveForPlanUi(userId)
  ]);
  const list=$("packageList");list.replaceChildren();
  const defaults=['T100','T200','T500','T1000','T5000','MST1','MST5','MST10','MST20','MST50'];
@@ -468,12 +535,16 @@ function openMstEditor(profile=null){
   })().catch(error=>console.warn('Chưa đọc được mật khẩu MST để sửa:',error.message));
  }
 }
-async function loadMstAssignments(expectedUserId=''){
+async function loadMstAssignments(expectedUserId='',freshSharedFromEntitlements=null){
  const list=$("mstList");
  const [rows,deletePermission,borrowed]=await Promise.all([
   rpc("addon_list_my_mst_assignments"),
   rpc("addon_my_mst_deletion_allowed_v115"),
-  rpc("autotax_team_shared_mst_profiles_v119")
+  // Only the same refresh() call may supply this already-authorized result.
+  // An empty array is valid. All other callers get fresh team permissions.
+  Array.isArray(freshSharedFromEntitlements)
+   ? Promise.resolve(freshSharedFromEntitlements)
+   : rpc("autotax_team_shared_mst_profiles_v119")
  ]);
  const shared=Array.isArray(borrowed)?borrowed:[];
  const sharedByMst=new Map(shared.map(row=>[String(row.mst||''),row]));
@@ -633,6 +704,17 @@ function qrCountdownText(ms){
  return String(Math.floor(seconds/60)).padStart(2,"0")+":"+
   String(seconds%60).padStart(2,"0");
 }
+// Payment status is authoritative in Supabase, never inferred from QR events.
+ // Realtime gives immediate notifications; interval polling remains a fallback.
+function paymentPollingInterval(status,expired=false){
+ if(expired)return 10000;
+ return status==='SUBSCRIBED'?15000:6000;
+}
+function armPaymentStatusPolling(order,intervalMs){
+ if(paymentOrder!==order||order.completed)return;
+ if(ordersWatch){clearInterval(ordersWatch);ordersWatch=null}
+ ordersWatch=setInterval(()=>{void checkPaymentStatus()},intervalMs);
+}
 function expireQrDisplay(order){
  if(paymentOrder!==order||order.expired||order.completed)return;
  order.expired=true;
@@ -640,9 +722,8 @@ function expireQrDisplay(order){
  $("paymentCountdown").textContent="00:00";
  $("paymentInfo").textContent="QR đã hết hạn sau 10 phút. Không chuyển qua QR cũ; bấm Đóng QR để thoát. Nếu đã chuyển khoản, hệ thống tiếp tục kiểm tra.";
  if(paymentCountdownTimer){clearInterval(paymentCountdownTimer);paymentCountdownTimer=null}
- if(ordersWatch){clearInterval(ordersWatch);ordersWatch=null}
- // Retain reconciliation monitoring for a limited time if bank confirmation is slow.
- ordersWatch=setInterval(()=>{void checkPaymentStatus()},10000);
+ // Keep checking after QR expiry in case the bank webhook arrives late.
+ armPaymentStatusPolling(order,paymentPollingInterval('EXPIRED',true));
  /* Do not auto-close expired QR dialogs. */
  showMessage("QR đã hết thời gian thanh toán (10 phút). Không nên chuyển khoản bằng mã QR cũ. Nếu đã chuyển khoản, hệ thống vẫn theo dõi xác nhận từ ngân hàng.",true);
 }
@@ -654,6 +735,7 @@ async function finishPaidOrder(order){
  if(paymentChannel){void client.removeChannel(paymentChannel);paymentChannel=null}
  let balancesText="Thông tin gói đã ghi nhận trên máy chủ.";
  try{
+  clearStoragePlanUiCache();clearPackageCatalogUiCache();
   await refresh();
   const licenses=await rpc("autotax_my_entitlements_v118");
   state=licenses;
@@ -718,7 +800,7 @@ async function buy(packageCode,button,options={}){
   try{
    await window.AutoTaxData365Payment.open({
     client,
-    onPaid:async()=>{await refresh();},
+    onPaid:async()=>{clearStoragePlanUiCache();clearPackageCatalogUiCache();await refresh();},
     onClose:()=>{const old=$("paymentSuccessDialog");if(old?.open)old.close();}
    });
   }catch(error){showMessage("Không mở được DATA365: "+prettyError(error),true)}
@@ -822,13 +904,22 @@ async function buy(packageCode,button,options={}){
   }
   tick();
   paymentCountdownTimer=setInterval(tick,1000);
-  ordersWatch=setInterval(()=>{void checkPaymentStatus()},2500);
-  // Realtime is immediate when available; polling above remains the fallback.
+  armPaymentStatusPolling(order,paymentPollingInterval('CONNECTING'));
+  // Realtime is immediate when available. Poll less often only after SUBSCRIBED.
+  // If the channel disconnects, restore a faster bounded polling fallback.
   paymentChannel=client.channel("autotax-order-"+order.id)
    .on("postgres_changes",{
     event:"UPDATE",schema:"public",table:"addon_orders",filter:"id=eq."+order.id
    },()=>{void checkPaymentStatus()})
-   .subscribe();
+   .subscribe(status=>{
+    if(paymentOrder!==order||order.completed||order.expired)return;
+    if(status==='SUBSCRIBED'){
+     armPaymentStatusPolling(order,paymentPollingInterval(status));
+     void checkPaymentStatus();
+    }else if(['CHANNEL_ERROR','TIMED_OUT','CLOSED'].includes(status)){
+     armPaymentStatusPolling(order,paymentPollingInterval(status));
+    }
+   });
   void checkPaymentStatus();
  }catch(error){
   if(requestEpoch===paymentRequestEpoch){
@@ -1082,6 +1173,10 @@ async function refreshTeamBalances(){
 // Keep a low-frequency background quota check, skipping hidden pages and edits.
 setInterval(()=>{void refreshTeamBalances()},60000);
 window.addEventListener('focus',()=>{void refreshTeamBalances()});
+// Reconcile pending payments immediately when returning to this tab.
+document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden&&paymentOrder&&!paymentOrder.completed)void checkPaymentStatus();
+});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refreshTeamBalances()});
 // A cross-tab SIGNED_OUT event must not force a full-page redirect or leave
 // account details exposed. Confirm the session, then hide the workspace only.

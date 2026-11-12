@@ -96,15 +96,16 @@ const userHtml=readFileSync(new URL('../../docs/user/index.html',import.meta.url
 const liteHtml=readFileSync(new URL('../../docs/lite/index.html',import.meta.url),'utf8');
 
 test('Public release-link polling is throttled and duplicate Web/User loaders removed',()=>{
- assert.match(extensionSource,/CHECK_INTERVAL_MS=5\*60\*1000/);
+ assert.match(extensionSource,/CHECK_INTERVAL_MS=15\*60\*1000/);
  assert.match(extensionSource,/requestInFlight/);
  assert.match(extensionSource,/window\.AutoTaxExtensionLatest=Object\.freeze/);
  assert.match(customerSource,/window\.AutoTaxExtensionLatest\?\.refresh/);
+ assert.match(userHtml,/customer\.js\?v=20261111teamsnapshot1/,'User Team Mode and payment code must not be stale');
  assert.doesNotMatch(webHtml,/extension-link-v120\.js/);
  assert.doesNotMatch(userHtml,/extension-link-v120\.js/);
  assert.match(liteHtml,/extension-link-v120\.js/,'Lite keeps one-time release lookup');
  for(const html of [webHtml,userHtml])
-  assert.match(html,/extension-link-v118\.js\?v=20261111cost1/);
+  assert.match(html,/extension-link-v118\.js\?v=20261111cost2/);
 });
 test('Admin announcements remain dynamic but no longer poll Supabase every 90 seconds',()=>{
  assert.match(announcementSource,/CHECK_INTERVAL_MS=5\*60\*1000/);

@@ -206,13 +206,37 @@
     }
     return null;
   }
+  // A unique, whole-word prefix from the FIRST character may be linked when
+  // >=60% of the shorter name matches. Equal/ambiguous candidates are never
+  // selected silently; they must be confirmed in the SKU mapping dialog.
+  function fuzzyPrefixProduct(line,items){
+    const key=norm(line.ten);
+    if(key.length<8||key.split(' ').length<2)return null;
+    const candidates=[];
+    for(const p of items||[]){
+      const name=norm(p.name);
+      if(name.length<8||name.split(' ').length<2)continue;
+      let pos=0;
+      while(pos<key.length&&pos<name.length&&key[pos]===name[pos])pos++;
+      while(pos>0&&pos<key.length&&pos<name.length&&
+        key[pos-1]!==' '&&name[pos-1]!==' ')pos--;
+      const common=key.slice(0,pos).trim();
+      const ratio=pos/Math.min(key.length,name.length);
+      if(pos>=8&&common.split(' ').length>=2&&ratio>=0.60)
+        candidates.push({p,prefix:pos,ratio});
+    }
+    candidates.sort((a,b)=>b.ratio-a.ratio||b.prefix-a.prefix);
+    if(!candidates.length)return null;
+    if(candidates.length>1)return null; // Ambiguous product names require explicit SKU choice.
+    return candidates[0].p;
+  }
   function findProduct(line,items,links={}){
     const key=norm(line.ten),linked=links[key];
     if(linked){const product=items.find(p=>p.sku===linked);if(product)return product}
+    const same=items.filter(p=>norm(p.name)===key);if(same.length===1)return same[0];
     const exactSku=String(line.ma||'').trim();
     if(exactSku){const found=items.find(p=>p.sku===exactSku);if(found)return found}
-    const same=items.filter(p=>norm(p.name)===key);if(same.length===1)return same[0];
-    return linkedAliasProduct(line,items,links,key);
+    return linkedAliasProduct(line,items,links,key)||fuzzyPrefixProduct(line,items);
   }
   function missing(rows,details,items,links={}){
     const miss=new Map();
@@ -278,7 +302,9 @@
       const price=Number.isFinite(Number(entry?.price))?Number(entry.price):0;
       cells[0]=String(entry?.name||'').trim();
       cells[6]=String(entry?.code||'').trim();
-      cells[10]={v:price,s:'price3'};
+      const sale=entry?.salePrice==null||entry.salePrice===''?price:Number(entry.salePrice);
+      if(!Number.isFinite(sale)||sale<0)throw Error('Giá bán không hợp lệ: '+String(entry.name||''));
+      cells[10]={v:sale,s:'price3'};
       cells[20]=String(entry?.unit||'').trim();
       cells[21]={v:price,s:'price3'};
       rows.push(cells);
@@ -315,7 +341,7 @@
         const product=findProduct(line,items,links);
         const cells=Array(sample.headers.length).fill('');
         const set=(role,value)=>{if(sample.columns[role]!=null)cells[sample.columns[role]]=value};
-        set('sku',product?.sku||'THIẾU MÃ');set('name',product?.name||String(line.ten));set('unit',line.dvt||product?.unit||'');
+        set('sku',product?.sku||String(line.ma||'').trim()||'THIẾU MÃ');set('name',product?.name||String(line.ten));set('unit',line.dvt||product?.unit||'');
         set('type',product?.type||'Sản phẩm');set('quantity',num(line.sl));
         set('price',{v:num(line.dgia),s:'price3'});
         // STCKhau is a percentage. The Tendoo sample expects the fraction 0.03, not 3.
@@ -371,7 +397,7 @@
         cells[0]='Nhập kho mua hàng';cells[1]=date;cells[2]=doc;
         cells[4]=String(invoice.nbten||'');
         cells[5]='Nhập theo HĐ '+invoiceRef;
-        cells[7]=product?.sku||'THIẾU MÃ';
+        cells[7]=product?.sku||String(line.ma||'').trim()||'THIẾU MÃ';
         cells[8]=product?.name||String(line.ten);
         cells[11]=warehouse;cells[13]=line.dvt||product?.unit||'';
         cells[14]=n;cells[15]={v:price,s:'price3'};cells[16]=pretax;

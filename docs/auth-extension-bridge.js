@@ -10,6 +10,7 @@ const SOURCE='autotax-web-auth-v1',EXT_SOURCE='autotax-extension-auth-v1';
 const WEB_AT='autotax_auth_web_sync_at_v1';
 const EXT_LOGOUT_SEEN='autotax_ext_logout_seen_v12415';
 const WEB_LOGOUT_FENCE='autotax_web_logout_fence_v12415';
+const WEB_EXPLICIT_LOGIN_AT='autotax_web_explicit_login_at_v12427';
 const client=window.AutoTaxSharedClient||(window.AutoTaxSharedClient=window.supabase?.createClient(BASE,KEY));
 if(!client)return;
 let applying=false,resolved=false,lastSent='',lastObservedToken='',stateQueue=Promise.resolve();
@@ -25,6 +26,7 @@ const webAt=()=>{try{return Number(localStorage.getItem(WEB_AT)||0)||0}catch{ret
 const setWebAt=value=>{try{localStorage.setItem(WEB_AT,String(value))}catch{}};
 const seenExtensionLogout=()=>{try{return Number(localStorage.getItem(EXT_LOGOUT_SEEN)||0)||0}catch{return 0}};
 const logoutFenced=()=>{try{return localStorage.getItem(WEB_LOGOUT_FENCE)==='1'}catch{return false}};
+const explicitLoginAt=()=>{try{return Number(localStorage.getItem(WEB_EXPLICIT_LOGIN_AT)||0)||0}catch{return 0}};
 const setLogoutFence=(on,at=0)=>{
  try{
   if(on){localStorage.setItem(WEB_LOGOUT_FENCE,'1');
@@ -36,10 +38,16 @@ window.AutoTaxAuthBridgeExplicitLogin=session=>{
  if(!validSession(session))return;
  // The Web login form confirmed real credentials, not a focus/refresh event.
  setLogoutFence(false);
+ const at=Date.now();
+ try{localStorage.setItem(WEB_EXPLICIT_LOGIN_AT,String(at))}catch{}
  lastObservedToken=session.access_token;
- pushState('signed_in',session,Date.now(),true);
+ pushState('signed_in',session,at,true);
 };
 const post=(type,data={})=>window.postMessage({source:SOURCE,type,...data},location.origin);
+window.AutoTaxAuthBridgeExplicitLogout=()=>{
+ lastObservedToken='';setLogoutFence(true,Date.now());
+ pushState('signed_out',null,Date.now(),false,true);
+};
 function pushState(state,session,syncedAt=Date.now(),explicitLogin=false,explicitLogout=false){
  if(state==='signed_in'&&logoutFenced()&&!explicitLogin)return;
  const at=Math.max(syncedAt,webAt()+1);
@@ -57,8 +65,8 @@ async function applyExtensionState(msg){
  if(window.__autotaxLoginBusy){finish();return}
  // A click on Add-on "Đăng xuất" beats all old Web tokens and timestamps.
  // Apply it once, across every Web tab, even if webAt was artificially newer.
- const authoritativeLogout=msg.state==='signed_out'&&
-  ['extension','web'].includes(msg.authSource);
+ const authoritativeLogout=msg.state==='signed_out'&&msg.explicitLogout===true&&
+  ['extension','web'].includes(msg.authSource)&&extAt>explicitLoginAt();
  if(authoritativeLogout&&(extAt>seenExtensionLogout()||(logoutFenced()&&!!current))){
   setLogoutFence(true,extAt);
   setWebAt(Math.max(extAt,webAt()));
@@ -71,8 +79,7 @@ async function applyExtensionState(msg){
  }
  // A passive or uninitialized Add-on snapshot must never sign the Web out.
  // Only a deliberate user logout from the Add-on is authoritative here.
- if(msg.state==='unknown'||(msg.state==='signed_out'&&
-    !['extension','web'].includes(msg.authSource))){
+ if(msg.state==='unknown'||(msg.state==='signed_out'&&!authoritativeLogout)){
   if(current)pushState('signed_in',current,Math.max(Date.now(),extAt+1));
   finish();return;
  }
@@ -122,7 +129,8 @@ async function applyExtensionState(msg){
   }
   setWebAt(Math.max(extAt,webAt()));
  }else if(msg.state==='signed_out'){
-  // First-install bootstrap and explicit Add-on logout both revoke the local
+  if(!authoritativeLogout){finish();return}
+  // Only a user-confirmed logout may revoke the local
   // browser session; Supabase propagates it to Web/PWA tabs of this origin.
   if(extAt<=webAt()){finish();return}
   if(current){
@@ -186,7 +194,9 @@ window.addEventListener('message',event=>{
  });
 });
 client.auth.onAuthStateChange((event,session)=>{
+ const originatedHere=applying;
  queueMicrotask(()=>{
+  if(originatedHere||applying)return;
   if(event==='INITIAL_SESSION'){lastObservedToken=session?.access_token||'';return}
   if(applying)return;
   if(['SIGNED_IN','TOKEN_REFRESHED','USER_UPDATED'].includes(event)&&session){

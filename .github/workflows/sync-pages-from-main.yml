@@ -1,10 +1,7 @@
-name: Publish AutoTax main docs to configured GitHub Pages branch
+name: "Legacy GitHub Pages publish (manual fallback only)"
+# AutoTax production moved to Cloudflare Pages on 2026-11-13.
+# This legacy workflow must NEVER run on every docs/main commit.
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'docs/**'
-      - '.github/workflows/sync-pages-from-main.yml'
   workflow_dispatch:
 permissions:
   contents: write

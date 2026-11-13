@@ -69,9 +69,37 @@
  }
 
  // Shared cache holds owner-RLS ciphertext ONLY, never decrypted credentials.
- // Concurrent calls share one GET. Every mutation/logout invalidates the cache.
- const ciphertextCache=globalThis.AutoTaxContract?.createCiphertextRowCache?.()
-  ||{get:(_key,load)=>load(),invalidate:()=>{}};
+ // Concurrent callers share one GET even when the optional contract script
+ // has not loaded yet (or is omitted by a host such as the test harness).
+ const MST_ROW_CACHE_MS=5000;
+ function localCiphertextRowCache(){
+  const entries=new Map(),maxItems=64;
+  return Object.freeze({
+   get(cacheKey,loader){
+    if(typeof cacheKey!=='string'||!cacheKey||typeof loader!=='function')
+     throw TypeError('Invalid MST ciphertext-cache request.');
+    const now=Date.now(),hit=entries.get(cacheKey);
+    if(hit&&(hit.pending||hit.expiresAt>now))
+     return hit.pending||Promise.resolve(hit.value);
+    if(entries.size>=maxItems)entries.clear();
+    const entry={pending:null,value:null,expiresAt:0};
+    const pending=Promise.resolve().then(loader);
+    entry.pending=pending;entries.set(cacheKey,entry);
+    return pending.then(rows=>{
+     if(entries.get(cacheKey)===entry){
+      entry.value=rows;entry.expiresAt=Date.now()+MST_ROW_CACHE_MS;entry.pending=null;
+     }
+     return rows;
+    },error=>{
+     if(entries.get(cacheKey)===entry)entries.delete(cacheKey);
+     throw error;
+    });
+   },
+   invalidate(){entries.clear()}
+  });
+ }
+ const ciphertextCache=globalThis.AutoTaxContract?.createCiphertextRowCache?.({ttlMs:MST_ROW_CACHE_MS})
+  ||localCiphertextRowCache();
  const invalidateRowCache=()=>ciphertextCache.invalidate();
  const readCachedRows=(ctx,mst)=>ciphertextCache.get(
   ctx.userId+'|'+mst,()=>getRows(ctx,mst));

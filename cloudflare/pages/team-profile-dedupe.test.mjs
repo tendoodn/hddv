@@ -74,5 +74,7 @@ test('Same entitlement RPC source feeds Web, Lite and User with bumped cache key
  assert.doesNotMatch(web,/let \[ent,profiles,sharedRows,invalidated\]/);
  assert.match(webHtml,/web\/web\.js\?v=20261111teamdedupe1/);
  assert.match(liteHtml,/web\/web\.js\?v=20261111teamdedupe1/);
- assert.match(userHtml,/customer\.js\?v=20261111teamsnapshot1/);
+ const release=JSON.parse(readFileSync(new URL('../../docs/version.json',import.meta.url),'utf8')).version;
+ assert.ok(userHtml.includes('customer.js?v='+release),'Team Mode must run the current User release');
+ assert.match(user,/loadMstAssignments\(session\.user\.id,Array\.isArray\(license\.team_mst_shared_profiles\)/);
 });

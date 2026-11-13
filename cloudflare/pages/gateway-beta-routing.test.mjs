@@ -10,11 +10,13 @@ assert(beginning>=0 && ending>beginning,'Find beta routing function');
 const gatewayFunctions=source.slice(beginning,ending);
 function makeCaller(allowed,options={}){
  const calls=[];
+ const clock=options.clock||{now:1000};
  const client={auth:{getSession:async()=>({data:{session:{access_token:'test-token',user:{id:'test-uuid'}}}})}};
  const fetch=async(url,init)=>{
   const op=JSON.parse(init.body).op;
   const worker=String(url).includes('workers.dev');
   calls.push({op,worker});
+  if(op==='beta_status'&&options.statusFailure?.())throw Error('Transient network error');
   if(op==='beta_status')return {ok:true,status:200,json:async()=>({allowed:options.allowlisted!==false})};
   const status=worker?(options.workerStatus||200):200;
   return {status,ok:status<400,json:async()=>({})};
@@ -22,7 +24,8 @@ function makeCaller(allowed,options={}){
  const ctx={client,fetch,CF_BETA_REQUESTED:allowed,
   CF_BETA_ENDPOINT:'https://test.workers.dev/',PUBLIC_KEY:'test',
   gatewayUrl:()=> 'https://supa.test/functions/v1/gateway',
-  cfBetaUser:'',cfBetaStatusPromise:null};
+  cfBetaUser:'',cfBetaStatusPromise:null,cfBetaStatusAt:0,
+  Date:{now:()=>clock.now}};
  runInNewContext(gatewayFunctions+'\nthis.invoke=authedRequest',ctx);
  return {invoke:ctx.invoke,calls};
 }
@@ -44,4 +47,26 @@ test('Only safe GETs fallback on 502; denied MST and tax login never retry',asyn
  assert.deepEqual(x.calls,[{op:'beta_status',worker:true},{op:'beta_get',worker:true}]);
  x=makeCaller(true,{workerStatus:503});assert.equal((await x.invoke('authenticate')).status,503);
  assert.deepEqual(x.calls,[{op:'beta_status',worker:true},{op:'beta_authenticate',worker:true}]);
+});
+
+test('Beta allowlist recovers after a transient first status request failure',async()=>{
+ let failures=0;
+ const x=makeCaller(true,{statusFailure:()=>failures++===0});
+ await x.invoke('get');
+ await x.invoke('get');
+ assert.deepEqual(x.calls,[
+  {op:'beta_status',worker:true},{op:'get',worker:false},
+  {op:'beta_status',worker:true},{op:'beta_get',worker:true}
+ ]);
+});
+
+test('Beta allowlist gets a fresh check after 30 seconds without reloading',async()=>{
+ const clock={now:1000};
+ const x=makeCaller(true,{clock});
+ await x.invoke('get');
+ await x.invoke('get');
+ assert.equal(x.calls.filter(c=>c.op==='beta_status').length,1);
+ clock.now+=30001;
+ await x.invoke('get');
+ assert.equal(x.calls.filter(c=>c.op==='beta_status').length,2);
 });

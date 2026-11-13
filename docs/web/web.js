@@ -9,7 +9,7 @@ const GATEWAY=SUPABASE+'/functions/v1/autotax-web-gateway';
 // The Worker rechecks MST/Team Mode entitlement for EACH GDT GET. No quota claims run here.
 const CF_BETA_ENDPOINT='https://autotax-gdt-gateway-preview.cogio34.workers.dev/';
 const CF_BETA_REQUESTED=new URLSearchParams(location.search).get('autotax_cf_beta')==='1';
-let cfBetaUser='',cfBetaStatusPromise=null;
+let cfBetaUser='',cfBetaStatusPromise=null,cfBetaStatusAt=0;
 const GATEWAY_REGIONS=['ap-southeast-1','ap-northeast-1','ap-southeast-2'];
 let gatewayRegion=GATEWAY_REGIONS[0];
 const gatewayUrl=()=>GATEWAY+'?forceFunctionRegion='+gatewayRegion;
@@ -152,13 +152,21 @@ function clearGov(){
 // GDT_BETA_USER_IDS allowlist must both pass before routing any government request.
 async function cfBetaAllowed(token,user,signal){
  if(!CF_BETA_REQUESTED||!user)return false;
- if(cfBetaUser!==user){cfBetaUser=user;cfBetaStatusPromise=null;}
- if(!cfBetaStatusPromise){
-  cfBetaStatusPromise=fetch(CF_BETA_ENDPOINT,{
+ if(cfBetaUser!==user){cfBetaUser=user;cfBetaStatusPromise=null;cfBetaStatusAt=0;}
+ // A rejected/aborted first probe must not disable canary checks until page reload.
+ // Revalidate the server allowlist periodically (the Worker enforces it on every request).
+ if(!cfBetaStatusPromise||Date.now()-cfBetaStatusAt>=30000){
+  cfBetaStatusAt=Date.now();
+  const probe=fetch(CF_BETA_ENDPOINT,{
    method:'POST',signal,headers:{'Content-Type':'application/json',
     apikey:PUBLIC_KEY,Authorization:'Bearer '+token},
    body:JSON.stringify({op:'beta_status'})
-  }).then(async r=>r.ok&&(await r.json().catch(()=>({})))?.allowed===true).catch(()=>false);
+  }).then(async r=>r.ok&&(await r.json().catch(()=>({})))?.allowed===true);
+  const cached=probe.catch(()=>{
+   if(cfBetaStatusPromise===cached){cfBetaStatusPromise=null;cfBetaStatusAt=0;}
+   return false;
+  });
+  cfBetaStatusPromise=cached;
  }
  return cfBetaStatusPromise;
 }

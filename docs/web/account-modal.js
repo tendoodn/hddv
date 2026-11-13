@@ -274,6 +274,7 @@ $('webLogout').addEventListener('click',async()=>{
  try{
   // Local sign-out is enough for this browser and must still work when the JWT
   // or refresh token has already expired.
+  await Promise.resolve(window.AutoTaxAuthBridgeExplicitLogout?.()).catch(()=>false);
   await client.auth.signOut({scope:'local'}).catch(()=>null);
  }finally{
   clearAutoTaxLocalSession();

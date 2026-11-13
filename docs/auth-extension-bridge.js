@@ -40,6 +40,26 @@ window.AutoTaxAuthBridgeExplicitLogin=session=>{
  pushState('signed_in',session,Date.now(),true);
 };
 const post=(type,data={})=>window.postMessage({source:SOURCE,type,...data},location.origin);
+window.AutoTaxAuthBridgeExplicitLogout=()=>{
+ const at=Math.max(Date.now(),webAt()+1);
+ setLogoutFence(true,at);setWebAt(at);lastObservedToken='';
+ const requestId=crypto.randomUUID();
+ return new Promise(resolve=>{
+  let settled=false;
+  const finishAck=ok=>{if(settled)return;settled=true;clearTimeout(timeout);
+   window.removeEventListener('message',onReply);resolve(ok)};
+  const onReply=event=>{
+   if(event.source!==window||event.origin!==location.origin)return;
+   if(event.data?.source===EXT_SOURCE&&event.data?.type==='auth-ack'&&
+      event.data.requestId===requestId)finishAck(event.data.ok===true);
+  };
+  const timeout=setTimeout(()=>finishAck(false),1800);
+  window.addEventListener('message',onReply);
+  post('push',{state:'signed_out',session:null,syncedAt:at,
+   explicitLogout:true,requestId});
+ });
+};
+
 function pushState(state,session,syncedAt=Date.now(),explicitLogin=false,explicitLogout=false){
  if(state==='signed_in'&&logoutFenced()&&!explicitLogin)return;
  const at=Math.max(syncedAt,webAt()+1);

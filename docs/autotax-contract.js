@@ -4,7 +4,7 @@
  */
 (()=>{'use strict';
  if(globalThis.AutoTaxContract)return;
- const VERSION='1.2.30';
+ const VERSION='1.2.30.1';
  const supabase=Object.freeze({
   url:'https://ucqqjdsoyvvaxswzbhaw.supabase.co',
   publishableKey:'sb_publishable_7zUjUap6EkHJZ0Gp12vesw_UY-yB7jJ'

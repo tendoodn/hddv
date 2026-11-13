@@ -101,7 +101,7 @@ test('Public release-link polling is throttled and duplicate Web/User loaders re
  assert.match(extensionSource,/window\.AutoTaxExtensionLatest=Object\.freeze/);
  assert.match(customerSource,/window\.AutoTaxExtensionLatest\?\.refresh/);
  const release=JSON.parse(readFileSync(new URL('../../docs/version.json',import.meta.url),'utf8')).version;
- assert.match(release,/^\d+\.\d+\.\d+$/,'Release version must have a valid form');
+ assert.match(release,/^\d+\.\d+\.\d+(?:\.\d+)?$/,'Release version must have a valid form');
  assert.ok(userHtml.includes('customer.js?v='+release),
   'User must load the current release of Team Mode/payment code');
  assert.equal((userHtml.match(/customer\.js\?v=/g)||[]).length,1,

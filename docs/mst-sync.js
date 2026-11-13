@@ -50,7 +50,7 @@
    key,base64ToBytes(row.ciphertext));
   return dec.decode(plain);
  }
- function setAuthProvider(fn){if(typeof fn!=='function')throw TypeError('auth provider');provider=fn}
+ function setAuthProvider(fn){if(typeof fn!=='function')throw TypeError('auth provider');invalidateRowCache();provider=fn}
  async function context(){
   const obj=await provider?.();
   const userId=String(obj?.userId||''),token=String(obj?.token||'');
@@ -67,38 +67,14 @@
   if(method!=='GET')return null;
   return r.json();
  }
- // Cache only AES-GCM ciphertext in memory for 5 seconds, never a decrypted
- // tax password. Coalesce simultaneous reads from Web/Lite/extension bridge.
- // Invalidate immediately on any local password write, delete or rekey.
- const MST_ROW_CACHE_MS=5000,ROW_CACHE_LIMIT=64;
- const rowCache=new Map();
- const invalidateRowCache=()=>rowCache.clear();
- async function readCachedRows(ctx,mst){
-  const key=ctx.userId+'|'+mst,now=Date.now();
-  const item=rowCache.get(key);
-  if(item&&(item.pending||item.expiresAt>now)){
-   return item.pending||item.rows;
-  }
-  const fresh={pending:null,rows:null,expiresAt:0};
-  const pending=getRows(ctx,mst);
-  fresh.pending=pending;
-  if(rowCache.size>=ROW_CACHE_LIMIT)rowCache.clear();
-  rowCache.set(key,fresh);
-  try{
-   const rows=await pending;
-   // If save/remove/rekey invalidated the cache while the request was
-   // outstanding, do not reinsert a stale response.
-   if(rowCache.get(key)===fresh){
-    fresh.rows=rows;
-    fresh.expiresAt=Date.now()+MST_ROW_CACHE_MS;
-    fresh.pending=null;
-   }
-   return rows;
-  }catch(error){
-   if(rowCache.get(key)===fresh)rowCache.delete(key);
-   throw error;
-  }
- }
+
+ // Shared cache holds owner-RLS ciphertext ONLY, never decrypted credentials.
+ // Concurrent calls share one GET. Every mutation/logout invalidates the cache.
+ const ciphertextCache=globalThis.AutoTaxContract?.createCiphertextRowCache?.()
+  ||{get:(_key,load)=>load(),invalidate:()=>{}};
+ const invalidateRowCache=()=>ciphertextCache.invalidate();
+ const readCachedRows=(ctx,mst)=>ciphertextCache.get(
+  ctx.userId+'|'+mst,()=>getRows(ctx,mst));
  const ownerFilter=(user)=>'user_id=eq.'+encodeURIComponent(user);
  async function getRows(ctx,mst){
   const conditions=ownerFilter(ctx.userId)+(mst?'&mst=eq.'+encodeURIComponent(mst):'');
@@ -113,6 +89,7 @@
   if(!/^[0-9a-f-]{36}$/i.test(user)||typeof password!=='string'||!password)throw Error('Tài khoản không hợp lệ.');
   const ctx=await context();
   if(ctx.userId!==user)throw Error('Bạn đang đăng nhập tài khoản khác.');
+  invalidateRowCache();
   const newKey=await derive(user,password),cached=await keyOp(user,'get');
   const rows=await getRows(ctx);
   if(rows?.length){
@@ -185,5 +162,6 @@
   return {updated:payload.length};
  }
  async function unlocked(){try{const ctx=await context();return !!await keyOp(ctx.userId,'get')}catch{return false}}
- window.AutoTaxSharedMstVault=Object.freeze({setAuthProvider,unlock,get,save,remove,importLocal,rekey,unlocked});
+ function lock(){invalidateRowCache()}
+ window.AutoTaxSharedMstVault=Object.freeze({setAuthProvider,unlock,lock,get,save,remove,importLocal,rekey,unlocked});
 })();

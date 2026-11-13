@@ -107,12 +107,14 @@ async function pdfForInvoice(row,index,total,mode){
 
  const taxPdf=fromSourceFiles(detail);
  if(mode==='tax'){
-  if(taxPdf){
-   return {name:'PDF_NGUON_TU_CONG_THUE/'+name+'.pdf',
-    data:taxPdf,kind:'tax_attachment',sourceOriginal:true,
-    providerName:lookup.name||'',providerLink:lookup.link||'',lookupCode:lookup.code||''};
-  }
-  throw Error('Cổng hoadondientu chưa trả PDF nguồn cho hóa đơn '+invoice+'.');
+  // Reuse the generator used by the View PDF dialog; preserve its layout.
+  if(!window.Pdf?.buildInvoicePdf)
+   throw Error('Bộ dựng PDF chưa tải. Vui lòng làm mới trang.');
+  const built=await window.Pdf.buildInvoicePdf(row,detail,lookup);
+  if(!validPdf(built))throw Error('Bộ dựng PDF không tạo được tệp PDF hợp lệ: '+invoice);
+  return {name:'PDF_Dung_Lai_Tu_CQT_Khong_Phai_Goc/'+name+'.pdf',
+   data:built,kind:'rendered',sourceOriginal:false,
+   providerName:lookup.name||'',providerLink:lookup.link||'',lookupCode:lookup.code||''};
  }
 
  let bytes=null,failure='';
@@ -172,15 +174,16 @@ async function create(rows,mode='original'){
   attachments=results.filter(x=>x.kind==='tax_attachment').length,
   userSupplied=0,
   sourceOriginals=results.filter(x=>x.sourceOriginal).length,
-  rendered=0;
+  rendered=results.filter(x=>x.kind==='rendered').length;
  // Save every PDF independently; preserve a separate provenance report for rebuilt files.
  const guide=[
   'AutoTax - BAO CAO NGUON PDF',
-  'Thu tu nguon: NHA PHAT HANH -> CONG HOADONDIENTU/CQT.',
+  'Thu tu nguon PDF GOC: NHA PHAT HANH -> CONG HOADONDIENTU/CQT.',
+  'PDF_Dung_Lai_Tu_CQT_Khong_Phai_Goc: ban the hien tu du lieu thue, KHONG PHAI PDF GOC.',
   'PDF_goc_nha_phat_hanh: PDF nhan truc tiep tu nguon nha phat hanh.',
   'PDF_NGUON_TU_CONG_THUE: PDF that do cong hoadondientu/CQT tra ve khi khong lay duoc ban nha phat hanh.',
-  'Neu ca hai nguon deu khong co PDF, AutoTax bao loi va khong tao tep thay the.',
-  'Tong: '+results.length+' tep PDF; NPH '+originals+'; CQT '+attachments+'; loi '+errors.length+'.'
+  'Neu ca hai nguon PDF goc khong co, chi che do PDF dung moi dung du lieu hoa don.',
+  'Tong: '+results.length+' tep PDF; NPH '+originals+'; CQT '+attachments+'; Dung lai '+rendered+'; loi '+errors.length+'.'
  ];
  for(const x of results.filter(x=>x.kind==='tax_attachment')){
   guide.push('',x.name,

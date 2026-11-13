@@ -295,9 +295,9 @@
       'Ảnh Phân Loại','Tỷ lệ thuế GTGT (%)','Tên đơn vị','Giá vốn','Tên đơn vị quy đổi','Số lượng quy đổi',
       'Tên đơn vị quy đổi','Số lượng quy đổi','Tên đơn vị quy đổi','Số lượng quy đổi'];
     const rows=[];
-    const seen=new Set();
+    // Preserve every nonempty row. Tendoo itself decides whether a duplicate fails.
     for(const entry of entries||[]){
-      const key=norm(entry?.name);if(!key||seen.has(key))continue;seen.add(key);
+      const key=norm(entry?.name);if(!key)continue;
       const cells=Array(28).fill('');
       const price=Number.isFinite(Number(entry?.price))?Number(entry.price):0;
       cells[0]=String(entry?.name||'').trim();

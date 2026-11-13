@@ -203,7 +203,7 @@ async function browserDownload(parts,data,mime){
  }
  // HTTPS cannot place downloads into arbitrary directories without user permission.
  // If permission expired, download the file anyway with its logical folder in its filename.
- const name=parts.length===1?parts[0]:parts.slice(1).join('__'),blob=data instanceof Blob?data:new Blob([data],{type:mime});
+ const name=parts.length===1?parts[0]:(parts.slice(1).join('__')||parts[0]),blob=data instanceof Blob?data:new Blob([data],{type:mime});
  const url=URL.createObjectURL(blob),link=document.createElement('a');
  link.href=url;link.download=name;document.body.append(link);link.click();link.remove();
  setTimeout(()=>URL.revokeObjectURL(url),30000);

@@ -80,7 +80,7 @@
     kind==='html'?'HTML được lấy từ dữ liệu gói tra cứu cổng Thuế.':
     'Bảng kê được AutoTax tạo từ dữ liệu tra cứu.';
   return [
-   'AutoTax 1.1.22 - TONG HOP NGUON TEP',
+   'AutoTax 1.2.30.1 - TONG HOP NGUON TEP',
    'Dinh dang: '+kind.toUpperCase(),
    'Ma so thue: '+p.mst,
    'Khoang ngay: '+p.from+' - '+p.to,
@@ -116,13 +116,23 @@
     const selected=group(files,kind);
     if(selected.length)all.push({name:output[kind],data:window.Zip.writeZip(category(files,kind))});
    }
-   const pdfEntries=[];
+   const pdfEntries=[],pdfNotes=[];
    for(const kind of ['pdf','pdfTax']){
     if(!group(files,kind).length)continue;
-    for(const file of category(files,kind))pdfEntries.push({
-     name:file.name==='THONG_TIN_NGUON.txt'?'THONG_TIN_NGUON_'+(kind==='pdfTax'?'THUE':'GOC')+'.txt':file.name,
-     data:file.data});
+    const selected=category(files,kind);
+    for(const file of selected){
+     if(file.name==='THONG_TIN_NGUON.txt'){
+      pdfNotes.push(new TextDecoder().decode(file.data));
+      continue;
+     }
+     pdfEntries.push(file);
+    }
    }
+   if(pdfEntries.length)pdfEntries.push({
+    name:'THONG_TIN_NGUON.txt',
+    data:enc.encode(['AUTOTAX - TONG HOP NGUON PDF','Moi file PDF chi duoc phan loai mot lan.',
+     ...pdfNotes].join('\n\n'))
+   });
    if(pdfEntries.length){
     const used=new Set(),normalized=[];
     for(const file of pdfEntries){let name=file.name,n=2;

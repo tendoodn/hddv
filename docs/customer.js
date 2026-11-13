@@ -943,7 +943,7 @@ async function action(id,fn){
  finally{button.disabled=false}
 }
 // The customer portal does not accept credentials. Sign in/up/reset on / only.
-$("logoutBtn").addEventListener("click",()=>action("logoutBtn",async()=>{closePayment();await client.auth.signOut();location.replace('/')}));
+$("logoutBtn").addEventListener("click",()=>action("logoutBtn",async()=>{closePayment();await Promise.resolve(window.AutoTaxAuthBridgeExplicitLogout?.()).catch(()=>false);await client.auth.signOut({scope:'local'}).catch(()=>null);location.replace('/')}));
 
 // Paging only hides DOM rows: selected MSTs from other pages remain checked
 // and are still sent as the complete authorization list on Save.

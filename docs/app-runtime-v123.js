@@ -1,7 +1,7 @@
 /* AutoTax V1.2.4.17 runtime behavior for browser/PWA/APK shells. */
 (()=>{'use strict';
  const ua=navigator.userAgent||'';
- const match=/\bAutoTaxApp\/1\.2\.(?:3|4)\s+(Full|Lite)\b/i.exec(ua);
+ const match=/\bAutoTaxApp\/1\.2\.(?:3|4|30)(?:\.\d+)?\s+(Full|Lite)\b/i.exec(ua);
  const apk=!!match;
  const pwa=window.matchMedia?.('(display-mode: standalone)').matches||window.navigator.standalone===true;
  const edition=match?.[1]?.toLowerCase()||'';

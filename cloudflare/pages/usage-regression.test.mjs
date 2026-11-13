@@ -100,7 +100,14 @@ test('Public release-link polling is throttled and duplicate Web/User loaders re
  assert.match(extensionSource,/requestInFlight/);
  assert.match(extensionSource,/window\.AutoTaxExtensionLatest=Object\.freeze/);
  assert.match(customerSource,/window\.AutoTaxExtensionLatest\?\.refresh/);
- assert.match(userHtml,/customer\.js\?v=20261111teamsnapshot1/,'User Team Mode and payment code must not be stale');
+ const release=JSON.parse(readFileSync(new URL('../../docs/version.json',import.meta.url),'utf8')).version;
+ assert.match(release,/^\\d+\\.\\d+\\.\\d+$/,'Release version must have a valid form');
+ assert.ok(userHtml.includes('customer.js?v='+release),
+  'User must load the current release of Team Mode/payment code');
+ assert.equal((userHtml.match(/customer\\.js\\?v=/g)||[]).length,1,
+  'Do not load duplicate customer/account scripts');
+ assert.match(customerSource,/team_invoice_remaining/,'Team quota logic must remain available');
+ assert.match(customerSource,/function showPaymentSuccess/,'Payment confirmation UI must remain available');
  assert.doesNotMatch(webHtml,/extension-link-v120\.js/);
  assert.doesNotMatch(userHtml,/extension-link-v120\.js/);
  assert.match(liteHtml,/extension-link-v120\.js/,'Lite keeps one-time release lookup');

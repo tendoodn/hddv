@@ -10,7 +10,8 @@
 (()=>{
 'use strict';
 const $=id=>document.getElementById(id);
-const normalize=v=>String(v||'').replace(/\D/g,'');
+const CONTRACT=globalThis.AutoTaxContract;
+const normalize=v=>CONTRACT?.mst.normalize(v)??String(v||'').replace(/\D/g,'');
 const MAX_PASS=256;
 const DB_NAME='autotax_gdt_device_credentials_v2';
 let owner='',profiles=[],dbPromise=null,deviceKey=null,deviceKeyPromise=null,keyEpoch=0,requestSeq=0,profileSetEpoch=0,invoiceMode=false,lastRenderedPickerFingerprint='',mutingMstSync=false;
@@ -18,7 +19,7 @@ const lastKey=()=> 'autotax_last_mst_'+owner;
 const searchedKey=()=> 'autotax_last_searched_mst_'+owner;
 const validMst=m=>/^(?:\d{10}|\d{12}|\d{13})$/.test(m);
 const entryKey=mst=>owner+':'+mst;
-const EXT_SOURCE='autotax-extension-auth-v1',WEB_SOURCE='autotax-web-auth-v1';
+const EXT_SOURCE=CONTRACT?.auth.addonSource||'autotax-extension-auth-v1',WEB_SOURCE=CONTRACT?.auth.webSource||'autotax-web-auth-v1';
 let extRequestSeq=0;const extPending=new Map();
 window.addEventListener('message',event=>{
  if(event.source!==window||event.origin!==location.origin)return;

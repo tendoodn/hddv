@@ -28,10 +28,10 @@
     addXf(pre ? `${pre}Int` : 'cellInt', `<xf numFmtId="3" borderId="1"${f} applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment vertical="top"/></xf>`);
     addXf(pre ? `${pre}Dec` : 'cellDec', `<xf numFmtId="164" borderId="1"${f} applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment vertical="top"/></xf>`);
   }
-  // Numeric 0.08 displayed as 8% for Tendoo template imports.
+  // VAT import templates use numeric fractions (0.08) with Excel's visible 8% style.
   addXf('pct', '<xf numFmtId="9" borderId="1" applyNumberFormat="1" applyBorder="1"/>');
   addXf('price3', '<xf numFmtId="166" borderId="1" applyNumberFormat="1" applyBorder="1"/>');
-  // Adjustment-comparison sheet combines changed-cell highlighting with price3.
+  // Adjustment-comparison sheet combines change highlighting with price3.
   for (const [kind, fill] of [['cell',0], ...Object.keys(FILLS).map(k=>[k,fillIds[k]])]) {
     const fillAttr=fill?` fillId="${fill}" applyFill="1"`: '';
     addXf(kind+'price3', `<xf numFmtId="166" borderId="1"${fillAttr} applyNumberFormat="1" applyBorder="1"/>`);

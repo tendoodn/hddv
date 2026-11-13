@@ -49,22 +49,22 @@ function load(name){
 let common=null,pdf=null;
 async function ensureCommon(){
  if(!common)common=(async()=>{
-  await load('xlsx.js?v=1.2.30');
-  await load('workbook-fast-v120.js?v=1.2.30');
-  await load('report.js?v=1.2.30');
-  await load('export-zip.js?v=1.2.30');
+  await load('xlsx.js?v=1.2.30.1');
+  await load('workbook-fast-v120.js?v=1.2.30.1');
+  await load('report.js?v=1.2.30.1');
+  await load('export-zip.js?v=1.2.30.1');
  })().catch(error=>{common=null;throw error});
  return common;
 }
 async function ensureExport(kind){
  if(kind==='stock'){
-  await load('xlsx.js?v=1.2.30');
-  await load('export-zip.js?v=1.2.30');
+  await load('xlsx.js?v=1.2.30.1');
+  await load('export-zip.js?v=1.2.30.1');
   return;
  }
  await ensureCommon();
  if(kind==='pdf'||kind==='pdfTax'||kind==='all'){
-  if(!pdf)pdf=load('web-pdf.js?v=1.2.30').catch(error=>{pdf=null;throw error});
+  if(!pdf)pdf=load('web-pdf.js?v=1.2.30.1').catch(error=>{pdf=null;throw error});
   await pdf;
  }
 }

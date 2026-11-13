@@ -53,7 +53,7 @@
   if(kind==='excel')return /\.xlsx$/i.test(n)&&!/\/(?:nhap_hang|nhapkho|nhaphang)\//i.test(file.name)&&!/^nhap_kho_/i.test(basename(file.name))&&!/tao_them_sp/i.test(n);
   if(kind==='xml')return /\.xml$/i.test(n);
   if(kind==='html')return /\.html?$/i.test(n);
-  const tax=/^(?:pdf_thue_|pdf_dung_tu_thue\/|pdf_nguon_tu_cong_thue\/)/i.test(file.name);
+  const tax=/^(?:pdf_thue_|pdf_dung_tu_thue\/|pdf_dung_lai_tu_cqt_khong_phai_goc\/|pdf_nguon_tu_cong_thue\/)/i.test(file.name);
   if(kind==='pdfTax')return /\.pdf$/i.test(n)&&tax;
   if(kind==='pdf')return /\.pdf$/i.test(n)&&!tax;
   return false;

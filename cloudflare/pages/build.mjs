@@ -4,7 +4,7 @@
  * Commands:
  * node cloudflare/pages/build.mjs --mode=staging
  * node cloudflare/pages/build.mjs --mode=production
- * GitHub Pages remains untouched until a separate, approved DNS cutover.
+ * Cloudflare Pages production is deployed from main. Never modify DNS here.
  */
 import {existsSync,mkdirSync,readdirSync,rmSync,lstatSync,readFileSync,writeFileSync,copyFileSync} from 'node:fs';
 import {extname,join,relative,resolve,sep} from 'node:path';
@@ -86,4 +86,4 @@ console.log('AutoTax Pages static build',JSON.stringify({
 }));
 console.log(mode==='staging'
  ? 'STAGING ONLY. Protect with Cloudflare Access; DO NOT attach live domain.'
- : 'PRODUCTION CANDIDATE. DNS cutover requires separate verified approval.');
+ : 'PRODUCTION CANDIDATE. Confirm the resulting Cloudflare deployment separately.');

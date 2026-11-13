@@ -61,9 +61,9 @@ test('production candidate does not modify frontend and preserves public routes'
   'Build must not alter current GitHub Pages custom domain file');
 });
 
-test('branch-aware build fails closed to staging except the reviewed release branch',()=>{
+test('branch-aware build fails closed to staging except main',()=>{
  assert.equal(modeForBranch(RELEASE_BRANCH),'production');
- for(const branch of ['main','feature/cloudflare-pages-autotax-20261110',
+ for(const branch of ['release/autotax-pages-production-20261111','feature/cloudflare-pages-autotax-20261110',
    'release/autotax-pages-production-20261111-malicious','',undefined])
   assert.equal(modeForBranch(branch),'staging');
 });

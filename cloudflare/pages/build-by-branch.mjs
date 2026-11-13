@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 // AutoTax Cloudflare Pages branch-aware safety switch.
-// The only production branch is an explicitly reviewed release branch.
+// Cloudflare Pages production branch is GitHub main; other branches are previews.
 // Every other branch, unknown branch or local build remains STAGING/noindex.
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {resolve,dirname} from 'node:path';
-export const RELEASE_BRANCH='release/autotax-pages-production-20261111';
+export const RELEASE_BRANCH='main';
 export const modeForBranch=branch=>branch===RELEASE_BRANCH?'production':'staging';
 
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){

@@ -96,7 +96,19 @@ async function pdfForInvoice(row,index,total,mode){
  const app=window.WebInvoiceApp;
  app.progress((mode==='tax'?'Đang lấy PDF từ cổng Thuế ':'Đang lấy PDF gốc nhà phát hành ')+
   (index+1)+'/'+total);
- const detail=await app.fetchDetail(row);
+ // Transport-only retry for transient detail-fetch errors. The same invoice
+ // still passes to the EXISTING Pdf.buildInvoicePdf without transformation.
+ let detail;
+ try{detail=await app.fetchDetail(row)}
+ catch(error){
+  if(mode!=='tax')throw error;
+  await new Promise(resolve=>setTimeout(resolve,450));
+  try{detail=await app.fetchDetail(row)}
+  catch(retryError){
+   throw Error('Không lấy được chi tiết hóa đơn để dựng PDF: '+
+    String(retryError?.message||retryError||error).slice(0,180));
+  }
+ }
  const signature=detail?.head?.seller?.time||detail?.head?.signatureTime||'';
  const dateForFilename=window.Report.dateVN(signature||detail?.head?.nlap||row.tdlap).split('/').join('');
  const sellerMst=String(row.nbmst||detail?.head?.seller?.mst||'KhongRoMST').replace(/\D/g,'')||'KhongRoMST';
@@ -194,7 +206,11 @@ async function create(rows,mode='original'){
    'Ly do dung nguon CQT: '+(x.reason||'Yeu cau truc tiep PDF tu cong Thue'));
  }
  if(errors.length)guide.push('LOI KHONG XUAT DUOC:',...errors);
- if(!results.length)throw Error('Không lấy được PDF từ nhà phát hành hoặc cổng hoadondientu/CQT.');
+ if(!results.length)throw Error(
+  'Không xuất được PDF '+(mode==='tax'?'dựng':'nguồn')+
+  ': '+String(errors[0]||'Không lấy được PDF từ nhà phát hành hoặc cổng hoadondientu/CQT.').slice(0,360)+
+  (errors.length>1?' (và '+(errors.length-1)+' lỗi khác)':'')
+ );
  for(const file of results)
   await app.saveFile(file.name,file.data,'application/pdf');
  if(errors.length||attachments)

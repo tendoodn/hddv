@@ -98,7 +98,7 @@ $('webLoginForm').addEventListener('submit',async e=>{
  e.preventDefault();const btn=$('webLoginSubmit'),email=$('webLoginEmail').value.trim().toLowerCase();
  const password=$('webLoginPassword').value;
  if(btn.disabled)return;
- btn.disabled=true;loginSubmitting=true;
+ btn.disabled=true;loginSubmitting=true;window.__autotaxLoginBusy=true;
  const loginLabel=btn.textContent;btn.textContent='Đang đăng nhập…';
  message('webLoginStatus','Đang xác thực tài khoản…');
  try{
@@ -135,7 +135,7 @@ $('webLoginForm').addEventListener('submit',async e=>{
   void Promise.resolve().then(()=>window.AutoTaxRefreshWebAccount?.({force:true}))
     .catch(error=>console.warn('Chưa đồng bộ được hồ sơ sau đăng nhập:',error.message||error));
  }catch(error){message('webLoginStatus',accountFlow.message(error),true)}
- finally{loginSubmitting=false;btn.disabled=false;btn.textContent=loginLabel}
+ finally{loginSubmitting=false;window.__autotaxLoginBusy=false;btn.disabled=false;btn.textContent=loginLabel}
 });
 $('webSignupForm').addEventListener('submit',async e=>{
  e.preventDefault();
@@ -274,6 +274,7 @@ $('webLogout').addEventListener('click',async()=>{
  try{
   // Local sign-out is enough for this browser and must still work when the JWT
   // or refresh token has already expired.
+  await Promise.resolve(window.AutoTaxAuthBridgeExplicitLogout?.()).catch(()=>false);
   await client.auth.signOut({scope:'local'}).catch(()=>null);
  }finally{
   clearAutoTaxLocalSession();

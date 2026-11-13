@@ -1,7 +1,8 @@
 /* AutoTax V3.2 customer portal. Shares the same Supabase Auth + RPCs as the Chrome extension. */
 "use strict";
-const BASE="https://ucqqjdsoyvvaxswzbhaw.supabase.co";
-const PUBLIC_KEY="sb_publishable_7zUjUap6EkHJZ0Gp12vesw_UY-yB7jJ";
+const AUTOTAX_RUNTIME_CONTRACT=window.AutoTaxContract;
+const BASE=AUTOTAX_RUNTIME_CONTRACT?.supabase.url||"https://ucqqjdsoyvvaxswzbhaw.supabase.co";
+const PUBLIC_KEY=AUTOTAX_RUNTIME_CONTRACT?.supabase.publishableKey||"sb_publishable_7zUjUap6EkHJZ0Gp12vesw_UY-yB7jJ";
 const client=window.AutoTaxSharedClient||(window.AutoTaxSharedClient=window.supabase.createClient(BASE,PUBLIC_KEY));
 window.AutoTaxSharedMstVault?.setAuthProvider(async()=>{
  const {data:{session}}=await client.auth.getSession();

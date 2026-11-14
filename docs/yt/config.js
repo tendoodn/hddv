@@ -1,5 +1,4 @@
-/* AutoMedia backend endpoint. Set to your deployed HTTPS origin, e.g.:
-   window.AUTOMEDIA_API_BASE = "https://your-owned-media-api.example";
-   No backend is bundled into the Cloudflare Pages static site.
-   Keep this blank until the Docker service is online and tested. */
-window.AUTOMEDIA_API_BASE = "";
+/* Cloudflare Worker route, scoped to /yt/api/* only.
+   This API requires the separate autotax-yt-media Worker + Container deployment.
+   The frontend probes /yt/api/health and shows an offline notice until it is ready. */
+window.AUTOMEDIA_API_BASE = "/yt";

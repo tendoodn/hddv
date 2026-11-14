@@ -37,19 +37,27 @@ function restoreShop(){
   }
  }catch{}
 }
-function selectedPurchases(){
+// UI safety guard only. Real invoice authorization remains on the
+// authenticated AutoTax GDT/Team Mode backend, not in browser JavaScript.
+function selectedPurchaseScope(){
+ const mst=selectedMst();
  try{
   const result=window.WebResults?.exportRows?.()||[];
-  return Array.isArray(result)?result.filter(r=>r?.kind==='purchase'):[];
- }catch{return []}
+  if(!Array.isArray(result))return {valid:[],mismatched:0};
+  const purchases=result.filter(r=>r?.kind==='purchase');
+  const valid=purchases.filter(r=>
+    mst&&String(r.nmmst||'').replace(/[^0-9]/g,'')===mst);
+  return {valid,mismatched:purchases.length-valid.length};
+ }catch{return {valid:[],mismatched:0}}
 }
+function selectedPurchases(){return selectedPurchaseScope().valid}
 function renderScope(){
  const visible=!el('results')?.hidden;
  const rows=visible?selectedPurchases():[];
  el('tendooWebScope').textContent=!visible?
   'Tra cứu hóa đơn trước; sau đó chọn hóa đơn mua vào để lập file Tendoo.':
   rows.length?'Có '+rows.length+' hóa đơn mua vào trong phạm vi xuất hiện tại.':
-  'Phạm vi hiện tại chưa có hóa đơn mua vào. Hãy chọn hóa đơn mua vào.';
+  'Chưa có hóa đơn mua vào đúng MST hiện tại. Hãy tra cứu hoặc chọn lại MST.';
 }
 function renderAccount(){
  el('tendooWebAccount').textContent=state.user?
@@ -85,7 +93,11 @@ async function delegate(nativeId){
  if(nativeId==='stockCreateProductsBtn'&&original.hidden){
   status('Chưa phát hiện sản phẩm thiếu SKU. Hãy cập nhật danh mục và chọn hóa đơn mua vào.',true);return;
  }
- if(nativeId!=='stockSkuOpen'&&(el('results')?.hidden||!selectedPurchases().length)){
+ const purchaseScope=selectedPurchaseScope();
+ if(nativeId!=='stockSkuOpen'&&purchaseScope.mismatched>0){
+  status('Có hóa đơn thuộc MST khác hoặc thiếu MST người mua. Tra cứu lại trước khi xuất.',true);return;
+ }
+ if(nativeId!=='stockSkuOpen'&&(el('results')?.hidden||!purchaseScope.valid.length)){
   status('Hãy tra cứu và chọn hóa đơn mua vào trước khi tạo file nhập hàng.',true);return;
  }
  if(el('stockPlatform')?.value!=='tendoo'){

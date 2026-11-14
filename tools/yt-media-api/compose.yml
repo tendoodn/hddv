@@ -1,0 +1,21 @@
+services:
+  media-api:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      ALLOWED_ORIGINS: "https://tracuuhoadon.top,https://tracuuhoadon.pages.dev"
+      MAX_DURATION_SECONDS: "7200"
+      MAX_FILE_MB: "500"
+      MAX_WORKERS: "2"
+      FILE_TTL_SECONDS: "1800"
+    read_only: true
+    tmpfs:
+      - "/tmp:rw,nosuid,size=1536m,uid=10001,gid=10001"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    pids_limit: 100
+    mem_limit: 1536m

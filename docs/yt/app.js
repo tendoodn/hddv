@@ -108,7 +108,7 @@
     if (!configured) { say("Chưa cấu hình máy chủ tải media. Chủ website cần triển khai API trước khi sử dụng.", true); return; }
     say("Đang lấy thông tin và các mức chất lượng từ nguồn phát…");
     setBusy(true);
-    try { const info = await request("/api/info", { url }); render(info); say(""); }
+    try { const info = await request("/api/info", { url }); render({ ...info, url }); say(""); }
     catch (err) { say(err.message, true); }
     finally { setBusy(false); }
   });
@@ -156,7 +156,7 @@
     $("file-link").hidden = true;
     showProgress("Đang tạo tác vụ…", 0, "Máy chủ sẽ kiểm tra nguồn rồi chuẩn bị tệp.");
     try {
-      const response = await request("/api/jobs", { url: validate(input.value), kind: format, quality: Number(picked.value) });
+      const response = await request("/api/jobs", { url: current.url, kind: format, quality: Number(picked.value) });
       jobId = response.id;
       say("");
       await poll();

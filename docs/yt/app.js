@@ -10,7 +10,20 @@
   const AUDIO = [128, 192, 320];
   const ALLOWED = new Set(["youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com", "youtu.be", "www.youtu.be", "zingmp3.vn", "www.zingmp3.vn", "mp3.zing.vn", "m.zingmp3.vn"]);
   let current = null, format = "mp3", busy = false, processingJob = false, jobId = null, pollTimer = null;
-  if (!configured) serverNote.hidden = false;
+  if (!configured) {
+    serverNote.hidden = false;
+  } else {
+    serverNote.hidden = false;
+    serverNote.textContent = "Đang kiểm tra kết nối dịch vụ tải media…";
+    // This probe verifies that a real Cloudflare Container exists.
+    // A static Pages fallback HTML never counts as a healthy JSON API.
+    request("/api/health").then(health => {
+      if (health?.status !== "ok" || health?.service !== "AutoMedia") throw Error("Sai dịch vụ API.");
+      serverNote.hidden = true;
+    }).catch(() => {
+      serverNote.textContent = "Máy chủ tải media chưa hoạt động. Quản trị viên cần triển khai Cloudflare Worker + Container để bật chức năng tải thực tế.";
+    });
+  }
   function validate(value) {
     let url;
     try { url = new URL(value.trim()); } catch { throw Error("Anh vui lòng dán một đường dẫn hợp lệ."); }

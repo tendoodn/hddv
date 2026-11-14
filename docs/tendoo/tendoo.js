@@ -1,88 +1,146 @@
+/* AutoTax Tendoo Web 1.2.30.3 Candidate: full homepage clone.
+ * Uses existing WebResults selection, SKU, encrypted catalog cache and Supabase.
+ * No new user database, no Tendoo POST and no privileged keys in frontend.
+ */
 (()=>{
 'use strict';
+if(window.__AutoTaxTendooWorkspaceV12303)return;
+window.__AutoTaxTendooWorkspaceV12303=true;
 const el=id=>document.getElementById(id);
-const state={products:[],invoices:[],details:new Map(),links:{},missing:[]};
-const show=(message,error=false)=>{el('status').textContent=String(message);el('status').classList.toggle('error',error)};
-const norm=value=>globalThis.TendooImport.normalize(value);
-function download(bytes,name,type='application/octet-stream'){
-  const blob=new Blob([bytes],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');
-  a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);
+const state={user:null,mst:''};
+const statusBox=el('tendooWebStatus');
+function status(message,error=false){
+ if(!statusBox)return;
+ statusBox.textContent=String(message||'');
+ statusBox.dataset.error=error?'true':'false';
 }
-function render(){
-  const ready=state.products.length&&state.invoices.length;
-  state.missing=ready?globalThis.TendooImport.missing(state.invoices,state.details,state.products,state.links):[];
-  el('catalogState').textContent=state.products.length+' SKU đã tải từ danh mục cục bộ.';
-  el('invoiceState').textContent=state.invoices.length+' hóa đơn mua vào đã đọc từ JSON cục bộ.';
-  el('matchSummary').textContent=ready?(state.missing.length?'Còn '+state.missing.length+' sản phẩm cần liên kết hoặc tạo mới.':'Đã khớp SKU. Kiểm tra hóa đơn và file xuất trước khi nhập trên Tendoo.'):'Chọn danh mục và hóa đơn để đối chiếu.';
-  el('productExport').disabled=!ready||state.missing.length===0;
-  el('stockExport').disabled=!ready||state.missing.length>0;
-  const area=el('missingRows');area.replaceChildren();
-  for(const item of state.missing.slice(0,250)){
-    const row=document.createElement('div');row.className='missing-row';
-    const label=document.createElement('span');label.textContent=item.name;
-    const input=document.createElement('input');input.placeholder='Nhập SKU có trong danh mục';input.setAttribute('aria-label','Liên kết SKU cho '+item.name);
-    input.value=state.links[item.key]||'';input.maxLength=100;
-    input.addEventListener('change',()=>{
-      const value=input.value.trim();
-      if(!value){delete state.links[item.key];setTimeout(render,0);return}
-      if(!state.products.some(p=>p.sku===value)){show('SKU không có trong danh mục. Tải lại BC_San_Pham nếu đã thêm hàng.',true);return}
-      state.links[item.key]=value;setTimeout(render,0);show('Đã liên kết '+item.name+' → '+value);
-    });
-    row.append(label,input);area.append(row);
+function selectedMst(){
+ const raw=String(el('mstFree')?.value||el('mst')?.value||'').trim();
+ return /^(?:[0-9]{10}|[0-9]{12}|[0-9]{13})$/.test(raw)?raw:'';
+}
+function shopKey(){
+ if(!state.user?.id||!state.mst)return null;
+ return 'autotax:tendoo:store-candidate:'+state.user.id+':'+state.mst;
+}
+function clearShop(){
+ el('tendooWebShopName').value='';
+ el('tendooWebShopPhone').value='';
+}
+function restoreShop(){
+ clearShop();
+ const key=shopKey();if(!key)return;
+ try{
+  const saved=JSON.parse(sessionStorage.getItem(key)||'null');
+  if(saved&&typeof saved==='object'&&typeof saved.phone==='string'){
+   el('tendooWebShopPhone').value=saved.phone.slice(0,15);
+   el('tendooWebShopName').value=String(saved.name||'').slice(0,160);
   }
+ }catch{}
 }
-function requireEngine(){
-  if(!globalThis.TendooImport||!globalThis.Xlsx?.buildXlsx||!globalThis.Zip?.writeZip)
-    throw Error('Thư viện Excel/ZIP cục bộ chưa sẵn sàng.');
+function selectedPurchases(){
+ try{
+  const result=window.WebResults?.exportRows?.()||[];
+  return Array.isArray(result)?result.filter(r=>r?.kind==='purchase'):[];
+ }catch{return []}
 }
-async function readJSON(file){
-  if(!file||file.size>2*1024*1024)throw Error('JSON vượt 2 MB hoặc chưa chọn tệp.');
-  const json=JSON.parse(await file.text());
-  if(!json||!Array.isArray(json.invoices)||json.invoices.length>100||json.invoices.length===0||
-     !json.details||typeof json.details!=='object'||Array.isArray(json.details))
-    throw Error('JSON cần invoices[] (1–100) và details theo khóa hóa đơn.');
-  const invoices=[],details=new Map();let totalLines=0,seen=new Set();
-  for(const invoice of json.invoices){
-    if(!invoice||typeof invoice.key!=='string'||!invoice.key||invoice.key.length>150||seen.has(invoice.key))
-      throw Error('Mã hóa đơn thiếu hoặc bị trùng.');
-    seen.add(invoice.key);
-    const source=json.details[invoice.key],lines=Array.isArray(source)?source:source?.lines;
-    if(!Array.isArray(lines)||!lines.length||lines.length>500)throw Error('Hóa đơn '+invoice.key+' thiếu chi tiết hoặc quá 500 dòng.');
-    const checked=lines.map(line=>{
-      if(!line||typeof line.ten!=='string'||!line.ten.trim()||line.ten.length>220)
-        throw Error('Tên sản phẩm không hợp lệ.');
-      const quantity=Number(line.sl),price=Number(line.dgia);
-      if(!Number.isFinite(quantity)||quantity<=0||!Number.isFinite(price)||price<0)
-        throw Error('Số lượng hoặc đơn giá không hợp lệ ở '+invoice.key);
-      return {...line,ten:line.ten.trim(),sl:quantity,dgia:price};
-    });
-    totalLines+=checked.length;if(totalLines>10000)throw Error('Quá 10.000 dòng sản phẩm.');
-    invoices.push({...invoice,kind:'purchase'});details.set(invoice.key,{lines:checked});
-  }
-  return {invoices,details};
+function renderScope(){
+ const visible=!el('results')?.hidden;
+ const rows=visible?selectedPurchases():[];
+ el('tendooWebScope').textContent=!visible?
+  'Tra cứu hóa đơn trước; sau đó chọn hóa đơn mua vào để lập file Tendoo.':
+  rows.length?'Có '+rows.length+' hóa đơn mua vào trong phạm vi xuất hiện tại.':
+  'Phạm vi hiện tại chưa có hóa đơn mua vào. Hãy chọn hóa đơn mua vào.';
 }
-el('catalogFile').addEventListener('change',async e=>{
-  try{requireEngine();const f=e.target.files?.[0];if(!f)return;state.products=await globalThis.TendooImport.catalog(f,'tendoo');state.links={};render();show('Đã nhận danh mục; không gửi dữ liệu ra mạng.')}
-  catch(err){state.products=[];render();show(err.message,true)}
-});
-el('invoiceFile').addEventListener('change',async e=>{
-  try{const f=e.target.files?.[0];if(!f)return;const data=await readJSON(f);state.invoices=data.invoices;state.details=data.details;state.links={};render();show('Đã đọc JSON; không gửi dữ liệu ra mạng.')}
-  catch(err){state.invoices=[];state.details=new Map();render();show(err.message,true)}
-});
-el('productExport').addEventListener('click',()=>{
-  try{requireEngine();if(!state.missing.length)throw Error('Không còn sản phẩm cần tạo.');
-    const rows=state.missing.map((p,i)=>({...p,code:'',price:p.price,salePrice:p.price}));
-    const bytes=globalThis.TendooImport.makeProductCreationFile(rows);
-    download(bytes,'Tao_Them_SP_Tendoo_Candidate.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-    show('Đã tạo Excel '+rows.length+' sản phẩm. Hãy kiểm tra SKU và giá trước khi nhập lên Tendoo.');
-  }catch(err){show(err.message,true)}
-});
-el('stockExport').addEventListener('click',()=>{
-  try{requireEngine();if(state.missing.length)throw Error('Còn SKU chưa liên kết.');
-    const result=globalThis.TendooImport.makePackage(state.invoices,state.details,state.products,globalThis.TendooImport.builtinTemplate('tendoo'),state.links);
-    download(result.zip,'AutoTax_Tendoo_NhapKho_Candidate.zip','application/zip');
-    show('Đã xuất '+result.count+' file phiếu nhập kho. Chưa nhập trực tiếp lên Tendoo.');
-  }catch(err){show(err.message,true)}
-});
-render();
+function renderAccount(){
+ el('tendooWebAccount').textContent=state.user?
+  'AutoTax: '+String(state.user.email||'Đã đăng nhập')+
+  ' · MST: '+(state.mst||'chưa chọn'):
+  'Chưa đăng nhập AutoTax. Phiên đăng nhập dùng chung với trang chủ.';
+ renderScope();
+}
+async function refreshSession(){
+ const client=window.AutoTaxSharedClient;
+ if(!client?.auth){state.user=null;clearShop();state.mst='';renderAccount();return}
+ try{
+  const {data,error}=await client.auth.getSession();
+  if(error)throw error;
+  const user=data?.session?.user||null;
+  const priorUser=state.user?.id||null,priorMst=state.mst;
+  state.user=user;state.mst=selectedMst();
+  if(priorUser!==user?.id||priorMst!==state.mst)restoreShop();
+  renderAccount();
+ }catch{
+  state.user=null;state.mst='';clearShop();renderAccount();
+ }
+}
+async function delegate(nativeId){
+ await refreshSession();
+ if(!state.user){status('Đăng nhập AutoTax ở phía trên để tiếp tục.',true);return}
+ if(!state.mst){status('Chọn MST hợp lệ trước khi dùng Tendoo.',true);return}
+ const original=el(nativeId);
+ if(!original){status('Bộ xử lý Web chưa khởi tạo: '+nativeId,true);return}
+ if(nativeId==='stockMapBtn'&&original.hidden){
+  status('Cần tra cứu hóa đơn và cập nhật danh mục trước khi liên kết SKU.',true);return;
+ }
+ if(nativeId==='stockCreateProductsBtn'&&original.hidden){
+  status('Chưa phát hiện sản phẩm thiếu SKU. Hãy cập nhật danh mục và chọn hóa đơn mua vào.',true);return;
+ }
+ if(nativeId!=='stockSkuOpen'&&(el('results')?.hidden||!selectedPurchases().length)){
+  status('Hãy tra cứu và chọn hóa đơn mua vào trước khi tạo file nhập hàng.',true);return;
+ }
+ if(el('stockPlatform')?.value!=='tendoo'){
+  el('stockPlatform').value='tendoo';
+  el('stockPlatform').dispatchEvent(new Event('change',{bubbles:true}));
+ }
+ original.click();
+ status(nativeId==='stockSkuOpen'?'Đã mở danh mục SKU của Web AutoTax.':
+  'Đã chuyển thao tác sang bộ xử lý nhập kho dùng chung. Xem kết quả tại khu vực hóa đơn.');
+}
+function saveShop(){
+ if(!state.user?.id||!state.mst){status('Đăng nhập AutoTax và chọn MST trước khi lưu.',true);return}
+ const phone=el('tendooWebShopPhone').value.replace(/[^0-9]/g,'');
+ const name=el('tendooWebShopName').value.replace(/\s+/g,' ').trim();
+ if(!/^0[0-9]{9,10}$/.test(phone)){
+  status('SĐT cửa hàng phải có 10–11 chữ số và bắt đầu bằng 0.',true);return;
+ }
+ try{
+  sessionStorage.setItem(shopKey(),JSON.stringify({name:name.slice(0,160),phone}));
+  status('Đã lưu thông tin chỉ trên phiên trình duyệt này. SĐT chưa được Tendoo xác minh.');
+ }catch{status('Trình duyệt không cho lưu dữ liệu phiên. Thông tin sẽ mất khi đóng trang.',true)}
+}
+function init(){
+ const mapped={
+  tendooWebCatalog:'stockSkuOpen',
+  tendooWebMapSku:'stockMapBtn',
+  tendooWebExportProducts:'stockCreateProductsBtn',
+  tendooWebExportStock:'stockDownloadBtn'
+ };
+ for(const [button,nativeId] of Object.entries(mapped))
+  el(button)?.addEventListener('click',()=>void delegate(nativeId));
+ el('tendooWebSaveShop')?.addEventListener('click',saveShop);
+ const onMstChange=()=>{const next=selectedMst();if(next!==state.mst){
+  state.mst=next;restoreShop();renderAccount();
+ }};
+ el('mstFree')?.addEventListener('change',onMstChange);
+ el('mst')?.addEventListener('change',onMstChange);
+ document.addEventListener('autotax-web-user-ready',()=>void refreshSession());
+ document.addEventListener('autotax-team-msts-revoked',()=>void refreshSession());
+ for(const event of ['change','click']){
+  el('resultRows')?.addEventListener(event,renderScope);
+  el('visibleKind')?.addEventListener(event,renderScope);
+  el('visibleMonth')?.addEventListener(event,renderScope);
+ }
+ const scopeText=el('selectionCount');
+ if(scopeText&&typeof MutationObserver==='function'){
+  const observer=new MutationObserver(renderScope);
+  observer.observe(scopeText,{subtree:true,characterData:true,childList:true});
+  window.addEventListener('pagehide',()=>observer.disconnect(),{once:true});
+ }
+ window.AutoTaxSharedClient?.auth?.onAuthStateChange?.(
+  ()=>queueMicrotask(()=>void refreshSession()));
+ void refreshSession();
+}
+if(document.readyState==='loading')
+ document.addEventListener('DOMContentLoaded',init,{once:true});
+else init();
 })();

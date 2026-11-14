@@ -36,6 +36,9 @@ export class AutoMediaContainer extends DurableObject {
     url.host = "container";
     const forwarded = new Request(url, request);
     forwarded.headers.delete("host");
+    // Inject the visitor IP supplied by Cloudflare (never trust client-sent
+    // X-AutoMedia-Client-IP). Backend uses it only for a short rate-limit window.
+    forwarded.headers.set("X-AutoMedia-Client-IP", request.headers.get("CF-Connecting-IP") || "unknown");
     return this.ctx.container.getTcpPort(PORT).fetch(forwarded);
   }
 

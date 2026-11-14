@@ -29,7 +29,6 @@ globalThis.AutoMediaHLS = (() => {
     if(entries[0]!=="#EXTM3U") throw Error("Dữ liệu không phải danh sách HLS hợp lệ.");
     const variants=[], groups=new Map();
     let nextVariant=null;
-    let externalAudio=false;
     for (const item of entries.slice(1)) {
       if(item.startsWith("#EXT-X-SESSION-KEY:")) {
         const attrs=attributes(item.slice(19));
@@ -46,18 +45,18 @@ globalThis.AutoMediaHLS = (() => {
         const res=nextVariant.RESOLUTION||"";
         const h=Number(res.split("x")[1]||0);
         const bandwidth=Number(nextVariant.BANDWIDTH||0);
-        const audio=nextVariant.AUDIO && groups.has(nextVariant.AUDIO);
+        const audioGroup=nextVariant.AUDIO||"";
         variants.push({
           url:urlFor(item,base),
           label:h?h+"p":bandwidth?Math.round(bandwidth/1000)+" kbps":"Mặc định",
           height:h,bandwidth,
-          separateAudio:Boolean(audio),
+          audioGroup,
         });
         nextVariant=null;
       }
     }
     const master = variants.length>0;
-    if(master) return {master:true,variants:variants.sort((a,b)=>(b.height-a.height)||(b.bandwidth-a.bandwidth))};
+    if(master) return {master:true,variants:variants.map(v=>({...v,separateAudio:!!(v.audioGroup && groups.has(v.audioGroup))})).sort((a,b)=>(b.height-a.height)||(b.bandwidth-a.bandwidth))};
     if(entries.some(x=>x.startsWith("#EXT-X-STREAM-INF:")))throw Error("Không đọc được mức chất lượng HLS.");
     if(!entries.includes("#EXT-X-ENDLIST"))throw Error("Chỉ hỗ trợ danh sách phát đã kết thúc (VOD), không hỗ trợ live.");
     let map=null, encrypted=false,unsupported=false;

@@ -27,7 +27,7 @@ test('Candidate stays isolated from production SEO, retains root-based scripts',
  assert.match(clone,/name="robots" content="noindex,nofollow,noarchive"/);
  assert.match(clone,/href="https:\/\/tracuuhoadon\.top\/tendoo\/"/);
  assert.match(clone,/class="autotax-web-main autotax-tendoo-candidate"/);
- assert.match(clone,/tendoo\.js\?v=12304clone1/);
+ assert.match(clone,/tendoo\.js\?v=12305clone1/);
  const ids=(html)=>{const counts=new Map();for(const m of html.matchAll(/\bid="([^"]+)"/g))
   counts.set(m[1],(counts.get(m[1])||0)+1);return counts;};
  const original=ids(home),candidate=ids(clone);

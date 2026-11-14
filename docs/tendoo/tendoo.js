@@ -54,10 +54,17 @@ function selectedPurchases(){return selectedPurchaseScope().valid}
 function renderScope(){
  const visible=!el('results')?.hidden;
  const rows=visible?selectedPurchases():[];
+ // Web exportRows intentionally expands an empty checkbox selection to all.
+ // Direct Tendoo mutations must use explicit selectedRows + server invoice proof.
+ const explicit=visible?(window.WebResults?.selectedRows?.()||[])
+  .filter(r=>r?.kind==='purchase'):[];
  el('tendooWebScope').textContent=!visible?
   'Tra cứu hóa đơn trước; sau đó chọn hóa đơn mua vào để lập file Tendoo.':
-  rows.length?'Có '+rows.length+' hóa đơn mua vào trong phạm vi xuất hiện tại.':
-  'Chưa có hóa đơn mua vào đúng MST hiện tại. Hãy tra cứu hoặc chọn lại MST.';
+  !rows.length?'Chưa có hóa đơn mua vào đúng MST hiện tại.':
+  explicit.length?
+   'Đã tick '+explicit.length+' hóa đơn mua vào · phạm vi xuất file Web: '+rows.length+' hóa đơn.':
+   'Chưa tick hóa đơn riêng. Xuất file Web sẽ sử dụng '+rows.length+
+    ' hóa đơn mua vào đang lọc; nhập trực tiếp sau này bắt buộc phải tick và được backend xác minh.';
 }
 function renderAccount(){
  el('tendooWebAccount').textContent=state.user?

@@ -5,6 +5,7 @@ services:
     name: autotax-media-web
     runtime: docker
     plan: free
+    autoDeployTrigger: off
     dockerContext: .
     dockerfilePath: ./tools/yt-media-api/Dockerfile.render
     healthCheckPath: /api/health

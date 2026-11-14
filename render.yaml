@@ -1,0 +1,23 @@
+# Free public prototype: one URL for web UI and yt-dlp/FFmpeg API.
+# Configure Render using https://dashboard.render.com/blueprints
+services:
+  - type: web
+    name: autotax-media-web
+    runtime: docker
+    plan: free
+    dockerContext: .
+    dockerfilePath: ./tools/yt-media-api/Dockerfile.render
+    healthCheckPath: /api/health
+    envVars:
+      - key: MAX_DURATION_SECONDS
+        value: "1200"
+      - key: MAX_FILE_MB
+        value: "50"
+      - key: MAX_WORKERS
+        value: "1"
+      - key: FILE_TTL_SECONDS
+        value: "300"
+      - key: MEDIA_TEMP_DIR
+        value: /tmp/automedia-jobs
+      - key: ALLOWED_ORIGINS
+        value: https://tracuuhoadon.top,https://tracuuhoadon.pages.dev

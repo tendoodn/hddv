@@ -9,7 +9,7 @@
   const configured = Boolean(BASE) || (location.hostname === "localhost" && location.port === "8000");
   const AUDIO = [128, 192, 320];
   const ALLOWED = new Set(["youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com", "youtu.be", "www.youtu.be", "zingmp3.vn", "www.zingmp3.vn", "mp3.zing.vn", "m.zingmp3.vn"]);
-  let current = null, format = "mp3", busy = false, jobId = null, pollTimer = null;
+  let current = null, format = "mp3", busy = false, processingJob = false, jobId = null, pollTimer = null;
   if (!configured) serverNote.hidden = false;
   function validate(value) {
     let url;
@@ -27,9 +27,9 @@
   }
   function setBusy(value) {
     busy = value;
-    analyze.disabled = value;
+    analyze.disabled = value || processingJob;
     analyze.textContent = value ? "Đang phân tích…" : "✧ Phân tích liên kết →";
-    download.disabled = value || !current || !rights.checked;
+    download.disabled = value || processingJob || !current || !rights.checked;
   }
   async function request(path, body) {
     const ctl = new AbortController();
@@ -136,6 +136,7 @@
     try {
       const j = await request("/api/jobs/" + encodeURIComponent(jobId));
       if (j.status === "ready") {
+        processingJob = false; setBusy(false);
         showProgress("Tệp đã sẵn sàng", 100, "Tệp sẽ được lưu về thiết bị khi anh bấm nút tải.");
         const link = $("file-link");
         link.href = BASE + "/api/jobs/" + encodeURIComponent(jobId) + "/file";
@@ -146,13 +147,13 @@
       const titles = { queued: "Đang xếp hàng…", downloading: "Đang tải dữ liệu…", processing: "Đang chuyển đổi định dạng…", running: "Đang xử lý…" };
       showProgress(titles[j.status] || "Đang xử lý…", j.percent, j.message || "Thời gian tùy thuộc dung lượng tệp và máy chủ.");
       pollTimer = setTimeout(poll, 1600);
-    } catch (err) { showProgress("Tải không thành công", 0, err.message); say(err.message, true); download.disabled = false; }
+    } catch (err) { processingJob = false; setBusy(false); showProgress("Tải không thành công", 0, err.message); say(err.message, true); }
   }
   download.addEventListener("click", async () => {
-    if (!current || busy || !rights.checked) return;
+    if (!current || busy || processingJob || !rights.checked) return;
     const picked = document.querySelector('input[name="quality"]:checked');
     if (!picked) { say("Anh chọn chất lượng cần tải trước nhé.", true); return; }
-    setBusy(true);
+    processingJob = true; setBusy(true);
     $("file-link").hidden = true;
     showProgress("Đang tạo tác vụ…", 0, "Máy chủ sẽ kiểm tra nguồn rồi chuẩn bị tệp.");
     try {
@@ -160,7 +161,7 @@
       jobId = response.id;
       say("");
       await poll();
-    } catch (err) { showProgress("Không thể bắt đầu", 0, err.message); say(err.message, true); }
+    } catch (err) { processingJob = false; showProgress("Không thể bắt đầu", 0, err.message); say(err.message, true); }
     finally { setBusy(false); }
   });
 })();

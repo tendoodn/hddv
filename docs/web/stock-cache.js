@@ -13,7 +13,7 @@ function db(){
   };
   req.onsuccess=()=>resolve(req.result);
   req.onerror=()=>reject(req.error||Error('IndexedDB không sẵn sàng'));
- });
+ }).catch(error=>{dbPromise=null;throw error});
  return dbPromise;
 }
 // Do not report a saved catalog until the IndexedDB transaction commits.

@@ -1,69 +1,35 @@
-// UI-only storage plan cache tests. Never uses real Supabase or customer records.
+// 1.2.30.5 Candidate: DATA365 retirement and device-only SKU guardrails.
+// Offline/static: no real Supabase credentials, payment requests or customer data.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
 
 const customer=readFileSync(new URL('../../docs/customer.js',import.meta.url),'utf8');
 const stock=readFileSync(new URL('../../docs/web/stock-cache.js',import.meta.url),'utf8');
-const uiFn=customer.match(/async function storageActiveForPlanUi\(userId\)\{[\s\S]*?\n\}/)?.[0];
-assert.ok(uiFn,'DATA365 cache helper missing');
+const payment=readFileSync(new URL('../../docs/data365-payment.js',import.meta.url),'utf8');
 
-function makeCache(rpc,clock){
- const source=[
-  'const STORAGE_PLAN_UI_TTL_MS=30000;',
-  'const storagePlanUiCache=new Map();',
-  'const Date={now:()=>clock.now};',
-  'const console={warn:()=>{}};',
-  'function clearStoragePlanUiCache(){storagePlanUiCache.clear()}',
-  uiFn,
-  'return {get:storageActiveForPlanUi,clear:clearStoragePlanUiCache};'
- ].join('\n');
- return new Function('rpc','clock',source)(rpc,clock);
-}
-
-test('25 simultaneous display checks for same user coalesce into one Supabase RPC',async()=>{
- let requests=0,release;
- const pending=new Promise(resolve=>{release=resolve});
- const clock={now:0};
- const cache=makeCache(name=>{
-  assert.equal(name,'addon_has_data_storage');
-  requests++;return pending;
- },clock);
- const results=Array.from({length:25},()=>cache.get('user-A'));
- assert.equal(requests,1);
- release(true);
- assert((await Promise.all(results)).every(Boolean));
- assert.equal(await cache.get('user-A'),true);
- assert.equal(requests,1,'Within 30 seconds, plan display makes no extra RPC');
- clock.now=30001;
- assert.equal(await cache.get('user-A'),true);
- assert.equal(requests,2,'After UI-only TTL, display status revalidates');
- cache.clear();
- assert.equal(await cache.get('user-A'),true);
- assert.equal(requests,3,'Payment must invalidate cached UI status');
+test('retired DATA365 cannot appear in package cards or start an order',()=>{
+ assert.match(customer,/p\.code!=='DATA365'/);
+ assert.match(customer,/if\(packageCode==="DATA365"\)\{\s*showMessage\(/);
+ assert.doesNotMatch(customer,/addon_has_data_storage/);
+ assert.doesNotMatch(customer,/AutoTaxData365Payment\.open/);
+ assert.doesNotMatch(payment,/fetch\(|\.rpc\(|addon-create-order|sepay|vietqr/i);
 });
-
-test('Cache is user-scoped and a failed status request does not poison the next attempt',async()=>{
- let checks=0;
- const clock={now:500};
- const cache=makeCache(()=>{
-  checks++;
-  if(checks===1)return Promise.reject(Error('temporary network outage'));
-  return Promise.resolve(checks===2);
- },clock);
- assert.equal(await cache.get('user-A'),false);
- assert.equal(await cache.get('user-A'),true,'Failure is not cached');
- assert.equal(await cache.get('user-B'),false,'User B cannot inherit user A status');
- assert.equal(checks,3);
- assert.equal(await cache.get('user-A'),true);
- assert.equal(checks,3);
+test('Web SKU catalog is AES-GCM encrypted in IndexedDB, account+MST scoped',()=>{
+ assert.match(stock,/indexedDB\.open\(/);
+ assert.match(stock,/crypto\.subtle\.encrypt/);
+ assert.match(stock,/crypto\.subtle\.decrypt/);
+ assert.match(stock,/keyOf\(user,platform,value\.mst\)/);
+ assert.match(stock,/keyOf\(user,platform,current\)/);
+ assert.match(stock,/async function loadCloud\(\)\{return null\}/);
+ assert.match(stock,/async function saveCloud\(\)\{return false\}/);
+ assert.doesNotMatch(stock,/\.from\('addon_user_stock_catalogs'\)/);
 });
-
-test('Cached DATA365 display never substitutes for fresh server-side catalog permission',()=>{
- assert.match(customer,/loadPackages\(session\.user\.id\)/);
- assert.match(customer,/storageActiveForPlanUi\(userId\)/);
- assert.match(customer,/clearStoragePlanUiCache\(\);clearPackageCatalogUiCache\(\);await refresh\(\)/);
- assert.match(customer,/clearStoragePlanUiCache\(\);clearPackageCatalogUiCache\(\);\s*await refresh\(\)/);
- assert.match(stock,/if\(!client\|\|!await entitled\(client\)\)return false/);
- assert.match(stock,/client\.from\('addon_user_stock_catalogs'\)/);
+test('retired payment compatibility API denies even when no DOM is available',async()=>{
+ const context={window:{},console};
+ vm.runInNewContext(payment,context,{filename:'data365-payment.js'});
+ const response=await context.window.AutoTaxData365Payment.open();
+ assert.equal(response.available,false);
+ assert.equal(response.localOnly,true);
 });

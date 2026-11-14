@@ -84,7 +84,7 @@ const safeFilename=s=>String(s||"media").replace(/[^a-zA-Z0-9_.-]/g,"_").slice(0
 chrome.runtime.onMessage.addListener((message,sender,sendResponse)=>{
   if(!message||typeof message!=="object")return false;
   if(message.type==="AM_LIST"){
-    enqueue.then(getItems).then(items=>sendResponse({ok:true,items})).catch(()=>sendResponse({ok:false,error:"Không thể đọc danh sách nguồn"}));
+    enqueue.then(getItems).then(items=>sendResponse({ok:true,items:items.map(({url,...rest})=>rest)})).catch(()=>sendResponse({ok:false,error:"Không thể đọc danh sách nguồn"}));
     return true;
   }
   if(message.type==="AM_CLEAR"){

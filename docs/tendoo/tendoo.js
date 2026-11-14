@@ -24,9 +24,9 @@ function render(){
     input.value=state.links[item.key]||'';input.maxLength=100;
     input.addEventListener('change',()=>{
       const value=input.value.trim();
-      if(!value){delete state.links[item.key];render();return}
+      if(!value){delete state.links[item.key];setTimeout(render,0);return}
       if(!state.products.some(p=>p.sku===value)){show('SKU không có trong danh mục. Tải lại BC_San_Pham nếu đã thêm hàng.',true);return}
-      state.links[item.key]=value;render();show('Đã liên kết '+item.name+' → '+value);
+      state.links[item.key]=value;setTimeout(render,0);show('Đã liên kết '+item.name+' → '+value);
     });
     row.append(label,input);area.append(row);
   }

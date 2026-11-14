@@ -1,14 +1,31 @@
-# AutoMedia Companion — Chrome Manifest V3
-Tiện ích độc lập, không kết nối tài khoản AutoTax và không dùng máy chủ.
-Tính năng: quan sát URL media trên trang YouTube/Zing đã phát, liệt kê loại và chất lượng, chỉ tải những URL trực tiếp mà Chrome chấp nhận.
-Không theo dõi nội dung tab khác ngoài các domain đã khai báo. Không thu thập cookie hay dùng quyền debugger; chỉ lưu tạm URL media trong chrome.storage.session.
+# AutoMedia Companion v0.2.0 — thử nghiệm HLS miễn phí
 
-## Cài thử
-1. Mở chrome://extensions, bật Developer mode.
-2. Chọn Load unpacked và trỏ vào thư mục chứa manifest.json.
-3. Mở YouTube/Zing MP3, phát nội dung bạn có quyền lưu; bấm biểu tượng AutoMedia Companion để quét nguồn.
-4. Chọn một URL trực tiếp. Các luồng HLS/DASH/Range phân đoạn bị từ chối.
+Bản này nâng cấp từ v0.1.0, là tiện ích Chrome Manifest V3 độc lập với AutoTax.
 
-CẢNH BÁO: Link YouTube có chữ ký thường chỉ tồn tại trong thời gian ngắn, nhiều luồng tách âm/video hoặc chỉ là phân đoạn. Extension không bảo đảm tải MP4 hoàn chỉnh, không ghép hình/tiếng, và không tải nội dung DRM/riêng tư/trả phí. Để mã hóa audio thành MP3, chọn tệp đã tải trong /yt.
+## Có thể làm
+- Quan sát URL media khi người dùng mở và phát nội dung trên YouTube/Zing trong tab được cấp quyền.
+- Tải tệp media đơn lẻ khi URL nguồn và Chrome cho phép.
+- Phát hiện các playlist HLS .m3u8 không mã hóa, đọc danh sách chất lượng, tải phân đoạn VOD và ghép cục bộ bằng Offscreen Document.
+- Xuất video transport stream thành .ts, hoặc giữ cấu trúc fragmented MP4 .mp4 nếu playlist có EXT-X-MAP. Không đổi codec.
+- Chuyển các tệp âm thanh đã có thành MP3 128/192/320 kbps trong trang /yt.
 
-Chỉ sử dụng cho nội dung được phép tải. Mã viết mới, không dùng lại mã nguồn Savior.
+## Hạn chế bắt buộc
+- Không tải DRM, AES-128 encrypted HLS, nội dung riêng tư, video VIP hoặc nội dung không được phép.
+- Chỉ hỗ trợ HLS VOD ENDLIST, một luồng hình+tiếng hoặc âm thanh, không hỗ trợ nguồn âm thanh tách rời (tránh file MP4 không tiếng).
+- Không ghép DASH YouTube, không tự động lấy URL YouTube từ link trang, không vượt chữ ký URL; URL có thể hết hạn.
+- HLS BYTERANGE, discontinuity, low-latency, live và playlist lồng nhau chưa hỗ trợ.
+- HLS tối đa 400 phân đoạn và 120 MB để tránh hết RAM. .ts không phải .mp4: phát bằng VLC hoặc ứng dụng hỗ trợ định dạng TS.
+- Việc tải tùy thuộc phản hồi của nguồn, không được khẳng định thành công chỉ vì Chrome nhận yêu cầu.
+- HLS xử lý trong Offscreen, không cần Worker Cloudflare, VPS hay FFmpeg server.
+
+## Cài
+1. Tải /yt/automedia-companion.zip và giải nén.
+2. Mở chrome://extensions -> Developer mode -> Load unpacked -> chọn thư mục chứa manifest.json.
+3. Phát nội dung mà bạn sở hữu/có quyền lưu trên trang được hỗ trợ, rồi mở popup Extension hoặc /yt -> Quét lại.
+4. Với HLS, bấm Xem chất lượng HLS, chọn mức có thể tải, chờ ghép và kiểm tra Chrome Downloads.
+5. Nếu hiện 'không hỗ trợ' thì URL này không thuộc loại có thể tải hoàn chỉnh; không tự ý mở rộng quyền truy cập.
+
+Mã AutoMedia tự viết. Thiết kế tham khảo công khai từ Media Bridge (MIT):
+https://github.com/jvillegasd/media-bridge
+Và tài liệu Chrome Offscreen:
+https://developer.chrome.com/docs/extensions/reference/api/offscreen

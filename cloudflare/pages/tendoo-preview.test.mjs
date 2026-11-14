@@ -44,3 +44,9 @@ test('Shared session, SKU mapping and invoice scope; direct Tendoo writes disabl
  assert.doesNotMatch(source,/\bfetch\s*\(|XMLHttpRequest|WebSocket|service_role|SUPABASE_SERVICE_ROLE/i);
  new Function(source);
 });
+
+test('MST safety guard blocks stale purchase rows with a different buyer tax ID',()=>{
+ assert.match(source,/selectedPurchaseScope/);
+ assert.match(source,/r\.nmmst/);
+ assert.match(source,/purchaseScope\.mismatched>0/);
+});

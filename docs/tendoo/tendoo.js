@@ -57,7 +57,8 @@ function renderScope(){
  // Web exportRows intentionally expands an empty checkbox selection to all.
  // Direct Tendoo mutations must use explicit selectedRows + server invoice proof.
  const explicit=visible?(window.WebResults?.selectedRows?.()||[])
-  .filter(r=>r?.kind==='purchase'):[];
+  .filter(r=>r?.kind==='purchase'&&state.mst&&
+   String(r.nmmst||'').replace(/[^0-9]/g,'')===state.mst):[];
  el('tendooWebScope').textContent=!visible?
   'Tra cứu hóa đơn trước; sau đó chọn hóa đơn mua vào để lập file Tendoo.':
   !rows.length?'Chưa có hóa đơn mua vào đúng MST hiện tại.':

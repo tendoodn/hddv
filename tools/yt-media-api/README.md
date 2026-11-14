@@ -37,3 +37,36 @@ window.AUTOMEDIA_API_BASE = "https://media-api.example.com";
 
 ## Lưu ý pháp lý
 Điều khoản YouTube và Zing MP3 có các giới hạn tải/sao chép lại nội dung; website chỉ sử dụng cho nội dung được phép. Cần kiểm tra điều khoản mới nhất trước khi mở công khai hoặc thương mại hóa.
+
+## Cloudflare Pages + Workers Containers (ưu tiên triển khai /yt)
+Cloudflare Pages của AutoTax tiếp tục phục vụ giao diện \`docs/yt/\` từ \`main\`; chỉ API \`https://tracuuhoadon.top/yt/api/*\` được Worker mới bắt và chuyển vào Container. **Không thay thế Pages project \`tracuuhoadon\`, không đổi DNS, không di chuyển Supabase.**
+
+Kiến trúc:
+\`\`\`
+https://tracuuhoadon.top/yt/             -> Cloudflare Pages (HTML/CSS/JS)
+https://tracuuhoadon.top/yt/api/health   -> Worker autotax-yt-media
+                                           -> Durable Object (single instance)
+                                           -> Cloudflare Container (Python + Node + FFmpeg)
+\`\`\`
+
+Yêu cầu bắt buộc: **Cloudflare Workers Paid + Containers**, quyền deploy Worker/Container vào cùng Cloudflare account và zone \`tracuuhoadon.top\`, và Docker để build image. Workers Free / Pages riêng không thể chạy yt-dlp+FFmpeg cho tác vụ dài.
+
+**Lệnh triển khai trên môi trường đã đăng nhập Cloudflare:**
+\`\`\`sh
+cd tools/yt-media-api
+docker info
+npx wrangler@4 login
+npx wrangler@4 deploy
+curl -fsS https://tracuuhoadon.top/yt/api/health
+\`\`\`
+Wrangler sẽ build và đẩy Docker image lên Cloudflare Containers. Worker route trong \`wrangler.jsonc\` giới hạn đúng \`tracuuhoadon.top/yt/api/*\`, không đụng các route AutoTax khác. Ban đầu Container cold start có thể mất vài giây và chưa sẵn sàng ngay.
+
+**Kiểm tra sau triển khai:**
+- \`/yt/\` trả HTML của AutoMedia, các nút không đứt CSS/JS.
+- \`/yt/api/health\` trả JSON \`service=AutoMedia,status=ok\`.
+- Phân tích URL kiểm thử có quyền sở hữu; tải MP3 và MP4 thực; mở và kiểm tra nội dung có âm/hình.
+- Trình duyệt Android, lỗi 429, TTL xóa tệp, logs và chi phí Containers.
+
+**Chi phí & vận hành:** Workers Containers là gói trả phí, có tính tài nguyên vCPU/RAM/đĩa/băng thông. Cấu hình giới hạn một tác vụ đồng thời, video một giờ, tệp tối đa 200 MB và thời hạn tải 10 phút để giảm lạm dụng; số lượng và giá có thể đổi. Muốn mở rộng cần ngân sách, Cloudflare WAF rate limit, cảnh báo chi phí và chính sách sử dụng. **Chỉ triển khai sau khi chủ tài khoản xác nhận có gói Paid và quyền truy cập.**
+
+**Fallback:** nếu API chưa chạy, trang tĩnh \`/yt/\` hiển thị thông báo đang thiếu máy chủ; không ghi nhận tải thành công giả.

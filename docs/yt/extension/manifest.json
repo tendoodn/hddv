@@ -1,12 +1,13 @@
 {
   "manifest_version": 3,
   "name": "AutoMedia Companion (Free)",
-  "version": "0.1.0",
-  "description": "Phát hiện luồng media trực tiếp trên các tab YouTube/Zing được phép, hỗ trợ tải nguồn hợp lệ vào máy.",
+  "version": "0.2.0",
+  "description": "Phát hiện liên kết media và tải HLS VOD không mã hóa theo chất lượng ngay trong Chrome; không cần máy chủ.",
   "permissions": [
     "webRequest",
     "downloads",
-    "storage"
+    "storage",
+    "offscreen"
   ],
   "host_permissions": [
     "https://*.youtube.com/*",

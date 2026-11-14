@@ -1,4 +1,4 @@
-# AutoTax Tendoo 1.2.30.3 — Web Candidate
+# AutoTax Tendoo 1.2.30.4 — Web Candidate
 - Trang `/tendoo/` là clone HTML hoàn chỉnh từ `docs/index.html` Web `main` (ngày 14/11/2026), không phải công cụ nhập Excel riêng.
 - Sử dụng `<base href="/">` để tất cả JS/CSS/PWA/Vault/WebResults của trang chủ vẫn dẫn về tài nguyên chính xác.
 - Kết nối chung Supabase project, Auth, MST/Team Mode, kết quả hóa đơn và DATA365/SKU; không tạo bảng người dùng mới.

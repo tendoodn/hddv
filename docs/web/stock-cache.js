@@ -1,4 +1,4 @@
-/* AutoTax 1.2.30.4 Web Candidate: encrypted device-local SKU only; no DATA365 cloud sync. */
+/* AutoTax 1.2.30.5 Web Candidate: encrypted device-local SKU only; no DATA365 cloud sync. */
 (()=>{
 'use strict';
 const DB='autotax_web_stock_catalog_v113';
@@ -74,7 +74,7 @@ async function loadLocal(user,platform,mst){
  }
  return null;
 }
-// 1.2.30.4 Candidate: DATA365 permanently retired; SKU data is encrypted
+// 1.2.30.5 Candidate: DATA365 permanently retired; SKU data is encrypted
 // inside this browser's IndexedDB, scoped by user and MST. No cloud copies.
 async function entitled(){return false}
 async function loadCloud(){return null}

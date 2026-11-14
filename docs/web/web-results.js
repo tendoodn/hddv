@@ -860,7 +860,11 @@ function init(){
  });
  if(!window.AutoTaxLite)updateStock();
 }
-window.WebResults={render,append,finish,resetForSearch,exportRows:pickedRows,filteredRows:filterRows,exportSuffix,
+window.WebResults={render,append,finish,resetForSearch,exportRows:pickedRows,
+ // Explicit-only selection for Tendoo mutation preflight. Unlike exportRows,
+ // this never expands an empty selection to the entire filtered dataset.
+ selectedRows:()=>filterRows().filter(r=>checked.has(keyOf(r))),
+ filteredRows:filterRows,exportSuffix,
  sortRows:rows=>sortInvoiceRows(Array.isArray(rows)?rows:[]),
  getDateSortAsc:()=>dateSortAsc,init};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();

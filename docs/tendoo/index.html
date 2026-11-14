@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>AutoTax /tendoo — Candidate 1.2.30.3</title>
+<link rel="stylesheet" href="./tendoo.css">
+<script src="/web/zip.js" defer></script>
+<script src="/web/xlsx.js" defer></script>
+<script src="/web/tendoo-import.js" defer></script>
+<script src="./tendoo.js" defer></script>
+</head>
+<body>
+<header><div class="wrap">
+<span class="kicker">AUTOTAX · CANDIDATE 1.2.30.3</span>
+<h1>Tendoo — Nhập hàng &amp; sản phẩm</h1>
+<p>Trang thử nghiệm tách riêng. Tệp Excel, hóa đơn và thông tin cửa hàng được xử lý ngay trên trình duyệt.</p>
+<strong class="warning">CHỈ CHUẨN BỊ FILE · KHÔNG GỬI DỮ LIỆU / KHÔNG NHẬP TRỰC TIẾP VÀO TENDOO</strong>
+</div></header>
+<main class="wrap">
+<section class="card"><h2>1. Liên kết cửa hàng để theo dõi</h2>
+<div class="two"><label>Tên cửa hàng (để theo dõi)<input id="shopName" maxlength="160" autocomplete="off" placeholder="Tên cửa hàng Tendoo"></label>
+<label>SĐT đăng ký cửa hàng<input id="shopPhone" inputmode="numeric" maxlength="15" autocomplete="off" placeholder="03…"></label></div>
+<p class="hint">Thông tin này chỉ tồn tại trong bộ nhớ của trang thử nghiệm. SĐT chưa được xác minh với Tendoo; không gửi vào server.</p>
+</section>
+<section class="card"><h2>2. Danh mục SKU trên Tendoo</h2>
+<p>Bên Tendoo chọn <b>⋮</b> cạnh <b>Nhập file</b>, sau đó chọn <b>Xuất file Excel</b>.</p>
+<div class="diagram" aria-label="Minh họa menu Tendoo"><div>⋮ &nbsp; Nhập file ⌄ &nbsp; Tạo bằng AI ⌄</div><div>In mã vạch</div><div><strong>⇨ Xuất file Excel</strong></div><div>Xem file online</div></div>
+<label>Chọn file danh mục sản phẩm .xlsx/.csv<input id="catalogFile" type="file" accept=".xlsx,.csv"></label>
+<p id="catalogState" class="hint">Chưa tải danh mục.</p></section>
+<section class="card"><h2>3. Hóa đơn mua vào</h2>
+<p>Chọn một file JSON xuất từ AutoTax gồm <code>invoices</code> và <code>details</code>. Chỉ dùng dữ liệu đã được phép sử dụng.</p>
+<input id="invoiceFile" type="file" accept=".json,application/json">
+<details><summary>Xem cấu trúc JSON mẫu</summary><pre id="example">{
+  "invoices": [{"key":"HD01","kind":"purchase","nbmst":"0123456789","khhdon":"1C26T","shdon":"001"}],
+  "details": {"HD01":{"lines":[{"ten":"Sản phẩm A","ma":"SKU-A","dvt":"cái","sl":2,"dgia":10000,"tsuat":"8%","tthue":1600}]}}
+}</pre></details>
+<p id="invoiceState" class="hint">Chưa có hóa đơn.</p></section>
+<section class="card"><h2>4. Liên kết SKU và xuất file</h2><p id="matchSummary">Chưa có dữ liệu để đối chiếu.</p>
+<div id="missingRows" class="missing"></div>
+<div class="actions"><button id="productExport" disabled>Tải File Tạo Thêm Sản Phẩm</button>
+<button id="stockExport" disabled>Tải ZIP phiếu nhập kho</button>
+<button id="directImport" disabled title="Đợi lớp API backend xác minh quyền và nghiệm thu thực tế">Nhập trực tiếp Tendoo — Chưa bật</button></div>
+<p class="hint">Các thao tác tạo phiếu/hủy/nhập trực tiếp phải xác minh quyền ở backend và có nhật ký. Trang này không lưu token Tendoo, không có khóa quản trị và không tạo phiếu thật.</p>
+</section>
+<div id="status" role="status" aria-live="polite"></div>
+</main>
+<footer class="wrap">AutoTax 1.2.30.3 · Preview branch · Không thay đổi hệ thống production.</footer>
+</body></html>

@@ -4,7 +4,7 @@ const $=id=>document.getElementById(id);
 const ALLOWED=new Set(["mp3","wav","m4a","aac","ogg","opus","flac","mp4","m4v","webm","mov"]);
 const AUDIO=new Set(["mp3","wav","m4a","aac","ogg","opus","flac"]);
 const MAX=200*1024*1024;
-const state={file:null,format:"mp3",worker:null,controller:null,output:null,busy:false,seq:0};
+const state={file:null,format:"mp3",worker:null,controller:null,output:null,busy:false,seq:0,cancelEncoding:null};
 const ext=n=>String(n).split(".").pop().toLowerCase();
 const safe=n=>(String(n||"media").replace(/[<>:"/\\|?*\x00-\x1f]/g,"").trim().slice(0,100)||"media");
 const size=n=>(n/1024/1024).toFixed(1)+" MB";
@@ -30,7 +30,7 @@ function download(blob,name){
  progress("Tệp đã sẵn sàng",100,"Bấm nút bên dưới để lưu tệp.");$("file-link").focus();
 }
 function stop(){
- state.seq++;state.worker?.terminate();state.worker=null;state.controller?.abort();state.controller=null;
+ state.seq++;state.cancelEncoding?.(new Error("Đã hủy tác vụ."));state.cancelEncoding=null;state.worker?.terminate();state.worker=null;state.controller?.abort();state.controller=null;
  busy(false);$("progress-panel").hidden=true;
 }
 $("cancel-btn").addEventListener("click",()=>{stop();message("Đã hủy tác vụ.")});
@@ -156,6 +156,7 @@ async function encodeMp3(bitrate){
   const worker=new Worker("/yt/mp3-worker.js?v=browser1");state.worker=worker;
   let offset=0,ending=false;progress("Mã hóa MP3",15,"Đang nạp thư viện mã hóa miễn phí…");
   const result=await new Promise((resolve,reject)=>{
+   state.cancelEncoding=reject;
    worker.onerror=()=>reject(Error("Không tải được thư viện MP3. Kiểm tra Internet hoặc trình duyệt."));
    worker.onmessage=e=>{
     if(run!==state.seq)return;const event=e.data||{};
@@ -175,7 +176,7 @@ async function encodeMp3(bitrate){
   download(result,safe(state.file.name.replace(/\.[^.]+$/,""))+"-"+bitrate+"kbps.mp3");
   message("Đã mã hóa MP3 trên thiết bị, không dùng máy chủ.");
  }catch(e){if(run===state.seq){$("progress-panel").hidden=true;message(e.name==="EncodingError"?"Trình duyệt không giải mã được codec của tệp này. Thử WAV, MP3 hoặc M4A.":e.message,true)}}
- finally{if(state.worker){state.worker.terminate();state.worker=null}if(ctx){try{await ctx.close()}catch{}}if(run===state.seq)busy(false)}
+ finally{if(run===state.seq){state.cancelEncoding=null;if(state.worker){state.worker.terminate();state.worker=null}busy(false)}if(ctx){try{await ctx.close()}catch{}}}
 }
 window.addEventListener("beforeunload",()=>{state.worker?.terminate();if(state.output)URL.revokeObjectURL(state.output)});
 })();

@@ -180,7 +180,9 @@ def inspect(url: str) -> dict:
 def apply_rate_limit(request: Request, *, task: str) -> None:
     # A small local safety net only. In production add edge WAF quotas and auth
     # for public traffic; proxy IPs here are not always end-user IPs.
-    ip = request.client.host if request.client else "unknown"
+    # Cloudflare Worker overwrites this header before forwarding. Direct Docker
+    # deployments must remain on loopback or behind a trusted reverse proxy.
+    ip = request.headers.get("x-automedia-client-ip") or (request.client.host if request.client else "unknown")
     key = task + ":" + ip
     now = time()
     quota = 18 if task == "info" else 5

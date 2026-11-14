@@ -63,14 +63,10 @@ test('Empty lists are valid, network errors never poison future refreshes',async
  assert.equal(count,4,'Invalid catalog response is never cached');
 });
 
-test('Package catalog cache never caches personal rights or determines checkout pricing',()=>{
- assert.match(user,/packageCatalogForUi\(\),\s*storageActiveForPlanUi\(userId\)/,
-  'Personal DATA365 state must always use its separate account-scoped check');
- assert.match(user,/clearStoragePlanUiCache\(\);clearPackageCatalogUiCache\(\);await refresh\(\)/,
-  'Successful DATA365 purchase must invalidate stale UI plan list');
- assert.match(user,/clearStoragePlanUiCache\(\);clearPackageCatalogUiCache\(\);\s*await refresh\(\)/);
- assert.match(user,/b\.addEventListener\("click",\(\)=>buy\(item\.code,b\)\)/,
-  'UI must submit only plan code, not cached price');
- assert.match(user,/vnMoney\(item\.price_vnd\)/,
-  'Cache supplies UI card text only');
+test('Public package catalog remains display-only; retired DATA365 is not sold',()=>{
+ assert.match(user,/packageCatalogForUi\(\)/);
+ assert.match(user,/p\.code!=='DATA365'/);
+ assert.doesNotMatch(user,/addon_has_data_storage/);
+ assert.match(user,/b\.addEventListener\("click",\(\)=>buy\(item\.code,b\)\)/);
+ assert.match(user,/vnMoney\(item\.price_vnd\)/);
 });

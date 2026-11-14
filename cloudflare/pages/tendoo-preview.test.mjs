@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 const home=readFileSync(new URL('../../docs/index.html',import.meta.url),'utf8');
 const clone=readFileSync(new URL('../../docs/tendoo/index.html',import.meta.url),'utf8');
 const source=readFileSync(new URL('../../docs/tendoo/tendoo.js',import.meta.url),'utf8');
+const resultsRuntime=readFileSync(new URL('../../docs/web/web-results.js',import.meta.url),'utf8');
 test('Tendoo route inherits full real AutoTax home UI and client',()=>{
  for(const id of ['searchForm','webLoginDialog','webUserBlock','mstFree','results','resultRows',
    'stockExport','stockSkuDialog','stockMapBtn','stockCreateProductsBtn','invoicePdfPreviewDialog']){
@@ -35,6 +36,9 @@ test('Candidate stays isolated from production SEO, retains root-based scripts',
  }
 });
 test('Shared session, SKU mapping and invoice scope; direct Tendoo writes disabled',()=>{
+ assert.match(resultsRuntime,/selectedRows:\(\)=>filterRows\(\)\.filter/);
+ assert.match(source,/selectedRows/);
+ assert.match(source,/String\(r\.nmmst\|\|''\)/);
  assert.match(source,/AutoTaxSharedClient/);
  assert.match(source,/WebResults\?\.exportRows/);
  for(const id of ['stockSkuOpen','stockMapBtn','stockCreateProductsBtn','stockDownloadBtn'])

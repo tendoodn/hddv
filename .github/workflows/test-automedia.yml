@@ -1,0 +1,43 @@
+name: Verify AutoMedia (isolated)
+on:
+  pull_request:
+    paths:
+      - 'docs/yt/**'
+      - 'tools/yt-media-api/**'
+      - '.github/workflows/test-automedia.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check browser and Worker JavaScript syntax
+        run: |
+          node --check docs/yt/app.js
+          node --check docs/yt/config.js
+          node --check tools/yt-media-api/worker.js
+      - name: Python package install
+        working-directory: tools/yt-media-api
+        run: pip install -r requirements.txt
+      - name: Python compile and unit regressions (offline fixtures)
+        working-directory: tools/yt-media-api
+        run: |
+          python -m compileall -q app.py test_app.py
+          python -m unittest -v test_app
+      - name: Cloudflare Pages static regression tests
+        run: |
+          node --test cloudflare/pages/build.test.mjs
+          node cloudflare/pages/build.mjs --mode=staging
+          test -f .cloudflare-pages-dist/yt/index.html
+          test -f .cloudflare-pages-dist/yt/app.js

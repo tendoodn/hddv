@@ -33,7 +33,8 @@ function visit(folder){
     ||rel.split('/').includes('tests')){stats.skipped.push(rel);continue}
   if(ent.isDirectory()){visit(from);continue}
   if(!ent.isFile())continue;
-  if(!EXT.has(extname(ent.name).toLowerCase())){stats.skipped.push(rel);continue}
+  // Only the reviewed AutoMedia companion ZIP is downloadable; do not publish arbitrary ZIP archives.
+  if(!EXT.has(extname(ent.name).toLowerCase())&&rel!=='yt/automedia-companion.zip'){stats.skipped.push(rel);continue}
   const size=lstatSync(from).size;
   if(size>25*1024*1024)throw Error('File exceeds Pages Free 25MiB limit: '+rel);
   if(++stats.files>20000)throw Error('Pages Free 20,000-file limit exceeded');
@@ -48,7 +49,8 @@ function visit(folder){
 visit(SOURCE);
 const REQUIRED=['index.html','lite/index.html','user/index.html','admin/index.html',
  'baogia/index.html','pdf/index.html','hddt/index.html','404.html',
- 'manifest.webmanifest','sw.js','auth-extension-bridge.js','web/web.js','web/hddt-api.js'];
+ 'manifest.webmanifest','sw.js','auth-extension-bridge.js','web/web.js','web/hddt-api.js',
+ 'yt/index.html','yt/browser.js','yt/browser.css','yt/mp3-worker.js','yt/vendor/lame.min.js','yt/automedia-companion.zip'];
 for(const file of REQUIRED)assert(existsSync(join(OUTPUT,file)),'Missing critical website file: '+file);
 const write=(name,content)=>writeFileSync(join(OUTPUT,name),content,'utf8');
 const headers=['/*','  X-Content-Type-Options: nosniff','  Referrer-Policy: no-referrer'];

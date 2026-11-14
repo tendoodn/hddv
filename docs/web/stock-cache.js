@@ -16,23 +16,52 @@ function db(){
  });
  return dbPromise;
 }
+// Do not report a saved catalog until the IndexedDB transaction commits.
 async function tx(store,mode,method,key,value){
  const d=await db();
  return new Promise((resolve,reject)=>{
   const transaction=d.transaction(store,mode);
   const objectStore=transaction.objectStore(store);
+  let result;
   const request=method==='get'?objectStore.get(key):objectStore.put(value,key);
-  request.onsuccess=()=>resolve(request.result);
-  request.onerror=()=>reject(request.error);
+  request.onsuccess=()=>{result=request.result};
+  request.onerror=()=>reject(request.error||Error('IndexedDB request thất bại'));
+  transaction.oncomplete=()=>resolve(result);
+  transaction.onerror=()=>reject(transaction.error||Error('IndexedDB giao dịch thất bại'));
+  transaction.onabort=()=>reject(transaction.error||Error('IndexedDB giao dịch đã hủy'));
  });
 }
+// Multiple tabs may initialize the first AES key simultaneously. Creating the
+// non-extractable key INSIDE an async IndexedDB transaction would auto-close it.
+// Generate outside, then atomically get-or-put within one readwrite transaction:
+// the losing tab uses the winning tab's key instead of overwriting ciphertext.
+let keyPromise;
 async function cryptoKey(){
- let key=await tx('keys','readonly','get','main');
- if(!key){
-  key=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']);
-  await tx('keys','readwrite','put','main',key);
- }
- return key;
+ if(!keyPromise)keyPromise=(async()=>{
+  const existing=await tx('keys','readonly','get','main');
+  if(existing)return existing;
+  const generated=await crypto.subtle.generateKey(
+   {name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+  const d=await db();
+  return new Promise((resolve,reject)=>{
+   const transaction=d.transaction('keys','readwrite');
+   const store=transaction.objectStore('keys');
+   let selected=null;
+   const request=store.get('main');
+   request.onsuccess=()=>{
+    if(request.result){selected=request.result;return}
+    const write=store.put(generated,'main');
+    write.onsuccess=()=>{selected=generated};
+    write.onerror=()=>reject(write.error||Error('Không lưu được khóa AES'));
+   };
+   request.onerror=()=>reject(request.error||Error('Không đọc được khóa AES'));
+   transaction.oncomplete=()=>selected?resolve(selected):
+    reject(Error('Không ghi được khóa mã hóa cục bộ'));
+   transaction.onerror=()=>reject(transaction.error||Error('Lỗi giao dịch AES'));
+   transaction.onabort=()=>reject(transaction.error||Error('Giao dịch AES đã hủy'));
+  });
+ })().catch(error=>{keyPromise=null;throw error});
+ return keyPromise;
 }
 const taxId=v=>String(v||'').replace(/\D/g,'');
 const validMst=v=>/^(?:\d{10}|\d{12}|\d{13})$/.test(taxId(v));

@@ -43,7 +43,7 @@ function updateSkuDialog(){
  const user=app()?.getAccount?.()?.id,mst=currentMst();
  const platform=stockPlatform==='misa'?'MISA':'Tendoo';
  const dataBtn=$('stockSkuData365');
- if(dataBtn)dataBtn.hidden=!!data365Active;
+ if(dataBtn){dataBtn.hidden=true;dataBtn.disabled=true;}
  const has=!!catalogFilename&&catalogMst===mst;
  const label=has?'Tài khoản này đã tải lên SKU':'Tài khoản này chưa tải lên SKU';
  $('stockSkuState').textContent=label+' · '+platform+' · MST '+(validMst(mst)?mst:'chưa chọn');
@@ -54,11 +54,7 @@ function updateSkuDialog(){
  $('stockSkuChoose').disabled=!user||!validMst(mst);
 }
 async function refreshData365State(){
- const client=app()?.getClient?.(),user=app()?.getAccount?.()?.id;
- if(!client||!user){data365Active=false;updateSkuDialog();return false}
- try{data365Active=!!await cache()?.entitled?.(client)}
- catch{data365Active=false}
- updateSkuDialog();return data365Active;
+ data365Active=false;updateSkuDialog();return false;
 }
 function openSkuConfig(){
  updateSkuDialog();skuFeedback();
@@ -369,35 +365,14 @@ async function loadLinks(){
  try{
   const value=JSON.parse(localStorage.getItem(mappingStorageKey())||'{}');
   skuLinks=Object.fromEntries(Object.entries(value).filter(([,sku])=>available.has(sku)));
-  // One-time migration from the old catalog-fingerprint-scoped local map.
   const legacy='autotax_web_sku_map_v2_'+(app()?.getAccount?.()?.id||'anonymous')+'_'+stockPlatform+'_'+catalogKey;
   const old=JSON.parse(localStorage.getItem(legacy)||'{}');
   for(const [key,sku] of Object.entries(old||{}))if(available.has(sku)&&!skuLinks[key])skuLinks[key]=sku;
   localStorage.setItem(mappingStorageKey(),JSON.stringify(skuLinks));
  }catch{}
- const client=app()?.getClient?.(), userId=app()?.getAccount?.()?.id;
- if(!client||!userId||!await cache()?.entitled?.(client))return;
- try{
-  const {data,error}=await client.from('addon_user_sku_mappings')
-   .select('product_key,sku').eq('user_id',userId).eq('platform',stockPlatform)
-   .eq('catalog_key',aliasCatalogKey()).limit(2000);
-  if(error)throw error;
-  for(const item of data||[]){
-   if(item.product_key&&available.has(item.sku))skuLinks[item.product_key]=item.sku;
-  }
-  try{localStorage.setItem(mappingStorageKey(),JSON.stringify(skuLinks))}catch{}
- }catch(e){stockStatus('Đang dùng ánh xạ cục bộ: '+(e.message||e),true)}
 }
 async function saveLinks(){
  try{localStorage.setItem(mappingStorageKey(),JSON.stringify(skuLinks))}catch{}
- const client=app()?.getClient?.(), userId=app()?.getAccount?.()?.id;
- if(!client||!userId||!Object.keys(skuLinks).length||!await cache()?.entitled?.(client))return;
- const data=Object.entries(skuLinks).map(([product_key,sku])=>({
-  user_id:userId,platform:stockPlatform,catalog_key:aliasCatalogKey(),product_key,sku,
-  updated_at:new Date().toISOString()
- }));
- const {error}=await client.from('addon_user_sku_mappings').upsert(data,{onConflict:'user_id,platform,catalog_key,product_key'});
- if(error)throw new Error('Đã lưu cục bộ nhưng đồng bộ DATA365 lỗi: '+error.message);
 }
 async function allocateSpnCodes(entries){
  const list=(entries||[]).map(x=>({...x}));
@@ -407,14 +382,6 @@ async function allocateSpnCodes(entries){
  const localKey='autotax_spn_counter_v123a_'+userId+'_'+mst;
  let start=1;
  try{start=Math.max(1,Number(localStorage.getItem(localKey)||1)||1)}catch{}
- const client=app()?.getClient?.();
- if(client&&userId!=='anonymous'&&await cache()?.entitled?.(client)){
-  try{
-   const {data,error}=await client.rpc('autotax_allocate_spn_v123a',{p_mst:mst,p_count:need});
-   if(error)throw error;
-   start=Number(data?.[0]?.start_number||start);
-  }catch(error){console.warn('Không cấp được bộ đếm SPN DATA365, dùng cục bộ:',error.message)}
- }
  let next=start;
  for(const item of list){
   if(!String(item.code||'').trim())item.code='SPN'+String(next++).padStart(4,'0');
@@ -423,8 +390,7 @@ async function allocateSpnCodes(entries){
  return list;
 }
 async function commitCatalogFile(file,prepared){
- const user=app()?.getAccount?.()?.id,client=app()?.getClient?.();
- await refreshData365State();
+ const user=app()?.getAccount?.()?.id;
  const platform=stockPlatform,mst=currentMst();
  if(!user)throw Error('Đăng nhập AutoTax trước khi lưu danh mục.');
  if(!validMst(mst))throw Error('Vui lòng chọn MST hồ sơ (10, 12 hoặc 13 số) trước khi lưu SKU.');
@@ -437,14 +403,9 @@ async function commitCatalogFile(file,prepared){
  catalog=items;catalogMst=mst;catalogFilename=payload.filename;catalogKey=fingerprint(items);
  skuLinks={};mappingReady=false;
  await loadLinks();
- let online=false;
- try{
-  online=await cache().saveCloud(user,platform,payload,client);
-  if(online){data365Active=true;updateSkuDialog()}
- }catch(error){stockStatus('Đã lưu mã hóa trên máy, chưa đồng bộ online: '+error.message,true)}
  stagedCatalog=null;
  updateSkuDialog();scheduleMismatchCheck();
- return {count:items.length,online};
+ return {count:items.length,online:false};
 }
 async function restoreCatalog(){
  const seq=++catalogRestoreSeq,user=app()?.getAccount?.()?.id,platform=stockPlatform,mst=currentMst();
@@ -462,7 +423,7 @@ async function restoreCatalog(){
   catalog=result.catalog.products;catalogMst=mst;catalogFilename=result.catalog.filename||'';
   catalogKey=fingerprint(catalog);
   await loadLinks();
-  stockStatus('Đã khôi phục '+catalog.length+' SKU cho MST '+mst+' từ '+(result.source==='online'?'DATA365 online':'bộ nhớ mã hóa cục bộ')+
+  stockStatus('Đã khôi phục '+catalog.length+' SKU cho MST '+mst+' từ '+'bộ nhớ mã hóa cục bộ'+
    (result.warning?'; '+result.warning:''));
  }else{
   stockStatus('MST '+mst+' chưa có mẫu SKU '+platform.toUpperCase()+'. File mới sẽ thay thế file cũ của phần mềm này trên tài khoản.');
@@ -542,54 +503,11 @@ async function saveSkuConfig(){
   if(selected.user!==app()?.getAccount?.()?.id||selected.platform!==stockPlatform||selected.mst!==currentMst())
    throw Error('Tài khoản, MST hoặc phần mềm đã thay đổi. Hãy chọn file lại.');
   const result=await commitCatalogFile(selected.file,selected.items);
-  const message='Đã ghi đè file SKU cũ bằng '+result.count+' mã mới'+(result.online?' và đồng bộ DATA365 online.': ' trong bộ nhớ mã hóa cục bộ; cần DATA365 để đồng bộ máy khác.');
+  const message='Đã ghi đè file SKU cũ bằng '+result.count+' mã mới trong bộ nhớ mã hóa cục bộ của thiết bị này.';
   skuFeedback(message);stockStatus(message);
  }catch(error){skuFeedback(error.message||String(error),true)}
  finally{updateSkuDialog()}
 }
-async function useData365(){
- const user=app()?.getAccount?.()?.id,client=app()?.getClient?.();
- if(!user)return skuFeedback('Vui lòng đăng nhập AutoTax trước khi thanh toán DATA365.',true);
- if(await refreshData365State()){
-  if(catalog.length&&catalogMst===currentMst()){
-   try{
-    const payload=cache().makePayload(catalogFilename,catalog,currentMst());
-    await cache().saveCloud(user,stockPlatform,payload,client);
-    skuFeedback('DATA365 đang hoạt động. Đã đồng bộ '+catalog.length+' SKU online.');
-   }catch(error){skuFeedback('DATA365 đang hoạt động nhưng đồng bộ lỗi: '+error.message,true)}
-  }else skuFeedback('DATA365 đang hoạt động cho tài khoản này.');
-  return;
- }
- if(!window.AutoTaxData365Payment)return skuFeedback('Bộ thanh toán đang tải. Vui lòng làm mới trang.',true);
- try{
-  await window.AutoTaxData365Payment.open({
-   client,
-   onPaid:async()=>{
-    // Renew entitlement directly from Supabase after a verified bank payment.
-    await app()?.refreshAccount?.();
-    const mst=currentMst(),owner=app()?.getAccount?.()?.id;
-    if(!owner||owner!==user||!catalog.length||catalogMst!==mst||!validMst(mst))return;
-    // The webhook may activate DATA365 a few seconds after marking the order paid.
-    for(let n=0;n<4;n++){
-     if(await cache().entitled(client)){
-      data365Active=true;updateSkuDialog();
-      const payload=cache().makePayload(catalogFilename,catalog,mst);
-      await cache().saveCloud(user,stockPlatform,payload,client);
-      skuFeedback('DATA365 đã được kích hoạt và đồng bộ '+catalog.length+' SKU online.');
-      return;
-     }
-     await new Promise(resolve=>setTimeout(resolve,2000));
-    }
-   },
-   onClose:()=>{
-    const modal=$('stockSkuDialog');
-    if(modal?.open)modal.close();
-    updateSkuDialog();
-   }
-  });
- }catch(error){skuFeedback('Không mở được thanh toán DATA365: '+(error.message||error),true)}
-}
-
 async function withPurchaseDetails(task){
  const target=pickedRows().filter(r=>r.kind==='purchase');
  if(!target.length)throw Error('Phạm vi xuất không có hóa đơn mua vào.');
@@ -779,7 +697,6 @@ function init(){
  $('stockSkuChoose').addEventListener('click',()=>$('stockCatalog').click());
  $('stockCatalog').addEventListener('change',loadCatalog);
  $('stockSkuSave').addEventListener('click',()=>void saveSkuConfig());
- $('stockSkuData365').addEventListener('click',()=>void useData365());
  const closeSku=()=>{if($('stockSkuDialog').open)$('stockSkuDialog').close();stagedCatalog=null;skuFeedback();updateSkuDialog()};
  $('stockSkuClose').addEventListener('click',closeSku);
  $('stockSkuCloseTop').addEventListener('click',closeSku);

@@ -1,3 +1,4 @@
+importScripts("hls.js");
 /* AutoMedia Companion: captures only public-looking media request URLs.
  * It never reads cookies, modifies headers or bypasses DRM.
  * Network media URLs are ephemeral; session storage is cleared on restart.
@@ -43,7 +44,7 @@ const classify=details=>{
   const mime=url.searchParams.get("mime")||"";
   if(!type&&mime)type=mime.split("/").pop().toUpperCase();
   const label=url.searchParams.get("quality_label")||url.searchParams.get("quality")||descriptor[1]||"";
-  const fragmented=playlist||url.searchParams.has("range")||url.searchParams.has("sq")||url.searchParams.has("segment");
+  const fragmented=url.searchParams.has("range")||url.searchParams.has("sq")||url.searchParams.has("segment");
   // YouTube playback may use a Range request header not visible in onBeforeRequest;
   // always mark those sources as experimental to avoid claiming complete downloads.
   const usable=!fragmented && (file||videoPlayback);
@@ -52,8 +53,10 @@ const classify=details=>{
     url:url.href, source:youtube?"YouTube":"Zing MP3",
     type:type||"MEDIA", quality:label,
     tabId:details.tabId, created:Date.now(),
-    experimental:videoPlayback, supported:usable,
-    note:fragmented?"Luồng phân đoạn (HLS/DASH/Range); không hỗ trợ tải trọn vẹn":
+    experimental:videoPlayback, supported:usable, hls:suffix==="m3u8",
+    note:suffix==="m3u8"?"HLS VOD: chọn chất lượng để tải không mã hóa; chỉ một luồng":
+      suffix==="mpd"?"DASH tách luồng: chưa hỗ trợ ghép":
+      fragmented?"Luồng Range/segment: không hỗ trợ tải trọn vẹn":
       videoPlayback?"Đường dẫn YouTube tạm thời; có thể chỉ là phân đoạn hoặc hết hạn":
       "Liên kết media trực tiếp",
   };
@@ -81,6 +84,55 @@ chrome.webRequest.onBeforeRequest.addListener(details=>{
 },{urls:["https://*/*"],types:["media","xmlhttprequest","other"]});
 let enqueue=Promise.resolve();
 const safeFilename=s=>String(s||"media").replace(/[^a-zA-Z0-9_.-]/g,"_").slice(0,95);
+
+let offscreenCreation=null;
+const savingJobs=new Map();
+async function ensureOffscreen(){
+  const url=chrome.runtime.getURL("offscreen.html");
+  const existing=await chrome.runtime.getContexts({contextTypes:["OFFSCREEN_DOCUMENT"],documentUrls:[url]});
+  if(existing.length)return;
+  if(!offscreenCreation){
+    offscreenCreation=chrome.offscreen.createDocument({
+      url:"offscreen.html",reasons:["BLOBS"],
+      justification:"Ghép phân đoạn HLS không mã hóa thành tệp được tải ngay trên thiết bị"
+    }).finally(()=>{offscreenCreation=null});
+  }
+  await offscreenCreation;
+}
+async function hlsItem(message){
+  const items=await getItems();
+  const item=items.find(x=>x.id===message.id);
+  if(!item||!item.hls)throw Error("Không tìm thấy HLS hợp lệ hoặc URL đã hết hạn.");
+  return item;
+}
+async function hlsDownload(message){
+  const item=await hlsItem(message);
+  const index=Number(message.index);
+  if(!Number.isInteger(index)||index<0||index>30)throw Error("Chất lượng HLS không hợp lệ.");
+  const available=await AutoMediaHLS.qualities(item.url);
+  if(!available[index]||!available[index].available)throw Error("Chất lượng này không tải được độc lập.");
+  await ensureOffscreen();
+  const job=crypto.randomUUID();
+  const file=await chrome.runtime.sendMessage({target:"offscreen",type:"AM_HLS_ASSEMBLE",url:item.url,index,job});
+  if(!file?.ok)throw Error(file?.error||"Không xử lý được danh sách HLS.");
+  const filename="AutoMedia/HLS_"+safeFilename(item.source)+"_"+Date.now()+"."+file.extension;
+  try{
+    const downloadId=await chrome.downloads.download({url:file.blobUrl,filename,saveAs:true,conflictAction:"uniquify"});
+    if(!Number.isInteger(downloadId))throw Error("Chrome từ chối tải tệp HLS.");
+    savingJobs.set(downloadId,job);
+    return {ok:true,downloadId,extension:file.extension,bytes:file.bytes};
+  }catch(error){
+    void chrome.runtime.sendMessage({target:"offscreen",type:"AM_HLS_RELEASE",id:job}).catch(()=>{});
+    throw error;
+  }
+}
+chrome.downloads.onChanged.addListener(change=>{
+  if(!savingJobs.has(change.id)||!change.state)return;
+  if(!["complete","interrupted"].includes(change.state.current))return;
+  const job=savingJobs.get(change.id);savingJobs.delete(change.id);
+  void chrome.runtime.sendMessage({target:"offscreen",type:"AM_HLS_RELEASE",id:job}).catch(()=>{});
+});
+
 chrome.runtime.onMessage.addListener((message,sender,sendResponse)=>{
   if(!message||typeof message!=="object")return false;
   if(message.type==="AM_LIST"){
@@ -90,6 +142,15 @@ chrome.runtime.onMessage.addListener((message,sender,sendResponse)=>{
   if(message.type==="AM_CLEAR"){
     enqueue=enqueue.then(()=>write([]));
     enqueue.then(()=>sendResponse({ok:true})).catch(()=>sendResponse({ok:false}));return true;
+  }
+  if(message.type==="AM_HLS_QUALITIES"){
+    hlsItem(message).then(item=>AutoMediaHLS.qualities(item.url))
+      .then(levels=>sendResponse({ok:true,levels})).catch(e=>sendResponse({ok:false,error:e.message}));
+    return true;
+  }
+  if(message.type==="AM_HLS_DOWNLOAD"){
+    hlsDownload(message).then(sendResponse).catch(e=>sendResponse({ok:false,error:e.message}));
+    return true;
   }
   if(message.type==="AM_DOWNLOAD"){
     (async()=>{

@@ -395,36 +395,9 @@ function chooseMstPurchaseMode(packageCode){
   dialog.showModal();
  });
 }
-// UI-only DATA365 purchase-card state. Supabase RLS remains authoritative for
-// all catalog reads/writes. Never cache or infer a storage *permission* here.
-const STORAGE_PLAN_UI_TTL_MS=30000;
-const storagePlanUiCache=new Map();
-function clearStoragePlanUiCache(){storagePlanUiCache.clear()}
-async function storageActiveForPlanUi(userId){
- if(!userId)return false;
- const now=Date.now(),cached=storagePlanUiCache.get(userId);
- if(cached&&(cached.pending||cached.expiresAt>now))
-  return cached.pending||cached.active;
- const entry={pending:null,active:false,expiresAt:0};
- const request=rpc("addon_has_data_storage")
-  .then(active=>{
-   const value=active===true;
-   if(storagePlanUiCache.get(userId)===entry){
-    entry.active=value;entry.expiresAt=Date.now()+STORAGE_PLAN_UI_TTL_MS;
-    entry.pending=null;
-   }
-   return value;
-  })
-  .catch(error=>{
-   if(storagePlanUiCache.get(userId)===entry)storagePlanUiCache.delete(userId);
-   console.warn('AutoTax: chưa xác minh được trạng thái hiển thị DATA365:',error.message);
-   return false;
-  });
- entry.pending=request;
- if(storagePlanUiCache.size>=6)storagePlanUiCache.clear();
- storagePlanUiCache.set(userId,entry);
- return request;
-}
+// DATA365 retired in 1.2.30.5. No cloud entitlement lookup for SKU.
+function clearStoragePlanUiCache(){}
+async function storageActiveForPlanUi(){return false}
 // Public package catalog: UI-only, short-lived and independent of account rights.
 // Server-side order creation remains authoritative for price, availability,
 // discounts and activation. Never use these cached rows to authorize a purchase.
@@ -455,14 +428,11 @@ async function packageCatalogForUi(){
 }
 const mstPackageMeta=new Map();
 async function loadPackages(userId){
- const [rows,storageActive]=await Promise.all([
-  packageCatalogForUi(),
-  storageActiveForPlanUi(userId)
- ]);
+ const rows=await packageCatalogForUi();
  const list=$("packageList");list.replaceChildren();
  const defaults=['T100','T200','T500','T1000','T5000','MST1','MST5','MST10','MST20','MST50'];
  const sorted=[...defaults.map(code=>(rows||[]).find(p=>p.code===code)).filter(Boolean),
-   ...(rows||[]).filter(p=>!defaults.includes(p.code)&&!(p.code==='DATA365'&&storageActive===true))
+   ...(rows||[]).filter(p=>!defaults.includes(p.code)&&p.code!=='DATA365')
     .sort((a,b)=>(a.code==='DATA365'?-1:b.code==='DATA365'?1:0))];
  let customHeadingAdded=false;
  for(const item of sorted){
@@ -482,7 +452,7 @@ async function loadPackages(userId){
    ? item.quantity+" lượt hóa đơn (cộng dồn khi mua thêm)"+(item.validity_days?" · hiệu lực "+item.validity_days+" ngày.": " · không hết hạn.")+" Không giới hạn MST tra cứu theo số lượt đã mua; tối đa 100 hồ sơ MST lưu cùng lúc."
    : item.quantity+" MST · "+(item.validity_days?item.validity_days+" ngày":"Chưa mở thời hạn")+". Không giới hạn số hóa đơn tra cứu trong phạm vi MST được quản lý.","muted");
   addText(card,"strong",vnMoney(item.price_vnd),"price");
-  const b=addText(card,"button",item.code==="DATA365"?"Thanh toán QR DATA365":"Chọn mua");
+  const b=addText(card,"button","Chọn mua");
   b.type="button";b.disabled=item.family==="mst"&&!item.validity_days;
   b.addEventListener("click",()=>buy(item.code,b));
   list.append(card);
@@ -795,16 +765,7 @@ async function checkPaymentStatus(manual=false){
 }
 async function buy(packageCode,button,options={}){
  if(packageCode==="DATA365"){
-  if(!window.AutoTaxData365Payment)return showMessage("Bộ thanh toán DATA365 chưa tải. Vui lòng tải lại trang.",true);
-  // Dedicated QR checkout; no coupon UI or replacement order for DATA365.
-  closePayment();
-  try{
-   await window.AutoTaxData365Payment.open({
-    client,
-    onPaid:async()=>{clearStoragePlanUiCache();clearPackageCatalogUiCache();await refresh();},
-    onClose:()=>{const old=$("paymentSuccessDialog");if(old?.open)old.close();}
-   });
-  }catch(error){showMessage("Không mở được DATA365: "+prettyError(error),true)}
+  showMessage("DATA365 đã ngừng bán. Danh mục/SKU lưu mã hóa chỉ trên thiết bị; không còn đồng bộ đám mây.",true);
   return;
  }
  if(paymentCreating||button.disabled)return;

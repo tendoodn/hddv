@@ -1,11 +1,11 @@
-/* AutoTax Tendoo Web 1.2.30.3 Candidate: full homepage clone.
+/* AutoTax Tendoo Web 1.2.30.4 Candidate: full homepage clone.
  * Uses existing WebResults selection, SKU, encrypted catalog cache and Supabase.
  * No new user database, no Tendoo POST and no privileged keys in frontend.
  */
 (()=>{
 'use strict';
-if(window.__AutoTaxTendooWorkspaceV12303)return;
-window.__AutoTaxTendooWorkspaceV12303=true;
+if(window.__AutoTaxTendooWorkspaceV12304)return;
+window.__AutoTaxTendooWorkspaceV12304=true;
 const el=id=>document.getElementById(id);
 const state={user:null,mst:''};
 const statusBox=el('tendooWebStatus');

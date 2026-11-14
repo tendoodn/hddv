@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="/yt/style.css?v=browser1">
   <link rel="stylesheet" href="/yt/browser.css?v=browser1">
   <script defer src="/yt/browser.js?v=browser1"></script>
+  <script defer src="/yt/companion.js?v=browser1"></script>
 </head>
 <body>
   <div class="glow glow-a" aria-hidden="true"></div><div class="glow glow-b" aria-hidden="true"></div>
@@ -89,6 +90,15 @@
         <button id="cancel-btn" type="button" class="cancel-btn" hidden>Hủy tác vụ</button>
         <a id="file-link" class="download-link" hidden>⬇ Tải tệp xuống thiết bị</a>
       </section>
+    </section>
+    <section class="extension-panel" aria-labelledby="ext-heading">
+      <div class="extension-top"><div><h2 id="ext-heading">🧩 Tiện ích Chrome miễn phí</h2>
+      <p>Nếu trang video có luồng trực tiếp được phép tải, AutoMedia Companion có thể phát hiện khi anh mở và phát video trong Chrome. Luồng tách tiếng/hình, DRM và nguồn phân đoạn không được hỗ trợ.</p></div>
+      <a class="extension-install" href="/yt/automedia-companion.zip" download="AutoMedia-Companion.zip">⬇ Tải tiện ích ZIP</a></div>
+      <details class="extension-steps"><summary>Hướng dẫn cài tiện ích Chrome</summary>
+      <p>Giải nén ZIP → mở <code>chrome://extensions</code> → bật <strong>Chế độ nhà phát triển</strong> → chọn <strong>Tải tiện ích đã giải nén</strong> (Load unpacked) → chọn thư mục có <code>manifest.json</code>. Quay lại /yt để quét nguồn.</p></details>
+      <div class="extension-actions"><button type="button" id="ext-scan">↻ Quét lại các nguồn đã phát hiện</button><p id="ext-status" role="status" aria-live="polite">Đang kiểm tra tiện ích Chrome…</p></div>
+      <div id="ext-list" class="ext-list" aria-label="Nguồn media đã phát hiện"></div>
     </section>
     <section class="info-grid" aria-label="Thông tin sử dụng">
       <article><span class="info-icon">🎵</span><h3>MP3 chọn bitrate</h3><p>128, 192, 320 kbps cho tệp âm thanh trình duyệt giải mã được. Bitrate cao không cải thiện nguồn kém.</p></article>

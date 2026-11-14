@@ -14,6 +14,11 @@ test('Tendoo route inherits full real AutoTax home UI and client',()=>{
    '/web/tendoo-import.js','/web/pdf.js']){
   assert.ok(clone.includes(file),'Missing existing Web runtime: '+file);
  }
+ const homeIds=[...home.matchAll(/\\bid="([^"]+)"/g)].map(m=>m[1]);
+ for(const id of homeIds) assert.ok(clone.includes('id="'+id+'"'),'Clone drift: '+id);
+ const scripts=html=>[...html.matchAll(/<script[^>]+src="([^"]+)"/g)].map(m=>m[1]);
+ for(const src of scripts(home))
+  assert.ok(scripts(clone).includes(src),'Missing homepage runtime script '+src);
  assert.ok(clone.length>home.length);
 });
 test('Candidate stays isolated from production SEO, retains root-based scripts',()=>{

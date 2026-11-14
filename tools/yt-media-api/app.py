@@ -154,13 +154,14 @@ def inspect(url: str) -> dict:
     formats = raw.get("formats") or [raw]
     heights = {
         int(f["height"]) for f in formats
-        if isinstance(f, dict) and f.get("height") and f.get("vcodec") not in (None, "none")
+        if isinstance(f, dict) and f.get("height") and f.get("vcodec") != "none"
     }
     quality = sorted(VIDEO.intersection(heights), reverse=True)
     if heights and not quality:
         quality = sorted((h for h in heights if h <= 2160), reverse=True)[:6]
     has_audio = any(
-        isinstance(f, dict) and f.get("acodec") not in ("none", None)
+        isinstance(f, dict) and (f.get("acodec") not in ("none", None)
+            or f.get("ext") in {"mp3", "m4a", "aac", "ogg", "opus", "wav", "flac"})
         for f in formats
     )
     if not has_audio:

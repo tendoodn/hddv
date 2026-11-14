@@ -1,0 +1,12 @@
+# AutoTax Tendoo 1.2.30.3 — Web Candidate
+- Trang `/tendoo/` là clone HTML hoàn chỉnh từ `docs/index.html` Web `main` (ngày 14/11/2026), không phải công cụ nhập Excel riêng.
+- Sử dụng `<base href="/">` để tất cả JS/CSS/PWA/Vault/WebResults của trang chủ vẫn dẫn về tài nguyên chính xác.
+- Kết nối chung Supabase project, Auth, MST/Team Mode, kết quả hóa đơn và DATA365/SKU; không tạo bảng người dùng mới.
+- Module `tendoo.js` chỉ ủy nhiệm thao tác vào WebResults của Web hiện có: cập nhật SKU, liên kết, xuất file tạo sản phẩm, xuất phiếu nhập kho.
+- Tên/SĐT Tendoo là dữ liệu tham chiếu tạm trong sessionStorage theo người dùng + MST. **Chưa xác minh SĐT với Tendoo**.
+- `Nhập trực tiếp`, `Hủy phiếu` bị `disabled`; cần cấp quyền backend + mutation adapter, đối soát idempotency và nghiệm thu thực tế mới bật.
+- Giao diện `docs/index.html` trang chủ production KHÔNG sửa; mọi thứ ở branch Web riêng.
+- Preview ngoài domain chính có origin khác nên phiên trình duyệt không tự chia sẻ localStorage, nhưng tài khoản/backend Supabase vẫn cùng hệ thống.
+- HTML Candidate có `noindex,nofollow`, canonical `/tendoo/`. Chỉ build/deploy preview có bảo vệ Cloudflare Access; không merge `main` trước nghiệm thu.
+- Kiểm thử Node: `node --test cloudflare/pages/tendoo-preview.test.mjs`; không cần GitHub Actions để build ZIP thử nghiệm.
+- Bản ZIP patch chỉ gồm route, CSS, JS và test. Cần đầy đủ cây `docs/` Web khi đưa vào staging; KHÔNG phải gói offline độc lập.

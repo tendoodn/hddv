@@ -12,11 +12,9 @@ const toInt16 = source => {
 self.onmessage = ({data}) => {
   try {
     if (data.type === "init") {
-      try {
-        importScripts("https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js");
-      } catch {
-        importScripts("https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js");
-      }
+      // Unmodified LGPL-3.0 lamejs 1.2.1 is hosted with this Pages site.
+      // License: /yt/vendor/LICENSE-lamejs.txt
+      importScripts("/yt/vendor/lame.min.js");
       if (!self.lamejs?.Mp3Encoder) throw Error("Không tải được bộ mã hóa MP3.");
       encoder = new self.lamejs.Mp3Encoder(data.channels, data.rate, data.bitrate);
       postMessage({type:"ready"});

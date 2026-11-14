@@ -1,20 +1,41 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-const html=readFileSync(new URL('../../docs/tendoo/index.html',import.meta.url),'utf8');
-const js=readFileSync(new URL('../../docs/tendoo/tendoo.js',import.meta.url),'utf8');
-test('candidate route is noindex and has no browser network access',()=>{
- assert.match(html,/noindex,nofollow/);assert.match(html,/connect-src 'none'/);
- assert.match(html,/KHÔNG GỬI DỮ LIỆU/);
- assert.doesNotMatch(js,/fetch\s*\(|XMLHttpRequest|WebSocket|localStorage|sessionStorage|sendBeacon/);
+const home=readFileSync(new URL('../../docs/index.html',import.meta.url),'utf8');
+const clone=readFileSync(new URL('../../docs/tendoo/index.html',import.meta.url),'utf8');
+const source=readFileSync(new URL('../../docs/tendoo/tendoo.js',import.meta.url),'utf8');
+test('Tendoo route inherits full real AutoTax home UI and client',()=>{
+ for(const id of ['searchForm','webLoginDialog','webUserBlock','mstFree','results','resultRows',
+   'stockExport','stockSkuDialog','stockMapBtn','stockCreateProductsBtn','invoicePdfPreviewDialog']){
+  assert.ok(home.includes('id="'+id+'"'),'Home missing '+id);
+  assert.ok(clone.includes('id="'+id+'"'),'Clone missing '+id);
+ }
+ for(const file of ['/web/web.js','/web/web-results.js','/auth-extension-bridge.js',
+   '/web/tendoo-import.js','/web/pdf.js']){
+  assert.ok(clone.includes(file),'Missing existing Web runtime: '+file);
+ }
+ assert.ok(clone.length>home.length);
 });
-test('Tendoo write action is disabled until authorized backend exists',()=>{
- assert.match(html,/<button id="directImport" disabled/);
- assert.doesNotMatch(js,/mass-upload\/import|import_po_vat|service_role|Authorization:/i);
+test('Candidate stays isolated from production SEO, retains root-based scripts',()=>{
+ assert.match(clone,/<base href="\/">/);
+ assert.match(clone,/name="robots" content="noindex,nofollow,noarchive"/);
+ assert.match(clone,/href="https:\/\/tracuuhoadon\.top\/tendoo\/"/);
+ assert.match(clone,/class="autotax-web-main autotax-tendoo-candidate"/);
+ assert.match(clone,/tendoo\.js\?v=12303clone1/);
+ const ids=(html)=>{const counts=new Map();for(const m of html.matchAll(/\bid="([^"]+)"/g))
+  counts.set(m[1],(counts.get(m[1])||0)+1);return counts;};
+ const original=ids(home),candidate=ids(clone);
+ for(const [id,count] of candidate){
+  assert.ok(count<=(original.get(id)||0)||count===1,'new duplicate DOM id: '+id);
+ }
 });
-test('reuses existing shared Excel and stock converters',()=>{
- assert.match(html,/\/web\/tendoo-import\.js/);
- assert.match(js,/TendooImport\.makePackage/);
- assert.match(js,/TendooImport\.makeProductCreationFile/);
- new Function(js);
+test('Shared session, SKU mapping and invoice scope; direct Tendoo writes disabled',()=>{
+ assert.match(source,/AutoTaxSharedClient/);
+ assert.match(source,/WebResults\?\.exportRows/);
+ for(const id of ['stockSkuOpen','stockMapBtn','stockCreateProductsBtn','stockDownloadBtn'])
+  assert.ok(source.includes(id));
+ assert.match(clone,/<button id="tendooWebDirectImport" type="button" disabled/);
+ assert.match(clone,/<button id="tendooWebCancelStock" type="button" disabled/);
+ assert.doesNotMatch(source,/\bfetch\s*\(|XMLHttpRequest|WebSocket|service_role|SUPABASE_SERVICE_ROLE/i);
+ new Function(source);
 });

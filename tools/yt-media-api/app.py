@@ -120,6 +120,7 @@ def provider(url: str) -> str:
 def ydl_options() -> dict:
     return {
         "quiet": True, "no_warnings": True, "noplaylist": True,
+        "js_runtimes": {"node": {}},
         "skip_download": True, "socket_timeout": 15,
         "retries": 2, "extractor_retries": 2, "fragment_retries": 2,
         "ignoreerrors": False, "max_filesize": MAX_BYTES,
@@ -312,7 +313,7 @@ async def create_job(payload: DownloadInput, request: Request):
     url = validate_link(payload.url)
     if payload.kind == "mp3" and payload.quality not in AUDIO:
         raise HTTPException(422, "Chất lượng MP3 không được hỗ trợ.")
-    if payload.kind == "mp4" and payload.quality not in VIDEO:
+    if payload.kind == "mp4" and not 144 <= payload.quality <= 2160:
         raise HTTPException(422, "Độ phân giải MP4 không được hỗ trợ.")
     apply_rate_limit(request, task="job")
     with guard:

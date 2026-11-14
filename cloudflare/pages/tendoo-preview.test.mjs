@@ -54,3 +54,14 @@ test('MST safety guard blocks stale purchase rows with a different buyer tax ID'
  assert.match(source,/r\.nmmst/);
  assert.match(source,/purchaseScope\.mismatched>0/);
 });
+
+// DATA365 local-only regression — protects both home and cloned /tendoo.
+test('DATA365 local-only regression: no purchase button, no SKU cloud writes',()=>{
+ const storage=readFileSync(new URL('../../docs/web/stock-cache.js',import.meta.url),'utf8');
+ assert.doesNotMatch(home,/id="stockSkuData365"/);
+ assert.doesNotMatch(clone,/id="stockSkuData365"/);
+ assert.doesNotMatch(resultsRuntime,/addon_user_sku_mappings/);
+ assert.doesNotMatch(resultsRuntime,/AutoTaxData365Payment/);
+ assert.doesNotMatch(storage,/client\.from\(/);
+ assert.match(storage,/async function saveCloud\(\)\{return false\}/);
+});

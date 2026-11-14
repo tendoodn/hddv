@@ -1,0 +1,39 @@
+{
+  "name": "autotax-yt-media",
+  "main": "./worker.js",
+  "compatibility_date": "2026-11-14",
+  "routes": [
+    {
+      "pattern": "tracuuhoadon.top/yt/api/*",
+      "zone_name": "tracuuhoadon.top"
+    }
+  ],
+  "containers": [
+    {
+      "class_name": "AutoMediaContainer",
+      "scheduling_policy": "durable_object",
+      "images": {
+        "base": {
+          "dockerfile": "./Dockerfile"
+        }
+      }
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "AUTOMEDIA_CONTAINER",
+        "class_name": "AutoMediaContainer"
+      }
+    ]
+  },
+  "exports": {
+    "AutoMediaContainer": {
+      "type": "durable-object",
+      "storage": "sqlite"
+    }
+  },
+  "observability": {
+    "enabled": true
+  }
+}

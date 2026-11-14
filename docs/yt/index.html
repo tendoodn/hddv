@@ -5,64 +5,97 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#080e1e">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <meta name="description" content="Công cụ xuất MP3, MP4 từ nội dung YouTube, Zing MP3 mà bạn có quyền tải xuống. Nhiều mức chất lượng, giao diện thân thiện điện thoại.">
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <title>Media Downloader · AutoTax</title>
-  <link rel="stylesheet" href="/yt/style.css">
-  <script defer src="/yt/config.js"></script>
-  <script defer src="/yt/app.js"></script>
+  <meta name="description" content="AutoMedia - chuyển đổi tệp âm thanh thành MP3 và lưu tệp MP4 gốc trực tiếp trong trình duyệt, không cần máy chủ xử lý.">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <title>AutoMedia · Chạy ngay trên trình duyệt</title>
+  <link rel="stylesheet" href="/yt/style.css?v=browser1">
+  <link rel="stylesheet" href="/yt/browser.css?v=browser1">
+  <script defer src="/yt/browser.js?v=browser1"></script>
 </head>
 <body>
-<div class="glow glow-a" aria-hidden="true"></div><div class="glow glow-b" aria-hidden="true"></div>
-<header class="topbar">
-  <a class="brand" href="/" aria-label="Về trang chủ AutoTax"><span class="brand-icon">↧</span><span><strong>Auto<span class="accent">Media</span></strong><small>by AutoTax</small></span></a>
-  <a class="home-link" href="/">← Về trang chủ</a>
-</header>
-<main class="shell">
-  <section class="hero" aria-labelledby="title">
-    <div class="eyebrow"><span class="live-dot"></span> CÔNG CỤ TIỆN ÍCH · /YT</div>
-    <h1 id="title">Tải video &amp; âm thanh<br><span class="gradient-text">theo chất lượng bạn chọn.</span></h1>
-    <p>Chỉ cần dán liên kết YouTube hoặc Zing MP3, xem thông tin nội dung, chọn định dạng MP3/MP4 và tải về thiết bị.</p>
-    <div class="sources" aria-label="Nguồn hỗ trợ"><span class="source"><b class="yt-mark">▶</b> YouTube</span><span class="source"><b class="zing-mark">♪</b> Zing MP3</span><span class="source source-muted">Không cần đăng nhập AutoTax</span></div>
-  </section>
-  <section class="workspace" aria-label="Công cụ tải media">
-    <div class="heading"><span class="number">01</span><div><h2>Dán liên kết</h2><p>Liên kết video, Shorts hoặc bài hát đơn lẻ</p></div></div>
-    <form id="link-form" novalidate>
-      <label for="media-url" class="field-label">ĐƯỜNG DẪN VIDEO / BÀI HÁT</label>
-      <div class="url-row"><div class="url-field"><span aria-hidden="true">🔗</span><input id="media-url" type="url" inputmode="url" placeholder="https://www.youtube.com/watch?v=..." autocomplete="off" spellcheck="false" maxlength="2048" required></div><button type="button" id="paste-btn" class="outline-btn">Dán link</button></div>
-      <button id="analyze-btn" class="primary-btn" type="submit"><span aria-hidden="true">✧</span> Phân tích liên kết <span aria-hidden="true">→</span></button>
-    </form>
-    <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
-    <div id="server-note" class="server-note" hidden><strong>Chưa kết nối máy chủ xử lý.</strong> Giao diện đã sẵn sàng; quản trị viên cần thiết lập API để phân tích và tải file thật.</div>
-    <section id="result" class="result" hidden aria-labelledby="result-title">
-      <div class="step-line"></div>
-      <div class="heading"><span class="number">02</span><div><h2>Chọn định dạng</h2><p>Chất lượng hiển thị tùy theo nguồn gốc</p></div></div>
-      <div class="media-card">
-        <div class="thumb-box"><img id="thumbnail" alt="Ảnh đại diện nội dung" loading="lazy" referrerpolicy="no-referrer"><span id="source-label" class="source-label"></span></div>
-        <div class="media-meta"><h3 id="result-title"></h3><p id="byline"></p><span id="length" class="duration"></span></div>
-      </div>
-      <div class="format-tabs" role="tablist" aria-label="Định dạng tải">
-        <button id="mp3-tab" type="button" role="tab" aria-selected="true" aria-controls="quality-list">♫ MP3 <small>Âm thanh</small></button>
-        <button id="mp4-tab" type="button" role="tab" aria-selected="false" aria-controls="quality-list">▣ MP4 <small>Video</small></button>
-      </div>
-      <div id="quality-list" class="quality-list" role="group" aria-label="Chọn chất lượng"></div>
-      <p id="quality-hint" class="quality-hint"></p>
-      <label class="permission"><input type="checkbox" id="rights-checkbox"><span>Tôi xác nhận có quyền tải và sử dụng nội dung này theo quy định của nguồn phát.</span></label>
-      <button type="button" id="download-btn" class="primary-btn" disabled>⬇ Bắt đầu tải về</button>
+  <div class="glow glow-a" aria-hidden="true"></div><div class="glow glow-b" aria-hidden="true"></div>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="Về trang chủ AutoTax">
+      <span class="brand-icon">↧</span><span><strong>Auto<span class="accent">Media</span></strong><small>by AutoTax</small></span>
+    </a>
+    <a class="home-link" href="/">← Về trang chủ</a>
+  </header>
+  <main class="shell">
+    <section class="hero" aria-labelledby="title">
+      <div class="eyebrow"><span class="live-dot"></span> MIỄN PHÍ · KHÔNG WORKER · KHÔNG TẢI TỆP LÊN SERVER</div>
+      <h1 id="title">Âm thanh và video,<br><span class="gradient-text">xử lý ngay trên thiết bị.</span></h1>
+      <p>Chuyển tệp âm thanh thành MP3 128–320 kbps, lưu MP4 gốc và tải tệp media công khai cho phép truy cập. Tất cả công đoạn xử lý đều diễn ra trong trình duyệt.</p>
+      <div class="sources"><span class="source"><b class="zing-mark">♫</b> MP3 128 / 192 / 320 kbps</span><span class="source">▣ MP4 gốc</span><span class="source source-muted">Riêng tư · Không cần đăng nhập</span></div>
     </section>
-    <section id="progress-panel" class="progress-panel" hidden aria-label="Tiến trình tải">
-      <div class="progress-head"><strong id="progress-title">Đang xử lý...</strong><span id="progress-number">0%</span></div>
-      <div class="progress-bar" role="progressbar" aria-label="Tiến độ" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="progress-fill"></span></div>
-      <p id="progress-text">Đang kết nối máy chủ…</p>
-      <a id="file-link" class="download-link" hidden>⬇ Tải tệp xuống thiết bị</a>
+    <section class="workspace" aria-label="Công cụ media">
+      <div class="heading"><span class="number">01</span><div><h2>Chọn nguồn nội dung</h2><p>Dán link hoặc chọn tệp trên máy</p></div></div>
+      <div class="mode-switch" role="tablist" aria-label="Cách nhập">
+        <button id="tab-file" role="tab" aria-controls="file-mode" aria-selected="true" type="button">📁 Chọn tệp có sẵn</button>
+        <button id="tab-url" role="tab" aria-controls="url-mode" aria-selected="false" type="button">🔗 Dán liên kết</button>
+      </div>
+      <div id="file-mode" role="tabpanel" aria-labelledby="tab-file">
+        <label class="drop-zone" id="drop-zone" for="media-file">
+          <span class="drop-icon" aria-hidden="true">⇪</span>
+          <strong>Chạm để chọn tệp âm thanh hoặc video</strong>
+          <span>MP3 · M4A · WAV · OGG · FLAC · MP4 · WEBM</span>
+          <span class="small-muted">Không tải file lên máy chủ · Giới hạn 200 MB/tệp</span>
+          <input id="media-file" type="file" accept="audio/*,video/mp4,video/webm,video/quicktime,.m4a,.mp3,.wav,.ogg,.flac,.aac,.mp4,.webm,.mov">
+        </label>
+      </div>
+      <div id="url-mode" role="tabpanel" aria-labelledby="tab-url" hidden>
+        <form id="link-form" novalidate>
+          <label for="media-url" class="field-label">ĐƯỜNG DẪN NGUỒN</label>
+          <div class="url-row">
+            <div class="url-field"><span aria-hidden="true">🔗</span><input id="media-url" type="url" inputmode="url" placeholder="https://.../audio.mp3 hoặc liên kết YouTube/Zing" autocomplete="off" spellcheck="false" maxlength="2048"></div>
+            <button type="button" id="paste-btn" class="outline-btn">Dán</button>
+          </div>
+          <button type="submit" class="primary-btn" id="analyze-btn">Kiểm tra liên kết →</button>
+        </form>
+        <p class="input-explainer">Liên kết tải trực tiếp chỉ hoạt động nếu nguồn cấp quyền CORS. Liên kết trang YouTube/Zing MP3 không thể lấy luồng video/nhạc trực tiếp bằng website thuần trình duyệt.</p>
+      </div>
+      <div class="notice" id="notice" role="status" aria-live="polite" hidden></div>
+      <section id="platform-card" class="platform-card" hidden aria-labelledby="platform-title">
+        <div class="platform-meta">
+          <img id="platform-thumb" alt="Ảnh thu nhỏ" hidden>
+          <div><h3 id="platform-title">Nội dung nền tảng</h3><p id="platform-message"></p></div>
+        </div>
+        <a id="platform-open" class="outline-link" target="_blank" rel="noopener noreferrer">Mở trên nền tảng gốc</a>
+      </section>
+      <section id="selection" hidden aria-label="Tệp đã chọn">
+        <div class="step-line"></div>
+        <div class="heading"><span class="number">02</span><div><h2>Chọn định dạng</h2><p>Máy của anh sẽ tự xử lý tệp</p></div></div>
+        <div class="media-card">
+          <div class="selected-icon" id="file-icon">♫</div>
+          <div class="media-meta">
+            <h3 id="file-title"></h3>
+            <p id="file-details"></p>
+            <span class="duration" id="file-size"></span>
+          </div>
+        </div>
+        <div class="format-tabs" role="tablist" aria-label="Định dạng đầu ra">
+          <button id="mp3-tab" type="button" role="tab" aria-controls="quality-list" aria-selected="true">♫ MP3 <small>Mã hóa trong trình duyệt</small></button>
+          <button id="mp4-tab" type="button" role="tab" aria-controls="quality-list" aria-selected="false">▣ MP4 <small>Tệp video gốc</small></button>
+        </div>
+        <div id="quality-list" class="quality-list" role="group" aria-label="Chọn chất lượng"></div>
+        <p class="quality-hint" id="quality-hint"></p>
+        <label class="permission"><input type="checkbox" id="rights-checkbox"><span>Tôi có quyền lưu, chuyển đổi và sử dụng nội dung này.</span></label>
+        <button id="download-btn" class="primary-btn" type="button" disabled>⬇ Xuất tệp</button>
+        <button id="original-btn" class="outline-download" type="button" disabled>⬇ Tải tệp gốc (không chuyển đổi)</button>
+      </section>
+      <section id="progress-panel" class="progress-panel" hidden aria-label="Tiến trình">
+        <div class="progress-head"><strong id="progress-title">Đang xử lý</strong><span id="progress-number">0%</span></div>
+        <div class="progress-bar" role="progressbar" aria-label="Tiến độ" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="progress-fill"></span></div>
+        <p id="progress-text"></p>
+        <button id="cancel-btn" type="button" class="cancel-btn" hidden>Hủy tác vụ</button>
+        <a id="file-link" class="download-link" hidden>⬇ Tải tệp xuống thiết bị</a>
+      </section>
     </section>
-  </section>
-  <section class="info-grid" aria-label="Hướng dẫn">
-    <article><span class="info-icon">🎵</span><h3>MP3 chất lượng linh hoạt</h3><p>Chọn mức xuất 128, 192 hoặc 320 kbps. Tăng bitrate không làm âm thanh gốc tốt hơn.</p></article>
-    <article><span class="info-icon">🎬</span><h3>MP4 theo nguồn phát</h3><p>Chỉ hiện độ phân giải có thể xử lý từ video. Bài hát chỉ có âm thanh sẽ không có lựa chọn MP4.</p></article>
-    <article><span class="info-icon">🔒</span><h3>Quyền nội dung</h3><p>Chỉ tải nội dung do bạn sở hữu hoặc đã được cho phép. Không hỗ trợ phá DRM, tài khoản riêng tư hay nội dung trả phí.</p></article>
-  </section>
-</main>
-<footer><span>© AutoTax · Media Downloader</span><span>Công cụ hoạt động độc lập với tài khoản và dữ liệu hóa đơn.</span></footer>
+    <section class="info-grid" aria-label="Thông tin sử dụng">
+      <article><span class="info-icon">🎵</span><h3>MP3 chọn bitrate</h3><p>128, 192, 320 kbps cho tệp âm thanh trình duyệt giải mã được. Bitrate cao không cải thiện nguồn kém.</p></article>
+      <article><span class="info-icon">🎬</span><h3>MP4 không nén lại</h3><p>Tệp MP4 có sẵn sẽ được tải nguyên chất lượng gốc. Không giả lập các độ phân giải 720p/1080p khi nguồn không cung cấp.</p></article>
+      <article><span class="info-icon">🔒</span><h3>Riêng tư và minh bạch</h3><p>Không gửi tệp lên AutoTax. YouTube/Zing hạn chế lấy media từ trình duyệt; hãy dùng tính năng tải chính thức hoặc tệp đã được cấp phép.</p></article>
+    </section>
+  </main>
+  <footer><span>© AutoTax · AutoMedia Browser Edition</span><span>Không kết nối tài khoản, Supabase, Worker hay dữ liệu hóa đơn.</span></footer>
 </body>
 </html>

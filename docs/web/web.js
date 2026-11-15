@@ -839,38 +839,9 @@ async function search(e){
   void window.AutoTaxInvoiceCache?.putSearch?.(cacheScope,cacheQuery,rows,{
    skipped:result.skipped||[],restoredFromCache,searchedAt:new Date().toISOString()
   }).catch(error=>console.warn('Không lưu được clipboard hóa đơn cục bộ:',error.message));
-  // XML and product metadata are read even when XML export was not selected.
-  // Limit to three portal requests at a time, and never delay showing results.
-  const xmlSession=detailEpoch;
-  if(!window.AutoTaxLite)void loadDetails([...rows],{quiet:true}).then(map=>{
-   if(xmlSession!==detailEpoch)return;
-   window.AutoTaxXmlColumns?.registerFields?.([...map.values()].flatMap(d=>Object.keys(d.xmlFields||{})));
-   const xmlCount=[...map.values()].filter(d=>d.source==='xml').length;
-   const skuCount=[...map.values()].filter(d=>(d.lines||[]).some(line=>String(line.ma||'').trim())).length;
-   const links=[...map.values()].filter(d=>d.head?.lookup?.link||d.head?.lookup?.code).length;
-   const xmlColumns=new Set([...map.values()].flatMap(d=>Object.keys(d.xmlFields||{}))).size;
-   document.dispatchEvent(new CustomEvent('autotax-lite-details-ready'));
-   progress('Đã phân tích XML nền: '+xmlCount+'/'+rows.length+
-     ' hóa đơn có XML gốc; '+skuCount+' hóa đơn có mã hàng; '+
-     links+' hóa đơn có thông tin tra cứu; '+xmlColumns+
-     ' tên cột XML (bao gồm trường trống). Chỉ xuất tệp XML khi chọn tải XML.');
-   // Submit authorized invoice samples; server retains only the best sample per provider.
-   // This runs after server authorization and never blocks invoice results.
-   const collector=window.AutoTaxIssuerReference,samples=[];
-   if(collector)for(const row of rows){
-    const item=collector.sample(row,map.get(row.key),mst);
-    if(item)samples.push(item);
-   }
-   if(samples.length)void client.auth.getSession().then(async ({data})=>{
-    const stats=await collector.submit(samples,data?.session);
-    progress('Chân PDF dựng: '+stats.registered+' mẫu nhà cung cấp được cập nhật; '+
-      stats.skipped+' mẫu giữ nguyên (đã đủ 5/5 hoặc dữ liệu mới không tốt hơn); '+
-      stats.rejected+' hóa đơn không khớp quyền đọc.');
-   }).catch(error=>{
-    console.warn('Chưa cập nhật được mẫu nhà phát hành:',error.message);
-    progress('Chưa đồng bộ thống kê nhà phát hành: '+error.message);
-   });
-  }).catch(error=>console.warn('Đọc XML nền chưa hoàn tất:',error.message));
+  // Performance: XML, issuer and SKU details are fetched only on demand.
+  // Users see authorized invoice rows immediately, without a full background crawl.
+  progress('Đã có danh sách; chi tiết XML sẽ đọc khi xem, xuất hoặc nhập kho.');
   if(quotaExceededDuringSearch)show(QUOTA_MESSAGE);
   else show('Đã tra cứu '+rows.length+' hóa đơn được phép sử dụng.'+
    (result.skipped?.length?' Nguồn chưa hoàn tất: '+result.skipped.join(', '):''),true);
@@ -895,10 +866,13 @@ async function search(e){
 }
 const pendingDetails=new Map();
 let detailEpoch=0;
-async function loadDetails(scopeRows=rows,{quiet=false}={}){
+async function loadDetails(scopeRows=rows,{quiet=false,retryIncomplete=false}={}){
  const epoch=detailEpoch;
  if(!scopeRows.length)throw Error('Chưa có hóa đơn để xuất.');
- const queue=scopeRows.filter(r=>!details.has(idOf(r))||details.get(idOf(r))?.error);
+ const queue=scopeRows.filter(r=>{
+  const d=details.get(idOf(r));
+  return !d||d.error||(retryIncomplete&&Number(r.tgtcthue||0)>0&&!d.lines?.length);
+ });
  let next=0,completed=0;
  const worker=async()=>{
   for(;;){
@@ -912,7 +886,7 @@ async function loadDetails(scopeRows=rows,{quiet=false}={}){
      const scope={userId:String(account?.id||''),mst:String(govtMst||currentSearchMst())};
      const request=(async()=>{
       const cached=await cache?.get(scope,row);
-      if(cached)return cached;
+      if(cached&&!(retryIncomplete&&Number(row.tgtcthue||0)>0&&!cached.lines?.length))return cached;
       const fresh=await HDDT.fetchInvoice(row,()=>stopped||epoch!==detailEpoch);
       if(!stopped&&epoch===detailEpoch)void cache?.put(scope,row,fresh).catch(()=>{});
       return fresh;
@@ -966,15 +940,21 @@ async function exportFileCore(kind){
    (window.WebResults?.exportSuffix?.()||'');
   const fileBase='AutoTax_'+safe(govtMst)+'_'+stamp;
   let detailMap=new Map();
-  if(kind==='excel'||kind==='xml')detailMap=await loadDetails(targetRows);
+  if(kind==='excel'||kind==='xml')detailMap=await loadDetails(targetRows,{retryIncomplete:kind==='excel'});
   if(kind==='excel'){
+   const incomplete=targetRows.filter(r=>!detailMap.has(r.key)||
+    (Number(r.tgtcthue||0)>0&&!detailMap.get(r.key)?.lines?.length));
+   if(incomplete.length)progress('CẢNH BÁO: '+incomplete.length+
+    ' hóa đơn chưa đủ dòng hàng; Excel ghi từng số hóa đơn thiếu để đối chiếu.');
    const book=Report.buildSheets(targetRows,detailMap,{
     withLines:true,withPdf:true,
     sheets:{reduction:true,hdkd:true,risk:true,seller:false,adjust:true,gtgt:false}
    });
    await saveFile('Bang_ke_chi_tiet_'+safe(govtMst)+'_'+stamp+'.xlsx',await window.AutoTaxFastWorkbook.build(book),
     'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-   show('Đã tạo Excel '+book.length+' sheet.'+(book.notes?.length?' Ghi chú: '+book.notes.join('; '):''),true);
+   show('Đã tạo Excel '+book.length+' sheet.'+
+    (incomplete.length?' CẢNH BÁO: '+incomplete.length+' hóa đơn thiếu chi tiết, xem sheet Chi tiết chưa đầy đủ.':'')+
+    (book.notes?.length?' Ghi chú: '+book.notes.join('; '):''),incomplete.length===0);
   }else if(kind==='xml'){
    const z=[];
    for(const row of targetRows){

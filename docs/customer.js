@@ -833,7 +833,7 @@ async function buy(packageCode,button,options={}){
  try{
   const {data:{session}}=await client.auth.getSession();
   if(!session)throw Error("Vui lòng đăng nhập lại trước khi thanh toán.");
-  const response=await fetch(BASE+"/functions/v1/addon-create-order",{
+  const response=await fetch(BASE+"/functions/v1/autotax-checkout-v200",{
    method:"POST",headers:{apikey:PUBLIC_KEY,Authorization:"Bearer "+session.access_token,"Content-Type":"application/json"},
    body:JSON.stringify({package_code:packageCode,coupon_code:options.coupon||null,replace_order_id:options.replaceId||null,mst_purchase_mode:options.purchaseMode||null})
   });

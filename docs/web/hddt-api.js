@@ -645,12 +645,25 @@
     return { lines, fees, head: headFromXml(doc), xmlFields: flattenXmlFields(doc) };
   }
   function linesFromDetail(det) {
-    const items=[det?.hdhhdvu,det?.hhdvu,det?.data?.hdhhdvu,det?.ndhdon?.dshhdvu]
-      .find(Array.isArray)||[];
-    return items.map((h) => ({
-      tchat: TCHAT[h.tchat] || h.tchat || '', ma: String(h.mhhdvu||h.maHangHoa||h.mahanghoa||h.maHang||h.sku||h.itemCode||h.productCode||'').trim(), ten: h.ten, dvt: h.dvtinh, sl: num(h.sluong), dgia: signed(h.tchat, num(h.dgia)), ck: num(h.stckhau),
-      thtien: signed(h.tchat, num(h.thtien)), tsuat: h.ltsuat || (h.tsuat !== null && h.tsuat !== undefined ? `${Math.round(h.tsuat * 100)}%` : ''),
-      tthue: signed(h.tchat, num(h.tthue)), tthueTinh: false,
+    // The tax portal's JSON envelope varies by invoice type/version.
+    // An empty outer array must not mask a populated nested detail array.
+    const sources=[det,det?.data,det?.ndhdon,det?.data?.ndhdon,det?.hdon,det?.data?.hdon];
+    const arrays=sources.flatMap(v=>v&&typeof v==='object'?
+      [v.hdhhdvu,v.hhdvu,v.dshhdvu]:[]);
+    const items=arrays.find(v=>Array.isArray(v)&&v.length>0)||[];
+    return items.filter(h=>h&&typeof h==='object').map((h) => ({
+      tchat: TCHAT[h.tchat] || h.tchat || '',
+      ma: String(h.mhhdvu||h.maHangHoa||h.mahanghoa||h.maHang||h.sku||h.itemCode||h.productCode||'').trim(),
+      ten: h.ten??h.thhdvu??h.tenhh??h.tenHangHoa??'',
+      dvt: h.dvtinh??h.dvt??h.donvitinh??'',
+      sl: num(h.sluong??h.sl),
+      dgia: signed(h.tchat,num(h.dgia??h.dongia)),
+      ck: num(h.stckhau??h.chietkhau),
+      thtien: signed(h.tchat,num(h.thtien??h.thanhTien)),
+      tsuat: h.ltsuat || (h.tsuat !== null && h.tsuat !== undefined ?
+        (typeof h.tsuat==='string'&&h.tsuat.includes('%')?h.tsuat:
+          `${Math.round(Number(h.tsuat)*100)}%`) : ''),
+      tthue: signed(h.tchat,num(h.tthue??h.tienThue)), tthueTinh: false,
     }));
   }
 

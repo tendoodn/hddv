@@ -94,13 +94,26 @@ $('webLoginToForgot').addEventListener('click',()=>{
  $('webForgotEmail').value=$('webLoginEmail').value.includes('@')?$('webLoginEmail').value:recentEmail();
  message('webForgotStatus');open('webForgotDialog');
 });
+$('webLoginResend').addEventListener('click',async()=>{
+ const email=$('webLoginEmail').value.trim().toLowerCase(),btn=$('webLoginResend');
+ if(!allowedEmail(email))return message('webLoginStatus','Nhập email đã đăng ký để gửi lại xác minh.',true);
+ if(btn.disabled)return;
+ btn.disabled=true;message('webLoginStatus','Đang yêu cầu gửi lại email xác minh…');
+ try{
+  const {error}=await client.auth.resend({type:'signup',email,options:{emailRedirectTo:'https://tracuuhoadon.top/'}});
+  if(error)throw error;
+  message('webLoginStatus','Nếu tài khoản đang chờ xác minh, hãy kiểm tra email và thư mục Spam để mở liên kết mới.');
+  btn.hidden=true;
+ }catch(error){message('webLoginStatus',accountFlow.message(error),true)}
+ finally{btn.disabled=false}
+});
 $('webLoginForm').addEventListener('submit',async e=>{
  e.preventDefault();const btn=$('webLoginSubmit'),email=$('webLoginEmail').value.trim().toLowerCase();
  const password=$('webLoginPassword').value;
  if(btn.disabled)return;
  btn.disabled=true;loginSubmitting=true;window.__autotaxLoginBusy=true;
  const loginLabel=btn.textContent;btn.textContent='Đang đăng nhập…';
- message('webLoginStatus','Đang xác thực tài khoản…');
+ message('webLoginStatus','Đang xác thực tài khoản…');$('webLoginResend').hidden=true;
  try{
   const login=email.includes('@')?
     await client.auth.signInWithPassword({email,password}):
@@ -134,7 +147,7 @@ $('webLoginForm').addEventListener('submit',async e=>{
   }
   void Promise.resolve().then(()=>window.AutoTaxRefreshWebAccount?.({force:true}))
     .catch(error=>console.warn('Chưa đồng bộ được hồ sơ sau đăng nhập:',error.message||error));
- }catch(error){message('webLoginStatus',accountFlow.message(error),true)}
+ }catch(error){const errorText=accountFlow.message(error);message('webLoginStatus',errorText,true);$('webLoginResend').hidden=!/chưa được xác minh/i.test(errorText)}
  finally{loginSubmitting=false;window.__autotaxLoginBusy=false;btn.disabled=false;btn.textContent=loginLabel}
 });
 $('webSignupForm').addEventListener('submit',async e=>{
@@ -166,6 +179,7 @@ $('webSignupForm').addEventListener('submit',async e=>{
   $('webLoginEmail').value=email;$('webLoginPassword').value=pass;
   message('webLoginStatus',data?.session?'Đăng ký thành công.':
    'Đã tạo yêu cầu đăng ký. Nếu hệ thống yêu cầu xác minh email, hãy xác minh rồi đăng nhập.');
+  $('webLoginResend').hidden=!!data?.session;
   $('webLoginSubmit').focus();
  }catch(error){message('webSignupStatus',accountFlow.message(error),true)}
  finally{btn.disabled=false}

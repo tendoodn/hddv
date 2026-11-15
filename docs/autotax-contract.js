@@ -6,8 +6,8 @@
  if(globalThis.AutoTaxContract)return;
  const VERSION='1.2.30.1';
  const supabase=Object.freeze({
-  url:'https://ucqqjdsoyvvaxswzbhaw.supabase.co',
-  publishableKey:'sb_publishable_7zUjUap6EkHJZ0Gp12vesw_UY-yB7jJ'
+  url:'https://lggtdlxztweyyzdcjkbg.supabase.co',
+  publishableKey:'sb_publishable_AQwqzKthtToSqBVIVUy7Kw_dzNJMkIn'
  });
  const auth=Object.freeze({
   sessionKey:'autotax_license_session_v1',

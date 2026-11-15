@@ -1,8 +1,8 @@
 /* Shared DATA365 SePay/VietQR modal; only the server can confirm payment. */
 (()=>{
 'use strict';
-const BASE='https://ucqqjdsoyvvaxswzbhaw.supabase.co';
-const KEY='sb_publishable_7zUjUap6EkHJZ0Gp12vesw_UY-yB7jJ';
+const BASE='https://lggtdlxztweyyzdcjkbg.supabase.co';
+const KEY='sb_publishable_AQwqzKthtToSqBVIVUy7Kw_dzNJMkIn';
 const SUCCESS='Thanh toán thành công, đợi 5-10s để hệ thống cập nhật. Nếu không kích hoạt vui lòng liên hệ quản trị.';
 const $=id=>document.getElementById(id);
 let dialog=null,order=null,timer=null,finishTimer=null,checking=false,client=null,onPaid=()=>{},onClose=()=>{},generation=0;

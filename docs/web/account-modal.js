@@ -2,8 +2,8 @@
 (()=>{
 'use strict';
 const $=id=>document.getElementById(id);
-const SUPABASE='https://ucqqjdsoyvvaxswzbhaw.supabase.co';
-const PUBLIC_KEY='sb_publishable_7zUjUap6EkHJZ0Gp12vesw_UY-yB7jJ';
+const SUPABASE='https://lggtdlxztweyyzdcjkbg.supabase.co';
+const PUBLIC_KEY='sb_publishable_AQwqzKthtToSqBVIVUy7Kw_dzNJMkIn';
 const client=window.AutoTaxSharedClient||(window.AutoTaxSharedClient=window.supabase?.createClient(SUPABASE,PUBLIC_KEY));
 const accountFlow=window.AutoTaxAccountFlow;
 if(!client||!$('webLoginDialog'))return;
@@ -255,7 +255,7 @@ $('webProfileForm').addEventListener('submit',async e=>{
  finally{btn.disabled=false}
 });
 function clearAutoTaxLocalSession(){
- const prefixes=['sb-ucqqjdsoyvvaxswzbhaw-auth-token','supabase.auth.token'];
+ const prefixes=['sb-lggtdlxztweyyzdcjkbg-auth-token','supabase.auth.token'];
  for(const store of [localStorage,sessionStorage]){
   try{
    for(let i=store.length-1;i>=0;i--){
@@ -297,9 +297,9 @@ $('webNewPasswordForm').addEventListener('submit',async e=>{
   if(!session?.user)throw Error('Liên kết khôi phục không còn hiệu lực.');
   const email=session.user.email||account?.email;
   if(session.user.app_metadata?.autotax_force_password_change){
-   const response=await fetch('https://ucqqjdsoyvvaxswzbhaw.supabase.co/functions/v1/autotax-admin-password-reset',{
+   const response=await fetch('https://lggtdlxztweyyzdcjkbg.supabase.co/functions/v1/autotax-admin-password-reset',{
     method:'POST',headers:{Authorization:'Bearer '+session.access_token,
-     apikey:'sb_publishable_7zUjUap6EkHJZ0Gp12vesw_UY-yB7jJ','Content-Type':'application/json'},
+     apikey:'sb_publishable_AQwqzKthtToSqBVIVUy7Kw_dzNJMkIn','Content-Type':'application/json'},
     body:JSON.stringify({action:'complete',new_password:pass})
    });
    const result=await response.json().catch(()=>({}));

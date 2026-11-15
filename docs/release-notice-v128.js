@@ -1,8 +1,8 @@
 /* AutoTax: admin-controlled announcements only. No automatic release popups. */
 (()=>{
 'use strict';
-const API='https://ucqqjdsoyvvaxswzbhaw.supabase.co/rest/v1/addon_system_announcements?select=title,body,revision,active&active=eq.true&id=eq.1&limit=1';
-const PUBLIC_KEY='sb_publishable_7zUjUap6EkHJZ0Gp12vesw_UY-yB7jJ';
+const API='https://lggtdlxztweyyzdcjkbg.supabase.co/rest/v1/addon_system_announcements?select=title,body,revision,active&active=eq.true&id=eq.1&limit=1';
+const PUBLIC_KEY='sb_publishable_AQwqzKthtToSqBVIVUy7Kw_dzNJMkIn';
 const PREFIX='autotax_admin_announcement_seen_';
 let loading=false,lastCheckedAt=-Infinity;
 const CHECK_INTERVAL_MS=5*60*1000;

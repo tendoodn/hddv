@@ -51,3 +51,20 @@ test('GDT parser selects XML with actual item lines, and search does not crawl a
  assert.match(api,/for\(const name of candidates\.slice\(0,24\)\)/);
  assert.doesNotMatch(web,/void loadDetails\(\[\.\.\.rows\],\{quiet:true\}\)/);
 });
+
+test('XML candidate is strictly matched to invoice number, seller and series',()=>{
+ const api=readFileSync(new URL('../../docs/web/hddt-api.js',import.meta.url),'utf8');
+ const start=api.indexOf('function xmlMatchesRow(');
+ const end=api.indexOf('// Lấy dữ liệu gốc của 1 hóa đơn:',start);
+ assert.ok(start>=0&&end>start,'Missing XML invoice identity guard');
+ const same=Function('return ('+api.slice(start,end).trim()+')')();
+ const row={shdon:'000123',khhdon:'C26XYZ',khmshdon:'1',nbmst:'0101111111'};
+ assert.equal(same({shdon:'123',khhdon:'c26xyz',khmshdon:'01',nbmst:'0101111111'},row),true);
+ assert.equal(same({shdon:'124',nbmst:'0101111111'},row),false);
+ assert.equal(same({shdon:'123',nbmst:'0202222222'},row),false);
+ assert.equal(same({shdon:'123',khhdon:'C26BAD'},row),false);
+ assert.equal(same({shdon:'123',khmshdon:'2'},row),false);
+ assert.equal(same({shdon:''},row),false);
+ assert.match(api,/if\(!xmlMatchesRow\(parsed\.head,row\)\)continue;/);
+ assert.match(api,/if\(!xmlMatchesRow\(parsed\.head,row\)\)throw/);
+});

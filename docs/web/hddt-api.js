@@ -698,6 +698,7 @@
   async function fetchInvoice(row, shouldStop, onWait) {
     const ep = FORMS[row.form].ep;
     let xmlFallback=null;
+    let xmlState=row.ttxly===6?'not_applicable':'not_received';
     if (row.ttxly !== 6) {
       try {
         const buf = new Uint8Array(await (await get(URL_XML(ep, row), action('Xuất xml', row), { shouldStop, timeout: FORMS[row.form].timeout, retries: FORMS[row.form].retries, onWait })).arrayBuffer());
@@ -709,9 +710,11 @@
             throw new Error('Cổng không trả ZIP hoặc XML hóa đơn hợp lệ');
           const parsed={source:'xml',xml:buf,files:{'invoice.xml':buf},...invoiceFromXml(rawXml)};
           if(!xmlMatchesRow(parsed.head,row))throw new Error('XML không khớp hóa đơn đang chọn');
-          if(parsed.lines?.length)return parsed;
+          if(parsed.lines?.length)return {...parsed,diagnostics:{xml:'lines',detail:'not_requested'}};
           xmlFallback=parsed;
+          xmlState='empty_lines';
         }
+        if(buf[0]===0x50&&buf[1]===0x4b){
         const files = await Zip.readZip(buf);
         const name = (re) => Object.keys(files).find((n) => re.test(n));
         // Giữ NGUYÊN bytes gốc (XML có chữ ký số, có thể có BOM): giải mã rồi mã hóa lại làm phần mềm
@@ -726,13 +729,17 @@
               const parsed={source:'xml',xml:files[name],files,
                 ...invoiceFromXml(decodeXmlBytes(files[name]))};
               if(!xmlMatchesRow(parsed.head,row))continue;
-              if(parsed.lines?.length)return parsed;
+              if(parsed.lines?.length)return {...parsed,diagnostics:{xml:'lines',detail:'not_requested'}};
               xmlFallback ||= parsed;
+              xmlState='empty_lines';
             }catch{/* Non-invoice XML is not a valid detail source. */ }
           }
         }
+        }
+        if(xmlState==='not_received')xmlState='no_matching_invoice_xml';
       } catch (e) {
         if (shouldStop() || e.status === 401) throw e;
+        xmlState=e.status?('HTTP_'+Number(e.status)):'xml_transport_or_parse_error';
         // không có hồ sơ gốc / lỗi khác sau khi đã thử lại → thử API chi tiết
       }
       // The next GET is already rate-limited; no duplicate idle delay.
@@ -742,13 +749,17 @@
       det=await json(await get(URL_DETAIL(ep,row),action('Xem hóa đơn',row),
         {shouldStop,timeout:FORMS[row.form].timeout,retries:FORMS[row.form].retries,onWait}));
     }catch(error){
-      if(xmlFallback&&!shouldStop()&&error.status!==401)return xmlFallback;
+      if(xmlFallback&&!shouldStop()&&error.status!==401)
+        return {...xmlFallback,diagnostics:{xml:xmlState,detail:error.status?'HTTP_'+Number(error.status):'transport_error'}};
+      error.xmlState=xmlState;
       throw error;
     }
     const lines=linesFromDetail(det);
-    if(!lines.length&&xmlFallback)return xmlFallback;
+    if(!lines.length&&xmlFallback)
+      return {...xmlFallback,diagnostics:{xml:xmlState,detail:'empty_lines'}};
     // Preserve original signed XML if its detail needed JSON fallback.
     return {source:'detail',json:det,lines,fees:[],
+      diagnostics:{xml:xmlState,detail:lines.length?'lines':'empty_lines'},
       head:mergeInvoiceHeads(headFromDetail(det||{}),xmlFallback?.head),
       ...(xmlFallback?{xml:xmlFallback.xml,files:xmlFallback.files,
         xmlFields:xmlFallback.xmlFields}:{})};

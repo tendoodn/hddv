@@ -649,7 +649,8 @@
   const SERVICE_UNIT = /^(lần|chuyến|lô|trang|vé|gói|tháng|năm|ngày|giờ|người|hợp đồng|khóa|suất)$/i;
   function hdkdSheet(rows, details, { tuNgay, denNgay, mst, company }) {
     const buys = sorted(rows).filter((r) => r.kind === 'purchase' && counted(r));
-    if (!buys.length) return null;
+    const sales = sorted(rows).filter((r) => r.kind === 'sold' && counted(r));
+    if (!buys.length && !sales.length) return null;
     const items = new Map(), costs = COSTS.map(() => 0);
     for (const r of buys) {
       const d = withLinesOf(details, r);
@@ -706,6 +707,35 @@
     });
     push([{ v: '', s: 'sumText' }, { v: 'Tổng cộng', s: 'sumText' }, { v: '', s: 'sumText' }, { f: `SUM(D${c0}:D${out.length})`, s: 'sum' }]);
     merges.push(`B${out.length}:C${out.length}`);
+    // Sales evidence supplement: not a statutory redefinition of BK-HDKD
+    // or an automatic cost-of-goods-sold calculation.
+    if(sales.length){
+      push([]);
+      push([{v:'C. PHỤ LỤC BÁN RA – DOANH THU TỪ HÓA ĐƠN (tham khảo)',s:'title'}]);
+      push([{v:'Tiền bán hàng KHÔNG phải giá vốn Xuất trong kỳ ở mục A; giữ cột giá vốn để kế toán xác định.',s:'note'}]);
+      push(['STT','Số hóa đơn','Ngày lập','Người mua','MST người mua',
+        'Tên hàng hóa/dịch vụ','Số lượng','Đơn vị tính','Trước thuế','Thuế GTGT','Cộng dòng'].map(v=>({v,s:'hd'})));
+      let n=0,base=0,tax=0,missing=0;
+      for(const r of sales){
+        const d=withLinesOf(details,r);
+        const items=d?invoiceLines(r,d):[];
+        if(!items.length){
+          missing++;
+          push([++n,String(r.shdon||''),dateVN(r.tdlap),r.nmten||'',String(r.nmmst||''),
+            'CHƯA CÓ DÒNG HÀNG XML – CẦN ĐỐI CHIẾU','','','','','']);
+          continue;
+        }
+        for(const l of items){
+          const before=Number(l.thtien)||0,vat=Number(l.tthue)||0;
+          base+=before;tax+=vat;
+          push([++n,String(r.shdon||''),dateVN(r.tdlap),r.nmten||'',String(r.nmmst||''),
+            l.ten||'',l.sl??'',l.dvt||'',round2(before),round2(vat),round2(before+vat)]);
+        }
+      }
+      push(['','Tổng dòng đã đọc','','','','','','',round2(base),round2(tax),round2(base+tax)]);
+      if(missing)push(['','CẢNH BÁO: '+missing+' hóa đơn bán ra chưa đọc được XML','','',
+        '','Danh sách hóa đơn vẫn giữ đủ; không tạo dòng hàng giả.']);
+    }
     return { name: 'Bảng kê HĐKD (01-2)', layout: true, rows: out, rowProps, merges, widths: [6, 48, 10, 11, 15, 11, 15, 11, 15, 11, 15], freeze: `A${first}` };
   }
 
@@ -869,6 +899,36 @@
     if (opts.withLines) {
       sheets.push(linesSheet(rows.filter(r=>r.kind==='purchase'),details,'Chi tiết mua vào'));
       sheets.push(linesSheet(rows.filter(r=>r.kind==='sold'),details,'Chi tiết bán ra'));
+    }
+    // Lists remain authoritative. If GDT XML/detail fails, list every
+    // missing invoice in a reconciliation sheet instead of silently dropping it.
+    if(opts.withLines){
+      const incomplete=rows.filter(r=>{
+        const d=details.get(r.key);
+        return !d||!Array.isArray(d.lines)||
+          (Number(r.tgtcthue||0)>0&&d.lines.length===0);
+      });
+      if(incomplete.length)sheets.push({
+        name:'Chi tiết chưa đầy đủ',
+        columns:[
+          {header:'Loại',width:14},{header:'Hình thức',width:20},{header:'Ký hiệu',width:18},
+          {header:'Số hóa đơn',width:16},{header:'Ngày lập',width:18},
+          {header:'MST người bán',width:20},{header:'MST người mua',width:20},
+          {header:'Giá trị chưa thuế',width:24},{header:'Trạng thái',width:65},
+          {header:'XML',width:28},{header:'API chi tiết',width:28}
+        ],
+        rows:incomplete.map(r=>[r.kind==='sold'?'Bán ra':'Mua vào',
+          r.form==='mtt'?'Máy tính tiền':'Hóa đơn điện tử',r.khhdon||'',String(r.shdon??''),dateVN(r.tdlap),
+          String(r.nbmst||''),String(r.nmmst||''),Number(r.tgtcthue||0),
+          details.get(r.key)?.error?
+            (details.get(r.key).errorStatus?
+              'API trả lỗi HTTP '+details.get(r.key).errorStatus+'; cần thử lại.':
+              'Lỗi lấy chi tiết từ cổng Thuế; cần thử lại.'):
+            details.get(r.key)?'Đã nhận XML/JSON nhưng không có dòng hàng; cần đối chiếu.':
+              'Chưa lấy được XML/chi tiết từ cổng Thuế; cần thử lại.',
+          String(details.get(r.key)?.diagnostics?.xml||'unknown'),
+          String(details.get(r.key)?.diagnostics?.detail||'unknown')])
+      });
     }
     if (want.risk) sheets.push(riskSheet(rows, details, opts));
     if (want.adjust) { const s = adjustSheet(rows, details, opts); if (s) sheets.push(s); }

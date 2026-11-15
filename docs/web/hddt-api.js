@@ -645,7 +645,9 @@
     return { lines, fees, head: headFromXml(doc), xmlFields: flattenXmlFields(doc) };
   }
   function linesFromDetail(det) {
-    return (det.hdhhdvu || []).map((h) => ({
+    const items=[det?.hdhhdvu,det?.hhdvu,det?.data?.hdhhdvu,det?.ndhdon?.dshhdvu]
+      .find(Array.isArray)||[];
+    return items.map((h) => ({
       tchat: TCHAT[h.tchat] || h.tchat || '', ma: String(h.mhhdvu||h.maHangHoa||h.mahanghoa||h.maHang||h.sku||h.itemCode||h.productCode||'').trim(), ten: h.ten, dvt: h.dvtinh, sl: num(h.sluong), dgia: signed(h.tchat, num(h.dgia)), ck: num(h.stckhau),
       thtien: signed(h.tchat, num(h.thtien)), tsuat: h.ltsuat || (h.tsuat !== null && h.tsuat !== undefined ? `${Math.round(h.tsuat * 100)}%` : ''),
       tthue: signed(h.tchat, num(h.tthue)), tthueTinh: false,
@@ -656,6 +658,7 @@
   // hóa đơn không mã (ttxly 6) không có XML gốc ("Không tồn tại hồ sơ gốc của hóa đơn.") → dùng API chi tiết (JSON).
   async function fetchInvoice(row, shouldStop, onWait) {
     const ep = FORMS[row.form].ep;
+    let xmlFallback=null;
     if (row.ttxly !== 6) {
       try {
         const buf = new Uint8Array(await (await get(URL_XML(ep, row), action('Xuất xml', row), { shouldStop, timeout: FORMS[row.form].timeout, retries: FORMS[row.form].retries, onWait })).arrayBuffer());
@@ -665,23 +668,52 @@
           const rawXml=decodeXmlBytes(buf).replace(/^\uFEFF/,'').trim();
           if(!/^<(?:\?xml\b|HDon\b|[\w-]+:HDon\b)/i.test(rawXml))
             throw new Error('Cổng không trả ZIP hoặc XML hóa đơn hợp lệ');
-          return {source:'xml',xml:buf,files:{'invoice.xml':buf},...invoiceFromXml(rawXml)};
+          const parsed={source:'xml',xml:buf,files:{'invoice.xml':buf},...invoiceFromXml(rawXml)};
+          if(parsed.lines?.length)return parsed;
+          xmlFallback=parsed;
         }
         const files = await Zip.readZip(buf);
         const name = (re) => Object.keys(files).find((n) => re.test(n));
         // Giữ NGUYÊN bytes gốc (XML có chữ ký số, có thể có BOM): giải mã rồi mã hóa lại làm phần mềm
         // của Cục Thuế (iTaxViewer) báo "Tệp hồ sơ không đúng định dạng". Chỉ giải mã để đọc dòng hàng hóa.
         const xmlName = name(/(?:^|\/)(?:invoice|hoadon|hddt|h_don)[^/]*\.xml$/i) || name(/\.xml$/i);
-        if (xmlName) return { source: 'xml', xml: files[xmlName], files, ...invoiceFromXml(decodeXmlBytes(files[xmlName])) };
+        if(xmlName){
+          // Some portal ZIPs have more than one XML document, including
+          // metadata-only files. Prefer the current invoice with HHDVu lines.
+          const candidates=[xmlName,...Object.keys(files).filter(n=>/\.xml$/i.test(n)&&n!==xmlName)];
+          for(const name of candidates.slice(0,24)){
+            try{
+              const parsed={source:'xml',xml:files[name],files,
+                ...invoiceFromXml(decodeXmlBytes(files[name]))};
+              const expected=String(row.shdon??'').replace(/^0+/,'');
+              const actual=String(parsed.head?.shdon??'').replace(/^0+/,'');
+              if(actual&&expected&&actual!==expected)continue;
+              if(parsed.lines?.length)return parsed;
+              xmlFallback ||= parsed;
+            }catch{/* Non-invoice XML is not a valid detail source. */ }
+          }
+        }
       } catch (e) {
         if (shouldStop() || e.status === 401) throw e;
         // không có hồ sơ gốc / lỗi khác sau khi đã thử lại → thử API chi tiết
       }
       // The next GET is already rate-limited; no duplicate idle delay.
     }
-    const det = await json(await get(URL_DETAIL(ep, row), action('Xem hóa đơn', row), { shouldStop, timeout: FORMS[row.form].timeout, retries: FORMS[row.form].retries, onWait }));
-    // JSON chi tiết không có danh sách phí riêng → Excel bù dòng phí từ tgtphi của danh sách
-    return { source: 'detail', json: det, lines: linesFromDetail(det), fees: [], head: headFromDetail(det) };
+    let det;
+    try{
+      det=await json(await get(URL_DETAIL(ep,row),action('Xem hóa đơn',row),
+        {shouldStop,timeout:FORMS[row.form].timeout,retries:FORMS[row.form].retries,onWait}));
+    }catch(error){
+      if(xmlFallback&&!shouldStop()&&error.status!==401)return xmlFallback;
+      throw error;
+    }
+    const lines=linesFromDetail(det);
+    if(!lines.length&&xmlFallback)return xmlFallback;
+    // Preserve original signed XML if its detail needed JSON fallback.
+    return {source:'detail',json:det,lines,fees:[],head:{
+      ...headFromDetail(det),...(xmlFallback?.head||{})},
+      ...(xmlFallback?{xml:xmlFallback.xml,files:xmlFallback.files,
+        xmlFields:xmlFallback.xmlFields}:{})};
   }
 
   // Hóa đơn gốc có thể thuộc hình thức khác với HĐ thay thế/điều chỉnh.

@@ -128,3 +128,35 @@ test('Excel audit records HTTP status without exposing raw error messages',()=>{
  assert.ok(pending.rows.some(r=>r[8].includes('HTTP 429')));
  assert.ok(!JSON.stringify(pending.rows).includes('private server response text'));
 });
+
+test('Mocked GDT 404 XML falls back to nested MTT JSON with safe diagnostic status',async()=>{
+ const api=readFileSync(new URL('../../docs/web/hddt-api.js',import.meta.url),'utf8');
+ for(const [payload,expected] of [
+  [{hdhhdvu:[],data:{ndhdon:{dshhdvu:[{thhdvu:'Mặt hàng thử MTT',sl:2,thanhTien:300000,tsuat:0.08}]}}},1],
+  [{hdhhdvu:[],data:{ndhdon:{dshhdvu:[]}}},0]
+ ]){
+  let clock=1000000,requests=0;
+  class MockDate extends Date{static now(){return clock+=500}}
+  const window={
+   WebTaxState:{token:'synthetic-token'},
+   WebTaxTransport:async url=>{
+    requests++;
+    return url.includes('export-xml')?
+     {ok:false,status:404,headers:{get:()=>''},text:async()=>JSON.stringify({message:'No XML'})}:
+     {ok:true,status:200,headers:{get:()=> 'application/json'},json:async()=>payload};
+   }
+  };
+  const env={window,document:{currentScript:{src:'https://example.invalid/web/hddt-api.js'}},
+   location:{href:'https://example.invalid/'},URL,URLSearchParams,AbortController,Date:MockDate,
+   crypto:{randomUUID:()=> '00000000-0000-4000-8000-000000000000'},
+   setTimeout:callback=>{callback();return 1},setInterval:()=>1,clearInterval:()=>{}};
+  const HDDT=Function(...Object.keys(env),api+';return window.HDDT;')(...Object.values(env));
+  const row={form:'mtt',kind:'sold',khmshdon:'2',khhdon:'C26MTT',
+   shdon:'15',nbmst:'0100000000',ttxly:8};
+  const result=await HDDT.fetchInvoice(row,()=>false);
+  assert.equal(result.lines.length,expected);
+  assert.equal(requests,2);
+  assert.equal(result.diagnostics.xml,'HTTP_404');
+  assert.equal(result.diagnostics.detail,expected?'lines':'empty_lines');
+ }
+});

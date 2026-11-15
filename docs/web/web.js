@@ -2,8 +2,8 @@
    The GDT password and token are kept in memory only; no browser storage or server database. */
 (function(){
 'use strict';
-const SUPABASE='https://ucqqjdsoyvvaxswzbhaw.supabase.co';
-const PUBLIC_KEY='sb_publishable_7zUjUap6EkHJZ0Gp12vesw_UY-yB7jJ';
+const SUPABASE='https://lggtdlxztweyyzdcjkbg.supabase.co';
+const PUBLIC_KEY='sb_publishable_AQwqzKthtToSqBVIVUy7Kw_dzNJMkIn';
 const GATEWAY=SUPABASE+'/functions/v1/autotax-web-gateway';
 // Non-Admin Cloudflare canary is explicit, server-allowlisted and disabled for all users by default.
 // The Worker rechecks MST/Team Mode entitlement for EACH GDT GET. No quota claims run here.

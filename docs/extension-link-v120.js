@@ -1,8 +1,8 @@
 /* AutoTax V1.2.0 — all public Extension download buttons resolve the same
  * verified latest ZIP setting, regardless of the last deployed HTML cache. */
 (()=>{'use strict';
- const ENDPOINT='https://ucqqjdsoyvvaxswzbhaw.supabase.co/rest/v1/addon_public_settings?select=value&setting_key=eq.extension_download_url';
- const APIKEY='sb_publishable_7zUjUap6EkHJZ0Gp12vesw_UY-yB7jJ';
+ const ENDPOINT='https://lggtdlxztweyyzdcjkbg.supabase.co/rest/v1/addon_public_settings?select=value&setting_key=eq.extension_download_url';
+ const APIKEY='sb_publishable_AQwqzKthtToSqBVIVUy7Kw_dzNJMkIn';
  const localSelector='#extensionHeaderDownloadBtn,#extensionDownloadBtn,[data-autotax-extension-latest]';
  async function refresh(){
   try{

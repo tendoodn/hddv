@@ -9,6 +9,8 @@ import './user-storage-ui-cache.test.mjs';
 import './team-profile-dedupe.test.mjs';
 import './team-quota-snapshot.test.mjs';
 import './package-catalog-budget.test.mjs';
+import './sold-xml-hkd-regression.test.mjs';
+import './tendoo365-purchase-ui.test.mjs';
 import assert from 'node:assert/strict';
 import {existsSync,readFileSync,readdirSync,statSync} from 'node:fs';
 import {resolve,join} from 'node:path';

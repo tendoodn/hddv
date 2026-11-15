@@ -4,8 +4,8 @@
  */
 (()=>{
  'use strict';
- const API="https://ucqqjdsoyvvaxswzbhaw.supabase.co/rest/v1/rpc/autotax_my_invoice_cache_reset_v122";
- const KEY="sb_publishable_7zUjUap6EkHJZ0Gp12vesw_UY-yB7jJ";
+ const API="https://lggtdlxztweyyzdcjkbg.supabase.co/rest/v1/rpc/autotax_my_invoice_cache_reset_v122";
+ const KEY="sb_publishable_AQwqzKthtToSqBVIVUy7Kw_dzNJMkIn";
  const prefix="autotax_member_invoice_cache_epoch_v122:";
  const inFlight=new Map();
  const userOk=v=>/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(String(v||''));

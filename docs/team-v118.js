@@ -1,8 +1,8 @@
 /* AutoTax V1.1.18 team management. Quota and MST usage are enforced by authenticated Supabase RPCs. */
 (()=>{
 'use strict';
-const BASE='https://ucqqjdsoyvvaxswzbhaw.supabase.co';
-const KEY='sb_publishable_7zUjUap6EkHJZ0Gp12vesw_UY-yB7jJ';
+const BASE='https://lggtdlxztweyyzdcjkbg.supabase.co';
+const KEY='sb_publishable_AQwqzKthtToSqBVIVUy7Kw_dzNJMkIn';
 const db=window.AutoTaxSharedClient||window.supabase?.createClient(BASE,KEY);
 const $=id=>document.getElementById(id);
 let teams=[],memberships=[],myId='',activeTeam='',myMsts=[],editingPerson=null,leaderEntitlements=null;

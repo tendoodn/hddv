@@ -1,8 +1,8 @@
 /* AutoTax V3.2 customer portal. Shares the same Supabase Auth + RPCs as the Chrome extension. */
 "use strict";
 const AUTOTAX_RUNTIME_CONTRACT=window.AutoTaxContract;
-const BASE=AUTOTAX_RUNTIME_CONTRACT?.supabase.url||"https://ucqqjdsoyvvaxswzbhaw.supabase.co";
-const PUBLIC_KEY=AUTOTAX_RUNTIME_CONTRACT?.supabase.publishableKey||"sb_publishable_7zUjUap6EkHJZ0Gp12vesw_UY-yB7jJ";
+const BASE=AUTOTAX_RUNTIME_CONTRACT?.supabase.url||"https://lggtdlxztweyyzdcjkbg.supabase.co";
+const PUBLIC_KEY=AUTOTAX_RUNTIME_CONTRACT?.supabase.publishableKey||"sb_publishable_AQwqzKthtToSqBVIVUy7Kw_dzNJMkIn";
 const client=window.AutoTaxSharedClient||(window.AutoTaxSharedClient=window.supabase.createClient(BASE,PUBLIC_KEY));
 window.AutoTaxSharedMstVault?.setAuthProvider(async()=>{
  const {data:{session}}=await client.auth.getSession();
@@ -1058,9 +1058,9 @@ $('forcedPasswordForm').addEventListener('submit',async e=>{
  try{
   const {data:{session}}=await client.auth.getSession();
   if(!session?.access_token)throw Error('Phiên đăng nhập đã hết hạn.');
-  const res=await fetch('https://ucqqjdsoyvvaxswzbhaw.supabase.co/functions/v1/autotax-admin-password-reset',{
+  const res=await fetch('https://lggtdlxztweyyzdcjkbg.supabase.co/functions/v1/autotax-admin-password-reset',{
    method:'POST',headers:{Authorization:'Bearer '+session.access_token,
-    apikey:'sb_publishable_7zUjUap6EkHJZ0Gp12vesw_UY-yB7jJ',
+    apikey:'sb_publishable_AQwqzKthtToSqBVIVUy7Kw_dzNJMkIn',
     'Content-Type':'application/json'},
    body:JSON.stringify({action:'complete',new_password:password})
   });
@@ -1084,9 +1084,9 @@ $("changePasswordBtn").addEventListener("click",()=>action("changePasswordBtn",a
  if(forced){
   const {data:{session}}=await client.auth.getSession();
   if(!session?.access_token)throw Error('Bạn cần đăng nhập lại.');
-  const res=await fetch('https://ucqqjdsoyvvaxswzbhaw.supabase.co/functions/v1/autotax-admin-password-reset',{
+  const res=await fetch('https://lggtdlxztweyyzdcjkbg.supabase.co/functions/v1/autotax-admin-password-reset',{
    method:'POST',headers:{Authorization:'Bearer '+session.access_token,
-    apikey:'sb_publishable_7zUjUap6EkHJZ0Gp12vesw_UY-yB7jJ',
+    apikey:'sb_publishable_AQwqzKthtToSqBVIVUy7Kw_dzNJMkIn',
     'Content-Type':'application/json'},
    body:JSON.stringify({action:'complete',new_password:password})
   });

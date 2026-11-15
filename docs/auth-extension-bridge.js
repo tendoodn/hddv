@@ -5,8 +5,8 @@
 if(window.__AutoTaxExtensionAuthBridge)return;
 window.__AutoTaxExtensionAuthBridge=true;
 const CONTRACT=window.AutoTaxContract;
-const BASE=CONTRACT?.supabase.url||'https://ucqqjdsoyvvaxswzbhaw.supabase.co';
-const KEY=CONTRACT?.supabase.publishableKey||'sb_publishable_7zUjUap6EkHJZ0Gp12vesw_UY-yB7jJ';
+const BASE=CONTRACT?.supabase.url||'https://lggtdlxztweyyzdcjkbg.supabase.co';
+const KEY=CONTRACT?.supabase.publishableKey||'sb_publishable_AQwqzKthtToSqBVIVUy7Kw_dzNJMkIn';
 const SOURCE=CONTRACT?.auth.webSource||'autotax-web-auth-v1';
 const EXT_SOURCE=CONTRACT?.auth.addonSource||'autotax-extension-auth-v1';
 const WEB_AT=CONTRACT?.auth.webAtKey||'autotax_auth_web_sync_at_v1';

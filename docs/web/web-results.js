@@ -457,11 +457,15 @@ function updateStock(){
  void restoreCatalog().catch(error=>{stockStatus('Chưa khôi phục được SKU: '+error.message,true);updateSkuDialog()});
 }
 function scheduleMismatchCheck(){
- const id=++mismatchCheckSeq;
- clearTimeout(mismatchCheckTimer);
- $('stockMapBtn').hidden=true;(()=>{const b=$('stockCreateProductsBtn');if(b)b.hidden=true})();
- if(!catalog.length||!validMst(currentMst())||!dataset.some(r=>r.kind==='purchase'))return;
- mismatchCheckTimer=setTimeout(()=>void detectMismatch(id,0),650);
+ // Never auto-read 20-invoice XML batches as a side effect of search.
+ ++mismatchCheckSeq;clearTimeout(mismatchCheckTimer);
+ const canReview=!!catalog.length&&validMst(currentMst())&&
+  dataset.some(r=>r.kind==='purchase');
+ $('stockMapBtn').hidden=!canReview;
+ $('stockMapBtn').title='Kiểm tra liên kết SKU khi bấm';
+ const b=$('stockCreateProductsBtn');
+ if(b){b.hidden=!canReview||stockPlatform!=='tendoo';
+  b.title='Tạo file sản phẩm thiếu SKU khi bấm';}
 }
 async function detectMismatch(id,tries){
  if(id!==mismatchCheckSeq||!catalog.length||!validMst(currentMst()))return;
@@ -571,6 +575,8 @@ async function openMapping(){
 async function createMissingProductsFile(){
  try{
   if(stockPlatform!=='tendoo')throw Error('Tạo thêm sản phẩm hiện dùng mẫu Tendoo.');
+  const gate=window.AutoTaxTendooSubscription;
+  if(!gate||!await gate.check(gate.selectedMst()))return;
   await window.AutoTaxHeavy?.ensureExport('excel');
   await withPurchaseDetails(async(target,detailMap)=>{
    const missing=window.TendooImport.missing(target,detailMap,catalog,skuLinks);
@@ -593,6 +599,11 @@ async function persistMappings(){
 }
 async function exportStock(single=false){
  try{
+  if(stockPlatform==='tendoo'){
+   const gate=window.AutoTaxTendooSubscription;
+   const mst=gate?.selectedMst();
+   if(!gate||!await gate.check(mst))return;
+  }
   await window.AutoTaxHeavy?.ensureExport('stock');
   if(!globalThis.Xlsx?.buildXlsx)throw Error('Bộ tạo Excel chưa tải được.');
   if(!single&& !window.AutoTaxZipExport)throw Error('Bộ ZIP chưa tải được.');

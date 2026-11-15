@@ -93,6 +93,10 @@ async function delegate(nativeId){
  await refreshSession();
  if(!state.user){status('Đăng nhập AutoTax ở phía trên để tiếp tục.',true);return}
  if(!state.mst){status('Chọn MST hợp lệ trước khi dùng Tendoo.',true);return}
+ // Every Tendoo workspace entry point must verify the server-bound MST
+ // before accessing imported stock actions, not just the final file export.
+ const gate=window.AutoTaxTendooSubscription;
+ if(!gate||!await gate.check(state.mst))return;
  const original=el(nativeId);
  if(!original){status('Bộ xử lý Web chưa khởi tạo: '+nativeId,true);return}
  if(nativeId==='stockMapBtn'&&original.hidden){

@@ -152,7 +152,7 @@ $('webSignupForm').addEventListener('submit',async e=>{
  if(invalid)return message('webSignupStatus',invalid,true);
  btn.disabled=true;message('webSignupStatus');
  try{
-  const {data,error}=await client.auth.signUp({email,password:pass,options:{data:{full_name:name,display_name:name,username}}});
+  const {data,error}=await client.auth.signUp({email,password:pass,options:{emailRedirectTo:'https://tracuuhoadon.top/',data:{full_name:name,display_name:name,username}}});
   if(error){
    if(/already|exists|registered|identity/i.test(String(error.code||'')+' '+String(error.message||'')))
     throw Error('Email đã tồn tại.');

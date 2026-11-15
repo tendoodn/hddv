@@ -42,7 +42,14 @@ function renderMstAssignments(){
    msg("msg","Đã gỡ liên kết MST; lịch sử dùng thử được giữ nguyên.");
    await loadMstAssignments();
   });
-  actionRow.append(rename,btn);td.append(actionRow);tr.append(td);body.append(tr);
+  const tendoo=document.createElement("button");
+  tendoo.type="button";tendoo.className="secondary";tendoo.textContent="Tendoo";
+  tendoo.title="Đóng/Mở quyền Tendoo, chỉnh ngày hết hạn cho MST này";
+  tendoo.addEventListener("click",()=>{
+   if(!window.AutoTaxTendooAdmin?.open)return msg("msg","Chưa tải được quản trị Tendoo.",true);
+   void window.AutoTaxTendooAdmin.open(a);
+  });
+  actionRow.append(rename,tendoo,btn);td.append(actionRow);tr.append(td);body.append(tr);
  }
  if(!body.children.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=6;td.textContent="Chưa có MST liên kết.";tr.append(td);body.append(tr);}
 }

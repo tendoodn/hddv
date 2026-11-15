@@ -1,0 +1,53 @@
+// Regression: complete sold XML line accounting, without live GDT or Supabase.
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const source=readFileSync(new URL('../../docs/web/report.js',import.meta.url),'utf8');
+const HDDT={KINDS:{purchase:{label:'Mua vào'},sold:{label:'Bán ra'}},
+ FORMS:{hddt:{label:'Hóa đơn'}},TTHAI:{1:'Hợp lệ'},TTXLY:{},
+ originalLookup:()=>({name:'',link:'',code:''})};
+const window={HDDT};
+new Function('window','HDDT',source)(window,HDDT);
+const template={form:'hddt',khmshdon:'1',khhdon:'C26XYZ',
+ tdlap:'2026-11-15T03:00:00Z',tthai:1,ttxly:8,
+ tgtcthue:100,tgtthue:10,tgtttbso:110,
+ nbmst:'0101111111',nmmst:'0202222222',nbten:'Seller',nmten:'Buyer',dvtte:'VND',rates:[]};
+const purchase={...template,key:'purchase:1',kind:'purchase',shdon:'1'};
+const sale={...template,key:'sold:2',kind:'sold',shdon:'2'};
+const detail=(name)=>({source:'xml',head:{},fees:[],
+ lines:[{ten:name,sl:2,dvt:'cái',thtien:100,tthue:10,tsuat:'10%',tchat:'Hàng hóa, dịch vụ'}]});
+const opts={withLines:true,withPdf:false,sheets:{risk:false,adjust:false,
+ reduction:false,hdkd:true,seller:false,gtgt:false}};
+const workbook=(items, map)=>window.Report.buildSheets(items,map,opts);
+test('XML product lines appear in Chi tiết bán ra and BK-HDKD sales appendix',()=>{
+ const sheets=workbook([purchase,sale],new Map([
+  [purchase.key,detail('Hàng mua')],[sale.key,detail('Hàng bán')]]));
+ const sold=sheets.find(s=>s.name==='Chi tiết bán ra');
+ assert.ok(sold.rows.some(r=>r.includes('Hàng bán')));
+ const hkd=sheets.find(s=>s.name==='Bảng kê HĐKD (01-2)');
+ assert.ok(hkd.rows.some(r=>r.includes('Hàng bán')));
+ assert.ok(hkd.rows.some(r=>JSON.stringify(r).includes('PHỤ LỤC BÁN RA')));
+ assert.ok(!sheets.find(s=>s.name==='Chi tiết chưa đầy đủ'));
+});
+test('sold-only search still generates BK-HDKD appendix',()=>{
+ const sheets=workbook([sale],new Map([[sale.key,detail('Chỉ bán')]]));
+ assert.ok(sheets.find(s=>s.name==='Bảng kê HĐKD (01-2)').rows.some(r=>r.includes('Chỉ bán')));
+});
+test('missing sold XML remains visible on invoice list and audit sheet',()=>{
+ const sheets=workbook([purchase,sale],new Map([[purchase.key,detail('Hàng mua')]]));
+ assert.ok(sheets.find(s=>s.name==='Bán ra'));
+ const pending=sheets.find(s=>s.name==='Chi tiết chưa đầy đủ');
+ assert.ok(pending.rows.some(r=>r[0]==='Bán ra'&&r[2]==='2'));
+});
+test('zero-value sale with no item lines is not falsely counted as a failed XML',()=>{
+ const zero={...sale,key:'sold:zero',shdon:'3',tgtcthue:0,tgtthue:0,tgtttbso:0};
+ const sheets=workbook([zero],new Map([[zero.key,{source:'xml',head:{},lines:[],fees:[]}]]));
+ assert.ok(!sheets.some(s=>s.name==='Chi tiết chưa đầy đủ'));
+});
+test('GDT parser selects XML with actual item lines, and search does not crawl all XML in background',()=>{
+ const api=readFileSync(new URL('../../docs/web/hddt-api.js',import.meta.url),'utf8');
+ const web=readFileSync(new URL('../../docs/web/web.js',import.meta.url),'utf8');
+ assert.match(api,/parsed\.lines\?\.length/);
+ assert.match(api,/for\(const name of candidates\.slice\(0,24\)\)/);
+ assert.doesNotMatch(web,/void loadDetails\(\[\.\.\.rows\],\{quiet:true\}\)/);
+});

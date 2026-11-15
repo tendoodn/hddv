@@ -4,7 +4,7 @@
 'use strict';
 const buttons=['extensionDownloadBtn','extensionHeaderDownloadBtn'].map(id=>document.getElementById(id)).filter(Boolean);
 if(!buttons.length||!window.supabase)return;
-const client=window.AutoTaxSharedClient||window.supabase.createClient('https://ucqqjdsoyvvaxswzbhaw.supabase.co','sb_publishable_7zUjUap6EkHJZ0Gp12vesw_UY-yB7jJ');
+const client=window.AutoTaxSharedClient||window.supabase.createClient('https://lggtdlxztweyyzdcjkbg.supabase.co','sb_publishable_AQwqzKthtToSqBVIVUy7Kw_dzNJMkIn');
 // A release link is not a live entitlement. Focus/hover refreshes remain immediate
 // when the 15-minute TTL has elapsed, reducing idle Supabase reads.
 const CHECK_INTERVAL_MS=15*60*1000;

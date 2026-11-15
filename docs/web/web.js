@@ -892,12 +892,14 @@ async function loadDetails(scopeRows=rows,{quiet=false,retryIncomplete=false,inc
       return fresh;
      })().then(
       result=>{if(epoch===detailEpoch)details.set(id,result);return result},
-      error=>{if(epoch===detailEpoch)details.set(id,{error:error.message,errorStatus:Number(error.status)||null});return null}
+      error=>{if(epoch===detailEpoch)details.set(id,{error:error.message,errorStatus:Number(error.status)||null,
+       diagnostics:{xml:error.xmlState||'unknown',detail:error.status?'HTTP_'+Number(error.status):'transport_error'}});return null}
      ).finally(()=>{if(pendingDetails.get(id)===request)pendingDetails.delete(id)});
      pendingDetails.set(id,request);
     }
     await pendingDetails.get(id);
-   }catch(error){if(epoch===detailEpoch)details.set(id,{error:error.message,errorStatus:Number(error.status)||null})}
+   }catch(error){if(epoch===detailEpoch)details.set(id,{error:error.message,errorStatus:Number(error.status)||null,
+       diagnostics:{xml:error.xmlState||'unknown',detail:error.status?'HTTP_'+Number(error.status):'transport_error'}})}
    completed++;
    if(!quiet&&epoch===detailEpoch)progress('Đã đọc '+completed+'/'+queue.length+' chi tiết hóa đơn (tối đa 3 yêu cầu song song)');
   }

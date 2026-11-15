@@ -654,6 +654,17 @@
     }));
   }
 
+  function xmlMatchesRow(head,row) {
+    if(!head||!head.shdon||!row?.shdon)return false;
+    const number=v=>String(v??'').trim().replace(/^0+(?=\d)/,'');
+    const code=v=>String(v??'').trim().toUpperCase();
+    const mst=v=>String(v??'').replace(/\D/g,'');
+    return number(head.shdon)===number(row.shdon)&&
+      (!head.khhdon||!row.khhdon||code(head.khhdon)===code(row.khhdon))&&
+      (!head.khmshdon||!row.khmshdon||number(head.khmshdon)===number(row.khmshdon))&&
+      (!head.nbmst||!row.nbmst||mst(head.nbmst)===mst(row.nbmst));
+  }
+
   // Lấy dữ liệu gốc của 1 hóa đơn: zip "Xuất xml" (invoice.xml + invoice.html) nếu cổng có hồ sơ gốc;
   // hóa đơn không mã (ttxly 6) không có XML gốc ("Không tồn tại hồ sơ gốc của hóa đơn.") → dùng API chi tiết (JSON).
   async function fetchInvoice(row, shouldStop, onWait) {
@@ -669,6 +680,7 @@
           if(!/^<(?:\?xml\b|HDon\b|[\w-]+:HDon\b)/i.test(rawXml))
             throw new Error('Cổng không trả ZIP hoặc XML hóa đơn hợp lệ');
           const parsed={source:'xml',xml:buf,files:{'invoice.xml':buf},...invoiceFromXml(rawXml)};
+          if(!xmlMatchesRow(parsed.head,row))throw new Error('XML không khớp hóa đơn đang chọn');
           if(parsed.lines?.length)return parsed;
           xmlFallback=parsed;
         }
@@ -685,9 +697,7 @@
             try{
               const parsed={source:'xml',xml:files[name],files,
                 ...invoiceFromXml(decodeXmlBytes(files[name]))};
-              const expected=String(row.shdon??'').replace(/^0+/,'');
-              const actual=String(parsed.head?.shdon??'').replace(/^0+/,'');
-              if(actual&&expected&&actual!==expected)continue;
+              if(!xmlMatchesRow(parsed.head,row))continue;
               if(parsed.lines?.length)return parsed;
               xmlFallback ||= parsed;
             }catch{/* Non-invoice XML is not a valid detail source. */ }

@@ -660,9 +660,11 @@
       dgia: signed(h.tchat,num(h.dgia??h.dongia)),
       ck: num(h.stckhau??h.chietkhau),
       thtien: signed(h.tchat,num(h.thtien??h.thanhTien)),
-      tsuat: h.ltsuat || (h.tsuat !== null && h.tsuat !== undefined ?
-        (typeof h.tsuat==='string'&&h.tsuat.includes('%')?h.tsuat:
-          `${Math.round(Number(h.tsuat)*100)}%`) : ''),
+      tsuat: h.ltsuat || (h.tsuat==null?'':(()=>{
+        const raw=String(h.tsuat).trim(),value=Number(raw);
+        return !raw?'':raw.includes('%')||!Number.isFinite(value)?raw:
+          `${Math.round((value>0&&value<1?value*100:value)*100)/100}%`;
+      })()),
       tthue: signed(h.tchat,num(h.tthue??h.tienThue)), tthueTinh: false,
     }));
   }

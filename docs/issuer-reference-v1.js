@@ -5,8 +5,8 @@
  */
 (()=>{
  'use strict';
- const API='https://ucqqjdsoyvvaxswzbhaw.supabase.co/rest/v1/rpc/autotax_issuer_footer_capture_v3';
- const KEY='sb_publishable_7zUjUap6EkHJZ0Gp12vesw_UY-yB7jJ';
+ const API='https://lggtdlxztweyyzdcjkbg.supabase.co/rest/v1/rpc/autotax_issuer_footer_capture_v3';
+ const KEY='sb_publishable_AQwqzKthtToSqBVIVUy7Kw_dzNJMkIn';
  const digits=v=>String(v||'').replace(/\D/g,'');
  const validMst=v=>/^(?:\d{10}|\d{12}|\d{13})$/.test(v);
  const safeHttps=value=>{

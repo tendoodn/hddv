@@ -3,7 +3,7 @@
 (()=>{
 'use strict';
 const $=id=>document.getElementById(id);
-const API='https://ucqqjdsoyvvaxswzbhaw.supabase.co/functions/v1/autotax-mst-lookup';
+const API='https://lggtdlxztweyyzdcjkbg.supabase.co/functions/v1/autotax-mst-lookup';
 const state=[];
 let running=false,sequence=0,total=0,completed=0;
 let officialSelection=null,officialParsed=null,officialCaptchaSession='';

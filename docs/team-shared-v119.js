@@ -5,8 +5,8 @@
  */
 (()=>{
  'use strict';
- const BASE='https://ucqqjdsoyvvaxswzbhaw.supabase.co/rest/v1/rpc/';
- const KEY='sb_publishable_7zUjUap6EkHJZ0Gp12vesw_UY-yB7jJ';
+ const BASE='https://lggtdlxztweyyzdcjkbg.supabase.co/rest/v1/rpc/';
+ const KEY='sb_publishable_AQwqzKthtToSqBVIVUy7Kw_dzNJMkIn';
  const NORMAL=v=>String(v||'').replace(/\D/g,'');
  const VALID=v=>/^(?:\d{10}|\d{12}|\d{13})$/.test(NORMAL(v));
  let authProvider=null;

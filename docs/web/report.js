@@ -911,13 +911,13 @@
       if(incomplete.length)sheets.push({
         name:'Chi tiết chưa đầy đủ',
         columns:[
-          {header:'Loại',width:14},{header:'Ký hiệu',width:18},
+          {header:'Loại',width:14},{header:'Hình thức',width:20},{header:'Ký hiệu',width:18},
           {header:'Số hóa đơn',width:16},{header:'Ngày lập',width:18},
           {header:'MST người bán',width:20},{header:'MST người mua',width:20},
           {header:'Giá trị chưa thuế',width:24},{header:'Trạng thái',width:65}
         ],
         rows:incomplete.map(r=>[r.kind==='sold'?'Bán ra':'Mua vào',
-          r.khhdon||'',String(r.shdon??''),dateVN(r.tdlap),
+          r.form==='mtt'?'Máy tính tiền':'Hóa đơn điện tử',r.khhdon||'',String(r.shdon??''),dateVN(r.tdlap),
           String(r.nbmst||''),String(r.nmmst||''),Number(r.tgtcthue||0),
           details.get(r.key)?'XML/JSON chưa có dòng hàng; cần thử lại.':
             'Không lấy được XML/chi tiết từ cổng Thuế; cần thử lại.'])

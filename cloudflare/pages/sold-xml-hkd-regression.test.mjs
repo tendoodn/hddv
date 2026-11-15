@@ -68,3 +68,20 @@ test('XML candidate is strictly matched to invoice number, seller and series',()
  assert.match(api,/if\(!xmlMatchesRow\(parsed\.head,row\)\)continue;/);
  assert.match(api,/if\(!xmlMatchesRow\(parsed\.head,row\)\)throw/);
 });
+
+test('nonempty JSON metadata survives incomplete XML fallback',()=>{
+ const api=readFileSync(new URL('../../docs/web/hddt-api.js',import.meta.url),'utf8');
+ const start=api.indexOf('function mergeInvoiceHeads(');
+ const end=api.indexOf('// Lấy dữ liệu gốc của 1 hóa đơn:',start);
+ assert.ok(start>=0&&end>start,'Missing XML/JSON metadata merge');
+ const same=Function('return ('+api.slice(start,end).trim()+')')();
+ const json={nmten:'Buyer from JSON',nbmst:'0101111111',
+  lookup:{code:'JSON-CODE',link:'https://json.example/'}};
+ const xml={nmten:'',nbmst:'',signatureTime:'',
+  lookup:{code:'',link:'https://issuer.example/'}};
+ const out=same(json,xml);
+ assert.equal(out.nmten,'Buyer from JSON');
+ assert.equal(out.nbmst,'0101111111');
+ assert.equal(out.lookup.code,'JSON-CODE');
+ assert.equal(out.lookup.link,'https://issuer.example/');
+});

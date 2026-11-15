@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const source=readFileSync(new URL('../../docs/web/report.js',import.meta.url),'utf8');
 const HDDT={KINDS:{purchase:{label:'Mua vào'},sold:{label:'Bán ra'}},
- FORMS:{hddt:{label:'Hóa đơn'}},TTHAI:{1:'Hợp lệ'},TTXLY:{},
+ FORMS:{hddt:{label:'Hóa đơn'},mtt:{label:'Máy tính tiền'}},TTHAI:{1:'Hợp lệ'},TTXLY:{},
  originalLookup:()=>({name:'',link:'',code:''})};
 const window={HDDT};
 new Function('window','HDDT',source)(window,HDDT);
@@ -37,7 +37,7 @@ test('missing sold XML remains visible on invoice list and audit sheet',()=>{
  const sheets=workbook([purchase,sale],new Map([[purchase.key,detail('Hàng mua')]]));
  assert.ok(sheets.find(s=>s.name==='Bán ra'));
  const pending=sheets.find(s=>s.name==='Chi tiết chưa đầy đủ');
- assert.ok(pending.rows.some(r=>r[0]==='Bán ra'&&r[2]==='2'));
+ assert.ok(pending.rows.some(r=>r[0]==='Bán ra'&&r[1]==='Hóa đơn điện tử'&&r[3]==='2'));
 });
 test('zero-value sale with no item lines is not falsely counted as a failed XML',()=>{
  const zero={...sale,key:'sold:zero',shdon:'3',tgtcthue:0,tgtthue:0,tgtttbso:0};
@@ -84,4 +84,12 @@ test('nonempty JSON metadata survives incomplete XML fallback',()=>{
  assert.equal(out.nbmst,'0101111111');
  assert.equal(out.lookup.code,'JSON-CODE');
  assert.equal(out.lookup.link,'https://issuer.example/');
+});
+
+test('MTT invoices missing XML are distinguished from HĐĐT in audit sheet',()=>{
+ const mtt={...sale,key:'sold:mtt',form:'mtt',shdon:'99'};
+ const sheets=workbook([mtt],new Map());
+ const audit=sheets.find(s=>s.name==='Chi tiết chưa đầy đủ');
+ assert.equal(audit.columns[1].header,'Hình thức');
+ assert.ok(audit.rows.some(r=>r[0]==='Bán ra'&&r[1]==='Máy tính tiền'&&r[3]==='99'));
 });

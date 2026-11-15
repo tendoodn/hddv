@@ -866,7 +866,7 @@ async function search(e){
 }
 const pendingDetails=new Map();
 let detailEpoch=0;
-async function loadDetails(scopeRows=rows,{quiet=false,retryIncomplete=false}={}){
+async function loadDetails(scopeRows=rows,{quiet=false,retryIncomplete=false,includeErrors=false}={}){
  const epoch=detailEpoch;
  if(!scopeRows.length)throw Error('Chưa có hóa đơn để xuất.');
  const queue=scopeRows.filter(r=>{
@@ -892,12 +892,12 @@ async function loadDetails(scopeRows=rows,{quiet=false,retryIncomplete=false}={}
       return fresh;
      })().then(
       result=>{if(epoch===detailEpoch)details.set(id,result);return result},
-      error=>{if(epoch===detailEpoch)details.set(id,{error:error.message});return null}
+      error=>{if(epoch===detailEpoch)details.set(id,{error:error.message,errorStatus:Number(error.status)||null});return null}
      ).finally(()=>{if(pendingDetails.get(id)===request)pendingDetails.delete(id)});
      pendingDetails.set(id,request);
     }
     await pendingDetails.get(id);
-   }catch(error){if(epoch===detailEpoch)details.set(id,{error:error.message})}
+   }catch(error){if(epoch===detailEpoch)details.set(id,{error:error.message,errorStatus:Number(error.status)||null})}
    completed++;
    if(!quiet&&epoch===detailEpoch)progress('Đã đọc '+completed+'/'+queue.length+' chi tiết hóa đơn (tối đa 3 yêu cầu song song)');
   }
@@ -906,7 +906,7 @@ async function loadDetails(scopeRows=rows,{quiet=false,retryIncomplete=false}={}
  const good=new Map();
  for(const row of scopeRows){
   const result=details.get(idOf(row));
-  if(result&&!result.error)good.set(row.key,result);
+  if(result&&(!result.error||includeErrors))good.set(row.key,result);
  }
  return good;
 }
@@ -940,9 +940,9 @@ async function exportFileCore(kind){
    (window.WebResults?.exportSuffix?.()||'');
   const fileBase='AutoTax_'+safe(govtMst)+'_'+stamp;
   let detailMap=new Map();
-  if(kind==='excel'||kind==='xml')detailMap=await loadDetails(targetRows,{retryIncomplete:kind==='excel'});
+  if(kind==='excel'||kind==='xml')detailMap=await loadDetails(targetRows,{retryIncomplete:kind==='excel',includeErrors:kind==='excel'});
   if(kind==='excel'){
-   const incomplete=targetRows.filter(r=>!detailMap.has(r.key)||
+   const incomplete=targetRows.filter(r=>!detailMap.has(r.key)||detailMap.get(r.key)?.error||
     (Number(r.tgtcthue||0)>0&&!detailMap.get(r.key)?.lines?.length));
    if(incomplete.length)progress('CẢNH BÁO: '+incomplete.length+
     ' hóa đơn chưa đủ dòng hàng; Excel ghi từng số hóa đơn thiếu để đối chiếu.');

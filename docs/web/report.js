@@ -914,7 +914,8 @@
           {header:'Loại',width:14},{header:'Hình thức',width:20},{header:'Ký hiệu',width:18},
           {header:'Số hóa đơn',width:16},{header:'Ngày lập',width:18},
           {header:'MST người bán',width:20},{header:'MST người mua',width:20},
-          {header:'Giá trị chưa thuế',width:24},{header:'Trạng thái',width:65}
+          {header:'Giá trị chưa thuế',width:24},{header:'Trạng thái',width:65},
+          {header:'XML',width:28},{header:'API chi tiết',width:28}
         ],
         rows:incomplete.map(r=>[r.kind==='sold'?'Bán ra':'Mua vào',
           r.form==='mtt'?'Máy tính tiền':'Hóa đơn điện tử',r.khhdon||'',String(r.shdon??''),dateVN(r.tdlap),
@@ -924,7 +925,9 @@
               'API trả lỗi HTTP '+details.get(r.key).errorStatus+'; cần thử lại.':
               'Lỗi lấy chi tiết từ cổng Thuế; cần thử lại.'):
             details.get(r.key)?'Đã nhận XML/JSON nhưng không có dòng hàng; cần đối chiếu.':
-              'Chưa lấy được XML/chi tiết từ cổng Thuế; cần thử lại.'])
+              'Chưa lấy được XML/chi tiết từ cổng Thuế; cần thử lại.',
+          String(details.get(r.key)?.diagnostics?.xml||'unknown'),
+          String(details.get(r.key)?.diagnostics?.detail||'unknown')])
       });
     }
     if (want.risk) sheets.push(riskSheet(rows, details, opts));

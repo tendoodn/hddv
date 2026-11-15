@@ -665,6 +665,19 @@
       (!head.nbmst||!row.nbmst||mst(head.nbmst)===mst(row.nbmst));
   }
 
+  function mergeInvoiceHeads(jsonHead,xmlHead){
+   const out={...jsonHead};
+   for(const [key,value] of Object.entries(xmlHead||{})){
+    if(value===null||value===undefined||value==='')continue;
+    if(key==='lookup'&&value&&typeof value==='object'){
+     const lookup={...(jsonHead.lookup||{})};
+     for(const [k,v] of Object.entries(value))if(v!==null&&v!==undefined&&v!=='')lookup[k]=v;
+     out.lookup=lookup;
+    }else out[key]=value;
+   }
+   return out;
+  }
+
   // Lấy dữ liệu gốc của 1 hóa đơn: zip "Xuất xml" (invoice.xml + invoice.html) nếu cổng có hồ sơ gốc;
   // hóa đơn không mã (ttxly 6) không có XML gốc ("Không tồn tại hồ sơ gốc của hóa đơn.") → dùng API chi tiết (JSON).
   async function fetchInvoice(row, shouldStop, onWait) {
@@ -720,8 +733,8 @@
     const lines=linesFromDetail(det);
     if(!lines.length&&xmlFallback)return xmlFallback;
     // Preserve original signed XML if its detail needed JSON fallback.
-    return {source:'detail',json:det,lines,fees:[],head:{
-      ...headFromDetail(det),...(xmlFallback?.head||{})},
+    return {source:'detail',json:det,lines,fees:[],
+      head:mergeInvoiceHeads(headFromDetail(det||{}),xmlFallback?.head),
       ...(xmlFallback?{xml:xmlFallback.xml,files:xmlFallback.files,
         xmlFields:xmlFallback.xmlFields}:{})};
   }

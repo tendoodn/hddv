@@ -575,6 +575,8 @@ async function openMapping(){
 async function createMissingProductsFile(){
  try{
   if(stockPlatform!=='tendoo')throw Error('Tạo thêm sản phẩm hiện dùng mẫu Tendoo.');
+  const gate=window.AutoTaxTendooSubscription;
+  if(!gate||!await gate.check(gate.selectedMst()))return;
   await window.AutoTaxHeavy?.ensureExport('excel');
   await withPurchaseDetails(async(target,detailMap)=>{
    const missing=window.TendooImport.missing(target,detailMap,catalog,skuLinks);
@@ -597,6 +599,11 @@ async function persistMappings(){
 }
 async function exportStock(single=false){
  try{
+  if(stockPlatform==='tendoo'){
+   const gate=window.AutoTaxTendooSubscription;
+   const mst=gate?.selectedMst();
+   if(!gate||!await gate.check(mst))return;
+  }
   await window.AutoTaxHeavy?.ensureExport('stock');
   if(!globalThis.Xlsx?.buildXlsx)throw Error('Bộ tạo Excel chưa tải được.');
   if(!single&& !window.AutoTaxZipExport)throw Error('Bộ ZIP chưa tải được.');

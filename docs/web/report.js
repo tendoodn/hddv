@@ -919,8 +919,12 @@
         rows:incomplete.map(r=>[r.kind==='sold'?'Bán ra':'Mua vào',
           r.form==='mtt'?'Máy tính tiền':'Hóa đơn điện tử',r.khhdon||'',String(r.shdon??''),dateVN(r.tdlap),
           String(r.nbmst||''),String(r.nmmst||''),Number(r.tgtcthue||0),
-          details.get(r.key)?'XML/JSON chưa có dòng hàng; cần thử lại.':
-            'Không lấy được XML/chi tiết từ cổng Thuế; cần thử lại.'])
+          details.get(r.key)?.error?
+            (details.get(r.key).errorStatus?
+              'API trả lỗi HTTP '+details.get(r.key).errorStatus+'; cần thử lại.':
+              'Lỗi lấy chi tiết từ cổng Thuế; cần thử lại.'):
+            details.get(r.key)?'Đã nhận XML/JSON nhưng không có dòng hàng; cần đối chiếu.':
+              'Chưa lấy được XML/chi tiết từ cổng Thuế; cần thử lại.'])
       });
     }
     if (want.risk) sheets.push(riskSheet(rows, details, opts));

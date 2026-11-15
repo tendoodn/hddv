@@ -29,7 +29,7 @@ function updateLink(){
   const url=String(data?.value||'').trim();
   const parsed=new URL(url);
   if(parsed.protocol!=='https:'||parsed.hostname!=='drive.google.com'||
-     !/^\\/file\\/d\\/[A-Za-z0-9_-]+\\//.test(parsed.pathname))
+     !/^\/file\/d\/[A-Za-z0-9_-]+\//.test(parsed.pathname))
    throw Error('Invalid approved Drive release link');
   for(const button of buttons){
    button.href=parsed.href;

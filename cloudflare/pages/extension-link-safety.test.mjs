@@ -12,10 +12,10 @@ test('No deleted or orphaned Drive download anchors in Web/Lite/User',()=>{
 test('Both download-link readers fail closed until verified new Drive URL exists',()=>{
  for(const script of ['extension-link-v118.js','extension-link-v120.js']){
   const src=read(script);
-  assert.match(src,/removeAttribute\\('href'\\)/);
+  assert.match(src,/removeAttribute\('href'\)/);
   assert.match(src,/aria-disabled/);
   assert.match(src,/hostname/);
-  assert.match(src,/drive\\.google\\.com/);
+  assert.match(src,/drive\.google\.com/);
   assert.match(src,/Tải Extension Chrome/);
   assert.doesNotMatch(src,/Giữ liên kết Extension dự phòng/);
  }

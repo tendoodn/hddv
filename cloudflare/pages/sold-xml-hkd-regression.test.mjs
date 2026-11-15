@@ -93,3 +93,38 @@ test('MTT invoices missing XML are distinguished from HĐĐT in audit sheet',()=
  assert.equal(audit.columns[1].header,'Hình thức');
  assert.ok(audit.rows.some(r=>r[0]==='Bán ra'&&r[1]==='Máy tính tiền'&&r[3]==='99'));
 });
+
+test('Nested MTT JSON detail array survives empty outer arrays and VAT variants',()=>{
+ const api=readFileSync(new URL('../../docs/web/hddt-api.js',import.meta.url),'utf8');
+ const start=api.indexOf('function linesFromDetail(');
+ const end=api.indexOf('function xmlMatchesRow(',start);
+ assert.ok(start>=0&&end>start,'Missing detail parser');
+ const parse=Function('TCHAT','num','signed',
+  'return ('+api.slice(start,end).trim()+')')(
+   {1:'Hàng hóa, dịch vụ'},
+   value=>value==null?0:Number(value),
+   (kind,value)=>value
+  );
+ const nested={hdhhdvu:[],data:{ndhdon:{dshhdvu:[
+  {thhdvu:'Hàng MTT từ JSON',dvt:'Cái',sl:2,
+   dongia:100,thanhTien:200,tienThue:16,tsuat:0.08}
+ ]}}};
+ const got=parse(nested);
+ assert.equal(got.length,1);
+ assert.equal(got[0].ten,'Hàng MTT từ JSON');
+ assert.equal(got[0].sl,2);
+ assert.equal(got[0].thtien,200);
+ assert.equal(got[0].tsuat,'8%');
+ assert.equal(parse({hhdvu:[{ten:'Thuế số 8',tsuat:8}]} )[0].tsuat,'8%');
+ assert.equal(parse({hhdvu:[{ten:'Không chịu thuế',tsuat:'KCT'}]})[0].tsuat,'KCT');
+ assert.deepEqual(parse({hdhhdvu:[]}),[]);
+});
+
+test('Excel audit records HTTP status without exposing raw error messages',()=>{
+ const errorMap=new Map([[sale.key,{error:'private server response text',errorStatus:429}]]);
+ const sheets=workbook([sale],errorMap);
+ const pending=sheets.find(s=>s.name==='Chi tiết chưa đầy đủ');
+ assert.ok(pending);
+ assert.ok(pending.rows.some(r=>r[8].includes('HTTP 429')));
+ assert.ok(!JSON.stringify(pending.rows).includes('private server response text'));
+});

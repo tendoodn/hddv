@@ -55,7 +55,7 @@ test('GDT parser selects XML with actual item lines, and search does not crawl a
 test('XML candidate is strictly matched to invoice number, seller and series',()=>{
  const api=readFileSync(new URL('../../docs/web/hddt-api.js',import.meta.url),'utf8');
  const start=api.indexOf('function xmlMatchesRow(');
- const end=api.indexOf('// Lấy dữ liệu gốc của 1 hóa đơn:',start);
+ const end=api.indexOf('function mergeInvoiceHeads(',start);
  assert.ok(start>=0&&end>start,'Missing XML invoice identity guard');
  const same=Function('return ('+api.slice(start,end).trim()+')')();
  const row={shdon:'000123',khhdon:'C26XYZ',khmshdon:'1',nbmst:'0101111111'};

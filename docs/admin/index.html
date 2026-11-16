@@ -236,7 +236,7 @@ body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-
 #grantCustomerMatches small{font-weight:500}
 #grantCustomerMatches>.muted{display:block;padding:12px}
 </style>
-<section id="adminPackageGrant" class="panel"><h2>Cấp gói trực tiếp bởi quản trị</h2><p class="sub">Admin chọn tài khoản và một trong các gói sản phẩm đang mở để cấp quyền ngay, không cần khách thanh toán hoặc nhập mã unlock. Lượt hóa đơn được cộng dồn; mỗi gói MST có hạn 365 ngày riêng. Mọi lần cấp đều lưu nhật ký quản trị.</p><div class="actions"><label class="grant-customer-field" for="grantCustomerSearch">Khách hàng
+<section id="adminPackageGrant" class="panel"><h2>Cấp gói trực tiếp bởi quản trị</h2><p class="sub">Admin chọn tài khoản và một trong các gói sản phẩm đang mở để cấp quyền ngay, không cần khách thanh toán. Lượt hóa đơn được cộng dồn; mỗi gói MST có hạn 365 ngày riêng. Mọi lần cấp đều lưu nhật ký quản trị.</p><div class="actions"><label class="grant-customer-field" for="grantCustomerSearch">Khách hàng
  <span class="grant-search">
   <input id="grantCustomerSearch" type="search" inputmode="search" autocomplete="off" spellcheck="false" placeholder="Tìm email, User đăng nhập, tên hoặc MST" aria-label="Tìm khách hàng để cấp gói" aria-controls="grantCustomerMatches" aria-expanded="false" aria-autocomplete="list">
   <input id="grantCustomer" type="hidden" value="">
@@ -258,21 +258,18 @@ body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-
 </dialog>
 <dialog id="customerActivityDialog" class="history-modal" aria-labelledby="customerActivityTitle">
  <div class="row">
-  <div><h2 id="customerActivityTitle">Gói &amp; tiêu dùng</h2><p class="sub" id="customerActivitySummary">Xem gói, số lượt, lịch sử sử dụng và thu hồi/khôi phục trên cùng một bảng.</p></div>
-  <button id="customerActivityClose" type="button" class="secondary" aria-label="Đóng quản lý gói và tiêu dùng">Đóng ✕</button>
+  <div><h2 id="customerActivityTitle">Gói &amp; thu hồi</h2>
+  <p class="sub" id="customerActivitySummary">Quản lý gói đã mua, đang cấp, hết hạn và đã thu hồi. Lịch sử tiêu dùng chỉ theo dõi trong chế độ nhóm.</p></div>
+  <button id="customerActivityClose" type="button" class="secondary" aria-label="Đóng quản lý gói">Đóng ✕</button>
  </div>
- <div class="row"><label for="customerActivityFilter">Hiển thị
-  <select id="customerActivityFilter"><option value="all">Tất cả</option><option value="packages">Gói &amp; thu hồi</option><option value="consumption">Tiêu dùng</option></select>
- </label><button id="customerActivityRefresh" type="button" class="secondary">Làm mới</button></div>
+ <div class="row"><button id="customerActivityRefresh" type="button" class="secondary">Làm mới danh sách gói</button></div>
  <p id="customerActivityMessage" class="notice hidden" role="status"></p>
  <div class="tablewrap"><table id="customerActivityTable">
-  <thead><tr><th>Thời gian</th><th>Loại</th><th>Gói / MST</th><th>Đã cấp / Đã dùng</th><th>Còn lại</th><th>Hạn / Chi tiết</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+  <thead><tr><th>Ngày cấp</th><th>Gói</th><th>Nguồn cấp</th><th>Đã cấp</th><th>Còn lại</th><th>Hạn dùng</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
   <tbody id="customerActivityRows"></tbody>
  </table></div>
- <div class="row history-pages"><span id="customerActivityPageInfo" class="muted">Trang 1/1</span><div class="actions">
-  <button id="customerActivityPrev" type="button" class="secondary">Trang trước</button>
-  <button id="customerActivityNext" type="button" class="secondary">Trang sau</button>
- </div></div>
+ <div class="row history-pages"><span id="customerActivityPageInfo" class="muted">Trang 1/1</span>
+ <div class="actions"><button id="customerActivityPrev" type="button" class="secondary">Trước</button><button id="customerActivityNext" type="button" class="secondary">Sau</button></div></div>
 </dialog>
 <dialog id="packageAdjustmentDialog" class="adjust-modal" aria-labelledby="packageAdjustmentTitle">
  <h2 id="packageAdjustmentTitle">Điều chỉnh gói</h2>
@@ -288,7 +285,7 @@ body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-
 <label for="adminUsageModeSelect">Chế độ sử dụng<select id="adminUsageModeSelect"><option value="mst">MST</option><option value="invoice">Số tờ</option></select></label>
 <p id="adminUsageModeMessage" class="notice error" role="alert" hidden></p>
 <div class="actions"><button id="adminUsageModeSave" type="button">Lưu</button><button id="adminUsageModeClose" class="secondary" type="button">Đóng</button></div>
-</dialog><div class="panel"><h2>Tạo mã unlock theo gói</h2><p class="sub">Mỗi mã chỉ mở khóa đúng một gói đã chọn, sử dụng một lần cho một tài khoản. Số lượng và thời hạn MST được chốt tại lúc tạo mã.</p><div class="actions"><label>Chọn gói <select id="unlockPackage"></select></label><label>Hạn sử dụng mã <input id="unlockExpiry" type="datetime-local"></label><button id="createUnlock">Tạo mã unlock</button></div><div id="unlockCreated" class="notice hidden"></div><h3>Danh sách mã unlock</h3><div class="tablewrap"><table><thead><tr><th>Mã unlock</th><th>Gói được mở</th><th>Hạn mã</th><th>Trạng thái</th><th>Ngày tạo</th><th>Thao tác</th></tr></thead><tbody id="unlocks"></tbody></table></div></div><section class="panel" id="issuerRegistryPanel">
+</dialog><section class="panel" id="issuerRegistryPanel">
  <details id="issuerRegistryFold" class="admin-fold">
   <summary>Danh sách nhà phát hành · Thông tin chân PDF dựng</summary>
   <div class="admin-fold-content">
@@ -370,7 +367,7 @@ body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-
  const sections=[
   'Quản lý khách hàng','Quản lý MST liên kết',
   'Giá và cấu hình gói AutoTax','Mã giảm giá thanh toán QR',
-  'Tạo mã unlock theo gói'
+  // Đã ngừng chương trình mã unlock.
  ];
  for(const name of sections){
   const panel=Array.from(document.querySelectorAll('#app > .panel')).find(parent=>{
@@ -454,7 +451,7 @@ async function boot(){
   msg("msg","Supabase đang dùng schema cấp phép cũ. Danh sách khách hàng chỉ để tham khảo.",true);
   return;
  }
- const sections=await Promise.allSettled([loadPlans(),loadUnlocks(),loadMstAssignments()]);
+ const sections=await Promise.allSettled([loadPlans(),loadMstAssignments()]);
  for(const result of sections){
   if(result.status==="rejected")msg("msg","Một mục quản trị chưa tải được: "+(result.reason?.message||result.reason),true);
  }
@@ -498,8 +495,6 @@ async function loadPlans(){
    '<tr><td colspan="8">Không tải được danh sách gói mặc định.</td></tr>';
  $("packageCustomPrices").innerHTML=customVisible.map(p=>renderRow(p,true)).join("")||
    '<tr><td colspan="8">Chưa có gói tự tạo.</td></tr>';
- $("unlockPackage").innerHTML=allPackages.filter(p=>p.active).map(p=>
-  '<option value="'+esc(p.code)+'">'+esc(p.code)+' · '+esc(p.name)+' ('+p.quantity+')</option>').join('');
  const grant=$("grantPackage"),selected=grant.value;
  grant.innerHTML='<option value="">Chọn gói cấp</option>'+allPackages.filter(p=>p.active).map(p=>
   '<option value="'+esc(p.code)+'">'+esc(p.code)+' · '+esc(p.name)+' · '+
@@ -628,71 +623,51 @@ updateNewPackageFamily();
 
 
 
+
 let activityCustomer=null,activityPage=1,activityPages=1,activityLoading=false;
-const activityTypeLabels={
- invoice_deducted:"Trừ lượt hóa đơn",invoice_seen:"Đọc hóa đơn",
- team_invoice_member:"Hóa đơn nhóm",team_invoice_owner:"Hóa đơn nhóm",
- team_mst_used:"Dùng MST nhóm"
+const activityPackageSources={
+ paid:"Khách mua",gift:"Quà tặng cũ",trial:"Dùng thử",unlock:"Mã cũ",admin:"Admin cấp"
 };
-const activityPackageSources={paid:"Khách mua",gift:"Quà / Admin cấp",trial:"Dùng thử",unlock:"Mã mở khóa",admin:"Admin cấp"};
 function openCustomerActivity(userId){
- const user=allUsers.find(u=>u.user_id===userId);
- if(!user)return;
+ const user=allUsers.find(x=>x.user_id===userId);if(!user)return;
  activityCustomer=userId;activityPage=1;activityPages=1;
- $("customerActivityTitle").textContent="Gói & tiêu dùng · "+(user.email||user.user_id);
- $("customerActivityFilter").value="all";
- const dialog=$("customerActivityDialog");
- if(!dialog.open)dialog.showModal();
+ $("customerActivityTitle").textContent="Gói & thu hồi · "+(user.email||user.user_id);
+ const dialog=$("customerActivityDialog");if(!dialog.open)dialog.showModal();
  void loadCustomerActivity(1);
 }
 async function loadCustomerActivity(page=1){
  if(activityLoading||!activityCustomer||!$("customerActivityDialog").open)return;
  activityLoading=true;
- const ids=["customerActivityRefresh","customerActivityPrev","customerActivityNext"];
- for(const id of ids)$(id).disabled=true;
- $("customerActivityRows").innerHTML='<tr><td colspan="8">Đang tải...</td></tr>';
+ for(const id of ["customerActivityRefresh","customerActivityPrev","customerActivityNext"])$(id).disabled=true;
+ $("customerActivityRows").innerHTML='<tr><td colspan="8">Đang tải gói...</td></tr>';
  $("customerActivityMessage").classList.add("hidden");
  try{
-  const {data,error}=await client.rpc("autotax_admin_customer_activity_v209",{
-   p_user_id:activityCustomer,p_page:Math.max(1,Math.trunc(Number(page)||1)),
-   p_filter:$("customerActivityFilter").value
+  const {data,error}=await client.rpc("autotax_admin_customer_packages_v208",{
+   p_user_id:activityCustomer,p_page:Math.max(1,Math.trunc(Number(page)||1))
   });
   if(error)throw error;
   const rows=Array.isArray(data?.items)?data.items:[];
-  activityPage=Math.max(1,Number(data?.page)||1);
-  activityPages=Math.max(1,Number(data?.pages)||1);
-  if(!rows.length&&activityPage>activityPages){
-   activityPage=activityPages;
-   $("customerActivityRows").innerHTML='<tr><td colspan="8">Trang này đã hết dữ liệu; bấm Làm mới.</td></tr>';
-  }else{
-   $("customerActivityRows").innerHTML=rows.map(x=>{
-    if(x.category==="package"){
-     const expired=!!x.expires_at&&Date.parse(x.expires_at)<=Date.now();
-     const status=x.revoked?"Đã thu hồi":expired?"Hết hạn":x.status==="used_up"?"Đã dùng hết":"Đang hoạt động";
-     const action=x.revoked
-      ?(x.can_restore?'<button type="button" data-adjust="restore" data-lot="'+esc(x.lot_id)+'" data-code="'+esc(x.package_code)+'">Khôi phục</button>':'—')
-      :'<button type="button" class="danger" data-adjust="revoke" data-lot="'+esc(x.lot_id)+'" data-code="'+esc(x.package_code)+'">Thu hồi</button>';
-     return "<tr><td>"+fmt(x.occurred_at)+"</td><td>Gói · "+esc(activityPackageSources[x.grant_kind]||x.grant_kind||"—")+
-      "</td><td><b>"+esc(x.package_code)+"</b><div class='sub'>"+esc(x.family||"")+"</div></td><td>"+
-      Number(x.quantity||0).toLocaleString("vi-VN")+"</td><td>"+
-      Number(x.remaining||0).toLocaleString("vi-VN")+"</td><td>"+fmt(x.expires_at)+
-      (x.revoke_reason?"<div class='sub'>Lý do: "+esc(x.revoke_reason)+"</div>":"")+
-      "</td><td>"+esc(status)+"</td><td>"+action+"</td></tr>";
-    }
-    const detail=[x.direction,x.form_code,x.series,x.invoice_number].filter(Boolean).join(" · ");
-    const note=[detail,x.team_id?"Nhóm: "+x.team_id:"",x.first_mode?"Chế độ: "+x.first_mode:""].filter(Boolean).join(" · ");
-    return "<tr><td>"+fmt(x.occurred_at)+"</td><td>"+esc(activityTypeLabels[x.event_type]||x.event_type)+
-     "</td><td>"+esc(x.mst||"—")+"</td><td>1 bản ghi</td><td>—</td><td><small>"+esc(note||"—")+
-     "</small></td><td>Đã ghi nhận</td><td>—</td></tr>";
-   }).join("")||'<tr><td colspan="8">Khách chưa có gói hoặc lượt tiêu dùng nào được ghi nhận.</td></tr>';
-  }
-  $("customerActivitySummary").textContent="Gói cấp/thu hồi: "+Number(data?.package_events||0)+
-   " · Bản ghi tiêu dùng: "+Number(data?.consumption_events||0)+
-   " · Kết quả theo bộ lọc: "+Number(data?.total||0)+".";
+  activityPage=Math.max(1,Number(data?.page)||1);activityPages=Math.max(1,Number(data?.pages)||1);
+  $("customerActivityRows").innerHTML=rows.map(x=>{
+   const expired=!!x.expires_at&&Date.parse(x.expires_at)<=Date.now();
+   const state=x.revoked?"Đã thu hồi":expired?"Hết hạn":x.remaining<=0&&x.family==="invoice"?"Hết lượt":"Đang cấp";
+   const action=x.revoked?(x.can_restore?
+      '<button type="button" data-adjust="restore" data-lot="'+esc(x.lot_id)+'" data-code="'+esc(x.package_code)+'">Khôi phục</button>':'—'):
+     '<button type="button" class="danger" data-adjust="revoke" data-lot="'+esc(x.lot_id)+'" data-code="'+esc(x.package_code)+'">Thu hồi</button>';
+   return "<tr><td>"+fmt(x.created_at)+"</td><td><b>"+esc(x.package_code)+"</b><div class='sub'>"+
+    esc(x.family||"")+"</div></td><td>"+esc(activityPackageSources[x.grant_kind]||x.grant_kind||"—")+
+    "</td><td>"+Number(x.quantity||0).toLocaleString("vi-VN")+"</td><td>"+
+    Number(x.remaining||0).toLocaleString("vi-VN")+"</td><td>"+fmt(x.expires_at)+
+    (x.revoke_reason?"<div class='sub'>"+esc(x.revoke_reason)+"</div>":"")+"</td><td>"+esc(state)+
+    "</td><td>"+action+"</td></tr>";
+  }).join("")||'<tr><td colspan="8">Tài khoản chưa được cấp gói nào.</td></tr>';
+  $("customerActivitySummary").textContent="Tổng gói: "+Number(data?.total||0)+
+   " · Đang cấp: "+Number(data?.active||0)+" · Đã thu hồi: "+Number(data?.revoked||0)+
+   ". Lịch sử tiêu dùng chỉ có trong chế độ nhóm.";
   $("customerActivityPageInfo").textContent="Trang "+activityPage+"/"+activityPages;
- }catch(error){
+ }catch(e){
   $("customerActivityRows").innerHTML="";
-  msg("customerActivityMessage","Không tải được gói và lịch sử tiêu dùng: "+String(error?.message||error),true);
+  msg("customerActivityMessage","Không tải được danh sách gói: "+String(e?.message||e),true);
  }finally{
   activityLoading=false;
   $("customerActivityRefresh").disabled=false;
@@ -702,7 +677,6 @@ async function loadCustomerActivity(page=1){
 }
 $("customerActivityClose").onclick=()=>$("customerActivityDialog").close();
 $("customerActivityRefresh").onclick=()=>void loadCustomerActivity(activityPage);
-$("customerActivityFilter").onchange=()=>{activityPage=1;void loadCustomerActivity(1)};
 $("customerActivityPrev").onclick=()=>{if(activityPage>1)void loadCustomerActivity(activityPage-1)};
 $("customerActivityNext").onclick=()=>{if(activityPage<activityPages)void loadCustomerActivity(activityPage+1)};
 
@@ -910,9 +884,6 @@ $("grantNow").onclick=async()=>{
  }catch(e){msg("grantMessage","Không cấp được gói: "+(e.message||e),true)}
  finally{btn.disabled=false}
 };
-async function loadUnlocks(){const {data,error}=await client.rpc("addon_admin_list_package_unlocks");if(error)return msg("msg","Không tải được mã unlock: "+error.message,true);$("unlocks").innerHTML=(data||[]).map(u=>'<tr><td><b>'+esc(u.code)+'</b></td><td>'+esc(u.package_code)+' · '+u.quantity+(u.validity_days?' · '+u.validity_days+' ngày':'')+'</td><td>'+fmt(u.expires_at)+'</td><td>'+(u.redeemed_at?'<span class="pill off">Đã sử dụng</span>':u.active?'<span class="pill">Đang mở</span>':'<span class="pill off">Đã khóa</span>')+(u.redeemed_at?'<div class="sub">'+fmt(u.redeemed_at)+'</div>':'')+'</td><td>'+fmt(u.created_at)+'</td><td>'+(!u.redeemed_at?'<button class="secondary" data-unlock-toggle="'+u.id+'" data-active="'+(!u.active)+'">'+(u.active?'Khóa mã':'Mở lại')+'</button>':'—')+'</td></tr>').join("")||'<tr><td colspan="6">Chưa có mã unlock.</td></tr>'}
-$("createUnlock").onclick=async()=>{const code=$("unlockPackage").value;if(!code)return msg("msg","Chọn gói cần mở khóa.",true);const expiry=$("unlockExpiry").value?new Date($("unlockExpiry").value).toISOString():null;const {data,error}=await client.rpc("addon_admin_create_package_unlock",{p_package_code:code,p_expires_at:expiry});if(error)return msg("msg","Không tạo được mã unlock: "+error.message,true);$("unlockCreated").textContent="Mã unlock: "+data.code+" · Gói "+data.package_code+" · "+data.quantity+(data.family==="mst"?" MST":" lượt hóa đơn");$("unlockCreated").classList.remove("hidden");await loadUnlocks()};
-$("unlocks").onclick=async e=>{const b=e.target.closest("button[data-unlock-toggle]");if(!b)return;b.disabled=true;const {error}=await client.rpc("addon_admin_set_package_unlock_active",{p_id:b.dataset.unlockToggle,p_active:b.dataset.active==="true"});b.disabled=false;if(error)msg("msg","Không cập nhật được mã: "+error.message,true);else msg("msg","Đã cập nhật trạng thái mã unlock.");await loadUnlocks()};
 async function loadUsers(){
  const args={p_search:$("search").value.trim()};
  let {data,error}=await client.rpc("addon_admin_list_users_v32",args);
@@ -1001,7 +972,7 @@ function renderUsers(){
   const trial='<div>'+(u.trial_used?'<span class="pill off">Đã dùng thử</span>':'<span class="pill">Chưa dùng thử</span>')+'</div>'+
    (u.trial_expires_at?'<div class="sub">Hạn thử: '+fmt(u.trial_expires_at)+'</div>':'')+
    '<div class="sub">Liên kết: '+(linked||'Chưa có')+'</div>';
-  return '<tr><td><b>'+esc(u.email)+'</b><div class="sub">User đăng nhập: <b>'+esc(u.username||'Chưa đăng ký')+'</b></div><div class="sub">'+esc(u.display_name||'')+'</div><div class="sub">'+esc(u.user_id)+'</div></td><td>'+invoices+'</td><td>'+mst+'</td><td>'+trial+'</td><td><div class="customer-action-grid"><button class="secondary" data-reset="'+esc(u.email)+'">RS Mail</button><button class="danger" data-temp="'+esc(u.user_id)+'">RS 00</button><button data-grant="'+esc(u.user_id)+'">Cấp</button><button class="secondary" data-activity="'+esc(u.user_id)+'">Gói &amp; tiêu dùng</button><button class="danger" data-remove-user="'+esc(u.user_id)+'">Xóa hẳn</button><button type="button" class="mode-change-trigger" data-mode-user="'+esc(u.user_id)+'" aria-label="Đổi chế độ sử dụng">Chế độ: '+esc(u.mode==='invoice'?'Số tờ':'MST')+' ✎</button></div></td></tr>';
+  return '<tr><td><b>'+esc(u.email)+'</b><div class="sub">User đăng nhập: <b>'+esc(u.username||'Chưa đăng ký')+'</b></div><div class="sub">'+esc(u.display_name||'')+'</div><div class="sub">'+esc(u.user_id)+'</div></td><td>'+invoices+'</td><td>'+mst+'</td><td>'+trial+'</td><td><div class="customer-action-grid"><button class="secondary" data-reset="'+esc(u.email)+'">RS Mail</button><button class="danger" data-temp="'+esc(u.user_id)+'">RS 00</button><button data-grant="'+esc(u.user_id)+'">Cấp</button><button class="secondary" data-activity="'+esc(u.user_id)+'">Gói &amp; thu hồi</button><button class="danger" data-remove-user="'+esc(u.user_id)+'">Xóa hẳn</button><button type="button" class="mode-change-trigger" data-mode-user="'+esc(u.user_id)+'" aria-label="Đổi chế độ sử dụng">Chế độ: '+esc(u.mode==='invoice'?'Số tờ':'MST')+' ✎</button></div></td></tr>';
  }).join('');
  $("users").innerHTML=rows||'<tr><td colspan="5">Không có tài khoản phù hợp.</td></tr>';
  $("count").textContent=filtered.length+" tài khoản";

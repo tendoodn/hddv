@@ -2,7 +2,7 @@
 (()=>{
 'use strict';
 const $=id=>document.getElementById(id);
-const logo='./favicon.svg?v=20261102b';
+const logo='/assets/autotax-avatar-fill-v1.svg?v=20261116a';
 const status=(message,error=false)=>{const el=$('accountProfileStatus');el.textContent=message;el.hidden=!message;el.classList.toggle('error',error)};
 const menu=$('accountSettingsMenu'),toggle=$('accountSettingsToggle'),dialog=$('accountProfileDialog');
 let avatarData=logo;

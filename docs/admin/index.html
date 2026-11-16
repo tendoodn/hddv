@@ -608,6 +608,63 @@ function updateNewPackageFamily(){
 }
 $("newFamily").addEventListener("change",updateNewPackageFamily);
 updateNewPackageFamily();
+
+let consumptionTarget=null,consumptionPage=1,consumptionPages=1,consumptionBusy=false;
+const consumptionTypes={
+ invoice_deducted:"Trừ lượt hóa đơn",invoice_seen:"Đã đọc hóa đơn",
+ team_invoice_member:"Nhóm · thành viên dùng",team_invoice_owner:"Nhóm · hạn mức chủ nhóm",
+ team_mst_used:"Nhóm · dùng MST"
+};
+function openCustomerConsumption(userId){
+ const user=allUsers.find(x=>x.user_id===userId);if(!user)return;
+ consumptionTarget=userId;consumptionPage=1;consumptionPages=1;
+ $("customerConsumptionTitle").textContent="Lịch sử tiêu dùng · "+(user.email||user.user_id);
+ const modal=$("customerConsumptionDialog");if(!modal.open)modal.showModal();
+ void loadCustomerConsumption(1);
+}
+async function loadCustomerConsumption(page=1){
+ const modal=$("customerConsumptionDialog");
+ if(consumptionBusy||!consumptionTarget||!modal.open)return;
+ consumptionBusy=true;
+ for(const id of ["customerConsumptionRefresh","customerConsumptionPrev","customerConsumptionNext"])$(id).disabled=true;
+ $("customerConsumptionMessage").classList.add("hidden");
+ $("customerConsumptionRows").innerHTML='<tr><td colspan="8">Đang tải...</td></tr>';
+ try{
+  const {data,error}=await client.rpc("autotax_admin_customer_consumption_v206",
+   {p_user_id:consumptionTarget,p_page:Math.max(1,Math.trunc(Number(page)||1))});
+  if(error)throw error;
+  const rows=Array.isArray(data?.items)?data.items:[];
+  consumptionPage=Math.max(1,Number(data?.page)||1);consumptionPages=Math.max(1,Number(data?.pages)||1);
+  $("customerConsumptionCount").textContent=Number(data?.total||0).toLocaleString("vi-VN")+" bản ghi";
+  $("customerConsumptionSummary").textContent=
+   "Trừ lượt cá nhân: "+Number(data?.personal_deductions||0)+
+   " · Hóa đơn đã đọc: "+Number(data?.invoice_reads||0)+
+   " · Lượt hóa đơn nhóm: "+Number(data?.team_deductions||0)+
+   " · MST nhóm đã dùng: "+Number(data?.team_mst_uses||0)+
+   ". Một hóa đơn có thể có cả bản ghi đọc và trừ lượt.";
+  $("customerConsumptionPageInfo").textContent="Trang "+consumptionPage+"/"+consumptionPages;
+  $("customerConsumptionRows").innerHTML=rows.map(x=>{
+   const detail=x.event_type==="invoice_seen"?"Chế độ: "+(x.first_mode||"—"):
+    x.team_id?"Nhóm: "+x.team_id:"—";
+   return "<tr><td>"+fmt(x.occurred_at)+"</td><td>"+esc(consumptionTypes[x.event_type]||x.event_type)+
+    "</td><td>"+esc(x.mst||"—")+"</td><td>"+esc(x.direction||"—")+
+    "</td><td>"+esc(x.form_code||"—")+"</td><td>"+esc(x.series||"—")+
+    "</td><td>"+esc(x.invoice_number||"—")+"</td><td><small>"+esc(detail)+"</small></td></tr>";
+  }).join("")||'<tr><td colspan="8">Chưa có dữ liệu tiêu dùng được ghi nhận.</td></tr>';
+ }catch(error){
+  $("customerConsumptionRows").innerHTML="";
+  msg("customerConsumptionMessage","Không tải được lịch sử tiêu dùng: "+String(error?.message||error),true);
+ }finally{
+  consumptionBusy=false;$("customerConsumptionRefresh").disabled=false;
+  $("customerConsumptionPrev").disabled=consumptionPage<=1;
+  $("customerConsumptionNext").disabled=consumptionPage>=consumptionPages;
+ }
+}
+$("customerConsumptionClose").onclick=()=>$("customerConsumptionDialog").close();
+$("customerConsumptionRefresh").onclick=()=>void loadCustomerConsumption(consumptionPage);
+$("customerConsumptionPrev").onclick=()=>{if(consumptionPage>1)void loadCustomerConsumption(consumptionPage-1)};
+$("customerConsumptionNext").onclick=()=>{if(consumptionPage<consumptionPages)void loadCustomerConsumption(consumptionPage+1)};
+
 let packageHistoryPage=1,packageHistoryPages=1,packageHistoryCustomer=null;
 function historyStatus(h){
  const labels={pending:"Chờ thanh toán",paid:"Đã thanh toán",

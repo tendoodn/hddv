@@ -84,7 +84,10 @@ test('Admin footer editing UI and client are no longer loaded',()=>{
  for(const forbidden of [/siteLinkAdmin/,/siteLinkAdd/,/AdminSiteLinks/,/admin-site-links\.js/,/Quản lý liên kết chân trang/])
   assert.doesNotMatch(adminHtml,forbidden);
  assert.match(adminHtml,/issuerRegistryPanel/,'Do not disturb issuer admin function');
- assert.match(adminHtml,/unlockPackage/,'Do not disturb grant code function');
+ // Gift/unlock-code UI was retired; preserve the current direct package grant flow.
+ assert.match(adminHtml,/id="grantNow"/,'Admin must still show the grant action');
+ assert.match(adminHtml,/addon_admin_grant_package_v32/,'Admin must still call the package-grant RPC');
+ assert.doesNotMatch(adminHtml,/unlockPackage/,'Retired unlock-code flow must not return');
 });
 
 // Redundant public-settings and announcement reads are optional to GDT invoice search.
@@ -95,11 +98,17 @@ const webHtml=readFileSync(new URL('../../docs/index.html',import.meta.url),'utf
 const userHtml=readFileSync(new URL('../../docs/user/index.html',import.meta.url),'utf8');
 const liteHtml=readFileSync(new URL('../../docs/lite/index.html',import.meta.url),'utf8');
 
-test('Public release-link polling is throttled and duplicate Web/User loaders removed',()=>{
- assert.match(extensionSource,/CHECK_INTERVAL_MS=15\*60\*1000/);
- assert.match(extensionSource,/requestInFlight/);
- assert.match(extensionSource,/window\.AutoTaxExtensionLatest=Object\.freeze/);
- assert.match(customerSource,/window\.AutoTaxExtensionLatest\?\.refresh/);
+test('Official Extension folder uses static links without redundant polling or duplicate loaders',()=>{
+ const officialFolder='https://drive.google.com/drive/folders/1q8l5pDqb0UzxFF2ma7Nm6KQyGX9UB0WF';
+ const liteExtensionSource=readFileSync(new URL('../../docs/extension-link-v120.js',import.meta.url),'utf8');
+ for(const source of [extensionSource,liteExtensionSource]){
+  assert.ok(source.includes("const FOLDER='"+officialFolder+"'"),'Release URL must remain the approved Drive folder');
+  assert.match(source,/a\.href=FOLDER/,'Official folder is applied to the download links');
+  assert.match(source,/window\.AutoTaxExtensionLatest=Object\.freeze/);
+  assert.doesNotMatch(source,/\bfetch\s*\(|\bsetInterval\s*\(/,'Static folder must not poll external services');
+ }
+ assert.ok(customerSource.includes("const EXTENSION_FOLDER_URL='"+officialFolder+"'"));
+ assert.match(customerSource,/refreshExtensionDownloadLink/,'User account still initializes its official download action');
  const release=JSON.parse(readFileSync(new URL('../../docs/version.json',import.meta.url),'utf8')).version;
  assert.match(release,/^\d+\.\d+\.\d+(?:\.\d+)?$/,'Release version must have a valid form');
  assert.ok(userHtml.includes('customer.js?v='+release),
@@ -110,9 +119,13 @@ test('Public release-link polling is throttled and duplicate Web/User loaders re
  assert.match(customerSource,/function showPaymentSuccess/,'Payment confirmation UI must remain available');
  assert.doesNotMatch(webHtml,/extension-link-v120\.js/);
  assert.doesNotMatch(userHtml,/extension-link-v120\.js/);
- assert.match(liteHtml,/extension-link-v120\.js/,'Lite keeps one-time release lookup');
- for(const html of [webHtml,userHtml])
-  assert.match(html,/extension-link-v118\.js\?v=20261111cost2/);
+ assert.match(liteHtml,/extension-link-v120\.js\?v=/,'Lite retains its static official-folder loader');
+ for(const html of [webHtml,userHtml]){
+  assert.equal((html.match(/extension-link-v118\.js\?v=/g)||[]).length,1,
+   'Web/User must each load the compatibility reader exactly once');
+  assert.ok(html.includes('href="'+officialFolder+'"'),
+   'Web/User must have a working release-folder link even before JS runs');
+ }
 });
 test('Admin announcements remain dynamic but no longer poll Supabase every 90 seconds',()=>{
  assert.match(announcementSource,/CHECK_INTERVAL_MS=5\*60\*1000/);

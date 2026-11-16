@@ -1,0 +1,16 @@
+# AutoTax Cloudflare Pages production: Admin UI must not remain stale after a release.
+# Applies to static Pages responses; does not change Cloudflare Pages Functions.
+/admin
+  Cache-Control: no-store, max-age=0, must-revalidate
+  X-Robots-Tag: noindex, nofollow
+
+/admin/
+  Cache-Control: no-store, max-age=0, must-revalidate
+  X-Robots-Tag: noindex, nofollow
+
+/admin/index.html
+  Cache-Control: no-store, max-age=0, must-revalidate
+  X-Robots-Tag: noindex, nofollow
+
+/admin-sepay-v203.js
+  Cache-Control: no-store, max-age=0, must-revalidate

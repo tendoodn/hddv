@@ -252,6 +252,13 @@ body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-
  <div class="tablewrap"><table><thead><tr><th>Thời gian</th><th>Khách hàng</th><th>Loại giao dịch</th><th>Gói</th><th>Số lượng</th><th>Trạng thái</th><th>Hết hạn</th><th>Số tiền</th><th>Mã đơn</th><th>Mã giao dịch</th><th>Thao tác</th></tr></thead><tbody id="packageHistoryRows"></tbody></table></div>
  <div class="row history-pages"><span id="packageHistoryPageInfo" class="muted">Trang 1/1</span><div class="actions"><button id="historyPrev" type="button" class="secondary">Trang trước</button><button id="historyNext" type="button" class="secondary">Trang sau</button></div></div>
 </dialog>
+<dialog id="customerPackagesDialog" class="history-modal" aria-labelledby="customerPackagesTitle">
+ <div class="row"><div><h2 id="customerPackagesTitle">Quản lý gói của khách hàng</h2><p id="customerPackagesCount" class="muted">Đang tải quyền gói...</p></div><button id="customerPackagesClose" type="button" class="secondary">Đóng ✕</button></div>
+ <p class="sub">Hiển thị mọi lượt cấp gói: khách mua, Admin cấp, dùng thử, mã quà và mã unlock. Thu hồi chỉ hủy số quyền còn lại; không xóa chứng từ SePay hoặc nhật ký. Khôi phục không gia hạn ngày hết hạn.</p>
+ <p id="customerPackagesMessage" class="notice hidden" role="status"></p>
+ <div class="tablewrap"><table><thead><tr><th>Gói</th><th>Nguồn cấp</th><th>Đã cấp</th><th>Còn lại</th><th>Ngày cấp</th><th>Hạn gói</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody id="customerPackagesRows"></tbody></table></div>
+ <div class="row history-pages"><span id="customerPackagesPageInfo" class="muted">Trang 1/1</span><div class="actions"><button id="customerPackagesRefresh" type="button" class="secondary">Làm mới</button><button id="customerPackagesPrev" type="button" class="secondary">Trước</button><button id="customerPackagesNext" type="button" class="secondary">Sau</button></div></div>
+</dialog>
 <dialog id="customerConsumptionDialog" class="history-modal" aria-labelledby="customerConsumptionTitle">
  <div class="row"><div><h2 id="customerConsumptionTitle">Lịch sử tiêu dùng khách hàng</h2><p id="customerConsumptionCount" class="muted">Dữ liệu tiêu dùng được hệ thống ghi nhận.</p></div><button id="customerConsumptionClose" type="button" class="secondary">Đóng ✕</button></div>
  <p id="customerConsumptionSummary" class="sub"></p><p id="customerConsumptionMessage" class="notice hidden" role="status"></p>
@@ -1007,7 +1014,7 @@ $("users").onclick=async e=>{
   finally{b.disabled=false}
   return;
  }
- if(b.dataset.history){openPackageHistory(b.dataset.history);return;}
+ if(b.dataset.history){openCustomerPackages(b.dataset.history);return;}
   if(b.dataset.consumption){openCustomerConsumption(b.dataset.consumption);return;}
   if(b.dataset.grant){displayGrantCustomer(allUsers.find(u=>u.user_id===b.dataset.grant&&!u.legacy_pending));$("adminPackageGrant").scrollIntoView({behavior:"smooth",block:"center"});$("grantPackage").focus();return;}if(b.dataset.temp){
   const user=allUsers.find(u=>u.user_id===b.dataset.temp);

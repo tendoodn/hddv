@@ -26,6 +26,28 @@ jobs:
           sha256sum -c SHA256SUMS.txt
           unzip -tq AutoTax-PDF-Windows-Offline.zip
           unzip -tq AutoTax-PDF-Linux-LAN.zip
+      - name: Smoke-test packaged Linux LAN server and local asset endpoints
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/autotax-offline-test"
+          unzip -q dist-pdf/AutoTax-PDF-Linux-LAN.zip -d "$RUNNER_TEMP/autotax-offline-test"
+          cd "$RUNNER_TEMP/autotax-offline-test/AutoTax-PDF-Linux-LAN"
+          PORT=18765 BIND=127.0.0.1 ./start.sh >"$RUNNER_TEMP/pdf-lan-server.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          ready=0
+          for attempt in $(seq 1 15); do
+            if curl -fsS "http://127.0.0.1:18765/" -o "$RUNNER_TEMP/pdf-lan-response.html"; then
+              ready=1; break
+            fi
+            sleep 1
+          done
+          if [ "$ready" != 1 ]; then cat "$RUNNER_TEMP/pdf-lan-server.log"; exit 1; fi
+          grep -q 'Always show direct rotate controls: CCCD' "$RUNNER_TEMP/pdf-lan-response.html"
+          curl -fsS "http://127.0.0.1:18765/pdf-lib.min.js" -o /dev/null
+          curl -fsS "http://127.0.0.1:18765/pdfjs/pdf.worker.min.js" -o /dev/null
+          curl -fsS "http://127.0.0.1:18765/ocr/lang/vie.traineddata.gz" -o /dev/null
+          echo "Offline LAN HTTP test passed."
       - name: Upload ZIPs and checksums as build artifacts
         uses: actions/upload-artifact@v4
         with:

@@ -817,8 +817,7 @@ $("historyPrev").onclick=()=>{if(packageHistoryPage>1)void loadPackageHistory(pa
 $("historyNext").onclick=()=>{if(packageHistoryPage<packageHistoryPages)void loadPackageHistory(packageHistoryPage+1)};
 
 let pendingPackageAdjustment=null;
-$("packageHistoryRows").addEventListener("click",event=>{
- const button=event.target.closest("button[data-adjust]");
+function openPackageAdjustment(button){
  if(!button)return;
  const action=button.dataset.adjust,code=button.dataset.code||"";
  if(!["revoke","restore","compensate","hide"].includes(action))return;
@@ -841,7 +840,11 @@ $("packageHistoryRows").addEventListener("click",event=>{
  $("packageAdjustmentMessage").classList.add("hidden");
  $("packageAdjustmentDialog").showModal();
  $("packageAdjustmentReason").focus();
-});
+}
+$("packageHistoryRows").addEventListener("click",event=>
+ openPackageAdjustment(event.target.closest("button[data-adjust]")));
+$("customerPackagesRows").addEventListener("click",event=>
+ openPackageAdjustment(event.target.closest("button[data-adjust]")));
 $("packageAdjustmentCancel").onclick=()=>$("packageAdjustmentDialog").close();
 $("packageAdjustmentDialog").addEventListener("close",()=>{pendingPackageAdjustment=null});
 $("packageAdjustmentConfirm").onclick=async()=>{
@@ -871,7 +874,10 @@ $("packageAdjustmentConfirm").onclick=async()=>{
   if(error)throw error;
   $("packageAdjustmentDialog").close();
   await loadPackageHistory(packageHistoryPage);
+  if($("customerPackagesDialog").open)await loadCustomerPackages(packageLotsPage);
   await loadUsers();
+  if($("customerPackagesDialog").open)
+   msg("customerPackagesMessage","Đã "+(a.action==="revoke"?"thu hồi":"khôi phục")+" gói "+a.code+". Đã ghi nhật ký.");
   msg("packageHistoryMessage","Đã "+({revoke:"thu hồi",restore:"khôi phục",compensate:"cấp bù",hide:"ẩn khỏi lịch sử"}[a.action])+
     " gói "+a.code+". Đã ghi nhật ký quản trị.");
  }catch(e){

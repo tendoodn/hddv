@@ -616,6 +616,62 @@ function updateNewPackageFamily(){
 $("newFamily").addEventListener("change",updateNewPackageFamily);
 updateNewPackageFamily();
 
+
+let packageLotsCustomer=null,packageLotsPage=1,packageLotsPages=1,packageLotsBusy=false;
+const sourceLabel={paid:"Khách mua",gift:"Quà / Admin cấp",trial:"Dùng thử",
+ unlock:"Mã unlock",admin:"Admin cấp"};
+function openCustomerPackages(userId){
+ const user=allUsers.find(x=>x.user_id===userId);
+ if(!user)return;
+ packageLotsCustomer=userId;packageLotsPage=1;packageLotsPages=1;
+ $("customerPackagesTitle").textContent="Gói / Thu hồi · "+(user.email||user.user_id);
+ const dlg=$("customerPackagesDialog");if(!dlg.open)dlg.showModal();
+ void loadCustomerPackages(1);
+}
+async function loadCustomerPackages(page=1){
+ if(packageLotsBusy||!packageLotsCustomer||!$("customerPackagesDialog").open)return;
+ packageLotsBusy=true;
+ for(const id of ["customerPackagesRefresh","customerPackagesPrev","customerPackagesNext"])$(id).disabled=true;
+ $("customerPackagesRows").innerHTML='<tr><td colspan="8">Đang tải gói...</td></tr>';
+ $("customerPackagesMessage").classList.add("hidden");
+ try{
+  const {data,error}=await client.rpc("autotax_admin_customer_packages_v208",
+   {p_user_id:packageLotsCustomer,p_page:Math.max(1,Math.trunc(Number(page)||1))});
+  if(error)throw error;
+  const rows=Array.isArray(data?.items)?data.items:[];
+  packageLotsPage=Math.max(1,Number(data?.page)||1);
+  packageLotsPages=Math.max(1,Number(data?.pages)||1);
+  $("customerPackagesCount").textContent="Đang có: "+Number(data?.active||0)+
+   " · Đã thu hồi: "+Number(data?.revoked||0)+" · Tổng: "+Number(data?.total||0)+" lượt gói";
+  $("customerPackagesPageInfo").textContent="Trang "+packageLotsPage+"/"+packageLotsPages;
+  $("customerPackagesRows").innerHTML=rows.map(r=>{
+   const expired=!!r.expires_at&&new Date(r.expires_at).getTime()<=Date.now();
+   const state=r.revoked?"Đã thu hồi":expired?"Hết hạn":"Đang cấp";
+   const action=r.revoked?(r.can_restore?
+     '<button type="button" data-adjust="restore" data-lot="'+esc(r.lot_id)+'" data-code="'+esc(r.package_code)+'">Khôi phục</button>':
+     '<span class="muted">Không thể khôi phục gói hết hạn</span>'):
+     '<button type="button" class="danger" data-adjust="revoke" data-lot="'+esc(r.lot_id)+'" data-code="'+esc(r.package_code)+'">Thu hồi</button>';
+   return "<tr><td><b>"+esc(r.package_code)+"</b><div class='sub'>"+esc(r.family)+"</div></td><td>"+
+    esc(sourceLabel[r.grant_kind]||r.grant_kind||"—")+"</td><td>"+
+    Number(r.quantity||0).toLocaleString("vi-VN")+"</td><td>"+
+    Number(r.remaining||0).toLocaleString("vi-VN")+"</td><td>"+fmt(r.created_at)+
+    "</td><td>"+fmt(r.expires_at)+"</td><td>"+esc(state)+"</td><td>"+action+"</td></tr>";
+  }).join("")||'<tr><td colspan="8">Khách hàng chưa được cấp gói nào.</td></tr>';
+ }catch(error){
+  $("customerPackagesRows").innerHTML="";
+  msg("customerPackagesMessage","Lỗi đọc gói: "+String(error?.message||error),true);
+ }finally{
+  packageLotsBusy=false;
+  $("customerPackagesRefresh").disabled=false;
+  $("customerPackagesPrev").disabled=packageLotsPage<=1;
+  $("customerPackagesNext").disabled=packageLotsPage>=packageLotsPages;
+ }
+}
+$("customerPackagesClose").onclick=()=>$("customerPackagesDialog").close();
+$("customerPackagesRefresh").onclick=()=>void loadCustomerPackages(packageLotsPage);
+$("customerPackagesPrev").onclick=()=>{if(packageLotsPage>1)void loadCustomerPackages(packageLotsPage-1)};
+$("customerPackagesNext").onclick=()=>{if(packageLotsPage<packageLotsPages)void loadCustomerPackages(packageLotsPage+1)};
+
 let consumptionTarget=null,consumptionPage=1,consumptionPages=1,consumptionBusy=false;
 const consumptionTypes={
  invoice_deducted:"Trừ lượt hóa đơn",invoice_seen:"Đã đọc hóa đơn",

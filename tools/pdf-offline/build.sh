@@ -69,6 +69,16 @@ assert any((root/'pdfjs/standard_fonts').iterdir()), 'Missing standard PDF fonts
 print('Offline QA: local PDF.js + pdf-lib + OCR + WASM + CMAP/font assets present.')
 PY
 
+node - "$BASE/index.html" <<'JS'
+const fs=require('node:fs');
+const html=fs.readFileSync(process.argv[2],'utf8');
+const inline=[...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)]
+  .map(match=>match[1]).filter(Boolean);
+if(!inline.length)throw new Error('No inline PDF app scripts found');
+for(const js of inline)new Function(js);
+console.log('Offline QA: '+inline.length+' app scripts parse successfully.');
+JS
+
 printf '%s\n' "AutoTax PDF Offline $VERSION" "Requires no Internet at runtime." > "$BASE/RELEASE.txt"
 (cd "$BASE" && find . -type f ! -name SHA256SUMS.txt -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt)
 

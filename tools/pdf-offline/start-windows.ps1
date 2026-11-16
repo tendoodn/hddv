@@ -62,11 +62,11 @@ try {
     $contentType = 'text/plain; charset=utf-8'
     $payload = [System.Text.Encoding]::UTF8.GetBytes($status)
    }
-   $headers = @(
+   $headers = [string]::Join([Environment]::NewLine, @(
       "HTTP/1.1 $status", "Content-Type: $contentType",
       "Content-Length: $($payload.Length)", "Cache-Control: no-store",
       "X-Content-Type-Options: nosniff", "Connection: close", "", ""
-   ) -join [Environment]::NewLine
+   ))
    $headBytes = [System.Text.Encoding]::ASCII.GetBytes($headers)
    $stream.Write($headBytes,0,$headBytes.Length)
    if (-not $isHead -and $payload.Length -gt 0) { $stream.Write($payload,0,$payload.Length) }

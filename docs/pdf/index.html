@@ -182,7 +182,8 @@ html.crop-editor-open,body.crop-editor-open{overflow:hidden!important;overscroll
 @media(max-width:700px){.crop-overlay .crop-workspace{flex-direction:column!important}.crop-overlay .crop-image-pane{height:auto!important;min-height:0!important;flex:1 1 0!important}.crop-overlay .crop-side-controls{flex:0 0 auto!important;width:100%!important;max-height:min(42dvh,320px)!important}}
 .page-order-actions{display:flex;align-items:center;gap:5px;flex-wrap:wrap}.page-order-actions .page-orientation-select{min-width:86px;max-width:120px;padding:7px 5px;font-size:13px}
 .page-rotate-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;width:100%;margin:5px 0}
-.page-rotate-actions button{width:100%;min-width:0;white-space:normal;font-size:12px;padding:7px 4px}
+.page-rotate-actions button{width:100%;min-width:0;white-space:normal;font-size:12px;padding:7px 4px;position:relative;z-index:2;pointer-events:auto;touch-action:manipulation}
+.rotate-state{display:block;color:#047857;font-size:12px;font-weight:700;margin-top:3px}
 /* A4 preview fits source images proportionally on white A4 paper. */
 .native-pdf-page{box-sizing:border-box!important;margin-left:auto!important;margin-right:auto!important;overflow:hidden!important}
 .native-pdf-page .doc-image{display:block!important;max-width:none!important;max-height:none!important;border:0!important;border-radius:0!important}
@@ -592,23 +593,39 @@ async function croppedImage(obj,mono=false,opts={}){
  return preparedImage(obj.data,mono,null,{...opts,side:'front'});
 }
 async function showThumb(img,obj,mono,gen){try{const out=await croppedImage(obj,false,{maxEdge:380,quality:.76});if(gen===renderGeneration&&img.isConnected)img.src=out.data;if(mono)img.style.filter='grayscale(1)'}catch(e){console.warn(e)}}
+const rotatingImages=new WeakSet();
 async function rotatePdfPageImage(obj,angle){
  if(!obj?.data)throw Error('Chưa có ảnh hoặc trang PDF.');
- const nextData=await rotateImageSource(obj.data,angle);
- const metrics=await imagePageMetrics(nextData);
- const quarterTurn=Math.abs(angle)%180===90;
- const oldPageW=obj.pageWidthPt,oldPageH=obj.pageHeightPt;
- // Do not mutate original source until the full operation has succeeded.
- obj.data=nextData;
- obj.sourceUnmodified=false;
- obj.sourceImageUnmodified=false;
- obj.sourceBitmapModified=true;
- obj.cropMode='manual';obj.cropRects={};
- obj.orientation=metrics.orientation;
- obj.imageWidthPx=metrics.imageWidthPx;obj.imageHeightPx=metrics.imageHeightPx;
- obj.pageWidthPt=(quarterTurn?oldPageH:oldPageW)||metrics.pageWidthPt;
- obj.pageHeightPt=(quarterTurn?oldPageW:oldPageH)||metrics.pageHeightPt;
- render();
+ if(rotatingImages.has(obj))return;
+ rotatingImages.add(obj);
+ try{
+  // Direct action: rotate the contents, not merely the A4 page orientation.
+  const before=await loadImg(obj.data);
+  const nextData=await rotateImageSource(obj.data,angle);
+  const after=await loadImg(nextData);
+  const quarterTurn=Math.abs(angle)%180===90;
+  if(after.naturalWidth!==(quarterTurn?before.naturalHeight:before.naturalWidth)||
+     after.naturalHeight!==(quarterTurn?before.naturalWidth:before.naturalHeight))
+   throw Error('Dữ liệu ảnh xoay có kích thước không hợp lệ.');
+  const metrics=await imagePageMetrics(nextData);
+  const oldPageW=obj.pageWidthPt,oldPageH=obj.pageHeightPt;
+  // Commit only after successfully decoding the new bitmap.
+  obj.data=nextData;
+  obj.sourceUnmodified=false;
+  obj.sourceImageUnmodified=false;
+  obj.sourceBitmapModified=true;
+  obj.cropMode='manual';obj.cropRects={};
+  obj.orientation=metrics.orientation;
+  obj.imageWidthPx=metrics.imageWidthPx;obj.imageHeightPx=metrics.imageHeightPx;
+  obj.pageWidthPt=(quarterTurn?oldPageH:oldPageW)||metrics.pageWidthPt;
+  obj.pageHeightPt=(quarterTurn?oldPageW:oldPageH)||metrics.pageHeightPt;
+  obj.rotationApplied=((obj.rotationApplied||0)+angle+360)%360;
+  render();
+  if(mode==='cccd'){
+   const owner=records.find(r=>r.images[0]===obj);
+   if(owner){owner.name='';owner.ocrStatus='';queueMicrotask(()=>scanName(owner))}
+  }
+ }finally{rotatingImages.delete(obj)}
 }
 function cropOne(obj){
  if(!obj.data)return alert('Hãy tải ảnh lên trước.');
@@ -616,6 +633,7 @@ function cropOne(obj){
   const oldW=obj.imageWidthPx||0,oldH=obj.imageHeightPx||0;
   const oldPageW=obj.pageWidthPt||0,oldPageH=obj.pageHeightPt||0;
   obj.data=facade.front;obj.sourceUnmodified=false;obj.sourceBitmapModified=true;obj.sourceImageUnmodified=false;obj.cropMode='manual';obj.cropRects={front:[...facade.cropRects.front]};
+  obj.rotationApplied=((obj.rotationApplied||0)+(facade.rotationDegrees||0))%360;
   if(mode==='makepdf'){
    const newMetrics=await imagePageMetrics(obj.data);
    obj.orientation=newMetrics.orientation;
@@ -996,6 +1014,29 @@ for(let i=0;i<r.images.length;i++){
   const cb=document.createElement('div');cb.className='cropbox';
   const crop=document.createElement('button');crop.type='button';crop.className='secondary';
   crop.textContent='✂ Chọn vùng cắt';crop.disabled=!obj.data;crop.onclick=()=>cropOne(obj);cb.append(crop);
+  // Always show direct rotate controls: CCCD, document comparison, and Create PDF.
+  if(obj.data){
+   const turn=document.createElement('div');turn.className='page-rotate-actions';
+   for(const [label,angle] of [['↶ Xoay trái 90°',-90],['↷ Xoay phải 90°',90]]){
+    const button=document.createElement('button');button.type='button';
+    button.className='secondary';button.textContent=label;
+    button.title='Xoay ảnh thật '+angle+'°, không chỉ đổi chiều giấy A4 (PDF rotation R4)';
+    button.onclick=async()=>{
+     if(rotatingImages.has(obj))return;
+     for(const sibling of turn.querySelectorAll('button'))sibling.disabled=true;
+     try{await rotatePdfPageImage(obj,angle)}
+     catch(error){console.error('PDF rotate failed:',error);alert('Không thể xoay ảnh: '+error.message)}
+     finally{for(const sibling of turn.querySelectorAll('button'))sibling.disabled=false}
+    };
+    turn.append(button);
+   }
+   cb.append(turn);
+   if(obj.rotationApplied){
+    const state=document.createElement('small');state.className='rotate-state';
+    state.textContent='✓ Ảnh đã xoay '+obj.rotationApplied+'°';
+    cb.append(state);
+   }
+  }
   if(obj.cropRects?.front){const ok=document.createElement('span');ok.className='status';ok.textContent='✓ Đã lưu vùng cắt';cb.append(ok)}
   if(mode!=='cccd'&&r.images.length>1){const rem=document.createElement('button');rem.className='danger';rem.textContent='Xóa tờ này';rem.onclick=()=>removePage(r,i);cb.append(rem)}
   if(mode==='makepdf'){
@@ -1019,21 +1060,6 @@ for(let i=0;i<r.images.length;i++){
    };
       order.append(orientationSelect);
    cb.append(order);
-   if(obj.data){
-    const turn=document.createElement('div');turn.className='page-rotate-actions';
-    for(const [label,angle] of [['↶ Xoay trái 90°',-90],['↷ Xoay phải 90°',90]]){
-     const button=document.createElement('button');button.type='button';button.className='secondary';button.textContent=label;
-     button.title=angle<0?'Xoay nội dung trang ngược chiều kim đồng hồ':'Xoay nội dung trang theo chiều kim đồng hồ';
-     button.onclick=async()=>{
-      button.disabled=true;
-      try{await rotatePdfPageImage(obj,angle)}
-      catch(error){console.error('Lỗi xoay trang PDF:',error);alert('Không xoay được trang: '+error.message)}
-      finally{button.disabled=false}
-     };
-     turn.append(button);
-    }
-    cb.append(turn);
-   }
    if(obj.data){
     const hint=document.createElement('small');hint.className='native-size-hint';
     if(obj.imageWidthPx&&obj.imageHeightPx)hint.textContent=(obj.fromPdf?'Ảnh tách từ PDF: ':'Ảnh gốc: ')+obj.imageWidthPx+' × '+obj.imageHeightPx+' px · A4 '+(a4OrientationFor(obj)==='landscape'?'1754 × 1240':'1240 × 1754')+' px';

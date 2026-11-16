@@ -9,6 +9,10 @@
 @supports not (zoom:.8){body{transform:scale(.8);transform-origin:top left;width:125%}}
 header>a.brand{color:inherit;text-decoration:none;cursor:pointer}
 header>a.brand:focus-visible{outline:2px solid #e11d48;outline-offset:3px;border-radius:6px}
+</style><style>
+#sepaySetupPanel{scroll-margin-top:20px}
+#sepaySetupPanel:target{outline:2px solid #2563eb;outline-offset:2px}
+#adminSePayNav{background:#dcfce7;color:#166534;border-radius:9px;font-weight:750}
 </style><link rel="icon" type="image/x-icon" href="/favicon.svg?v=12417">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=12417">
 <link rel="apple-touch-icon" sizes="180x180" href="/favicon.svg?v=12417">
@@ -134,7 +138,7 @@ body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-
 @media(max-width:600px){body .topbar a.logo img.autotax-wordmark,body header a.brand img.autotax-wordmark{width:clamp(118px,32vw,155px)!important;max-height:38px!important}body .topbar a.logo>span,body header a.brand>span{font-size:10px!important}}
 </style>
 </head><body><main class="wrap"><h1 style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap">Quản trị AutoTax</h1>
-<header><a class="brand" href="/" aria-label="Về trang chủ AutoTax"><img class="autotax-wordmark" src="/assets/autotax-wordmark-ink-v12418.svg" alt="AUTOTAX" width="185" height="36" decoding="async"><span>V1.2.30.1 · ADMIN</span></a><div class="actions"><a href="/user" class="secondary admin-nav-pill">← Cổng khách hàng</a><a href="#adminDiscountCodes" class="secondary admin-nav-pill">Mã giảm giá</a><button id="logout" class="secondary">Đăng xuất</button></div></header>
+<header><a class="brand" href="/" aria-label="Về trang chủ AutoTax"><img class="autotax-wordmark" src="/assets/autotax-wordmark-ink-v12418.svg" alt="AUTOTAX" width="185" height="36" decoding="async"><span>V1.2.30.1 · ADMIN</span></a><div class="actions"><a href="/user" class="secondary admin-nav-pill">← Cổng khách hàng</a><a href="#adminDiscountCodes" class="secondary admin-nav-pill">Mã giảm giá</a><a href="#sepaySetupPanel" id="adminSePayNav" class="secondary admin-nav-pill">SePay · Thử QR</a><button id="logout" class="secondary">Đăng xuất</button></div></header>
 <div id="adminSessionPending" class="panel" role="status" aria-live="polite" hidden>Đang kết nối trang quản trị…</div>
 <!-- Admin login removed: sign in from the main Web. -->
 <section id="app" class="hidden"><div class="panel" id="customerPanel"><div class="row"><h2>Quản lý khách hàng</h2><button id="reload" hidden aria-hidden="true">Làm mới</button></div><div class="row admin-filter-row">
@@ -329,6 +333,7 @@ body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-
  <button class="tab active" data-tab="customers">Khách hàng</button>
  <button class="tab secondary" data-tab="logs">Nhật ký quản trị</button>
  <button class="tab secondary" data-tab="feedback">Quản lý phản ánh</button>
+ <button class="tab secondary" data-tab="sepay">SePay · Thử QR</button>
 </div>
 <section id="adminSystemAnnouncementPanel" class="panel">
  <h2>Thông báo toàn hệ thống</h2>
@@ -971,12 +976,17 @@ $("users").onclick=async e=>{
 document.querySelectorAll(".tab").forEach(b=>b.onclick=async()=>{
  document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
  b.classList.add("active");
- const logs=b.dataset.tab==="logs",feedback=b.dataset.tab==="feedback";
+ const logs=b.dataset.tab==="logs",feedback=b.dataset.tab==="feedback",sepay=b.dataset.tab==="sepay";
  $("logsPanel").classList.toggle("hidden",!logs);
  $("feedbackPanel").classList.toggle("hidden",!feedback);
  $("search").parentElement.parentElement.classList.toggle("hidden",logs||feedback);
  if(logs)await loadLogs();
  if(feedback)await window.AdminFeedback?.load?.();
+ if(sepay){
+  const panel=$("sepaySetupPanel");
+  panel?.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth",block:"start"});
+  if(panel){window.history.replaceState(null,"","#sepaySetupPanel");}
+ }
 });
 // Supabase emits SIGNED_IN on tab focus even for the SAME user.
 // Never reboot on focus, token refresh or INITIAL_SESSION: they are not navigation.

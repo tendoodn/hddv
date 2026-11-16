@@ -38,21 +38,11 @@ function entitlementSnapshot(license){
  return JSON.stringify(keys.map(key=>license[key]??null));
 }
 let adminRoleCheckedUser='',adminRoleCheckedAt=0,adminRoleRequest=0;
+const EXTENSION_FOLDER_URL='https://drive.google.com/drive/folders/1q8l5pDqb0UzxFF2ma7Nm6KQyGX9UB0WF';
 async function refreshExtensionDownloadLink(){
- const anchor=$('extensionDownloadBtn');
- if(!anchor)return;
- // Reuse the shared live-link refresh; do not issue a second identical Supabase request.
- if(window.AutoTaxExtensionLatest?.refresh){await window.AutoTaxExtensionLatest.refresh();return}
- try{
-  const {data,error}=await client.from('addon_public_settings').select('value').eq('setting_key','extension_download_url').maybeSingle();
-  if(error)throw error;
-  const url=String(data?.value||'').trim();
-  const parsed=new URL(url);
-  if(parsed.protocol==='https:' && (parsed.hostname==='drive.google.com'||parsed.hostname==='docs.google.com')){
-   anchor.href=parsed.href;
-   anchor.title='Tải bản AutoTax Extension mới nhất từ Google Drive';
-  }
- }catch(error){console.warn('Không cập nhật được link Extension:',error.message)}
+ const a=$('extensionDownloadBtn');if(!a)return;
+ a.href=EXTENSION_FOLDER_URL;a.target='_blank';a.rel='noopener noreferrer';
+ a.removeAttribute('aria-disabled');a.textContent='Tải Extension Chrome';
 }
 function setAdminVisibility(show){
  for(const id of ['adminLink','adminFooterLink']){
@@ -1031,8 +1021,6 @@ $("mstProfileEditorForm").addEventListener("submit",async e=>{
   showMessage(text,true);
  }finally{submit.disabled=false}
 });
-$("giftWebBtn").addEventListener("click",()=>{$("giftWebDialog").showModal();$("unlockCode").focus()});
-$("closeGiftWebBtn").addEventListener("click",()=>$("giftWebDialog").close());
 $("passwordOpenBtn").addEventListener("click",()=>{
  $("passwordPanel").hidden=false;
  $("passwordPanel").scrollIntoView({behavior:"smooth",block:"center"});
@@ -1044,13 +1032,6 @@ $("trialBtn").addEventListener("click",()=>action("trialBtn",async()=>{
  const granted=await rpc("addon_start_dual_trial");
  await refresh();
  showMessage("Dùng thử 7 ngày đã kích hoạt: 1 MST + 100 hóa đơn. Hạn đến "+vnDate(granted.expires_at));
-}));
-$("redeemBtn").addEventListener("click",()=>action("redeemBtn",async()=>{
- const code=$("unlockCode").value.trim().toUpperCase();
- if(!code)throw Error("Vui lòng nhập mã unlock.");
- const granted=await rpc("addon_redeem_package_unlock",{p_code:code});
- $("unlockCode").value="";
- await refresh();$("giftWebDialog").close();showMessage("Đã kích hoạt gói "+granted.package_code+".");
 }));
 // A select nested in <summary> must not accidentally toggle MST panel.
 $('modeSection').addEventListener('click',event=>event.stopPropagation());

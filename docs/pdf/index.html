@@ -188,6 +188,10 @@ html.crop-editor-open,body.crop-editor-open{overflow:hidden!important;overscroll
 /* A4 master paper is always visible with pure-white padding at fit edges. */
 .a4-pdf-page{background:#fff!important;overflow:hidden!important;box-sizing:border-box!important}
 .a4-pdf-page .doc-image{position:absolute!important;display:block!important;max-width:none!important;max-height:none!important;object-fit:fill!important}
+/* Keep the visible image, selection rectangle and pixel coordinates aligned. */
+.crop-overlay .crop-stage{padding:0!important;border:0!important;box-sizing:content-box!important;overflow:visible!important}
+.crop-overlay .crop-stage>img{display:block!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;min-width:0!important;min-height:0!important;object-fit:fill!important;margin:0!important;padding:0!important;border:0!important}
+.crop-overlay .crop-stage>.crop-selection{box-sizing:border-box!important}
 </style><link rel="manifest" href="/pdf/manifest.webmanifest">
 <script defer src="/pwa-install-v120.js?v=20261109contact12412"></script>
 </head><body><main class="wrap"><div class="panel"><div class="modes"><button id="ccMode" class="mode" onclick="switchMode('cccd')">🪪 Đối chiếu CCCD</button><button id="docMode" class="mode" onclick="switchMode('docs')">📄 Đối chiếu giấy tờ</button><button id="makePdfMode" class="mode" onclick="switchMode('makepdf')">🖨️ Tạo PDF</button></div></div><section id="workspace" class="hidden"><div class="panel"><h2 id="modeTitle"></h2><p id="modeHelp" class="muted"></p><div class="bar"><label class="pick secondary" id="batchLabel">Chọn nhiều ảnh<input type="file" accept="image/*" multiple id="batch"></label><label class="pick secondary hidden" id="pdfBatchLabel">📄 Chọn nhiều PDF vào 1 hồ sơ<input type="file" id="pdfBatch" accept="application/pdf,.pdf" multiple></label><label class="pick secondary hidden" id="createPdfLabel">🖼️ Thêm ảnh hoặc PDF<input type="file" id="createPdfInput" accept="image/*,application/pdf,.pdf" multiple></label><span id="pdfBatchStatus" class="muted hidden" role="status" aria-live="polite"></span><button class="secondary" onclick="if(confirm('Xóa toàn bộ hồ sơ?')){records=[];if(mode==='makepdf')addRecord();else render()}">Xóa tất cả</button></div><div id="createPdfDrop" class="create-pdf-drop hidden" role="button" tabindex="0">Kéo thả ảnh hoặc PDF vào đây để thêm trang · PDF nhiều trang sẽ tự tách tờ</div><div id="profiles"></div><div class="bar" id="addRecordRow" style="margin-top:16px"><button onclick="addRecord()">+ Thêm hồ sơ</button></div></div><div class="panel"><div class="bar"><button id="export" onclick="exportAll()">↓ Tải tất cả PDF (.ZIP)</button><span id="count" class="muted"></span></div><p class="muted"> </p></div><div class="panel"><h2>Xem trước bố cục</h2><div id="preview" class="preview"></div></div></section></main><script>
@@ -425,7 +429,11 @@ function openCropEditor(rec,side){
   const availableHeight=Math.max(120,bounds.height-8||window.innerHeight*.45);
   const scale=Math.min(availableWidth/img.naturalWidth,availableHeight/img.naturalHeight);
   const w=Math.max(1,Math.floor(img.naturalWidth*scale)),h=Math.max(1,Math.floor(img.naturalHeight*scale));
-  stage.style.width=w+'px';stage.style.height=h+'px';img.style.width='100%';img.style.height='100%';img.style.objectFit='fill';
+  // The blue selection and image must share the same exact pixel rectangle.
+  stage.style.width=w+'px';stage.style.height=h+'px';
+  stage.style.minWidth=w+'px';stage.style.minHeight=h+'px';
+  img.style.width='100%';img.style.height='100%';img.style.objectFit='fill';
+  img.style.maxWidth='none';img.style.maxHeight='none';
  }
  const paneResizeObserver=typeof ResizeObserver!=='undefined'?new ResizeObserver(()=>requestAnimationFrame(fitCropStage)):null;
  paneResizeObserver?.observe(pane);
@@ -504,8 +512,11 @@ function openCropEditor(rec,side){
   try {
    const original=await loadImg(rec[side]);
    const iw=original.naturalWidth, ih=original.naturalHeight;
-   let sx=Math.round(box.x*iw), sy=Math.round(box.y*ih);
-   let sw=Math.max(1,Math.round(box.w*iw)), sh=Math.max(1,Math.round(box.h*ih));
+   // Outward rounding retains every pixel enclosed by the blue selection.
+   let sx=Math.max(0,Math.floor(box.x*iw)),sy=Math.max(0,Math.floor(box.y*ih));
+   const right=Math.min(iw,Math.ceil((box.x+box.w)*iw));
+   const bottom=Math.min(ih,Math.ceil((box.y+box.h)*ih));
+   let sw=Math.max(1,right-sx),sh=Math.max(1,bottom-sy);
    // CCCD: enforce 1.586:1 without stretching. Trim equally from the longer axis.
    if(mode==='cccd'){
      const target=1.586;
@@ -643,47 +654,33 @@ async function ensurePdfJs(){
 }
 async function fileToUint8Array(file){return new Uint8Array(await file.arrayBuffer())}
 async function pdfPageToImage(page,scale=2,keepOriginal=false){
- const viewport=page.getViewport({scale});
- const paper=page.getViewport({scale:1});
+ const viewport=page.getViewport({scale}),paper=page.getViewport({scale:1});
  const canvas=document.createElement('canvas');canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
  const ctx=canvas.getContext('2d',{alpha:false});ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
  await page.render({canvasContext:ctx,viewport}).promise;
- // Source page stays at native raster size; blank margins are detected separately.
- // Detect the actual document ink, not the PDF MediaBox: scans can contain
- // a horizontal table surrounded by large blank A4 portrait margins.
- const sample=document.createElement('canvas'),factor=Math.min(1,650/Math.max(canvas.width,canvas.height));
- sample.width=Math.max(1,Math.round(canvas.width*factor));sample.height=Math.max(1,Math.round(canvas.height*factor));
+ // Analyze content for orientation without silently cropping image pixels.
+ const factor=Math.min(1,650/Math.max(canvas.width,canvas.height));
+ const sample=document.createElement('canvas');
+ sample.width=Math.max(1,Math.round(canvas.width*factor));
+ sample.height=Math.max(1,Math.round(canvas.height*factor));
  const sc=sample.getContext('2d',{willReadFrequently:true});sc.drawImage(canvas,0,0,sample.width,sample.height);
- const {data}=sc.getImageData(0,0,sample.width,sample.height),sw=sample.width,sh=sample.height;
- const row=new Uint32Array(sh),col=new Uint32Array(sw);
+ const pixels=sc.getImageData(0,0,sample.width,sample.height).data,sw=sample.width,sh=sample.height;
+ const rows=new Uint32Array(sh),cols=new Uint32Array(sw);
  for(let y=0;y<sh;y++)for(let x=0;x<sw;x++){
-  const i=(y*sw+x)*4,r=data[i],g=data[i+1],b=data[i+2];
-  if(Math.min(r,g,b)<190 || (Math.max(r,g,b)-Math.min(r,g,b)>42 && Math.min(r,g,b)<232)){row[y]++;col[x]++}
+  const i=(y*sw+x)*4,r=pixels[i],g=pixels[i+1],b=pixels[i+2];
+  if(Math.min(r,g,b)<190||(Math.max(r,g,b)-Math.min(r,g,b)>42&&Math.min(r,g,b)<232)){rows[y]++;cols[x]++}
  }
- const find=(counts,minCount)=>{let a=-1,z=-1;for(let i=0;i<counts.length;i++)if(counts[i]>=minCount){if(a<0)a=i;z=i}return [a,z]};
- const [top,bottom]=find(row,Math.max(2,Math.floor(sw*.003)));
- const [left,right]=find(col,Math.max(2,Math.floor(sh*.003)));
- let output=canvas,cropBoundsPt=null;
- if(top>=0&&left>=0){
-  const pad=Math.max(5,Math.round(Math.min(sw,sh)*.014));
-  const x0=Math.max(0,left-pad),y0=Math.max(0,top-pad),x1=Math.min(sw,right+pad+1),y1=Math.min(sh,bottom+pad+1);
-  const x=Math.floor(x0/factor),y=Math.floor(y0/factor),w=Math.min(canvas.width-x,Math.ceil((x1-x0)/factor)),h=Math.min(canvas.height-y,Math.ceil((y1-y0)/factor));
-  if(w>canvas.width*.20&&h>canvas.height*.10&&(w<canvas.width*.88||h<canvas.height*.88)){
-   output=document.createElement('canvas');output.width=w;output.height=h;
-   output.getContext('2d',{alpha:false}).drawImage(canvas,x,y,w,h,0,0,w,h);
-   cropBoundsPt={left:x*paper.width/canvas.width,top:y*paper.height/canvas.height,width:w*paper.width/canvas.width,height:h*paper.height/canvas.height};
-  }
- }
- return {
-  data:output.toDataURL('image/png'),
-  orientation:output.width>output.height?'landscape':'portrait',
-  width:output.width,height:output.height,
-  pageWidthPt:paper.width*(output.width/canvas.width),
-  pageHeightPt:paper.height*(output.height/canvas.height),
-  contentCropped:output!==canvas,
-  sourceCropRect:cropBoundsPt,sourceRotation:((page.rotate||0)%360+360)%360,
-  sourceWidthPt:paper.width,sourceHeightPt:paper.height
- };
+ const bounds=(counts,min)=>{let first=-1,last=-1;for(let i=0;i<counts.length;i++)if(counts[i]>=min){if(first<0)first=i;last=i}return [first,last]};
+ const [t,b]=bounds(rows,Math.max(2,Math.floor(sw*.003)));
+ const [l,r]=bounds(cols,Math.max(2,Math.floor(sh*.003)));
+ let orientation=canvas.width>canvas.height?'landscape':'portrait';
+ if(t>=0&&l>=0&&(r-l+1)>sw*.20&&(b-t+1)>sh*.10)
+  orientation=(r-l)>(b-t)?'landscape':'portrait';
+ return {data:canvas.toDataURL('image/png'),orientation,width:canvas.width,height:canvas.height,
+  pageWidthPt:paper.width,pageHeightPt:paper.height,
+  contentCropped:false,sourceCropRect:null,
+  sourceRotation:((page.rotate||0)%360+360)%360,
+  sourceWidthPt:paper.width,sourceHeightPt:paper.height};
 }
 
 function isPdfFile(file){

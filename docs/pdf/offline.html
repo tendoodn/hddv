@@ -181,6 +181,8 @@ html.crop-editor-open,body.crop-editor-open{overflow:hidden!important;overscroll
 .crop-overlay .crop-side-controls{flex:0 0 min(350px,32vw)!important;align-self:stretch!important;max-height:100%!important;overflow-y:auto!important}
 @media(max-width:700px){.crop-overlay .crop-workspace{flex-direction:column!important}.crop-overlay .crop-image-pane{height:auto!important;min-height:0!important;flex:1 1 0!important}.crop-overlay .crop-side-controls{flex:0 0 auto!important;width:100%!important;max-height:min(42dvh,320px)!important}}
 .page-order-actions{display:flex;align-items:center;gap:5px;flex-wrap:wrap}.page-order-actions .page-orientation-select{min-width:86px;max-width:120px;padding:7px 5px;font-size:13px}
+.page-rotate-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;width:100%;margin:5px 0}
+.page-rotate-actions button{width:100%;min-width:0;white-space:normal;font-size:12px;padding:7px 4px}
 /* A4 preview fits source images proportionally on white A4 paper. */
 .native-pdf-page{box-sizing:border-box!important;margin-left:auto!important;margin-right:auto!important;overflow:hidden!important}
 .native-pdf-page .doc-image{display:block!important;max-width:none!important;max-height:none!important;border:0!important;border-radius:0!important}
@@ -301,6 +303,22 @@ async function grayscale(data){return (await preparedImage(data,true)).data}
 async function setFile(id,side,file){if(!file)return;const rec=records.find(x=>x.id===id);if(!rec)return;rec[side]=await url(file);if(rec.cropRects)delete rec.cropRects[side];if(side==="front"){rec.name="";rec.ocrStatus="Đang chờ đọc tên...";render();scanName(rec)}else render()}
 function makeImage(src){if(!src){const e=document.createElement('div');e.className='empty';e.textContent='Chưa có ảnh';return e}const im=new Image();im.src=src;return im}
 
+// Shared lossless 90°/180° rotation for crop modal and PDF-page actions.
+async function rotateImageSource(src,angle){
+ const degrees=((angle%360)+360)%360;
+ if(![90,180,270].includes(degrees))throw Error('Góc xoay không hợp lệ.');
+ const source=await loadImg(src);
+ const swap=degrees===90||degrees===270;
+ const canvas=document.createElement('canvas');
+ canvas.width=swap?source.naturalHeight:source.naturalWidth;
+ canvas.height=swap?source.naturalWidth:source.naturalHeight;
+ const ctx=canvas.getContext('2d');
+ if(!ctx)throw Error('Không khởi tạo được canvas xoay ảnh.');
+ ctx.translate(canvas.width/2,canvas.height/2);
+ ctx.rotate(degrees*Math.PI/180);
+ ctx.drawImage(source,-source.naturalWidth/2,-source.naturalHeight/2);
+ return canvas.toDataURL('image/png');
+}
 function openCropEditor(rec,side){
  if(!rec[side])return;
  const overlay=document.createElement('div');overlay.className='crop-overlay';
@@ -328,12 +346,31 @@ function openCropEditor(rec,side){
   sel.append(bar);
  }
  const rotations=document.createElement('div');rotations.className='bar crop-action-row';rotations.style.margin='12px 0';
- let lightScanOn=false;
+ let lightScanOn=false,imageRotated=false,rotationDegrees=0,rotationInProgress=false;
  const lightScanButton=document.createElement('button');lightScanButton.type='button';lightScanButton.className='secondary';
  lightScanButton.textContent='☀ Scan sáng nhẹ';
  lightScanButton.onclick=()=>{lightScanOn=!lightScanOn;img.style.filter=lightScanOn?'brightness(1.12) contrast(1.04)':'none';lightScanButton.textContent=lightScanOn?'✓ Scan sáng nhẹ (đang bật)':'☀ Scan sáng nhẹ'};
  rotations.append(lightScanButton);
- for(const [label,angle] of [['↶ -90°',-90],['⟳ 90°',90],['⤾ 180°',180],['↺ -180°',-180]]){const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent=label;b.onclick=async()=>{const source=new Image();source.src=rec[side];await source.decode();const c=document.createElement('canvas');const swap=Math.abs(angle)%180===90;c.width=swap?source.naturalHeight:source.naturalWidth;c.height=swap?source.naturalWidth:source.naturalHeight;const ctx=c.getContext('2d');ctx.translate(c.width/2,c.height/2);ctx.rotate(angle*Math.PI/180);ctx.drawImage(source,-source.naturalWidth/2,-source.naturalHeight/2);rec[side]=c.toDataURL('image/png');img.src=rec[side];box={x:0,y:0,w:1,h:1};draw()};rotations.append(b)}
+ for(const [label,angle] of [['↶ -90°',-90],['⟳ 90°',90],['⤾ 180°',180],['↺ -180°',-180]]){
+  const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent=label;
+  b.onclick=async()=>{
+   if(rotationInProgress)return;
+   rotationInProgress=true;save.disabled=true;
+   for(const item of rotations.querySelectorAll('button'))item.disabled=true;
+   try{
+    const rotated=await rotateImageSource(rec[side],angle);
+    rec[side]=rotated;img.src=rotated;
+    imageRotated=true;
+    rotationDegrees=((rotationDegrees+angle)%360+360)%360;
+    rec.rotationDegrees=rotationDegrees;
+    box={x:0,y:0,w:1,h:1};draw();
+    await img.decode();
+    fitCropStage();
+   }catch(error){console.error('Không xoay được ảnh:',error);alert('Không xoay được ảnh: '+error.message)}
+   finally{rotationInProgress=false;save.disabled=false;for(const item of rotations.querySelectorAll('button'))item.disabled=false}
+  };
+  rotations.append(b);
+ }
  const sliderPanel=document.createElement('div');sliderPanel.className='crop-edge-sliders';
  const sliderTitle=document.createElement('div');sliderTitle.className='crop-edge-sliders-title';
  sliderTitle.textContent='Điều chỉnh bốn mép cắt';
@@ -516,12 +553,19 @@ function openCropEditor(rec,side){
   if(box.w<.05||box.h<.05){alert('Khung cắt quá nhỏ.');return}
   // A full-width/full-height selection is a no-op. Preserve the original file,
   // especially imported PDF vector pages; never rasterize/recompress on Save.
-  const untouched=!lightScanOn &&
-   Math.abs(box.x)<1e-8 && Math.abs(box.y)<1e-8 &&
+  if(rotationInProgress)return;
+  const fullSelection=Math.abs(box.x)<1e-8 && Math.abs(box.y)<1e-8 &&
    Math.abs(box.x+box.w-1)<1e-8 && Math.abs(box.y+box.h-1)<1e-8;
-  if(untouched){closeCropEditor();return}
+  // No change means no recompression; a rotated image is a real change.
+  if(!imageRotated&&!lightScanOn&&fullSelection){closeCropEditor();return}
   save.disabled=true;save.textContent='Đang lưu vùng cắt...';
   try {
+   // Rotation without trimming: commit the already rotated, lossless PNG directly.
+   if(imageRotated&&!lightScanOn&&fullSelection){
+    rec.cropRects={[side]:[0,0,0,0]};rec.cropMode='manual';
+    if(typeof rec.onCropSaved==='function')await rec.onCropSaved();
+    closeCropEditor();render();return;
+   }
    const original=await loadImg(rec[side]);
    const iw=original.naturalWidth, ih=original.naturalHeight;
    // Outward rounding retains every pixel enclosed by the blue selection.
@@ -548,6 +592,24 @@ async function croppedImage(obj,mono=false,opts={}){
  return preparedImage(obj.data,mono,null,{...opts,side:'front'});
 }
 async function showThumb(img,obj,mono,gen){try{const out=await croppedImage(obj,false,{maxEdge:380,quality:.76});if(gen===renderGeneration&&img.isConnected)img.src=out.data;if(mono)img.style.filter='grayscale(1)'}catch(e){console.warn(e)}}
+async function rotatePdfPageImage(obj,angle){
+ if(!obj?.data)throw Error('Chưa có ảnh hoặc trang PDF.');
+ const nextData=await rotateImageSource(obj.data,angle);
+ const metrics=await imagePageMetrics(nextData);
+ const quarterTurn=Math.abs(angle)%180===90;
+ const oldPageW=obj.pageWidthPt,oldPageH=obj.pageHeightPt;
+ // Do not mutate original source until the full operation has succeeded.
+ obj.data=nextData;
+ obj.sourceUnmodified=false;
+ obj.sourceImageUnmodified=false;
+ obj.sourceBitmapModified=true;
+ obj.cropMode='manual';obj.cropRects={};
+ obj.orientation=metrics.orientation;
+ obj.imageWidthPx=metrics.imageWidthPx;obj.imageHeightPx=metrics.imageHeightPx;
+ obj.pageWidthPt=(quarterTurn?oldPageH:oldPageW)||metrics.pageWidthPt;
+ obj.pageHeightPt=(quarterTurn?oldPageW:oldPageH)||metrics.pageHeightPt;
+ render();
+}
 function cropOne(obj){
  if(!obj.data)return alert('Hãy tải ảnh lên trước.');
  const facade={front:obj.data,cropMode:'manual',cropRects:{front:[...(obj.cropRects?.front||[0,0,0,0])]},onCropSaved:async()=>{
@@ -558,9 +620,12 @@ function cropOne(obj){
    const newMetrics=await imagePageMetrics(obj.data);
    obj.orientation=newMetrics.orientation;
    obj.imageWidthPx=newMetrics.imageWidthPx;obj.imageHeightPx=newMetrics.imageHeightPx;
-   // Crop at the same native pixel density as the imported PDF or photo.
-   obj.pageWidthPt=oldW&&oldPageW?oldPageW*newMetrics.imageWidthPx/oldW:newMetrics.pageWidthPt;
-   obj.pageHeightPt=oldH&&oldPageH?oldPageH*newMetrics.imageHeightPx/oldH:newMetrics.pageHeightPt;
+   // Respect the source PDF's physical dimensions when rotation swaps axes.
+   const quarterTurn=((facade.rotationDegrees||0)%180)!==0;
+   const baseW=quarterTurn?oldH:oldW,baseH=quarterTurn?oldW:oldH;
+   const basePageW=quarterTurn?oldPageH:oldPageW,basePageH=quarterTurn?oldPageW:oldPageH;
+   obj.pageWidthPt=baseW&&basePageW?basePageW*newMetrics.imageWidthPx/baseW:newMetrics.pageWidthPt;
+   obj.pageHeightPt=baseH&&basePageH?basePageH*newMetrics.imageHeightPx/baseH:newMetrics.pageHeightPt;
   }
   if(mode==='cccd'&&records.some(r=>r.images[0]===obj)){const owner=records.find(r=>r.images[0]===obj);owner.name='';owner.ocrStatus='';queueMicrotask(()=>scanName(owner));}
  }};
@@ -954,6 +1019,21 @@ for(let i=0;i<r.images.length;i++){
    };
       order.append(orientationSelect);
    cb.append(order);
+   if(obj.data){
+    const turn=document.createElement('div');turn.className='page-rotate-actions';
+    for(const [label,angle] of [['↶ Xoay trái 90°',-90],['↷ Xoay phải 90°',90]]){
+     const button=document.createElement('button');button.type='button';button.className='secondary';button.textContent=label;
+     button.title=angle<0?'Xoay nội dung trang ngược chiều kim đồng hồ':'Xoay nội dung trang theo chiều kim đồng hồ';
+     button.onclick=async()=>{
+      button.disabled=true;
+      try{await rotatePdfPageImage(obj,angle)}
+      catch(error){console.error('Lỗi xoay trang PDF:',error);alert('Không xoay được trang: '+error.message)}
+      finally{button.disabled=false}
+     };
+     turn.append(button);
+    }
+    cb.append(turn);
+   }
    if(obj.data){
     const hint=document.createElement('small');hint.className='native-size-hint';
     if(obj.imageWidthPx&&obj.imageHeightPx)hint.textContent=(obj.fromPdf?'Ảnh tách từ PDF: ':'Ảnh gốc: ')+obj.imageWidthPx+' × '+obj.imageHeightPx+' px · A4 '+(a4OrientationFor(obj)==='landscape'?'1754 × 1240':'1240 × 1754')+' px';

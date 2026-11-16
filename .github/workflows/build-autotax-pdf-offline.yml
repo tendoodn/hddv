@@ -1,4 +1,4 @@
-name: Build AutoTax PDF complete offline ZIP packages
+name: Build AutoTax PDF Windows + Linux fully offline
 on:
   workflow_dispatch:
   push:
@@ -12,32 +12,40 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
-      - name: Bundle local PDF, OCR libraries and language data
+          node-version: '22'
+      - name: Bundle verified offline PDF, OCR and Windows/Linux launchers
         run: bash tools/pdf-offline/build.sh
-      - name: Upload both ZIP archives as GitHub Actions artifacts
+      - name: Verify both portable ZIP packages and SHA256
+        run: |
+          cd dist-pdf
+          sha256sum -c SHA256SUMS.txt
+          unzip -tq AutoTax-PDF-Windows-Offline.zip
+          unzip -tq AutoTax-PDF-Linux-LAN.zip
+      - name: Upload ZIPs and checksums as build artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: AutoTax-PDF-Offline-Packages
+          name: AutoTax-PDF-Offline-1.2.30.4-Windows-Linux
           if-no-files-found: error
           path: |
-            dist-pdf/AutoTax-PDF-HTML-Offline.zip
+            dist-pdf/AutoTax-PDF-Windows-Offline.zip
             dist-pdf/AutoTax-PDF-Linux-LAN.zip
-      - name: Publish downloadable GitHub release assets
+            dist-pdf/SHA256SUMS.txt
+      - name: Publish official offline download assets
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
-          TAG="autotax-pdf-offline-20261107"
+          TAG="autotax-pdf-offline-v1.2.30.4"
           if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "AutoTax PDF Offline - HTML + Linux LAN (2026-11-07)" --notes "Two complete offline builds; bundled PDF.js, pdf-lib, Tesseract.js, WASM, and OCR vie+eng. No Internet is required after extraction."
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "AutoTax PDF Offline Windows + Linux LAN v1.2.30.4" --notes "Fully offline after extraction. Windows: PowerShell launcher (no Python). Linux LAN: Python 3 localhost/LAN static server. Bundled PDF.js, pdf-lib, OCR vie+eng and WASM. Direct image rotation and lossless crop."
           fi
           gh release upload "$TAG" \
-            "dist-pdf/AutoTax-PDF-HTML-Offline.zip" \
+            "dist-pdf/AutoTax-PDF-Windows-Offline.zip" \
             "dist-pdf/AutoTax-PDF-Linux-LAN.zip" \
+            "dist-pdf/SHA256SUMS.txt" \
             --clobber --repo "$GITHUB_REPOSITORY"

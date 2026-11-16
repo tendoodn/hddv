@@ -8,7 +8,7 @@ VERSION="${AUTOTAX_PDF_VERSION:-1.2.30.4}"
 WORK="$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/autotax-pdf-build.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
 
-for tool in node npm python3 curl zip unzip; do
+for tool in node npm python3 curl zip unzip gzip; do
   command -v "$tool" >/dev/null 2>&1 || { echo "Missing build dependency: $tool" >&2; exit 1; }
 done
 mkdir -p "$WORK/npm" "$WORK/stage" "$OUT_DIR"
@@ -40,6 +40,7 @@ for pkg in pdfjs-dist pdf-lib tesseract.js tesseract.js-core; do
 done
 curl -fLsS --retry 3 https://tessdata.projectnaptha.com/4.0.0/eng.traineddata.gz -o "$BASE/ocr/lang/eng.traineddata.gz"
 curl -fLsS --retry 3 https://tessdata.projectnaptha.com/4.0.0/vie.traineddata.gz -o "$BASE/ocr/lang/vie.traineddata.gz"
+gzip -t "$BASE/ocr/lang/eng.traineddata.gz" "$BASE/ocr/lang/vie.traineddata.gz"
 
 python3 "$REPO_ROOT/tools/pdf-offline/prepare.py" "$BASE/index.html"
 python3 - "$BASE" <<'PY'

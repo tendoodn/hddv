@@ -1068,7 +1068,7 @@ $("users").onclick=async e=>{
     method:'POST',headers:{Authorization:'Bearer '+session.access_token,
      apikey:'sb_publishable_AQwqzKthtToSqBVIVUy7Kw_dzNJMkIn',
      'Content-Type':'application/json'},
-    body:JSON.stringify({action:'temporary',user_id:user.user_id})
+    body:JSON.stringify({action:'temporary',user_id:user.user_id,expected_email:String(user.email||'').trim().toLowerCase(),confirmation:'RESET:'+String(user.email||'').trim().toLowerCase()})
    });
    const data=await res.json().catch(()=>({}));
    if(!res.ok||!data.ok){

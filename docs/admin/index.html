@@ -138,7 +138,7 @@ body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-
 @media(max-width:600px){body .topbar a.logo img.autotax-wordmark,body header a.brand img.autotax-wordmark{width:clamp(118px,32vw,155px)!important;max-height:38px!important}body .topbar a.logo>span,body header a.brand>span{font-size:10px!important}}
 </style>
 </head><body><main class="wrap"><h1 style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap">Quản trị AutoTax</h1>
-<header><a class="brand" href="/" aria-label="Về trang chủ AutoTax"><img class="autotax-wordmark" src="/assets/autotax-wordmark-ink-v12418.svg" alt="AUTOTAX" width="185" height="36" decoding="async"><span>V1.2.30.1 · ADMIN</span></a><div class="actions"><a href="/user" class="secondary admin-nav-pill">← Cổng khách hàng</a><a href="#adminDiscountCodes" class="secondary admin-nav-pill">Mã giảm giá</a><a href="#sepaySetupPanel" id="adminSePayNav" class="secondary admin-nav-pill">SePay · Thử QR</a><button id="logout" class="secondary">Đăng xuất</button></div></header>
+<header><a class="brand" href="/" aria-label="Về trang chủ AutoTax"><img class="autotax-wordmark" src="/assets/autotax-wordmark-ink-v12418.svg" alt="AUTOTAX" width="185" height="36" decoding="async"><span>V1.2.30.1 · ADMIN</span></a><div class="actions"><a href="/user" class="secondary admin-nav-pill">← Cổng khách hàng</a><a href="#adminDiscountCodes" class="secondary admin-nav-pill">Mã giảm giá</a><a href="#sepaySetupPanel" id="adminSePayNav" class="secondary admin-nav-pill">Thanh toán SePay</a><button id="logout" class="secondary">Đăng xuất</button></div></header>
 <div id="adminSessionPending" class="panel" role="status" aria-live="polite" hidden>Đang kết nối trang quản trị…</div>
 <!-- Admin login removed: sign in from the main Web. -->
 <section id="app" class="hidden"><div class="panel" id="customerPanel"><div class="row"><h2>Quản lý khách hàng</h2><button id="reload" hidden aria-hidden="true">Làm mới</button></div><div class="row admin-filter-row">
@@ -172,21 +172,7 @@ body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-
  <h3>3. Webhook SePay mới</h3>
  <div class="row"><code id="sepayWebhookUrl" style="overflow-wrap:anywhere;font-size:12px">https://lggtdlxztweyyzdcjkbg.supabase.co/functions/v1/autotax-sepay-v203</code><button id="sepayCopyWebhook" type="button" class="secondary">Sao chép URL</button></div>
  <p class="sub">Trong <a href="https://my.sepay.vn/" target="_blank" rel="noopener noreferrer">SePay</a>, tạo Webhook mới: Có tiền vào · JSON · tài khoản vừa khai báo · HMAC-SHA256 · tự gửi lại khi lỗi. Bấm Gửi thử; sau đó mới kiểm tra một giao dịch thật và cho phép mở thanh toán.</p>
- <div style="border-top:1px solid #e2e8f0;margin-top:18px;padding-top:12px">
-  <h3>4. Kiểm thử chuyển khoản thật – chỉ Admin</h3>
-  <p class="sub">Tạo một đơn T100 (100 hóa đơn), <strong>49.000đ</strong>. Chỉ chuyển đúng số tiền và nội dung từ QR dưới đây. Mã có hạn 10 phút; hết hạn không chuyển tiền. Khách hàng vẫn không thể mở checkout khi kênh đang tắt.</p>
-  <div class="actions"><button id="sepayStartTrial" type="button">Tạo QR thử 49.000đ</button><button id="sepayCheckTrial" type="button" class="secondary" disabled>Kiểm tra thanh toán thử</button></div>
-  <p id="sepayTrialResultBanner" class="notice" role="status" aria-live="polite" hidden></p>
-  <div id="sepayTrialPanel" hidden style="margin-top:14px">
-   <p id="sepayTrialStatus" role="status" class="notice">Chưa có đơn thử.</p>
-   <p><strong>Mã chuyển khoản:</strong> <code id="sepayTrialReference" style="overflow-wrap:anywhere"></code></p>
-   <p><strong>Ngân hàng nhận:</strong> <span id="sepayTrialBank"></span></p>
-   <p><strong>Số tiền:</strong> <strong id="sepayTrialAmount"></strong></p>
-   <p><strong>Còn hiệu lực:</strong> <strong id="sepayTrialCountdown" role="timer"></strong></p>
-   <img id="sepayTrialQr" alt="QR VietQR kiểm thử AutoTax T100" width="260" height="300" style="width:260px;max-width:100%;height:auto" referrerpolicy="no-referrer">
-   <div class="actions"><button id="sepayCopyTrialReference" type="button" class="secondary">Sao chép mã chuyển khoản</button></div>
-  </div>
- </div>
+ <p id="sepayLivePaymentVerified" class="sub" role="status">Chuyển khoản nghiệm thu SePay T100 49.000đ đã thành công và tự cộng 100 lượt. Đã đóng chương trình QR thử nghiệm, không chuyển khoản thử lần nữa. Mua gói chính thức được quản lý bằng trạng thái SePay phía trên.</p>
 </section>
 <div class="panel" id="packageCatalog"><h2>Giá và cấu hình gói AutoTax</h2>
 <div class="row admin-filter-row"><label for="packageStatusFilter">Lọc trạng thái gói <select id="packageStatusFilter"><option value="all">Tất cả trạng thái</option><option value="active">Đang mở</option><option value="inactive">Tạm dừng</option><option value="invoice">Gói số tờ</option><option value="mst">Gói MST</option><option value="combo">Combo MST + số tờ</option><option value="storage">Gói lưu trữ data</option></select></label><button id="clearAdminFilters" type="button" class="secondary">Xóa bộ lọc</button></div>
@@ -266,6 +252,12 @@ body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-
  <div class="tablewrap"><table><thead><tr><th>Thời gian</th><th>Khách hàng</th><th>Loại giao dịch</th><th>Gói</th><th>Số lượng</th><th>Trạng thái</th><th>Hết hạn</th><th>Số tiền</th><th>Mã đơn</th><th>Mã giao dịch</th><th>Thao tác</th></tr></thead><tbody id="packageHistoryRows"></tbody></table></div>
  <div class="row history-pages"><span id="packageHistoryPageInfo" class="muted">Trang 1/1</span><div class="actions"><button id="historyPrev" type="button" class="secondary">Trang trước</button><button id="historyNext" type="button" class="secondary">Trang sau</button></div></div>
 </dialog>
+<dialog id="customerConsumptionDialog" class="history-modal" aria-labelledby="customerConsumptionTitle">
+ <div class="row"><div><h2 id="customerConsumptionTitle">Lịch sử tiêu dùng khách hàng</h2><p id="customerConsumptionCount" class="muted">Dữ liệu tiêu dùng được hệ thống ghi nhận.</p></div><button id="customerConsumptionClose" type="button" class="secondary">Đóng ✕</button></div>
+ <p id="customerConsumptionSummary" class="sub"></p><p id="customerConsumptionMessage" class="notice hidden" role="status"></p>
+ <div class="tablewrap"><table><thead><tr><th>Thời gian</th><th>Hình thức</th><th>MST</th><th>Mua/Bán</th><th>Mẫu</th><th>Ký hiệu</th><th>Số hóa đơn</th><th>Chi tiết</th></tr></thead><tbody id="customerConsumptionRows"></tbody></table></div>
+ <div class="row history-pages"><span id="customerConsumptionPageInfo" class="muted">Trang 1/1</span><div class="actions"><button id="customerConsumptionRefresh" type="button" class="secondary">Làm mới</button><button id="customerConsumptionPrev" type="button" class="secondary">Trước</button><button id="customerConsumptionNext" type="button" class="secondary">Sau</button></div></div>
+</dialog>
 <dialog id="packageAdjustmentDialog" class="adjust-modal" aria-labelledby="packageAdjustmentTitle">
  <h2 id="packageAdjustmentTitle">Điều chỉnh gói</h2>
  <p id="packageAdjustmentDescription" class="muted"></p>
@@ -334,7 +326,7 @@ body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-
  <button class="tab active" data-tab="customers">Khách hàng</button>
  <button class="tab secondary" data-tab="logs">Nhật ký quản trị</button>
  <button class="tab secondary" data-tab="feedback">Quản lý phản ánh</button>
- <button class="tab secondary" data-tab="sepay">SePay · Thử QR</button>
+ <button class="tab secondary" data-tab="sepay">SePay</button>
 </div>
 <section id="adminSystemAnnouncementPanel" class="panel">
  <h2>Thông báo toàn hệ thống</h2>
@@ -897,7 +889,7 @@ function renderUsers(){
  $('customerPageInfo').textContent='Trang '+customerPage+'/'+pages;
  $('customerPrev').disabled=customerPage<=1;$('customerNext').disabled=customerPage>=pages;
  const rows=filtered.slice((customerPage-1)*5,customerPage*5).map(u=>{
-  if(u.legacy_pending)return '<tr><td><b>'+esc(u.email)+'</b><div class="sub">User đăng nhập: <b>'+esc(u.username||'Chưa đăng ký')+'</b></div><div class="sub">'+esc(u.display_name||'')+'</div><div class="sub">'+esc(u.user_id)+'</div></td><td colspan="3"><span class="pill off">Chờ Supabase V3.2</span><div class="sub">Chưa có dữ liệu gói mới để hiển thị.</div></td><td><button class="secondary" data-reset="'+esc(u.email)+'">RS Mail</button><button class="danger" data-temp="'+esc(u.user_id)+'">RS 00</button><button class="danger" data-remove-user="'+esc(u.user_id)+'">Xóa</button></td></tr>';
+  if(u.legacy_pending)return '<tr><td><b>'+esc(u.email)+'</b><div class="sub">User đăng nhập: <b>'+esc(u.username||'Chưa đăng ký')+'</b></div><div class="sub">'+esc(u.display_name||'')+'</div><div class="sub">'+esc(u.user_id)+'</div></td><td colspan="3"><span class="pill off">Chờ Supabase V3.2</span><div class="sub">Chưa có dữ liệu gói mới để hiển thị.</div></td><td><button class="secondary" data-reset="'+esc(u.email)+'">RS Mail</button><button class="danger" data-temp="'+esc(u.user_id)+'">RS 00</button><button class="danger" data-remove-user="'+esc(u.user_id)+'">Xóa TK</button></td></tr>';
   const invoices='<b>'+Number(u.invoice_remaining||0).toLocaleString('vi-VN')+' / '+Number(u.invoice_purchased||0).toLocaleString('vi-VN')+'</b><div class="sub">Lượt còn lại / đã mua</div>'+(u.can_reread_charged_invoices?'<div class="sub">Được đọc lại hóa đơn đã trừ</div>':'');
   const mstQty=Number(u.mst_capacity||0);
   const mst='<b>'+mstQty+' MST</b><div class="sub">Hạn gần nhất: '+fmt(u.mst_nearest_expiry)+'</div><div class="sub">Hạn xa nhất: '+fmt(u.mst_farthest_expiry)+'</div>';
@@ -905,7 +897,7 @@ function renderUsers(){
   const trial='<div>'+(u.trial_used?'<span class="pill off">Đã dùng thử</span>':'<span class="pill">Chưa dùng thử</span>')+'</div>'+
    (u.trial_expires_at?'<div class="sub">Hạn thử: '+fmt(u.trial_expires_at)+'</div>':'')+
    '<div class="sub">Liên kết: '+(linked||'Chưa có')+'</div>';
-  return '<tr><td><b>'+esc(u.email)+'</b><div class="sub">User đăng nhập: <b>'+esc(u.username||'Chưa đăng ký')+'</b></div><div class="sub">'+esc(u.display_name||'')+'</div><div class="sub">'+esc(u.user_id)+'</div></td><td>'+invoices+'</td><td>'+mst+'</td><td>'+trial+'</td><td><div class="customer-action-grid"><button class="secondary" data-reset="'+esc(u.email)+'">RS Mail</button><button class="danger" data-temp="'+esc(u.user_id)+'">RS 00</button><button data-grant="'+esc(u.user_id)+'">Cấp</button><button class="secondary" data-history="'+esc(u.user_id)+'">LS</button><button class="danger" data-remove-user="'+esc(u.user_id)+'">Xóa</button><button type="button" class="mode-change-trigger" data-mode-user="'+esc(u.user_id)+'" aria-label="Đổi chế độ sử dụng">Chế độ: '+esc(u.mode==='invoice'?'Số tờ':'MST')+' ✎</button></div></td></tr>';
+  return '<tr><td><b>'+esc(u.email)+'</b><div class="sub">User đăng nhập: <b>'+esc(u.username||'Chưa đăng ký')+'</b></div><div class="sub">'+esc(u.display_name||'')+'</div><div class="sub">'+esc(u.user_id)+'</div></td><td>'+invoices+'</td><td>'+mst+'</td><td>'+trial+'</td><td><div class="customer-action-grid"><button class="secondary" data-reset="'+esc(u.email)+'">RS Mail</button><button class="danger" data-temp="'+esc(u.user_id)+'">RS 00</button><button data-grant="'+esc(u.user_id)+'">Cấp</button><button class="secondary" data-history="'+esc(u.user_id)+'">Gói / Thu hồi</button><button class="secondary" data-consumption="'+esc(u.user_id)+'">Tiêu dùng</button><button class="danger" data-remove-user="'+esc(u.user_id)+'">Xóa TK</button><button type="button" class="mode-change-trigger" data-mode-user="'+esc(u.user_id)+'" aria-label="Đổi chế độ sử dụng">Chế độ: '+esc(u.mode==='invoice'?'Số tờ':'MST')+' ✎</button></div></td></tr>';
  }).join('');
  $("users").innerHTML=rows||'<tr><td colspan="5">Không có tài khoản phù hợp.</td></tr>';
  $("count").textContent=filtered.length+" tài khoản";
@@ -954,7 +946,9 @@ $("users").onclick=async e=>{
   finally{b.disabled=false}
   return;
  }
- if(b.dataset.history){openPackageHistory(b.dataset.history);return;}if(b.dataset.grant){displayGrantCustomer(allUsers.find(u=>u.user_id===b.dataset.grant&&!u.legacy_pending));$("adminPackageGrant").scrollIntoView({behavior:"smooth",block:"center"});$("grantPackage").focus();return;}if(b.dataset.temp){
+ if(b.dataset.history){openPackageHistory(b.dataset.history);return;}
+  if(b.dataset.consumption){openCustomerConsumption(b.dataset.consumption);return;}
+  if(b.dataset.grant){displayGrantCustomer(allUsers.find(u=>u.user_id===b.dataset.grant&&!u.legacy_pending));$("adminPackageGrant").scrollIntoView({behavior:"smooth",block:"center"});$("grantPackage").focus();return;}if(b.dataset.temp){
   const user=allUsers.find(u=>u.user_id===b.dataset.temp);
   if(!user||!confirm('Đổi ngay mật khẩu tài khoản '+(user.email||user.user_id)+
    ' thành 000000 và yêu cầu khách đổi mật khẩu ngay khi đăng nhập?'))return;
@@ -1071,5 +1065,5 @@ void bootOnce();
  stop.addEventListener('click',()=>void publish(false));
 })();
 </script>
-<script src="/admin-sepay-v203.js?v=20261116trial205auto1"></script>
+<script src="/admin-sepay-v203.js?v=20261116live206nosim1"></script>
 <script src="../release-notice-v128.js?v=20261111cost1"></script></body></html>

@@ -55,7 +55,8 @@ if(keyLength<1000||keyLength>5000||payload.length-keyLength-4<500)
 const toPem=(label,raw)=>'-----BEGIN '+label+'-----\n'+
  (raw.toString('base64').match(/.{1,64}/g)||[]).join('\n')+
  '\n-----END '+label+'-----\n';
-fs.writeFileSync(process.argv[2],toPem('PRIVATE KEY',payload.subarray(4,4+keyLength)),{mode:0o600});
+// Android apksigner --key accepts PKCS#8 DER bytes (not a PEM wrapper).
+fs.writeFileSync(process.argv[2],payload.subarray(4,4+keyLength),{mode:0o600});
 fs.writeFileSync(process.argv[3],toPem('CERTIFICATE',payload.subarray(4+keyLength)),{mode:0o600});
 payload.fill(0);
 NODE

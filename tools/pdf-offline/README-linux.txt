@@ -1,18 +1,25 @@
-AUTOTAX PDF - LINUX LAN OFFLINE
-===============================
-Thư viện đầy đủ đã kèm trong ZIP; không cần Internet hay npm.
+AUTOTAX PDF 1.2.30.4 - LINUX LAN OFFLINE
+========================================
+Mang Internet KHONG can khi SU DUNG; thu vien PDF/OCR da dong goi.
+Yeu cau: Linux co Python 3 va trinh duyet (tren may LAN bat ky).
 
-Yêu cầu: Linux với Python3, trình duyệt trên máy khách.
-Chạy:
-  unzip AutoTax-PDF-Linux-LAN.zip
-  cd AutoTax-PDF-Linux-LAN
-  chmod +x start.sh
-  ./start.sh
+1. Giai nen AutoTax-PDF-Linux-LAN.zip
+2. cd AutoTax-PDF-Linux-LAN
+3. chmod +x start.sh
+4. ./start.sh
+5. Truy cap http://IP-MAY-LINUX:8080 tu cac thiet bi cung LAN.
 
-Truy cập http://IP-MAY-LINUX:8080 trên các thiết bị cùng LAN.
-Dùng hostname -I để lấy IP Linux.
-Đổi cổng: PORT=9090 ./start.sh
+Lay IP: hostname -I
+Doi cong: PORT=9090 ./start.sh
+Chi truy cap cuc bo: BIND=127.0.0.1 ./start.sh
+Bam Ctrl+C de dung.
+Cai dich vu tu khoi dong: xem autotax-pdf.service.example.
 
-Muốn chạy cùng hệ thống: tham khảo autotax-pdf.service.example.
-Nếu máy khách không kết nối được, kiểm tra firewall và quyền LAN.
-Không mở cổng 8080 công khai ra Internet.
+Tinh nang: cat dung vien, xoay tung anh trai/phai 90 do,
+PDF A4 doc/ngang, OCR vie+eng, doc va xuat PDF, xuat PNG.
+Da kem PDF.js, PDF-lib, Tesseract.js/WASM, traineddata, CMaps/fonts.
+
+Luu y: Cong 8080 mac dinh nghe 0.0.0.0 de dung trong LAN.
+Khong mo cong nay len Internet va khong su dung trong LAN khong tin cay.
+Tep nguoi dung duoc xu ly trong trinh duyet; may chu chi phuc vu
+tep thu vien tinh, khong cung cap API tai tep PDF len may chu.

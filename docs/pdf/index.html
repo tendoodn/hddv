@@ -261,6 +261,12 @@ function removePage(r,i){r.images.splice(i,1);if(!r.images.length)r.images.push(
 async function preparedImage(data,mono=false,rec=null,opts={}){
  const img=new Image();img.src=data;await img.decode();
  const w=img.naturalWidth,h=img.naturalHeight;
+ // When no pixel transform is requested, reuse the source bytes untouched.
+ // This avoids JPEG re-encoding around narrow card edges on PDF export.
+ const maxEdge=opts.maxEdge||1500;
+ if(!mono&&!rec && Math.max(w,h)<=maxEdge){
+  return {data,width:w,height:h};
+ }
  const probe=document.createElement('canvas'),scale=Math.min(1,850/Math.max(w,h));
  probe.width=Math.max(1,Math.round(w*scale));probe.height=Math.max(1,Math.round(h*scale));
  const pc=probe.getContext('2d',{willReadFrequently:true});pc.drawImage(img,0,0,probe.width,probe.height);
@@ -508,6 +514,12 @@ function openCropEditor(rec,side){
  reset.onclick=()=>{box={x:0,y:0,w:1,h:1};draw()};cancel.onclick=closeCropEditor;overlay.addEventListener('click',e=>{if(e.target===overlay)closeCropEditor()});
  save.addEventListener('click',async e=>{e.preventDefault();e.stopPropagation();
   if(box.w<.05||box.h<.05){alert('Khung cắt quá nhỏ.');return}
+  // A full-width/full-height selection is a no-op. Preserve the original file,
+  // especially imported PDF vector pages; never rasterize/recompress on Save.
+  const untouched=!lightScanOn &&
+   Math.abs(box.x)<1e-8 && Math.abs(box.y)<1e-8 &&
+   Math.abs(box.x+box.w-1)<1e-8 && Math.abs(box.y+box.h-1)<1e-8;
+  if(untouched){closeCropEditor();return}
   save.disabled=true;save.textContent='Đang lưu vùng cắt...';
   try {
    const original=await loadImg(rec[side]);
@@ -522,7 +534,8 @@ function openCropEditor(rec,side){
    const canvas=document.createElement('canvas');canvas.width=sw;canvas.height=sh;
    const ctx=canvas.getContext('2d');if(lightScanOn)ctx.filter='brightness(1.12) contrast(1.04)';ctx.drawImage(original,sx,sy,sw,sh,0,0,sw,sh);
    // Save actual cropped pixels, not just coordinates. PDF and previews use this image.
-   const cropped=mode==='makepdf'?canvas.toDataURL('image/png'):canvas.toDataURL('image/jpeg',.94);
+   // PNG is lossless: keep fine text and the exact outermost pixel rows/columns.
+   const cropped=canvas.toDataURL('image/png');
    rec[side]=cropped;
    rec.cropRects={[side]:[0,0,0,0]};rec.cropMode='manual';
    if(typeof rec.onCropSaved==='function')await rec.onCropSaved();

@@ -118,7 +118,8 @@ function trialTick(){
   clock.textContent='HẾT HẠN – KHÔNG CHUYỂN TIỀN';
   $('sepayTrialQr').hidden=true;
   trialNotice('QR đã hết hạn. Không chuyển tiền theo mã này. Bấm Tạo QR thử để nhận mã mới.',true);
-  trialCheck.disabled=true;
+  // Expired QR: prohibit payment, but permit checking transfers made before expiry.
+  trialCheck.disabled=false;
   stopTrialTimer();
   return;
  }
@@ -190,7 +191,7 @@ async function checkTrial(){
   trialNotice('Chưa kiểm tra được đơn thử: '+String(error?.message||error),true);
  }finally{
   trialChecking=false;
-  if(trialOrder&&Date.parse(trialOrder.expires_at)>Date.now())trialCheck.disabled=false;
+  if(trialOrder)trialCheck.disabled=false;
  }
 }
 trialCheck?.addEventListener('click',()=>void checkTrial());

@@ -8,6 +8,8 @@ def replace(old,new):
  if old not in html: raise SystemExit("Missing: "+repr(old))
  html=html.replace(old,new)
 replace("const PDFJS_CDN='./pdf.min.mjs';const PDFJS_WORKER='./pdf.worker.min.mjs'","const PDFJS_CDN='./pdfjs/pdf.min.js';const PDFJS_WORKER='./pdfjs/pdf.worker.min.js'")
+replace("task=pdfjs.getDocument({data:await fileToUint8Array(file)});",
+        "task=pdfjs.getDocument({data:await fileToUint8Array(file),cMapUrl:'./pdfjs/cmaps/',cMapPacked:true,standardFontDataUrl:'./pdfjs/standard_fonts/'});")
 replace("workerPromise=lib.createWorker('vie+eng');", """workerPromise=lib.createWorker('vie+eng',1,{
  workerPath:new URL('./ocr/worker.min.js',document.baseURI).href,
  corePath:new URL('./ocr/core',document.baseURI).href,

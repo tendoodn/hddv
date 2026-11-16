@@ -71,6 +71,12 @@ for edition in lite full; do
   "$SIGN" verify --verbose --print-certs "$ROOT/apk-dist/$name" | grep -E 'Verified|certificate SHA-256 digest' || exit 35
   test -s "$ROOT/apk-dist/$name"
 done
+# Export a lossless textual APK transport for connected artifact handoff.
+# These are public release binaries, never signing secrets.
+for apk in "$ROOT/apk-dist/"*.apk; do
+  base64 -w 0 "$apk" > "$apk.b64.txt"
+  sha256sum "$apk" | awk '{print $1}' > "$apk.sha256"
+done
 echo 'Signed APK release 1.2.30.2 generated for both editions.'
 cat > "$ROOT/apk-dist/index.html" <<'HTML'
 <!doctype html><html lang="vi"><meta charset="utf-8"><title>AutoTax 1.2.30.2 – APK</title>

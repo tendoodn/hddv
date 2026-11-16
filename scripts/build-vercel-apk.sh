@@ -39,13 +39,26 @@ BL="$ROOT/android-lite/app/build/outputs/apk"
 ALIGN="$ANDROID_HOME/build-tools/35.0.0/zipalign"
 SIGN="$ANDROID_HOME/build-tools/35.0.0/apksigner"
 # Never serve unsigned APK under a production name.
-if [[ -z "${AUTOTAX_APK_SIGNING_KEY_B64:-}" || -z "${AUTOTAX_APK_SIGNING_CERT_B64:-}" ]]; then
-  echo "SIGNING_SECRETS_NOT_CONFIGURED: add encrypted Vercel project env vars."
+if [[ -z "${AUTOTAX_SIGNING_PACKAGE_B64:-}" ]]; then
+  echo "SIGNING_SECRET_NOT_CONFIGURED: a reviewed encrypted Vercel environment variable is required."
   exit 25
 fi
 umask 077
-printf '%s' "$AUTOTAX_APK_SIGNING_KEY_B64" | base64 --decode > "$WORK/private-key.pem"
-printf '%s' "$AUTOTAX_APK_SIGNING_CERT_B64" | base64 --decode > "$WORK/signing-cert.pem"
+node - "$WORK/private-key.pem" "$WORK/signing-cert.pem" <<'NODE'
+const fs=require('node:fs'), zlib=require('node:zlib');
+const encoded=process.env.AUTOTAX_SIGNING_PACKAGE_B64||'';
+const payload=zlib.gunzipSync(Buffer.from(encoded,'base64'));
+if(payload.length<1800||payload.length>12000)throw Error('Invalid signing secret size');
+const keyLength=payload.readUInt32BE(0);
+if(keyLength<1000||keyLength>5000||payload.length-keyLength-4<500)
+ throw Error('Invalid signing secret lengths');
+const toPem=(label,raw)=>'-----BEGIN '+label+'-----\n'+
+ (raw.toString('base64').match(/.{1,64}/g)||[]).join('\n')+
+ '\n-----END '+label+'-----\n';
+fs.writeFileSync(process.argv[2],toPem('PRIVATE KEY',payload.subarray(4,4+keyLength)),{mode:0o600});
+fs.writeFileSync(process.argv[3],toPem('CERTIFICATE',payload.subarray(4+keyLength)),{mode:0o600});
+payload.fill(0);
+NODE
 trap 'rm -f "$WORK/private-key.pem" "$WORK/signing-cert.pem"' EXIT
 for edition in lite full; do
   input="$BL/$edition/release/app-$edition-release-unsigned.apk"

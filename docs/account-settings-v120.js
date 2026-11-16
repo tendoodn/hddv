@@ -64,7 +64,7 @@ document.addEventListener('pointerdown',e=>{
 document.addEventListener('keydown',e=>{if(e.key==='Escape')hideMenu()});
 $('accountEditProfile').addEventListener('click',showProfile);
 $('accountFeedbackMenu').addEventListener('click',()=>{hideMenu();$('feedbackOpen').click()});
-$('accountGiftMenu').addEventListener('click',()=>{hideMenu();$('giftWebBtn').click()});
+// Gift-code UI has been retired in 1.2.30.2.
 $('accountLogoutMenu').addEventListener('click',()=>{hideMenu();$('logoutBtn').click()});
 $('accountProfileClose').addEventListener('click',()=>dialog.close());
 $('accountAvatarUpload').addEventListener('change',async e=>{

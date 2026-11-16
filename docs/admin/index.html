@@ -168,6 +168,20 @@ body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-
  <h3>3. Webhook SePay mới</h3>
  <div class="row"><code id="sepayWebhookUrl" style="overflow-wrap:anywhere;font-size:12px">https://lggtdlxztweyyzdcjkbg.supabase.co/functions/v1/autotax-sepay-v203</code><button id="sepayCopyWebhook" type="button" class="secondary">Sao chép URL</button></div>
  <p class="sub">Trong <a href="https://my.sepay.vn/" target="_blank" rel="noopener noreferrer">SePay</a>, tạo Webhook mới: Có tiền vào · JSON · tài khoản vừa khai báo · HMAC-SHA256 · tự gửi lại khi lỗi. Bấm Gửi thử; sau đó mới kiểm tra một giao dịch thật và cho phép mở thanh toán.</p>
+ <div style="border-top:1px solid #e2e8f0;margin-top:18px;padding-top:12px">
+  <h3>4. Kiểm thử chuyển khoản thật – chỉ Admin</h3>
+  <p class="sub">Tạo một đơn T100 (100 hóa đơn), <strong>49.000đ</strong>. Chỉ chuyển đúng số tiền và nội dung từ QR dưới đây. Mã có hạn 10 phút; hết hạn không chuyển tiền. Khách hàng vẫn không thể mở checkout khi kênh đang tắt.</p>
+  <div class="actions"><button id="sepayStartTrial" type="button">Tạo QR thử 49.000đ</button><button id="sepayCheckTrial" type="button" class="secondary" disabled>Kiểm tra thanh toán thử</button></div>
+  <div id="sepayTrialPanel" hidden style="margin-top:14px">
+   <p id="sepayTrialStatus" role="status" class="notice">Chưa có đơn thử.</p>
+   <p><strong>Mã chuyển khoản:</strong> <code id="sepayTrialReference" style="overflow-wrap:anywhere"></code></p>
+   <p><strong>Ngân hàng nhận:</strong> <span id="sepayTrialBank"></span></p>
+   <p><strong>Số tiền:</strong> <strong id="sepayTrialAmount"></strong></p>
+   <p><strong>Còn hiệu lực:</strong> <strong id="sepayTrialCountdown" role="timer"></strong></p>
+   <img id="sepayTrialQr" alt="QR VietQR kiểm thử AutoTax T100" width="260" height="300" style="width:260px;max-width:100%;height:auto" referrerpolicy="no-referrer">
+   <div class="actions"><button id="sepayCopyTrialReference" type="button" class="secondary">Sao chép mã chuyển khoản</button></div>
+  </div>
+ </div>
 </section>
 <div class="panel" id="packageCatalog"><h2>Giá và cấu hình gói AutoTax</h2>
 <div class="row admin-filter-row"><label for="packageStatusFilter">Lọc trạng thái gói <select id="packageStatusFilter"><option value="all">Tất cả trạng thái</option><option value="active">Đang mở</option><option value="inactive">Tạm dừng</option><option value="invoice">Gói số tờ</option><option value="mst">Gói MST</option><option value="combo">Combo MST + số tờ</option><option value="storage">Gói lưu trữ data</option></select></label><button id="clearAdminFilters" type="button" class="secondary">Xóa bộ lọc</button></div>

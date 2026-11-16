@@ -929,6 +929,10 @@ $("users").onclick=async e=>{
   const target=allUsers.find(u=>u.user_id===b.dataset.removeUser);
   if(!target)return;
   if(!confirm('Xóa tài khoản '+target.email+' khỏi danh sách và khóa đăng nhập?\\n\\nLịch sử giao dịch, cấp gói và nhật ký quản trị sẽ được bảo lưu để đối soát.'))return;
+   const typed=prompt('Nhập chính xác email '+target.email+' để xác nhận xóa tài khoản.');
+   if(String(typed||'').trim().toLowerCase()!==String(target.email||'').trim().toLowerCase()){
+    msg('msg','Đã hủy: email xác nhận không khớp.',true);return;
+   }
   b.disabled=true;
   try{
    const {data:{session}}=await client.auth.getSession();
@@ -936,7 +940,7 @@ $("users").onclick=async e=>{
    const response=await fetch('https://lggtdlxztweyyzdcjkbg.supabase.co/functions/v1/autotax-admin-delete-account',{
     method:'POST',headers:{Authorization:'Bearer '+session.access_token,
      apikey:'sb_publishable_AQwqzKthtToSqBVIVUy7Kw_dzNJMkIn','Content-Type':'application/json'},
-    body:JSON.stringify({user_id:target.user_id,expected_email:target.email})
+    body:JSON.stringify({user_id:target.user_id,expected_email:target.email,confirmation:"delete:"+target.email})
    });
    const result=await response.json().catch(()=>({}));
    if(!response.ok||!result.ok)throw Error(result.detail||result.error||'Không xóa được tài khoản');

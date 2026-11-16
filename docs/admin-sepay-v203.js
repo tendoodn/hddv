@@ -93,7 +93,9 @@ $('sepayCopyWebhook').addEventListener('click',async()=>{
 });
 $('sepayRefreshStatus').addEventListener('click',()=>void guarded(refresh));
 void client.auth.getSession().then(({data})=>{
- if(data?.session)void refresh().catch(error=>notice('Không đọc được cấu hình SePay: '+error.message,true));
+ if(!data?.session)return;
+ void refresh().catch(error=>notice('Không đọc được cấu hình SePay: '+error.message,true));
+ void restoreTrialStatus().catch(error=>trialNotice('Chưa đọc được đơn thử: '+String(error?.message||error),true));
 });
 
 /* Real-bank one-time test: only a verified Admin can request a T100 trial.
@@ -102,16 +104,72 @@ void client.auth.getSession().then(({data})=>{
  */
 const trialStart=$('sepayStartTrial'),trialCheck=$('sepayCheckTrial');
 const trialPane=$('sepayTrialPanel'),trialStatus=$('sepayTrialStatus');
-let trialOrder=null,trialTimer=null,trialChecking=false,trialStarting=false;
+let trialOrder=null,trialTimer=null,trialPollTimer=null,trialDismissTimer=null;
+let trialPaid=false,trialChecking=false,trialStarting=false;
 function stopTrialTimer(){
  if(trialTimer){clearInterval(trialTimer);trialTimer=null}
+}
+function stopTrialPolling(){
+ if(trialPollTimer){clearInterval(trialPollTimer);trialPollTimer=null}
+}
+function trialSettled(summary){
+ return summary?.status==='paid'&&summary?.credited===true
+   &&summary?.package_code==='T100'&&Number(summary?.amount_vnd)===49000
+   &&Number(summary?.granted_quantity)===100;
+}
+function showPaidTrial(summary){
+ if(!trialSettled(summary))return false;
+ trialPaid=true;
+ stopTrialTimer();stopTrialPolling();
+ if(trialDismissTimer){clearTimeout(trialDismissTimer);trialDismissTimer=null}
+ const qr=$('sepayTrialQr');
+ qr.hidden=true;qr.removeAttribute('src');
+ trialStart.disabled=true;trialCheck.disabled=true;
+ $('sepayTrialCountdown').textContent='ĐÃ THANH TOÁN';
+ const message='✓ Thanh toán thành công 49.000đ. AutoTax đã cộng 100/100 hóa đơn vào tài khoản Admin (mã '+String(summary.payment_reference||'')+'). Không chuyển khoản lần nữa.';
+ trialNotice(message);
+ const banner=$('sepayTrialResultBanner');
+ banner.textContent=message;banner.hidden=false;
+ if(!trialPane.hidden)trialDismissTimer=setTimeout(()=>{trialPane.hidden=true;trialDismissTimer=null},5000);
+ return true;
+}
+function showPaidPendingReview(){
+ trialPaid=true;
+ stopTrialTimer();stopTrialPolling();
+ const qr=$('sepayTrialQr');qr.hidden=true;qr.removeAttribute('src');
+ trialStart.disabled=true;trialCheck.disabled=true;
+ $('sepayTrialCountdown').textContent='ĐÃ NHẬN THANH TOÁN';
+ const message='Đơn đã có trạng thái paid nhưng chưa xác nhận đủ quyền T100. Không chuyển thêm tiền; cần kiểm tra cấp quyền trên máy chủ.';
+ trialNotice(message,true);
+ const banner=$('sepayTrialResultBanner');
+ banner.textContent=message;banner.hidden=false;
+}
+async function restoreTrialStatus(){
+ const {data,error}=await client.rpc('autotax_admin_sepay_trial_status_v205');
+ if(error)throw error;
+ if(!data?.exists)return;
+ if(data.status==='paid'){
+  if(!showPaidTrial(data))showPaidPendingReview();
+ }else if(data.status==='pending'&&Date.parse(data.expires_at)>Date.now()){
+  trialStart.textContent='Mở lại QR thử 49.000đ';
+  trialNotice('Có đơn thử đang chờ, bấm Mở lại QR thử để xem mã chuyển khoản. Không tạo thanh toán trùng.');
+ }
+}
+function startTrialPolling(){
+ stopTrialPolling();
+ trialPollTimer=setInterval(()=>{
+  if(!trialOrder||trialPaid||Date.now()>Date.parse(trialOrder.expires_at)+120000){
+   stopTrialPolling();return;
+  }
+  if(!document.hidden)void checkTrial({silent:true});
+ },5000);
 }
 function trialNotice(message,error=false){
  trialStatus.textContent=message;
  trialStatus.classList.toggle('error',error);
 }
 function trialTick(){
- if(!trialOrder)return;
+ if(!trialOrder||trialPaid)return;
  const remaining=Math.max(0,Date.parse(trialOrder.expires_at)-Date.now());
  const clock=$('sepayTrialCountdown');
  if(remaining===0){
@@ -136,6 +194,9 @@ function showTrial(data){
    !(Date.parse(data.expires_at)>Date.now()))
   throw Error('Máy chủ trả đơn thử không hợp lệ. Không chuyển khoản.');
  trialOrder=data;
+ trialPaid=false;
+ if(trialDismissTimer){clearTimeout(trialDismissTimer);trialDismissTimer=null}
+ $('sepayTrialResultBanner').hidden=true;
  trialPane.hidden=false;
  $('sepayTrialReference').textContent=ref;
  $('sepayTrialBank').textContent='MB Bank ••••'+account.slice(-4)+' · '+String(data.account_name||'');
@@ -151,6 +212,7 @@ function showTrial(data){
  stopTrialTimer();
  trialTick();
  trialTimer=setInterval(trialTick,1000);
+ startTrialPolling();
 }
 trialStart?.addEventListener('click',()=>{
  if(trialStarting)return;
@@ -170,31 +232,37 @@ trialStart?.addEventListener('click',()=>{
   }
  })();
 });
-async function checkTrial(){
- if(trialChecking||!trialOrder)return;
+async function checkTrial({silent=false}={}){
+ if(trialChecking||!trialOrder||trialPaid)return;
  trialChecking=true;trialCheck.disabled=true;
  try{
   const {data,error}=await client.rpc('addon_my_order_status',{p_order_id:trialOrder.order_id});
   if(error)throw error;
   if(data?.status==='paid'){
-   stopTrialTimer();
-   $('sepayTrialCountdown').textContent='ĐÃ THANH TOÁN';
-   $('sepayTrialQr').hidden=true;
-   trialNotice('✓ Đơn T100 đã thanh toán, máy chủ ghi nhận và cộng gói. Không chuyển khoản lần nữa.');
+   const confirmed=await client.rpc('autotax_admin_sepay_trial_status_v205');
+   if(confirmed.error)throw confirmed.error;
+   if(!showPaidTrial(confirmed.data))showPaidPendingReview();
   }else if(data?.status==='pending'){
-   trialNotice('Chưa ghi nhận thanh toán. Nếu vừa chuyển khoản, đợi ngân hàng gửi webhook và kiểm tra lại.');
+   if(!silent)trialNotice('Chưa ghi nhận thanh toán. Nếu vừa chuyển khoản, chờ webhook ngân hàng và kiểm tra lại.');
    trialTick();
-  }else{
-   trialNotice('Trạng thái đơn thử: '+String(data?.status||'không xác định')+'. Không chuyển khoản nếu đơn không còn pending.',true);
+  }else if(data?.status){
+   const qr=$('sepayTrialQr');qr.hidden=true;qr.removeAttribute('src');
+   stopTrialTimer();stopTrialPolling();
+   trialNotice('Đơn thử đang ở trạng thái '+data.status+'. Không chuyển khoản theo QR này.',true);
+  }else if(!silent){
+   trialNotice('Không đọc được trạng thái đơn thử. Không chuyển thêm tiền.',true);
   }
  }catch(error){
-  trialNotice('Chưa kiểm tra được đơn thử: '+String(error?.message||error),true);
+  if(!silent)trialNotice('Chưa kiểm tra được đơn thử: '+String(error?.message||error),true);
  }finally{
   trialChecking=false;
-  if(trialOrder)trialCheck.disabled=false;
+  if(trialOrder&&!trialPaid)trialCheck.disabled=false;
  }
 }
 trialCheck?.addEventListener('click',()=>void checkTrial());
+document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden&&trialOrder&&!trialPaid)void checkTrial({silent:true});
+});
 $('sepayCopyTrialReference')?.addEventListener('click',async()=>{
  const ref=trialOrder?.payment_reference;
  if(!ref)return;
@@ -203,5 +271,7 @@ $('sepayCopyTrialReference')?.addEventListener('click',async()=>{
 });
 
 window.addEventListener('pagehide',clearSecret);
-window.addEventListener('pagehide',stopTrialTimer);
+window.addEventListener('pagehide',()=>{stopTrialTimer();stopTrialPolling();
+ if(trialDismissTimer){clearTimeout(trialDismissTimer);trialDismissTimer=null}
+});
 })();

@@ -433,6 +433,10 @@ async function boot(){
  clearTimeout(adminPendingTimer);
  $("adminSessionPending").hidden=true;
  $("app").classList.remove("hidden");
+ if(window.location.hash==="#sepaySetupPanel"){
+  requestAnimationFrame(()=>requestAnimationFrame(()=>
+    $("sepaySetupPanel")?.scrollIntoView({behavior:"instant",block:"start"})));
+ }
  // Lỗi tải một bảng không được đá Admin ra khỏi giao diện hoặc kích hoạt lại boot.
  try{await loadUsers()}
  catch(e){msg("msg","Lỗi tải danh sách người dùng: "+(e.message||e),true)}

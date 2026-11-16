@@ -517,12 +517,8 @@ function openCropEditor(rec,side){
    const right=Math.min(iw,Math.ceil((box.x+box.w)*iw));
    const bottom=Math.min(ih,Math.ceil((box.y+box.h)*ih));
    let sw=Math.max(1,right-sx),sh=Math.max(1,bottom-sy);
-   // CCCD: enforce 1.586:1 without stretching. Trim equally from the longer axis.
-   if(mode==='cccd'){
-     const target=1.586;
-     if(sw/sh>target){const nw=Math.min(sw,Math.round(sh*target));sx+=Math.floor((sw-nw)/2);sw=nw}
-     else {const nh=Math.min(sh,Math.round(sw/target));sy+=Math.floor((sh-nh)/2);sh=nh}
-   }
+   // The selected blue rectangle defines the exact output pixels in every mode.
+   // Never apply a second hidden aspect-ratio crop after the user confirms.
    const canvas=document.createElement('canvas');canvas.width=sw;canvas.height=sh;
    const ctx=canvas.getContext('2d');if(lightScanOn)ctx.filter='brightness(1.12) contrast(1.04)';ctx.drawImage(original,sx,sy,sw,sh,0,0,sw,sh);
    // Save actual cropped pixels, not just coordinates. PDF and previews use this image.
@@ -1160,13 +1156,15 @@ async function makePages(r,scale,quality){
  }
  if(mode==='cccd'){
   const p=mk(),imgs=r.images;
-  // Exact edge-to-edge placement. All saved CCCD images are cropped to 1.586:1.
+  // Standard card slots remain unchanged; contain the selected image inside
+  // each slot so the export neither trims pixels nor distorts the source.
   const h=64, eachW=h*1.586, x0=(210-2*eachW)/2;
   const drawPair=async(mono,y)=>{
    for(let i=0;i<2;i++){
     const out=await croppedImage(imgs[i],mono,{maxEdge:Math.round(1900*scale),quality:.92});
     const im=await loadImg(out.data);
-    p.ctx.drawImage(im,(x0+i*eachW)*mm,y*mm,eachW*mm,h*mm);
+    const fit=a4Contain(im.naturalWidth,im.naturalHeight,eachW,h);
+    p.ctx.drawImage(im,(x0+i*eachW+fit.x)*mm,(y+fit.y)*mm,fit.w*mm,fit.h*mm);
    }
   };
   await drawPair(false,11);

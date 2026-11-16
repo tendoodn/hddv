@@ -6,6 +6,9 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 WORK="${TMPDIR:-/tmp}/autotax-android-v12304"
 mkdir -p "$WORK" "$ROOT/apk-dist"
 export GRADLE_USER_HOME="$WORK/gradle-cache"
+# Offline regression checks before loading any signing material into the build.
+node --test "$ROOT/cloudflare/pages/android-download-12304-regression.test.mjs" \
+  "$ROOT/cloudflare/pages/email-auth-12304-regression.test.mjs"
 
 if ! command -v javac >/dev/null 2>&1 || ! javac -version 2>&1 | grep -q '17\.'; then
   echo "Installing reviewed JDK 17 from Eclipse Temurin"

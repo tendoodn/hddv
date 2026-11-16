@@ -148,17 +148,6 @@ body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-
 <option value="all">Mọi trạng thái gói</option><option value="invoice">Còn lượt hóa đơn</option>
 <option value="mst">Còn quyền MST</option><option value="trial">Đang dùng thử</option>
 <option value="expired">Không còn quyền hoạt động</option></select><div id="count" class="muted"></div></div><div id="msg" class="notice hidden"></div><div class="tablewrap"><table><thead><tr><th>Tài khoản</th><th>Gói hóa đơn</th><th>Gói MST</th><th>Dùng thử / liên kết</th><th>Thao tác</th></tr></thead><tbody id="users"></tbody></table></div><nav class="admin-pagination" aria-label="Phân trang tài khoản"><button id="customerPrev" class="secondary" type="button">‹</button><span id="customerPageInfo">Trang 1/1</span><button id="customerNext" class="secondary" type="button">›</button></nav></div>
-<section class="panel" id="adminDeletedAccountsPanel">
- <details class="admin-fold" id="adminDeletedAccountsFold">
-  <summary>Tài khoản đã xóa mềm – kiểm tra và xóa hẳn</summary>
-  <div class="admin-fold-content">
-   <p class="sub">Các tài khoản đã bị khóa nhưng vẫn chiếm dữ liệu Auth cũ. Chỉ Admin mới xem được. Xóa hẳn sẽ xóa tài khoản và lịch sử trong cơ sở dữ liệu cùng một giao dịch; không thể hoàn tác. Dữ liệu tại ngân hàng/SePay và các bản sao lưu độc lập không nằm trong phạm vi này.</p>
-   <div class="actions"><button id="reloadSoftDeletedUsers" type="button" class="secondary">Tải tài khoản đã xóa mềm</button><span id="softDeletedCount" class="muted"></span></div>
-   <p id="softDeletedMessage" class="notice hidden" role="status"></p>
-   <div class="tablewrap"><table><thead><tr><th>Email</th><th>Ngày xóa mềm</th><th>Thao tác</th></tr></thead><tbody id="softDeletedRows"></tbody></table></div>
-  </div>
- </details>
-</section>
 <div class="panel"><div class="row"><h2>Quản lý MST liên kết</h2><button id="reloadMst" class="secondary">Làm mới</button></div><div class="row admin-filter-row"><input id="mstAssignmentSearch" type="search" placeholder="Tìm MST, tên hồ sơ hoặc email..." aria-label="Tìm MST liên kết"><span id="mstAssignmentCount" class="muted"></span></div><div class="tablewrap"><table id="adminMstTable"><thead><tr><th>Email</th><th>MST</th><th>Tên hồ sơ</th><th>Quyền gói MST</th><th>Ngày liên kết</th><th>Thao tác</th></tr></thead><tbody id="mstAssignments"></tbody></table></div><nav class="admin-pagination" aria-label="Phân trang MST"><button id="mstAssignmentPrev" class="secondary" type="button">‹</button><span id="mstAssignmentPageInfo">Trang 1/1</span><button id="mstAssignmentNext" class="secondary" type="button">›</button></nav></div><section class="panel" id="sepaySetupPanel" aria-labelledby="sepaySetupHeading">
  <details class="admin-fold" id="sepaySetupFold">
   <summary id="sepaySetupHeading">SePay – Thiết lập tài khoản thanh toán mới</summary>
@@ -1039,85 +1028,54 @@ $('customerNext').onclick=()=>{customerPage++;renderUsers()};
 $('packagePrev').onclick=()=>{packagePage=Math.max(1,packagePage-1);void loadPlans()};
 $('packageNext').onclick=()=>{packagePage++;void loadPlans()};
 
-// IMPORTANT: Never call the legacy soft-delete endpoint with its old "delete:email"
-// confirmation. The PREVIEW call below is intentionally incompatible with old
-// soft-delete endpoints: it rejects safely until the v211 Edge is deployed.
+// Single customer Delete button. Only calls the authenticated, Admin-verified
+// database RPC with a preview and an explicit irreversible confirmation.
 async function permanentlyDeleteAccount(target,button){
- const id=String(target.user_id||""),email=String(target.email||"").trim().toLowerCase();
- if(!id||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
-  msg("msg","Thiếu email/ID hợp lệ, không thể xóa hẳn tài khoản.",true);return;
+ const id=String(target.user_id||"");
+ const email=String(target.email||"").trim().toLowerCase();
+ if(!/^[0-9a-f-]{36}$/i.test(id)||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
+  msg("msg","Tài khoản không có ID/email hợp lệ để xóa vĩnh viễn.",true);return;
  }
- const endpoint="https://lggtdlxztweyyzdcjkbg.supabase.co/functions/v1/autotax-admin-delete-account";
  button.disabled=true;
  try{
-  const {data:{session}}=await client.auth.getSession();
-  if(!session?.access_token)throw Error("Phiên Admin đã hết hạn.");
-  const headers={Authorization:"Bearer "+session.access_token,
-   apikey:"sb_publishable_AQwqzKthtToSqBVIVUy7Kw_dzNJMkIn","Content-Type":"application/json"};
-  const preview=await fetch(endpoint,{method:"POST",headers,
-   body:JSON.stringify({action:"preview",user_id:id,expected_email:email,confirmation:""})});
-  const pre=await preview.json().catch(()=>({}));
-  if(!preview.ok||pre.ok!==true){
-   if(pre.error==="deletion_confirmation_required"||pre.error==="invalid_action")
-    throw Error("Máy chủ đang dùng chức năng xóa mềm cũ; không được xóa vì chưa triển khai backend xóa vĩnh viễn.");
-   throw Error("Không kiểm tra được điều kiện xóa: "+String(pre.error||"server_error"));
-  }
-  const stats=pre.preview||{};
+  const {data:{session},error:sessionError}=await client.auth.getSession();
+  if(sessionError||!session?.user?.id)throw Error("Hết phiên quản trị. Hãy đăng nhập lại.");
+  const {data:pre,error:preError}=await client.rpc("autotax_admin_permanent_delete_v213",{
+   p_target:id,p_expected_email:email,p_confirmation:"",p_execute:false
+  });
+  if(preError)throw Error("Kiểm tra xóa thất bại: "+String(preError.message||preError));
+  if(pre?.preview!==true||pre?.deleted!==false)throw Error("Máy chủ chưa xác nhận điều kiện xóa an toàn.");
+  if(String(pre.email||"").toLowerCase()!==email||String(pre.user_id||"")!==id)
+   throw Error("Thông tin tài khoản thay đổi, hãy tải lại danh sách.");
+
   const warning="XÓA VĨNH VIỄN: "+email+
-   "\n\nĐơn AutoTax: "+Number(stats.auto_tax_orders||0)+
-   " (đã thanh toán: "+Number(stats.paid_auto_tax_orders||0)+")"+
-   "\nĐơn TENDOO365 đã thanh toán: "+Number(stats.paid_tendoo_orders||0)+
-   "\nLượt gói: "+Number(stats.package_lots||0)+
-   "\nNhật ký liên quan: "+Number(stats.linked_admin_audit_events||0)+
-   "\n\nTất cả dữ liệu tài khoản và lịch sử này sẽ bị xóa khỏi Supabase, KHÔNG THỂ KHÔI PHỤC."+
-   "\nNgân hàng/SePay và các bản sao lưu bên ngoài không bị xóa.";
+   "\n\nSẽ xóa tài khoản, gói và lịch sử sử dụng của khách khỏi Supabase."+
+   "\nĐơn AutoTax: "+Number(pre.auto_tax_orders||0)+
+   " (đã trả tiền: "+Number(pre.paid_auto_tax_orders||0)+")."+
+   "\nĐơn TENDOO365 đã trả tiền: "+Number(pre.paid_tendoo_orders||0)+
+   ".\nGói đã cấp: "+Number(pre.package_lots||0)+
+   ".\nNhật ký liên quan: "+Number(pre.linked_admin_audit_events||0)+
+   ".\n\nKHÔNG THỂ HOÀN TÁC. Ngân hàng, SePay và bản sao lưu bên ngoài không bị xóa.";
   if(!confirm(warning))return;
-  const confirmEmail=prompt("Bước 1/2: Nhập chính xác email tài khoản muốn xóa:", "");
-  if(String(confirmEmail||"").trim().toLowerCase()!==email)return;
+
+  const typed=prompt("Nhập chính xác email để xác nhận xóa vĩnh viễn:", "");
+  if(String(typed||"").trim().toLowerCase()!==email)return;
   const phrase="XOA VINH VIEN:"+email;
-  const confirmPhrase=prompt("Bước 2/2: Nhập nguyên văn để xác nhận xóa hẳn:\n"+phrase,"");
-  if(confirmPhrase!==phrase)return;
-  const response=await fetch(endpoint,{method:"POST",headers,
-   body:JSON.stringify({action:"execute",user_id:id,expected_email:email,confirmation:phrase})});
-  const result=await response.json().catch(()=>({}));
-  if(!response.ok||result.deleted!==true||result.soft!==false)
-   throw Error("Máy chủ không xác nhận xóa vĩnh viễn: "+String(result.error||"unexpected_response"));
-  await Promise.all([loadUsers(),loadMstAssignments(),loadSoftDeletedUsers()]);
-  msg("msg","Đã xóa vĩnh viễn tài khoản "+email+" cùng lịch sử liên quan. Email và User đăng nhập có thể đăng ký lại.");
+  if(prompt("Xác nhận lần cuối bằng cách nhập nguyên văn:\n"+phrase,"")!==phrase)return;
+
+  const {data:done,error:deleteError}=await client.rpc("autotax_admin_permanent_delete_v213",{
+   p_target:id,p_expected_email:email,p_confirmation:phrase,p_execute:true
+  });
+  if(deleteError)throw Error("Máy chủ đã hủy thao tác, không xóa dở: "+String(deleteError.message||deleteError));
+  if(done?.deleted!==true||done?.preview!==false)
+   throw Error("Chưa nhận được xác nhận xóa vĩnh viễn từ máy chủ.");
+  customerPage=1;
+  await Promise.all([loadUsers(),loadMstAssignments()]);
+  msg("msg","Đã xóa vĩnh viễn tài khoản "+email+" và lịch sử của tài khoản trong Supabase. Có thể đăng ký lại bằng email/User trước đây.");
  }catch(error){
-  msg("msg","Xóa vĩnh viễn chưa thực hiện: "+String(error?.message||error),true);
+  msg("msg","Không xóa tài khoản: "+String(error?.message||error),true);
  }finally{button.disabled=false}
 }
-async function loadSoftDeletedUsers(){
- const rows=$("softDeletedRows"),btn=$("reloadSoftDeletedUsers");
- btn.disabled=true;
- try{
-  const {data,error}=await client.rpc("autotax_admin_soft_deleted_users_v212");
-  if(error)throw error;
-  const items=Array.isArray(data?.items)?data.items:[];
-  $("softDeletedCount").textContent="Có "+Number(data?.total||0)+" tài khoản";
-  rows.innerHTML=items.map(x=>
-   "<tr><td>"+esc(x.email||"—")+"<div class='sub'>"+esc(x.user_id)+"</div></td>"+
-   "<td>"+fmt(x.deleted_at)+"</td><td><button class='danger' type='button' data-soft-id='"+
-   esc(x.user_id)+"'>Xóa hẳn</button></td></tr>"
-  ).join("")||"<tr><td colspan='3'>Không còn tài khoản đã xóa mềm.</td></tr>";
-  $("softDeletedMessage").classList.add("hidden");
- }catch(error){
-  rows.innerHTML="";
-  msg("softDeletedMessage","Không tải được tài khoản xóa mềm: "+String(error?.message||error),true);
- }finally{btn.disabled=false}
-}
-$("reloadSoftDeletedUsers").onclick=()=>void loadSoftDeletedUsers();
-$("softDeletedRows").onclick=event=>{
- const button=event.target.closest("button[data-soft-id]");
- if(!button)return;
- const email=button.closest("tr")?.querySelector("td")?.childNodes?.[0]?.textContent||"";
- if(!email||email==="—")return;
- void permanentlyDeleteAccount({user_id:button.dataset.softId,email},button);
-};
-$("adminDeletedAccountsFold").addEventListener("toggle",event=>{
- if(event.target.open)void loadSoftDeletedUsers();
-});
 
 $("users").onclick=async e=>{
  const b=e.target.closest("button");if(!b)return;

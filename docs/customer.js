@@ -850,7 +850,9 @@ async function buy(packageCode,button,options={}){
    if(dlg){
     const info=$('paymentSuccessInfo');if(info)info.textContent="Gói "+packageCode+" đã được kích hoạt bằng mã khuyến mãi.";
     const balance=$('paymentSuccessBalance');if(balance)balance.textContent="Không cần quét QR hoặc chuyển khoản.";
-    if(!dlg.open)dlg.showModal();
+    // Always use the shared 5-second countdown instead of opening the
+    // success dialog directly (which leaves it open indefinitely).
+    showPaymentSuccess();
    }
    return;
   }

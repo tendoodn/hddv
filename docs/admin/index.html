@@ -682,7 +682,7 @@ async function loadCustomerActivity(page=1){
     const detail=[x.direction,x.form_code,x.series,x.invoice_number].filter(Boolean).join(" · ");
     const note=[detail,x.team_id?"Nhóm: "+x.team_id:"",x.first_mode?"Chế độ: "+x.first_mode:""].filter(Boolean).join(" · ");
     return "<tr><td>"+fmt(x.occurred_at)+"</td><td>"+esc(activityTypeLabels[x.event_type]||x.event_type)+
-     "</td><td>"+esc(x.mst||"—")+"</td><td>1 lần</td><td>—</td><td><small>"+esc(note||"—")+
+     "</td><td>"+esc(x.mst||"—")+"</td><td>1 bản ghi</td><td>—</td><td><small>"+esc(note||"—")+
      "</small></td><td>Đã ghi nhận</td><td>—</td></tr>";
    }).join("")||'<tr><td colspan="8">Khách chưa có gói hoặc lượt tiêu dùng nào được ghi nhận.</td></tr>';
   }

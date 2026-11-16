@@ -71,8 +71,26 @@ for edition in lite full; do
   if [[ "$edition" == lite ]]; then name="AutoTax_Lite_V1.2.30.4.apk";else name="AutoTax_V1.2.30.4.apk";fi
   "$SIGN" sign --key "$WORK/private-key.pem" --cert "$WORK/signing-cert.pem" \
     --out "$ROOT/apk-dist/$name" "$WORK/$edition-aligned.apk"
-  "$SIGN" verify --verbose --print-certs "$ROOT/apk-dist/$name" | grep -E 'Verified|certificate SHA-256 digest' || exit 35
-  test -s "$ROOT/apk-dist/$name"
+  apk="$ROOT/apk-dist/$name"
+  verification="$("$SIGN" verify --verbose --print-certs "$apk")" || exit 35
+  printf '%s\n' "$verification" | grep -E 'Verified|certificate SHA-256 digest'
+  expected_cert='3ee230d0a99c57160d4b84115682152de7485ae6e07d002ad3b9241951cdb8e9'
+  if ! printf '%s\n' "$verification" | grep -Fq "Signer #1 certificate SHA-256 digest: $expected_cert"; then
+    echo "CERTIFICATE_MISMATCH: refusing publication of $name"; exit 36
+  fi
+  if ! printf '%s\n' "$verification" | grep -Fq 'Verified using v2 scheme (APK Signature Scheme v2): true' ||
+     ! printf '%s\n' "$verification" | grep -Fq 'Verified using v3 scheme (APK Signature Scheme v3): true'; then
+    echo "APK_SIGNATURE_SCHEME_MISSING: $name"; exit 37
+  fi
+  if [[ "$edition" == lite ]]; then app_id='top.tracuuhoadon.autotaxlite'; else app_id='top.tracuuhoadon.autotaxlite.full'; fi
+  apk_badging="$("$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$apk" | awk 'NR==1{print}')"
+  if [[ "$apk_badging" != *"name='$app_id'"* ||
+        "$apk_badging" != *"versionCode='1230400'"* ||
+        "$apk_badging" != *"versionName='1.2.30.4'"* ]]; then
+    echo "APK_MANIFEST_MISMATCH: refusing publication of $name"; exit 38
+  fi
+  test -s "$apk"
+  printf 'SIGNED_APK_ARTIFACT %s package=%s sha256=%s\n' "$name" "$app_id" "$(sha256sum "$apk" | cut -d ' ' -f 1)"
 done
 # Export a lossless textual APK transport for connected artifact handoff.
 # These are public release binaries, never signing secrets.

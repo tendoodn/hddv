@@ -1142,7 +1142,14 @@ $("users").onclick=async e=>{
     body:JSON.stringify({action:'temporary',user_id:user.user_id})
    });
    const data=await res.json().catch(()=>({}));
-   if(!res.ok||!data.ok)throw Error(data.error||'Không đặt lại được mật khẩu.');
+   if(!res.ok||!data.ok){
+    const code=String(data.error||'');
+    if(code==='temporary_password_method_retired')
+     throw Error('RS 00 chưa được kích hoạt trên Supabase production. Hiện hãy dùng RS Mail để gửi liên kết khôi phục mật khẩu.');
+    if(code==='temporary_password_rejected_by_auth_policy')
+     throw Error('Supabase đang từ chối mật khẩu 000000 theo chính sách bảo mật. Hãy dùng RS Mail.');
+    throw Error(code||'Không đặt lại được mật khẩu.');
+   }
    msg('msg','Đã đặt mật khẩu tạm 000000 cho '+(user.email||user.user_id)+
     '. Hãy thông báo riêng cho khách. Khách bắt buộc đổi mật khẩu mới khi đăng nhập.');
   }catch(error){msg('msg','Reset tạm thất bại: '+error.message,true)}

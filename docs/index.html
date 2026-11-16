@@ -501,7 +501,9 @@ body .topbar a.logo img.autotax-wordmark,body header a.brand img.autotax-wordmar
 body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-height:1.2!important;white-space:nowrap!important}
 @media(max-width:600px){body .topbar a.logo img.autotax-wordmark,body header a.brand img.autotax-wordmark{width:clamp(118px,32vw,155px)!important;max-height:38px!important}body .topbar a.logo>span,body header a.brand>span{font-size:10px!important}}
 </style>
-</head>
+<style id="autotax-avatar-cover-v1">
+#webAvatar,#webProfileAvatar{box-sizing:border-box!important;object-fit:cover!important;object-position:center!important;border:0!important;padding:0!important;margin:0!important;border-radius:50%!important;overflow:hidden;background:#07121b!important;display:block}
+</style></head>
 <body class="autotax-web-main">
 <style>
 #autotaxZaloDock{position:fixed;z-index:80;top:78px;right:12px;display:flex;align-items:flex-start;gap:6px;transition:transform .22s ease}
@@ -555,7 +557,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
              <button type="button" id="webLogout">Đăng xuất</button>
             </nav>
            </div>
-           <img id="webAvatar" role="button" tabindex="0" aria-haspopup="true" aria-controls="webSettingsMenu" aria-label="Mở cài đặt tài khoản" title="Mở cài đặt tài khoản" src="/favicon.svg?v=12417" alt="" width="30" height="30">
+           <img id="webAvatar" role="button" tabindex="0" aria-haspopup="true" aria-controls="webSettingsMenu" aria-label="Mở cài đặt tài khoản" title="Mở cài đặt tài khoản" src="/assets/autotax-avatar-fill-v1.svg?v=20261116a" alt="" width="30" height="30">
            <strong id="webGreeting"><span class="web-greeting-text">Xin chào bạn</span></strong>
            <a id="webMstGrantNow" href="/user/?panel=mst" title="Mở cấu hình danh sách MST được phép sử dụng">Cấp phép cho MST</a>
            <a id="webRenewNow" href="/user/#planSection" title="Gia hạn hoặc mua thêm gói AutoTax">Gia hạn gói</a>
@@ -899,7 +901,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 <dialog id="webProfileDialog" class="web-account-dialog" aria-labelledby="webProfileTitle">
  <form id="webProfileForm">
   <div class="web-dialog-head"><h2 id="webProfileTitle">Cập nhật thông tin</h2><button type="button" data-web-close="webProfileDialog" aria-label="Đóng">✕</button></div>
-  <div class="web-profile-avatar"><img id="webProfileAvatar" src="./favicon.svg" alt="Ảnh đại diện" width="54" height="54"><label for="webProfileAvatarFile">Thay ảnh đại diện</label><input id="webProfileAvatarFile" type="file" accept="image/png,image/jpeg,image/webp"></div>
+  <div class="web-profile-avatar"><img id="webProfileAvatar" src="/assets/autotax-avatar-fill-v1.svg?v=20261116a" alt="Ảnh đại diện" width="54" height="54"><label for="webProfileAvatarFile">Thay ảnh đại diện</label><input id="webProfileAvatarFile" type="file" accept="image/png,image/jpeg,image/webp"></div>
   <label for="webProfileName">Tên người dùng</label><input id="webProfileName" type="text" required minlength="2" maxlength="100">
   <label for="webProfileUsername">User đăng nhập (không thể thay đổi)</label><input id="webProfileUsername" type="text" readonly disabled aria-readonly="true" autocomplete="off" spellcheck="false" title="User đăng nhập cố định từ khi đăng ký" style="background:#e5e7eb;color:#64748b;cursor:not-allowed">
   <label for="webProfileEmail">Email đăng ký (không thay đổi)</label><input id="webProfileEmail" type="email" readonly>
@@ -914,7 +916,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 <script id="autotax-supabase-cdn-fallback">if(!window.supabase){document.write('<scr'+'ipt src="https://unpkg.com/@supabase/supabase-js@2.76.1/dist/umd/supabase.js"></scr'+'ipt>')}</script>
 <script src="./auth-extension-bridge.js?v=1.2.30.1"></script>
 <script src="./account-flow.js?v=20261107pass8"></script>
-<script src="./web/account-modal.js?v=20261115signupredirect2"></script>
+<script src="./web/account-modal.js?v=20261116avatarfull1"></script>
 <script src="./web/zip.js?v=1"></script>
 
 

@@ -176,6 +176,7 @@ body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-
   <h3>4. Kiểm thử chuyển khoản thật – chỉ Admin</h3>
   <p class="sub">Tạo một đơn T100 (100 hóa đơn), <strong>49.000đ</strong>. Chỉ chuyển đúng số tiền và nội dung từ QR dưới đây. Mã có hạn 10 phút; hết hạn không chuyển tiền. Khách hàng vẫn không thể mở checkout khi kênh đang tắt.</p>
   <div class="actions"><button id="sepayStartTrial" type="button">Tạo QR thử 49.000đ</button><button id="sepayCheckTrial" type="button" class="secondary" disabled>Kiểm tra thanh toán thử</button></div>
+  <p id="sepayTrialResultBanner" class="notice" role="status" aria-live="polite" hidden></p>
   <div id="sepayTrialPanel" hidden style="margin-top:14px">
    <p id="sepayTrialStatus" role="status" class="notice">Chưa có đơn thử.</p>
    <p><strong>Mã chuyển khoản:</strong> <code id="sepayTrialReference" style="overflow-wrap:anywhere"></code></p>
@@ -1070,5 +1071,5 @@ void bootOnce();
  stop.addEventListener('click',()=>void publish(false));
 })();
 </script>
-<script src="/admin-sepay-v203.js?v=20261116trial204b"></script>
+<script src="/admin-sepay-v203.js?v=20261116trial205auto1"></script>
 <script src="../release-notice-v128.js?v=20261111cost1"></script></body></html>

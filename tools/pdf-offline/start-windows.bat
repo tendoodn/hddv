@@ -1,10 +1,19 @@
 @echo off
+setlocal
 cd /d "%~dp0"
-echo AutoTax PDF Offline: http://127.0.0.1:8080
-where py >nul 2>nul
-if %ERRORLEVEL% EQU 0 (
-  py -3 -m http.server 8080 --bind 127.0.0.1
-) else (
-  python -m http.server 8080 --bind 127.0.0.1
+set "PDF_PORT=8080"
+if not "%AUTOTAX_PDF_PORT%"=="" set "PDF_PORT=%AUTOTAX_PDF_PORT%"
+where powershell.exe >nul 2>nul
+if errorlevel 1 (
+  echo Windows PowerShell 5.1 or newer is required. No Python or Internet is needed.
+  pause
+  exit /b 1
 )
-pause
+echo Starting AutoTax PDF Offline Windows on port %PDF_PORT%...
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0start-windows.ps1" -Port %PDF_PORT%
+if errorlevel 1 (
+  echo Could not start AutoTax PDF. Close applications using the same port.
+  pause
+  exit /b 1
+)
+endlocal

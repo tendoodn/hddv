@@ -134,7 +134,7 @@ public final class MainActivity extends Activity {
         settings.setLoadWithOverviewMode(true);
         settings.setCacheMode(WebSettings.LOAD_DEFAULT);
         settings.setUserAgentString(settings.getUserAgentString() +
-            " AutoTaxApp/1.2.4.18 " + (fullEdition ? "Full" : "Lite"));
+            " AutoTaxApp/1.2.30.2 " + (fullEdition ? "Full" : "Lite"));
 
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, false);
@@ -207,6 +207,20 @@ public final class MainActivity extends Activity {
         // the bounded JavaScript-to-native bridge for MediaStore or SAF.
         web.setDownloadListener((url,userAgent,contentDisposition,mimeType,length)->
             downloads.handleHttpDownload(url,userAgent,contentDisposition,mimeType,length));
+        // Long-press an HTTPS image in the APK to save it natively. WebView
+        // blobs and data: screenshots are handled by the private bridge.
+        web.setOnLongClickListener(view -> {
+            WebView.HitTestResult hit=web.getHitTestResult();
+            if(hit==null)return false;
+            int kind=hit.getType();
+            if(kind!=WebView.HitTestResult.IMAGE_TYPE &&
+               kind!=WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE)return false;
+            String url=hit.getExtra();
+            if(url==null||!url.startsWith("https://"))return false;
+            return downloads.handleHttpDownload(url,web.getSettings().getUserAgentString(),
+                null,null,-1L);
+        });
+
 
         // Native footer is the APK navigation. Both editions always have 4 items.
         LinearLayout nav = new LinearLayout(this);

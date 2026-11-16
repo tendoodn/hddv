@@ -1,4 +1,4 @@
-/* AutoTax 1.2.30.2: fixed official Extension releases folder. */
+/* AutoTax 1.2.30.4: fixed official Extension releases folder. */
 (()=>{'use strict';
  const FOLDER='https://drive.google.com/drive/folders/1q8l5pDqb0UzxFF2ma7Nm6KQyGX9UB0WF';
  function apply(){

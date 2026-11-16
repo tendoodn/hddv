@@ -8,7 +8,7 @@ const client=window.AutoTaxSharedClient||(window.AutoTaxSharedClient=window.supa
 const accountFlow=window.AutoTaxAccountFlow;
 if(!client||!$('webLoginDialog'))return;
 const dialogs=['webLoginDialog','webSignupDialog','webForgotDialog','webResetSentDialog','webNewPasswordDialog','webProfileDialog'];
-const logo='/favicon.svg?v=20261102b';
+const logo='/assets/autotax-avatar-fill-v1.svg?v=20261116a';
 const allowedEmail=v=>/^[^@\s]+@(gmail\.com|hotmail\.com|yahoo\.com|yahoo\.com\.vn)$/i.test(v);
 let account=null,recovery=false,resetCloseTimer=null,avatar=logo;
 let loginSubmitting=false,logoutSubmitting=false;

@@ -208,7 +208,7 @@ body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-
   <label>Giá trị giảm *<input id="couponValue" type="number" min="1" step="1" required placeholder="Ví dụ 20000 hoặc 20"></label>
   <label>Giới hạn lượt dùng (để trống = không hạn)<input id="couponLimit" type="number" min="1" step="1" placeholder="Ví dụ 100"></label>
   <label>Hết hạn (để trống = không hạn)<input id="couponExpiry" type="datetime-local"></label>
-  <div class="package-form-footer"><span class="sub">Chỉ Admin có quyền tạo/tạm dừng mã. Giá trị giảm được chốt cùng đơn hàng.</span><button id="couponCreate" type="submit">Tạo mã giảm giá</button></div>
+  <div class="package-form-footer"><span class="sub">Chỉ Admin có quyền tạo/tạm dừng mã. Giá trị giảm được chốt cùng đơn hàng.</span><button id="couponCreate" type="submit">Tạo mã giảm giá</button><button id="couponCancelEdit" class="secondary" type="button" hidden>Hủy sửa</button></div>
  </form>
  <div id="couponMessage" class="notice hidden" role="status" aria-live="polite"></div>
  <div class="actions"><button id="couponReload" class="secondary" type="button">Làm mới danh sách mã</button></div>

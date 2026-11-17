@@ -55,6 +55,48 @@ class MetadataTests(unittest.TestCase):
                 return result
         return patch.object(media.yt_dlp, "YoutubeDL", FakeYDL)
 
+    def test_retry_player_response_uses_android_client_once(self):
+        entry = {
+            "title": "YouTube public test", "duration": 60,
+            "formats": [
+                {"height": 360, "vcodec": "avc1", "acodec": "none"},
+                {"ext": "m4a", "vcodec": "none", "acodec": "mp4a"},
+            ],
+        }
+        calls = []
+        class RetryYDL:
+            def __init__(self, options):
+                self.options = options
+                calls.append(options)
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def extract_info(self, url, download=False):
+                if "extractor_args" not in self.options:
+                    raise RuntimeError("Failed to extract any player response")
+                return entry
+        with patch.object(media.yt_dlp, "YoutubeDL", RetryYDL):
+            result = media.inspect("https://youtu.be/dQw4w9WgXcQ")
+        self.assertEqual(result["extractor_client"], "android")
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(calls[1]["extractor_args"]["youtube"]["player_client"], ["android"])
+
+    def test_non_player_error_does_not_retry(self):
+        calls = []
+        class DeniedYDL:
+            def __init__(self, options): calls.append(options)
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def extract_info(self, url, download=False): raise RuntimeError("HTTP Error 403")
+        with patch.object(media.yt_dlp, "YoutubeDL", DeniedYDL):
+            with self.assertRaisesRegex(RuntimeError, "403"):
+                media.inspect("https://youtu.be/dQw4w9WgXcQ")
+        self.assertEqual(len(calls), 1)
+
+    def test_player_response_failure_message_explains_root_issue(self):
+        message = media.friendly_error(RuntimeError("Failed to extract any player response"))
+        self.assertIn("YouTube", message)
+        self.assertIn("yt-dlp", message)
+
     def test_youtube_has_mp3_and_mp4(self):
         entry = {
             "title": "Demo", "duration": 100, "thumbnail": "https://example.org/thumb.jpg",

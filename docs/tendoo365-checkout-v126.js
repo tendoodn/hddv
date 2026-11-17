@@ -1,0 +1,123 @@
+/* AutoTax TENDOO365: server-gated checkout preview. No payment unless plan ACTIVE. */
+(()=>{
+'use strict';
+if(window.__AutoTaxTendooCheckoutV126)return;
+window.__AutoTaxTendooCheckoutV126=true;
+const client=window.AutoTaxSharedClient,root=document.getElementById('tendoo365SaleContainer');
+if(!client||!root)return;
+const elem=(tag,content)=>{const e=document.createElement(tag);if(content!==undefined)e.textContent=content;return e};
+const allowedMst=s=>/^(?:\d{10}|\d{12}|\d{13})$/.test(String(s||''));
+const money=n=>Number(n).toLocaleString('vi-VN')+'đ';
+const card=elem('div');card.className='plan';
+const title=elem('h3','TENDOO365 · Đồng bộ nhập kho Tendoo');
+const price=elem('strong','Đang đọc giá…');price.className='price';
+const note=elem('p','Đang kiểm tra điều kiện mở bán…');note.className='muted';
+const button=elem('button','Chưa mở thanh toán');button.type='button';button.disabled=true;
+card.append(title,elem('p','Gói theo MST, thời hạn 365 ngày. Chỉ được cấp quyền sau khi máy chủ xác minh thanh toán.'),price,note,button);
+root.append(card);
+let active=false,busy=false,generation=0,dialog=null,timer=null;
+const validPlan=x=>x?.code==='TENDOO365'&&x.feature==='tendoo_import_stock'&&
+ x.validity_days===365&&Number.isSafeInteger(x.price_vnd)&&
+ x.price_vnd>=1000&&x.price_vnd<=100000000;
+async function catalog(){
+ const {data,error}=await client.rpc('autotax_tendoo_catalog_v126');
+ if(error||!validPlan(data))throw Error('Chưa xác minh được bảng giá TENDOO365.');
+ return data;
+}
+function cancelTimer(){if(timer){clearInterval(timer);timer=null}}
+function close(){cancelTimer();if(dialog?.open)dialog.close()}
+async function refresh(){
+ const i=++generation;
+ try{
+  const {data:{session}}=await client.auth.getSession();
+  if(i!==generation)return;
+  root.hidden=!session;
+  if(!session){active=false;return}
+  const data=await catalog();if(i!==generation)return;
+  price.textContent=money(data.price_vnd)+' / 365 ngày';
+  active=data.active===true;
+  note.textContent=active?'Đã mở bán · Chọn một MST đã liên kết để thanh toán.':
+   'Đang thử nghiệm SePay và nhập hàng; chưa nhận tiền thật.';
+  button.textContent=active?'Mua TENDOO365':'Chưa mở thanh toán';
+  button.disabled=!active||busy;
+ }catch(error){if(i===generation){active=false;button.disabled=true;note.textContent=error.message}}
+}
+function buildDialog(){
+ if(dialog)return dialog;
+ dialog=elem('dialog');dialog.id='tendoo365CheckoutDialog';
+ dialog.style.cssText='width:min(450px,92vw);padding:18px;border-radius:14px;border:1px solid #eab4c2;background:#fff;color:#222';
+ const heading=elem('h2','Thanh toán TENDOO365');
+ const info=elem('p','');info.id='tendoo365CheckoutInfo';
+ const select=elem('select');select.id='tendoo365CheckoutMst';select.style.cssText='width:100%;padding:10px;margin:12px 0';
+ const qr=elem('img');qr.id='tendoo365CheckoutQr';qr.hidden=true;qr.alt='QR thanh toán Tendoo365';qr.referrerPolicy='no-referrer';qr.style.cssText='max-width:100%;width:300px;margin:auto';
+ const pay=elem('button','Tạo QR');pay.type='button';pay.id='tendoo365CheckoutCreate';
+ const cancel=elem('button','Đóng');cancel.type='button';cancel.addEventListener('click',close);
+ dialog.append(heading,select,info,qr,pay,cancel);document.body.append(dialog);
+ dialog.addEventListener('close',cancelTimer);
+ pay.addEventListener('click',()=>void checkout(select,info,qr,pay));
+ return dialog;
+}
+async function open(){
+ if(!active||busy)return;
+ const d=buildDialog(),list=d.querySelector('#tendoo365CheckoutMst'),
+  info=d.querySelector('#tendoo365CheckoutInfo'),qr=d.querySelector('#tendoo365CheckoutQr'),
+  pay=d.querySelector('#tendoo365CheckoutCreate');
+ list.replaceChildren();qr.hidden=true;qr.style.display='none';pay.disabled=true;
+ info.textContent='Đang tải danh sách MST đã liên kết…';
+ if(!d.open)d.showModal();
+ try{
+  const {data,error}=await client.rpc('addon_list_my_mst_assignments');
+  if(error||!Array.isArray(data))throw Error('Không tải được hồ sơ MST.');
+  const msts=[...new Set(data.map(x=>String(x.mst||'').replace(/\D/g,'')).filter(allowedMst))];
+  if(!msts.length)throw Error('Chưa có hồ sơ MST. Vào Thông tin tài khoản để liên kết trước.');
+  for(const mst of msts){const opt=elem('option',mst);opt.value=mst;list.append(opt)}
+  info.textContent='Chọn MST rồi tạo QR. Không dùng mã khuyến mãi hoặc gói số tờ.';
+  pay.disabled=false;
+ }catch(error){info.textContent=error.message}
+}
+async function checkout(select,info,qr,pay){
+ if(busy||!active||!allowedMst(select.value))return;
+ busy=true;pay.disabled=true;cancelTimer();qr.hidden=true;qr.style.display='none';
+ info.textContent='Đang yêu cầu đơn hàng có giá và MST do máy chủ xác minh…';
+ try{
+  const plan=await catalog();
+  if(plan.active!==true)throw Error('Gói đang tạm đóng; không tạo đơn, không chuyển tiền.');
+  const {data:{session}}=await client.auth.getSession();
+  if(!session?.user?.id)throw Error('Phiên AutoTax đã hết hạn.');
+  const mst=select.value;
+  const {data,error}=await client.functions.invoke('autotax-tendoo-checkout-v126',{body:{mst}});
+  if(error||data?.success!==true||data.mst!==mst)throw Error('Máy chủ chưa xác nhận đơn. Không chuyển tiền.');
+  const payinfo=data.payment||{};
+  if(!/^[0-9a-f-]{36}$/i.test(String(data.order_id||''))||
+     !/^[A-Z0-9]{2,16}$/.test(String(payinfo.bank_code||''))||
+     !/^[0-9]{6,25}$/.test(String(payinfo.bank_account||''))||
+     !/^TDO[0-9A-F]{14}$/.test(String(payinfo.transfer_content||''))||
+     !Number.isSafeInteger(Number(payinfo.amount_vnd))||
+     Number(payinfo.amount_vnd)<1000||Number(payinfo.amount_vnd)>100000000||
+     !(Date.parse(String(payinfo.expires_at||''))>Date.now()))
+   throw Error('Dữ liệu thanh toán không hợp lệ, không hiện QR.');
+  const url=new URL('https://img.vietqr.io/image/'+payinfo.bank_code+'-'+payinfo.bank_account+'-compact2.png');
+  url.searchParams.set('amount',String(payinfo.amount_vnd));
+  url.searchParams.set('addInfo',payinfo.transfer_content);
+  url.searchParams.set('accountName',String(payinfo.account_name||'').slice(0,100));
+  qr.src=url.toString();qr.hidden=false;qr.style.display='block';
+  info.textContent='Đơn '+payinfo.transfer_content+' · '+money(payinfo.amount_vnd)+
+   ' · MST '+mst+'. Chỉ chuyển tiền theo QR đã được máy chủ xác nhận.';
+  const expires=Date.parse(payinfo.expires_at),orderId=data.order_id;
+  timer=setInterval(()=>void (async()=>{
+   if(!dialog?.open||Date.now()>=expires){cancelTimer();return}
+   const {data:row,error:err}=await client.from('autotax_tendoo_orders_v125')
+    .select('status').eq('id',orderId).maybeSingle();
+   if(err)return;
+   if(row?.status==='paid'){cancelTimer();qr.hidden=true;qr.style.display='none';
+    info.textContent='Thanh toán đã xác minh. Quyền MST đang được cập nhật.';void refresh();}
+   if(['cancelled','failed','refunded'].includes(row?.status)){cancelTimer();
+    qr.hidden=true;qr.style.display='none';info.textContent='Đơn không còn hiệu lực.';}
+  })(),8000);
+ }catch(error){info.textContent=error.message}
+ finally{busy=false;pay.disabled=!active}
+}
+button.addEventListener('click',()=>void open());
+client.auth.onAuthStateChange(()=>setTimeout(()=>void refresh(),0));
+void refresh();
+})();

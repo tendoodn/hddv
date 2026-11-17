@@ -8,7 +8,7 @@ VERSION="${AUTOTAX_PDF_VERSION:-1.2.30.4}"
 WORK="$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/autotax-pdf-build.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
 
-for tool in node npm python3 curl zip unzip gzip; do
+for tool in node npm python3 curl zip unzip gzip split; do
   command -v "$tool" >/dev/null 2>&1 || { echo "Missing build dependency: $tool" >&2; exit 1; }
 done
 mkdir -p "$WORK/npm" "$WORK/stage" "$OUT_DIR"
@@ -99,6 +99,46 @@ rm -f "$OUT_DIR/AutoTax-PDF-Windows-Offline.zip" "$OUT_DIR/AutoTax-PDF-Linux-LAN
 (cd "$WORK/stage" && zip -q -r -9 "$OUT_DIR/AutoTax-PDF-Windows-Offline.zip" "AutoTax-PDF-Windows-Offline")
 (cd "$WORK/stage" && zip -q -r -9 "$OUT_DIR/AutoTax-PDF-Linux-LAN.zip" "AutoTax-PDF-Linux-LAN")
 (cd "$OUT_DIR" && sha256sum AutoTax-PDF-Windows-Offline.zip AutoTax-PDF-Linux-LAN.zip > SHA256SUMS.txt)
+# Offline mail transfer: conservative 3 MiB parts stay below typical 5 MB SMTP
+# limits even after MIME base64 overhead (~4 MiB plus headers).
+# Each part has an independent checksum. Reassembly is byte-for-byte lossless.
+rm -f "$OUT_DIR"/AutoTax-PDF-Linux-LAN.zip.part[0-9][0-9][0-9].bin
+split -b 3m -d -a 3 --additional-suffix=.bin \\
+  "$OUT_DIR/AutoTax-PDF-Linux-LAN.zip" "$OUT_DIR/AutoTax-PDF-Linux-LAN.zip.part"
+(cd "$OUT_DIR" && sha256sum AutoTax-PDF-Linux-LAN.zip.part[0-9][0-9][0-9].bin > LINUX_MAIL_PARTS_SHA256SUMS.txt)
+cat > "$OUT_DIR/LINUX_MAIL_README.txt" <<'README'
+AUTOTAX PDF LINUX/LAN OFFLINE 1.2.30.4 - CHUYEN QUA MAIL NOI BO
+============================================================
+Bo Linux da chia thanh nhieu phan 3 MiB (khoang 3.15 MB/tep).
+May Linux KHONG CAN Internet. Phan mem chay offline, may can Python 3.
+
+A. Tren may co Internet: tai tat ca cac tep ten
+   AutoTax-PDF-Linux-LAN.zip.part000.bin, part001.bin, ...
+   va hai tep LINUX_MAIL_PARTS_SHA256SUMS.txt + SHA256SUMS.txt.
+   Moi thu gui dinh kem 1 tep .bin (duoi 5 MB); gui du so thu.
+   Chi dung email noi bo neu chinh sach quan tri mang cho phep.
+
+B. Tren Linux: tai tat ca tep .bin ve CUNG MOT thu muc, giu ten goc.
+   Mo Terminal trong thu muc do, chay:
+
+     sha256sum -c LINUX_MAIL_PARTS_SHA256SUMS.txt
+     cat AutoTax-PDF-Linux-LAN.zip.part???.bin > AutoTax-PDF-Linux-LAN.zip
+     sha256sum -c SHA256SUMS.txt --ignore-missing
+     unzip -t AutoTax-PDF-Linux-LAN.zip
+     unzip AutoTax-PDF-Linux-LAN.zip
+     cd AutoTax-PDF-Linux-LAN
+     chmod +x start.sh
+     ./start.sh
+
+C. Truy cap: http://IP-MAY-LINUX:8080/ (tren LAN)
+   hoac http://127.0.0.1:8080/ (tren chinh may Linux).
+
+Neu sha256sum bao FAILED/NOT FOUND: thieu phan, thu khac ten hoac tep
+bi sua doi. KHONG giai nen cho den khi kiem tra thanh cong.
+Neu mail chan .bin/tep nen: dung kenh chuyen tep duoc IT phe duyet,
+khong doi duoi de vuot quy dinh an toan.
+README
+
 unzip -tq "$OUT_DIR/AutoTax-PDF-Windows-Offline.zip" >/dev/null
 unzip -tq "$OUT_DIR/AutoTax-PDF-Linux-LAN.zip" >/dev/null
 ls -lh "$OUT_DIR"/*.zip

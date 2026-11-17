@@ -7,6 +7,35 @@ const $=id=>document.getElementById(id);
 const money=n=>Number(n||0).toLocaleString('vi-VN')+' ₫';
 const num=v=>{const n=Number(v);return Number.isFinite(n)?n:0};
 const app=()=>window.WebInvoiceApp;
+// Heavy stock catalog parsing and DATA365 checkout are loaded only on demand.
+// Fixed same-origin URLs (never user-controlled) and one flight per module.
+const optionalModules=new Map();
+function ensureOptionalModule(kind){
+ const config={
+  stock:{src:'/web/tendoo-import.js?v=1.2.30.4',ready:()=>typeof window.TendooImport?.catalog==='function'},
+  data365:{src:'/data365-payment.js?v=1.2.30.4',ready:()=>typeof window.AutoTaxData365Payment?.open==='function'}
+ }[kind];
+ if(!config)return Promise.reject(Error('Bộ chức năng không hợp lệ.'));
+ if(config.ready())return Promise.resolve();
+ if(optionalModules.has(kind))return optionalModules.get(kind);
+ const loading=new Promise((resolve,reject)=>{
+  const tag=document.createElement('script');
+  tag.src=config.src;tag.async=true;
+  let finished=false;
+  const done=error=>{
+   if(finished)return;
+   finished=true;clearTimeout(timeout);
+   if(error){tag.remove();reject(error)}else resolve();
+  };
+  const timeout=setTimeout(()=>done(Error('Hết thời gian tải bộ '+kind+'.')),12000);
+  tag.addEventListener('load',()=>done(config.ready()?null:Error('Bộ '+kind+' chưa khởi tạo.')),{once:true});
+  tag.addEventListener('error',()=>done(Error('Không tải được bộ '+kind+'.')),{once:true});
+  document.head.append(tag);
+ });
+ optionalModules.set(kind,loading);
+ void loading.catch(()=>optionalModules.delete(kind));
+ return loading;
+}
 const keyOf=r=>String(r.key||[r.kind,r.form,r.khhdon,r.shdon,r.nbmst,r.nmmst].join('|'));
 const IMPORTED_STORE='autotax_imported_invoices_v122';
 const importedKey=r=>[r.kind||'',r.form||'',String(r.nbmst||'').replace(/\\D/g,''),String(r.nmmst||'').replace(/\\D/g,''),r.khhdon||'',String(r.shdon||''),String(r.tdlap||r.nlap||'').slice(0,10)].join('|');
@@ -69,7 +98,6 @@ const cache=()=>window.AutoTaxWebStockCache;
 const stockStatus=(text,error=false)=>{
  const el=$('stockStatus');el.textContent=text;el.style.color=error?'#ff8b94':'#b5efce';
 };
-const normalSku=product=>window.TendooImport.normalize(product.name);
 let lastStats=null;
 const alertPref='autotax_web_disable_k_popup_v1';
 function bothKindsChecked(){
@@ -423,6 +451,7 @@ async function allocateSpnCodes(entries){
  return list;
 }
 async function commitCatalogFile(file,prepared){
+ await ensureOptionalModule('stock');
  const user=app()?.getAccount?.()?.id,client=app()?.getClient?.();
  await refreshData365State();
  const platform=stockPlatform,mst=currentMst();
@@ -470,6 +499,7 @@ async function restoreCatalog(){
  updateSkuDialog();scheduleMismatchCheck();
 }
 async function loadCatalog(event){
+ await ensureOptionalModule('stock');
  const file=event.target.files?.[0];
  event.target.value='';
  if(!file)return;
@@ -503,6 +533,7 @@ function scheduleMismatchCheck(){
  mismatchCheckTimer=setTimeout(()=>void detectMismatch(id,0),650);
 }
 async function detectMismatch(id,tries){
+ await ensureOptionalModule('stock');
  if(id!==mismatchCheckSeq||!catalog.length||!validMst(currentMst()))return;
  if(app()?.busy()){
   if(tries<8)mismatchCheckTimer=setTimeout(()=>void detectMismatch(id,tries+1),1000);
@@ -560,8 +591,8 @@ async function useData365(){
   }else skuFeedback('DATA365 đang hoạt động cho tài khoản này.');
   return;
  }
- if(!window.AutoTaxData365Payment)return skuFeedback('Bộ thanh toán đang tải. Vui lòng làm mới trang.',true);
  try{
+  await ensureOptionalModule('data365');
   await window.AutoTaxData365Payment.open({
    client,
    onPaid:async()=>{
@@ -639,6 +670,7 @@ function renderMappings(missing){
  }
 }
 async function openMapping(){
+ await ensureOptionalModule('stock');
  try{
   stockStatus('Đang đọc chi tiết để xác định các SKU thiếu…');
   await withPurchaseDetails(async(target,detailMap)=>{
@@ -651,6 +683,7 @@ async function openMapping(){
  }catch(e){stockStatus(e.message,true)}
 }
 async function createMissingProductsFile(){
+ await ensureOptionalModule('stock');
  try{
   if(stockPlatform!=='tendoo')throw Error('Tạo thêm sản phẩm hiện dùng mẫu Tendoo.');
   await window.AutoTaxHeavy?.ensureExport('excel');
@@ -674,6 +707,7 @@ async function persistMappings(){
  scheduleMismatchCheck();
 }
 async function exportStock(single=false){
+ await ensureOptionalModule('stock');
  try{
   await window.AutoTaxHeavy?.ensureExport('stock');
   if(!globalThis.Xlsx?.buildXlsx)throw Error('Bộ tạo Excel chưa tải được.');

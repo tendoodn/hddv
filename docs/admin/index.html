@@ -235,6 +235,11 @@ body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-
 #grantCustomerMatches .grant-customer-choice:hover,#grantCustomerMatches .grant-customer-choice:focus-visible{background:#eff6ff;outline:2px solid #93c5fd}
 #grantCustomerMatches small{font-weight:500}
 #grantCustomerMatches>.muted{display:block;padding:12px}
+#grantMstDialog{width:min(570px,94vw);max-height:88dvh;overflow:auto;border-radius:15px;padding:20px}
+#grantMstList{display:grid;gap:8px;max-height:44dvh;overflow:auto;margin:12px 0}
+#grantMstList label{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid #e6dadb;border-radius:9px;cursor:pointer}
+#grantMstList label:has(input:checked){border-color:#e60012;background:#fff1f2}
+#grantMstList input{width:18px;height:18px;accent-color:#e60012}
 </style>
 <section id="adminPackageGrant" class="panel"><h2>Cấp gói trực tiếp bởi quản trị</h2><p class="sub">Admin chọn tài khoản và một trong các gói sản phẩm đang mở để cấp quyền ngay, không cần khách thanh toán. Lượt hóa đơn được cộng dồn; mỗi gói MST có hạn 365 ngày riêng. Mọi lần cấp đều lưu nhật ký quản trị.</p><div class="actions"><label class="grant-customer-field" for="grantCustomerSearch">Khách hàng
  <span class="grant-search">
@@ -243,6 +248,14 @@ body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-
   <div id="grantCustomerMatches" class="grant-customer-matches hidden" role="listbox" aria-label="Kết quả tìm khách hàng"></div>
  </span>
 </label><label>Gói cần cấp <select id="grantPackage" aria-label="Gói cần cấp"><option value="">Chọn gói</option></select></label><button id="grantNow" type="button">Cấp gói cho khách hàng</button></div><div id="grantMessage" class="notice hidden" role="status"></div></section>
+<dialog id="grantMstDialog" aria-labelledby="grantMstTitle">
+ <h2 id="grantMstTitle">Chọn MST để cấp gói</h2>
+ <p id="grantMstDescription" class="sub"></p>
+ <div id="grantMstList"></div>
+ <p id="grantMstStatus" role="status" class="muted"></p>
+ <div class="actions"><button id="grantMstSubmit" type="button">Cấp gói đã chọn</button>
+ <button id="grantMstCancel" type="button" class="secondary">Đóng</button></div>
+</dialog>
 <section class="panel" id="packageHistorySection"><div class="row"><div><h2>Lịch sử mua và cấp gói</h2><p class="sub">Mua gói và cấp gói bởi quản trị · mỗi trang tối đa 10 giao dịch.</p></div><button id="togglePackageHistory" class="secondary" type="button">Xem lịch sử gói</button></div></section>
 <dialog id="packageHistoryDialog" class="history-modal" aria-labelledby="packageHistoryTitle">
  <div class="row"><div><h2 id="packageHistoryTitle">Lịch sử mua và cấp gói</h2><p id="packageHistoryCount" class="muted"></p></div><button id="closePackageHistory" type="button" class="secondary" aria-label="Đóng lịch sử gói">Đóng ✕</button></div>
@@ -396,7 +409,7 @@ body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-
 <script id="autotax-supabase-cdn-fallback">if(!window.supabase){document.write('<scr'+'ipt src="https://unpkg.com/@supabase/supabase-js@2.76.1/dist/umd/supabase.js"></scr'+'ipt>')}</script>
 <script src="/auth-extension-bridge.js?v=1.2.30.2"></script><script src="./admin-mst.js?v=120nov2"></script><script>
 const client=window.AutoTaxSharedClient||(window.AutoTaxSharedClient=window.supabase.createClient("https://lggtdlxztweyyzdcjkbg.supabase.co","sb_publishable_AQwqzKthtToSqBVIVUy7Kw_dzNJMkIn"));
-const $=id=>document.getElementById(id);let allUsers=[],allPackages=[],customerPage=1,packagePage=1;
+const $=id=>document.getElementById(id);let allUsers=[],allPackages=[],customerPage=1,packagePage=1,grantTendooPlan=null,grantPending=null;
 function msg(id,t,e=false){$(id).textContent=t;$(id).classList.remove("hidden","error");if(e)$(id).classList.add("error")}
 function fmt(v){return v?new Date(v).toLocaleString("vi-VN"):"—"}
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
@@ -466,6 +479,10 @@ async function loadPlans(){
  if(error||comboError)return msg("msg","Không tải được danh mục gói: "+(error||comboError).message,true);
  const combos=new Map((comboRows||[]).map(row=>[row.package_code,row]));
  allPackages=(Array.isArray(data)?data:[]).map(p=>({...p,combo:combos.get(p.code)||null}));
+ const {data:tendooCatalog,error:tendooError}=await client.rpc('autotax_tendoo_catalog_v126');
+ grantTendooPlan=!tendooError&&tendooCatalog?.active===true&&tendooCatalog.code==='TENDOO365'?
+  {code:'TENDOO365',name:'Nhập hàng Tendoo365',family:'tendoo',quantity:1,
+   validity_days:365,price_vnd:tendooCatalog.price_vnd,active:true}:null;
  const filter=$("packageStatusFilter").value;
  const match=p=>filter==="all"||(filter==="active"&&p.active)||(filter==="inactive"&&!p.active)||p.family===filter||(filter==="combo"&&!!p.combo);
  const defaults=DEFAULT_CODES.map(code=>allPackages.find(p=>p.code===code)).filter(p=>p&&match(p));
@@ -496,10 +513,11 @@ async function loadPlans(){
  $("packageCustomPrices").innerHTML=customVisible.map(p=>renderRow(p,true)).join("")||
    '<tr><td colspan="8">Chưa có gói tự tạo.</td></tr>';
  const grant=$("grantPackage"),selected=grant.value;
- grant.innerHTML='<option value="">Chọn gói cấp</option>'+allPackages.filter(p=>p.active).map(p=>
+ const grantCatalog=[...allPackages.filter(p=>p.active),...(grantTendooPlan?[grantTendooPlan]:[])];
+ grant.innerHTML='<option value="">Chọn gói cấp</option>'+grantCatalog.map(p=>
   '<option value="'+esc(p.code)+'">'+esc(p.code)+' · '+esc(p.name)+' · '+
-   (p.family==="storage"?'Lưu trữ · '+(p.validity_days||365)+' ngày':p.combo?p.quantity+' MST + '+p.combo.invoice_quantity+' tờ · '+p.validity_days+' ngày':p.family==="mst"?p.validity_days+" ngày":p.quantity+" lượt")+'</option>').join('');
- if(allPackages.some(p=>p.code===selected&&p.active))grant.value=selected;
+   (p.family==="tendoo"?'1 MST / 365 ngày':p.family==="storage"?'Lưu trữ · '+(p.validity_days||365)+' ngày':p.combo?p.quantity+' MST + '+p.combo.invoice_quantity+' tờ · '+p.validity_days+' ngày':p.family==="mst"?p.validity_days+" ngày":p.quantity+" lượt")+'</option>').join('');
+ if(grantCatalog.some(p=>p.code===selected&&p.active))grant.value=selected;
 }
 async function updateCatalogRow(e){
  const b=e.target.closest("button");if(!b)return;

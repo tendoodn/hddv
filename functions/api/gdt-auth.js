@@ -30,16 +30,60 @@ export async function onRequestPost({request}){
   const origin=request.headers.get('origin');
   if(origin!=='https://tracuuhoadon.top'&&origin!=='https://www.tracuuhoadon.top')
    return reply({error:'origin_not_allowed'},403);
-  if(Number(request.headers.get('content-length')||0)>4096)return reply({error:'payload_too_large'},413);
+  if(Number(request.headers.get('content-length')||0)>14000)return reply({error:'payload_too_large'},413);
   const authorization=request.headers.get('authorization')||'';
   if(!/^Bearer [A-Za-z0-9_.-]+$/i.test(authorization))return reply({error:'autotax_sign_in_required'},401);
   const auth=await fetch(SUPABASE+'/auth/v1/user',{
    headers:{authorization,apikey:APIKEY},signal:AbortSignal.timeout(7000)
   });
   if(!auth.ok)return reply({error:'autotax_session_expired'},401);
-  const input=await request.json();
+  const raw=await request.text();
+  if(raw.length>14000)return reply({error:'payload_too_large'},413);
+  const input=JSON.parse(raw);
   const op=String(input?.op||'');
-  if(op!=='captcha'&&op!=='authenticate')return reply({error:'unsupported_operation'},400);
+  if(!['captcha','authenticate','get'].includes(op))return reply({error:'unsupported_operation'},400);
+  // Invoice read-only traffic stays subject to the same MST license and
+  // GDT session checks as the primary Supabase gateway.
+  if(op==='get'){
+   const target=String(input?.url||''),taxToken=String(input?.gdtToken||'');
+   if(target.length>2500||taxToken.length>5000)return reply({error:'invalid_upstream_host'},400);
+   let url;try{url=new URL(target)}catch{return reply({error:'invalid_upstream_host'},400)}
+   const allowed=[
+    /^\\/api\\/security-taxpayer\\/profile$/,
+    /^\\/api\\/(?:query|sco-query)\\/invoices\\/(?:purchase|sold)$/,
+    /^\\/api\\/(?:query|sco-query)\\/invoices\\/(?:detail|export-xml)$/
+   ];
+   if(url.origin!==GDT||!allowed.some(re=>re.test(url.pathname))||
+     url.username||url.password)return reply({error:'upstream_path_not_allowed'},403);
+   if(!taxToken)return reply({error:'gdt_sign_in_required'},401);
+   let taxpayer='';
+   try{
+    const body=taxToken.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');
+    const claims=JSON.parse(atob(body));
+    if(claims.exp&&claims.exp*1000<Date.now())return reply({error:'gdt_sign_in_required'},401);
+    taxpayer=String(claims.sub||'').replace(/\\D/g,'');
+   }catch{return reply({error:'gdt_sign_in_required'},401)}
+   const mst=String(input.mst||'').replace(/\\D/g,'');
+   if(!mstValid(mst)||taxpayer!==mst)return reply({error:'gdt_mst_mismatch'},403);
+   const check=await fetch(SUPABASE+'/rest/v1/rpc/addon_verify_session_mst_v33',{
+    method:'POST',headers:{authorization,apikey:APIKEY,'content-type':'application/json'},
+    body:JSON.stringify({p_mst:mst}),redirect:'manual',signal:AbortSignal.timeout(9000)
+   });
+   if(!check.ok)return reply({error:'autotax_entitlement_unavailable'},403);
+   const permitted=await check.json().catch(()=>null);
+   if(permitted?.allowed!==true)return reply({error:permitted?.reason||'mst_not_authorized'},403);
+   const extra=input.headers&&typeof input.headers==='object'&&!Array.isArray(input.headers)?input.headers:{};
+   const h=upstreamHeaders('/tra-cuu/tra-cuu-hoa-don');
+   h.authorization='Bearer '+taxToken;
+   h.action=String(extra.Action||'').slice(0,220);
+   for(const k of ['ckey','cvalue'])if(extra[k])h[k]=String(extra[k]).slice(0,150);
+   const invoice=await fetch(url.toString(),{
+    headers:h,redirect:'manual',signal:AbortSignal.timeout(60000)
+   });
+   return new Response(invoice.body,{status:invoice.status,headers:{
+    ...JSON_HEADERS,'content-type':invoice.headers.get('content-type')||'application/octet-stream'
+   }});
+  }
   const endpoint=op==='captcha'?'/tra-cuu/tra-cuu-hoa-don':'/dang-nhap';
   const h=upstreamHeaders(endpoint);
   let session=validCookie(input?.session);

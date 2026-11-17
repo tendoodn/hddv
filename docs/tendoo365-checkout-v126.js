@@ -36,7 +36,7 @@ async function refresh(){
   const data=await catalog();if(i!==generation)return;
   price.textContent=money(data.price_vnd)+' / 365 ngày';
   active=data.active===true;
-  note.textContent=active?'Đã mở bán · Chọn một MST đã liên kết để thanh toán.':
+  note.textContent=active?'Đã mở bán để kiểm thử. Đường nhập hàng Tendoo đang nghiệm thu; chỉ chuyển tiền khi chủ động kiểm tra.':
    'Đang thử nghiệm SePay và nhập hàng; chưa nhận tiền thật.';
   button.textContent=active?'Mua TENDOO365':'Chưa mở thanh toán';
   button.disabled=!active||busy;
@@ -71,7 +71,7 @@ async function open(){
   const msts=[...new Set(data.map(x=>String(x.mst||'').replace(/\D/g,'')).filter(allowedMst))];
   if(!msts.length)throw Error('Chưa có hồ sơ MST. Vào Thông tin tài khoản để liên kết trước.');
   for(const mst of msts){const opt=elem('option',mst);opt.value=mst;list.append(opt)}
-  info.textContent='Chọn MST rồi tạo QR. Không dùng mã khuyến mãi hoặc gói số tờ.';
+  info.textContent='Chọn MST đã liên kết và chuyển Chế độ sử dụng sang MST trước khi mua. Không dùng gói số tờ.';
   pay.disabled=false;
  }catch(error){info.textContent=error.message}
 }
@@ -109,8 +109,23 @@ async function checkout(select,info,qr,pay){
    const {data:row,error:err}=await client.from('autotax_tendoo_orders_v125')
     .select('status').eq('id',orderId).maybeSingle();
    if(err)return;
-   if(row?.status==='paid'){cancelTimer();qr.hidden=true;qr.style.display='none';
-    info.textContent='Thanh toán đã xác minh. Quyền MST đang được cập nhật.';void refresh();}
+   if(row?.status==='paid'){
+    cancelTimer();qr.hidden=true;qr.style.display='none';
+    // Payment and entitlement are settled in one server transaction. Verify
+    // this exact MST's current authority before claiming activation in UI.
+    try{
+     const {data:grant,error:grantError}=await client.rpc('autotax_tendoo_entitlement_v125',{p_mst:mst});
+     if(!grantError&&grant?.allowed===true&&grant.mst===mst){
+      info.textContent='✓ Thanh toán thành công. TENDOO365 đã kích hoạt cho MST '+mst+
+       (grant.expires_at?' · Hạn đến '+new Date(grant.expires_at).toLocaleDateString('vi-VN'):'')+'.';
+     }else if(grant?.reason==='mst_mode_required'){
+      info.textContent='Đơn đã thanh toán. Chuyển sang chế độ sử dụng MST để kiểm tra quyền nhập hàng. Không chuyển tiền lần nữa.';
+     }else{
+      info.textContent='Đã xác nhận thanh toán nhưng quyền MST chưa xác minh được. Không chuyển tiền lần nữa; liên hệ hỗ trợ để đối soát.';
+     }
+    }catch{info.textContent='Đã xác nhận thanh toán. Chưa đọc được quyền MST; không chuyển tiền lần nữa.'}
+    void refresh();
+   }
    if(['cancelled','failed','refunded'].includes(row?.status)){cancelTimer();
     qr.hidden=true;qr.style.display='none';info.textContent='Đơn không còn hiệu lực.';}
   })(),8000);

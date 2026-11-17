@@ -5,9 +5,9 @@
 if(window.__AutoTaxExtensionAuthBridge)return;
 window.__AutoTaxExtensionAuthBridge=true;
 const CONTRACT=window.AutoTaxContract;
-const BASE=CONTRACT?.supabase.url||'https://lggtdlxztweyyzdcjkbg.supabase.co';
+const BASE=CONTRACT?.supabase?.url||'https://lggtdlxztweyyzdcjkbg.supabase.co';
 const KEY=CONTRACT?.supabase.publishableKey||'sb_publishable_AQwqzKthtToSqBVIVUy7Kw_dzNJMkIn';
-const SOURCE=CONTRACT?.auth.webSource||'autotax-web-auth-v1';
+const SOURCE=CONTRACT?.auth?.webSource||'autotax-web-auth-v1';
 const EXT_SOURCE=CONTRACT?.auth.addonSource||'autotax-extension-auth-v1';
 const WEB_AT=CONTRACT?.auth.webAtKey||'autotax_auth_web_sync_at_v1';
 const EXT_LOGOUT_SEEN=CONTRACT?.auth.logoutSeenKey||'autotax_ext_logout_seen_v12415';
@@ -79,7 +79,7 @@ async function applyExtensionState(msg){
  if(window.__autotaxLoginBusy){finish();return}
  // A click on Add-on "Đăng xuất" beats all old Web tokens and timestamps.
  // Apply it once, across every Web tab, even if webAt was artificially newer.
- const authoritativeLogout=msg.state==='signed_out'&&
+ const authoritativeLogout=msg.state==='signed_out'&&msg.explicitLogout===true&&
   ['extension','web'].includes(msg.authSource);
  if(authoritativeLogout&&(extAt>seenExtensionLogout()||(logoutFenced()&&!!current))){
   setLogoutFence(true,extAt);
@@ -125,7 +125,7 @@ async function applyExtensionState(msg){
  const at=webAt();
  if(extAt<=at){
   // Two-way last-action-wins: relay the more recent Web session to Add-on.
-  if(extAt<at)pushState(current?'signed_in':'signed_out',current);
+  if(extAt<at&&current)pushState('signed_in',current);
   else if(extAt===0&&current)pushState('signed_in',current);
   finish();return;
  }
@@ -144,8 +144,9 @@ async function applyExtensionState(msg){
   }
   setWebAt(Math.max(extAt,webAt()));
  }else if(msg.state==='signed_out'){
-  // First-install bootstrap and explicit Add-on logout both revoke the local
-  // browser session; Supabase propagates it to Web/PWA tabs of this origin.
+  // Passive Add-on snapshots must not terminate a live Web session.
+  if(msg.explicitLogout!==true){finish();return}
+  // Only explicit user logout can revoke the Web session.
   if(extAt<=webAt()){finish();return}
   if(current){
    applying=true;
@@ -220,9 +221,9 @@ client.auth.onAuthStateChange((event,session)=>{
    pushState('signed_in',session);
   }else if(event==='SIGNED_OUT'){
    lastObservedToken='';
-   // This is an actual browser sign-out, not an initial snapshot or tab focus.
-   // Propagate it as an authoritative logout, including to all Add-on panels.
-   pushState('signed_out',null,Date.now(),false,true);
+   // A failed refresh can also emit SIGNED_OUT. Only manual Web logout
+   // propagates the durable sign-out fence to Add-on and other tabs.
+   if(logoutFenced())pushState('signed_out',null,Date.now(),false,true);
   }
  });
 });

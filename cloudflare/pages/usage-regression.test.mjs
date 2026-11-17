@@ -86,7 +86,7 @@ test('Admin footer editing UI and client are no longer loaded',()=>{
  assert.match(adminHtml,/issuerRegistryPanel/,'Do not disturb issuer admin function');
  // Gift/unlock-code UI was retired; preserve the current direct package grant flow.
  assert.match(adminHtml,/id="grantNow"/,'Admin must still show the grant action');
- assert.match(adminHtml,/addon_admin_grant_package_v32/,'Admin must still call the package-grant RPC');
+ assert.match(adminHtml,/autotax_admin_grant_selected_msts_v127/,'Admin must use the server-verified customer/MST package-grant RPC');
  assert.doesNotMatch(adminHtml,/unlockPackage/,'Retired unlock-code flow must not return');
 });
 

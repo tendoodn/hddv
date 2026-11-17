@@ -503,7 +503,20 @@ body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-
 </style>
 <style id="autotax-avatar-cover-v1">
 #webAvatar,#webProfileAvatar{box-sizing:border-box!important;object-fit:cover!important;object-position:center!important;border:0!important;padding:0!important;margin:0!important;border-radius:50%!important;overflow:hidden;background:#07121b!important;display:block}
-</style></head>
+</style><style id="autotax-email-feedback-v12304">
+#webLoginResend{display:none!important}
+#webEmailNoticeDialog{width:min(500px,calc(100vw - 28px));padding:24px;max-height:90dvh;overflow:auto;border:2px solid #86efac;background:#f0fdf4;color:#14532d;border-radius:16px;box-shadow:0 24px 70px #0008}
+#webEmailNoticeDialog::backdrop{background:#101820a8}
+#webEmailNoticeDialog.is-unverified{border-color:#fca5a5;background:#fff1f2;color:#881337}
+#webEmailNoticeDialog h2{margin:0 0 12px;font-size:21px;color:inherit}
+#webEmailNoticeDialog .autotax-email-address{font-weight:700;overflow-wrap:anywhere}
+#webEmailNoticeDialog .autotax-email-mail-links{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
+#webEmailNoticeDialog .autotax-email-mail-links a{color:#1459ae;text-decoration:underline;min-height:36px;display:inline-flex;align-items:center;font-weight:650}
+#webEmailNoticeDialog .web-dialog-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+#webEmailNoticeDialog .web-dialog-actions button{flex:1 1 165px}
+#webEmailNoticeDialog .web-dialog-status.error{color:#9f1239}
+</style>
+</head>
 <body class="autotax-web-main">
 <style>
 #autotaxZaloDock{position:fixed;z-index:80;top:78px;right:12px;display:flex;align-items:flex-start;gap:6px;transition:transform .22s ease}
@@ -539,7 +552,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
   <p id="webLoginStatus" class="web-dialog-status" hidden role="status"></p>
   <div class="autotax-login-actions-grid"><button id="webLoginSubmit" type="submit">Đăng nhập</button><button id="webLoginToSignup" type="button" class="outline">Tạo tài khoản</button>
   <button id="webLoginToForgot" type="button" class="outline">Quên mật khẩu</button><a href="https://zalo.me/0393906086" target="_blank" rel="noopener noreferrer" class="web-dialog-button">Admin Reset Pass</a></div>
- <button id="webLoginResend" type="button" class="outline" hidden style="margin-top:8px;width:100%">Gửi lại email xác minh</button>
+ <button id="webLoginResend" type="button" hidden aria-hidden="true">Gửi lại email xác minh</button>
  </form>
 </dialog>
   <section class="search-card" aria-label="Tra cứu hóa đơn điện tử">
@@ -864,6 +877,21 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 
 <!-- Account flows are accessible without leaving AutoTax Web. -->
 
+<dialog id="webEmailNoticeDialog" class="web-account-dialog autotax-email-notice" aria-labelledby="webEmailNoticeTitle" aria-describedby="webEmailNoticeText">
+ <div class="web-dialog-head"><h2 id="webEmailNoticeTitle">Xác minh email AutoTax</h2></div>
+ <p id="webEmailNoticeText" role="status"></p>
+ <p id="webEmailNoticeAddress" class="autotax-email-address"></p>
+ <div class="autotax-email-mail-links">
+  <a href="https://mail.google.com/mail/u/0/#inbox" target="_blank" rel="noopener noreferrer">📩 Mở Gmail / ứng dụng mail</a>
+  <a href="https://outlook.live.com/mail/0/" target="_blank" rel="noopener noreferrer">Outlook</a>
+  <a href="https://mail.yahoo.com/" target="_blank" rel="noopener noreferrer">Yahoo Mail</a>
+ </div>
+ <p id="webEmailNoticeStatus" class="web-dialog-status" role="status" hidden></p>
+ <div class="web-dialog-actions">
+  <button id="webEmailNoticeResend" type="button">Gửi lại xác thực</button>
+  <button id="webEmailNoticeClose" type="button" class="outline">Đóng</button>
+ </div>
+</dialog>
 <dialog id="webSignupDialog" class="web-account-dialog" aria-labelledby="webSignupTitle">
  <form id="webSignupForm">
   <div class="web-dialog-head"><h2 id="webSignupTitle">Tạo tài khoản AutoTax</h2><button type="button" data-web-close="webSignupDialog" aria-label="Đóng">✕</button></div>

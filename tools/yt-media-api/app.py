@@ -16,6 +16,7 @@ from urllib.parse import parse_qs, urlsplit
 import asyncio
 import logging
 import os
+from importlib.metadata import PackageNotFoundError, version as package_version
 import re
 import secrets
 import shutil
@@ -47,6 +48,17 @@ HOSTS = {
 }
 AUDIO = {128, 192, 320}
 VIDEO = {144, 240, 360, 480, 720, 1080, 1440, 2160}
+
+def installed_ejs_version() -> str | None:
+    try:
+        return package_version("yt-dlp-ejs")
+    except PackageNotFoundError:
+        return None
+
+EXTRACTOR_VERSION = yt_dlp.version.__version__
+EJS_VERSION = installed_ejs_version()
+NODE_AVAILABLE = bool(shutil.which("node"))
+FFMPEG_AVAILABLE = bool(shutil.which("ffmpeg"))
 
 app = FastAPI(title="AutoMedia API", version="1.0.0", docs_url=None, redoc_url=None)
 app.add_middleware(
@@ -131,6 +143,11 @@ def ydl_options() -> dict:
 
 def friendly_error(exc: BaseException) -> str:
     msg = str(exc).lower()
+    if "failed to extract any player response" in msg:
+        return ("YouTube không trả dữ liệu trình phát cho máy chủ. Đã thử nguồn dự phòng; "
+                "vui lòng cập nhật yt-dlp hoặc kiểm tra giới hạn từ YouTube/địa chỉ IP máy chủ.")
+    if "http error 403" in msg or "403 forbidden" in msg:
+        return "YouTube từ chối yêu cầu tải (HTTP 403). Nguồn có thể giới hạn máy chủ hoặc quyền tải."
     if "private" in msg or "members-only" in msg or "login" in msg or "sign in" in msg:
         return "Nội dung cần đăng nhập hoặc bị giới hạn quyền truy cập."
     if "copyright" in msg or "drm" in msg or "premium" in msg or "vip" in msg:
@@ -142,9 +159,27 @@ def friendly_error(exc: BaseException) -> str:
     return "Không thể xử lý nội dung này. Nguồn phát có thể đã thay đổi hoặc không cung cấp luồng tải."
 
 
+def extract_info(url: str) -> tuple[dict, str]:
+    """Try the default YouTube extractor; retry once with a supported public client.
+
+    The fallback is intentionally limited to the exact player-response failure
+    observed in Render logs. We never supply credentials/cookies or bypass DRM.
+    """
+    try:
+        with yt_dlp.YoutubeDL(ydl_options()) as ydl:
+            return ydl.extract_info(url, download=False), "default"
+    except Exception as exc:
+        if provider(url) != "YouTube" or "failed to extract any player response" not in str(exc).lower():
+            raise
+        LOG.warning("YouTube player response unavailable with default client; retrying once with android")
+        opts = ydl_options()
+        opts["extractor_args"] = {"youtube": {"player_client": ["android"]}}
+        with yt_dlp.YoutubeDL(opts) as ydl:
+            return ydl.extract_info(url, download=False), "android"
+
+
 def inspect(url: str) -> dict:
-    with yt_dlp.YoutubeDL(ydl_options()) as ydl:
-        raw = ydl.extract_info(url, download=False)
+    raw, extractor_client = extract_info(url)
     if not isinstance(raw, dict) or raw.get("_type") in {"playlist", "multi_video"}:
         raise ValueError("Không hỗ trợ danh sách phát. Hãy dùng liên kết một video hoặc bài hát.")
     if raw.get("is_live") or raw.get("live_status") in {"is_live", "is_upcoming"}:
@@ -175,6 +210,7 @@ def inspect(url: str) -> dict:
         "provider": provider(url),
         "audio_options": [128, 192, 320],
         "video_options": quality,
+        "extractor_client": extractor_client,
     }
 
 
@@ -244,6 +280,8 @@ def perform(item: Job) -> None:
         if item.kind == "mp4" and item.quality not in meta["video_options"]:
             raise ValueError("Chất lượng video này không còn khả dụng.")
         opts = ydl_options()
+        if meta.get("extractor_client") == "android":
+            opts["extractor_args"] = {"youtube": {"player_client": ["android"]}}
         opts["skip_download"] = False
         opts["outtmpl"] = str(item.workdir / "source.%(ext)s")
         opts["progress_hooks"] = [progress_hook(item)]
@@ -295,7 +333,11 @@ async def no_store(request: Request, call_next):
 
 @app.get("/api/health")
 async def health():
-    return {"status": "ok", "service": "AutoMedia", "version": "1.0.0"}
+    return {
+        "status": "ok", "service": "AutoMedia", "version": "1.0.1",
+        "yt_dlp": EXTRACTOR_VERSION, "yt_dlp_ejs": EJS_VERSION,
+        "node_available": NODE_AVAILABLE, "ffmpeg_available": FFMPEG_AVAILABLE,
+    }
 
 
 @app.post("/api/info")

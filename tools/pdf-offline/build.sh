@@ -103,7 +103,7 @@ rm -f "$OUT_DIR/AutoTax-PDF-Windows-Offline.zip" "$OUT_DIR/AutoTax-PDF-Linux-LAN
 # limits even after MIME base64 overhead (~4 MiB plus headers).
 # Each part has an independent checksum. Reassembly is byte-for-byte lossless.
 rm -f "$OUT_DIR"/AutoTax-PDF-Linux-LAN.zip.part[0-9][0-9][0-9].bin
-split -b 3m -d -a 3 --additional-suffix=.bin \\
+split -b 3m -d -a 3 --additional-suffix=.bin \
   "$OUT_DIR/AutoTax-PDF-Linux-LAN.zip" "$OUT_DIR/AutoTax-PDF-Linux-LAN.zip.part"
 (cd "$OUT_DIR" && sha256sum AutoTax-PDF-Linux-LAN.zip.part[0-9][0-9][0-9].bin > LINUX_MAIL_PARTS_SHA256SUMS.txt)
 cat > "$OUT_DIR/LINUX_MAIL_README.txt" <<'README'

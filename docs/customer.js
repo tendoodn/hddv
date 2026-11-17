@@ -796,18 +796,45 @@ async function checkPaymentStatus(manual=false){
  })();
  try{return await paymentStatusPromise}finally{paymentStatusPromise=null}
 }
+let data365CheckoutLoad=null,data365CheckoutBusy=false;
+function ensureData365Checkout(){
+ if(typeof window.AutoTaxData365Payment?.open==='function')return Promise.resolve();
+ if(data365CheckoutLoad)return data365CheckoutLoad;
+ const request=new Promise((resolve,reject)=>{
+  const script=document.createElement('script');
+  script.src='/data365-payment.js?v=1.2.30.4';
+  script.async=true;
+  let settled=false;
+  const finish=error=>{
+   if(settled)return;
+   settled=true;clearTimeout(deadline);
+   if(error){script.remove();reject(error)}else resolve();
+  };
+  const deadline=setTimeout(()=>finish(Error('Quá thời gian tải bộ thanh toán DATA365.')),12000);
+  script.addEventListener('load',()=>finish(
+   typeof window.AutoTaxData365Payment?.open==='function'?null:Error('Bộ thanh toán chưa khởi tạo.')),{once:true});
+  script.addEventListener('error',()=>finish(Error('Không tải được bộ thanh toán DATA365.')),{once:true});
+  document.head.append(script);
+ });
+ data365CheckoutLoad=request;
+ void request.catch(()=>{if(data365CheckoutLoad===request)data365CheckoutLoad=null});
+ return request;
+}
 async function buy(packageCode,button,options={}){
  if(packageCode==="DATA365"){
-  if(!window.AutoTaxData365Payment)return showMessage("Bộ thanh toán DATA365 chưa tải. Vui lòng tải lại trang.",true);
+  if(data365CheckoutBusy)return;
+  data365CheckoutBusy=true;
   // Dedicated QR checkout; no coupon UI or replacement order for DATA365.
   closePayment();
   try{
+   await ensureData365Checkout();
    await window.AutoTaxData365Payment.open({
     client,
     onPaid:async()=>{clearStoragePlanUiCache();clearPackageCatalogUiCache();await refresh();},
     onClose:()=>{const old=$("paymentSuccessDialog");if(old?.open)old.close();}
    });
   }catch(error){showMessage("Không mở được DATA365: "+prettyError(error),true)}
+  finally{data365CheckoutBusy=false}
   return;
  }
  if(paymentCreating||button.disabled)return;

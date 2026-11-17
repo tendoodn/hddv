@@ -884,23 +884,79 @@ document.addEventListener("pointerdown",event=>{
   $("grantCustomerSearch").setAttribute("aria-expanded","false");
  }
 });
+$("grantMstCancel").onclick=()=>$("grantMstDialog").close();
+$("grantMstDialog").addEventListener("close",()=>{grantPending=null});
 $("grantNow").onclick=async()=>{
  const id=$("grantCustomer").value,code=$("grantPackage").value;
- const user=allUsers.find(u=>u.user_id===id),pkg=allPackages.find(p=>p.code===code);
- if(!user||!pkg||!pkg.active)return msg("grantMessage","Hãy chọn một khách hàng và gói đang mở.",true);
- if(!confirm("Xác nhận cấp "+pkg.name+" ("+pkg.code+") cho "+user.email+"?\n"+
-    (pkg.combo?"Cấp "+pkg.quantity+" MST và "+pkg.combo.invoice_quantity+" tờ. Hạn MST "+pkg.validity_days+" ngày.":pkg.family==="mst"?"Hạn "+pkg.validity_days+" ngày kể từ lúc cấp.":"Số lượt sẽ cộng vào tài khoản.")+
-    "\nThao tác này được lưu nhật ký quản trị."))return;
+ const user=allUsers.find(u=>u.user_id===id);
+ const pkg=allPackages.find(p=>p.code===code)||(grantTendooPlan?.code===code?grantTendooPlan:null);
+ if(!user||!pkg||!pkg.active)return msg("grantMessage","Hãy chọn khách hàng và gói đang mở.",true);
+ const requiresMst=pkg.family==="mst"||pkg.family==="tendoo";
  const btn=$("grantNow");btn.disabled=true;
  try{
-  const {data,error}=await client.rpc("addon_admin_grant_package_v32",{p_user_id:id,p_package_code:code});
-  if(error)throw error;
-  msg("grantMessage","Đã cấp thành công "+pkg.name+" cho "+user.email+
-    (data?.expires_at?" · Hết hạn: "+fmt(data.expires_at):" · Lượt được cộng dồn."));
+  grantPending={id,code,user,pkg,requiresMst};
+  $("grantMstTitle").textContent="Cấp "+pkg.name+" ("+code+")";
+  $("grantMstDescription").textContent="Tài khoản: "+(user.email||id);
+  const list=$("grantMstList");list.replaceChildren();
+  const submit=$("grantMstSubmit");submit.disabled=requiresMst;
+  if(requiresMst){
+   $("grantMstStatus").textContent="Đang tải kho MST thành viên…";
+   const {data,error}=await client.rpc("addon_admin_list_mst_assignments",{p_user_id:id});
+   if(error)throw error;
+   const seen=new Set(),rows=(Array.isArray(data)?data:[]).filter(row=>{
+    const mst=String(row.mst||"");
+    if(row.user_id!==id||!/^(?:\d{10}|\d{12}|\d{13})$/.test(mst)||seen.has(mst))return false;
+    seen.add(mst);return true;
+   });
+   for(const row of rows){
+    const label=document.createElement("label"),input=document.createElement("input"),
+     span=document.createElement("span");
+    input.type="checkbox";input.name="grantSelectedMst";input.value=row.mst;
+    span.textContent=row.mst+(row.display_name?" · "+row.display_name:"")+
+     (row.mst_allowed?" · Đã có quyền MST":"");
+    label.append(input,span);list.append(label);
+   }
+   const max=pkg.family==="tendoo"?1:Math.min(50,Number(pkg.quantity)||1);
+   $("grantMstStatus").textContent=rows.length?"Chọn tối đa "+max+" MST đã có trong kho thành viên.":
+    "Thành viên chưa có MST liên kết. Hãy thêm MST trước khi cấp.";
+   submit.disabled=!rows.length;
+   list.onchange=()=>{
+    const checked=[...list.querySelectorAll('input[name="grantSelectedMst"]:checked')];
+    if(checked.length>max){checked.at(-1).checked=false;}
+    $("grantMstStatus").textContent="Đã chọn "+Math.min(checked.length,max)+" / "+max+" MST.";
+   };
+  }else{
+   list.onchange=null;
+   $("grantMstStatus").textContent="Gói áp dụng toàn tài khoản, không cần chọn MST.";
+  }
+  $("grantMstDialog").showModal();
+ }catch(error){grantPending=null;msg("grantMessage","Không tải được MST: "+String(error.message||error),true)}
+ finally{btn.disabled=false}
+};
+$("grantMstSubmit").onclick=async()=>{
+ const ctx=grantPending;if(!ctx)return;
+ const {id,code,user,pkg,requiresMst}=ctx;
+ if($("grantCustomer").value!==id||$("grantPackage").value!==code)
+  return void($("grantMstStatus").textContent="Đã đổi khách hàng hoặc gói. Hãy mở lại.");
+ const msts=requiresMst?[...$("grantMstList").querySelectorAll('input[name="grantSelectedMst"]:checked')].map(el=>el.value):[];
+ const cap=pkg.family==="tendoo"?1:Number(pkg.quantity)||1;
+ if(requiresMst&&(!msts.length||msts.length>cap))
+  return void($("grantMstStatus").textContent="Chọn 1 đến "+cap+" MST.");
+ const button=$("grantMstSubmit");button.disabled=true;
+ $("grantMstStatus").textContent="Đang cấp gói trên máy chủ…";
+ try{
+  const {data,error}=await client.rpc("autotax_admin_grant_selected_msts_v127",{
+   p_user_id:id,p_package_code:code,p_msts:msts
+  });
+  if(error||data?.success!==true)throw error||Error("Máy chủ chưa xác nhận cấp gói");
+  $("grantMstDialog").close();
+  msg("grantMessage","Đã cấp "+pkg.name+" cho "+(user.email||id)+
+   (msts.length?" · MST: "+msts.join(", "):"")+
+   (data?.expires_at?" · Hết hạn: "+fmt(data.expires_at):""));
   await loadUsers();
   if($("packageHistoryDialog").open)await loadPackageHistory(packageHistoryPage);
- }catch(e){msg("grantMessage","Không cấp được gói: "+(e.message||e),true)}
- finally{btn.disabled=false}
+ }catch(error){$("grantMstStatus").textContent="Không cấp được: "+String(error.message||error)}
+ finally{button.disabled=false}
 };
 async function loadUsers(){
  const args={p_search:$("search").value.trim()};

@@ -2,6 +2,7 @@
 (()=>{
 'use strict';
 const $=id=>document.getElementById(id);
+let editingCode='';
 const notice=(message,bad=false)=>{
  const box=$('couponMessage');box.textContent=message;box.classList.remove('hidden');box.classList.toggle('error',bad);
 };
@@ -33,11 +34,46 @@ async function load(){
     }catch(error){notice('Không đổi được mã: '+error.message,true)}
     finally{btn.disabled=false}
    });
-   action.append(btn);tr.append(action);box.append(tr);
+   const edit=node('button','Sửa');
+   edit.type='button';edit.className='secondary';edit.style.marginLeft='5px';
+   edit.addEventListener('click',()=>{
+    editingCode=c.code;
+    $('couponCode').value=c.code;$('couponCode').readOnly=true;
+    $('couponType').value=c.discount_type;
+    $('couponType').dispatchEvent(new Event('change'));
+    $('couponValue').value=c.discount_value;
+    $('couponLimit').value=c.max_redemptions??'';
+    $('couponExpiry').value=c.valid_until?
+     new Date(new Date(c.valid_until).getTime()-new Date(c.valid_until).getTimezoneOffset()*60000).toISOString().slice(0,16):'';
+    $('couponCreate').textContent='Lưu thay đổi';
+    $('couponCancelEdit').hidden=false;
+    $('couponCreateForm').scrollIntoView({behavior:'smooth',block:'center'});
+    $('couponValue').focus();
+   });
+   const del=node('button','Xóa');
+   del.type='button';del.className='danger';del.style.marginLeft='5px';
+   del.addEventListener('click',async()=>{
+    if(!confirm('Xóa mã '+c.code+'? Nếu đã phát sinh đơn hàng, hệ thống chỉ vô hiệu hóa mã và giữ chứng từ cũ.'))return;
+    del.disabled=true;
+    try{
+     const result=await rpc('autotax_admin_delete_discount_v12304',{p_code:c.code});
+     notice(result?.archived?'Đã vô hiệu hóa mã '+c.code+' vì có giao dịch cần lưu chứng từ.':'Đã xóa mã '+c.code+'.');
+     if(editingCode===c.code)cancelEdit();
+     await load();
+    }catch(error){notice('Không xóa được mã: '+error.message,true)}
+    finally{del.disabled=false}
+   });
+   action.append(btn,edit,del);tr.append(action);box.append(tr);
   }
   if(!rows?.length){const tr=node('tr'),td=node('td','Chưa tạo mã giảm giá.');td.colSpan=7;tr.append(td);box.append(tr)}
  }catch(error){notice('Không tải được mã giảm giá: '+error.message,true)}
 }
+function cancelEdit(){
+ editingCode='';$('couponCode').readOnly=false;$('couponCreateForm').reset();
+ $('couponCreate').textContent='Tạo mã giảm giá';$('couponCancelEdit').hidden=true;
+ $('couponType').dispatchEvent(new Event('change'));
+}
+$('couponCancelEdit').addEventListener('click',cancelEdit);
 $('couponReload').addEventListener('click',()=>void load());
 $('couponType').addEventListener('change',()=>{
  const percent=$('couponType').value==='percent';
@@ -57,10 +93,12 @@ $('couponCreateForm').addEventListener('submit',async e=>{
  if(limit!==null&&(!Number.isSafeInteger(limit)||limit<1))return notice('Giới hạn lượt phải là số nguyên dương.',true);
  btn.disabled=true;
  try{
-  await rpc('autotax_admin_create_discount_v119',{p_code:code,p_discount_type:type,
-   p_discount_value:value,p_max_redemptions:limit,p_valid_until:expires});
-  $('couponCreateForm').reset();$('couponType').dispatchEvent(new Event('change'));
-  notice('Đã tạo mã giảm giá '+code+' thành công.');await load();
+  const updated=!!editingCode;
+  await rpc(updated?'autotax_admin_update_discount_v12304':'autotax_admin_create_discount_v119',{
+   p_code:code,p_discount_type:type,p_discount_value:value,p_max_redemptions:limit,p_valid_until:expires
+  });
+  cancelEdit();
+  notice((updated?'Đã sửa':'Đã tạo')+' mã giảm giá '+code+' thành công.');await load();
  }catch(error){notice('Không tạo được mã: '+error.message,true)}
  finally{btn.disabled=false}
 });

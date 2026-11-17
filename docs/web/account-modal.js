@@ -7,7 +7,7 @@ const PUBLIC_KEY='sb_publishable_AQwqzKthtToSqBVIVUy7Kw_dzNJMkIn';
 const client=window.AutoTaxSharedClient||(window.AutoTaxSharedClient=window.supabase?.createClient(SUPABASE,PUBLIC_KEY));
 const accountFlow=window.AutoTaxAccountFlow;
 if(!client||!$('webLoginDialog'))return;
-const dialogs=['webLoginDialog','webSignupDialog','webForgotDialog','webResetSentDialog','webNewPasswordDialog','webProfileDialog'];
+const dialogs=['webLoginDialog','webSignupDialog','webForgotDialog','webResetSentDialog','webNewPasswordDialog','webProfileDialog','webEmailNoticeDialog'];
 const logo='/assets/autotax-avatar-fill-v1.svg?v=20261116a';
 const allowedEmail=v=>/^[^@\s]+@(gmail\.com|hotmail\.com|yahoo\.com|yahoo\.com\.vn)$/i.test(v);
 let account=null,recovery=false,resetCloseTimer=null,avatar=logo;
@@ -37,6 +37,20 @@ const nameOf=user=>String(user?.user_metadata?.full_name||user?.user_metadata?.d
 function message(id,value='',error=false){
  const el=$(id);if(!el)return;
  el.textContent=value;el.hidden=!value;el.classList.toggle('error',error);
+}
+let verificationEmail='';
+function showVerificationNotice(kind,email){
+ verificationEmail=String(email||'').trim().toLowerCase();
+ const notConfirmed=kind==='login',dialog=$('webEmailNoticeDialog');
+ if(!dialog)return;
+ dialog.classList.toggle('is-unverified',notConfirmed);
+ $('webEmailNoticeTitle').textContent=notConfirmed?'Email chưa được xác minh':'Đăng ký thành công!';
+ $('webEmailNoticeText').textContent=notConfirmed?
+  'Email chưa được xác minh. Vui lòng kiểm tra hộp thư. Nếu không thấy, hãy kiểm tra cả thư rác (Spam).':
+  'Đăng ký thành công! Vui lòng kiểm tra hộp thư chính và cả thư rác (Spam) nếu không thấy email xác thực.';
+ $('webEmailNoticeAddress').textContent=verificationEmail||'';
+ message('webEmailNoticeStatus');
+ open('webEmailNoticeDialog');
 }
 function closeAll(){
  for(const id of dialogs){const dialog=$(id);if(dialog?.open)dialog.close();}
@@ -107,6 +121,18 @@ $('webLoginResend').addEventListener('click',async()=>{
  }catch(error){message('webLoginStatus',accountFlow.message(error),true)}
  finally{btn.disabled=false}
 });
+$('webEmailNoticeResend').addEventListener('click',async()=>{
+ const btn=$('webEmailNoticeResend'),email=verificationEmail;
+ if(btn.disabled||!allowedEmail(email))return message('webEmailNoticeStatus','Vui lòng nhập email hợp lệ.',true);
+ btn.disabled=true;message('webEmailNoticeStatus','Đang gửi yêu cầu xác thực...');
+ try{
+  const {error}=await client.auth.resend({type:'signup',email,options:{emailRedirectTo:'https://tracuuhoadon.top/'}});
+  if(error)throw error;
+  message('webEmailNoticeStatus','Đã tiếp nhận yêu cầu. Kiểm tra hộp thư chính và Spam.');
+ }catch(error){message('webEmailNoticeStatus',accountFlow.message(error),true)}
+ finally{btn.disabled=false}
+});
+$('webEmailNoticeClose').addEventListener('click',()=>{close('webEmailNoticeDialog');message('webLoginStatus')});
 $('webLoginForm').addEventListener('submit',async e=>{
  e.preventDefault();const btn=$('webLoginSubmit'),email=$('webLoginEmail').value.trim().toLowerCase();
  const password=$('webLoginPassword').value;
@@ -147,7 +173,7 @@ $('webLoginForm').addEventListener('submit',async e=>{
   }
   void Promise.resolve().then(()=>window.AutoTaxRefreshWebAccount?.({force:true}))
     .catch(error=>console.warn('Chưa đồng bộ được hồ sơ sau đăng nhập:',error.message||error));
- }catch(error){const errorText=accountFlow.message(error);message('webLoginStatus',errorText,true);$('webLoginResend').hidden=!/chưa được xác minh/i.test(errorText)}
+ }catch(error){const errorText=accountFlow.message(error);if(/chưa được xác minh/i.test(errorText)){message('webLoginStatus');showVerificationNotice('login',email.includes('@')?email:recentEmail())}else{message('webLoginStatus',errorText,true)}$('webLoginResend').hidden=true}
  finally{loginSubmitting=false;window.__autotaxLoginBusy=false;btn.disabled=false;btn.textContent=loginLabel}
 });
 $('webSignupForm').addEventListener('submit',async e=>{
@@ -175,12 +201,11 @@ $('webSignupForm').addEventListener('submit',async e=>{
    throw Error('Email đã tồn tại.');
   if(data?.session){const {error:out}=await client.auth.signOut();if(out)throw out;}
   saveEmail(email);
-  open('webLoginDialog');
-  $('webLoginEmail').value=email;$('webLoginPassword').value=pass;
-  message('webLoginStatus',data?.session?'Đăng ký thành công.':
-   'Đã tạo yêu cầu đăng ký. Nếu hệ thống yêu cầu xác minh email, hãy xác minh rồi đăng nhập.');
-  $('webLoginResend').hidden=!!data?.session;
-  $('webLoginSubmit').focus();
+  $('webLoginEmail').value=email;
+  $('webLoginPassword').value='';
+  message('webLoginStatus');$('webLoginResend').hidden=true;
+  $('webSignupPassword').value='';$('webSignupConfirm').value='';
+  showVerificationNotice('signup',email);
  }catch(error){message('webSignupStatus',accountFlow.message(error),true)}
  finally{btn.disabled=false}
 });

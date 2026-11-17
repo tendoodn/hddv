@@ -1,11 +1,11 @@
 {
-  "version": "1.2.30.2",
-  "extension_version_name": "1.2.30.2",
-  "channel": "production",
+  "version": "1.2.30.4",
+  "extension_version_name": "1.2.30.4",
+  "channel": "release-candidate",
   "release_date": "2026-11-16",
   "hosting": "cloudflare-pages",
-  "extension_candidate_version": "1.2.30.2",
-  "extension_candidate_channel": "signed-candidate-pending-live-validation",
-  "apk_version": "1.2.30.2",
-  "apk_binary_status": "source-updated; signed-APK-build-pending"
+  "extension_candidate_version": "1.2.30.4",
+  "extension_candidate_channel": "latest-Tendoo-plus-floating-candidate",
+  "apk_version": "1.2.30.4",
+  "apk_binary_status": "pending-Vercel-build-and-device-QA"
 }

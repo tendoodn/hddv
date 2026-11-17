@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="vi" class="autotax-auth-gated">
 <head>
-<script src="/autotax-contract.js?v=1.2.30.2-db20261115"></script>
-<meta name="application-version" content="1.2.30.2">
+<script src="/autotax-contract.js?v=1.2.30.4-db20261115"></script>
+<meta name="application-version" content="1.2.30.4">
 <script src="/mobile-rules-v126.js?v=20261108text121"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=12417">
 <title>AutoTax – Tra cứu hóa đơn điện tử mua vào, bán ra và xem PDF</title>
 <link rel="canonical" href="https://tracuuhoadon.top/">
-<link rel="manifest" href="/manifest.webmanifest?v=1.2.30.2">
+<link rel="manifest" href="/manifest.webmanifest?v=1.2.30.4">
 <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
 <meta name="author" content="AutoTax">
 <meta property="og:type" content="website">
@@ -503,7 +503,20 @@ body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-
 </style>
 <style id="autotax-avatar-cover-v1">
 #webAvatar,#webProfileAvatar{box-sizing:border-box!important;object-fit:cover!important;object-position:center!important;border:0!important;padding:0!important;margin:0!important;border-radius:50%!important;overflow:hidden;background:#07121b!important;display:block}
-</style></head>
+</style><style id="autotax-email-feedback-v12304">
+#webLoginResend{display:none!important}
+#webEmailNoticeDialog{width:min(500px,calc(100vw - 28px));padding:24px;max-height:90dvh;overflow:auto;border:2px solid #86efac;background:#f0fdf4;color:#14532d;border-radius:16px;box-shadow:0 24px 70px #0008}
+#webEmailNoticeDialog::backdrop{background:#101820a8}
+#webEmailNoticeDialog.is-unverified{border-color:#fca5a5;background:#fff1f2;color:#881337}
+#webEmailNoticeDialog h2{margin:0 0 12px;font-size:21px;color:inherit}
+#webEmailNoticeDialog .autotax-email-address{font-weight:700;overflow-wrap:anywhere}
+#webEmailNoticeDialog .autotax-email-mail-links{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
+#webEmailNoticeDialog .autotax-email-mail-links a{color:#1459ae;text-decoration:underline;min-height:36px;display:inline-flex;align-items:center;font-weight:650}
+#webEmailNoticeDialog .web-dialog-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+#webEmailNoticeDialog .web-dialog-actions button{flex:1 1 165px}
+#webEmailNoticeDialog .web-dialog-status.error{color:#9f1239}
+</style>
+</head>
 <body class="autotax-web-main">
 <style>
 #autotaxZaloDock{position:fixed;z-index:80;top:78px;right:12px;display:flex;align-items:flex-start;gap:6px;transition:transform .22s ease}
@@ -524,7 +537,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 });
 </script>
 <main class="wrap">
-  <div class="topbar"><a class="logo" href="/"><img class="autotax-wordmark" src="/assets/autotax-wordmark-white-v12418.svg" alt="AUTOTAX" width="185" height="36" decoding="async"><span>WEB V1.2.30.2</span></a>
+  <div class="topbar"><a class="logo" href="/"><img class="autotax-wordmark" src="/assets/autotax-wordmark-white-v12418.svg" alt="AUTOTAX" width="185" height="36" decoding="async"><span>WEB V1.2.30.4</span></a>
     <nav class="toplinks" aria-label="Tải ứng dụng AutoTax"><a id="webLiteHeader" href="/lite/" title="Mở bản rút gọn AutoTax">Bản Rút Gọn</a><a id="extensionHeaderDownloadBtn" class="web-search-blink autotax-extension-cta" href="https://drive.google.com/drive/folders/1q8l5pDqb0UzxFF2ma7Nm6KQyGX9UB0WF" title="Tải Extension Chrome từ Google Drive AutoTax" target="_blank" rel="noopener noreferrer">Tải Extension Chrome</a><a id="appsHeaderDownloadBtn" class="web-search-blink autotax-extension-cta" href="#" role="button" hidden>Tải App</a></nav></div>
   <header class="hero">
     <h1>Tải Hóa Đơn Điện Tử Hàng Loạt</h1>
@@ -539,7 +552,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
   <p id="webLoginStatus" class="web-dialog-status" hidden role="status"></p>
   <div class="autotax-login-actions-grid"><button id="webLoginSubmit" type="submit">Đăng nhập</button><button id="webLoginToSignup" type="button" class="outline">Tạo tài khoản</button>
   <button id="webLoginToForgot" type="button" class="outline">Quên mật khẩu</button><a href="https://zalo.me/0393906086" target="_blank" rel="noopener noreferrer" class="web-dialog-button">Admin Reset Pass</a></div>
- <button id="webLoginResend" type="button" class="outline" hidden style="margin-top:8px;width:100%">Gửi lại email xác minh</button>
+ <button id="webLoginResend" type="button" hidden aria-hidden="true">Gửi lại email xác minh</button>
  </form>
 </dialog>
   <section class="search-card" aria-label="Tra cứu hóa đơn điện tử">
@@ -864,6 +877,21 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 
 <!-- Account flows are accessible without leaving AutoTax Web. -->
 
+<dialog id="webEmailNoticeDialog" class="web-account-dialog autotax-email-notice" aria-labelledby="webEmailNoticeTitle" aria-describedby="webEmailNoticeText">
+ <div class="web-dialog-head"><h2 id="webEmailNoticeTitle">Xác minh email AutoTax</h2></div>
+ <p id="webEmailNoticeText" role="status"></p>
+ <p id="webEmailNoticeAddress" class="autotax-email-address"></p>
+ <div class="autotax-email-mail-links">
+  <a href="https://mail.google.com/mail/u/0/#inbox" target="_blank" rel="noopener noreferrer">📩 Mở Gmail / ứng dụng mail</a>
+  <a href="https://outlook.live.com/mail/0/" target="_blank" rel="noopener noreferrer">Outlook</a>
+  <a href="https://mail.yahoo.com/" target="_blank" rel="noopener noreferrer">Yahoo Mail</a>
+ </div>
+ <p id="webEmailNoticeStatus" class="web-dialog-status" role="status" hidden></p>
+ <div class="web-dialog-actions">
+  <button id="webEmailNoticeResend" type="button">Gửi lại xác thực</button>
+  <button id="webEmailNoticeClose" type="button" class="outline">Đóng</button>
+ </div>
+</dialog>
 <dialog id="webSignupDialog" class="web-account-dialog" aria-labelledby="webSignupTitle">
  <form id="webSignupForm">
   <div class="web-dialog-head"><h2 id="webSignupTitle">Tạo tài khoản AutoTax</h2><button type="button" data-web-close="webSignupDialog" aria-label="Đóng">✕</button></div>
@@ -914,7 +942,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.76.1/dist/umd/supabase.js"></script>
 <script id="autotax-supabase-cdn-fallback">if(!window.supabase){document.write('<scr'+'ipt src="https://unpkg.com/@supabase/supabase-js@2.76.1/dist/umd/supabase.js"></scr'+'ipt>')}</script>
-<script src="./auth-extension-bridge.js?v=1.2.30.2"></script>
+<script src="./auth-extension-bridge.js?v=1.2.30.4"></script>
 <script src="./account-flow.js?v=20261107pass8"></script>
 <script src="./web/account-modal.js?v=20261116avatarfull1"></script>
 <script src="./web/zip.js?v=1"></script>
@@ -927,13 +955,12 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 <script src="./web/hddt-api.js?v=20261108sign1243"></script>
 
 
-<script src="./web/tendoo-import.js?v=1.2.30.2"></script>
 <script src="./web/stock-cache.js?v=20261108data365backfill12453"></script>
 <script src="./web/download-folder.js?v=1230release"></script>
 <script src="./web/lazy-modules-v130.js?v=1230release"></script>
-<script src="./mst-sync.js?v=1.2.30.2"></script>
+<script src="./mst-sync.js?v=1.2.30.4"></script>
 <script src="./team-shared-v119.js?v=20261106teamsync"></script>
-<script src="./web/vault.js?v=1.2.30.2"></script>
+<script src="./web/vault.js?v=1.2.30.4"></script>
 <script src="./web/pdf.js?v=20261107pdfrestore1"></script>
 <script src="./web/issuer-archive.js?v=1118"></script>
 <script src="./web/vinvoice-bridge.js?v=122issuerbridge1"></script>
@@ -946,7 +973,6 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 <script src="./web/web.js?v=20261111teamdedupe1"></script>
 
 <script src="./extension-link-v118.js?v=20261116folder12302"></script>
-<script src="./data365-payment.js?v=1123data365qr1"></script>
 <script src="./web/web-results.js?v=20261110k-partner-fix1"></script>
 <script src="./web/pdf-preview-v120a.js?v=20261109apkfiles124"></script>
 <script src="./web/issuer-pdf.js?v=20261107issuerbridge2"></script>

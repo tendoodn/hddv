@@ -1,4 +1,4 @@
-/* AutoTax 1.2.30.2 compatibility */
+/* AutoTax 1.2.30.4 compatibility */
 (()=>{'use strict';
  const FOLDER='https://drive.google.com/drive/folders/1q8l5pDqb0UzxFF2ma7Nm6KQyGX9UB0WF';
  function apply(){for(const id of ['extensionDownloadBtn','extensionHeaderDownloadBtn']){

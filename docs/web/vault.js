@@ -33,7 +33,7 @@ function requestExtensionPassword(mst){
  if(!owner||!validMst(mst))return Promise.resolve(null);
  const requestId='mst-'+Date.now().toString(36)+'-'+(++extRequestSeq).toString(36);
  return new Promise(resolve=>{
-  const timer=setTimeout(()=>{extPending.delete(requestId);resolve(null)},650);
+  const timer=setTimeout(()=>{extPending.delete(requestId);resolve(null)},3500);
   extPending.set(requestId,{resolve,timer});
   window.postMessage({source:WEB_SOURCE,type:'mst-password-request',requestId,mst,userId:owner},location.origin);
  });
@@ -147,17 +147,24 @@ function closePicker(){
 }
 function filterPicker(){
  const query=$('mstFree').value.trim().toLocaleLowerCase('vi-VN');
- const numeric=normalize(query);
- for(const card of $('mstPickerMenu').querySelectorAll('.mst-picker-card')){
+ const numeric=normalize(query),menu=$('mstPickerMenu');
+ let matches=0;
+ for(const card of menu.querySelectorAll('.mst-picker-card')){
   const text=card.textContent.toLocaleLowerCase('vi-VN');
   card.hidden=!!query&&!text.includes(query)&&(!numeric||!text.includes(numeric));
+  if(!card.hidden)matches++;
  }
+ // A complete *new* tax number must not keep showing unrelated saved profiles.
+ menu.hidden=!!query&&matches===0;
+ $('mstPickerToggle')?.setAttribute('aria-expanded',String(!menu.hidden));
 }
 function openPicker(showAll=false){
- $('mstPickerMenu').hidden=false;
- $('mstPickerToggle')?.setAttribute('aria-expanded','true');
- if(showAll)$('mstPickerMenu').querySelectorAll('.mst-picker-card').forEach(card=>card.hidden=false);
+ const query=$('mstFree').value.trim();
+ const menu=$('mstPickerMenu');
+ menu.hidden=false;
+ if(showAll&&!query)menu.querySelectorAll('.mst-picker-card').forEach(card=>card.hidden=false);
  else filterPicker();
+ $('mstPickerToggle')?.setAttribute('aria-expanded',String(!menu.hidden));
 }
 function renderPicker(){
  const select=$('mst'),input=$('mstFree'),typed=input.value.trim(),old=select.value;
@@ -242,7 +249,11 @@ function renderPicker(){
   (recent||(valid(remembered)?remembered:ordered[0]?.mst||''));
  select.value=valid(wanted)?wanted:'';
  input.hidden=false;
- if(!typed||valid(typedMst))input.value=wanted;
+ if(!typed)input.value=wanted;
+ // Preserve a typed MST even if it is valid but not saved in the list.
+ // The selected profile can only be an existing record.
+ if(typed&&valid(typedMst))select.value=typedMst;
+ if(typed&&!valid(typedMst))select.value='';
  $('mstProfileCount').textContent=profiles.length+' hồ sơ đã lưu';
  updateChosen();
  if(!menu.hidden)filterPicker();
@@ -306,18 +317,18 @@ async function select(mst,{userAction=false}={}){
      input.value)return; // Never overwrite a password the user typed meanwhile.
   const cloud=cloudResult.status==='fulfilled'?cloudResult.value:null;
   const local=localResult.status==='fulfilled'?localResult.value:null;
+  // A password just saved to Web's device vault may be newer than a
+  // delayed/stale server ciphertext. Prefer the local AES-GCM record first.
+  if(local){
+   input.value=local;
+   notify('Đã khôi phục mật khẩu MST '+mst+' trên máy.');
+   if(!cloud||cloud!==local)void window.AutoTaxSharedMstVault?.save?.(mst,local)?.catch(e=>
+    console.warn('Đang chờ đồng bộ mật khẩu MST:',e.message));
+   return;
+  }
   if(cloud){
    input.value=cloud;
    notify('Đã tự điền mật khẩu từ kho mã hóa đồng bộ Web/Add-on.');
-   return;
-  }
-  if(local){
-   input.value=local;
-   if(cloudResult.status==='rejected')
-    notify('Đã khôi phục mật khẩu MST trên máy; kho đồng bộ đang chờ mở khóa.');
-   else notify('Đã khôi phục mật khẩu MST '+mst+' trên máy.');
-   void window.AutoTaxSharedMstVault?.importLocal?.(mst,local)?.catch(e=>
-    console.warn('Chưa đồng bộ được mật khẩu cũ:',e.message));
    return;
   }
   const extension=await requestExtensionPassword(mst);
@@ -400,8 +411,12 @@ async function saveAfterLogin(mst,password){
    if(old)previous=await decryptPassword(old);
   }catch{}
   await writeStore('credentials',entryKey(mst),await encryptPassword(password));
-  // Publish MST metadata only; the Add-on reads the personal credential
-  // from the authenticated Web page and encrypts it in its own IndexedDB.
+  // The local AES-GCM write has committed. Notify the Add-on now, not
+  // before IndexedDB contains the new password. Send metadata only.
+  // The content script reads this credential under the authenticated owner.
+  document.dispatchEvent(new CustomEvent('autotax-web-mst-credential-saved',{
+   detail:{userId:owner,mst}
+  }));
   document.dispatchEvent(new CustomEvent('autotax-web-mst-selected',{
    detail:{userId:owner,mst}
   }));
@@ -420,13 +435,15 @@ async function saveAfterLogin(mst,password){
 async function exportCredential(mst){
  const number=normalize(mst);
  if(!owner||!validMst(number)||profiles.some(p=>p.mst===number&&p.source==='team'))return null;
- try{
-  const cloud=await window.AutoTaxSharedMstVault?.get?.(number);
-  if(cloud)return String(cloud).slice(0,MAX_PASS);
- }catch{}
+ // Read the freshly committed Web device record first. Cloud upsert is
+ // asynchronous and can still hold the previous password for this MST.
  try{
   const record=await readStore('credentials',entryKey(number));
-  return record?String(await decryptPassword(record)).slice(0,MAX_PASS):null;
+  if(record)return String(await decryptPassword(record)).slice(0,MAX_PASS);
+ }catch{}
+ try{
+  const cloud=await window.AutoTaxSharedMstVault?.get?.(number);
+  return cloud?String(cloud).slice(0,MAX_PASS):null;
  }catch{return null}
 }
 async function forget(mst=normalize($('mstFree').value||$('mst').value)){

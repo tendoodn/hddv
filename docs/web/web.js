@@ -465,11 +465,12 @@ async function refreshAccountCore(epoch){
       sharedRow.can_use_invoice_package===true||
       sharedRow.personally_authorized===true||original.mst_allowed===true});
   }
-  // Render MST picker immediately, independently from package/entitlement UI.
-  await window.GdtVault?.setUser(account.id,[...previewMerged.values()],selectedMode);
-  if(epoch!==accountRefreshEpoch||account?.id!==requestedUserId)return;
-
+  // The final entitlement path renders the same picker with its complete mode
+  // and permissions. Skip a redundant first render (and credential lookups).
+  // On entitlement failure, still show safe account-scoped MST profiles.
   if(ent.error){
+   await window.GdtVault?.setUser(account.id,[...previewMerged.values()],selectedMode);
+   if(epoch!==accountRefreshEpoch||account?.id!==requestedUserId)return;
    console.warn('Không tải được quyền AutoTax:',ent.error.message);
    document.dispatchEvent(new CustomEvent('autotax-web-user-ready',{detail:{userId:account.id}}));
    show('Đã tải hồ sơ MST. Trạng thái gói AutoTax đang được tải lại.');

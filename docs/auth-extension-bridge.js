@@ -187,6 +187,13 @@ document.addEventListener('autotax-web-mst-selected',event=>{
  const {userId,mst}=event.detail||{};
  if(userId&&validMst(mst))sendWebMst(userId,mst);
 });
+document.addEventListener('autotax-web-mst-credential-saved',event=>{
+ const {userId,mst}=event.detail||{};
+ // This event fires after Web's IndexedDB transaction has committed.
+ // No passwords are sent via postMessage; the extension reads under the
+ // same authenticated account and encrypts with its own device key.
+ if(userId&&validMst(mst))post('mst-password-updated',{userId,mst});
+});
 async function receiveMstState(msg){
  const mst=normalizeMst(msg.mst),userId=String(msg.userId||'');
  if(!validMst(mst)||!/^[0-9a-f-]{36}$/i.test(userId))return;

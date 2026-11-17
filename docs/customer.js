@@ -247,6 +247,12 @@ async function refresh(){
   void refreshAdminVisibility(session.user.id);
   void refreshExtensionDownloadLink();
   $("userEmail").textContent=session.user.email||"";
+  const currentUser=userResult.user; // Identity was verified via getUser().
+  const displayName=String(currentUser.user_metadata?.full_name||
+   currentUser.user_metadata?.display_name||
+   currentUser.email?.split('@')[0]||'người dùng').trim().slice(0,100);
+  const greeting=$("accountGreeting");
+  if(greeting)greeting.textContent='Xin chào '+displayName;
   // The server-side entitlements RPC already persists an automatic mode
   // switch in addon_usage_modes. Calling set_usage_mode and re-fetching here
   // added two sequential network round trips on EVERY login or account refresh.
@@ -528,15 +534,18 @@ function openMstEditor(profile=null){
 }
 async function loadMstAssignments(expectedUserId='',freshSharedFromEntitlements=null){
  const list=$("mstList");
- const [rows,deletePermission,borrowed]=await Promise.all([
+ const [rows,deletePermission,borrowed,paidTendooMsts]=await Promise.all([
   rpc("addon_list_my_mst_assignments"),
   rpc("addon_my_mst_deletion_allowed_v115"),
-  // Only the same refresh() call may supply this already-authorized result.
-  // An empty array is valid. All other callers get fresh team permissions.
   Array.isArray(freshSharedFromEntitlements)
    ? Promise.resolve(freshSharedFromEntitlements)
-   : rpc("autotax_team_shared_mst_profiles_v119")
+   : rpc("autotax_team_shared_mst_profiles_v119"),
+  rpc("autotax_my_paid_tendoo_msts_v12304").catch(error=>{
+   console.warn('Chưa đọc được quyền đồng bộ Tendoo:',error.message);
+   return [];
+  })
  ]);
+ const paidTendoo=new Set(Array.isArray(paidTendooMsts)?paidTendooMsts.map(String):[]);
  const shared=Array.isArray(borrowed)?borrowed:[];
  const sharedByMst=new Map(shared.map(row=>[String(row.mst||''),row]));
  canDeleteMstProfiles=deletePermission===true;
@@ -584,6 +593,10 @@ async function loadMstAssignments(expectedUserId='',freshSharedFromEntitlements=
   const name=document.createElement("div");name.className="mst-name";
   addText(name,"strong",item.mst);
   addText(name,"div",item.display_name||"Tên NNT chưa được xác minh","mst-name");
+  if(paidTendoo.has(String(item.mst))){
+   const paid=addText(name,"div","ĐÃ MUA GÓI ĐỒNG BỘ TENDOO/MISA","mst-paid-stock-badge");
+   paid.title='MST đã thanh toán TENDOO365 và còn hiệu lực (MISA chưa có gói riêng).';
+  }
   addText(name,"small","Liên kết: "+vnDate(item.assigned_at),"muted");
   const days=passwordAgeDays(item.password_updated_at);
   addText(name,"small",
@@ -783,18 +796,45 @@ async function checkPaymentStatus(manual=false){
  })();
  try{return await paymentStatusPromise}finally{paymentStatusPromise=null}
 }
+let data365CheckoutLoad=null,data365CheckoutBusy=false;
+function ensureData365Checkout(){
+ if(typeof window.AutoTaxData365Payment?.open==='function')return Promise.resolve();
+ if(data365CheckoutLoad)return data365CheckoutLoad;
+ const request=new Promise((resolve,reject)=>{
+  const script=document.createElement('script');
+  script.src='/data365-payment.js?v=1.2.30.4';
+  script.async=true;
+  let settled=false;
+  const finish=error=>{
+   if(settled)return;
+   settled=true;clearTimeout(deadline);
+   if(error){script.remove();reject(error)}else resolve();
+  };
+  const deadline=setTimeout(()=>finish(Error('Quá thời gian tải bộ thanh toán DATA365.')),12000);
+  script.addEventListener('load',()=>finish(
+   typeof window.AutoTaxData365Payment?.open==='function'?null:Error('Bộ thanh toán chưa khởi tạo.')),{once:true});
+  script.addEventListener('error',()=>finish(Error('Không tải được bộ thanh toán DATA365.')),{once:true});
+  document.head.append(script);
+ });
+ data365CheckoutLoad=request;
+ void request.catch(()=>{if(data365CheckoutLoad===request)data365CheckoutLoad=null});
+ return request;
+}
 async function buy(packageCode,button,options={}){
  if(packageCode==="DATA365"){
-  if(!window.AutoTaxData365Payment)return showMessage("Bộ thanh toán DATA365 chưa tải. Vui lòng tải lại trang.",true);
+  if(data365CheckoutBusy)return;
+  data365CheckoutBusy=true;
   // Dedicated QR checkout; no coupon UI or replacement order for DATA365.
   closePayment();
   try{
+   await ensureData365Checkout();
    await window.AutoTaxData365Payment.open({
     client,
     onPaid:async()=>{clearStoragePlanUiCache();clearPackageCatalogUiCache();await refresh();},
     onClose:()=>{const old=$("paymentSuccessDialog");if(old?.open)old.close();}
    });
   }catch(error){showMessage("Không mở được DATA365: "+prettyError(error),true)}
+  finally{data365CheckoutBusy=false}
   return;
  }
  if(paymentCreating||button.disabled)return;

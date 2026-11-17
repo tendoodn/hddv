@@ -5,57 +5,32 @@
   const notice = $("notice"), result = $("result"), progress = $("progress-panel");
   const serverNote = $("server-note"), download = $("download-btn"), rights = $("rights-checkbox");
   const tabs = { mp3: $("mp3-tab"), mp4: $("mp4-tab") };
-  let BASE = "";
+  const BASE = String(window.AUTOMEDIA_API_BASE || "").trim().replace(/\/+$/, "");
   let configured = false;
   const AUDIO = [128, 192, 320];
   const ALLOWED = new Set(["youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com",
     "youtu.be", "www.youtu.be", "zingmp3.vn", "www.zingmp3.vn", "mp3.zing.vn", "m.zingmp3.vn"]);
   let current = null, format = "mp3", busy = false, processingJob = false, jobId = null, pollTimer = null;
-  const apiInput = $("api-base"), apiConnect = $("api-connect");
-  const supportedHost = host => host === "media-api.tracuuhoadon.top" ||
-    host.endsWith(".trycloudflare.com");
-  function validateAPI(input) {
-    const raw = String(input || "").trim().replace(/\/+$/, "");
-    let url;
-    try { url = new URL(raw); } catch { throw Error("Địa chỉ máy xử lý không hợp lệ."); }
-    const local = url.protocol === "http:" && (url.hostname === "127.0.0.1" || url.hostname === "localhost")
-      && (url.port === "8000" || url.port === "");
-    const publicApi = url.protocol === "https:" && supportedHost(url.hostname.toLowerCase()) && !url.port;
-    if ((!local && !publicApi) || url.username || url.password || url.pathname !== "/" || url.search || url.hash)
-      throw Error("Chỉ nhận localhost:8000 hoặc URL HTTPS Cloudflare Tunnel được phép.");
-    return url.origin;
-  }
-  async function connectAPI(raw) {
-    apiConnect.disabled = true;
+  const retry = $("retry-health");
+  async function checkService() {
+    retry.hidden = true;
     serverNote.hidden = false;
-    serverNote.textContent = "Đang kết nối máy xử lý…";
+    serverNote.textContent = "Đang kết nối dịch vụ xử lý MP3/MP4…";
+    serverNote.classList.remove("connected");
     configured = false;
-    current = null;
-    result.hidden = true;
-    download.disabled = true;
     try {
-      BASE = validateAPI(raw);
-      const info = await request("/api/health");
-      if (info?.status !== "ok" || info?.service !== "AutoMedia") throw Error("Đây không phải API AutoMedia.");
-      localStorage.setItem("automedia_api_base", BASE);
-      apiInput.value = BASE;
+      const health = await request("/api/health");
+      if (health?.status !== "ok" || health?.service !== "AutoMedia") throw Error("Phản hồi không phải dịch vụ AutoMedia.");
       configured = true;
-      serverNote.textContent = "✓ Máy xử lý AutoMedia đã kết nối. Dán liên kết và bấm Phân tích để bắt đầu.";
+      serverNote.textContent = "✓ Sẵn sàng. Anh dán liên kết để phân tích và tải xuống.";
       serverNote.classList.add("connected");
-      say("");
     } catch (error) {
-      BASE = "";
-      serverNote.classList.remove("connected");
-      serverNote.textContent = "Chưa kết nối: " + error.message + " Chức năng dán link cần một máy xử lý đang chạy; Cloudflare Pages không tự tải được YouTube/Zing.";
-    } finally {
-      apiConnect.disabled = false;
+      serverNote.textContent = "Dịch vụ tải hiện chưa sẵn sàng: " + error.message + " Hãy thử lại sau.";
+      retry.hidden = false;
     }
   }
-  apiConnect.addEventListener("click", () => connectAPI(apiInput.value));
-  const preferredAPI = String(window.AUTOMEDIA_API_BASE || "").trim();
-  const rememberedAPI = localStorage.getItem("automedia_api_base");
-  apiInput.value = preferredAPI || rememberedAPI || "http://127.0.0.1:8000";
-  connectAPI(apiInput.value);
+  retry.addEventListener("click", checkService);
+  checkService();
   function validate(value) {
     let url;
     try { url = new URL(value.trim()); } catch { throw Error("Anh vui lòng dán một đường dẫn hợp lệ."); }
@@ -78,7 +53,7 @@
   }
   async function request(path, body) {
     const ctl = new AbortController();
-    const timer = setTimeout(() => ctl.abort(), 35000);
+    const timer = setTimeout(() => ctl.abort(), path === "/api/health" ? 105000 : 35000);
     try {
       const r = await fetch(BASE + path, {
         method: body === undefined ? "GET" : "POST",
@@ -150,7 +125,7 @@
     result.hidden = true; progress.hidden = true;
     let url;
     try { url = validate(input.value); } catch (err) { say(err.message, true); return; }
-    if (!configured) { say("Chưa kết nối máy xử lý. Anh cần bật AutoMedia Server và bấm Kết nối để tải từ liên kết.", true); apiInput.focus(); return; }
+    if (!configured) { say("Dịch vụ xử lý chưa sẵn sàng. Anh bấm Thử kết nối lại rồi thử tiếp nhé.", true); retry.hidden = false; return; }
     say("Đang lấy thông tin và các mức chất lượng từ nguồn phát…");
     setBusy(true);
     try { const info = await request("/api/info", { url }); render({ ...info, url }); say(""); }

@@ -25,7 +25,8 @@ import yt_dlp
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 LOG = logging.getLogger("automedia")
@@ -358,3 +359,14 @@ async def fetch_file(job_id: str):
         media_type="audio/mpeg" if job.kind == "mp3" else "video/mp4",
         headers={"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"},
     )
+
+
+# Render web service bundles the public web UI at /yt/ with the API at /api/*.
+# The standalone Windows/local API intentionally remains API-only.
+SITE_DIR = Path(__file__).resolve().parent / "site" / "yt"
+if SITE_DIR.is_dir():
+    @app.get("/", include_in_schema=False)
+    async def homepage():
+        return RedirectResponse(url="/yt/", status_code=307)
+
+    app.mount("/yt", StaticFiles(directory=str(SITE_DIR), html=True), name="automedia-ui")

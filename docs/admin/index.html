@@ -137,8 +137,8 @@ body .topbar a.logo img.autotax-wordmark,body header a.brand img.autotax-wordmar
 body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-height:1.2!important;white-space:nowrap!important}
 @media(max-width:600px){body .topbar a.logo img.autotax-wordmark,body header a.brand img.autotax-wordmark{width:clamp(118px,32vw,155px)!important;max-height:38px!important}body .topbar a.logo>span,body header a.brand>span{font-size:10px!important}}
 </style>
-</head><body><main class="wrap"><h1 style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap">Quản trị AutoTax</h1>
-<header><a class="brand" href="/" aria-label="Về trang chủ AutoTax"><img class="autotax-wordmark" src="/assets/autotax-wordmark-ink-v12418.svg" alt="AUTOTAX" width="185" height="36" decoding="async"><span>V1.2.30.4 · ADMIN</span></a><div class="actions"><a href="/user" class="secondary admin-nav-pill">← Cổng khách hàng</a><a href="#adminDiscountCodes" class="secondary admin-nav-pill">Mã giảm giá</a><a href="#sepaySetupPanel" id="adminSePayNav" class="secondary admin-nav-pill">Thanh toán SePay</a><button id="logout" class="secondary">Đăng xuất</button></div></header>
+<style id="admin-return-lookup-v12304">.admin-return-lookup{display:inline-flex;align-items:center;justify-content:center;background:#dcfce7!important;color:#166534!important;border:1px solid #86efac!important;border-radius:9px;font-weight:800;text-decoration:none;min-height:36px;padding:8px 12px}.admin-return-lookup:hover{background:#bbf7d0!important}</style></head><body><main class="wrap"><h1 style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap">Quản trị AutoTax</h1>
+<header><a class="brand" href="/" aria-label="Về trang chủ AutoTax"><img class="autotax-wordmark" src="/assets/autotax-wordmark-ink-v12418.svg" alt="AUTOTAX" width="185" height="36" decoding="async"><span>V1.2.30.4 · ADMIN</span></a><div class="actions"><a href="https://tracuuhoadon.top/" class="admin-nav-pill admin-return-lookup" title="Quay trở lại trang tra cứu hóa đơn">QUAY TRỞ LẠI TRA CỨU</a><button id="logout" class="secondary">Đăng xuất</button></div></header>
 <div id="adminSessionPending" class="panel" role="status" aria-live="polite" hidden>Đang kết nối trang quản trị…</div>
 <!-- Admin login removed: sign in from the main Web. -->
 <section id="app" class="hidden"><div class="panel" id="customerPanel"><div class="row"><h2>Quản lý khách hàng</h2><button id="reload" hidden aria-hidden="true">Làm mới</button></div><div class="row admin-filter-row">
@@ -631,7 +631,7 @@ const activityPackageSources={
 function openCustomerActivity(userId){
  const user=allUsers.find(x=>x.user_id===userId);if(!user)return;
  activityCustomer=userId;activityPage=1;activityPages=1;
- $("customerActivityTitle").textContent="Gói & thu hồi · "+(user.email||user.user_id);
+ $("customerActivityTitle").textContent="Gói · "+(user.email||user.user_id);
  const dialog=$("customerActivityDialog");if(!dialog.open)dialog.showModal();
  void loadCustomerActivity(1);
 }
@@ -964,7 +964,7 @@ function renderUsers(){
  $('customerPageInfo').textContent='Trang '+customerPage+'/'+pages;
  $('customerPrev').disabled=customerPage<=1;$('customerNext').disabled=customerPage>=pages;
  const rows=filtered.slice((customerPage-1)*5,customerPage*5).map(u=>{
-  if(u.legacy_pending)return '<tr><td><b>'+esc(u.email)+'</b><div class="sub">User đăng nhập: <b>'+esc(u.username||'Chưa đăng ký')+'</b></div><div class="sub">'+esc(u.display_name||'')+'</div><div class="sub">'+esc(u.user_id)+'</div></td><td colspan="3"><span class="pill off">Chờ Supabase V3.2</span><div class="sub">Chưa có dữ liệu gói mới để hiển thị.</div></td><td><button class="secondary" data-reset="'+esc(u.email)+'">RS Mail</button><button class="danger" data-temp="'+esc(u.user_id)+'">RS 00</button><button class="danger" data-remove-user="'+esc(u.user_id)+'">Xóa hẳn</button></td></tr>';
+  if(u.legacy_pending)return '<tr><td><b>'+esc(u.email)+'</b><div class="sub">User đăng nhập: <b>'+esc(u.username||'Chưa đăng ký')+'</b></div><div class="sub">'+esc(u.display_name||'')+'</div><div class="sub">'+esc(u.user_id)+'</div></td><td colspan="3"><span class="pill off">Chờ Supabase V3.2</span><div class="sub">Chưa có dữ liệu gói mới để hiển thị.</div></td><td><button class="secondary" data-reset="'+esc(u.email)+'">RS Mail</button><button class="danger" data-temp="'+esc(u.user_id)+'">RS 00</button><button class="danger" data-remove-user="'+esc(u.user_id)+'">Xóa</button></td></tr>';
   const invoices='<b>'+Number(u.invoice_remaining||0).toLocaleString('vi-VN')+' / '+Number(u.invoice_purchased||0).toLocaleString('vi-VN')+'</b><div class="sub">Lượt còn lại / đã mua</div>'+(u.can_reread_charged_invoices?'<div class="sub">Được đọc lại hóa đơn đã trừ</div>':'');
   const mstQty=Number(u.mst_capacity||0);
   const mst='<b>'+mstQty+' MST</b><div class="sub">Hạn gần nhất: '+fmt(u.mst_nearest_expiry)+'</div><div class="sub">Hạn xa nhất: '+fmt(u.mst_farthest_expiry)+'</div>';
@@ -972,7 +972,7 @@ function renderUsers(){
   const trial='<div>'+(u.trial_used?'<span class="pill off">Đã dùng thử</span>':'<span class="pill">Chưa dùng thử</span>')+'</div>'+
    (u.trial_expires_at?'<div class="sub">Hạn thử: '+fmt(u.trial_expires_at)+'</div>':'')+
    '<div class="sub">Liên kết: '+(linked||'Chưa có')+'</div>';
-  return '<tr><td><b>'+esc(u.email)+'</b><div class="sub">User đăng nhập: <b>'+esc(u.username||'Chưa đăng ký')+'</b></div><div class="sub">'+esc(u.display_name||'')+'</div><div class="sub">'+esc(u.user_id)+'</div></td><td>'+invoices+'</td><td>'+mst+'</td><td>'+trial+'</td><td><div class="customer-action-grid"><button class="secondary" data-reset="'+esc(u.email)+'">RS Mail</button><button class="danger" data-temp="'+esc(u.user_id)+'">RS 00</button><button data-grant="'+esc(u.user_id)+'">Cấp</button><button class="secondary" data-activity="'+esc(u.user_id)+'">Gói &amp; thu hồi</button><button class="danger" data-remove-user="'+esc(u.user_id)+'">Xóa hẳn</button><button type="button" class="mode-change-trigger" data-mode-user="'+esc(u.user_id)+'" aria-label="Đổi chế độ sử dụng">Chế độ: '+esc(u.mode==='invoice'?'Số tờ':'MST')+' ✎</button></div></td></tr>';
+  return '<tr><td><b>'+esc(u.email)+'</b><div class="sub">User đăng nhập: <b>'+esc(u.username||'Chưa đăng ký')+'</b></div><div class="sub">'+esc(u.display_name||'')+'</div><div class="sub">'+esc(u.user_id)+'</div></td><td>'+invoices+'</td><td>'+mst+'</td><td>'+trial+'</td><td><div class="customer-action-grid"><button class="secondary" data-reset="'+esc(u.email)+'">RS Mail</button><button class="danger" data-temp="'+esc(u.user_id)+'">RS 00</button><button data-grant="'+esc(u.user_id)+'">Cấp</button><button class="secondary" data-activity="'+esc(u.user_id)+'">Gói &amp; thu hồi</button><button class="danger" data-remove-user="'+esc(u.user_id)+'">Xóa</button><button type="button" class="mode-change-trigger" data-mode-user="'+esc(u.user_id)+'" aria-label="Đổi chế độ sử dụng">Chế độ: '+esc(u.mode==='invoice'?'Số tờ':'MST')+' ✎</button></div></td></tr>';
  }).join('');
  $("users").innerHTML=rows||'<tr><td colspan="5">Không có tài khoản phù hợp.</td></tr>';
  $("count").textContent=filtered.length+" tài khoản";
@@ -1027,12 +1027,12 @@ async function permanentlyDeleteAccount(target,button){
    ".\nGói đã cấp: "+Number(pre.package_lots||0)+
    ".\nNhật ký liên quan: "+Number(pre.linked_admin_audit_events||0)+
    ".\n\nKHÔNG THỂ HOÀN TÁC. Ngân hàng, SePay và bản sao lưu bên ngoài không bị xóa.";
-  if(!confirm(warning))return;
-
-  const typed=prompt("Nhập chính xác email để xác nhận xóa vĩnh viễn:", "");
-  if(String(typed||"").trim().toLowerCase()!==email)return;
-  const phrase="XOA VINH VIEN:"+email;
-  if(prompt("Xác nhận lần cuối bằng cách nhập nguyên văn:\n"+phrase,"")!==phrase)return;
+  const typed=prompt(warning+"\n\nĐể XÓA VĨNH VIỄN, nhập đúng email một lần:", "");
+  if(typed===null)return;
+  if(String(typed).trim().toLowerCase()!==email)
+   throw Error("Email xác nhận không khớp. Tài khoản chưa bị xóa.");
+  // The RPC enforces Admin privileges and exact-email confirmation independently.
+  const phrase=email;
 
   const {data:done,error:deleteError}=await client.rpc("autotax_admin_permanent_delete_v213",{
    p_target:id,p_expected_email:email,p_confirmation:phrase,p_execute:true

@@ -29,6 +29,8 @@ test('staging mirrors current public AutoTax website and blocks search indexing'
  const log=run('staging');
  assert.match(log,/"mode":"staging"/);
  assert(existsSync(join(DIST,'index.html')));
+ assert(!existsSync(join(SOURCE,'yt')),'/yt source must be absent');
+ assert(!existsSync(join(DIST,'yt')),'/yt route must not be published');
  for(const path of ['lite/index.html','user/index.html','admin/index.html','baogia/index.html',
   'pdf/index.html','hddt/index.html','404.html','sw.js','lite/sw.js',
   'web/web.js','web/hddt-api.js','web/web-results.js','version.json']){
@@ -48,6 +50,7 @@ test('production candidate does not modify frontend and preserves public routes'
  const log=run('production');
  assert.match(log,/"mode":"production"/);
  assert(!existsSync(join(DIST,'cloudflare-staging-banner.js')));
+ assert(!existsSync(join(DIST,'yt')),'Deleted /yt content must not reappear in production');
  for(const route of ['index.html','lite/index.html','admin/index.html',
   'user/index.html','baogia/index.html','pdf/index.html',
   'web/web.js','auth-extension-bridge.js','sw.js','lite/sw.js']){

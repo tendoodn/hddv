@@ -49,9 +49,9 @@ export async function onRequestPost({request}){
    if(target.length>2500||taxToken.length>5000)return reply({error:'invalid_upstream_host'},400);
    let url;try{url=new URL(target)}catch{return reply({error:'invalid_upstream_host'},400)}
    const allowed=[
-    /^\\/api\\/security-taxpayer\\/profile$/,
-    /^\\/api\\/(?:query|sco-query)\\/invoices\\/(?:purchase|sold)$/,
-    /^\\/api\\/(?:query|sco-query)\\/invoices\\/(?:detail|export-xml)$/
+    /^\/api\/security-taxpayer\/profile$/,
+    /^\/api\/(?:query|sco-query)\/invoices\/(?:purchase|sold)$/,
+    /^\/api\/(?:query|sco-query)\/invoices\/(?:detail|export-xml)$/
    ];
    if(url.origin!==GDT||!allowed.some(re=>re.test(url.pathname))||
      url.username||url.password)return reply({error:'upstream_path_not_allowed'},403);

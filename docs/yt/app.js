@@ -53,7 +53,7 @@
   }
   async function request(path, body) {
     const ctl = new AbortController();
-    const timer = setTimeout(() => ctl.abort(), 35000);
+    const timer = setTimeout(() => ctl.abort(), path === "/api/health" ? 105000 : path === "/api/info" ? 90000 : 35000);
     try {
       const r = await fetch(BASE + path, {
         method: body === undefined ? "GET" : "POST",

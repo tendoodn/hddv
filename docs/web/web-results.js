@@ -499,13 +499,13 @@ async function restoreCatalog(){
  updateSkuDialog();scheduleMismatchCheck();
 }
 async function loadCatalog(event){
- await ensureOptionalModule('stock');
  const file=event.target.files?.[0];
  event.target.value='';
  if(!file)return;
  const user=app()?.getAccount?.()?.id,mst=currentMst(),platform=stockPlatform;
  skuFeedback('Đang kiểm tra cấu trúc file SKU…');
  try{
+  await ensureOptionalModule('stock');
   if(!user||!validMst(mst))throw Error('Đăng nhập và chọn hồ sơ MST trước khi cập nhật.');
   const items=await window.TendooImport.catalog(file,platform);
   if(user!==app()?.getAccount?.()?.id||platform!==stockPlatform||mst!==currentMst())
@@ -533,7 +533,6 @@ function scheduleMismatchCheck(){
  mismatchCheckTimer=setTimeout(()=>void detectMismatch(id,0),650);
 }
 async function detectMismatch(id,tries){
- await ensureOptionalModule('stock');
  if(id!==mismatchCheckSeq||!catalog.length||!validMst(currentMst()))return;
  if(app()?.busy()){
   if(tries<8)mismatchCheckTimer=setTimeout(()=>void detectMismatch(id,tries+1),1000);
@@ -543,6 +542,7 @@ async function detectMismatch(id,tries){
  if(!user||catalogMst!==mst)return;
  const target=dataset.filter(r=>r.kind==='purchase');
  try{
+  await ensureOptionalModule('stock');
   // Check asynchronously in small batches; stop when the first unmapped item is found.
   for(let index=0;index<target.length;index+=20){
    if(id!==mismatchCheckSeq||app()?.busy())return;
@@ -670,8 +670,8 @@ function renderMappings(missing){
  }
 }
 async function openMapping(){
- await ensureOptionalModule('stock');
  try{
+  await ensureOptionalModule('stock');
   stockStatus('Đang đọc chi tiết để xác định các SKU thiếu…');
   await withPurchaseDetails(async(target,detailMap)=>{
    const missing=window.TendooImport.missing(target,detailMap,catalog,skuLinks);
@@ -683,8 +683,8 @@ async function openMapping(){
  }catch(e){stockStatus(e.message,true)}
 }
 async function createMissingProductsFile(){
- await ensureOptionalModule('stock');
  try{
+  await ensureOptionalModule('stock');
   if(stockPlatform!=='tendoo')throw Error('Tạo thêm sản phẩm hiện dùng mẫu Tendoo.');
   await window.AutoTaxHeavy?.ensureExport('excel');
   await withPurchaseDetails(async(target,detailMap)=>{
@@ -707,8 +707,8 @@ async function persistMappings(){
  scheduleMismatchCheck();
 }
 async function exportStock(single=false){
- await ensureOptionalModule('stock');
  try{
+  await ensureOptionalModule('stock');
   await window.AutoTaxHeavy?.ensureExport('stock');
   if(!globalThis.Xlsx?.buildXlsx)throw Error('Bộ tạo Excel chưa tải được.');
   if(!single&& !window.AutoTaxZipExport)throw Error('Bộ ZIP chưa tải được.');

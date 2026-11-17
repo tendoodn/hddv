@@ -124,8 +124,8 @@ B. Tren Linux: tai tat ca tep .bin ve CUNG MOT thu muc, giu ten goc.
      sha256sum -c LINUX_MAIL_PARTS_SHA256SUMS.txt
      cat AutoTax-PDF-Linux-LAN.zip.part???.bin > AutoTax-PDF-Linux-LAN.zip
      sha256sum -c SHA256SUMS.txt --ignore-missing
-     unzip -t AutoTax-PDF-Linux-LAN.zip
-     unzip AutoTax-PDF-Linux-LAN.zip
+     python3 -m zipfile -t AutoTax-PDF-Linux-LAN.zip
+     python3 -m zipfile -e AutoTax-PDF-Linux-LAN.zip .
      cd AutoTax-PDF-Linux-LAN
      chmod +x start.sh
      ./start.sh

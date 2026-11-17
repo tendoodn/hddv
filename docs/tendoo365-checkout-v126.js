@@ -53,11 +53,29 @@ function buildDialog(){
  const info=elem('p','');info.id='tendoo365CheckoutInfo';
  const select=elem('select');select.id='tendoo365CheckoutMst';select.style.cssText='width:100%;padding:10px;margin:12px 0';
  const qr=elem('img');qr.id='tendoo365CheckoutQr';qr.hidden=true;qr.alt='QR thanh toán Tendoo365';qr.referrerPolicy='no-referrer';qr.style.cssText='max-width:100%;width:300px;margin:auto';
- const pay=elem('button','Tạo QR');pay.type='button';pay.id='tendoo365CheckoutCreate';
+ const pay=elem('button','Tạo lại QR');pay.type='button';pay.id='tendoo365CheckoutCreate';
+ const download=elem('button','Tải QR');download.type='button';download.id='tendoo365CheckoutDownload';download.hidden=true;
  const cancel=elem('button','Đóng');cancel.type='button';cancel.addEventListener('click',close);
- dialog.append(heading,select,info,qr,pay,cancel);document.body.append(dialog);
+ dialog.append(heading,select,info,qr,download,pay,cancel);document.body.append(dialog);
  dialog.addEventListener('close',cancelTimer);
  pay.addEventListener('click',()=>void checkout(select,info,qr,pay));
+ download.addEventListener('click',async()=>{
+  if(qr.hidden||!qr.src)return;
+  try{
+   const res=await fetch(qr.src,{mode:'cors',cache:'no-store'});
+   if(!res.ok)throw Error('qr_download_failed');
+   const blob=await res.blob();
+   if(!blob.type.startsWith('image/'))throw Error('invalid_qr_image');
+   const url=URL.createObjectURL(blob),a=elem('a');
+   a.href=url;a.download='QR_TENDOO365_'+select.value+'.png';
+   document.body.append(a);a.click();a.remove();
+   setTimeout(()=>URL.revokeObjectURL(url),30000);
+  }catch{
+   // VietQR's CORS policy may prevent browser blob downloads.
+   info.textContent='Trình duyệt không tải ảnh QR trực tiếp được. Hãy mở ảnh QR rồi chọn Lưu ảnh.';
+   window.open(qr.src,'_blank','noopener');
+  }
+ });
  return dialog;
 }
 async function open(){
@@ -66,6 +84,7 @@ async function open(){
   info=d.querySelector('#tendoo365CheckoutInfo'),qr=d.querySelector('#tendoo365CheckoutQr'),
   pay=d.querySelector('#tendoo365CheckoutCreate');
  list.replaceChildren();qr.hidden=true;qr.style.display='none';pay.disabled=true;
+ d.querySelector('#tendoo365CheckoutDownload').hidden=true;
  info.textContent='Đang tải danh sách MST đã liên kết…';
  if(!d.open)d.showModal();
  try{
@@ -73,14 +92,24 @@ async function open(){
   if(error||!Array.isArray(data))throw Error('Không tải được hồ sơ MST.');
   const msts=[...new Set(data.map(x=>String(x.mst||'').replace(/\D/g,'')).filter(allowedMst))];
   if(!msts.length)throw Error('Chưa có hồ sơ MST. Vào Thông tin tài khoản để liên kết trước.');
+  if(msts.length>1){
+   const option=elem('option','Chọn MST cần mua gói');option.value='';list.append(option);
+  }
   for(const mst of msts){const opt=elem('option',mst);opt.value=mst;list.append(opt)}
-  info.textContent='Chọn MST đã liên kết và chuyển Chế độ sử dụng sang MST trước khi mua. Không dùng gói số tờ.';
-  pay.disabled=false;
+  info.textContent=msts.length===1?'MST đang tra cứu: '+msts[0]+' · TENDOO365 / 365 ngày':
+    'Chọn MST cần kích hoạt TENDOO365. QR được tạo ngay khi chọn.';
+  pay.disabled=msts.length!==1;
+  if(msts.length===1)void checkout(list,info,qr,pay);
+  else list.onchange=()=>{
+   pay.disabled=!allowedMst(list.value);
+   if(allowedMst(list.value))void checkout(list,info,qr,pay);
+  };
  }catch(error){info.textContent=error.message}
 }
 async function checkout(select,info,qr,pay){
  if(busy||!active||!allowedMst(select.value))return;
  busy=true;pay.disabled=true;cancelTimer();qr.hidden=true;qr.style.display='none';
+ dialog.querySelector('#tendoo365CheckoutDownload').hidden=true;
  info.textContent='Đang yêu cầu đơn hàng có giá và MST do máy chủ xác minh…';
  try{
   const plan=await catalog();
@@ -118,6 +147,7 @@ async function checkout(select,info,qr,pay){
   url.searchParams.set('addInfo',payinfo.transfer_content);
   url.searchParams.set('accountName',String(payinfo.account_name||'').slice(0,100));
   qr.src=url.toString();qr.hidden=false;qr.style.display='block';
+  dialog.querySelector('#tendoo365CheckoutDownload').hidden=false;
   info.textContent='Đơn '+payinfo.transfer_content+' · '+money(payinfo.amount_vnd)+
    ' · MST '+mst+'. Chỉ chuyển tiền theo QR đã được máy chủ xác nhận.';
   const expires=Date.parse(payinfo.expires_at),orderId=data.order_id;

@@ -13,6 +13,8 @@ let cfBetaUser='',cfBetaStatusPromise=null;
 const GATEWAY_REGIONS=['ap-southeast-1','ap-northeast-1','ap-southeast-2'];
 let gatewayRegion=GATEWAY_REGIONS[0];
 const gatewayUrl=()=>GATEWAY+'?forceFunctionRegion='+gatewayRegion;
+const CF_GDT_AUTH='/api/gdt-auth';
+let captchaGateway='supabase';
 const $=id=>document.getElementById(id);
 const client=window.AutoTaxSharedClient||(window.AutoTaxSharedClient=window.supabase?.createClient(SUPABASE,PUBLIC_KEY));
 window.AutoTaxSharedMstVault?.setAuthProvider(async()=>{
@@ -172,6 +174,11 @@ async function authedRequest(op,data={},signal){
    apikey:PUBLIC_KEY,Authorization:'Bearer '+token},
   body:JSON.stringify({op:beta?'beta_'+op:op,...data})
  });
+ if(op==='authenticate'&&captchaGateway==='cloudflare'){
+  return fetch(CF_GDT_AUTH,{method:'POST',signal,cache:'no-store',
+   headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
+   body:JSON.stringify({op,...data})});
+ }
  if(!useBeta)return request(false);
  try{
   const result=await request(true);
@@ -272,12 +279,26 @@ async function getCaptcha(options={}){
  captchaKey='';captchaValue='';captchaMode='pending';captchaIssuedAt=0;captchaSession='';captchaRecognitionScore=null;
  $('captchaBox').hidden=true;setCaptchaStatus('',false);showGatewayHelp(false);resetCaptchaImage();
  try{
-  const order=[gatewayRegion,...GATEWAY_REGIONS.filter(x=>x!==gatewayRegion)];let res=null,lastMessage='';
-  for(let i=0;i<order.length;i++){
-   gatewayRegion=order[i];res=await authedRequest('captcha');if(res.ok)break;
-   const probe=await res.clone().json().catch(()=>({}));lastMessage=await messageOf(res.clone());
-   const retryable=['gdt_captcha_timeout','gdt_captcha_unavailable','gdt_connection_unavailable'].includes(probe?.error);
-   if(!retryable||i===order.length-1)break;
+  captchaGateway='supabase';
+  let res=null,lastMessage='';
+  try{
+   res=await authedRequest('captcha');
+   if(!res.ok)lastMessage=await messageOf(res.clone());
+  }catch(error){lastMessage=String(error?.message||error)}
+  // Use the same Cloudflare edge for CAPTCHA and matching authentication.
+  // Do not try the fallback on revoked/unauthorized AutoTax sessions.
+  if(!res?.ok&&(!res||[502,503,504].includes(res.status))){
+   try{
+    const {data:{session}}=await client.auth.getSession();
+    const token=session?.access_token;
+    if(token){
+     const alternative=await fetch(CF_GDT_AUTH,{method:'POST',cache:'no-store',
+      headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
+      body:JSON.stringify({op:'captcha'})});
+     if(alternative.ok){res=alternative;captchaGateway='cloudflare';}
+     else lastMessage=await messageOf(alternative.clone());
+    }
+   }catch(error){lastMessage=String(error?.message||error)}
   }
   if(!res?.ok)throw Error(lastMessage||'Không lấy được CAPTCHA từ cổng Thuế.');
   const data=await res.json().catch(()=>null);if(!data?.key||!data?.content)throw Error('Cổng Thuế chưa trả mã xác nhận hoặc ảnh CAPTCHA.');

@@ -36,34 +36,34 @@ test('Web reuses identical authorized profile rows with no extra shared MST RPC'
 });
 
 function userAssignmentRpcBatch(){
- const start=user.indexOf(' const [rows,deletePermission,borrowed]=await Promise.all([');
+ const start=user.indexOf(' const [rows,deletePermission,borrowed,paidTendooMsts]=await Promise.all([');
  assert(start>0,'MST assignment loader missing');
  const end=user.indexOf(' ]);',start);
  assert(end>start,'MST assignment batch not found');
  const snippet=user.slice(start,end+4);
  assert.match(snippet,/Array\.isArray\(freshSharedFromEntitlements\)/);
  return new Function('rpc','Promise','freshSharedFromEntitlements',
-  'return (async()=>{\n'+snippet+'\nreturn {rows,deletePermission,borrowed};\n})();');
+  'return (async()=>{\n'+snippet+'\nreturn {rows,deletePermission,borrowed,paidTendooMsts};\n})();');
 }
 
 test('User portal reuses fresh entitlement rows only within the same refresh',async()=>{
  const fn=userAssignmentRpcBatch();
  const calls=[];
- const rpc=async name=>{calls.push(name);return name==='autotax_team_shared_mst_profiles_v119'?
+ const rpc=async name=>{calls.push(name);return name==='autotax_my_paid_tendoo_msts_v12304'?[]:name==='autotax_team_shared_mst_profiles_v119'?
  [{mst:'live-team'}]:name==='addon_list_my_mst_assignments'?
  [{mst:'self'}]:true};
  const sample=[{mst:'authorized-team'}];
  const reused=await fn(rpc,Promise,sample);
  assert.strictEqual(reused.borrowed,sample);
- assert.deepEqual(calls,['addon_list_my_mst_assignments','addon_my_mst_deletion_allowed_v115']);
+ assert.deepEqual(calls,['addon_list_my_mst_assignments','addon_my_mst_deletion_allowed_v115','autotax_my_paid_tendoo_msts_v12304']);
  calls.length=0;
  const zero=await fn(rpc,Promise,[]);
  assert.deepEqual(zero.borrowed,[],'Empty entitlement snapshot is authoritative');
- assert.equal(calls.length,2);
+ assert.equal(calls.length,3);
  calls.length=0;
  const fresh=await fn(rpc,Promise,null);
  assert.deepEqual(fresh.borrowed,[{mst:'live-team'}]);
- assert.equal(calls.length,3,'Explicit user MST edits always get a fresh team RPC');
+ assert.equal(calls.length,4,'Explicit user MST edits always get a fresh team RPC');
  assert.match(user,/loadMstAssignments\(session\.user\.id,Array\.isArray\(license\.team_mst_shared_profiles\)/);
  assert.match(user,/await loadMstAssignments\(\)/,'Member authorization action must re-fetch rights');
 });

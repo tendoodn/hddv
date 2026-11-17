@@ -33,7 +33,7 @@ function requestExtensionPassword(mst){
  if(!owner||!validMst(mst))return Promise.resolve(null);
  const requestId='mst-'+Date.now().toString(36)+'-'+(++extRequestSeq).toString(36);
  return new Promise(resolve=>{
-  const timer=setTimeout(()=>{extPending.delete(requestId);resolve(null)},650);
+  const timer=setTimeout(()=>{extPending.delete(requestId);resolve(null)},3500);
   extPending.set(requestId,{resolve,timer});
   window.postMessage({source:WEB_SOURCE,type:'mst-password-request',requestId,mst,userId:owner},location.origin);
  });
@@ -411,8 +411,12 @@ async function saveAfterLogin(mst,password){
    if(old)previous=await decryptPassword(old);
   }catch{}
   await writeStore('credentials',entryKey(mst),await encryptPassword(password));
-  // Publish MST metadata only; the Add-on reads the personal credential
-  // from the authenticated Web page and encrypts it in its own IndexedDB.
+  // The local AES-GCM write has committed. Notify the Add-on now, not
+  // before IndexedDB contains the new password. Send metadata only.
+  // The content script reads this credential under the authenticated owner.
+  document.dispatchEvent(new CustomEvent('autotax-web-mst-credential-saved',{
+   detail:{userId:owner,mst}
+  }));
   document.dispatchEvent(new CustomEvent('autotax-web-mst-selected',{
    detail:{userId:owner,mst}
   }));

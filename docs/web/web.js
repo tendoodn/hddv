@@ -174,10 +174,24 @@ async function authedRequest(op,data={},signal){
    apikey:PUBLIC_KEY,Authorization:'Bearer '+token},
   body:JSON.stringify({op:beta?'beta_'+op:op,...data})
  });
- if(op==='authenticate'&&captchaGateway==='cloudflare'){
-  return fetch(CF_GDT_AUTH,{method:'POST',signal,cache:'no-store',
-   headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
-   body:JSON.stringify({op,...data})});
+ const pagesRequest=()=>fetch(CF_GDT_AUTH,{
+  method:'POST',signal,cache:'no-store',
+  headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
+  body:JSON.stringify({op,...data})
+ });
+ if(op==='authenticate'&&captchaGateway==='cloudflare')return pagesRequest();
+ if(op==='get'&&!useBeta){
+  // Invoice reads keep working when the Supabase GDT egress times out.
+  // Pages independently verifies AutoTax JWT and MST entitlement.
+  try{
+   const primary=await request(false);
+   if([502,503,504].includes(primary.status)&&!signal?.aborted)
+    return pagesRequest();
+   return primary;
+  }catch(error){
+   if(signal?.aborted)throw error;
+   return pagesRequest();
+  }
  }
  if(!useBeta)return request(false);
  try{

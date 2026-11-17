@@ -6,9 +6,12 @@ const source=fs.readFileSync(new URL('../../docs/tendoo365-checkout-v126.js',imp
 const html=fs.readFileSync(new URL('../../docs/user/index.html',import.meta.url),'utf8');
 test('TENDOO365 UI only mounts on User and uses server catalog, never hardcoded price',()=>{
  assert.match(html,/id="tendoo365SaleContainer"/);
- assert.match(html,/src="\/tendoo365-checkout-v126\.js\?v=20261117p14"/);
+ assert.match(html,/src="\/tendoo365-checkout-v126\.js\?v=20261117p15c"/);
  assert.match(source,/autotax_tendoo_catalog_v126/);
  assert.match(source,/validity_days===365/);
+ assert.match(source,/autotax_tendoo_entitlement_v125/);
+ assert.match(source,/grant\?\.allowed===true&&grant\.mst===mst/);
+ assert.match(source,/root\.style\.display=session\?'grid':'none'/);
  assert.doesNotMatch(source,/price_vnd:99000/);
 });
 test('Inactive server plan renders disabled purchase; no checkout, no QR, no provider mutations',async()=>{

@@ -317,18 +317,18 @@ async function select(mst,{userAction=false}={}){
      input.value)return; // Never overwrite a password the user typed meanwhile.
   const cloud=cloudResult.status==='fulfilled'?cloudResult.value:null;
   const local=localResult.status==='fulfilled'?localResult.value:null;
+  // A password just saved to Web's device vault may be newer than a
+  // delayed/stale server ciphertext. Prefer the local AES-GCM record first.
+  if(local){
+   input.value=local;
+   notify('Đã khôi phục mật khẩu MST '+mst+' trên máy.');
+   if(!cloud||cloud!==local)void window.AutoTaxSharedMstVault?.save?.(mst,local)?.catch(e=>
+    console.warn('Đang chờ đồng bộ mật khẩu MST:',e.message));
+   return;
+  }
   if(cloud){
    input.value=cloud;
    notify('Đã tự điền mật khẩu từ kho mã hóa đồng bộ Web/Add-on.');
-   return;
-  }
-  if(local){
-   input.value=local;
-   if(cloudResult.status==='rejected')
-    notify('Đã khôi phục mật khẩu MST trên máy; kho đồng bộ đang chờ mở khóa.');
-   else notify('Đã khôi phục mật khẩu MST '+mst+' trên máy.');
-   void window.AutoTaxSharedMstVault?.importLocal?.(mst,local)?.catch(e=>
-    console.warn('Chưa đồng bộ được mật khẩu cũ:',e.message));
    return;
   }
   const extension=await requestExtensionPassword(mst);
@@ -435,13 +435,15 @@ async function saveAfterLogin(mst,password){
 async function exportCredential(mst){
  const number=normalize(mst);
  if(!owner||!validMst(number)||profiles.some(p=>p.mst===number&&p.source==='team'))return null;
- try{
-  const cloud=await window.AutoTaxSharedMstVault?.get?.(number);
-  if(cloud)return String(cloud).slice(0,MAX_PASS);
- }catch{}
+ // Read the freshly committed Web device record first. Cloud upsert is
+ // asynchronous and can still hold the previous password for this MST.
  try{
   const record=await readStore('credentials',entryKey(number));
-  return record?String(await decryptPassword(record)).slice(0,MAX_PASS):null;
+  if(record)return String(await decryptPassword(record)).slice(0,MAX_PASS);
+ }catch{}
+ try{
+  const cloud=await window.AutoTaxSharedMstVault?.get?.(number);
+  return cloud?String(cloud).slice(0,MAX_PASS):null;
  }catch{return null}
 }
 async function forget(mst=normalize($('mstFree').value||$('mst').value)){

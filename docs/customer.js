@@ -247,6 +247,12 @@ async function refresh(){
   void refreshAdminVisibility(session.user.id);
   void refreshExtensionDownloadLink();
   $("userEmail").textContent=session.user.email||"";
+  const currentUser=userResult.user; // Identity was verified via getUser().
+  const displayName=String(currentUser.user_metadata?.full_name||
+   currentUser.user_metadata?.display_name||
+   currentUser.email?.split('@')[0]||'người dùng').trim().slice(0,100);
+  const greeting=$("accountGreeting");
+  if(greeting)greeting.textContent='Xin chào '+displayName;
   // The server-side entitlements RPC already persists an automatic mode
   // switch in addon_usage_modes. Calling set_usage_mode and re-fetching here
   // added two sequential network round trips on EVERY login or account refresh.

@@ -534,15 +534,18 @@ function openMstEditor(profile=null){
 }
 async function loadMstAssignments(expectedUserId='',freshSharedFromEntitlements=null){
  const list=$("mstList");
- const [rows,deletePermission,borrowed]=await Promise.all([
+ const [rows,deletePermission,borrowed,paidTendooMsts]=await Promise.all([
   rpc("addon_list_my_mst_assignments"),
   rpc("addon_my_mst_deletion_allowed_v115"),
-  // Only the same refresh() call may supply this already-authorized result.
-  // An empty array is valid. All other callers get fresh team permissions.
   Array.isArray(freshSharedFromEntitlements)
    ? Promise.resolve(freshSharedFromEntitlements)
-   : rpc("autotax_team_shared_mst_profiles_v119")
+   : rpc("autotax_team_shared_mst_profiles_v119"),
+  rpc("autotax_my_paid_tendoo_msts_v12304").catch(error=>{
+   console.warn('Chưa đọc được quyền đồng bộ Tendoo:',error.message);
+   return [];
+  })
  ]);
+ const paidTendoo=new Set(Array.isArray(paidTendooMsts)?paidTendooMsts.map(String):[]);
  const shared=Array.isArray(borrowed)?borrowed:[];
  const sharedByMst=new Map(shared.map(row=>[String(row.mst||''),row]));
  canDeleteMstProfiles=deletePermission===true;
@@ -590,6 +593,10 @@ async function loadMstAssignments(expectedUserId='',freshSharedFromEntitlements=
   const name=document.createElement("div");name.className="mst-name";
   addText(name,"strong",item.mst);
   addText(name,"div",item.display_name||"Tên NNT chưa được xác minh","mst-name");
+  if(paidTendoo.has(String(item.mst))){
+   const paid=addText(name,"div","ĐÃ MUA GÓI ĐỒNG BỘ TENDOO/MISA","mst-paid-stock-badge");
+   paid.title='MST đã thanh toán TENDOO365 và còn hiệu lực (MISA chưa có gói riêng).';
+  }
   addText(name,"small","Liên kết: "+vnDate(item.assigned_at),"muted");
   const days=passwordAgeDays(item.password_updated_at);
   addText(name,"small",

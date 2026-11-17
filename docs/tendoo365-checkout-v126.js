@@ -1,4 +1,4 @@
-/* AutoTax TENDOO365: server-gated checkout preview. No payment unless plan ACTIVE. */
+/* AutoTax TENDOO365 production checkout: validated orders and MST-bound entitlements. */
 (()=>{
 'use strict';
 if(window.__AutoTaxTendooCheckoutV126)return;
@@ -39,8 +39,8 @@ async function refresh(){
   const data=await catalog();if(i!==generation)return;
   price.textContent=money(data.price_vnd)+' / 365 ngày';
   active=data.active===true;
-  note.textContent=active?'Đã mở bán để kiểm thử. Đường nhập hàng Tendoo đang nghiệm thu; chỉ chuyển tiền khi chủ động kiểm tra.':
-   'Đang thử nghiệm SePay và nhập hàng; chưa nhận tiền thật.';
+  note.textContent=active?'Đang mở bán TENDOO365. Chỉ thanh toán theo QR được máy chủ xác nhận; quyền nhập hàng tính riêng theo MST.':
+   'Gói TENDOO365 hiện tạm dừng mở bán.';
   button.textContent=active?'Mua TENDOO365':'Chưa mở thanh toán';
   button.disabled=!active||busy;
  }catch(error){if(i===generation){active=false;button.disabled=true;note.textContent=error.message}}
@@ -89,7 +89,21 @@ async function checkout(select,info,qr,pay){
   if(!session?.user?.id)throw Error('Phiên AutoTax đã hết hạn.');
   const mst=select.value;
   const {data,error}=await client.functions.invoke('autotax-tendoo-checkout-v126',{body:{mst}});
-  if(error||data?.success!==true||data.mst!==mst)throw Error('Máy chủ chưa xác nhận đơn. Không chuyển tiền.');
+  if(error||data?.success!==true||data.mst!==mst){
+   let reason=String(data?.error||'');
+   if(error?.context&&typeof error.context.json==='function'){
+    try{reason=String((await error.context.json())?.error||reason)}catch{}
+   }
+   const messages={
+    mst_mode_required:'Hãy chuyển Chế độ sử dụng sang MST rồi tạo đơn lại.',
+    mst_not_authorized:'MST chưa liên kết với tài khoản AutoTax này.',
+    too_many_pending_tendoo_orders:'Đã có 3 mã QR còn hạn cho MST. Hãy dùng mã còn hạn hoặc thử lại khi hết hạn.',
+    tendoo_sale_not_ready:'Gói TENDOO365 tạm dừng bán; không chuyển tiền.',
+    sepay_channel_disabled:'Kênh thanh toán chưa sẵn sàng; không chuyển tiền.',
+    invalid_checkout_scope:'Dữ liệu MST chưa hợp lệ.'
+   };
+   throw Error(messages[reason]||'Máy chủ chưa xác nhận đơn. Không chuyển tiền.');
+  }
   const payinfo=data.payment||{};
   if(!/^[0-9a-f-]{36}$/i.test(String(data.order_id||''))||
      !/^[A-Z0-9]{2,16}$/.test(String(payinfo.bank_code||''))||

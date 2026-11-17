@@ -147,17 +147,24 @@ function closePicker(){
 }
 function filterPicker(){
  const query=$('mstFree').value.trim().toLocaleLowerCase('vi-VN');
- const numeric=normalize(query);
- for(const card of $('mstPickerMenu').querySelectorAll('.mst-picker-card')){
+ const numeric=normalize(query),menu=$('mstPickerMenu');
+ let matches=0;
+ for(const card of menu.querySelectorAll('.mst-picker-card')){
   const text=card.textContent.toLocaleLowerCase('vi-VN');
   card.hidden=!!query&&!text.includes(query)&&(!numeric||!text.includes(numeric));
+  if(!card.hidden)matches++;
  }
+ // A complete *new* tax number must not keep showing unrelated saved profiles.
+ menu.hidden=!!query&&matches===0;
+ $('mstPickerToggle')?.setAttribute('aria-expanded',String(!menu.hidden));
 }
 function openPicker(showAll=false){
- $('mstPickerMenu').hidden=false;
- $('mstPickerToggle')?.setAttribute('aria-expanded','true');
- if(showAll)$('mstPickerMenu').querySelectorAll('.mst-picker-card').forEach(card=>card.hidden=false);
+ const query=$('mstFree').value.trim();
+ const menu=$('mstPickerMenu');
+ menu.hidden=false;
+ if(showAll&&!query)menu.querySelectorAll('.mst-picker-card').forEach(card=>card.hidden=false);
  else filterPicker();
+ $('mstPickerToggle')?.setAttribute('aria-expanded',String(!menu.hidden));
 }
 function renderPicker(){
  const select=$('mst'),input=$('mstFree'),typed=input.value.trim(),old=select.value;
@@ -242,7 +249,11 @@ function renderPicker(){
   (recent||(valid(remembered)?remembered:ordered[0]?.mst||''));
  select.value=valid(wanted)?wanted:'';
  input.hidden=false;
- if(!typed||valid(typedMst))input.value=wanted;
+ if(!typed)input.value=wanted;
+ // Preserve a typed MST even if it is valid but not saved in the list.
+ // The selected profile can only be an existing record.
+ if(typed&&valid(typedMst))select.value=typedMst;
+ if(typed&&!valid(typedMst))select.value='';
  $('mstProfileCount').textContent=profiles.length+' hồ sơ đã lưu';
  updateChosen();
  if(!menu.hidden)filterPicker();

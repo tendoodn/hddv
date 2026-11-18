@@ -4,7 +4,7 @@
 const query=new URLSearchParams(location.search);
 const panel=query.get('panel');
 const requestedMst=/^(?:\d{10}|\d{12}|\d{13})$/.test(query.get('mst')||'')?query.get('mst'):'';
-const action={feedback:'feedbackOpen',gift:'giftWebBtn',profile:'accountEditProfile'}[panel];
+const action={feedback:'feedbackOpen',profile:'accountEditProfile'}[panel];
 if(!action&&panel!=='mst')return;
 const client=window.AutoTaxSharedClient;
 let used=false;

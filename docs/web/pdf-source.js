@@ -13,7 +13,7 @@ const bridge=()=>window.AutoTaxIssuerBridge||window.AutoTaxVinvoiceBridge;
 
 function lookupFor(row,detail){
  const head=detail?.head||{};
- return {
+ const base={
   ...window.HDDT.originalLookup(row,head),
   templateCode:head.khmshdon||row.khmshdon,
   date:head.nlap||row.tdlap,
@@ -22,6 +22,7 @@ function lookupFor(row,detail){
   providerInvoiceId:head.providerInvoiceId||head.dlhhdon||head.idhhdon||row.providerInvoiceId||'',
   qrCode:head.qrCode||head.qrcode||row.qrCode||''
  };
+ return window.AutoTaxIssuerStandalone?.enrich?.(row,detail,base)||base;
 }
 
 function taxPdfFromDetail(row,detail){
@@ -108,7 +109,23 @@ async function resolveInvoice(row,app,context){
    return null;
   }finally{issuerMs+=clock()-start}
  };
- const triedLinks=new Set();
+ const triedLinks=new Set(),triedStandalone=new Set();
+ const tryStandalone=async()=>{
+  const api=window.AutoTaxIssuerStandalone;
+  const provider=String(lookup.providerId||'');
+  if(!api?.fetchOriginal||!['misa','bachkhoa','minvoice'].includes(provider))return null;
+  if(provider!=='bachkhoa'&&!lookup.code)return null;
+  const key=JSON.stringify([provider,lookup.code,lookup.templateCode,lookup.providerInvoiceId]);
+  if(triedStandalone.has(key))return null;
+  triedStandalone.add(key);
+  const pdf=await trySource('Web độc lập không cần Add-on',()=>api.fetchOriginal(row,app,lookup));
+  if(pdf){
+   sourceMethod='web-public-issuer-api';
+   sourceHost=provider==='misa'?'www.meinvoice.vn':
+    provider==='minvoice'?'tracuuhoadon.minvoice.com.vn':'hdbk.pmbk.vn';
+  }
+  return pdf;
+ };
  const tryLink=async()=>{
   const url=directLink(lookup.link);
   if(!url||triedLinks.has(url))return null;
@@ -128,7 +145,8 @@ async function resolveInvoice(row,app,context){
  // Add-on cache. This avoids a redundant network request (up to 12 seconds)
  // when the user has already downloaded the same real invoice.
  // Both cache and direct URL are still classified as publisher originals.
- let bytes=null;
+ let bytes=await tryStandalone();
+ if(bytes)return result('issuer',bytes);
  if(addon?.matches?.(lookup,row,detail)){
   bytes=await trySource('PDF đã nhận',()=>addon.retrieve?.(row,app));
   if(bytes)sourceMethod='addon-verified-cache';
@@ -151,7 +169,8 @@ async function resolveInvoice(row,app,context){
   ensureContext();
   if(detail)lookup=lookupFor(row,detail);
  }
- bytes=await tryLink();
+ bytes=await tryStandalone();
+ if(!bytes)bytes=await tryLink();
  if(!bytes&&(!triedProvider||JSON.stringify(lookup)!==lookupBefore))bytes=await tryProvider();
  if(bytes)return result('issuer',bytes);
 

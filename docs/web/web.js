@@ -16,6 +16,9 @@ const gatewayUrl=()=>GATEWAY+'?forceFunctionRegion='+gatewayRegion;
 const CF_GDT_AUTH='/api/gdt-auth';
 let captchaGateway='supabase';
 const $=id=>document.getElementById(id);
+const timingNow=()=>globalThis.performance?.now?.()??Date.now();
+const timingState=window.AutoTaxTimings||(window.AutoTaxTimings={list:null,details:[]});
+// Local-only measurements: never send invoice identifiers, cookies or credentials.
 const client=window.AutoTaxSharedClient||(window.AutoTaxSharedClient=window.supabase?.createClient(SUPABASE,PUBLIC_KEY));
 window.AutoTaxSharedMstVault?.setAuthProvider(async()=>{
  const {data:{session}}=await client.auth.getSession();
@@ -794,6 +797,7 @@ async function search(e){
  // Searching invoices must not require download-folder permissions.
  // Browser/PWA users can search first; output storage is handled only when exporting.
  stopped=false;quotaExceededDuringSearch=false;busyState(true);
+ const scanStarted=timingNow();
  // Invalidate the previous background XML scan before starting a new search.
  detailEpoch++;pendingDetails.clear();details.clear();
  scanQuotaCounter=window.AutoTaxAccountFlow.createScanQuotaCounter();
@@ -850,12 +854,14 @@ async function search(e){
    }).catch(error=>{claimFailure=error;stopped=true});
   };
   let result;
+  const portalStarted=timingNow();
   try{
    result=await HDDT.search({tuNgay:vn(start),denNgay:vn(end),
     kinds:selected('kind'),forms:selected('form'),shouldStop:()=>stopped,
     onBatch,onProgress:p=>progress(p.label+' · '+p.count+' hóa đơn'),
     onWarn:msg=>show(msg),onWait:w=>progress(w.label+' · đang đợi cổng Thuế '+(w.secs||0)+' giây')});
   }finally{await claimTail}
+  const portalMs=Math.round(timingNow()-portalStarted);
   if(claimFailure)throw claimFailure;
   if(stopped)throw Error('Đã dừng theo yêu cầu.');
   // Reconcile with the FULL live result: never retain a partial/removed invoice
@@ -883,6 +889,10 @@ async function search(e){
   else show('Đã tra cứu '+rows.length+' hóa đơn được phép sử dụng.'+
    (result.skipped?.length?' Nguồn chưa hoàn tất: '+result.skipped.join(', '):''),true);
   scanCompleted=true;
+  timingState.list={totalMs:Math.round(timingNow()-scanStarted),portalMs,rows:rows.length,
+   restoredFromCache,recordedAt:new Date().toISOString()};
+  progress('Thời gian lên danh sách: '+timingState.list.totalMs+' ms (cổng Thuế: '+
+   timingState.list.portalMs+' ms; '+rows.length+' hóa đơn).');
   window.GdtVault?.rememberSearch?.(mst); // Account-scoped, ID only; no passwords or tokens.
  }catch(error){
   const msg=error?.message||'Tra cứu không thành công.';
@@ -1093,12 +1103,19 @@ window.WebInvoiceApp={
  startTask:()=>{stopped=false;busyState(true);show('')},
  async fetchDetail(row){
   if(!row)throw Error('Không tìm thấy hóa đơn.');
+  const started=timingNow();
   const existing=details.get(idOf(row));
   if(existing?.error)details.delete(idOf(row));
-  const m=await loadDetails([row]);
-  const out=m.get(row.key);
-  if(!out)throw Error(details.get(idOf(row))?.error||'Cổng Thuế chưa trả chi tiết hóa đơn.');
-  return out;
+  try{
+   const m=await loadDetails([row]);
+   const out=m.get(row.key);
+   if(!out)throw Error(details.get(idOf(row))?.error||'Cổng Thuế chưa trả chi tiết hóa đơn.');
+   return out;
+  }finally{
+   timingState.details.push({elapsedMs:Math.round(timingNow()-started),
+    fromMemory:!!existing&&!existing.error,recordedAt:new Date().toISOString()});
+   if(timingState.details.length>30)timingState.details.shift();
+  }
  }
 };
 function init(){

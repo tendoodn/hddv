@@ -119,7 +119,7 @@ async function resolveInvoice(row,app,context){
  const tryStandalone=async()=>{
   const api=window.AutoTaxIssuerStandalone;
   const provider=String(lookup.providerId||'');
-  if(!api?.fetchOriginal||!['misa','bachkhoa','minvoice'].includes(provider))return null;
+  if(!api?.fetchOriginal||!['misa','bachkhoa','minvoice','viettel','hilo'].includes(provider))return null;
   if(provider!=='bachkhoa'&&!lookup.code)return null;
   const key=JSON.stringify([provider,lookup.code,lookup.templateCode,lookup.providerInvoiceId]);
   if(triedStandalone.has(key))return null;
@@ -127,8 +127,13 @@ async function resolveInvoice(row,app,context){
   const pdf=await trySource('Web độc lập không cần Add-on',()=>api.fetchOriginal(row,app,lookup));
   if(pdf){
    sourceMethod='web-public-issuer-api';
-   sourceHost=provider==='misa'?'www.meinvoice.vn':
-    provider==='minvoice'?'tracuuhoadon.minvoice.com.vn':'hdbk.pmbk.vn';
+   sourceHost=({
+    misa:'www.meinvoice.vn',
+    minvoice:'tracuuhoadon.minvoice.com.vn',
+    bachkhoa:'hdbk.pmbk.vn',
+    viettel:'vinvoice.viettel.vn',
+    hilo:'tracuuhddt78.hilo.com.vn'
+   })[provider]||'';
   }
   return pdf;
  };

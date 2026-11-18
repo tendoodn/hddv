@@ -397,7 +397,7 @@
         // total mismatches its last cursor; it reports partial data instead.
         if(state){
           const token=typeof state==='string'?state:JSON.stringify(state);
-          if(visitedStates.has(token)||!incoming.length){state=null;break}
+          if(visitedStates.has(token)){state=null;break}
           visitedStates.add(token);
         }
       } while (state && map.size < total);

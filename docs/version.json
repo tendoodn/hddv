@@ -8,9 +8,9 @@
   "extension_candidate_channel": "unpacked-zip",
   "apk_version": "1.2.30.2",
   "apk_binary_status": "Android source version updated; signed APK binary pending",
-  "release_notes": "P36: Web chỉ còn nút Tải PDF; Add-on chỉ còn một checkbox PDF (PDF nhà phát hành > PDF nguồn CQT > PDF dựng AutoTax giữ nguyên). Web Full đổi cột Đã nhập thành Nhập hàng, giữ tick và thêm popup chờ phát triển; Lite giữ bố cục/tick cũ. Giữ nút PDF Gốc trên từng dòng. Chuẩn hóa PDF_Goc_MST_KyHieuSo.pdf, PDF_CQT_..., PDF_Dung_Lai_... trên tất cả nhánh. Lịch sử Đã hủy tự ẩn sau 48h từ mốc cancellation, dữ liệu thanh toán giữ nguyên. Thêm dùng URL PDF gốc được registry dẫn xuất (TS24/MinhKhang/VinhHy/VNISC/iCorp) khi hợp lệ; E2E các cổng chưa xác minh.",
+  "release_notes": "P37: Khôi phục cột Đã nhập và checkbox như cũ, xóa nút/popup Nhập hàng. Tải PDF trên Web/Lite/PWA và Add-on chỉ còn 2 nguồn: PDF gốc nhà phát hành -> PDF dựng AutoTax gốc nếu không lấy được gốc. Bỏ xuất PDF nguồn CQT. Toàn bộ PDF chung thư mục PDF, tên PDF_Goc_MST_KyHieuSo.pdf hoặc PDF_Dung_Lai_MST_KyHieuSo.pdf. Fix lỗi 'Không có dữ liệu PDF để xuất' do bộ đóng ZIP lọc mất PDF dựng, thêm báo cáo lỗi chính xác. Đã đóng Add-on test1 từ nguồn mới nhất; Chrome/Cloudflare thực tế chưa nghiệm thu.",
   "extension_manifest_version": "1.2.30.16",
   "apk_source_version": "1.2.30.4.12",
-  "pdf_origin_source": "PDF_Goc > PDF_CQT > PDF_Dung_Lai; single PDF control in Web and Add-on",
-  "pdf_origin_delivery": "p36-source-committed; Cloudflare browser E2E and APK binary not yet verified"
+  "pdf_origin_source": "PDF_Goc -> PDF_Dung_Lai; no CQT source PDF; one unified PDF zip",
+  "pdf_origin_delivery": "p37 committed; addon test1 built, zip/manifests/JS validated; browser E2E pending"
 }

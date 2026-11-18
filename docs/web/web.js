@@ -329,7 +329,9 @@ async function getCaptcha(options={}){
    setCaptchaStatus('CAPTCHA nhận dạng tự động · độ tin cậy '+captchaRecognitionScore+'% (ước tính, chưa được cổng Thuế xác thực).',true);
    return true;
   }
-  if(silentAttempt<1)return await getCaptcha({silentAttempt:silentAttempt+1});
+  // Keep the first visible CAPTCHA instead of spending another gateway
+  // round-trip fetching a replacement before manual entry.
+
   manualCaptcha('CAPTCHA: '+(captchaRecognitionScore===null?'chưa có điểm tin cậy':'độ tin cậy nhận dạng '+captchaRecognitionScore+'% (ước tính)')+'. Vui lòng nhập mã trên ảnh.');return false;
  }catch(e){
   captchaKey='';captchaValue='';captchaMode='error';captchaIssuedAt=0;captchaSession='';resetCaptchaImage();$('captchaBox').hidden=true;showGatewayHelp(true);

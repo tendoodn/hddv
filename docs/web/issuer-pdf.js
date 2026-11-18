@@ -30,7 +30,8 @@ const sourceChannel=record=>({
  'official-direct-url':'URL chính thức của nhà phát hành',
  'addon-issuer-registry':'adapter nhà phát hành của Add-on',
  'web-public-issuer-api':'API nguồn trực tiếp Web/Cloudflare, không cần Add-on',
- 'cqt-source-pdf-bytes':'PDF byte nguồn CQT'
+ 'cqt-source-pdf-bytes':'PDF byte nguồn CQT',
+ 'autotax-existing-renderer':'PDF dựng AutoTax (không phải bản gốc)'
 }[record?.sourceMethod]||'PDF nguồn đã nhận');
 function providerInstructions(name,link){
  const supplier=window.IssuerPortals?.describe(link);

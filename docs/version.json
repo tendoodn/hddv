@@ -1,10 +1,10 @@
 {
-  "version": "1.2.30.4.5",
-  "extension_version_name": "1.2.30.4.5",
+  "version": "1.2.30.4.6",
+  "extension_version_name": "1.2.30.4.6",
   "channel": "production",
   "release_date": "2026-11-18",
   "hosting": "cloudflare-pages",
-  "extension_candidate_version": "1.2.30.4.5",
+  "extension_candidate_version": "1.2.30.4.6",
   "extension_candidate_channel": "production-zip; original signing key needed for CRX",
   "apk_version": "1.2.30.2",
   "apk_binary_status": "Android source parity only: native Full/Lite APK binary not built/signed; requires Android SDK & signing certificate",

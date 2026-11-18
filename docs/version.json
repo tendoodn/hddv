@@ -1,12 +1,12 @@
 {
-  "version": "1.2.30.4.10",
-  "extension_version_name": "1.2.30.4.10",
+  "version": "1.2.30.4.11",
+  "extension_version_name": "1.2.30.4.11",
   "channel": "production",
   "release_date": "2026-11-18",
   "hosting": "cloudflare-pages",
-  "extension_candidate_version": "1.2.30.4.10",
+  "extension_candidate_version": "1.2.30.4.11",
   "extension_candidate_channel": "production-zip; original signing key needed for CRX",
   "apk_version": "1.2.30.2",
   "apk_binary_status": "Android source parity only: native Full/Lite APK binary not built/signed; requires Android SDK & signing certificate",
-  "release_notes": "PDF Gốc chỉ xuất PDF byte thật của nhà phát hành hoặc PDF nguồn CQT; giữ nguyên bộ dựng PDF XML AutoTax độc lập. Bách Khoa + ZIP đa PDF có đối chiếu chứng từ; E2E nhà phát hành chưa xác minh."
+  "release_notes": "P31: Repair production Admin grant SQL 42883, Tendoo entitlement validation; unified QR 452px and equal controls; source issuer host allowlist and viewer/direct retrieval, GDT no-CAPTCHA-first fast listing. PDF source E2E pending."
 }

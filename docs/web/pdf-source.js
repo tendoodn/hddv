@@ -120,8 +120,12 @@ async function resolveInvoice(row,app,context){
  const tryStandalone=async()=>{
   const api=window.AutoTaxIssuerStandalone;
   const provider=String(lookup.providerId||'');
-  if(!api?.fetchOriginal||!['misa','bachkhoa','minvoice','viettel','hilo'].includes(provider))return null;
-  if(provider!=='bachkhoa'&&!lookup.code)return null;
+  if(!api?.fetchOriginal||!['misa','bachkhoa','minvoice','viettel','hilo',
+    'ts24','minhkhang','vinhhy','vnisc','icorp'].includes(provider))return null;
+  // Minh Khang and Vinh Hy use verified issuer document IDs instead of the
+  // short lookup code; Bách Khoa uses the seller/template/series/number.
+  if(!['bachkhoa','minhkhang','vinhhy'].includes(provider)&&!lookup.code)return null;
+  if(['minhkhang','vinhhy'].includes(provider)&&!lookup.providerInvoiceId)return null;
   const key=JSON.stringify([provider,lookup.code,lookup.templateCode,lookup.providerInvoiceId]);
   if(triedStandalone.has(key))return null;
   triedStandalone.add(key);
@@ -133,7 +137,9 @@ async function resolveInvoice(row,app,context){
     minvoice:'tracuuhoadon.minvoice.com.vn',
     bachkhoa:'hdbk.pmbk.vn',
     viettel:'vinvoice.viettel.vn',
-    hilo:'tracuuhddt78.hilo.com.vn'
+    hilo:'tracuuhddt78.hilo.com.vn',
+    ts24:'tracuu.xuathoadon.vn',minhkhang:'hoadondientuvat.com',
+    vinhhy:'ehoadondientu.com',vnisc:'invoice.abcsys.vn',icorp:'hddt.bizzi.vn'
    })[provider]||'';
   }
   return pdf;
@@ -162,12 +168,15 @@ async function resolveInvoice(row,app,context){
  // Add-on cache. This avoids a redundant network request (up to 12 seconds)
  // when the user has already downloaded the same real invoice.
  // Both cache and direct URL are still classified as publisher originals.
- let bytes=await tryStandalone();
- if(bytes)return result('issuer',bytes);
+ let bytes=null;
+ // The installed Add-on may already have the verified original bytes. Read
+ // that account-scoped cache BEFORE a slow unauthenticated issuer request:
+ // this is the main Web/Add-on parity route for authenticated supplier PDFs.
  if(addon?.matches?.(lookup,row,detail)){
-  bytes=await trySource('PDF đã nhận',()=>addon.retrieve?.(row,app));
-  if(bytes)sourceMethod='addon-verified-cache';
+  bytes=await trySource('Bộ nhớ PDF gốc của Add-on',()=>addon.retrieve?.(row,app));
+  if(bytes){sourceMethod='addon-verified-cache';return result('issuer',bytes)}
  }
+ bytes=await tryStandalone();
  if(!bytes)bytes=await tryLink();
  if(bytes)return result('issuer',bytes);
 
@@ -185,6 +194,12 @@ async function resolveInvoice(row,app,context){
   finally{detailMs+=clock()-detailStart}
   ensureContext();
   if(detail)lookup=lookupFor(row,detail);
+ }
+ // Detail may supply the issuer token absent in the list row. Retry the
+ // cache, public fixed routes and Add-on registry before rendering any PDF.
+ if(addon?.matches?.(lookup,row,detail)){
+  bytes=await trySource('PDF gốc đã nhận sau chi tiết',()=>addon.retrieve?.(row,app));
+  if(bytes){sourceMethod='addon-verified-cache';return result('issuer',bytes)}
  }
  bytes=await tryStandalone();
  if(!bytes)bytes=await tryLink();

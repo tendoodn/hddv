@@ -49,8 +49,8 @@ function buildDialog(){
  if(dialog)return dialog;
  dialog=elem('dialog');dialog.id='tendoo365CheckoutDialog';
  dialog.className='autotax-payment-modal autotax-tendoo-modal';
- dialog.style.cssText='box-sizing:border-box;width:min(540px,calc(100vw - 20px));max-height:calc(100dvh - 20px);overflow:auto;margin:auto;border:1px solid #e2b0b8;border-radius:16px;padding:15px;background:#fff;color:#1f2937';
- const heading=elem('h2','Thanh toán TENDOO365');
+ dialog.style.cssText='box-sizing:border-box;width:min(560px,calc(100vw - 16px));max-height:calc(100dvh - 12px);overflow:auto;margin:auto;border:1px solid #e2b0b8;border-radius:16px;padding:12px;background:#fff;color:#1f2937';
+ const heading=elem('h2','Thanh toán chuyển khoản');
  const choose=elem('section');choose.id='tendoo365ChooseStage';
  const chooseLabel=elem('label','Chọn MST cần mua gói');chooseLabel.htmlFor='tendoo365CheckoutMst';
  const select=elem('select');select.id='tendoo365CheckoutMst';select.style.cssText='width:100%;min-height:44px;margin:8px 0 13px;padding:9px;border-radius:9px';
@@ -61,30 +61,28 @@ function buildDialog(){
  chooseActions.append(buy,chooseClose);choose.append(chooseLabel,select,chooseStatus,chooseActions);
  const stage=elem('section');stage.id='tendoo365QrStage';stage.hidden=true;
  const info=elem('p','');info.id='tendoo365CheckoutInfo';info.className='notice';
- const couponWrap=elem('div');couponWrap.id='tendoo365CouponWrap';couponWrap.className='license-coupon';
+ const couponWrap=elem('div');couponWrap.id='tendoo365CouponWrap';couponWrap.className='autotax-coupon-box';
  const couponLabel=elem('label','Mã giảm giá (nếu có)');couponLabel.htmlFor='tendoo365CheckoutCoupon';
  const couponRow=elem('div');couponRow.className='actions';
  const couponInput=elem('input');couponInput.id='tendoo365CheckoutCoupon';couponInput.maxLength=32;
- couponInput.placeholder='Nhập mã giảm giá';couponInput.autocomplete='off';
+ couponInput.placeholder='Nhập mã giảm tiền hoặc %';couponInput.autocomplete='off';
  couponInput.style.cssText='min-width:0;flex:1 1 auto;box-sizing:border-box;min-height:39px';
  const couponApply=elem('button','Áp dụng / bỏ mã');couponApply.type='button';couponApply.id='tendoo365CheckoutApplyCoupon';
- const couponStatus=elem('small','');couponStatus.id='tendoo365CheckoutCouponStatus';
+ const couponStatus=elem('p','');couponStatus.id='tendoo365CheckoutCouponStatus';couponStatus.className='muted';couponStatus.setAttribute('role','status');
  couponRow.append(couponInput,couponApply);couponWrap.append(couponLabel,couponRow,couponStatus);
  const counter=elem('p','Thời gian hiển thị QR còn lại: ');
- counter.className='muted';
+ counter.className='muted';counter.setAttribute('role','timer');
  const counterValue=elem('strong','10:00');counterValue.id='tendoo365Countdown';
  counter.append(counterValue);
  const qr=elem('img');qr.id='tendoo365CheckoutQr';qr.hidden=true;qr.alt='QR thanh toán TENDOO365';
- qr.referrerPolicy='no-referrer';qr.style.cssText='display:block;max-width:100%;width:min(235px,53vw);margin:4px auto 9px;object-fit:contain;border-radius:10px';
- const create=elem('button','Tạo QR mới');create.type='button';create.id='tendoo365CheckoutCreate';
- create.className='secondary';create.style.cssText='display:block;margin:3px auto 10px';
+ qr.referrerPolicy='no-referrer';qr.style.cssText='display:block;object-fit:contain;border-radius:10px';
  const actions=elem('div');actions.className='actions payment-qr-controls';
  const download=elem('button','Tải ảnh QR');download.type='button';download.id='tendoo365CheckoutDownload';download.className='secondary';download.hidden=true;
  const check=elem('button','Kiểm tra thanh toán');check.type='button';check.id='tendoo365CheckoutCheck';check.className='secondary';
  const cancel=elem('button','Đóng QR');cancel.type='button';cancel.className='secondary';
  actions.append(download,check,cancel);
- const foot=elem('small','Chỉ chuyển khoản đúng số tiền và nội dung từ QR được máy chủ xác nhận.');foot.className='muted';
- stage.append(info,couponWrap,counter,qr,create,actions,foot);
+ const foot=elem('small','QR có thời hạn 10 phút. Chỉ chuyển khoản đúng số tiền và nội dung được máy chủ xác nhận; đóng cửa sổ không xóa lịch sử đối soát.');foot.className='muted';
+ stage.append(info,couponWrap,counter,qr,actions,foot);
  dialog.append(heading,choose,stage);document.body.append(dialog);
  chooseClose.addEventListener('click',close);
  cancel.addEventListener('click',close);
@@ -92,9 +90,8 @@ function buildDialog(){
  select.addEventListener('change',()=>{buy.disabled=!allowedMst(select.value)});
  buy.addEventListener('click',()=>{
   if(buy.disabled||!allowedMst(select.value))return;
-  choose.hidden=true;stage.hidden=false;void checkout(select,info,qr,create);
+  choose.hidden=true;stage.hidden=false;void checkout(select,info,qr,buy);
  });
- create.addEventListener('click',()=>void checkout(select,info,qr,create));
  check.addEventListener('click',()=>{if(typeof checkNow==='function')void checkNow()});
  couponApply.addEventListener('click',()=>{
   const c=couponInput.value.trim().toUpperCase();
@@ -102,7 +99,7 @@ function buildDialog(){
    couponStatus.textContent='Mã giảm giá không hợp lệ.';return;
   }
   couponStatus.textContent=c?'Đang xác minh mã với máy chủ…':'Đang bỏ mã giảm giá…';
-  void checkout(select,info,qr,create);
+  void checkout(select,info,qr,buy);
  });
  download.addEventListener('click',async()=>{
   if(qr.hidden||!qr.src)return;

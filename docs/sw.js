@@ -1,5 +1,5 @@
-const CACHE='autotax-root-static-v1230410';
-const STATIC=['/favicon.svg?v=12441','/apple-touch-icon.png?v=124g1','/manifest.webmanifest?v=1.2.30.4.10','/icons/pwa-icon-192.png?v=124g1','/icons/pwa-icon-512.png?v=124g1','/icons/pwa-maskable-512.png?v=124g1'];
+const CACHE='autotax-root-static-v1230411';
+const STATIC=['/favicon.svg?v=12441','/apple-touch-icon.png?v=124g1','/manifest.webmanifest?v=1.2.30.4.11','/icons/pwa-icon-192.png?v=124g1','/icons/pwa-icon-512.png?v=124g1','/icons/pwa-maskable-512.png?v=124g1'];
 self.addEventListener('install',event=>{self.skipWaiting();event.waitUntil(caches.open(CACHE).then(c=>Promise.allSettled(STATIC.map(u=>c.add(u)))))});
 self.addEventListener('activate',event=>event.waitUntil((async()=>{for(const key of await caches.keys())if(key.startsWith('autotax-root-static-')&&key!==CACHE)await caches.delete(key);await self.clients.claim()})()));
 self.addEventListener('fetch',event=>{

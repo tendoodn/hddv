@@ -256,7 +256,7 @@ body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-
  <div class="actions"><button id="grantMstSubmit" type="button">Cấp gói đã chọn</button>
  <button id="grantMstCancel" type="button" class="secondary">Đóng</button></div>
 </dialog>
-<section class="panel" id="packageHistorySection"><div class="row"><div><h2>Lịch sử mua và cấp gói</h2><p class="sub">Mua gói và cấp gói bởi quản trị · mỗi trang tối đa 10 giao dịch.</p></div><button id="togglePackageHistory" class="secondary" type="button">Xem lịch sử gói</button></div></section>
+<section class="panel" id="packageHistorySection"><div class="row"><div><h2>Lịch sử mua và cấp gói</h2><p class="sub">Mua gói và cấp gói bởi quản trị · mỗi trang tối đa 10 giao dịch. Đơn QR chưa thanh toán quá 10 phút tự chuyển Đã hủy; không cấp gói.</p></div><button id="togglePackageHistory" class="secondary" type="button">Xem lịch sử gói</button></div></section>
 <dialog id="packageHistoryDialog" class="history-modal" aria-labelledby="packageHistoryTitle">
  <div class="row"><div><h2 id="packageHistoryTitle">Lịch sử mua và cấp gói</h2><p id="packageHistoryCount" class="muted"></p></div><button id="closePackageHistory" type="button" class="secondary" aria-label="Đóng lịch sử gói">Đóng ✕</button></div>
  <div class="row"><label>Loại giao dịch <select id="packageHistoryFilter"><option value="all">Tất cả giao dịch</option><option value="purchase">Khách mua gói</option><option value="admin_grant">Admin cấp gói</option></select></label><button id="refreshPackageHistory" type="button" class="secondary">Làm mới</button></div>
@@ -742,7 +742,7 @@ async function loadPackageHistory(page=1){
    const canRevoke=!h.legacy&&!!h.lot_id&&!h.revoked;
    const canRestore=!h.legacy&&!!h.lot_id&&!!h.revoked;
    const canCompensate=!h.legacy&&h.event_type==="purchase"&&!h.lot_id&&
-    ["failed","refunded","cancelled"].includes(h.status);
+    ["failed","refunded"].includes(h.status);
    let controls="—";
    if(canRevoke)controls='<button class="danger" data-adjust="revoke" data-lot="'+esc(h.lot_id)+'" data-code="'+esc(h.package_code)+'">Thu hồi gói</button>';
    if(canRestore)controls='<button data-adjust="restore" data-lot="'+esc(h.lot_id)+'" data-code="'+esc(h.package_code)+'">Khôi phục gói</button>';

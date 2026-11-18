@@ -8,5 +8,5 @@
   "extension_candidate_channel": "production-zip; original signing key needed for CRX",
   "apk_version": "1.2.30.2",
   "apk_binary_status": "Android source parity only: native Full/Lite APK binary not built/signed; requires Android SDK & signing certificate",
-  "release_notes": "P22: stable CAPTCHA baseline, MST inline empty search notice, visible wordmarks, Tendoo SKU lazy start, Tendoo365 shared coupon rules and one-popup checkout"
+  "release_notes": "P24: Add-on five selectable formats including issuer-only PDF Goc, SKU status inline, floating window label, computed header wordmark contrast. Production TENDOO365 RPC schema cache refresh issued; payment E2E pending."
 }

@@ -113,6 +113,11 @@ async function create(rows,mode='original'){
   userSupplied=0,
   sourceOriginals=results.filter(x=>x.sourceOriginal).length,
   rendered=results.filter(x=>x.kind==='rendered').length;
+ const issuerCounts=new Map();
+ for(const file of results.filter(x=>x.kind==='original')){
+  const provider=String(file.providerName||file.sourceHost||'Chưa xác định nhà phát hành').slice(0,100);
+  issuerCounts.set(provider,(issuerCounts.get(provider)||0)+1);
+ }
  // Save every PDF independently; preserve a separate provenance report for rebuilt files.
  const guide=[
   'AutoTax - BAO CAO NGUON PDF',
@@ -120,7 +125,9 @@ async function create(rows,mode='original'){
   'PDF_Dung_Lai_Tu_CQT_Khong_Phai_Goc: CHI KHI KHONG CO 2 NGUON TREN; ban dung AutoTax, KHONG PHAI PDF GOC.',
   'PDF_goc_nha_phat_hanh: PDF nhan truc tiep tu nguon nha phat hanh.',
   'PDF_NGUON_TU_CONG_THUE: PDF that do cong hoadondientu/CQT tra ve khi khong lay duoc ban nha phat hanh.',
-  'Tong: '+results.length+' tep PDF; NPH '+originals+'; CQT '+attachments+'; Dung lai '+rendered+'; loi '+errors.length+'.'
+  'Tong: '+results.length+' tep PDF; NPH '+originals+'; CQT '+attachments+'; Dung lai '+rendered+'; loi '+errors.length+'.',
+  'SO NHA PHAT HANH CO BYTE PDF GOC TRONG LAN XUAT NAY: '+issuerCounts.size,
+  ...[...issuerCounts].sort((a,b)=>b[1]-a[1]).map(([provider,n])=>provider+': '+n+' tep PDF goc')
  ];
  for(const x of results.filter(x=>x.kind==='tax_attachment')){
   guide.push('',x.name,
@@ -159,7 +166,8 @@ async function create(rows,mode='original'){
  guide.push('Luu y: SHA-256 tren byte nguon dung de doi chieu voi tep tai ve; trinh duyet khong doc lai tep tren o dia.');
  await app.saveFile('NGUON_PDF_MA_TRA_CUU.txt',guide.join('\n'),'text/plain');
 
- return {mode,count:results.length,originals,rendered,attachments,userSupplied,sourceOriginals,errors};
+ return {mode,count:results.length,originals,rendered,attachments,userSupplied,sourceOriginals,
+  issuerProviderCount:issuerCounts.size,issuerByProvider:Object.fromEntries(issuerCounts),errors};
 }
 
 window.WebPdfExport={create,attachUserPdf,hasUserPdf};

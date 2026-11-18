@@ -266,7 +266,8 @@ function init(){
  const official=document.createElement('a');
  official.id='issuerOfficialPortal';official.className='outline';
  official.textContent='Mở cổng nhà phát hành (không Add-on)';
- official.target='_blank';official.rel='noopener noreferrer';
+ official.target=window.__AUTOTAX_RUNTIME==='apk'?'_self':'_blank';
+ official.rel='noopener noreferrer';
  official.hidden=true;native.after(official);standalonePortal=official;
  official.addEventListener('click',()=>{
   if(current&&isCurrent(current))

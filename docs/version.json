@@ -4,14 +4,14 @@
   "channel": "production",
   "release_date": "2026-11-18",
   "hosting": "cloudflare-pages",
-  "extension_candidate_version": "1.2.30.4.12.test2",
-  "extension_candidate_channel": "unpacked-test-zip",
+  "extension_candidate_version": "1.2.30.4.12.test3",
+  "extension_candidate_channel": "unpacked-zip",
   "apk_version": "1.2.30.2",
   "apk_binary_status": "Android source version updated; signed APK binary pending",
-  "release_notes": "P38: PDF Web và Add-on chỉ xuất 1 file/hóa đơn (PDF_Goc nếu lấy được; nếu không PDF_Dung_Lai), bỏ PDF_CQT. Web ưu tiên PDF gốc đã xác minh trong cache Add-on, bổ sung 5 tuyến gốc Cloudflare (TS24, Minh Khang, Vĩnh Hy, VNISC, iCorp); các cổng thực tế cần kiểm E2E. Excel/XML/PDF/HTML căn 4 ô ngang đều. Sửa Add-on chặn nhầm quyền TENDOO365: nối RPC production, không mời mua khi đã có gói hoặc kiểm tra lỗi. Sản phẩm Tendoo tạo thành công 100% được tự bổ sung SKU đã xác thực vào catalog mã hóa cục bộ, không cần tải lại BC. Nếu thất bại/partial thiếu xác thực từng SKU sẽ không tự ghi. File BC tự tải thay toàn bộ SKU và liên kết như cũ. Đã đóng Add-on 1.2.30.4.12.test2 ZIP để người dùng kiểm tra.",
+  "release_notes": "P39: sửa regression 4 nút Tendoo (không co dính/nhấp nháy); gỡ Quà tặng khỏi menu Web; sửa MST Web->Add-on ưu tiên lựa chọn đang hiển thị và mật khẩu tương ứng. PDF MISA: loại tải riêng lẻ Chrome khi xuất; lấy byte chính thức qua cùng origin MISA nếu nguồn worker bị chặn; cache PDF gốc để Web và Add-on dùng chung. Chỉ một PDF cho mỗi hóa đơn; ZIP PDF luôn ưu tiên bản gốc, loại PDF dựng trùng; phục hồi MST người bán từ XML/chi tiết trước khi đặt tên, không tự tạo PDF_Goc_KhongMST. Đã build Add-on test3 ZIP; kiểm cú pháp và kiểm ZIP mẫu xanh, chưa xác minh MISA thực tế/Chrome Cloudflare giao diện.",
   "extension_manifest_version": "1.2.30.16",
   "apk_source_version": "1.2.30.4.12",
   "pdf_origin_source": "PDF_Goc -> PDF_Dung_Lai; no CQT source PDF; one unified PDF zip",
-  "pdf_origin_delivery": "p38-source-committed; addon test2 complete and local regression tested; Cloudflare/Chrome issuer E2E unverified",
-  "extension_candidate_manifest_version": "1.2.30.17"
+  "pdf_origin_delivery": "P39 source committed; ZIP test3 generated, syntax/ZIP source-priority unit tests pass; real MISA authenticated browser and Cloudflare E2E still unverified",
+  "extension_candidate_manifest_version": "1.2.30.18"
 }

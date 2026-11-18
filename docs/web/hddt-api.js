@@ -100,7 +100,6 @@
   const DELAY = 2000;      // nghỉ giữa 2 request (cả khi thử lại), không gửi song song – 1 s hay bị 429
   const TIMEOUT = 20000;   // mặc định; FORMS[…].timeout ghi đè cho nguồn chậm
   const RETRIES = 3;       // lỗi 500 tạm thời / 429 / mạng / hết giờ
-  const TOTAL_RETRIES = 3; // cổng đôi khi trả total/trang lệch → đọc lại cả tháng
   // Lỗi 500 mang thông báo này là lỗi cố định (vd. hóa đơn không mã không có XML gốc) → không thử lại
   const PERMANENT = /không tồn tại|không có quyền|không tìm thấy|chưa có thông tin/i;
   // Captcha giải sai → lấy captcha mới, tối đa ngần ấy lần cho 1 request. Cổng báo sai captcha thế nào chưa kiểm chứng
@@ -307,7 +306,8 @@
   const num = (v) => (v === null || v === undefined || v === '' ? null : Number(v));
   // Chỉ giữ các trường cần cho bảng kê + xuất XML (giữ ít để đỡ tốn bộ nhớ)
   const pick = (d, kind, form, month) => ({
-    key: `${kind}:${FORMS[form].ep}:${d.id}`, kind, form, month, id: d.id,
+    key: `${kind}:${FORMS[form].ep}:${d.id??JSON.stringify([d.nbmst,d.khmshdon,d.khhdon,d.shdon])}`,
+    kind, form, month, id: d.id,
     nbmst: d.nbmst, nbten: d.nbten, nmmst: d.nmmst, nmten: d.nmten || d.nmtnmua,
     khmshdon: d.khmshdon, khhdon: d.khhdon, shdon: d.shdon, tdlap: d.tdlap,
     nky: d.nky ?? d.ngayKy ?? d.ngayky ?? '',
@@ -321,6 +321,7 @@
     // Hình thức thanh toán (TM, CK, TM/CK…) – có ở danh sách của cổng; XML (HTTToan) ghi đè khi tải chi tiết
     httt: d.thtttoan || null,
     msttcgp: d.msttcgp || '',
+    ...issuerFields(d),
   });
 
   // 1 captcha mới của cổng, giải ngay trên máy (captcha-svg.js). Giữ nguyên hoa/thường như kết quả giải.
@@ -367,43 +368,37 @@
     }
   }
 
-  // Đọc hết các trang của 1 (loại, hình thức, đoạn ngày), phân trang bằng "state" của máy chủ.
-  // Cổng đôi khi trả total/trang lệch nhau → đọc lại cả đoạn (gộp theo id) tới khi đủ total.
+  // Đọc các trang theo state của máy chủ. Tổng số là chỉ báo chứ không phải điều kiện dừng.
   async function readMonth(kind, form, chunk, filters, { onPage, onBatch, shouldStop, onWait, onRetry }) {
     const s = searchString(kind, form, chunk, filters), ep = FORMS[form].ep, map = new Map();
     const act = `Tìm kiếm (${FORMS[form].act} ${KINDS[kind].act})`;
     // Đoạn ngày (máy tính tiền) có thể vắt qua tháng → tháng (gom zip) theo ngày lập của từng hóa đơn; tdlap là giờ UTC → đổi sang giờ máy
     const monthOf = (d) => chunk.month || ym(d.tdlap ? new Date(d.tdlap) : parseVN(chunk.tuNgay));
-    let total = 0;
-    for (let attempt = 0; attempt <= TOTAL_RETRIES; attempt++) {
-      let state = null;
-      const visitedStates=new Set();
-      do {
-        if (shouldStop()) return { rows: [...map.values()], total, stopped: true };
-        const j = await json(await searchGet(form, URL_SEARCH(ep, KINDS[kind].path, s, state), act, { shouldStop, timeout: FORMS[form].timeout, retries: FORMS[form].retries, onWait, onRetry }));
-        total = j.total || 0;
-        const incoming=[];
-        for (const d of j.datas || []) {
-          const fresh=pick(d,kind,form,monthOf(d)),prior=map.get(d.id);
-          map.set(d.id,fresh);
-          // Page data is NOT shown until the caller has verified package/quota.
-          if(!prior)incoming.push(fresh);
-        }
-        state = j.state;
-        onPage(map.size);
-        if(incoming.length)onBatch(incoming);
-        // Stop when the source returns an empty/repeated page state. The
-        // reference implementation does not replay a whole month because
-        // total mismatches its last cursor; it reports partial data instead.
-        if(state){
-          const token=typeof state==='string'?state:JSON.stringify(state);
-          if(visitedStates.has(token)){state=null;break}
-          visitedStates.add(token);
-        }
-      } while (state && map.size < total);
-      if (map.size >= total || !state) break;
-    }
-    return { rows: [...map.values()], total };
+    let total = 0, state = '';
+    const visitedStates = new Set();
+    do {
+      if (shouldStop()) return { rows: [...map.values()], total, stopped: true };
+      const j = await json(await searchGet(form, URL_SEARCH(ep, KINDS[kind].path, s, state), act, {
+        shouldStop, timeout: FORMS[form].timeout, retries: FORMS[form].retries, onWait, onRetry,
+      }));
+      const page = Array.isArray(j?.datas) ? j.datas : Array.isArray(j?.data) ? j.data : [];
+      if (Number.isFinite(Number(j?.total))) total = Math.max(total, Number(j.total));
+      const incoming = [];
+      for (const item of page) {
+        if (!item || typeof item !== 'object') continue;
+        const fresh = pick(item, kind, form, monthOf(item));
+        if (!map.has(fresh.key)) incoming.push(fresh);
+        map.set(fresh.key, fresh);
+      }
+      onPage(map.size);
+      // The caller verifies the package and quota before displaying batch rows.
+      if (incoming.length) onBatch(incoming);
+      const next = typeof j?.state === 'object' ? (j.state && JSON.stringify(j.state)) : j?.state;
+      if (!page.length || !next || visitedStates.has(next)) break;
+      visitedStates.add(next);
+      state = next;
+    } while (state);
+    return { rows: [...map.values()], total: Math.max(total, map.size) };
   }
 
   // Tra cứu tuần tự từng loại × hình thức × đoạn ngày (hóa đơn điện tử: tháng; máy tính tiền: đoạn tối đa 10 ngày).
@@ -519,6 +514,27 @@
     } catch {}
     return '';
   }
+  function issuerFields(source) {
+    const rawLink = String(source.linkTraCuu || source.linktracuu || source.lookupUrl || source.portalLink || '').trim();
+    let link = '';
+    try {
+      const url = new URL(rawLink);
+      if (url.protocol === 'https:' && !url.username && !url.password && url.href.length <= 2048)
+        link = url.href;
+    } catch {}
+    const secretCode = String(source.maBaoMat || source.mabimat || source.secretCode || '').trim().slice(0, 150);
+    const code = String(source.maTraCuu || source.matracuu || source.lookupCode || source.fkey || '').trim().slice(0, 150) ||
+      secretCode || lookupCodeInUrl(link);
+    const providerInvoiceId = String(source.providerInvoiceId || source.supplierInvoiceId || source.invoiceGuid || source.invids || '').trim().slice(0, 160);
+    const ngcnhat = String(source.ngcnhat || source.NgcNhat || '').trim().slice(0, 120);
+    const qrCode = String(source.qrCode || source.qrcode || source.dlqrcode || '').trim().slice(0, 750);
+    return {
+      ...(link || code ? { lookup: { code, link, secretCode } } : {}),
+      ...(providerInvoiceId ? { providerInvoiceId } : {}),
+      ...(ngcnhat ? { ngcnhat } : {}),
+      ...(qrCode ? { qrCode } : {}),
+    };
+  }
   // Chữ ký số: tên đơn vị ký (CN, hoặc O), MST trong chứng thư (UID=MST:…), thời điểm ký (SigningTime)
   function signerOf(box) {
     const sig = byName(box, 'Signature')[0];
@@ -534,6 +550,7 @@
     const tc = byName(doc, 'TTChung')[0], nb = byName(doc, 'NBan')[0], nm = byName(doc, 'NMua')[0], tt = byName(doc, 'TToan')[0];
     const ck = byName(doc, 'DSCKS')[0], lq = kid(tc, 'TTHDLQuan');
     const v = (el, tag) => txt(kid(el, tag));
+    const providerInvoiceId = (byName(doc, 'DLHDon')[0]?.getAttribute('Id') || '').trim();
     return {
       khmshdon: v(tc, 'KHMSHDon'), khhdon: v(tc, 'KHHDon'), shdon: v(tc, 'SHDon'), nlap: v(tc, 'NLap'),
       dvtte: v(tc, 'DVTTe') || 'VND', tgia: num(v(tc, 'TGia')), httt: v(tc, 'HTTToan'),
@@ -548,6 +565,9 @@
         txt(byName(kid(ck, 'NBan'), 'TgKy')[0])||
         txt(byName(kid(ck, 'NBan'), 'NgayKy')[0]),
       lookup: lookupOf(doc), msttcgp: v(tc, 'MSTTCGP'),
+      ...(/^[A-Z0-9_.\/-]{6,160}$/i.test(providerInvoiceId) ? { providerInvoiceId } : {}),
+      ngcnhat: txt(byName(doc, 'NgcNhat')[0]).slice(0, 120),
+      qrCode: txt(byName(doc, 'QRCode')[0] || byName(doc, 'DLQRCode')[0]).slice(0, 750),
     };
   }
   // Cùng các trường từ JSON chi tiết (hóa đơn không mã): tên trường như danh sách của cổng
@@ -559,14 +579,8 @@
       tgtcthue: num(d.tgtcthue), tgtthue: num(d.tgtthue), tgtttbso: num(d.tgtttbso), ttcktmai: num(d.ttcktmai),
       related: null, mccqt: d.mhdon || '', seller: null,
       signatureTime: String(d.nky??d.ngayKy??d.ngayky??'').trim(),
-      cqtSigned: false, hasSignBox: false, lookup: (()=>{
-        const rawLink=String(d.linkTraCuu||d.linktracuu||d.lookupUrl||d.portalLink||'').trim();
-        let link='';
-        try{if(rawLink){const u=new URL(rawLink);if(u.protocol==='https:'&&!u.username&&!u.password)link=u.href}}catch{}
-        const code=String(d.maTraCuu||d.matracuu||d.lookupCode||d.fkey||'').trim().slice(0,150);
-        const secretCode=String(d.maBaoMat||d.mabimat||d.secretCode||'').trim().slice(0,150);
-        return {code:code||secretCode,link,secretCode};
-      })(),
+      cqtSigned: false, hasSignBox: false,
+      lookup: { code: '', link: '', secretCode: '' }, ...issuerFields(d),
       msttcgp: d.msttcgp || '',
     };
   }
@@ -710,50 +724,122 @@
    return out;
   }
 
+  const MAX_TAX_ARCHIVE_BYTES = 24 * 1024 * 1024;
+  const MAX_TAX_PDF_BYTES = 12 * 1024 * 1024;
+  const isPdf = (data) => data instanceof Uint8Array && data.length >= 5 &&
+    data[0] === 37 && data[1] === 80 && data[2] === 68 && data[3] === 70 && data[4] === 45;
+
+  // `files` must come from the selected invoice's authenticated CQT export.
+  // A single PDF beside matched XML is sufficient. Other cases need an exact
+  // match on the series and a distinct number token in the PDF filename.
+  function sourcePdfFromInvoiceFiles(files, row, { matchedXml = true } = {}) {
+    const candidates = Object.entries(files || {}).flatMap(([name, data]) => {
+      const basename = name.split(/[\\/]/).pop();
+      if (!/\.pdf$/i.test(basename) || /(?:^|\/)__MACOSX\//i.test(name) || basename.startsWith('._')) return [];
+      const stem = basename.slice(0, -4).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+      const compact = stem.replace(/[^a-z0-9]/g, '');
+      if (/huongdan|ultraview|teamview|readme|tailieu|dinhkem|attachment/.test(compact)) return [];
+      const bytes = data instanceof ArrayBuffer ? new Uint8Array(data) : data;
+      return isPdf(bytes) && bytes.length <= MAX_TAX_PDF_BYTES ? [{ stem, bytes }] : [];
+    });
+    if (matchedXml && candidates.length === 1) return candidates[0].bytes;
+    const series = String(row?.khhdon || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const number = String(row?.shdon ?? '').trim().replace(/^0+(?=\d)/, '');
+    if (!series || !/^\d+$/.test(number)) return null;
+    // Remove the series before matching digits so a short invoice number
+    // cannot accidentally match digits from the series itself.
+    const matches = candidates.filter(({ stem }) => stem.includes(series) &&
+      (stem.replace(series, ' ').match(/\d+/g) || []).some((part) => part.replace(/^0+(?=\d)/, '') === number));
+    return matches.length === 1 ? matches[0].bytes : null;
+  }
+
+  async function readTaxArchive(response) {
+    if (Number(response.headers.get('content-length')) > MAX_TAX_ARCHIVE_BYTES)
+      throw Error('Gói dữ liệu từ cổng Thuế vượt 24 MB.');
+    if (!response.body) {
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      if (bytes.length > MAX_TAX_ARCHIVE_BYTES) throw Error('Gói dữ liệu từ cổng Thuế vượt 24 MB.');
+      return bytes;
+    }
+    const reader = response.body.getReader(), parts = [];
+    let size = 0;
+    try {
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        size += value.byteLength;
+        if (size > MAX_TAX_ARCHIVE_BYTES) {
+          await reader.cancel();
+          throw Error('Gói dữ liệu từ cổng Thuế vượt 24 MB.');
+        }
+        parts.push(value);
+      }
+    } finally { reader.releaseLock(); }
+    const bytes = new Uint8Array(size);
+    let offset = 0;
+    for (const part of parts) { bytes.set(part, offset); offset += part.byteLength; }
+    return bytes;
+  }
+
   // Lấy dữ liệu gốc của 1 hóa đơn: zip "Xuất xml" (invoice.xml + invoice.html) nếu cổng có hồ sơ gốc;
   // hóa đơn không mã (ttxly 6) không có XML gốc ("Không tồn tại hồ sơ gốc của hóa đơn.") → dùng API chi tiết (JSON).
-  async function fetchInvoice(row, shouldStop, onWait) {
+  async function fetchInvoice(row, shouldStop = () => false, onWait, { metadataOnly = false } = {}) {
     const ep = FORMS[row.form].ep;
-    let xmlFallback=null;
-    let xmlState=row.ttxly===6?'not_applicable':'not_received';
-    if (row.ttxly !== 6) {
+    let xmlFallback = null, taxPdf = null;
+    let xmlState = Number(row.ttxly) === 6 ? 'not_applicable' : 'not_received';
+    const pdfFallback = () => ({ source: 'tax-pdf', taxPdf, head: {}, lines: [], fees: [] });
+    if (xmlState !== 'not_applicable') {
       try {
-        const buf = new Uint8Array(await (await get(URL_XML(ep, row), action('Xuất xml', row), { shouldStop, timeout: FORMS[row.form].timeout, retries: FORMS[row.form].retries, onWait })).arrayBuffer());
+        const response = await get(URL_XML(ep, row), action('Xuất xml', row), {
+          shouldStop, timeout: FORMS[row.form].timeout, retries: FORMS[row.form].retries, onWait,
+        });
+        const buf = await readTaxArchive(response);
+        if (shouldStop()) throw new Error(STOPPED);
         // Portal deployments may deliver signed source XML directly instead
         // of ZIP. Inspect bytes, never re-encode original bytes for export.
-        if(buf[0]!==0x50||buf[1]!==0x4b){
+        if (isPdf(buf)) {
+          taxPdf = buf.length <= MAX_TAX_PDF_BYTES ? buf : null;
+          xmlState = taxPdf ? 'pdf_only' : 'oversized_pdf';
+        } else if (buf[0] !== 0x50 || buf[1] !== 0x4b) {
           const rawXml=decodeXmlBytes(buf).replace(/^\uFEFF/,'').trim();
           if(!/^<(?:\?xml\b|HDon\b|[\w-]+:HDon\b)/i.test(rawXml))
             throw new Error('Cổng không trả ZIP hoặc XML hóa đơn hợp lệ');
           const parsed={source:'xml',xml:buf,files:{'invoice.xml':buf},...invoiceFromXml(rawXml)};
           if(!xmlMatchesRow(parsed.head,row))throw new Error('XML không khớp hóa đơn đang chọn');
-          if(parsed.lines?.length)return {...parsed,diagnostics:{xml:'lines',detail:'not_requested'}};
-          xmlFallback=parsed;
-          xmlState='empty_lines';
-        }
-        if(buf[0]===0x50&&buf[1]===0x4b){
-        const files = await Zip.readZip(buf);
-        const name = (re) => Object.keys(files).find((n) => re.test(n));
-        // Giữ NGUYÊN bytes gốc (XML có chữ ký số, có thể có BOM): giải mã rồi mã hóa lại làm phần mềm
-        // của Cục Thuế (iTaxViewer) báo "Tệp hồ sơ không đúng định dạng". Chỉ giải mã để đọc dòng hàng hóa.
-        const xmlName = name(/(?:^|\/)(?:invoice|hoadon|hddt|h_don)[^/]*\.xml$/i) || name(/\.xml$/i);
-        if(xmlName){
-          // Some portal ZIPs have more than one XML document, including
-          // metadata-only files. Prefer the current invoice with HHDVu lines.
-          const candidates=[xmlName,...Object.keys(files).filter(n=>/\.xml$/i.test(n)&&n!==xmlName)];
-          for(const name of candidates.slice(0,24)){
-            try{
-              const parsed={source:'xml',xml:files[name],files,
-                ...invoiceFromXml(decodeXmlBytes(files[name]))};
-              if(!xmlMatchesRow(parsed.head,row))continue;
-              if(parsed.lines?.length)return {...parsed,diagnostics:{xml:'lines',detail:'not_requested'}};
-              xmlFallback ||= parsed;
-              xmlState='empty_lines';
-            }catch{/* Non-invoice XML is not a valid detail source. */ }
+          xmlFallback = parsed;
+        } else {
+          const files = await Zip.readZip(buf, { maxEntries: 150, maxTotalBytes: 48 * 1024 * 1024 });
+          const xmlNames = Object.keys(files).filter((name) => /\.xml$/i.test(name));
+          const preferred = xmlNames.find((name) => /(?:^|\/)(?:invoice|hoadon|hddt|h_don)[^/]*\.xml$/i.test(name));
+          const candidates = preferred ? [preferred, ...xmlNames.filter((name) => name !== preferred)] : xmlNames;
+          let otherInvoice = false;
+          const hasPdf = Object.keys(files).some((name) => /\.pdf$/i.test(name));
+          for (const name of candidates.slice(0, 24)) {
+            try {
+              // Keep signed XML bytes intact for export. Decode a copy for metadata.
+              const parsed = { source: 'xml', xml: files[name], files,
+                ...invoiceFromXml(decodeXmlBytes(files[name])) };
+              if (!xmlMatchesRow(parsed.head, row)) {
+                otherInvoice ||= Boolean(parsed.head.shdon);
+                continue;
+              }
+              if (!xmlFallback || (!xmlFallback.lines.length && parsed.lines.length)) xmlFallback = parsed;
+              if (!hasPdf && (metadataOnly || xmlFallback.lines.length)) break;
+            } catch { /* A separate XML file may only contain export metadata. */ }
           }
+          if (hasPdf && (xmlFallback || !otherInvoice)) {
+            taxPdf = sourcePdfFromInvoiceFiles(files, row, { matchedXml: Boolean(xmlFallback) && !otherInvoice && candidates.length <= 24 });
+          }
+          if (!xmlFallback) xmlState = taxPdf ? 'pdf_only' : 'no_matching_invoice_xml';
         }
+        if (xmlFallback) {
+          xmlFallback.taxPdf = taxPdf;
+          xmlState = xmlFallback.lines.length ? 'lines' : metadataOnly ? 'metadata_only' : 'empty_lines';
+          if (metadataOnly || xmlFallback.lines.length)
+            return { ...xmlFallback, diagnostics: { xml: xmlState, detail: 'not_requested' } };
         }
-        if(xmlState==='not_received')xmlState='no_matching_invoice_xml';
+        if (metadataOnly && taxPdf)
+          return { ...pdfFallback(), diagnostics: { xml: xmlState, detail: 'not_requested' } };
       } catch (e) {
         if (shouldStop() || e.status === 401) throw e;
         xmlState=e.status?('HTTP_'+Number(e.status)):'xml_transport_or_parse_error';
@@ -766,8 +852,9 @@
       det=await json(await get(URL_DETAIL(ep,row),action('Xem hóa đơn',row),
         {shouldStop,timeout:FORMS[row.form].timeout,retries:FORMS[row.form].retries,onWait}));
     }catch(error){
-      if(xmlFallback&&!shouldStop()&&error.status!==401)
-        return {...xmlFallback,diagnostics:{xml:xmlState,detail:error.status?'HTTP_'+Number(error.status):'transport_error'}};
+      if ((xmlFallback || taxPdf) && !shouldStop() && error.status !== 401)
+        return { ...(xmlFallback || pdfFallback()), diagnostics: { xml: xmlState,
+          detail: error.status ? 'HTTP_' + Number(error.status) : 'transport_error' } };
       error.xmlState=xmlState;
       throw error;
     }
@@ -778,6 +865,7 @@
     return {source:'detail',json:det,lines,fees:[],
       diagnostics:{xml:xmlState,detail:lines.length?'lines':'empty_lines'},
       head:mergeInvoiceHeads(headFromDetail(det||{}),xmlFallback?.head),
+      taxPdf,
       ...(xmlFallback?{xml:xmlFallback.xml,files:xmlFallback.files,
         xmlFields:xmlFallback.xmlFields}:{})};
   }
@@ -872,5 +960,5 @@
     return Object.fromEntries(msts.filter((m) => store.msts[m]).map((m) => [m, store.msts[m]]));
   }
 
-  window.HDDT = { KINDS, FORMS, TTHAI, TTXLY, DELAY, originalLookup, getSessionInfo, splitMonths, splitDays, splitFor, search, fetchInvoice, fetchOriginal, invoiceFromXml, illegalCheck, sleep, ensureCaptchaSolver };
+  window.HDDT = { KINDS, FORMS, TTHAI, TTXLY, DELAY, originalLookup, getSessionInfo, splitMonths, splitDays, splitFor, search, fetchInvoice, fetchOriginal, invoiceFromXml, sourcePdfFromInvoiceFiles, illegalCheck, sleep, ensureCaptchaSolver };
 })();

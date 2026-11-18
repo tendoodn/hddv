@@ -16,16 +16,16 @@ const REGISTRY_RESULT='AUTOTAX_ISSUER_REGISTRY_WEB_RESULT_V1';
 const MISA_DIRECT='AUTOTAX_ISSUER_MISA_WEB_DIRECT_V1';
 const MISA_RESULT='AUTOTAX_ISSUER_MISA_WEB_RESULT_V1';
 const MAX=12*1024*1024;
-let availability={value:null,at:0};
+let availability={value:null,at:0},probePending=null;
 const id=()=>crypto.randomUUID();
 const clean=v=>String(v??'').replace(/\D/g,'');
 const validPdf=b=>b?.length>=5&&b[0]===37&&b[1]===80&&b[2]===68&&b[3]===70&&b[4]===45;
-function matches(lookup,row,detail){
+function matches(lookup,row){
  // The installed Add-on carries the complete supplied provider registry:
  // 226 TVAN and 1279 seller mappings. A first-party invoice with seller
  // MST and invoice number may be matched locally even without a known URL.
  if(/^(?:\d{10}|\d{12}|\d{13})$/.test(clean(row?.nbmst))&&
-    String(row?.shdon||'').trim())return true;
+    String(row?.shdon??'').trim())return true;
  try{return !!window.IssuerPortals?.describe(String(lookup?.link||''))}catch{return false}
 }
 function exchange(source,expected,request,timeout){
@@ -41,14 +41,32 @@ function exchange(source,expected,request,timeout){
   postMessage({source,...request},ORIGIN);
  });
 }
-async function hasAddon(){
- if(availability.value!==null&&Date.now()-availability.at<(availability.value?10000:2500))return availability.value;
- const probe=await exchange(PING,PONG,{requestId:id()},2000);
- availability={value:probe?.ok===true,at:Date.now()};
- return availability.value;
+function hasAddon(force=false){
+ if(!force&&availability.value!==null&&
+    Date.now()-availability.at<(availability.value?10000:5000))return Promise.resolve(availability.value);
+ if(!probePending){
+  probePending=exchange(PING,PONG,{requestId:id()},2000).then(probe=>{
+   availability={value:probe?.ok===true,at:Date.now()};
+   return availability.value;
+  }).finally(()=>{probePending=null});
+ }
+ return probePending;
+}
+function decodePdf(result){
+ const base64=result?.pdfBase64;
+ if(!result?.ok||typeof base64!=='string'||base64.length>Math.ceil(MAX/3)*4)return null;
+ try{
+  let bytes;
+  if(typeof Uint8Array.fromBase64==='function')bytes=Uint8Array.fromBase64(base64);
+  else {
+   const decoded=atob(base64);
+   bytes=new Uint8Array(decoded.length);
+   for(let i=0;i<decoded.length;i++)bytes[i]=decoded.charCodeAt(i);
+  }
+  return bytes.length<=MAX&&validPdf(bytes)?bytes:null;
+ }catch{return null}
 }
 async function retrieve(row,app=window.WebInvoiceApp){
- if(!await hasAddon())return null;
  const accountId=String(app?.getAccount?.()?.id||'');
  const ownerMst=clean(app?.getMst?.());
  const sellerMst=clean(row?.nbmst);
@@ -56,20 +74,14 @@ async function retrieve(row,app=window.WebInvoiceApp){
  const series=String(row?.khhdon||'').trim();
  if(!/^[0-9a-f-]{36}$/i.test(accountId)||
     !/^(?:\d{10}|\d{12}|\d{13})$/.test(ownerMst)||
-    !/^(?:\d{10}|\d{12}|\d{13})$/.test(sellerMst)||!invoiceNumber)return null;
+    !/^(?:\d{10}|\d{12}|\d{13})$/.test(sellerMst)||!invoiceNumber||!await hasAddon())return null;
  const response=await exchange(REQUEST,REPLY,{
   requestId:id(),accountId,ownerMst,sellerMst,invoiceNumber,series
  },7500);
  const result=response?.result;
- if(!result?.ok||!result.found||typeof result.pdfBase64!=='string'||
-    result.pdfBase64.length>Math.ceil(MAX/3)*4+16)return null;
- const decoded=atob(result.pdfBase64);
- if(decoded.length>MAX)return null;
- const bytes=Uint8Array.from(decoded,c=>c.charCodeAt(0));
- return validPdf(bytes)?bytes:null;
+ return result?.found?decodePdf(result):null;
 }
 async function openPortal(row,app=window.WebInvoiceApp,lookup={}){
- if(!await hasAddon())return {ok:false,error:'Chưa phát hiện AutoTax Add-on trong trình duyệt này.'};
  const accountId=String(app?.getAccount?.()?.id||'');
  const ownerMst=clean(app?.getMst?.());
  const sellerMst=clean(row?.nbmst);
@@ -80,6 +92,7 @@ async function openPortal(row,app=window.WebInvoiceApp,lookup={}){
     !/^(?:\d{10}|\d{12}|\d{13})$/.test(sellerMst)||
     !invoiceNumber||code.length>300)
   return {ok:false,error:'Thiếu định danh tài khoản/MST/số hóa đơn hợp lệ.'};
+ if(!await hasAddon(true))return {ok:false,error:'Chưa phát hiện AutoTax Add-on trong trình duyệt này.'};
  // The worker verifies official URL allowlists and resolves a missing
  // issuer portal from signed invoice metadata and the source registry.
  const response=await exchange(OPEN,OPENED,{
@@ -96,14 +109,13 @@ async function openPortal(row,app=window.WebInvoiceApp,lookup={}){
  return response?.result||{ok:false,error:'Không nhận được phản hồi từ Add-on.'};
 }
 async function fetchProvider(row,app=window.WebInvoiceApp,lookup={}){
- if(!await hasAddon())return null;
  const accountId=String(app?.getAccount?.()?.id||'');
  const ownerMst=clean(app?.getMst?.()),sellerMst=clean(row?.nbmst);
  const invoiceNumber=String(row?.shdon??'').trim();
  if(!/^[0-9a-f-]{36}$/i.test(accountId)||
     !/^(?:\d{10}|\d{12}|\d{13})$/.test(ownerMst)||
     !/^(?:\d{10}|\d{12}|\d{13})$/.test(sellerMst)||
-    !invoiceNumber)return null;
+    !invoiceNumber||!await hasAddon())return null;
  const request={
   requestId:id(),accountId,ownerMst,sellerMst,
   buyerMst:clean(row?.nmmst),invoiceNumber,
@@ -119,13 +131,7 @@ async function fetchProvider(row,app=window.WebInvoiceApp,lookup={}){
   qrCode:String(lookup.qrCode||'').slice(0,750)
  };
  const response=await exchange(REGISTRY_DIRECT,REGISTRY_RESULT,request,26000);
- const result=response?.result;
- if(!result?.ok||typeof result.pdfBase64!=='string'||
-    result.pdfBase64.length>Math.ceil(MAX/3)*4+16)return null;
- let decoded;try{decoded=atob(result.pdfBase64)}catch{return null}
- if(decoded.length>MAX)return null;
- const bytes=Uint8Array.from(decoded,c=>c.charCodeAt(0));
- return validPdf(bytes)?bytes:null;
+ return decodePdf(response?.result);
 }
 async function fetchMisa(row,app=window.WebInvoiceApp,code=''){
  if(!await hasAddon()||!/^[A-Z0-9_-]{6,64}$/i.test(String(code||'')))return null;
@@ -139,13 +145,7 @@ async function fetchMisa(row,app=window.WebInvoiceApp,code=''){
   requestId:id(),accountId,ownerMst,sellerMst,invoiceNumber,
   series:String(row?.khhdon||''),code:String(code).trim()
  },20000);
- const result=response?.result;
- if(!result?.ok||typeof result.pdfBase64!=='string'||
-    result.pdfBase64.length>Math.ceil(MAX/3)*4+16)return null;
- const decoded=atob(result.pdfBase64);
- if(decoded.length>MAX)return null;
- const bytes=Uint8Array.from(decoded,c=>c.charCodeAt(0));
- return validPdf(bytes)?bytes:null;
+ return decodePdf(response?.result);
 }
 const api=Object.freeze({matches,retrieve,hasAddon,openPortal,fetchProvider,fetchMisa});
 window.AutoTaxIssuerBridge=api;

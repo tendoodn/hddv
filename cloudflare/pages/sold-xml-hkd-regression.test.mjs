@@ -44,46 +44,67 @@ test('zero-value sale with no item lines is not falsely counted as a failed XML'
  const sheets=workbook([zero],new Map([[zero.key,{source:'xml',head:{},lines:[],fees:[]}]]));
  assert.ok(!sheets.some(s=>s.name==='Chi tiết chưa đầy đủ'));
 });
-test('GDT parser selects XML with actual item lines, and search does not crawl all XML in background',()=>{
+async function invoiceFixture(entries,payload) {
  const api=readFileSync(new URL('../../docs/web/hddt-api.js',import.meta.url),'utf8');
+ const row={...sale,shdon:'000123'};
+ const encode=(value)=>new TextEncoder().encode(JSON.stringify(value));
+ const files=Object.fromEntries(Object.entries(entries).map(([name,value])=>[name,encode(value)]));
+ let detailCalls=0,clock=1000000;
+ class MockDate extends Date{static now(){return clock+=500}}
+ const window={WebTaxState:{token:'synthetic-token'},WebTaxTransport:async url=>{
+  if(url.includes('export-xml'))
+   return new Response(new Uint8Array([80,75]),{headers:{'content-type':'application/zip'}});
+  detailCalls++;
+  return new Response(JSON.stringify(payload),{headers:{'content-type':'application/json'}});
+ }};
+ const env={window,Zip:{readZip:async()=>files},Date:MockDate,
+  invoiceFromXml:raw=>JSON.parse(raw),
+  crypto:{randomUUID:()=> '00000000-0000-4000-8000-000000000000'},
+  setTimeout:callback=>{callback();return 1},setInterval:()=>1,clearInterval:()=>{}};
+ // Supply parsed XML fixtures to exercise the production selection and fetch logic.
+ const script=api.replace('function invoiceFromXml(xml)', 'function parseXmlDocument(xml)');
+ const hddt=Function(...Object.keys(env),script+';return window.HDDT;')(...Object.values(env));
+ const invoice=await hddt.fetchInvoice(row);
+ return {invoice,files,detailCalls};
+}
+const expectedXml={shdon:'123',khhdon:'c26xyz',khmshdon:'01',nbmst:'0101111111'};
+
+test('GDT parser selects the matched XML with item lines without crawling XML during search',async()=>{
+ const {invoice,files,detailCalls}=await invoiceFixture({
+  'invoice.xml':{head:{...expectedXml,nbmst:'0202222222'},lines:[{ten:'Sai MST'}]},
+  'metadata.xml':{head:expectedXml,lines:[]},
+  'items.xml':{head:expectedXml,lines:[{ten:'Đúng hóa đơn'}]},
+ });
+ assert.equal(invoice.xml,files['items.xml']);
+ assert.equal(invoice.lines[0].ten,'Đúng hóa đơn');
+ assert.equal(detailCalls,0);
  const web=readFileSync(new URL('../../docs/web/web.js',import.meta.url),'utf8');
- assert.match(api,/parsed\.lines\?\.length/);
- assert.match(api,/for\(const name of candidates\.slice\(0,24\)\)/);
  assert.doesNotMatch(web,/void loadDetails\(\[\.\.\.rows\],\{quiet:true\}\)/);
 });
 
-test('XML candidate is strictly matched to invoice number, seller and series',()=>{
- const api=readFileSync(new URL('../../docs/web/hddt-api.js',import.meta.url),'utf8');
- const start=api.indexOf('function xmlMatchesRow(');
- const end=api.indexOf('function mergeInvoiceHeads(',start);
- assert.ok(start>=0&&end>start,'Missing XML invoice identity guard');
- const same=Function('return ('+api.slice(start,end).trim()+')')();
- const row={shdon:'000123',khhdon:'C26XYZ',khmshdon:'1',nbmst:'0101111111'};
- assert.equal(same({shdon:'123',khhdon:'c26xyz',khmshdon:'01',nbmst:'0101111111'},row),true);
- assert.equal(same({shdon:'124',nbmst:'0101111111'},row),false);
- assert.equal(same({shdon:'123',nbmst:'0202222222'},row),false);
- assert.equal(same({shdon:'123',khhdon:'C26BAD'},row),false);
- assert.equal(same({shdon:'123',khmshdon:'2'},row),false);
- assert.equal(same({shdon:''},row),false);
- assert.match(api,/if\(!xmlMatchesRow\(parsed\.head,row\)\)continue;/);
- assert.match(api,/if\(!xmlMatchesRow\(parsed\.head,row\)\)throw/);
+test('GDT discards XML with an incorrect invoice number, seller, series, or template',async()=>{
+ for(const changes of [{shdon:'124'},{nbmst:'0202222222'},{khhdon:'C26BAD'},{khmshdon:'2'},{shdon:''}]){
+  const {invoice,detailCalls}=await invoiceFixture({
+   'invoice.xml':{head:{...expectedXml,...changes},lines:[{ten:'Sai hóa đơn'}]},
+  },{hdhhdvu:[{ten:'Chi tiết CQT'}]});
+  assert.equal(invoice.xml,undefined);
+  assert.equal(invoice.lines[0].ten,'Chi tiết CQT');
+  assert.equal(detailCalls,1);
+ }
 });
 
-test('nonempty JSON metadata survives incomplete XML fallback',()=>{
- const api=readFileSync(new URL('../../docs/web/hddt-api.js',import.meta.url),'utf8');
- const start=api.indexOf('function mergeInvoiceHeads(');
- const end=api.indexOf('// Lấy dữ liệu gốc của 1 hóa đơn:',start);
- assert.ok(start>=0&&end>start,'Missing XML/JSON metadata merge');
- const same=Function('return ('+api.slice(start,end).trim()+')')();
- const json={nmten:'Buyer from JSON',nbmst:'0101111111',
-  lookup:{code:'JSON-CODE',link:'https://json.example/'}};
- const xml={nmten:'',nbmst:'',signatureTime:'',
-  lookup:{code:'',link:'https://issuer.example/'}};
- const out=same(json,xml);
- assert.equal(out.nmten,'Buyer from JSON');
- assert.equal(out.nbmst,'0101111111');
- assert.equal(out.lookup.code,'JSON-CODE');
- assert.equal(out.lookup.link,'https://issuer.example/');
+test('nonempty JSON metadata survives incomplete XML fallback',async()=>{
+ const {invoice,detailCalls}=await invoiceFixture({
+  'invoice.xml':{head:{...expectedXml,nmten:'',signatureTime:'',
+    lookup:{code:'',link:'https://issuer.example/'}},lines:[]},
+ },{nmten:'Buyer from JSON',nbmst:'0101111111',maTraCuu:'JSON-CODE',
+    linkTraCuu:'https://json.example/',hdhhdvu:[{ten:'Chi tiết CQT'}]});
+ assert.equal(invoice.head.nmten,'Buyer from JSON');
+ assert.equal(invoice.head.nbmst,'0101111111');
+ assert.equal(invoice.head.lookup.code,'JSON-CODE');
+ assert.equal(invoice.head.lookup.link,'https://issuer.example/');
+ assert.equal(invoice.lines[0].ten,'Chi tiết CQT');
+ assert.equal(detailCalls,1);
 });
 
 test('MTT invoices missing XML are distinguished from HĐĐT in audit sheet',()=>{

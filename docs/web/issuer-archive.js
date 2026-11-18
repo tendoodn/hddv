@@ -28,7 +28,24 @@
   for(const part of parts){output.set(part,p);p+=part.byteLength}
   return output;
  }
- async function extractPdf(bytes){
+ // Source ZIPs may contain an original plus unrelated instructions/attachments.
+ // A multi-PDF archive is accepted only when invoice evidence yields a UNIQUE,
+ // sufficiently strong match. Never use file order as invoice identity.
+ const token=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+  .toLowerCase().replace(/[^a-z0-9]+/g,'');
+ function entryScore(name,expected={}){
+  const basename=String(name).split(/[\\/]/).pop().replace(/\.pdf$/i,'');
+  const file=token(basename);
+  if(/huongdan|ultraview|teamview|readme|tailieu|dinhkem|attachment/.test(file))return -500;
+  const ids=[expected.providerInvoiceId||expected.id,expected.lookupCode||expected.code];
+  if(ids.map(token).some(id=>id.length>=6&&file.includes(id)))return 2;
+  const series=token(expected.series);
+  const number=String(expected.number||expected.invoiceNumber||'').trim().replace(/^0+(?=\d)/,'');
+  if(series.length<3||!/^\d+$/.test(number))return 0;
+  const parts=basename.toLowerCase().replace(series,' ').match(/\d+/g)||[];
+  return file.includes(series)&&parts.some(part=>part.replace(/^0+(?=\d)/,'')===number)?1:0;
+ }
+ async function extractPdf(bytes,expected={}){
   if(!(bytes instanceof Uint8Array)||bytes.length>24*1024*1024)
    throw Error('Tệp ZIP gốc vượt 24 MB hoặc không hợp lệ.');
   const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
@@ -66,11 +83,18 @@
    const pdf=method===0?raw:await deflateRaw(raw,size);
    if(pdf.length!==size||crc32(pdf)!==crc||!isPdf(pdf))
     throw Error('PDF trong ZIP không hợp lệ hoặc checksum bị sai.');
-   found.push({name,pdf});
-   if(found.length>1)throw Error('ZIP chứa nhiều tệp PDF. Hãy tải ZIP trực tiếp và chọn đúng hóa đơn.');
+   found.push({name,pdf,score:entryScore(name,expected)});
   }
   if(!found.length)throw Error('ZIP nhà phát hành không chứa PDF hợp lệ.');
-  return found[0];
+  if(found.length===1){
+   if(found[0].score<0)throw Error('ZIP chỉ chứa tài liệu hướng dẫn/đính kèm, không phải PDF hóa đơn.');
+   return {name:found[0].name,pdf:found[0].pdf,candidateCount:1};
+  }
+  const matches=found.filter(entry=>entry.score>0);
+  // A series alone often identifies multiple invoices from the same seller.
+  if(matches.length!==1)
+   throw Error('ZIP chứa nhiều PDF, chưa đối chiếu được duy nhất với số/ký hiệu/ID hóa đơn.');
+  return {name:matches[0].name,pdf:matches[0].pdf,candidateCount:found.length};
  }
- globalThis.AutoTaxIssuerArchive=Object.freeze({extractPdf});
+ globalThis.AutoTaxIssuerArchive=Object.freeze({extractPdf,entryScore});
 })();

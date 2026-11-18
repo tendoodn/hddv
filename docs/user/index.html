@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="vi">
 <head>
-<script src="/autotax-contract.js?v=1.2.30.4.11-db20261115"></script>
-<meta name="application-version" content="1.2.30.4.11">
+<script src="/autotax-contract.js?v=1.2.30.4.12-db20261115"></script>
+<meta name="application-version" content="1.2.30.4.12">
 <script src="/mobile-rules-v126.js?v=130perf1"></script><meta name="robots" content="noindex,nofollow"><meta name="description" content="Đăng nhập và quản lý tài khoản AutoTax, gói sử dụng và phân quyền nhóm.">
 <base href="/">
 <!-- Supabase Auth verifies the session before displaying account data.
@@ -45,14 +45,8 @@ button.secondary{background:#fff1f2;color:#991b1b;border:1px solid #fecdd3}butto
 .error{background:#fef2f2;color:#991b1b}a{color:var(--tendoo-dark)}
 .mst-row{padding:11px 0;border-bottom:1px solid #e2e8f0}.mst-row small{display:block;margin-top:4px}
 .stat strong{display:block;font-size:23px;margin:8px 0}.stat small{display:block}
-#paymentQr{width:min(100%,270px);border:1px solid #e2e8f0;border-radius:12px}
 .activation-grid{display:flex;gap:14px;align-items:stretch;flex-wrap:wrap}
 .activation-grid>.panel{flex:1 1 360px;min-width:0;margin:14px 0}
-#paymentArea{text-align:center;scroll-margin-block:24px}
-#paymentArea #paymentQr{display:block;margin:14px auto}
-#paymentArea #paymentInfo{margin-left:auto;margin-right:auto;max-width:680px;overflow-wrap:anywhere}
-#paymentArea .actions{justify-content:center}
-#paymentArea small{display:block;margin:0 auto;max-width:650px;line-height:1.5}
 @media(max-width:700px){.activation-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:0}.activation-grid>.panel{width:100%}}
 footer{padding:16px 0 28px;color:#64748b;font-size:12px}
 .payment-success-modal{max-width:min(460px,92vw);padding:26px;border-radius:16px;border:1px solid #d1fae5;background:#fff;color:#172033;box-shadow:0 24px 80px #0f172a44}
@@ -321,7 +315,7 @@ header .portal-header-actions{display:flex;align-items:center;gap:8px;width:auto
 #paymentSuccessDialog .notice{background:#d1fae5!important;color:#14532d!important;border-color:#86efac!important;white-space:pre-line}
 #paymentSuccessDialog #closePaymentSuccessBtn{background:#15803d!important;border-color:#15803d!important;color:#fff!important}
 #paymentSuccessDialog #paymentSuccessAutoClose{color:#166534;font-size:12px}
-</style><link rel="manifest" href="/user/manifest.webmanifest?v=1.2.30.4.11">
+</style><link rel="manifest" href="/user/manifest.webmanifest?v=1.2.30.4.12">
 <script defer src="/pwa-install-v120.js?v=20261109contact12412"></script>
 
 <style id="autotax-settings-icon-v121">.autotax-settings-toggle{background:transparent!important;border:0!important;box-shadow:none!important;color:inherit!important}.autotax-settings-toggle svg{display:block;width:26px;height:26px;stroke:currentColor}</style><style id="autotax-brand-scale-v121">
@@ -340,17 +334,12 @@ body .topbar a.logo span,body header .brand span{font-size:50%!important;line-he
 @media(max-width:600px){body .topbar a.logo img,body header .brand img{width:36px!important;height:36px!important}}
 </style><script defer src="/app-runtime-v123.js?v=12301apkcompat"></script>
 <link rel="stylesheet" href="/autotax-ui-v1249.css?v=20261109e">
-<style id="autotax-qr-popup-v12411">
-#paymentArea.autotax-payment-modal{box-sizing:border-box;position:fixed;inset:0;width:min(620px,calc(100vw - 20px));height:max-content;max-height:calc(100dvh - 22px);margin:auto;overflow:auto;overscroll-behavior:contain;border:1px solid #e2b0b8;border-radius:17px;padding:20px;background:#fff;color:#1f2937;box-shadow:0 24px 80px rgba(10,15,25,.45);z-index:5000}
-#paymentArea.autotax-payment-modal[hidden]{display:none!important}
-#paymentArea.autotax-payment-modal::backdrop{background:rgba(4,7,14,.78);backdrop-filter:blur(4px)}
-#paymentArea #downloadPaymentQr{min-height:38px;margin:2px auto 12px}
+<style id="autotax-account-avatar-greeting">
 #accountAvatar{cursor:pointer}
 #accountAvatar:focus-visible{outline:2px solid #e11d48;outline-offset:3px}
 @keyframes autotaxUserGreetingPulse{0%,100%{opacity:1}50%{opacity:.53}}
 #accountGreeting{animation:autotaxUserGreetingPulse 2s ease-in-out infinite}
 @media(prefers-reduced-motion:reduce){#accountGreeting{animation:none!important}}
-@media(max-width:520px){#paymentArea.autotax-payment-modal{padding:13px;width:calc(100vw - 12px)}}
 </style><style id="autotax-mst-search-v12416">
 #mstAllowControls .actions{display:flex!important;align-items:center!important;gap:8px!important;flex-wrap:wrap}
 #mstPermissionSearch{
@@ -374,115 +363,73 @@ body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-
 </style>
 <style id="autotax-avatar-cover-v1">
 #accountAvatar,#accountAvatarPreview{box-sizing:border-box!important;object-fit:cover!important;object-position:center!important;border:0!important;padding:0!important;margin:0!important;border-radius:50%!important;overflow:hidden;background:#07121b!important;display:block}
-</style><style id="autotax-unified-qr-v131">
-/* One design for all checkout variants, including TENDOO365.
-   QR ~2x former 226px size when viewport permits; centered and never clipped. */
-#paymentArea.autotax-payment-modal,
-#tendoo365CheckoutDialog.autotax-tendoo-modal{
-  width:min(568px,calc(100vw - 12px))!important;
-  height:max-content!important;max-height:calc(100dvh - 10px)!important;
-  padding:10px 12px!important;margin:auto!important;
-  overflow-x:hidden!important;overflow-y:auto!important;
-  border:1px solid #edbdc5!important;border-radius:16px!important;
-  box-sizing:border-box!important;background:#fff!important;color:#202b3b!important;
-  box-shadow:0 24px 65px #11182755!important;
+</style><style id="autotax-payment-checkout">
+.autotax-payment-modal{
+  position:fixed;inset:0;width:min(520px,calc(100vw - 24px));height:max-content;
+  max-width:none;max-height:calc(100dvh - 20px);margin:auto;padding:14px 16px;
+  overflow:auto;overscroll-behavior:contain;text-align:center;
+  border:1px solid #edbdc5;border-radius:16px;background:#fff;color:#202b3b;
+  box-shadow:0 24px 65px #11182755;
 }
-#paymentArea h2,#tendoo365CheckoutDialog h2{
-  font-size:21px!important;text-align:center!important;
-  line-height:1.2!important;margin:4px 0 8px!important;
+/* The portal runs at 80% zoom. Keep the checkout and its QR at physical size. */
+@supports (zoom:.8){.autotax-payment-modal{zoom:1.25}}
+.autotax-payment-modal::backdrop{background:#04070ec7;backdrop-filter:blur(4px)}
+.autotax-payment-modal h2{font-size:21px;line-height:1.2;margin:0 0 8px}
+.autotax-payment-modal .payment-info{
+  font-size:13px;line-height:1.35;padding:7px 9px;margin:0 0 7px;overflow-wrap:anywhere;
 }
-#paymentArea #paymentInfo,#tendoo365CheckoutDialog #tendoo365CheckoutInfo{
-  box-sizing:border-box!important;font-size:13px!important;line-height:1.32!important;
-  padding:7px 10px!important;margin:2px 0 7px!important;border-radius:9px!important;
-  overflow-wrap:anywhere!important;
+.autotax-payment-modal .autotax-coupon-box{margin:0;padding:6px 8px;border-radius:10px}
+.autotax-payment-modal .autotax-coupon-box label{margin:0 0 4px}
+.autotax-payment-modal .autotax-coupon-box .actions{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:stretch;gap:6px;margin:0;
 }
-#paymentArea .autotax-coupon-box,#tendoo365CheckoutDialog #tendoo365CouponWrap{
-  margin:5px 0!important;padding:8px 10px!important;
-  border:1px dashed #f1b0bb!important;border-radius:10px!important;
-  background:#fffafb!important;box-sizing:border-box!important;
+.autotax-payment-modal .autotax-coupon-box input{
+  width:100%;min-height:38px;padding:5px 8px;font-size:14px;
 }
-#paymentArea .autotax-coupon-box label,#tendoo365CheckoutDialog #tendoo365CouponWrap label{
-  display:block!important;text-align:center!important;font-weight:750!important;
-  font-size:13px!important;margin:0 0 4px!important;
+.autotax-payment-modal .autotax-coupon-box button{
+  min-height:38px;padding:5px 8px;font-size:13px;
 }
-#paymentArea .autotax-coupon-box .actions,#tendoo365CheckoutDialog #tendoo365CouponWrap .actions{
-  display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;
-  align-items:stretch!important;gap:7px!important;margin:0!important;
+.autotax-payment-modal .payment-coupon-status{
+  margin:4px 0 0;font-size:12px;line-height:1.25;
 }
-#paymentArea #paymentCouponCode,#tendoo365CheckoutDialog #tendoo365CheckoutCoupon{
-  width:100%!important;min-width:0!important;height:40px!important;min-height:40px!important;
-  margin:0!important;padding:7px 10px!important;box-sizing:border-box!important;
-  font-size:14px!important;border-radius:9px!important;
+.autotax-payment-modal .payment-coupon-status:empty{display:none}
+.autotax-payment-modal .payment-timer,
+.autotax-payment-modal .payment-qr-loading,
+.autotax-payment-modal .payment-action-status{
+  margin:5px 0 4px;font-size:12px;line-height:1.25;
 }
-#paymentArea #applyPaymentCoupon,#tendoo365CheckoutDialog #tendoo365CheckoutApplyCoupon{
-  width:auto!important;min-width:0!important;height:40px!important;min-height:40px!important;
-  margin:0!important;padding:5px 10px!important;white-space:nowrap!important;
-  box-sizing:border-box!important;font-size:13px!important;
+.autotax-payment-modal .payment-qr{
+  --qr-available-height:max(140px,calc(100dvh - 305px));
+  display:block;width:min(452px,100%,var(--qr-available-height));
+  height:auto;max-height:var(--qr-available-height);object-fit:contain;
+  margin:4px auto 7px;border:1px solid #e2e8f0;border-radius:12px;
 }
-#paymentArea .autotax-coupon-box>small{display:none!important}
-#paymentArea #paymentCouponStatus,#tendoo365CheckoutDialog #tendoo365CheckoutCouponStatus{
-  min-height:0!important;padding:0!important;margin:3px 0 0!important;
-  font-size:12px!important;line-height:1.2!important;
+.autotax-payment-modal .payment-qr-controls{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;
+  align-items:stretch;margin:7px 0 5px;
 }
-#paymentArea p[role=timer],#tendoo365CheckoutDialog p[role=timer]{
-  text-align:center!important;font-size:12px!important;
-  padding:0!important;margin:5px 0 4px!important;line-height:1.2!important;
+.autotax-payment-modal .payment-qr-controls button{
+  min-width:0;min-height:42px;padding:6px 5px;white-space:normal;
+  text-align:center;font-size:clamp(12px,2.8vw,14px);line-height:1.2;
 }
-#paymentArea #paymentQrLoading{margin:0!important}
-#paymentArea #paymentQr,#tendoo365CheckoutDialog #tendoo365CheckoutQr{
-  display:block!important;
-  width:min(452px,calc(100vw - 56px),calc(100dvh - 300px))!important;
-  height:auto!important;max-height:calc(100dvh - 300px)!important;
-  max-width:100%!important;min-width:0!important;
-  margin:2px auto 6px!important;object-fit:contain!important;
-  border:1px solid #e2e8f0!important;border-radius:12px!important;
-  padding:0!important;box-sizing:border-box!important;
-}
-#paymentArea #paymentQr[hidden],#tendoo365CheckoutDialog #tendoo365CheckoutQr[hidden]{display:none!important}
-#paymentArea .payment-qr-controls,#tendoo365CheckoutDialog .payment-qr-controls{
-  display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
-  gap:7px!important;align-items:stretch!important;margin:4px 0 6px!important;
-  padding:0!important;width:100%!important;
-}
-#paymentArea .payment-qr-controls>button,#tendoo365CheckoutDialog .payment-qr-controls>button,
-#paymentArea #downloadPaymentQr{
-  display:flex!important;align-items:center!important;justify-content:center!important;
-  width:100%!important;min-width:0!important;min-height:42px!important;
-  height:100%!important;box-sizing:border-box!important;
-  padding:7px 4px!important;margin:0!important;
-  white-space:normal!important;text-align:center!important;
-  line-height:1.15!important;font-size:clamp(11px,2.2vw,14px)!important;
-  font-weight:700!important;
-}
-#paymentArea .payment-qr-controls>button[hidden],
-#tendoo365CheckoutDialog .payment-qr-controls>button[hidden]{display:none!important}
-#paymentArea>small,#tendoo365CheckoutDialog #tendoo365QrStage>small{
-  display:block!important;text-align:center!important;font-size:11px!important;
-  line-height:1.3!important;margin:4px 0 0!important;
-}
-#tendoo365CheckoutDialog #tendoo365ChooseStage .actions{
-  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
-  gap:9px!important;margin-top:12px!important;
-}
-#tendoo365CheckoutDialog #tendoo365ChooseStage .actions>button{
-  width:100%!important;min-height:42px!important;margin:0!important;
-}
+.autotax-payment-modal .payment-terms{display:block;font-size:11px;line-height:1.3}
+#tendoo365MstDialog{width:min(440px,calc(100vw - 24px))}
+#tendoo365MstDialog select{width:100%;min-height:44px}
+#tendoo365MstDialog .actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+#tendoo365MstDialog .actions button{width:100%}
 @media(max-width:480px){
- #paymentArea.autotax-payment-modal,#tendoo365CheckoutDialog.autotax-tendoo-modal{
-   padding:8px!important;width:calc(100vw - 8px)!important;
- }
- #paymentArea #paymentQr,#tendoo365CheckoutDialog #tendoo365CheckoutQr{
-   width:min(452px,calc(100vw - 28px),calc(100dvh - 270px))!important;
-   max-height:calc(100dvh - 270px)!important;
- }
- #paymentArea .payment-qr-controls,#tendoo365CheckoutDialog .payment-qr-controls{gap:4px!important}
+  .autotax-payment-modal{padding:10px;width:calc(100vw - 16px)}
+  .autotax-payment-modal .payment-qr-controls{gap:4px}
+}
+@media(max-height:620px){
+  .autotax-payment-modal .payment-qr{--qr-available-height:max(140px,calc(100dvh - 340px))}
 }
 </style>
 </head>
 <body>
 <main class="wrap"><h1 class="autotax-page-title" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">Thông tin tài khoản AutoTax</h1>
 <header>
-  <a class="brand" href="/" aria-label="Về trang chủ AutoTax"><img class="autotax-wordmark" src="/assets/autotax-wordmark-ink-v12418.svg" alt="AUTOTAX" width="185" height="36" decoding="async"><span>V1.2.30.4.11</span></a>
+  <a class="brand" href="/" aria-label="Về trang chủ AutoTax"><img class="autotax-wordmark" src="/assets/autotax-wordmark-ink-v12418.svg" alt="AUTOTAX" width="185" height="36" decoding="async"><span>V1.2.30.4.12</span></a>
   <nav class="actions portal-header-actions" aria-label="Điều hướng AutoTax"><a href="/admin/" id="adminLink" class="portal-admin-link" hidden>Quản trị</a><a href="/" id="returnSearchLink" class="portal-admin-link portal-return-search" title="Quay trở lại trang tra cứu hóa đơn">QUAY TRỞ LẠI TRA CỨU</a></nav>
 </header>
 
@@ -622,25 +569,36 @@ body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-
 
 
 
- <dialog class="panel autotax-payment-modal" id="paymentArea" aria-modal="true" aria-labelledby="paymentHeading" hidden>
-  <h2 id="paymentHeading">Thanh toán chuyển khoản</h2>
-  <p id="paymentInfo" class="notice"></p>
+ <template id="paymentCheckoutLayout">
+  <h2 id="paymentHeading" tabindex="-1" autofocus>Thanh toán chuyển khoản</h2>
+  <p id="paymentInfo" class="notice payment-info" role="status"></p>
   <div class="autotax-coupon-box">
    <label for="paymentCouponCode">Mã giảm giá (nếu có)</label>
    <div class="actions"><input id="paymentCouponCode" type="text" maxlength="32" autocomplete="off" placeholder="Nhập mã giảm tiền hoặc %" autocapitalize="characters">
    <button id="applyPaymentCoupon" type="button" class="secondary">Áp dụng / bỏ mã</button></div>
-   <small>Áp dụng mã sẽ tạo QR mới theo số tiền được máy chủ xác nhận. QR cũ sẽ hết hiệu lực.</small>
-   <p id="paymentCouponStatus" class="muted" role="status" aria-live="polite"></p>
+   <p id="paymentCouponStatus" class="muted payment-coupon-status" role="status"></p>
   </div>
-  <p class="muted" role="timer" aria-live="off">Thời gian hiển thị QR còn lại: <strong id="paymentCountdown">10:00</strong></p>
-  <p id="paymentQrLoading" class="muted" role="status" aria-live="polite" hidden>Đang tải ảnh QR thanh toán…</p>
-  <img id="paymentQr" alt="QR thanh toán gói AutoTax">
+  <p class="muted payment-timer" role="timer" aria-live="off" hidden>Thời gian hiển thị QR còn lại: <strong id="paymentCountdown">10:00</strong></p>
+  <p id="paymentQrLoading" class="muted payment-qr-loading" role="status" hidden>Đang tải ảnh QR thanh toán…</p>
+  <img id="paymentQr" class="payment-qr" alt="QR thanh toán gói AutoTax" referrerpolicy="no-referrer" hidden>
   <div class="actions payment-qr-controls">
-   <button id="downloadPaymentQr" type="button" class="secondary">Tải ảnh QR</button>
-   <button id="checkPaymentBtn" class="secondary">Kiểm tra thanh toán</button>
-   <button id="closePaymentBtn" class="secondary">Đóng QR</button>
+   <button id="downloadPaymentQr" type="button" class="secondary" disabled>Tải ảnh QR</button>
+   <button id="checkPaymentBtn" type="button" class="secondary" disabled>Kiểm tra thanh toán</button>
+   <button id="closePaymentBtn" type="button" class="secondary">Đóng QR</button>
   </div>
-  <small>QR có thời hạn 10 phút. Hộp QR chỉ đóng khi bấm Đóng QR. Hệ thống vẫn theo dõi các khoản chuyển ngân hàng xử lý chậm.</small>
+  <p id="paymentActionStatus" class="muted payment-action-status" role="status" hidden></p>
+  <small class="payment-terms">QR có thời hạn 10 phút. Nếu ngân hàng xử lý chậm, hệ thống tiếp tục đối soát.</small>
+ </template>
+ <dialog class="panel autotax-payment-modal" id="paymentArea" aria-labelledby="paymentHeading" hidden></dialog>
+ <dialog id="tendoo365MstDialog" class="payment-success-modal" aria-labelledby="tendoo365MstTitle">
+  <h2 id="tendoo365MstTitle">Chọn MST mua gói TENDOO365</h2>
+  <label for="tendoo365CheckoutMst">Mã số thuế</label>
+  <select id="tendoo365CheckoutMst"></select>
+  <p id="tendoo365ChooseStatus" class="muted" role="status"></p>
+  <div class="actions">
+   <button id="tendoo365ChooseBuy" type="button" disabled>Mua</button>
+   <form method="dialog"><button type="submit" class="secondary">Đóng</button></form>
+  </div>
  </dialog>
  <dialog id="mstPurchaseModeDialog" class="payment-success-modal" aria-labelledby="mstPurchaseModeTitle" aria-describedby="mstPurchaseModeDescription">
   <h2 id="mstPurchaseModeTitle">Bạn muốn sử dụng gói MST như thế nào?</h2>
@@ -734,13 +692,13 @@ body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.76.1/dist/umd/supabase.js"></script>
 <script id="autotax-supabase-cdn-fallback">if(!window.supabase){document.write('<scr'+'ipt src="https://unpkg.com/@supabase/supabase-js@2.76.1/dist/umd/supabase.js"></scr'+'ipt>')}</script>
-<script src="/auth-extension-bridge.js?v=1.2.30.4.11"></script>
-<script src="./mst-sync.js?v=1.2.30.4.11"></script>
+<script src="/auth-extension-bridge.js?v=1.2.30.4.12"></script>
+<script src="./mst-sync.js?v=1.2.30.4.12"></script>
 <script src="./profile-credential.js?v=20261108password12454"></script>
 <script src="./data365-payment.js?v=20261106qrspeed"></script>
 <script src="./account-flow.js?v=20261107pass8"></script>
-<script src="./customer.js?v=1.2.30.4.11&amp;payment=20261116sepaycheckout1&amp;success=20261116autoclose1&amp;gift=off"></script>
- <script src="/tendoo365-checkout-v126.js?v=20261118qr-unified-v131" defer></script>
+<script src="./customer.js?v=1.2.30.4.12&amp;payment=20261118checkout-layout&amp;success=20261116autoclose1&amp;gift=off"></script>
+ <script src="/tendoo365-checkout-v126.js?v=20261118checkout-layout" defer></script>
 <script src="./account-settings-v120.js?v=20261116avatarfull1gift2"></script>
 <script src="./combo-portal-v118.js?v=1118combo3"></script>
 <style>
@@ -758,6 +716,6 @@ body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-
 <script src="/site-footer-v124.js?v=20261111staticfooter1"></script>
 <script src="./user/route-panels.js?v=20261106grantcenter136"></script>
 <script src="./release-notice-v128.js?v=20261111cost1"></script>
-<script src="../dialog-lock-v122.js?v=1220"></script><script src="/autotax-brand-contrast-v126.js?v=1.2.30.4.11"></script>
+<script src="../dialog-lock-v122.js?v=1220"></script><script src="/autotax-brand-contrast-v126.js?v=1.2.30.4.12"></script>
 </body>
 </html>

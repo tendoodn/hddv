@@ -75,6 +75,8 @@ function measure(detail){
  let size=0;try{
   for(const data of Object.values(detail?.files||{}))size+=data?.byteLength??(typeof data==='string'?data.length*2:0);
   size+=detail?.xml?.byteLength||0;
+  if(detail?.taxPdf&&!Object.values(detail.files||{}).includes(detail.taxPdf))
+   size+=detail.taxPdf.byteLength||0;
   size+=JSON.stringify({head:detail?.head,lines:detail?.lines,fees:detail?.fees,json:detail?.json})?.length*2||0;
  }catch{return Infinity}
  return size;

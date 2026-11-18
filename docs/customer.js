@@ -9,6 +9,7 @@ window.AutoTaxSharedMstVault?.setAuthProvider(async()=>{
  return {userId:session?.user?.id,token:session?.access_token};
 });
 const $=id=>document.getElementById(id);
+$("paymentArea").append($("paymentCheckoutLayout").content.cloneNode(true));
 const vnDate=value=>value?new Date(value).toLocaleDateString("vi-VN"):"—";
 const vnMoney=value=>Number(value||0).toLocaleString("vi-VN")+" đ";
 const mstExpiryText=mst=>mst?.nearest_expiry?
@@ -185,12 +186,19 @@ function addText(node,tag,value,className=""){
  return element;
 }
 function setBusy(id,flag){$(id).disabled=!!flag}
+function showPaymentActionStatus(message=""){
+ const status=$("paymentActionStatus");
+ status.textContent=message;status.hidden=!message;
+}
 function closePayment(){
  ++paymentRequestEpoch;
- const qrLoading=$('paymentQrLoading');if(qrLoading)qrLoading.hidden=true;
- const timer=$('paymentCountdown')?.closest('[role="timer"]');if(timer)timer.hidden=false;
- const verify=$('checkPaymentBtn');if(verify)verify.hidden=false;
- const qr=$('paymentQr');if(qr){qr.onload=null;qr.onerror=null;qr.hidden=false}
+ $("paymentQrLoading").hidden=true;
+ $("paymentCountdown").closest('[role="timer"]').hidden=true;
+ const qr=$("paymentQr");qr.onload=null;qr.onerror=null;qr.hidden=true;
+ $("downloadPaymentQr").disabled=true;
+ $("checkPaymentBtn").disabled=true;
+ $("paymentCouponStatus").textContent="";
+ showPaymentActionStatus();
  if(ordersWatch)clearInterval(ordersWatch);
  if(paymentCloseTimer)clearTimeout(paymentCloseTimer);
  if(paymentCountdownTimer)clearInterval(paymentCountdownTimer);
@@ -204,7 +212,6 @@ function closePayment(){
  $("paymentQr").removeAttribute("src");
  $("paymentCouponCode").disabled=false;
  $("applyPaymentCoupon").disabled=false;
- $("checkPaymentBtn").disabled=false;
 }
 async function refresh(){
  if(checking)return;
@@ -710,6 +717,7 @@ function expireQrDisplay(order){
  if(paymentOrder!==order||order.expired||order.completed)return;
  order.expired=true;
  $("paymentQr").hidden=true;
+ $("downloadPaymentQr").disabled=true;
  $("paymentCountdown").textContent="00:00";
  $("paymentInfo").textContent="QR đã hết hạn sau 10 phút. Không chuyển qua QR cũ; bấm Đóng QR để thoát. Nếu đã chuyển khoản, hệ thống tiếp tục kiểm tra.";
  if(paymentCountdownTimer){clearInterval(paymentCountdownTimer);paymentCountdownTimer=null}
@@ -751,11 +759,14 @@ async function finishPaidOrder(order){
  }catch(error){
   balancesText="Thanh toán đã xác nhận. Không tải được số dư mới: "+prettyError(error)+". Bấm Làm mới để kiểm tra lại.";
  }
+ if(paymentOrder!==order)return;
  $("paymentSuccessInfo").textContent="Đã nhận thanh toán cho gói "+order.packageCode+
    (order.purchaseMode==='duration'?" · Đã cộng thời gian cho các MST đang có và cấp thêm suất MST còn dư.":order.purchaseMode==='capacity'?" · Đã tăng số lượng MST.":".");
  $("paymentSuccessBalance").textContent=balancesText;
  $("paymentInfo").textContent="✓ Thanh toán thành công! Gói "+order.packageCode+" đã được kích hoạt. "+balancesText.replace(/\n/g," · ");
  $("paymentQr").hidden=true;
+ $("downloadPaymentQr").disabled=true;
+ showPaymentActionStatus();
  $("paymentCountdown").closest('[role="timer"]').hidden=true;
  $("paymentCouponCode").disabled=true;
  $("applyPaymentCoupon").disabled=true;
@@ -776,9 +787,9 @@ async function checkPaymentStatus(manual=false){
     showMessage("Đơn hàng không còn chờ thanh toán (trạng thái: "+status.status+"). Vui lòng tạo đơn khác.",true);
     return;
    }
-   if(manual)showMessage(order.expired?"QR đã hết 10 phút, chưa ghi nhận thanh toán.":"Đơn hàng đang chờ ngân hàng xác nhận.");
+   if(manual)showPaymentActionStatus(order.expired?"QR đã hết 10 phút, chưa ghi nhận thanh toán.":"Đơn hàng đang chờ ngân hàng xác nhận.");
   }catch(error){
-   if(manual)showMessage("Không kiểm tra được thanh toán: "+prettyError(error),true);
+   if(manual&&paymentOrder===order)showPaymentActionStatus("Không kiểm tra được thanh toán: "+prettyError(error));
   }
  })();
  try{return await paymentStatusPromise}finally{paymentStatusPromise=null}
@@ -814,9 +825,8 @@ async function buy(packageCode,button,options={}){
  if(!$('paymentArea').open)$('paymentArea').showModal();
  $('paymentInfo').textContent='Đang tạo đơn '+packageCode+' và mã QR bảo mật…';
  $('paymentQr').hidden=true;
+ $('paymentQrLoading').textContent='Đang tải ảnh QR thanh toán…';
  $('paymentQrLoading').hidden=false;
- $('paymentCountdown').closest('[role="timer"]').hidden=true;
- $('checkPaymentBtn').hidden=true;
  $('applyPaymentCoupon').disabled=true;
  $('paymentArea').scrollIntoView({behavior:'instant',block:'nearest'});
  showMessage('Đang yêu cầu mã QR thanh toán từ máy chủ…');
@@ -867,20 +877,22 @@ async function buy(packageCode,button,options={}){
    ("Đã áp dụng mã "+options.coupon+": giảm "+vnMoney(result.order?.discount_amount_vnd||0)+
    " · giá gốc "+vnMoney(result.order?.original_amount_vnd||result.payment.amount_vnd)+
    " · cần trả "+vnMoney(result.payment.amount_vnd)):
-   (options.replaceId?"Đã bỏ mã giảm giá và tạo QR thanh toán mới.":"Có mã giảm giá? Nhập rồi bấm Áp dụng.");
+   (options.replaceId?"Đã bỏ mã giảm giá.":"");
   $("paymentInfo").textContent=vnMoney(result.payment.amount_vnd)+" · "+
    result.payment.bank_name+" · "+result.payment.account_name+
    " · Nội dung: "+result.payment.transfer_content;
   const qr=$('paymentQr'),loading=$('paymentQrLoading');
-  qr.onload=()=>{if(paymentOrder!==order||requestEpoch!==paymentRequestEpoch)return;
-    loading.hidden=true;qr.hidden=false;};
+  qr.onload=()=>{
+   if(paymentOrder!==order||requestEpoch!==paymentRequestEpoch||order.completed||order.expired)return;
+   loading.hidden=true;qr.hidden=false;$("downloadPaymentQr").disabled=false;
+  };
   qr.onerror=()=>{if(paymentOrder!==order||requestEpoch!==paymentRequestEpoch)return;
     loading.textContent='Ảnh QR đang tải lỗi. Bạn có thể thử mở lại QR hoặc dùng thông tin chuyển khoản đã hiển thị.';};
   loading.textContent='Đã có thông tin thanh toán. Đang tải ảnh QR…';
   qr.decoding='async';qr.loading='eager';qr.fetchPriority='high';
   qr.src=result.payment.qr_url;
   $('paymentCountdown').closest('[role="timer"]').hidden=false;
-  $('checkPaymentBtn').hidden=false;
+  $('checkPaymentBtn').disabled=false;
   $('applyPaymentCoupon').disabled=false;
   $('paymentArea').hidden=false;
   const reducedMotion=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -1059,7 +1071,7 @@ $("downloadPaymentQr").addEventListener("click",async()=>{
  }catch(e){
   window.open(src,"_blank","noopener,noreferrer");
   showMessage("Ảnh QR đã mở ở tab mới; nếu trình duyệt chặn tải, hãy chọn Lưu ảnh.",true);
- }finally{btn.disabled=false}
+ }finally{btn.disabled=$("paymentQr").hidden}
 });
 $("checkPaymentBtn").addEventListener("click",()=>{void checkPaymentStatus(true)});
 $("closePaymentSuccessBtn").addEventListener("click",closePaymentSuccess);

@@ -1034,9 +1034,9 @@ async function exportFileCore(kind){
     '; PDF dựng lại từ dữ liệu Thuế (không phải gốc): '+result.rendered+
     '; PDF do người dùng gắn (chưa xác minh chữ ký): '+(result.userSupplied||0)+
     '. '+(result.errors.length?result.errors.length+
-    ' hóa đơn chưa lấy được PDF gốc — xem link/mã tra cứu trong tệp hướng dẫn ZIP.':
-    'Đã tải toàn bộ tệp có thể truy cập.')+
-    ' Chế độ '+(mode==='tax'?'PDF dựng lại: tạo theo cùng mẫu trình bày với nút Xem PDF trên Web và Add-on, không phải PDF gốc.':'PDF gốc: ưu tiên bản nhà phát hành, nếu không tải được sẽ dùng bản dựng có ghi nhãn.')+' Mọi PDF dựng đều ghi rõ KHÔNG PHẢI GỐC.',
+    ' hóa đơn chưa xuất được PDF. Xem báo cáo trong ZIP.':
+    'Đã xuất PDF cho các hóa đơn đã chọn.')+
+    ' Chế độ '+(mode==='tax'?'PDF dựng lại: tạo theo cùng mẫu trình bày với nút Xem PDF trên Web và Add-on, không phải PDF gốc.':'PDF gốc: ưu tiên nhà phát hành, sau đó là cổng Thuế và bản dựng AutoTax.')+' Mọi PDF dựng đều ghi rõ KHÔNG PHẢI GỐC.',
     result.errors.length===0);
   }else{throw Error('Định dạng tải không được hỗ trợ.');}
   exportCompleted=true;

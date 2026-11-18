@@ -1,12 +1,14 @@
 {
-  "version": "1.2.30.4.11",
-  "extension_version_name": "1.2.30.4.11",
+  "version": "1.2.30.4.12",
+  "extension_version_name": "1.2.30.4.12",
   "channel": "production",
   "release_date": "2026-11-18",
   "hosting": "cloudflare-pages",
-  "extension_candidate_version": "1.2.30.4.11",
-  "extension_candidate_channel": "production-zip; original signing key needed for CRX",
+  "extension_candidate_version": "1.2.30.4.12",
+  "extension_candidate_channel": "unpacked-zip",
   "apk_version": "1.2.30.2",
-  "apk_binary_status": "Android source parity only: native Full/Lite APK binary not built/signed; requires Android SDK & signing certificate",
-  "release_notes": "P31: Repair production Admin grant SQL 42883, Tendoo entitlement validation; unified QR 452px and equal controls; source issuer host allowlist and viewer/direct retrieval, GDT no-CAPTCHA-first fast listing. PDF source E2E pending."
+  "apk_binary_status": "Android source version updated; signed APK binary pending",
+  "release_notes": "P32: PDF retrieval prefers the issuer, then a tax-portal PDF, then the original AutoTax renderer with a distinct filename. Updated GDT listing and shared checkout. Live invoice and payment verification pending.",
+  "extension_manifest_version": "1.2.30.16",
+  "apk_source_version": "1.2.30.4.12"
 }

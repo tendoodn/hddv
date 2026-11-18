@@ -20,24 +20,61 @@
     return (c ^ 0xffffffff) >>> 0;
   }
 
-  // Trả { tên file: Uint8Array }
-  async function readZip(buf) {
+  async function inflate(data, expected) {
+    const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+    const reader = stream.getReader(), parts = [];
+    let size = 0;
+    try {
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        size += value.byteLength;
+        if (size > expected) {
+          await reader.cancel();
+          throw new Error('File zip có dữ liệu vượt kích thước khai báo');
+        }
+        parts.push(value);
+      }
+    } finally { reader.releaseLock(); }
+    const bytes = new Uint8Array(size);
+    let offset = 0;
+    for (const part of parts) { bytes.set(part, offset); offset += part.byteLength; }
+    return bytes;
+  }
+
+  // Trả { tên file: Uint8Array }. Cổng Thuế đặt giới hạn tổng dung lượng và số tệp.
+  async function readZip(buf, { maxEntries = Infinity, maxTotalBytes = Infinity } = {}) {
     const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
     let eocd = buf.length - 22;
-    while (eocd >= 0 && dv.getUint32(eocd, true) !== 0x06054b50) eocd--;
-    if (eocd < 0) throw new Error('File zip không hợp lệ');
+    const earliest = Math.max(0, eocd - 65535);
+    while (eocd >= earliest && (dv.getUint32(eocd, true) !== 0x06054b50 ||
+      eocd + 22 + dv.getUint16(eocd + 20, true) !== buf.length)) eocd--;
+    if (eocd < earliest) throw new Error('File zip không hợp lệ');
     const out = {};
-    let p = dv.getUint32(eocd + 16, true);
-    for (let i = dv.getUint16(eocd + 10, true); i > 0; i--) {
-      const method = dv.getUint16(p + 10, true), size = dv.getUint32(p + 20, true);
+    const count = dv.getUint16(eocd + 10, true);
+    let p = dv.getUint32(eocd + 16, true), total = 0;
+    const end = p + dv.getUint32(eocd + 12, true);
+    if (count > maxEntries || end > eocd) throw new Error('Danh mục ZIP vượt giới hạn hoặc không hợp lệ');
+    for (let i = 0; i < count; i++) {
+      if (p + 46 > end || dv.getUint32(p, true) !== 0x02014b50) throw new Error('Danh mục ZIP không hợp lệ');
+      const flags = dv.getUint16(p + 8, true), method = dv.getUint16(p + 10, true);
+      const checksum = dv.getUint32(p + 16, true), compressed = dv.getUint32(p + 20, true);
+      const size = dv.getUint32(p + 24, true);
       const nameLen = dv.getUint16(p + 28, true), extraLen = dv.getUint16(p + 30, true), commentLen = dv.getUint16(p + 32, true);
       const off = dv.getUint32(p + 42, true);
+      const next = p + 46 + nameLen + extraLen + commentLen;
+      total += size;
+      if (total > maxTotalBytes) throw new Error('Tổng dữ liệu giải nén vượt giới hạn');
+      if (next > end || (flags & 1) || (method !== 0 && method !== 8) ||
+        off + 30 > p || dv.getUint32(off, true) !== 0x04034b50) throw new Error('File zip không hợp lệ');
       const name = dec.decode(buf.subarray(p + 46, p + 46 + nameLen));
       const start = off + 30 + dv.getUint16(off + 26, true) + dv.getUint16(off + 28, true);
-      const data = buf.subarray(start, start + size);
-      out[name] = method === 0 ? data
-        : new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
-      p += 46 + nameLen + extraLen + commentLen;
+      if (start + compressed > p || Object.hasOwn(out, name)) throw new Error('Mục trong file zip bị lỗi hoặc trùng tên');
+      const data = buf.subarray(start, start + compressed);
+      const bytes = method === 0 ? data : await inflate(data, size);
+      if (bytes.length !== size || crc32(bytes) !== checksum) throw new Error('Dữ liệu file zip không khớp checksum');
+      Object.defineProperty(out, name, { value: bytes, enumerable: true, writable: true, configurable: true });
+      p = next;
     }
     return out;
   }

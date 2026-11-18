@@ -3,7 +3,7 @@
 (()=>{
 'use strict';
 const $=id=>document.getElementById(id);
-let current=null,sequence=0;
+let current=null;
 const title=v=>String(v??'').slice(0,200);
 const safe=v=>title(v).replace(/[\\/:*?"<>|\x00-\x1f]/g,'_');
 const dateVN=value=>{
@@ -13,18 +13,10 @@ const dateVN=value=>{
  return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear();
 };
 function verifiedHttps(value){
- try{const u=new URL(String(value||''));return u.protocol==='https:'?u.toString():''}
+ try{const u=new URL(String(value||''));return u.protocol==='https:'&&!u.username&&!u.password?u.toString():''}
  catch{return ''}
 }
 const status=message=>{$('issuerPdfStatus').textContent=message};
-const directPdfLink=link=>{
- try{
-  const u=new URL(link);
-  return u.protocol==='https:'&&!u.username&&!u.password&&(!u.port||u.port==='443')&&
-   !!window.IssuerPortals?.describe(u.href)&&
-   (/\.(?:pdf|zip)$/i.test(u.pathname)||/\/(?:download|export)[^/]*|\/pdf(?:\/|$)|format=(?:pdf|zip)/i.test(u.pathname+u.search));
- }catch{return false}
-};
 function providerInstructions(name,link){
  const supplier=window.IssuerPortals?.describe(link);
  if(supplier?.id==='kiotviet')
@@ -40,243 +32,133 @@ function providerInstructions(name,link){
  return 'Nếu cổng yêu cầu mã xác nhận hoặc đăng nhập, xác thực trên chính trang nhà phát hành rồi tải PDF xuống máy.';
 }
 
-async function open(row){
- const d=$('issuerPdfDialog'),app=window.WebInvoiceApp,stamp=++sequence;
- current=null;
- const taxView=$('viewTaxPdf');if(taxView)taxView.hidden=true;
- const replay=$('previewIssuerPdf');if(replay)replay.hidden=true;
- $('issuerPdfFile').value='';
- $('issuerPdfAttach').disabled=true;
- $('issuerPdfName').value='';$('issuerPdfCode').value='';
- $('issuerPdfLink').hidden=true;$('issuerPdfLink').removeAttribute('href');
- $('tryIssuerPdf').disabled=true;$('copyIssuerCode').disabled=true;
- $('issuerPdfMeta').textContent='Hóa đơn '+title(row.khhdon)+' / '+title(row.shdon)+
-  ' · MST bên bán '+title(row.nbmst)+
-  (row.nmmst?' · MST bên mua '+title(row.nmmst):'');
- status('Đang lấy dữ liệu nguồn về trang tra cứu và mã bảo mật...');
- if(!d.open)d.showModal();
- try{
-  const detail=await app.fetchDetail(row);
-  if(!d.open||stamp!==sequence)return;
-  const source=window.HDDT.originalLookup(row,detail.head||{});
-  const originalLink=verifiedHttps(source?.link);
-  // A known issuer's official search page is a manual fallback, never a PDF URL.
-  // Viettel requires the user to complete the slider CAPTCHA on its own portal.
-  const viettelPortal=/(viettel|s[ -]?invoice)/i.test(source?.name||'')
-    ?window.IssuerPortals?.sources?.find(x=>x.id==='viettel')?.portal:'';
-  const link=originalLink||verifiedHttps(viettelPortal);
-  const code=title(source?.code);
-  const catalog=window.IssuerPortals?.describe(link);
-  $('issuerPdfName').value=source?.name||catalog?.name||'Chưa xác định nhà phát hành';
-  $('issuerPdfCode').value=code;
-  $('copyIssuerCode').disabled=!code;
-  if(link){$('issuerPdfLink').href=link;$('issuerPdfLink').hidden=false;}
-  const bridge=window.AutoTaxIssuerBridge||window.AutoTaxVinvoiceBridge;
-  const direct=directPdfLink(link);
-  const viaAddon=!!bridge?.matches(source,row,detail)&&await bridge.hasAddon();
-  current={row,link,code,detail,viaAddon,direct,preview:null};
-  const canAttach=!!window.WebPdfExport?.attachUserPdf;
-  $('issuerPdfAttach').disabled=!canAttach;
-  $('issuerPdfFile').disabled=!canAttach;
-  $('tryIssuerPdf').textContent='Tải PDF gốc';
-  // Always allow a real attempt: a tax-portal source PDF can exist even
-  // when there is no direct issuer URL or installed Add-on.
-  $('tryIssuerPdf').disabled=false;
-  // Keep the CQT rendition viewer available even when neither issuer nor GDT supplied PDF bytes.
-  $('viewTaxPdf').hidden=false;
-  $('issuerPdfHelp').textContent=providerInstructions(source?.name||catalog?.name||'',link)+
-   ' Nếu cổng đã xác thực nhưng Web bị CORS chặn, tải tệp trên chính trang phát hành hoặc dùng Add-on để nhận PDF qua phiên trang đó.';
-  const previouslyAttached=window.WebPdfExport?.hasUserPdf(row);
-  status((previouslyAttached?'Đã có tệp PDF được gắn trong phiên làm việc. ':
-    'Bạn có thể gắn PDF tải từ cổng nhà phát hành vào đúng hóa đơn này. ')+
-   (link?'Mở trang tra cứu để tải nếu cần. ':
-    'Add-on sẽ thử tìm cổng chính thức qua dữ liệu nhà phát hành; một số trường hợp cần người bán cung cấp link. ')+
-   'Tệp do người dùng gắn KHÔNG được tự động coi là PDF gốc đã xác minh.');
-  // A click on "PDF Gốc" should preview a real available source immediately.
-  // The explicit "Thử lấy PDF gốc" button remains for retrying after CAPTCHA.
-  if((viaAddon||direct||sourcePdfFromTax(detail))&&d.open&&stamp===sequence)
-   void tryOriginal();
- }catch(err){
-  status('Chưa đọc được dữ liệu nhà phát hành: '+(err.message||String(err)));
- }
+function updateLookup(selected,lookup,detail){
+ selected.lookup=lookup;
+ selected.detail=detail;
+ const link=verifiedHttps(lookup.link);
+ const code=title(lookup.code);
+ const catalog=window.IssuerPortals?.describe(link);
+ const name=lookup.name||catalog?.name||'Chưa xác định nhà phát hành';
+ $('issuerPdfName').value=name;
+ $('issuerPdfCode').value=code;
+ $('copyIssuerCode').disabled=!code;
+ $('issuerPdfLink').hidden=!link;
+ if(link)$('issuerPdfLink').href=link;
+ else $('issuerPdfLink').removeAttribute('href');
+ $('issuerPdfHelp').textContent=providerInstructions(name,link);
 }
 
-const MAX_SOURCE_PDF=12*1024*1024;
-const isPdf=bytes=>bytes instanceof Uint8Array&&bytes.byteLength>=5&&
- bytes[0]===37&&bytes[1]===80&&bytes[2]===68&&bytes[3]===70&&bytes[4]===45;
-function sourcePdfFromTax(detail){
- // These bytes came in the authenticated tax-portal invoice package; never
- // replace a missing original with a PDF generated from JSON/XML.
- for(const [name,data] of Object.entries(detail?.files||{})){
-  if(!/\.pdf$/i.test(name))continue;
-  const bytes=data instanceof Uint8Array?data:
-   data instanceof ArrayBuffer?new Uint8Array(data):null;
-  if(isPdf(bytes)&&bytes.byteLength<=MAX_SOURCE_PDF)return bytes;
- }
- return null;
+const app=()=>window.WebInvoiceApp;
+const context=()=>JSON.stringify([app().getAccount?.()?.id||'',app().getMst?.()||'']);
+const isCurrent=selected=>current===selected&&selected.context===context();
+const sourceModule=()=>window.AutoTaxPdfSource;
+const descriptions={
+ issuer:{name:'PDF gốc nhà phát hành',label:'PDF nhận từ nhà phát hành.',suffix:'NHA_PHAT_HANH'},
+ tax:{name:'PDF nguồn từ cổng Thuế',label:'PDF có trong dữ liệu của cổng Thuế.',suffix:'NGUON_CQT'},
+ rendered:{name:'PDF dựng AutoTax',label:'Bản dựng từ dữ liệu hóa đơn. Chưa lấy được PDF nguồn.',suffix:'BAN_DUNG_AUTOTAX'}
+};
+
+function open(row){
+ const dialog=$('issuerPdfDialog');
+ const selected={row,context:context(),preview:null};
+ current=selected;
+ $('viewTaxPdf').hidden=false;
+ $('previewIssuerPdf').hidden=true;
+ $('retryIssuerPdf').hidden=true;
+ $('openIssuerViaAddon').hidden=true;
+ $('issuerPdfFile').value='';
+ const canAttach=!!window.WebPdfExport?.attachUserPdf;
+ $('issuerPdfAttach').disabled=!canAttach;
+ $('issuerPdfFile').disabled=!canAttach;
+ $('tryIssuerPdf').textContent='Tải PDF';
+ $('issuerPdfMeta').textContent='Hóa đơn '+title(row.khhdon)+' / '+title(row.shdon)+
+  ' · MST bên bán '+title(row.nbmst)+(row.nmmst?' · MST bên mua '+title(row.nmmst):'');
+ updateLookup(selected,sourceModule().lookupFor(row),null);
+ if(!dialog.open)dialog.showModal();
+ void tryOriginal();
 }
-function pdfFilename(selected,origin){
+
+function pdfFilename(selected,record){
  const row=selected.row;
- const issued=dateVN(selected.detail?.head?.nlap||row.tdlap).replace(/\//g,'');
+ const issued=dateVN(record.detail?.head?.nlap||row.tdlap).replace(/\//g,'');
  return safe((row.kind==='purchase'?'MuaVao_':'BanRa_')+
   (row.nbmst||'MST')+'_'+(row.khhdon||'KhongKyHieu')+'_'+
   (row.shdon||'KhongSo')+'_'+(issued||'KhongRoNgay')+
-  (origin==='tax'?'_NGUON_CQT':'_NHA_PHAT_HANH'))+'.pdf';
+  '_'+descriptions[record.origin].suffix)+'.pdf';
 }
-async function fetchDirectPdf(link){
- if(!directPdfLink(link))
-  throw Error('Địa chỉ không phải điểm tải PDF/ZIP của nhà phát hành đã hỗ trợ.');
- const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),14000);
- try{
-  const res=await fetch(link,{method:'GET',mode:'cors',credentials:'omit',
-   redirect:'error',signal:abort.signal,cache:'no-store'});
-  if(!res.ok)throw Error('HTTP '+res.status+' từ nhà phát hành.');
-  const limit=24*1024*1024;
-  if(Number(res.headers.get('content-length')||0)>limit)
-   throw Error('PDF/ZIP lớn hơn 24 MB.');
-  const chunks=[];let size=0;
-  if(res.body){
-   const reader=res.body.getReader();
-   for(;;){
-    const {value,done}=await reader.read();if(done)break;
-    size+=value.byteLength;
-    if(size>limit){await reader.cancel();throw Error('PDF/ZIP vượt 24 MB.')}
-    chunks.push(value);
-   }
-  }else{
-   const part=new Uint8Array(await res.arrayBuffer());
-   size=part.byteLength;chunks.push(part);
-  }
-  if(size<5||size>limit)throw Error('Không nhận được PDF/ZIP hợp lệ.');
-  let bytes=new Uint8Array(size),offset=0;
-  for(const part of chunks){bytes.set(part,offset);offset+=part.byteLength}
-  if(bytes[0]===80&&bytes[1]===75&&bytes[2]===3&&bytes[3]===4){
-   if(!window.AutoTaxIssuerArchive?.extractPdf)
-    throw Error('Bộ đọc ZIP nhà phát hành chưa sẵn sàng.');
-   bytes=(await window.AutoTaxIssuerArchive.extractPdf(bytes)).pdf;
-  }
-  if(!isPdf(bytes)||bytes.byteLength>MAX_SOURCE_PDF)
-   throw Error('Nhà phát hành không trả PDF thực (có thể là trang đăng nhập/CAPTCHA).');
-  return bytes;
- }finally{clearTimeout(timer)}
-}
+
 async function showSourcePreview(selected,record){
- if(current!==selected||!record?.bytes)return;
- const viewer=window.WebPdfPreview?.openSource;
- if(typeof viewer!=='function')throw Error('Trình xem PDF chưa khởi tạo.');
- const tax=record.origin==='tax';
- const title=tax?'Xem PDF nguồn từ cổng Thuế':'Xem PDF gốc nhà phát hành';
- const label=tax
-  ?'PDF thật trong dữ liệu cổng Thuế/CQT · Chưa tự xác minh chữ ký số.'
-  :'PDF nhận từ nhà phát hành · Chưa tự xác minh chữ ký số.';
- await viewer(selected.row,record.bytes,{
-  title,label,filename:pdfFilename(selected,record.origin)
+ if(!isCurrent(selected)||!record?.bytes)return;
+ const description=descriptions[record.origin];
+ await window.WebPdfPreview.openSource(selected.row,record.bytes,{
+  title:'Xem '+description.name,label:description.label,filename:pdfFilename(selected,record)
  });
 }
-async function tryOriginal({allowPortalOpen=false,download=false}={}){
- const selected=current;if(!selected?.row)return;
- const button=$('tryIssuerPdf');button.disabled=true;
- status('Đang tìm PDF nguồn: nhà phát hành → Add-on/liên kết → cổng Thuế…');
- const failures=[];
+
+async function tryOriginal({download=false,retry=false}={}){
+ const selected=current;
+ if(!selected?.row||!isCurrent(selected))return;
+ const button=$('tryIssuerPdf'),retryButton=$('retryIssuerPdf');
+ button.disabled=true;
+ retryButton.disabled=true;
  try{
-  let bytes=null,origin='';
-  // Only PDFs captured from a real supplier session may be retrieved via Add-on.
-  if(selected.viaAddon){
-   try{
-    const bridge=window.AutoTaxIssuerBridge||window.AutoTaxVinvoiceBridge;
-    bytes=await bridge?.retrieve(selected.row,window.WebInvoiceApp);
-    if(bytes&&!isPdf(bytes))throw Error('Add-on trả dữ liệu không phải PDF.');
-    if(bytes)origin='issuer';
-    else failures.push('Add-on chưa nhận được PDF cho hóa đơn này');
-   }catch(e){failures.push('Add-on: '+(e.message||String(e)));bytes=null}
+  let record=selected.preview;
+  if(!record||retry){
+   status('Đang tìm PDF nhà phát hành và cổng Thuế…');
+   record=await sourceModule().resolve(selected.row,app());
+   if(!isCurrent(selected))return;
+   updateLookup(selected,record.lookup,record.detail);
   }
-  if(!bytes&&selected.direct){
-   try{bytes=await fetchDirectPdf(selected.link);origin='issuer'}
-   catch(e){failures.push('Nhà phát hành: '+(e.message||String(e)))}
-  }
-  // All-source engine: supplied hd goc.zip provider registry (TVAN/seller
-  // mappings) chooses the issuer and a verified original-PDF route. This
-  // covers every configured supplier, not just the MISA special case.
-  if(!bytes&&selected.viaAddon){
-   try{
-    const bridge=window.AutoTaxIssuerBridge||window.AutoTaxVinvoiceBridge;
-    const head=selected.detail?.head||{};
-    const lookup={
-     link:selected.link,code:selected.code,name:$('issuerPdfName').value,
-     ngcnhat:head.ngcnhat||head.NgcNhat||selected.row.ngcnhat,
-     msttcgp:head.msttcgp||head.MSTTCGP||selected.row.msttcgp,
-     providerInvoiceId:head.providerInvoiceId||head.dlhhdon||head.idhhdon||'',
-     templateCode:head.khmshdon||selected.row.khmshdon,
-     date:head.nlap||selected.row.tdlap,
-     qrCode:head.qrCode||head.qrcode||''
-    };
-    bytes=await bridge?.fetchProvider?.(selected.row,window.WebInvoiceApp,lookup);
-    if(bytes)origin='issuer';
-   }catch(e){failures.push('Engine nhà phát hành: '+(e.message||String(e)))}
-  }
-  if(!bytes&&selected.viaAddon&&/misa|meinvoice/i.test($('issuerPdfName').value)){
-   try{
-    const bridge=window.AutoTaxIssuerBridge||window.AutoTaxVinvoiceBridge;
-    bytes=await bridge?.fetchMisa?.(selected.row,window.WebInvoiceApp,selected.code);
-    if(bytes)origin='issuer';
-    else failures.push('MISA chưa trả PDF trực tiếp; có thể cần CAPTCHA/token phiên');
-   }catch(e){failures.push('MISA: '+(e.message||String(e)))}
-  }
-  if(!bytes){
-   bytes=sourcePdfFromTax(selected.detail);
-   if(bytes)origin='tax';
-  }
-  if(current!==selected)return;
-  // Source registry can resolve provider portals even when the XML has
-  // neither a direct URL nor a security code; the actual portal still
-  // requires its own CAPTCHA or supplier login when applicable.
-  if(!bytes&&allowPortalOpen&&selected.viaAddon){
-   const bridge=window.AutoTaxIssuerBridge||window.AutoTaxVinvoiceBridge;
-   const head=selected.detail?.head||{};
-   const started=await bridge?.openPortal?.(selected.row,window.WebInvoiceApp,{
-    link:selected.link,code:selected.code,
-    providerName:$('issuerPdfName').value,
-    ngcnhat:head.ngcnhat||head.NgcNhat||selected.row.ngcnhat,
-    msttcgp:head.msttcgp||head.MSTTCGP||selected.row.msttcgp,
-    providerInvoiceId:head.providerInvoiceId||head.dlhhdon||head.idhhdon||'',
-    templateCode:head.khmshdon||selected.row.khmshdon,
-    date:head.nlap||selected.row.tdlap
-   });
-   if(current!==selected)return;
-   if(started?.ok){
-    status('Đã mở đúng hóa đơn tại cổng nhà phát hành bằng Add-on. '+
-     'Hãy nhập mã/CAPTCHA nếu được yêu cầu, bấm “Tải PDF gốc” trên bảng AutoTax của cổng. '+
-     'Khi nhận được PDF, quay lại Web bấm “PDF Gốc” để xem trước và tải về.');
-    return;
-   }
-   if(started?.error)failures.push('Mở cổng qua Add-on: '+started.error);
-  }
-  if(!bytes)throw Error('Chưa có PDF nguồn thật cho hóa đơn này. '+
-   (failures.length?failures.join('; ')+'. ':'')+
-   'Hãy mở cổng phát hành, hoàn tất xác thực/CAPTCHA và tải PDF qua trang chính thức; nếu dùng Add-on, sau đó bấm thử lại.');
-  if(!isPdf(bytes)||bytes.byteLength>MAX_SOURCE_PDF)
-   throw Error('Tệp PDF nguồn không hợp lệ hoặc vượt 12 MB.');
-  selected.preview={bytes:new Uint8Array(bytes),origin};
-  const replay=$('previewIssuerPdf');if(replay)replay.hidden=false;
+  const missingIssuer=record.origin!=='issuer';
+  $('openIssuerViaAddon').hidden=!missingIssuer;
+  retryButton.hidden=!missingIssuer;
+  if(!record.bytes)throw Error(record.reason||'Chưa có dữ liệu PDF cho hóa đơn này.');
+  selected.preview=record;
+  $('previewIssuerPdf').hidden=false;
+  const description=descriptions[record.origin];
+  button.textContent='Tải '+description.name;
   if(download){
-   await window.WebInvoiceApp.saveFile(pdfFilename(selected,origin),selected.preview.bytes,'application/pdf');
-   status(origin==='tax'
-    ?'Đã tải PDF thật do cổng Thuế trả về (không phải PDF nhà phát hành).'
-    :'Đã tải PDF gốc thực từ nhà phát hành.');
-  }else{
-   status(origin==='tax'
-    ?'Đã nhận PDF thật từ dữ liệu cổng Thuế; đang mở xem trước. Bấm Tải PDF trong trình xem để lưu.'
-    :'Đã nhận PDF từ nhà phát hành; đang mở xem trước. Bấm Tải PDF trong trình xem để lưu.');
-   await showSourcePreview(selected,selected.preview);
-  }
- }catch(err){
-  if(current===selected){
-    status('Chưa thể lấy PDF gốc: '+(err.message||String(err))+'. Có thể chọn Xem PDF thuế.');
-    $('viewTaxPdf').hidden=false;
+   if(typeof window.AutoTaxDownloadFolder?.save==='function'){
+    const directory=record.origin==='rendered'?'PDF_Dung_Lai_Tu_CQT_Khong_Phai_Goc/':'';
+    await app().saveFile(directory+pdfFilename(selected,record),record.bytes,'application/pdf');
    }
+   else {
+    const url=URL.createObjectURL(new Blob([record.bytes],{type:'application/pdf'}));
+    const link=document.createElement('a');
+    link.href=url;
+    link.download=pdfFilename(selected,record);
+    link.click();
+    setTimeout(()=>URL.revokeObjectURL(url),30000);
+   }
+   if(isCurrent(selected))status('Đã gửi '+description.name+' tới bộ tải.');
+  }else{
+   status(description.label);
+   await showSourcePreview(selected,record);
+  }
+ }catch(error){
+  if(isCurrent(selected))status('Chưa tải được PDF. '+(error.message||String(error)));
  }finally{
-  if(current===selected)button.disabled=false;
+  if(current===selected){button.disabled=false;retryButton.disabled=false}
  }
+}
+
+async function openIssuerViaAddon(){
+ const selected=current;
+ if(!selected||!isCurrent(selected))return;
+ const button=$('openIssuerViaAddon');
+ button.disabled=true;
+ try{
+  const bridge=window.AutoTaxIssuerBridge||window.AutoTaxVinvoiceBridge;
+  const started=await bridge?.openPortal?.(selected.row,app(),{
+   ...selected.lookup,providerName:selected.lookup.name
+  });
+  if(!isCurrent(selected))return;
+  status(started?.ok
+   ?'Hoàn tất xác thực và bấm “Tải PDF gốc” tại cổng nhà phát hành. Sau đó quay lại đây và bấm “Kiểm tra lại PDF nguồn”.'
+   :started?.error||'Hãy mở cổng chính thức của nhà phát hành để tải PDF.');
+ }catch(error){
+  if(isCurrent(selected))status(error.message||String(error));
+ }finally{button.disabled=false}
 }
 
 async function attachDownloaded(){
@@ -285,11 +167,12 @@ async function attachDownloaded(){
  const file=$('issuerPdfFile').files?.[0];
  if(!file)return status('Hãy chọn PDF đã tải từ trang nhà phát hành trước.');
  if(file.size>12*1024*1024)return status('PDF không được vượt quá 12 MB.');
- const row=current.row,btn=$('issuerPdfAttach');
+ const selected=current,btn=$('issuerPdfAttach');
  btn.disabled=true;
  try{
   const bytes=new Uint8Array(await file.arrayBuffer());
-  if(current?.row!==row)return;
+  if(!isCurrent(selected))return;
+  const {row}=selected;
   const result=window.WebPdfExport.attachUserPdf(row,bytes,file.name);
   status('Đã gắn tệp '+file.name+' vào hóa đơn này trong bộ nhớ phiên ('+
    result.count+'/16 tệp). Tệp do người dùng gắn CHƯA XÁC MINH nguồn và chữ ký số.');
@@ -302,29 +185,40 @@ async function attachDownloaded(){
  finally{btn.disabled=!current?.row}
 }
 function init(){
- $('issuerPdfDialog').addEventListener('close',()=>{sequence++;current=null;const replay=$('previewIssuerPdf');if(replay)replay.hidden=true;$('viewTaxPdf').hidden=true});
+ $('issuerPdfDialog').addEventListener('close',()=>{if(!$('issuerPdfDialog').open)current=null});
  const tax=document.createElement('button');
  tax.id='viewTaxPdf';tax.type='button';tax.className='outline';
  tax.textContent='Xem PDF thuế';tax.hidden=true;
  $('tryIssuerPdf').after(tax);
  tax.addEventListener('click',async()=>{
-  const selected=current;if(!selected)return;
+  const selected=current;if(!selected||!isCurrent(selected))return;
   try{
-   const pdf=sourcePdfFromTax(selected.detail);
-   if(pdf)await showSourcePreview(selected,{bytes:pdf,origin:'tax'});
+   const pdf=sourceModule().taxPdfFromDetail(selected.row,selected.detail);
+   if(pdf)await showSourcePreview(selected,{bytes:pdf,origin:'tax',detail:selected.detail});
    else await window.WebPdfPreview.open(selected.row);
   }catch(error){if(current===selected)status('Không mở được PDF thuế: '+(error.message||String(error)))}
  });
  const replay=document.createElement('button');
  replay.id='previewIssuerPdf';replay.type='button';replay.className='outline';
- replay.textContent='Xem lại PDF nguồn';replay.hidden=true;
+ replay.textContent='Xem lại PDF';replay.hidden=true;
  $('tryIssuerPdf').after(replay);
  replay.addEventListener('click',()=>{if(current?.preview)void showSourcePreview(current,current.preview)});
+ const retry=document.createElement('button');
+ retry.id='retryIssuerPdf';retry.type='button';retry.className='outline';retry.hidden=true;
+ retry.textContent='Kiểm tra lại PDF nguồn';
+ replay.after(retry);
+ retry.addEventListener('click',()=>void tryOriginal({retry:true}));
+ const portal=document.createElement('button');
+ portal.id='openIssuerViaAddon';portal.type='button';portal.className='outline';portal.hidden=true;
+ portal.textContent='Mở cổng qua Add-on';
+ retry.after(portal);
+ portal.addEventListener('click',()=>void openIssuerViaAddon());
  $('closeIssuerPdf').addEventListener('click',()=>$('issuerPdfDialog').close());
  $('issuerPdfAttach').addEventListener('click',()=>void attachDownloaded());
  $('copyIssuerDetails').addEventListener('click',async()=>{
-  if(!current?.row)return status('Chưa chọn hóa đơn.');
-  const {row,detail,link,code}=current,head=detail?.head||{};
+  if(!current?.row||!isCurrent(current))return status('Chưa chọn hóa đơn.');
+  const {row,detail,lookup}=current,head=detail?.head||{};
+  const {link,code}=lookup;
   const information=[
    'MST bên bán: '+String(head.nbmst||row.nbmst||''),
    'MST bên mua: '+String(head.nmmst||row.nmmst||''),
@@ -344,12 +238,12 @@ function init(){
  });
  $('copyIssuerCode').addEventListener('click',async()=>{
   const code=$('issuerPdfCode').value;
-  if(!code)return;
+  if(!code||!current||!isCurrent(current))return;
   try{await navigator.clipboard.writeText(code);status('Đã sao chép mã bảo mật vào bộ nhớ tạm.')}
   catch{const field=$('issuerPdfCode');field.focus();field.select();
    status('Không thể sao chép tự động. Mã đang được chọn để bạn sao chép bằng Ctrl+C.')}
  });
- $('tryIssuerPdf').addEventListener('click',()=>void tryOriginal({download:true,allowPortalOpen:true}));
+ $('tryIssuerPdf').addEventListener('click',()=>void tryOriginal({download:true}));
 }
 window.IssuerPdf={open};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();

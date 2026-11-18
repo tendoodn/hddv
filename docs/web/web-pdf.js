@@ -184,15 +184,10 @@ async function pdfForInvoice(row,index,total,mode){
    providerName:lookup.name||'',providerLink:lookup.link||'',lookupCode:lookup.code||''};
  }
 
- // The supplied hd goc.zip uses XML export for GDT; when its archive has no
- // PDF attachment, preserve the downloadable tax rendition with a clear label.
- if(typeof window.Pdf?.buildInvoicePdf!=='function')
-  throw Error('Không có PDF nguồn và bộ dựng từ XML Thuế chưa sẵn sàng. '+failure);
- const generated=await window.Pdf.buildInvoicePdf(row,detail,lookup);
- if(!validPdf(generated))throw Error('Không dựng được PDF từ dữ liệu Thuế: '+invoice);
- return {name:'PDF_Dung_Lai_Tu_CQT_Khong_Phai_Goc/'+name+'.pdf',
-  data:generated,kind:'rendered',sourceOriginal:false,reason:failure,
-  providerName:lookup.name||'',providerLink:lookup.link||'',lookupCode:lookup.code||''};
+ // Source-only export: a GDT XML/ZIP is NOT a PDF source.
+ // The XML renderer is available only via the separate "PDF thuế" viewer.
+ throw Error('Chưa có PDF nguồn nhà phát hành hoặc PDF thật trong dữ liệu CQT. '+
+  (failure||'Nhà phát hành có thể yêu cầu mã tra cứu/CAPTCHA.'));
 }
 
 async function create(rows,mode='original'){
@@ -240,7 +235,11 @@ async function create(rows,mode='original'){
    'Ly do khong co PDF nguon: '+(x.reason||'Co quan Thue chi tra du lieu XML'));
  }
  if(errors.length)guide.push('LOI KHONG XUAT DUOC:',...errors);
- if(!results.length)throw Error('Không lấy được PDF từ nhà phát hành hoặc cổng hoadondientu/CQT.');
+ if(!results.length){
+  await app.saveFile('NGUON_PDF_MA_TRA_CUU.txt',guide.join('\n'),'text/plain');
+  return {mode,count:0,originals:0,rendered:0,attachments:0,userSupplied:0,
+    sourceOriginals:0,errors};
+ }
  for(const file of results)
   await app.saveFile(file.name,file.data,'application/pdf');
  if(errors.length||attachments||rendered)

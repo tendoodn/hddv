@@ -17,7 +17,7 @@ const note=elem('p','Đang kiểm tra điều kiện mở bán…');note.classNa
 const button=elem('button','Chưa mở thanh toán');button.type='button';button.disabled=true;
 card.append(title,elem('p','Gói theo MST, thời hạn 365 ngày. Chỉ được cấp quyền sau khi máy chủ xác minh thanh toán.'),price,note,button);
 root.append(card);
-let active=false,busy=false,generation=0,dialog=null,timer=null,currentOrderId='',currentMst='';
+let active=false,busy=false,generation=0,dialog=null,timer=null,currentOrderId='',currentMst='',checkNow=null;
 const validPlan=x=>x?.code==='TENDOO365'&&x.feature==='tendoo_import_stock'&&
  x.validity_days===365&&Number.isSafeInteger(x.price_vnd)&&
  x.price_vnd>=1000&&x.price_vnd<=100000000;
@@ -26,7 +26,7 @@ async function catalog(){
  if(error||!validPlan(data))throw Error('Chưa xác minh được bảng giá TENDOO365.');
  return data;
 }
-function cancelTimer(){if(timer){clearInterval(timer);timer=null}}
+function cancelTimer(){if(timer){clearInterval(timer);timer=null}checkNow=null}
 function close(){cancelTimer();currentOrderId='';currentMst='';if(dialog?.open)dialog.close()}
 async function refresh(){
  const i=++generation;
@@ -48,32 +48,62 @@ async function refresh(){
 function buildDialog(){
  if(dialog)return dialog;
  dialog=elem('dialog');dialog.id='tendoo365CheckoutDialog';
- dialog.style.cssText='width:min(450px,92vw);padding:18px;border-radius:14px;border:1px solid #eab4c2;background:#fff;color:#222';
+ dialog.className='autotax-payment-modal autotax-tendoo-modal';
+ dialog.style.cssText='box-sizing:border-box;width:min(540px,calc(100vw - 20px));max-height:calc(100dvh - 20px);overflow:auto;margin:auto;border:1px solid #e2b0b8;border-radius:16px;padding:15px;background:#fff;color:#1f2937';
  const heading=elem('h2','Thanh toán TENDOO365');
- const info=elem('p','');info.id='tendoo365CheckoutInfo';
- const select=elem('select');select.id='tendoo365CheckoutMst';select.style.cssText='width:100%;padding:10px;margin:12px 0';
- const qr=elem('img');qr.id='tendoo365CheckoutQr';qr.hidden=true;qr.alt='QR thanh toán Tendoo365';qr.referrerPolicy='no-referrer';qr.style.cssText='max-width:100%;width:300px;margin:auto';
- const couponWrap=elem('div');couponWrap.style.cssText='margin:12px 0;padding:10px;border:1px solid #fecdd3;border-radius:10px';
- const couponLabel=elem('label','Mã giảm giá');couponLabel.htmlFor='tendoo365CheckoutCoupon';
- const couponInput=elem('input');couponInput.id='tendoo365CheckoutCoupon';couponInput.maxLength=32;couponInput.placeholder='Nhập mã giảm giá';couponInput.autocomplete='off';couponInput.style.cssText='width:100%;box-sizing:border-box;min-height:40px;margin:7px 0';
- const couponApply=elem('button','Áp dụng mã');couponApply.type='button';
- couponApply.id='tendoo365CheckoutApplyCoupon';
- const couponStatus=elem('small','');couponStatus.id='tendoo365CheckoutCouponStatus';couponStatus.style.cssText='display:block;margin:6px 0';
- couponWrap.append(couponLabel,couponInput,couponApply,couponStatus);
- const pay=elem('button','Tạo lại QR');pay.type='button';pay.id='tendoo365CheckoutCreate';
- const download=elem('button','Tải QR');download.type='button';download.id='tendoo365CheckoutDownload';download.hidden=true;
- const cancel=elem('button','Đóng');cancel.type='button';cancel.addEventListener('click',close);
- dialog.append(heading,select,info,qr,download,couponWrap,pay,cancel);document.body.append(dialog);
+ const choose=elem('section');choose.id='tendoo365ChooseStage';
+ const chooseLabel=elem('label','Chọn MST cần mua gói');chooseLabel.htmlFor='tendoo365CheckoutMst';
+ const select=elem('select');select.id='tendoo365CheckoutMst';select.style.cssText='width:100%;min-height:44px;margin:8px 0 13px;padding:9px;border-radius:9px';
+ const chooseStatus=elem('p','');chooseStatus.id='tendoo365ChooseStatus';chooseStatus.className='muted';
+ const chooseActions=elem('div');chooseActions.className='actions';
+ const buy=elem('button','Mua');buy.id='tendoo365ChooseBuy';buy.type='button';buy.disabled=true;
+ const chooseClose=elem('button','Đóng');chooseClose.type='button';
+ chooseActions.append(buy,chooseClose);choose.append(chooseLabel,select,chooseStatus,chooseActions);
+ const stage=elem('section');stage.id='tendoo365QrStage';stage.hidden=true;
+ const info=elem('p','');info.id='tendoo365CheckoutInfo';info.className='notice';
+ const couponWrap=elem('div');couponWrap.id='tendoo365CouponWrap';couponWrap.className='license-coupon';
+ const couponLabel=elem('label','Mã giảm giá (nếu có)');couponLabel.htmlFor='tendoo365CheckoutCoupon';
+ const couponRow=elem('div');couponRow.className='actions';
+ const couponInput=elem('input');couponInput.id='tendoo365CheckoutCoupon';couponInput.maxLength=32;
+ couponInput.placeholder='Nhập mã giảm giá';couponInput.autocomplete='off';
+ couponInput.style.cssText='min-width:0;flex:1 1 auto;box-sizing:border-box;min-height:39px';
+ const couponApply=elem('button','Áp dụng / bỏ mã');couponApply.type='button';couponApply.id='tendoo365CheckoutApplyCoupon';
+ const couponStatus=elem('small','');couponStatus.id='tendoo365CheckoutCouponStatus';
+ couponRow.append(couponInput,couponApply);couponWrap.append(couponLabel,couponRow,couponStatus);
+ const counter=elem('p','Thời gian hiển thị QR còn lại: ');
+ counter.className='muted';
+ const counterValue=elem('strong','10:00');counterValue.id='tendoo365Countdown';
+ counter.append(counterValue);
+ const qr=elem('img');qr.id='tendoo365CheckoutQr';qr.hidden=true;qr.alt='QR thanh toán TENDOO365';
+ qr.referrerPolicy='no-referrer';qr.style.cssText='display:block;max-width:100%;width:min(235px,53vw);margin:4px auto 9px;object-fit:contain;border-radius:10px';
+ const create=elem('button','Tạo QR mới');create.type='button';create.id='tendoo365CheckoutCreate';
+ create.className='secondary';create.style.cssText='display:block;margin:3px auto 10px';
+ const actions=elem('div');actions.className='actions payment-qr-controls';
+ const download=elem('button','Tải ảnh QR');download.type='button';download.id='tendoo365CheckoutDownload';download.className='secondary';download.hidden=true;
+ const check=elem('button','Kiểm tra thanh toán');check.type='button';check.id='tendoo365CheckoutCheck';check.className='secondary';
+ const cancel=elem('button','Đóng QR');cancel.type='button';cancel.className='secondary';
+ actions.append(download,check,cancel);
+ const foot=elem('small','Chỉ chuyển khoản đúng số tiền và nội dung từ QR được máy chủ xác nhận.');foot.className='muted';
+ stage.append(info,couponWrap,counter,qr,create,actions,foot);
+ dialog.append(heading,choose,stage);document.body.append(dialog);
+ chooseClose.addEventListener('click',close);
+ cancel.addEventListener('click',close);
+ dialog.addEventListener('close',cancelTimer);
+ select.addEventListener('change',()=>{buy.disabled=!allowedMst(select.value)});
+ buy.addEventListener('click',()=>{
+  if(buy.disabled||!allowedMst(select.value))return;
+  choose.hidden=true;stage.hidden=false;void checkout(select,info,qr,create);
+ });
+ create.addEventListener('click',()=>void checkout(select,info,qr,create));
+ check.addEventListener('click',()=>{if(typeof checkNow==='function')void checkNow()});
  couponApply.addEventListener('click',()=>{
   const c=couponInput.value.trim().toUpperCase();
   if(c&&!/^[A-Z0-9_-]{3,32}$/.test(c)){
    couponStatus.textContent='Mã giảm giá không hợp lệ.';return;
   }
-  couponStatus.textContent=c?'Đang xác minh mã với máy chủ…':'Đã bỏ mã giảm giá.';
-  void checkout(select,info,qr,pay);
+  couponStatus.textContent=c?'Đang xác minh mã với máy chủ…':'Đang bỏ mã giảm giá…';
+  void checkout(select,info,qr,create);
  });
- dialog.addEventListener('close',cancelTimer);
- pay.addEventListener('click',()=>void checkout(select,info,qr,pay));
  download.addEventListener('click',async()=>{
   if(qr.hidden||!qr.src)return;
   try{
@@ -81,13 +111,12 @@ function buildDialog(){
    if(!res.ok)throw Error('qr_download_failed');
    const blob=await res.blob();
    if(!blob.type.startsWith('image/'))throw Error('invalid_qr_image');
-   const url=URL.createObjectURL(blob),a=elem('a');
-   a.href=url;a.download='QR_TENDOO365_'+select.value+'.png';
-   document.body.append(a);a.click();a.remove();
+   const url=URL.createObjectURL(blob),anchor=elem('a');
+   anchor.href=url;anchor.download='QR_TENDOO365_'+select.value+'.png';
+   document.body.append(anchor);anchor.click();anchor.remove();
    setTimeout(()=>URL.revokeObjectURL(url),30000);
   }catch{
-   // VietQR's CORS policy may prevent browser blob downloads.
-   info.textContent='Trình duyệt không tải ảnh QR trực tiếp được. Hãy mở ảnh QR rồi chọn Lưu ảnh.';
+   info.textContent='Không thể tải ảnh trực tiếp. Hãy mở ảnh QR rồi chọn Lưu ảnh.';
    window.open(qr.src,'_blank','noopener');
   }
  });
@@ -97,43 +126,32 @@ async function open(){
  if(!active||busy)return;
  const d=buildDialog(),list=d.querySelector('#tendoo365CheckoutMst'),
   info=d.querySelector('#tendoo365CheckoutInfo'),qr=d.querySelector('#tendoo365CheckoutQr'),
-  pay=d.querySelector('#tendoo365CheckoutCreate');
- list.replaceChildren();qr.hidden=true;qr.style.display='none';pay.disabled=true;
- currentOrderId='';currentMst='';
+  choose=d.querySelector('#tendoo365ChooseStage'),stage=d.querySelector('#tendoo365QrStage'),
+  buy=d.querySelector('#tendoo365ChooseBuy'),notice=d.querySelector('#tendoo365ChooseStatus');
+ choose.hidden=false;stage.hidden=true;
+ list.replaceChildren();buy.disabled=true;
+ qr.hidden=true;qr.style.display='none';currentOrderId='';currentMst='';checkNow=null;
  d.querySelector('#tendoo365CheckoutCoupon').value='';
  d.querySelector('#tendoo365CheckoutCouponStatus').textContent='';
  d.querySelector('#tendoo365CheckoutDownload').hidden=true;
- info.textContent='Đang tải danh sách MST đã liên kết…';
+ notice.textContent='Đang tải MST đã liên kết…';info.textContent='';
  if(!d.open)d.showModal();
  try{
   const {data,error}=await client.rpc('addon_list_my_mst_assignments');
   if(error||!Array.isArray(data))throw Error('Không tải được hồ sơ MST.');
   const msts=[...new Set(data.map(x=>String(x.mst||'').replace(/\D/g,'')).filter(allowedMst))];
-  if(!msts.length)throw Error('Chưa có hồ sơ MST. Vào Thông tin tài khoản để liên kết trước.');
-  if(msts.length>1){
-   const option=elem('option','Chọn MST cần mua gói');option.value='';list.append(option);
-  }
-  for(const mst of msts){const opt=elem('option',mst);opt.value=mst;list.append(opt)}
-  info.textContent=msts.length===1?'MST đang tra cứu: '+msts[0]+' · TENDOO365 / 365 ngày':
-    'Chọn MST cần kích hoạt TENDOO365. QR được tạo ngay khi chọn.';
-  pay.disabled=msts.length!==1;
-  if(msts.length===1)void checkout(list,info,qr,pay);
-  else list.onchange=()=>{
-   pay.disabled=!allowedMst(list.value);
-   if(allowedMst(list.value))void checkout(list,info,qr,pay);
-  };
- }catch(error){
-  if(wasQrVisible&&prevOrder){
-   qr.hidden=false;qr.style.display='block';
-   dialog.querySelector('#tendoo365CheckoutDownload').hidden=false;
-  }
-  info.textContent=error.message
- }
+  if(!msts.length)throw Error('Chưa có hồ sơ MST. Hãy thêm MST trong Thông tin tài khoản.');
+  const empty=elem('option','Chọn MST cần mua gói');empty.value='';list.append(empty);
+  for(const mst of msts){const option=elem('option',mst);option.value=mst;list.append(option)}
+  // Do not silently create a QR even when only one MST is available:
+  // the buyer must explicitly select MST and press "Mua".
+  list.value='';buy.disabled=true;notice.textContent='';
+ }catch(error){notice.textContent=error.message;buy.disabled=true}
 }
 async function checkout(select,info,qr,pay){
  if(busy||!active||!allowedMst(select.value))return;
  busy=true;pay.disabled=true;cancelTimer();
- const wasQrVisible=!qr.hidden,prevOrder=currentMst===select.value?currentOrderId:'';
+ const wasQrVisible=!qr.hidden;
  qr.hidden=true;qr.style.display='none';
  dialog.querySelector('#tendoo365CheckoutDownload').hidden=true;
  info.textContent='Đang yêu cầu đơn hàng có giá và MST do máy chủ xác minh…';
@@ -146,8 +164,7 @@ async function checkout(select,info,qr,pay){
   const coupon=dialog.querySelector('#tendoo365CheckoutCoupon').value.trim().toUpperCase();
   if(coupon&&!/^[A-Z0-9_-]{3,32}$/.test(coupon))
     throw Error('Mã giảm giá không hợp lệ.');
-  const body={mst,...(coupon?{coupon_code:coupon}:{}),
-   ...(prevOrder?{replace_order_id:prevOrder}:{})};
+  const body={mst,...(coupon?{coupon_code:coupon}:{})}; // A new QR never invalidates old bank reconciliation.
   const {data,error}=await client.functions.invoke('autotax-tendoo-checkout-v126',{body});
   if(error||data?.success!==true||data.mst!==mst){
    let reason=String(data?.error||'');
@@ -157,7 +174,6 @@ async function checkout(select,info,qr,pay){
    const messages={
     mst_mode_required:'Hãy chuyển Chế độ sử dụng sang MST rồi tạo đơn lại.',
     mst_not_authorized:'MST chưa liên kết với tài khoản AutoTax này.',
-    too_many_pending_tendoo_orders:'Đã có 3 mã QR còn hạn cho MST. Hãy dùng mã còn hạn hoặc thử lại khi hết hạn.',
     tendoo_sale_not_ready:'Gói TENDOO365 tạm dừng bán; không chuyển tiền.',
     sepay_channel_disabled:'Kênh thanh toán chưa sẵn sàng; không chuyển tiền.',
     invalid_checkout_scope:'Dữ liệu MST chưa hợp lệ.',
@@ -206,8 +222,13 @@ async function checkout(select,info,qr,pay){
    money(payinfo.amount_vnd)+' · MST '+mst+' · Nội dung '+payinfo.transfer_content+
    '. Chỉ chuyển theo QR máy chủ xác nhận.';
   const expires=Date.parse(payinfo.expires_at),orderId=data.order_id;
-  timer=setInterval(()=>void (async()=>{
-   if(!dialog?.open||Date.now()>=expires){cancelTimer();return}
+  const counter=dialog.querySelector('#tendoo365Countdown');
+  if(counter){
+   const remaining=Math.max(0,Math.ceil((expires-Date.now())/1000));
+   counter.textContent=String(Math.floor(remaining/60)).padStart(2,'0')+':'+String(remaining%60).padStart(2,'0');
+  }
+  checkNow=async()=>{
+   if(!dialog?.open||currentOrderId!==orderId||Date.now()>=expires){cancelTimer();return}
    const {data:row,error:err}=await client.from('autotax_tendoo_orders_v125')
     .select('status').eq('id',orderId).maybeSingle();
    if(err)return;
@@ -230,7 +251,14 @@ async function checkout(select,info,qr,pay){
    }
    if(['cancelled','failed','refunded'].includes(row?.status)){cancelTimer();
     qr.hidden=true;qr.style.display='none';info.textContent='Đơn không còn hiệu lực.';}
-  })(),8000);
+  };
+  let tick=0;
+  timer=setInterval(()=>{
+   const remaining=Math.max(0,Math.ceil((expires-Date.now())/1000));
+   if(counter)counter.textContent=String(Math.floor(remaining/60)).padStart(2,'0')+':'+String(remaining%60).padStart(2,'0');
+   if(!remaining){cancelTimer();return}
+   if(++tick%8===0)void checkNow?.();
+  },1000);
  }catch(error){info.textContent=error.message}
  finally{busy=false;pay.disabled=!active}
 }

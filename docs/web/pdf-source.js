@@ -178,7 +178,7 @@ async function resolveInvoice(row,app,context){
  };
 
  const tryMisaAddon=async()=>{
-  const provider=String(lookup.providerId||lookup.name||lookup.providerName||'');
+  const provider=[lookup.providerId,lookup.name,lookup.providerName].filter(Boolean).join(' ');
   const code=String(lookup.code||lookup.secretCode||'').trim();
   if(!/misa|meinvoice/i.test(provider)||!/^[a-z0-9_-]{6,64}$/i.test(code)||
      !addon?.fetchMisa||!addon?.matches?.(lookup,sourceRow(),detail))return null;

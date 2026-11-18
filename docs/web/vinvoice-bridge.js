@@ -37,8 +37,8 @@ function exchange(source,expected,request,timeout){
  });
 }
 async function hasAddon(){
- if(availability.value!==null&&Date.now()-availability.at<10000)return availability.value;
- const probe=await exchange(PING,PONG,{requestId:id()},650);
+ if(availability.value!==null&&Date.now()-availability.at<(availability.value?10000:2500))return availability.value;
+ const probe=await exchange(PING,PONG,{requestId:id()},2000);
  availability={value:probe?.ok===true,at:Date.now()};
  return availability.value;
 }

@@ -51,11 +51,17 @@ async function pdfForInvoice(row,index,total,mode){
  const started=clock();
  const app=window.WebInvoiceApp;
  app.progress('Đang tải PDF: gốc nhà phát hành → PDF dựng AutoTax '+(index+1)+'/'+total);
- const stem=safe(String(row.nbmst||'KhongRoMST').replace(/\D/g,'')+'_'+String(row.khhdon||'KhongKyHieu')+String(row.shdon??'KhongSo'));
  const source=window.AutoTaxPdfSource;
-
- const {origin,bytes,lookup,reason,timings,sourceMethod,sourceHost}=await source.resolve(row,app);
+ const {origin,bytes,lookup,detail,reason,timings,sourceMethod,sourceHost}=await source.resolve(row,app);
  if(!bytes)throw Error(reason);
+ // The list can omit nbmst; only a verified seller MST from the invoice
+ // detail or the matching signed-in seller account is acceptable.
+ const seller=String(detail?.head?.nbmst||row.nbmst||
+  (row.kind==='sold'?app.getMst?.():'')||'').replace(/\D/g,'');
+ if(!/^(?:\d{10}|\d{12}|\d{13})$/.test(seller))
+  throw Error('Thiếu MST người bán; không xuất PDF_Goc_KhongMST.');
+ const stem=safe(seller+'_'+String(row.khhdon||'KhongKyHieu')+
+  String(row.shdon??'KhongSo'));
  const routes={
   issuer:{directory:'PDF',kind:'original'},
   rendered:{directory:'PDF',kind:'rendered'}

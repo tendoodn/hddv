@@ -142,6 +142,18 @@ async function pdfForInvoice(row,index,total,mode){
 
  // Quy tắc AutoTax: nếu không lấy được PDF gốc từ nhà phát hành,
  // chỉ dùng PDF thật do cổng hoadondientu/CQT trả về.
+ // MISA can expose its official DownloadHandler PDF by lookup code.
+ // The extension fetch is fixed to MISA's allowlisted origin, no cookies.
+ if(!bytes&&/misa|meinvoice/i.test(String(lookup.name||lookup.link||''))&&lookup.code){
+  const addon=window.AutoTaxIssuerBridge||window.AutoTaxVinvoiceBridge;
+  try{
+   bytes=await addon?.fetchMisa?.(row,app,lookup.code);
+   if(bytes&&validPdf(bytes))
+    return {name:'PDF_goc_nha_phat_hanh/'+name+'.pdf',
+     data:bytes,kind:'original',providerName:lookup.name||'MISA meInvoice',
+     providerLink:lookup.link||'',lookupCode:lookup.code||''};
+  }catch(e){failure='MISA: '+(e.message||String(e))}
+ }
  if(taxPdf){
   return {name:'PDF_NGUON_TU_CONG_THUE/'+name+'.pdf',
    data:taxPdf,kind:'tax_attachment',sourceOriginal:true,

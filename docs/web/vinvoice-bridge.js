@@ -132,7 +132,10 @@ async function fetchProvider(row,app=window.WebInvoiceApp,lookup={}){
   providerInvoiceId:String(lookup.providerInvoiceId||'').slice(0,180),
   qrCode:String(lookup.qrCode||'').slice(0,750)
  };
- const response=await exchange(REGISTRY_DIRECT,REGISTRY_RESULT,request,26000);
+ // Same-origin MISA recovery can need one bounded issuer-page navigation
+ // after a 20s worker fetch; do not time out the Web bridge first and
+ // incorrectly switch to PDF dựng while an original is still being fetched.
+ const response=await exchange(REGISTRY_DIRECT,REGISTRY_RESULT,request,58000);
  if(response?.result?.ok===false)
   throw Error(String(response.result.error||'Cổng nhà phát hành cần mã tra cứu hoặc CAPTCHA.').slice(0,260));
  return decodePdf(response?.result);

@@ -1,5 +1,5 @@
-/* User-selected PDF download priority: real issuer PDF -> real GDT PDF -> existing AutoTax PDF renderer. 
- * The renderer is only a LAST resort, never labelled as issuer or official GDT PDF. */
+/* User-selected PDF: original issuer bytes, otherwise existing AutoTax renderer.
+ * The CQT-source-PDF tier is intentionally disabled. PDF rendering stays unchanged. */
 (()=>{
 'use strict';
 const MAX_PDF=12*1024*1024;
@@ -191,11 +191,7 @@ async function resolveInvoice(row,app,context){
  if(!bytes&&(!triedProvider||JSON.stringify(lookup)!==lookupBefore))bytes=await tryProvider();
  if(bytes)return result('issuer',bytes);
 
- const taxPdf=taxPdfFromDetail(row,detail);
- if(isSourcePdf(taxPdf)){
-  sourceMethod='cqt-source-pdf-bytes';sourceHost='hoadondientu.gdt.gov.vn';
-  return result('tax',taxPdf);
- }
+ // Skip CQT PDF source. The requested fallback is PDF dựng AutoTax.
  // Last fallback: reuse the EXACT existing AutoTax PDF renderer (no
  // template, watermark, signature or styling changes in this module).
  // 3in1's HTML->Chromium converter is deliberately not used here: its
@@ -212,7 +208,7 @@ async function resolveInvoice(row,app,context){
   }catch(error){failures.push('PDF dựng AutoTax: '+(error.message||String(error)))}
   finally{detailMs+=clock()-startedRender}
  }
- if(!failures.length)failures.push('Chưa lấy được PDF nhà phát hành, PDF nguồn CQT hoặc PDF dựng AutoTax.');
+ if(!failures.length)failures.push('Chưa lấy được PDF gốc nhà phát hành hoặc PDF dựng AutoTax.');
  return result('',null);
 }
 

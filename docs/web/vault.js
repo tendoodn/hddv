@@ -420,14 +420,21 @@ async function saveAfterLogin(mst,password){
 async function exportCredential(mst){
  const number=normalize(mst);
  if(!owner||!validMst(number)||profiles.some(p=>p.mst===number&&p.source==='team'))return null;
+ // The encrypted device vault is committed before Web emits MST selection.
+ // An older cloud copy must NEVER overwrite the freshly saved Web password
+ // when the Add-on asks for that same account's selected MST.
+ try{
+  const record=await readStore('credentials',entryKey(number));
+  if(record){
+   const fresh=String(await decryptPassword(record)).slice(0,MAX_PASS);
+   if(fresh)return fresh;
+  }
+ }catch{}
  try{
   const cloud=await window.AutoTaxSharedMstVault?.get?.(number);
   if(cloud)return String(cloud).slice(0,MAX_PASS);
  }catch{}
- try{
-  const record=await readStore('credentials',entryKey(number));
-  return record?String(await decryptPassword(record)).slice(0,MAX_PASS):null;
- }catch{return null}
+ return null;
 }
 async function forget(mst=normalize($('mstFree').value||$('mst').value)){
  if(!owner||!mst||profiles.some(p=>p.mst===mst&&p.source==='team'))return;

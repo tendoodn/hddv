@@ -264,13 +264,6 @@ td.audit-info{color:#c6c6db}
 #webAccountModeSlot #webModeControls select{min-width:100px;max-width:235px;font-size:12px}
 #webAccountModeSlot #webModeControls small{display:none}
 #webAccountModeSlot #webModeControls[hidden]{display:none!important}
-body.autotax-web-main .invoice-imported-cell{display:flex;gap:7px;align-items:center;justify-content:center;min-width:148px}
-body.autotax-web-main .invoice-imported-cell .invoice-imported{flex-shrink:0}
-.invoice-import-open{font-size:11px;padding:6px 8px;border-radius:8px;white-space:normal;line-height:1.3}
-.invoice-import-soon-dialog{border:1px solid #52525a;border-radius:12px;padding:24px;max-width:min(380px,calc(100vw - 32px));color:var(--text,#fff);background:var(--panel,#222229)}
-.invoice-import-soon-dialog::backdrop{background:rgba(0,0,0,.58)}
-.invoice-import-soon-dialog h3{margin:0 0 10px;font-size:18px}
-.invoice-import-soon-dialog p{margin:0 0 18px}
 .invoice-row-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;min-width:255px;align-items:stretch}
 .invoice-row-actions .table-detail-btn{min-width:0;font-size:11px;line-height:1.3;padding:6px 4px;white-space:normal;text-align:center}
 @media(max-width:780px){.invoice-row-actions{grid-template-columns:repeat(2,minmax(0,1fr));min-width:185px}.invoice-row-actions .table-issuer-btn{grid-column:1/-1}}

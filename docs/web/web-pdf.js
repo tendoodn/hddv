@@ -2,6 +2,14 @@
 (()=>{
 'use strict';
 const safe=v=>String(v||'').replace(/[\\/:*?"<>|\x00-\x1f]/g,'_').slice(0,65);
+const clock=()=>globalThis.performance?.now?.()??Date.now();
+// SHA-256 is computed over the exact Uint8Array handed to the downloader.
+// This is a source manifest, not a claim that an unreadable disk file was verified.
+async function sha256(bytes){
+ if(!globalThis.crypto?.subtle?.digest)return 'Chua_ho_tro_tren_trinh_duyet';
+ const digest=await globalThis.crypto.subtle.digest('SHA-256',bytes);
+ return [...new Uint8Array(digest)].map(n=>n.toString(16).padStart(2,'0')).join('');
+}
 
 /* PDF downloaded by the user from an official issuer portal.
    It stays in this browser tab's memory; NO backend upload, localStorage or
@@ -40,6 +48,7 @@ function attachUserPdf(row,bytes,filename=''){
 const hasUserPdf=row=>suppliedPdf.has(invoiceKey(row));
 
 async function pdfForInvoice(row,index,total,mode){
+ const started=clock();
  const app=window.WebInvoiceApp;
  app.progress((mode==='tax'?'Đang dựng PDF AutoTax ':'Đang tìm PDF hóa đơn ')+(index+1)+'/'+total);
  const name=safe([row.nbmst||'KhongRoMST',row.khhdon||'KhongKyHieu',row.shdon||'KhongSo'].join('_'));
@@ -52,7 +61,7 @@ async function pdfForInvoice(row,index,total,mode){
   const built=await window.Pdf.buildInvoicePdf(row,detail,lookup);
   if(!source.validPdf(built))throw Error('Bộ dựng PDF không tạo được tệp PDF hợp lệ.');
   return {name:'PDF_Dung_Lai_Tu_CQT_Khong_Phai_Goc/'+name+'.pdf',
-   data:built,kind:'rendered',sourceOriginal:false,
+   data:built,kind:'rendered',sourceOriginal:false,resolveMs:Math.round(clock()-started),
    providerName:lookup.name||'',providerLink:lookup.link||'',lookupCode:lookup.code||''};
  }
 
@@ -66,6 +75,7 @@ async function pdfForInvoice(row,index,total,mode){
  const {directory,kind}=routes[origin];
  const filename=origin==='rendered'?name+'_BAN_DUNG_AUTOTAX.pdf':name+'.pdf';
  return {name:directory+'/'+filename,data:bytes,kind,reason,sourceOriginal:origin!=='rendered',
+  resolveMs:Math.round(clock()-started),
   providerName:lookup.name||'',providerLink:lookup.link||'',lookupCode:lookup.code||''};
 }
 
@@ -118,10 +128,19 @@ async function create(rows,mode='original'){
   return {mode,count:0,originals:0,rendered:0,attachments:0,userSupplied:0,
     sourceOriginals:0,errors};
  }
- for(const file of results)
+ for(const file of results){
+  const contentHash=await sha256(file.data).catch(()=>'Khong_tinh_duoc');
+  const saveStart=clock();
   await app.saveFile(file.name,file.data,'application/pdf');
- if(errors.length||attachments||rendered)
-  await app.saveFile('NGUON_PDF_MA_TRA_CUU.txt',guide.join('\n'),'text/plain');
+  guide.push('', 'TEP: '+file.name,
+   'Nguon: '+(file.kind==='original'?'PDF nha phat hanh':file.kind==='tax_attachment'?'PDF nguon CQT':'PDF dung AutoTax (KHONG PHAI GOC)'),
+   'Dung luong byte: '+file.data.byteLength,
+   'SHA-256 byte nguon: '+contentHash,
+   'Thoi gian truy xuat PDF (ms): '+Math.round(file.resolveMs||0),
+   'Thoi gian ban giao cho bo tai (ms): '+Math.round(clock()-saveStart));
+ }
+ guide.push('Luu y: SHA-256 tren byte nguon dung de doi chieu voi tep tai ve; trinh duyet khong doc lai tep tren o dia.');
+ await app.saveFile('NGUON_PDF_MA_TRA_CUU.txt',guide.join('\n'),'text/plain');
 
  return {mode,count:results.length,originals,rendered,attachments,userSupplied,sourceOriginals,errors};
 }

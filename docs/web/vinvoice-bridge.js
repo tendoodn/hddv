@@ -11,6 +11,8 @@ const PING='AUTOTAX_VINVOICE_WEB_PING_V1';
 const PONG='AUTOTAX_VINVOICE_WEB_READY_V1';
 const OPEN='AUTOTAX_VINVOICE_WEB_OPEN_V1';
 const OPENED='AUTOTAX_VINVOICE_WEB_OPENED_V1';
+const MISA_DIRECT='AUTOTAX_ISSUER_MISA_WEB_DIRECT_V1';
+const MISA_RESULT='AUTOTAX_ISSUER_MISA_WEB_RESULT_V1';
 const MAX=12*1024*1024;
 let availability={value:null,at:0};
 const id=()=>crypto.randomUUID();
@@ -18,7 +20,7 @@ const clean=v=>String(v??'').replace(/\D/g,'');
 const validPdf=b=>b?.length>=5&&b[0]===37&&b[1]===80&&b[2]===68&&b[3]===70&&b[4]===45;
 function matches(lookup,row,detail){
  try{if(window.IssuerPortals?.describe(String(lookup?.link||'')))return true}catch{}
- return /viettel|s[ -]?invoice/i.test(String(lookup?.name||''))||
+ return /viettel|s[ -]?invoice|misa|meinvoice/i.test(String(lookup?.name||''))||
   String(detail?.head?.msttcgp||row?.msttcgp||'')==='0100109106';
 }
 function exchange(source,expected,request,timeout){
@@ -83,7 +85,27 @@ async function openPortal(row,app=window.WebInvoiceApp,lookup={}){
  },15000);
  return response?.result||{ok:false,error:'Không nhận được phản hồi từ Add-on.'};
 }
-const api=Object.freeze({matches,retrieve,hasAddon,openPortal});
+async function fetchMisa(row,app=window.WebInvoiceApp,code=''){
+ if(!await hasAddon()||!/^[A-Z0-9_-]{6,64}$/i.test(String(code||'')))return null;
+ const accountId=String(app?.getAccount?.()?.id||'');
+ const ownerMst=clean(app?.getMst?.()),sellerMst=clean(row?.nbmst);
+ const invoiceNumber=String(row?.shdon??'').trim();
+ if(!/^[0-9a-f-]{36}$/i.test(accountId)||
+    !/^(?:\d{10}|\d{12}|\d{13})$/.test(ownerMst)||
+    !/^(?:\d{10}|\d{12}|\d{13})$/.test(sellerMst)||!invoiceNumber)return null;
+ const response=await exchange(MISA_DIRECT,MISA_RESULT,{
+  requestId:id(),accountId,ownerMst,sellerMst,invoiceNumber,
+  series:String(row?.khhdon||''),code:String(code).trim()
+ },20000);
+ const result=response?.result;
+ if(!result?.ok||typeof result.pdfBase64!=='string'||
+    result.pdfBase64.length>Math.ceil(MAX/3)*4+16)return null;
+ const decoded=atob(result.pdfBase64);
+ if(decoded.length>MAX)return null;
+ const bytes=Uint8Array.from(decoded,c=>c.charCodeAt(0));
+ return validPdf(bytes)?bytes:null;
+}
+const api=Object.freeze({matches,retrieve,hasAddon,openPortal,fetchMisa});
 window.AutoTaxIssuerBridge=api;
 window.AutoTaxVinvoiceBridge=api;
 })();

@@ -194,6 +194,14 @@ async function tryOriginal({allowPortalOpen=false,download=false}={}){
    try{bytes=await fetchDirectPdf(selected.link);origin='issuer'}
    catch(e){failures.push('Nhà phát hành: '+(e.message||String(e)))}
   }
+  if(!bytes&&selected.viaAddon&&/misa|meinvoice/i.test($('issuerPdfName').value)){
+   try{
+    const bridge=window.AutoTaxIssuerBridge||window.AutoTaxVinvoiceBridge;
+    bytes=await bridge?.fetchMisa?.(selected.row,window.WebInvoiceApp,selected.code);
+    if(bytes)origin='issuer';
+    else failures.push('MISA chưa trả PDF trực tiếp; có thể cần CAPTCHA/token phiên');
+   }catch(e){failures.push('MISA: '+(e.message||String(e)))}
+  }
   if(!bytes){
    bytes=sourcePdfFromTax(selected.detail);
    if(bytes)origin='tax';

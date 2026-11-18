@@ -68,11 +68,13 @@ async function openPortal(row,app=window.WebInvoiceApp,lookup={}){
  const sellerMst=clean(row?.nbmst);
  const invoiceNumber=String(row?.shdon??'').trim();
  const link=String(lookup?.link||'').trim(),code=String(lookup?.code||'').trim();
+ const provider=window.IssuerPortals?.describe(link);
  if(!/^[0-9a-f-]{36}$/i.test(accountId)||
     !/^(?:\d{10}|\d{12}|\d{13})$/.test(ownerMst)||
     !/^(?:\d{10}|\d{12}|\d{13})$/.test(sellerMst)||
-    !invoiceNumber||!link||!code)return {ok:false,error:'Hóa đơn thiếu MST, liên kết hoặc mã tra cứu nhà phát hành.'};
- if(!window.IssuerPortals?.describe(link))
+    !invoiceNumber||!link||(!code&&provider?.id!=='vnpt'))
+  return {ok:false,error:'Hóa đơn thiếu MST, liên kết hoặc mã tra cứu nhà phát hành.'};
+ if(!provider)
   return {ok:false,error:'Cổng nhà phát hành chưa thuộc danh mục được hỗ trợ.'};
  const response=await exchange(OPEN,OPENED,{
   requestId:id(),accountId,ownerMst,sellerMst,

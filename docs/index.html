@@ -503,7 +503,33 @@ body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-
 </style>
 <style id="autotax-avatar-cover-v1">
 #webAvatar,#webProfileAvatar{box-sizing:border-box!important;object-fit:cover!important;object-position:center!important;border:0!important;padding:0!important;margin:0!important;border-radius:50%!important;overflow:hidden;background:#07121b!important;display:block}
-</style></head>
+</style><style id="autotax-p38-four-export-formats">
+/* Keep the unified ZIP separate and four download formats equal in one row. */
+body .export-toolbar .exports{
+ display:grid!important;
+ grid-template-columns:repeat(4,minmax(0,1fr))!important;
+ width:100%!important;
+ gap:7px!important;
+ margin:0!important;
+ align-items:stretch!important;
+}
+body .export-toolbar .exports>#exportAllZip{grid-column:1/-1!important;max-width:none!important;width:100%!important}
+body .export-toolbar .exports>#exportExcel,
+body .export-toolbar .exports>#exportXml,
+body .export-toolbar .exports>#exportHtml,
+body .export-toolbar .exports>#exportPdf{
+ min-width:0!important;width:100%!important;max-width:none!important;
+ padding:8px 3px!important;margin:0!important;
+ box-sizing:border-box!important;text-align:center!important;
+ font-size:clamp(10px,1vw,13px)!important;
+ white-space:nowrap!important;line-height:1.25!important;
+}
+@media(max-width:650px){body .export-toolbar .exports>#exportExcel,
+body .export-toolbar .exports>#exportXml,
+body .export-toolbar .exports>#exportHtml,
+body .export-toolbar .exports>#exportPdf{font-size:10px!important;padding:8px 1px!important}}
+</style>
+</head>
 <body class="autotax-web-main">
 <style>
 #autotaxZaloDock{position:fixed;z-index:80;top:78px;right:12px;display:flex;align-items:flex-start;gap:6px;transition:transform .22s ease}
@@ -720,7 +746,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
         <button id="exportXml" type="button">Tải XML</button>
         <button id="exportHtml" type="button">Tải HTML</button>
         
-        <button id="exportPdf" type="button" title="Ưu tiên PDF gốc nhà phát hành → PDF nguồn Cổng Thuế → PDF dựng AutoTax (ghi rõ không phải gốc).">Tải PDF</button>
+        <button id="exportPdf" type="button" title="Ưu tiên PDF gốc nhà phát hành → PDF dựng AutoTax. Chỉ xuất một PDF cho mỗi hóa đơn.">Tải PDF</button>
       </div>
     </div>
     <div class="table-wrap"><table><thead><tr><th class="result-select-head"><label class="row-select result-select-stack"><span>Chọn</span><input id="selectAllInvoices" type="checkbox" title="Chọn toàn bộ hóa đơn đang hiển thị" aria-label="Chọn toàn bộ hóa đơn đang hiển thị"></label></th><th>Loại</th><th><button id="sortInvoiceDate" type="button" class="table-sort-btn" title="Xếp theo ngày lập">Ngày lập ↓</button></th><th>Ký hiệu / Số HĐ</th><th>Đối tác</th><th class="result-payment-head"><span class="result-payment-label">Tổng thanh toán</span></th><th>Trạng thái</th><th>Đã nhập</th><th>Thao tác hóa đơn</th></tr></thead><tbody id="resultRows"></tbody></table></div>

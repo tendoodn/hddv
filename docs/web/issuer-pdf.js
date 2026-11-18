@@ -106,7 +106,7 @@ function open(row){
  const canAttach=!!window.WebPdfExport?.attachUserPdf;
  $('issuerPdfAttach').disabled=!canAttach;
  $('issuerPdfFile').disabled=!canAttach;
- $('tryIssuerPdf').textContent='Tải PDF gốc';
+ $('tryIssuerPdf').textContent='Tải HĐ gốc';
  $('issuerPdfMeta').textContent='Hóa đơn '+title(row.khhdon)+' / '+title(row.shdon)+
   ' · MST bên bán '+title(row.nbmst)+(row.nmmst?' · MST bên mua '+title(row.nmmst):'');
  updateLookup(selected,sourceModule().lookupFor(row),null);
@@ -157,7 +157,8 @@ async function tryOriginal({download=false,retry=false}={}){
   const description=descriptions[record.origin];
   const evidence=sourceChannel(record)+(record.sourceHost?' · '+record.sourceHost:'')+
    ' · '+record.bytes.byteLength+' byte'+(fingerprint?' · SHA-256 '+fingerprint:'');
-  button.textContent='Tải '+description.name;
+  // Preserve the user's requested single, stable control label on every source tier.
+  button.textContent='Tải HĐ gốc';
   if(download){
    if(typeof window.AutoTaxDownloadFolder?.save==='function'){
     const directory=record.origin==='rendered'?'PDF_Dung_Lai_Tu_CQT_Khong_Phai_Goc/':'';
@@ -171,7 +172,9 @@ async function tryOriginal({download=false,retry=false}={}){
     link.click();
     setTimeout(()=>URL.revokeObjectURL(url),30000);
    }
-   if(isCurrent(selected))status('Đã gửi '+description.name+' tới bộ tải. '+evidence);
+   if(isCurrent(selected))status(
+    (record.origin==='rendered'?'Không có PDF gốc/PDF nguồn CQT. Đã gửi PDF DỰNG AutoTax (không phải gốc) tới bộ tải. ':
+     'Đã gửi '+description.name+' tới bộ tải. ')+evidence);
   }else{
    status(description.label+' '+evidence);
    await showSourcePreview(selected,record);
@@ -229,7 +232,7 @@ function init(){
  $('issuerPdfDialog').addEventListener('close',()=>{if(!$('issuerPdfDialog').open)current=null});
  const tax=document.createElement('button');
  tax.id='viewTaxPdf';tax.type='button';tax.className='outline';
- tax.textContent='Xem PDF thuế';tax.hidden=true;
+ tax.textContent='Xem PDF CQT / PDF dựng';tax.hidden=true;
  $('tryIssuerPdf').after(tax);
  tax.addEventListener('click',async()=>{
   const selected=current;if(!selected||!isCurrent(selected))return;
@@ -303,15 +306,7 @@ function init(){
   catch{const field=$('issuerPdfCode');field.focus();field.select();
    status('Không thể sao chép tự động. Mã đang được chọn để bạn sao chép bằng Ctrl+C.')}
  });
- $('tryIssuerPdf').addEventListener('click',()=>{
-  // When neither issuer nor tax returned byte PDF, native supplier GET is
-  // still available with no extension; the user's click starts it directly.
-  if(current&&isCurrent(current)&&!current.preview?.bytes&&standaloneNative?.href&&
-      !standaloneNative.hidden){
-   standaloneNative.click();return;
-  }
-  void tryOriginal({download:true});
- });
+ $('tryIssuerPdf').addEventListener('click',()=>void tryOriginal({download:true}));
 }
 window.IssuerPdf={open};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();

@@ -97,33 +97,47 @@
   url='';bytes=null;filename='';zoom=1;applyZoom(1);
   const download=$('downloadInvoicePdfPreview');if(download)download.disabled=true;
  }
- async function open(row){
+ async function open(row,source=null){
   const dialog=$('invoicePdfPreviewDialog'),frame=$('invoicePdfPreviewFrame');
   const status=$('invoicePdfPreviewStatus'),download=$('downloadInvoicePdfPreview');
   const meta=$('invoicePdfPreviewMeta');
   if(!dialog||!frame||!status||!download||!meta||!row)return;
+  const sourceMode=source?.bytes instanceof Uint8Array;
   clear();
   const request=++generation;
-  status.hidden=false;status.textContent='Đang dựng bản thể hiện PDF…';
+  status.hidden=false;status.textContent=sourceMode?'Đang mở tệp PDF nguồn…':'Đang dựng bản thể hiện PDF…';
   renderInvoiceTitle(row);
-  renderMeta(meta,row,null);
+  if(sourceMode){
+   const heading=$('invoicePdfPreviewTitle');
+   if(heading)heading.textContent=String(source.title||'Xem PDF nguồn');
+   meta.textContent=String(source.label||'Tệp PDF nguồn, chưa tự xác minh chữ ký số.');
+  }else renderMeta(meta,row,null);
   document.body?.classList.add('autotax-pdf-open');
   syncViewerViewport();
   if(!dialog.open)dialog.showModal();
   try{
-   const app=window.WebInvoiceApp;
-   if(!app?.fetchDetail||!window.Pdf?.buildInvoicePdf)throw Error('Bộ dựng PDF chưa khởi tạo.');
-   const detail=await app.fetchDetail(row);
-   if(request!==generation||!dialog.open)return;
-   const lookup=window.HDDT?.originalLookup?.(row,detail?.head)||{};
-   const output=await window.Pdf.buildInvoicePdf(row,detail,lookup);
+   let detail=null,output;
+   if(sourceMode){
+    if(source.bytes.byteLength>12*1024*1024)throw Error('PDF nguồn vượt 12 MB.');
+    // Copy the exact received PDF bytes; never reconstruct or alter its pages.
+    output=new Uint8Array(source.bytes);
+   }else{
+    const app=window.WebInvoiceApp;
+    if(!app?.fetchDetail||!window.Pdf?.buildInvoicePdf)throw Error('Bộ dựng PDF chưa khởi tạo.');
+    detail=await app.fetchDetail(row);
+    if(request!==generation||!dialog.open)return;
+    const lookup=window.HDDT?.originalLookup?.(row,detail?.head)||{};
+    output=await window.Pdf.buildInvoicePdf(row,detail,lookup);
+   }
    if(request!==generation||!dialog.open)return;
    if(!(output instanceof Uint8Array)||output.length<5||
     String.fromCharCode(...output.subarray(0,5))!=='%PDF-')
     throw Error('Không dựng được bản PDF hợp lệ.');
    bytes=output;
-   filename=[row.nbmst||'MST',row.khhdon||'',row.shdon||'']
-    .filter(Boolean).join('_').replace(/[^\w.-]/g,'_')+'_BAN_DUNG.pdf';
+   filename=sourceMode
+    ?String(source.filename||'PDF_nguon.pdf').replace(/[\\/:*?"<>|\x00-\x1f]/g,'_').slice(0,180)
+    :[row.nbmst||'MST',row.khhdon||'',row.shdon||'']
+     .filter(Boolean).join('_').replace(/[^\w.-]/g,'_')+'_BAN_DUNG.pdf';
    url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));
    // Mobile Chromium frequently has no PDF iframe plugin. Render every page
    // with PDF.js onto HTML canvas so it also works in Android browsers.
@@ -184,7 +198,7 @@
     console.warn('PDF.js preview unavailable:',pdfError);
    }
    download.disabled=false;
-   renderMeta(meta,row,detail);
+   if(!sourceMode)renderMeta(meta,row,detail);
   }catch(error){
    if(request===generation&&dialog.open){
     status.textContent='Không xem được PDF: '+(error.message||String(error));
@@ -351,7 +365,7 @@
   },{passive:true});
   window.addEventListener('pagehide',clear);
  }
- window.WebPdfPreview={open};
+ window.WebPdfPreview={open,openSource:(row,pdfBytes,options={})=>open(row,{...options,bytes:pdfBytes})};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);
  else init();
 })();

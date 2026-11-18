@@ -64,7 +64,7 @@ async function ensureExport(kind){
  }
  await ensureCommon();
  if(kind==='pdf'||kind==='pdfTax'||kind==='all'){
-  if(!pdf)pdf=load('web-pdf.js?v=20261118-p37-two-tier').catch(error=>{pdf=null;throw error});
+  if(!pdf)pdf=load('web-pdf.js?v=20261118-p38-goc-one').catch(error=>{pdf=null;throw error});
   await pdf;
  }
 }

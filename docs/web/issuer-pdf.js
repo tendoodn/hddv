@@ -196,7 +196,8 @@ async function tryOriginal({allowPortalOpen=false}={}){
    if(bytes)origin='tax';
   }
   if(current!==selected)return;
-  if(!bytes&&allowPortalOpen&&selected.viaAddon&&selected.link&&selected.code){
+  if(!bytes&&allowPortalOpen&&selected.viaAddon&&selected.link&&
+     (selected.code||window.IssuerPortals?.describe(selected.link)?.id==='vnpt')){
    const bridge=window.AutoTaxIssuerBridge||window.AutoTaxVinvoiceBridge;
    const started=await bridge?.openPortal?.(selected.row,window.WebInvoiceApp,{
     link:selected.link,code:selected.code

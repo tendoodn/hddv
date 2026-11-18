@@ -149,8 +149,15 @@ async function pdfForInvoice(row,index,total,mode){
    providerName:lookup.name||'',providerLink:lookup.link||'',lookupCode:lookup.code||''};
  }
 
- throw Error('Không lấy được PDF gốc nhà phát hành và cổng hoadondientu chưa có PDF nguồn. '+
-  (failure||''));
+ // The supplied hd goc.zip uses XML export for GDT; when its archive has no
+ // PDF attachment, preserve the downloadable tax rendition with a clear label.
+ if(typeof window.Pdf?.buildInvoicePdf!=='function')
+  throw Error('Không có PDF nguồn và bộ dựng từ XML Thuế chưa sẵn sàng. '+failure);
+ const generated=await window.Pdf.buildInvoicePdf(row,detail,lookup);
+ if(!validPdf(generated))throw Error('Không dựng được PDF từ dữ liệu Thuế: '+invoice);
+ return {name:'PDF_Dung_Lai_Tu_CQT_Khong_Phai_Goc/'+name+'.pdf',
+  data:generated,kind:'rendered',sourceOriginal:false,reason:failure,
+  providerName:lookup.name||'',providerLink:lookup.link||'',lookupCode:lookup.code||''};
 }
 
 async function create(rows,mode='original'){

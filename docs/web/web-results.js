@@ -271,7 +271,11 @@ function renderVisible(){
   importedBox.type='checkbox';importedBox.className='invoice-imported';
   importedBox.dataset.imported=importedKey(r);importedBox.checked=imported.has(importedBox.dataset.imported);
   importedBox.setAttribute('aria-label','Đánh dấu đã nhập hóa đơn '+(r.shdon||''));
-  importedCell.className='invoice-imported-cell';importedCell.append(importedBox);tr.append(importedCell);
+  importedCell.className='invoice-imported-cell';importedCell.append(importedBox);
+  const importButton=document.createElement('button');importButton.type='button';
+  importButton.className='table-detail-btn invoice-import-open';importButton.dataset.invoiceImport=keyOf(r);
+  importButton.textContent='Nhập hàng';importButton.title='Nhập hàng theo hóa đơn — chờ phát triển';
+  importedCell.append(importButton);tr.append(importedCell);
   const action=document.createElement('td'),actionGroup=document.createElement('div');
   actionGroup.className='invoice-row-actions';
   const button=document.createElement('button');button.type='button';
@@ -730,6 +734,23 @@ function init(){
   const button=event.target.closest('[data-audit]');if(!button)return;
   const row=dataset.find(r=>keyOf(r)===button.dataset.audit);
   if(row)void window.WebAudit?.open(row);
+ });
+ $('resultRows').addEventListener('click',event=>{
+  const button=event.target.closest('[data-invoice-import]');if(!button)return;
+  const row=dataset.find(r=>keyOf(r)===button.dataset.invoiceImport);
+  if(!row)return;
+  let dialog=$('invoiceImportSoonDialog');
+  if(!dialog){
+   dialog=document.createElement('dialog');dialog.id='invoiceImportSoonDialog';
+   dialog.className='invoice-import-soon-dialog';
+   const heading=document.createElement('h3');heading.textContent='Nhập hàng';
+   const info=document.createElement('p');
+   info.textContent='Chức năng Nhập hàng theo từng hóa đơn đang chờ phát triển.';
+   const close=document.createElement('button');close.type='button';
+   close.textContent='Đóng';close.addEventListener('click',()=>dialog.close());
+   dialog.append(heading,info,close);document.body.append(dialog);
+  }
+  dialog.showModal();
  });
  $('resultRows').addEventListener('click',event=>{
   const button=event.target.closest('[data-issuer]');if(!button)return;

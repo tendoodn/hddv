@@ -82,6 +82,13 @@ test('tax source wins over rendering and reports that origin',async()=>{
  assert.equal(out.rendered,0);
  assert.equal(f.saved[0][1],tax);
  assert.match(f.saved[0][0],/^PDF_NGUON_TU_CONG_THUE\//);
+ assert.equal(f.saved[0][1],tax,'source PDF bytes must not be re-encoded');
+ const audit=f.saved.find(item=>item[0]==='NGUON_PDF_MA_TRA_CUU.txt');
+ assert.ok(audit,'every batch gets an exact-byte source report');
+ assert.match(audit[1],/Nguon: PDF nguon CQT/);
+ assert.match(audit[1],new RegExp('Dung luong byte: '+tax.byteLength));
+ assert.match(audit[1],/Thoi gian truy xuat PDF \(ms\): \d+/);
+ assert.match(audit[1],/SHA-256 byte nguon:/);
 });
 
 test('explicitly rejected tax bytes stay rejected and fallback is labeled',async()=>{

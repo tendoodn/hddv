@@ -6,7 +6,9 @@
 const SUPABASE='https://lggtdlxztweyyzdcjkbg.supabase.co';
 const APIKEY='sb_publishable_AQwqzKthtToSqBVIVUy7Kw_dzNJMkIn';
 const BASE={'misa':'https://www.meinvoice.vn','bachkhoa':'https://hdbk.pmbk.vn',
-  'minvoice':'https://tracuuhoadon.minvoice.com.vn'};
+  'minvoice':'https://tracuuhoadon.minvoice.com.vn',
+  'hilo':'https://tracuuhddt78.hilo.com.vn',
+  'viettel':'https://vinvoice.viettel.vn'};
 const HEADERS={'cache-control':'no-store','x-content-type-options':'nosniff',
  'referrer-policy':'no-referrer','access-control-allow-origin':'https://tracuuhoadon.top',
  'vary':'Origin'};
@@ -43,6 +45,18 @@ async function getUpstream(url,options={}){
   headers:{accept:'application/pdf,application/zip,application/octet-stream,*/*;q=0.5'},
   signal:AbortSignal.timeout(18000),...options});
 }
+// Some documented issuer endpoints return a JSON wrapper containing the
+// official PDF bytes. Never accept an arbitrary third-party file URL.
+function jsonPdfBytes(value){
+ const raw=String(value||'').replace(/^data:application\/pdf;base64,/i,'').replace(/\s+/g,'');
+ if(raw.length<8||raw.length>Math.ceil(12*1024*1024/3)*4+16||
+    !/^[A-Za-z0-9+/]*={0,2}$/.test(raw))return null;
+ try{
+  const data=atob(raw);
+  if(data.length<5||data.length>12*1024*1024||data.slice(0,5)!=='%PDF-')return null;
+  return {bytes:Uint8Array.from(data,c=>c.charCodeAt(0)),kind:'pdf'};
+ }catch{return null}
+}
 function findPath(node,level=0){
  if(level>5||!node||typeof node!=='object')return '';
  for(const [key,value] of Object.entries(node)){
@@ -69,6 +83,46 @@ async function retrieve(payload){
   source.searchParams.set('type','PDF');
   source.searchParams.set('inchuyendoi','false');
   return boundedPdf(await getUpstream(source.href));
+ }
+ // 3in1's fixed, publicly callable source contracts. These are
+ // candidate routes; issuer-side authentication/CAPTCHA may still be required.
+ if(provider==='hilo'){
+  if(!codeValid(code)||!/^(?:\d{10}|\d{12}|\d{13})$/.test(seller))return null;
+  return boundedPdf(await getUpstream(BASE.hilo+'/api/tracuu/download-pdf',{
+   method:'POST',headers:{'content-type':'application/json','accept':'application/pdf,application/octet-stream'},
+   body:JSON.stringify({maTraCuu:code,mst:seller})
+  }));
+ }
+ if(provider==='viettel'){
+  if(!codeValid(code)||!/^(?:\d{10}|\d{12}|\d{13})$/.test(seller)||
+     !/^[A-Z0-9._-]{3,60}$/i.test(series)||!invoiceNumber)return null;
+  const payloadBody=JSON.stringify({supplierTaxCode:seller,invoiceCode:code,
+   invoiceNo:series+invoiceNumber,code});
+  for(const endpoint of [
+   '/services/einvoice-search-service/api/invoices/view-pdf',
+   '/utilities/invoice-search/export-pdf'
+  ]){
+   try{
+    const response=await getUpstream(BASE.viettel+endpoint,{
+     method:'POST',headers:{'content-type':'application/json','accept':'application/pdf,application/json,*/*'},
+     body:payloadBody
+    });
+    if(!response.ok)continue;
+    const mime=String(response.headers.get('content-type')||'');
+    if(/^application\/json/i.test(mime)){
+     if(Number(response.headers.get('content-length')||0)>17*1024*1024)continue;
+     const body=await response.text();
+     if(body.length>17*1024*1024)continue;
+     let parsed;try{parsed=JSON.parse(body)}catch{continue}
+     const pdf=jsonPdfBytes(parsed?.fileBase64||parsed?.pdfBase64||parsed?.data);
+     if(pdf)return pdf;
+    }else{
+     const pdf=await boundedPdf(response);
+     if(pdf)return pdf;
+    }
+   }catch{/* Try only the two fixed official endpoints. */}
+  }
+  return null;
  }
  if(provider==='bachkhoa'){
   const template=Number(String(payload.templateCode||'').replace(/\D/g,''));
@@ -111,7 +165,7 @@ export async function onRequestPost({request}){
   const input=await request.text();
   if(input.length>3000)return reply('payload_too_large',413);
   const payload=JSON.parse(input);
-  if(!['misa','minvoice','bachkhoa'].includes(String(payload?.provider||'')))
+  if(!['misa','minvoice','bachkhoa','hilo','viettel'].includes(String(payload?.provider||'')))
    return reply('provider_requires_official_portal',422);
   const found=await retrieve(payload);
   if(!found)return reply('issuer_has_not_returned_source_pdf',404);

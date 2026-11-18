@@ -51,7 +51,7 @@ async function pdfForInvoice(row,index,total,mode){
  const started=clock();
  const app=window.WebInvoiceApp;
  app.progress((mode==='tax'?'Đang dựng PDF AutoTax ':'Đang tìm PDF hóa đơn ')+(index+1)+'/'+total);
- const name=safe([row.nbmst||'KhongRoMST',row.khhdon||'KhongKyHieu',row.shdon||'KhongSo'].join('_'));
+ const stem=safe(String(row.nbmst||'KhongRoMST').replace(/\D/g,'')+'_'+String(row.khhdon||'KhongKyHieu')+String(row.shdon??'KhongSo'));
  const source=window.AutoTaxPdfSource;
  if(mode==='tax'){
   const detail=await app.fetchDetail(row);
@@ -60,7 +60,7 @@ async function pdfForInvoice(row,index,total,mode){
    throw Error('Bộ dựng PDF chưa tải. Vui lòng làm mới trang.');
   const built=await window.Pdf.buildInvoicePdf(row,detail,lookup);
   if(!source.validPdf(built))throw Error('Bộ dựng PDF không tạo được tệp PDF hợp lệ.');
-  return {name:'PDF_Dung_Lai_Tu_CQT_Khong_Phai_Goc/'+name+'.pdf',
+  return {name:'PDF_Dung_Lai_Tu_CQT_Khong_Phai_Goc/PDF_Dung_Lai_'+stem+'.pdf',
    data:built,kind:'rendered',sourceOriginal:false,resolveMs:Math.round(clock()-started),
    providerName:lookup.name||'',providerLink:lookup.link||'',lookupCode:lookup.code||''};
  }
@@ -74,7 +74,8 @@ async function pdfForInvoice(row,index,total,mode){
  };
  if(!routes[origin])throw Error('Không thể lấy PDF gốc, PDF nguồn CQT hoặc dựng PDF từ dữ liệu hóa đơn.');
  const {directory,kind}=routes[origin];
- const filename=kind==='rendered'?name+'_PDF_Dung_AutoTax.pdf':name+'.pdf';
+ const prefix=kind==='original'?'PDF_Goc_':kind==='tax_attachment'?'PDF_CQT_':'PDF_Dung_Lai_';
+ const filename=prefix+stem+'.pdf';
  return {name:directory+'/'+filename,data:bytes,kind,reason,sourceOriginal:origin!=='rendered',
   timings,sourceMethod,sourceHost,
   resolveMs:Math.round(clock()-started),

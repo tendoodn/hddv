@@ -144,14 +144,17 @@ async function bytesOf(response,lookup,row){
 }
 async function fetchOriginal(row,app,lookup={}){
  const provider=String(lookup.providerId||'');
- if(!['misa','minvoice','bachkhoa','viettel','hilo'].includes(provider))return null;
+ if(!['misa','minvoice','bachkhoa','viettel','hilo','ts24',
+  'minhkhang','vinhhy','vnisc','icorp'].includes(provider))return null;
  const client=app?.getClient?.();
  if(!client?.auth?.getSession)return null;
  const session=(await client.auth.getSession()).data?.session;
  if(!session?.access_token)return null;
  const payload={provider,code:String(lookup.code||'').trim(),
   sellerMst:clean(row?.nbmst),series:String(row?.khhdon||''),
-  invoiceNumber:String(row?.shdon??''),templateCode:String(lookup.templateCode||row?.khmshdon||'')};
+  invoiceNumber:String(row?.shdon??''),
+  templateCode:String(lookup.templateCode||row?.khmshdon||''),
+  providerInvoiceId:String(lookup.providerInvoiceId||'').slice(0,180)};
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),24000);
  try{
   const response=await fetch('/api/issuer-pdf',{

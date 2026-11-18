@@ -2,7 +2,15 @@
 (()=>{
  'use strict';
  const $=id=>document.getElementById(id);
- let generation=0,url='',bytes=null,filename='',zoom=1;
+ let generation=0,url='',bytes=null,filename='',zoom=1,sourceBytes=null;
+ const pdfByteAudit={source:'',previewBytes:0,previewMatchesSource:null,
+  downloadBytes:0,downloadMatchesPreview:null,sha256:'',verificationBoundary:'before-browser-download'};
+ const sameBytes=(a,b)=>{
+  if(!(a instanceof Uint8Array)||!(b instanceof Uint8Array)||a.byteLength!==b.byteLength)return false;
+  for(let i=0;i<a.byteLength;i++)if(a[i]!==b[i])return false;
+  return true;
+ };
+ window.AutoTaxPdfByteAudit=Object.freeze({getLast:()=>({...pdfByteAudit})});
  const ZOOM_MIN=.4,ZOOM_MAX=5;
  let pdfJsLoader=null;
  async function loadPdfJs(){
@@ -94,7 +102,9 @@
   if(frame){frame.removeAttribute('src');frame.hidden=true}
   const canvasHost=$('invoicePdfCanvasPages');if(canvasHost){canvasHost.replaceChildren();canvasHost.hidden=true}
   if(url)URL.revokeObjectURL(url);
-  url='';bytes=null;filename='';zoom=1;applyZoom(1);
+  url='';bytes=null;sourceBytes=null;filename='';zoom=1;applyZoom(1);
+  Object.assign(pdfByteAudit,{source:'',previewBytes:0,previewMatchesSource:null,
+   downloadBytes:0,downloadMatchesPreview:null,sha256:''});
   const download=$('downloadInvoicePdfPreview');if(download)download.disabled=true;
  }
  async function open(row,source=null){
@@ -121,6 +131,11 @@
     if(source.bytes.byteLength>12*1024*1024)throw Error('PDF nguồn vượt 12 MB.');
     // Copy the exact received PDF bytes; never reconstruct or alter its pages.
     output=new Uint8Array(source.bytes);
+    sourceBytes=source.bytes;
+    pdfByteAudit.source=String(source.label||'PDF nguồn').slice(0,120);
+    pdfByteAudit.previewBytes=output.byteLength;
+    pdfByteAudit.previewMatchesSource=sameBytes(sourceBytes,output);
+    if(!pdfByteAudit.previewMatchesSource)throw Error('Byte PDF nguồn khác bản xem trước.');
    }else{
     const app=window.WebInvoiceApp;
     if(!app?.fetchDetail||!window.Pdf?.buildInvoicePdf)throw Error('Bộ dựng PDF chưa khởi tạo.');
@@ -134,6 +149,13 @@
     String.fromCharCode(...output.subarray(0,5))!=='%PDF-')
     throw Error('Không dựng được bản PDF hợp lệ.');
    bytes=output;
+   if(sourceMode&&globalThis.crypto?.subtle?.digest){
+    const reportRequest=request;
+    void globalThis.crypto.subtle.digest('SHA-256',bytes).then(hash=>{
+     if(reportRequest===generation)pdfByteAudit.sha256=[...new Uint8Array(hash)]
+      .map(n=>n.toString(16).padStart(2,'0')).join('');
+    }).catch(()=>{});
+   }
    filename=sourceMode
     ?String(source.filename||'PDF_nguon.pdf').replace(/[\\/:*?"<>|\x00-\x1f]/g,'_').slice(0,180)
     :[row.nbmst||'MST',row.khhdon||'',row.shdon||'']
@@ -338,6 +360,15 @@
   dialog.addEventListener('close',clear);
   download.addEventListener('click',async()=>{
    if(!bytes||!url)return;
+   if(sourceBytes){
+    pdfByteAudit.downloadBytes=bytes.byteLength;
+    pdfByteAudit.downloadMatchesPreview=sameBytes(sourceBytes,bytes);
+    if(!pdfByteAudit.downloadMatchesPreview){
+     const status=$('invoicePdfPreviewStatus');
+     if(status){status.hidden=false;status.textContent='PDF đã thay đổi so với bản xem trước, từ chối tải.'}
+     return;
+    }
+   }
    if(window.AutoTaxNativeDownloads?.isAvailable){
     download.disabled=true;
     try{

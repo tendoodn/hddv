@@ -170,7 +170,7 @@ async function showSourcePreview(selected,record){
   title,label,filename:pdfFilename(selected,record.origin)
  });
 }
-async function tryOriginal(){
+async function tryOriginal({allowPortalOpen=false}={}){
  const selected=current;if(!selected?.row)return;
  const button=$('tryIssuerPdf');button.disabled=true;
  status('Đang tìm PDF nguồn: nhà phát hành → Add-on/liên kết → cổng Thuế…');
@@ -196,6 +196,20 @@ async function tryOriginal(){
    if(bytes)origin='tax';
   }
   if(current!==selected)return;
+  if(!bytes&&allowPortalOpen&&selected.viaAddon&&selected.link&&selected.code){
+   const bridge=window.AutoTaxIssuerBridge||window.AutoTaxVinvoiceBridge;
+   const started=await bridge?.openPortal?.(selected.row,window.WebInvoiceApp,{
+    link:selected.link,code:selected.code
+   });
+   if(current!==selected)return;
+   if(started?.ok){
+    status('Đã mở đúng hóa đơn tại cổng nhà phát hành bằng Add-on. '+
+     'Hãy nhập mã/CAPTCHA nếu được yêu cầu, bấm “Thử lấy PDF gốc” trên bảng AutoTax của cổng. '+
+     'Khi nhận được PDF, quay lại Web bấm “PDF Gốc” để xem trước và tải về.');
+    return;
+   }
+   if(started?.error)failures.push('Mở cổng qua Add-on: '+started.error);
+  }
   if(!bytes)throw Error('Chưa có PDF nguồn thật cho hóa đơn này. '+
    (failures.length?failures.join('; ')+'. ':'')+
    'Hãy mở cổng phát hành, hoàn tất xác thực/CAPTCHA và tải PDF qua trang chính thức; nếu dùng Add-on, sau đó bấm thử lại.');
@@ -272,7 +286,7 @@ function init(){
   catch{const field=$('issuerPdfCode');field.focus();field.select();
    status('Không thể sao chép tự động. Mã đang được chọn để bạn sao chép bằng Ctrl+C.')}
  });
- $('tryIssuerPdf').addEventListener('click',()=>void tryOriginal());
+ $('tryIssuerPdf').addEventListener('click',()=>void tryOriginal({allowPortalOpen:true}));
 }
 window.IssuerPdf={open};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();

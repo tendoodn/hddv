@@ -9,6 +9,8 @@ const REQUEST='AUTOTAX_VINVOICE_WEB_REQUEST_V1';
 const REPLY='AUTOTAX_VINVOICE_WEB_REPLY_V1';
 const PING='AUTOTAX_VINVOICE_WEB_PING_V1';
 const PONG='AUTOTAX_VINVOICE_WEB_READY_V1';
+const OPEN='AUTOTAX_VINVOICE_WEB_OPEN_V1';
+const OPENED='AUTOTAX_VINVOICE_WEB_OPENED_V1';
 const MAX=12*1024*1024;
 let availability={value:null,at:0};
 const id=()=>crypto.randomUUID();
@@ -59,7 +61,27 @@ async function retrieve(row,app=window.WebInvoiceApp){
  const bytes=Uint8Array.from(decoded,c=>c.charCodeAt(0));
  return validPdf(bytes)?bytes:null;
 }
-const api=Object.freeze({matches,retrieve,hasAddon});
+async function openPortal(row,app=window.WebInvoiceApp,lookup={}){
+ if(!await hasAddon())return {ok:false,error:'Chưa phát hiện AutoTax Add-on trong trình duyệt này.'};
+ const accountId=String(app?.getAccount?.()?.id||'');
+ const ownerMst=clean(app?.getMst?.());
+ const sellerMst=clean(row?.nbmst);
+ const invoiceNumber=String(row?.shdon??'').trim();
+ const link=String(lookup?.link||'').trim(),code=String(lookup?.code||'').trim();
+ if(!/^[0-9a-f-]{36}$/i.test(accountId)||
+    !/^(?:\d{10}|\d{12}|\d{13})$/.test(ownerMst)||
+    !/^(?:\d{10}|\d{12}|\d{13})$/.test(sellerMst)||
+    !invoiceNumber||!link||!code)return {ok:false,error:'Hóa đơn thiếu MST, liên kết hoặc mã tra cứu nhà phát hành.'};
+ if(!window.IssuerPortals?.describe(link))
+  return {ok:false,error:'Cổng nhà phát hành chưa thuộc danh mục được hỗ trợ.'};
+ const response=await exchange(OPEN,OPENED,{
+  requestId:id(),accountId,ownerMst,sellerMst,
+  buyerMst:clean(row?.nmmst),invoiceNumber,series:String(row?.khhdon||''),
+  link,code
+ },15000);
+ return response?.result||{ok:false,error:'Không nhận được phản hồi từ Add-on.'};
+}
+const api=Object.freeze({matches,retrieve,hasAddon,openPortal});
 window.AutoTaxIssuerBridge=api;
 window.AutoTaxVinvoiceBridge=api;
 })();

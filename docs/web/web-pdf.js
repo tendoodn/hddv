@@ -50,31 +50,19 @@ const hasUserPdf=row=>suppliedPdf.has(invoiceKey(row));
 async function pdfForInvoice(row,index,total,mode){
  const started=clock();
  const app=window.WebInvoiceApp;
- app.progress((mode==='tax'?'Đang dựng PDF AutoTax ':'Đang tìm PDF hóa đơn ')+(index+1)+'/'+total);
+ app.progress('Đang tải PDF: gốc nhà phát hành → PDF dựng AutoTax '+(index+1)+'/'+total);
  const stem=safe(String(row.nbmst||'KhongRoMST').replace(/\D/g,'')+'_'+String(row.khhdon||'KhongKyHieu')+String(row.shdon??'KhongSo'));
  const source=window.AutoTaxPdfSource;
- if(mode==='tax'){
-  const detail=await app.fetchDetail(row);
-  const lookup=window.HDDT.originalLookup(row,detail.head);
-  if(!window.Pdf?.buildInvoicePdf)
-   throw Error('Bộ dựng PDF chưa tải. Vui lòng làm mới trang.');
-  const built=await window.Pdf.buildInvoicePdf(row,detail,lookup);
-  if(!source.validPdf(built))throw Error('Bộ dựng PDF không tạo được tệp PDF hợp lệ.');
-  return {name:'PDF_Dung_Lai_Tu_CQT_Khong_Phai_Goc/PDF_Dung_Lai_'+stem+'.pdf',
-   data:built,kind:'rendered',sourceOriginal:false,resolveMs:Math.round(clock()-started),
-   providerName:lookup.name||'',providerLink:lookup.link||'',lookupCode:lookup.code||''};
- }
 
  const {origin,bytes,lookup,reason,timings,sourceMethod,sourceHost}=await source.resolve(row,app);
  if(!bytes)throw Error(reason);
  const routes={
-  issuer:{directory:'PDF_goc_nha_phat_hanh',kind:'original'},
-  tax:{directory:'PDF_NGUON_TU_CONG_THUE',kind:'tax_attachment'},
-  rendered:{directory:'PDF_Dung_Lai_Tu_CQT_Khong_Phai_Goc',kind:'rendered'}
+  issuer:{directory:'PDF',kind:'original'},
+  rendered:{directory:'PDF',kind:'rendered'}
  };
- if(!routes[origin])throw Error('Không thể lấy PDF gốc, PDF nguồn CQT hoặc dựng PDF từ dữ liệu hóa đơn.');
+ if(!routes[origin])throw Error('Không lấy được PDF gốc hoặc không đủ dữ liệu hóa đơn để dựng PDF AutoTax.');
  const {directory,kind}=routes[origin];
- const prefix=kind==='original'?'PDF_Goc_':kind==='tax_attachment'?'PDF_CQT_':'PDF_Dung_Lai_';
+ const prefix=kind==='original'?'PDF_Goc_':'PDF_Dung_Lai_';
  const filename=prefix+stem+'.pdf';
  return {name:directory+'/'+filename,data:bytes,kind,reason,sourceOriginal:origin!=='rendered',
   timings,sourceMethod,sourceHost,
@@ -83,7 +71,7 @@ async function pdfForInvoice(row,index,total,mode){
 }
 
 async function create(rows,mode='original'){
- if(!['tax','original'].includes(mode))throw Error('Chế độ xuất PDF không hợp lệ.');
+ if(!['pdf','original'].includes(mode))throw Error('Chế độ xuất PDF không hợp lệ.');
  if(!rows.length)throw Error('Không có hóa đơn trong phạm vi xuất.');
  const app=window.WebInvoiceApp,outputs=new Array(rows.length),errors=[];
  let offset=0;
@@ -121,17 +109,17 @@ async function create(rows,mode='original'){
  // Save every PDF independently; preserve a separate provenance report for rebuilt files.
  const guide=[
   'AutoTax - BAO CAO NGUON PDF',
-  'Thu tu nut TAI HD GOC: PDF GOC NHA PHAT HANH -> PDF BYTE NGUON CQT -> PDF DUNG AUTOTAX.',
-  'PDF_Dung_Lai_Tu_CQT_Khong_Phai_Goc: CHI KHI KHONG CO 2 NGUON TREN; ban dung AutoTax, KHONG PHAI PDF GOC.',
-  'PDF_goc_nha_phat_hanh: PDF nhan truc tiep tu nguon nha phat hanh.',
-  'PDF_NGUON_TU_CONG_THUE: PDF that do cong hoadondientu/CQT tra ve khi khong lay duoc ban nha phat hanh.',
+  'Thu tu nut TAI PDF: PDF GOC NHA PHAT HANH -> PDF DUNG AUTOTAX.',
+  'PDF_Dung_Lai: chi khi nha phat hanh khong tra PDF; ban dung AutoTax KHONG PHAI PDF GOC.',
+  'PDF_Goc: PDF nhan truc tiep tu nguon nha phat hanh.',
+  'Bo qua PDF nguon CQT theo lua chon nguoi dung.',
   'Tong: '+results.length+' tep PDF; NPH '+originals+'; CQT '+attachments+'; Dung lai '+rendered+'; loi '+errors.length+'.',
   'SO NHA PHAT HANH CO BYTE PDF GOC TRONG LAN XUAT NAY: '+issuerCounts.size,
   ...[...issuerCounts].sort((a,b)=>b[1]-a[1]).map(([provider,n])=>provider+': '+n+' tep PDF goc')
  ];
  for(const x of results.filter(x=>x.kind==='tax_attachment')){
   guide.push('',x.name,
-   'Loai: PDF NGUON TU CONG HOADONDIENTU/CQT',
+   'Loai: PDF NGUON CQT (LEGACY)',
    'Nha phat hanh: '+(x.providerName||'Chua xac dinh'),
    'Link tra cuu: '+(x.providerLink||'Khong co'),
    'Ma bao mat: '+(x.lookupCode||'Khong co'),
@@ -139,7 +127,7 @@ async function create(rows,mode='original'){
  }
  for(const x of results.filter(x=>x.kind==='rendered')){
   guide.push('',x.name,'Loai: BAN DUNG AUTOTAX TU DU LIEU HOA DON - KHONG PHAI PDF GOC HOAC PDF NGUON CQT.',
-   'Ly do dung: '+(x.reason||'Khong the lay PDF nha phat hanh va PDF nguon CQT'));
+   'Ly do dung: '+(x.reason||'Khong the lay PDF nha phat hanh'));
  }
  if(errors.length)guide.push('LOI KHONG XUAT DUOC:',...errors);
  if(!results.length){

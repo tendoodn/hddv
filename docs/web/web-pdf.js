@@ -65,16 +65,16 @@ async function pdfForInvoice(row,index,total,mode){
    providerName:lookup.name||'',providerLink:lookup.link||'',lookupCode:lookup.code||''};
  }
 
- const {origin,bytes,lookup,reason}=await source.resolve(row,app);
+ const {origin,bytes,lookup,reason,timings}=await source.resolve(row,app);
  if(!bytes)throw Error(reason);
  const routes={
   issuer:{directory:'PDF_goc_nha_phat_hanh',kind:'original'},
-  tax:{directory:'PDF_NGUON_TU_CONG_THUE',kind:'tax_attachment'},
-  rendered:{directory:'PDF_Dung_Lai_Tu_CQT_Khong_Phai_Goc',kind:'rendered'}
+  tax:{directory:'PDF_NGUON_TU_CONG_THUE',kind:'tax_attachment'}
  };
+ if(!routes[origin])throw Error('Không có PDF nguồn thật; chỉ có thể dùng chức năng PDF dựng độc lập.');
  const {directory,kind}=routes[origin];
- const filename=origin==='rendered'?name+'_BAN_DUNG_AUTOTAX.pdf':name+'.pdf';
- return {name:directory+'/'+filename,data:bytes,kind,reason,sourceOriginal:origin!=='rendered',
+ return {name:directory+'/'+name+'.pdf',data:bytes,kind,reason,sourceOriginal:true,
+  timings,
   resolveMs:Math.round(clock()-started),
   providerName:lookup.name||'',providerLink:lookup.link||'',lookupCode:lookup.code||''};
 }
@@ -104,7 +104,7 @@ async function create(rows,mode='original'){
  // Save every PDF independently; preserve a separate provenance report for rebuilt files.
  const guide=[
   'AutoTax - BAO CAO NGUON PDF',
-  'Thu tu: PDF nha phat hanh -> PDF nguon CQT -> PDF dung AutoTax.',
+  'Nguon PDF goc: Nha phat hanh -> PDF byte nguon CQT. PDF dung AutoTax la che do DOC LAP.',
   'PDF_Dung_Lai_Tu_CQT_Khong_Phai_Goc: ban the hien tu du lieu thue, KHONG PHAI PDF GOC.',
   'PDF_goc_nha_phat_hanh: PDF nhan truc tiep tu nguon nha phat hanh.',
   'PDF_NGUON_TU_CONG_THUE: PDF that do cong hoadondientu/CQT tra ve khi khong lay duoc ban nha phat hanh.',
@@ -137,6 +137,9 @@ async function create(rows,mode='original'){
    'Dung luong byte: '+file.data.byteLength,
    'SHA-256 byte nguon: '+contentHash,
    'Thoi gian truy xuat PDF (ms): '+Math.round(file.resolveMs||0),
+   ...(file.timings?[ 'Chi tiet CQT (ms): '+file.timings.detailMs,
+      'Nhan PDF nha phat hanh (ms): '+file.timings.issuerMs,
+      'Tong resolve (ms): '+file.timings.totalMs]:[]),
    'Thoi gian ban giao cho bo tai (ms): '+Math.round(clock()-saveStart));
  }
  guide.push('Luu y: SHA-256 tren byte nguon dung de doi chieu voi tep tai ve; trinh duyet khong doc lai tep tren o dia.');

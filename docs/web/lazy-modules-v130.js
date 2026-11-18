@@ -64,7 +64,7 @@ async function ensureExport(kind){
  }
  await ensureCommon();
  if(kind==='pdf'||kind==='pdfTax'||kind==='all'){
-  if(!pdf)pdf=load('web-pdf.js?v=20261118source12').catch(error=>{pdf=null;throw error});
+  if(!pdf)pdf=load('web-pdf.js?v=20261118source12b').catch(error=>{pdf=null;throw error});
   await pdf;
  }
 }

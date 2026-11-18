@@ -1041,6 +1041,7 @@ async function exportFileCore(kind){
    const mode='original';
    const result=await window.WebPdfExport.create(targetRows,mode);
    show('PDF gốc nhà phát hành: '+result.originals+
+     '; nhà phát hành có PDF byte gốc trong lượt này: '+(result.issuerProviderCount||0)+
     '; PDF trong gói cổng Thuế: '+result.attachments+
     '; PDF dựng lại từ dữ liệu Thuế (không phải gốc): '+result.rendered+
     '; PDF do người dùng gắn (chưa xác minh chữ ký): '+(result.userSupplied||0)+

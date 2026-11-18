@@ -113,11 +113,14 @@ async function resolveInvoice(row,app,context){
  const tryProvider=()=>addon?.matches?.(lookup,row,detail)
   ?trySource('Add-on',()=>addon.fetchProvider?.(row,app,lookup)):null;
 
- // A captured original or a direct invoice link can resolve from the list row.
- // The tax detail endpoint is only needed when these routes miss.
- let bytes=await tryLink();
- if(!bytes&&addon?.matches?.(lookup,row,detail))
+ // Prefer issuer PDF bytes already verified and captured in this account's
+ // Add-on cache. This avoids a redundant network request (up to 12 seconds)
+ // when the user has already downloaded the same real invoice.
+ // Both cache and direct URL are still classified as publisher originals.
+ let bytes=null;
+ if(addon?.matches?.(lookup,row,detail))
   bytes=await trySource('PDF đã nhận',()=>addon.retrieve?.(row,app));
+ if(!bytes)bytes=await tryLink();
  if(bytes)return result('issuer',bytes);
 
  const lookupBefore=JSON.stringify(lookup);

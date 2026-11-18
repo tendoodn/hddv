@@ -86,7 +86,7 @@ async function readDirect(url,row,lookup){
 
 async function resolveInvoice(row,app,context){
  const started=clock(),failures=[];
- let detailMs=0,issuerMs=0;
+ let detailMs=0,issuerMs=0,sourceMethod='',sourceHost='';
  const addon=bridge();
  let detail=app.peekDetail?.(row);
  if(detail?.error)detail=null;
@@ -95,6 +95,7 @@ async function resolveInvoice(row,app,context){
   if(invoiceContext(app)!==context)throw Error('Tài khoản hoặc MST đã thay đổi. Hãy chọn lại hóa đơn.');
  };
  const result=(origin,bytes)=>{ensureContext();return {origin,bytes,lookup,detail,reason:failures.join('; '),
+  sourceMethod,sourceHost,
   timings:{detailMs:Math.round(detailMs),issuerMs:Math.round(issuerMs),totalMs:Math.round(clock()-started)}}};
  const trySource=async(label,get)=>{
   ensureContext();
@@ -112,18 +113,26 @@ async function resolveInvoice(row,app,context){
   const url=directLink(lookup.link);
   if(!url||triedLinks.has(url))return null;
   triedLinks.add(url);
-  return trySource('Nhà phát hành',()=>readDirect(url,row,lookup));
+  const pdf=await trySource('Nhà phát hành',()=>readDirect(url,row,lookup));
+  if(pdf){sourceMethod='official-direct-url';sourceHost=new URL(url).hostname}
+  return pdf;
  };
- const tryProvider=()=>addon?.matches?.(lookup,row,detail)
-  ?trySource('Add-on',()=>addon.fetchProvider?.(row,app,lookup)):null;
+ const tryProvider=async()=>{
+  if(!addon?.matches?.(lookup,row,detail))return null;
+  const pdf=await trySource('Add-on',()=>addon.fetchProvider?.(row,app,lookup));
+  if(pdf){sourceMethod='addon-issuer-registry';sourceHost='';}
+  return pdf;
+ };
 
  // Prefer issuer PDF bytes already verified and captured in this account's
  // Add-on cache. This avoids a redundant network request (up to 12 seconds)
  // when the user has already downloaded the same real invoice.
  // Both cache and direct URL are still classified as publisher originals.
  let bytes=null;
- if(addon?.matches?.(lookup,row,detail))
+ if(addon?.matches?.(lookup,row,detail)){
   bytes=await trySource('PDF đã nhận',()=>addon.retrieve?.(row,app));
+  if(bytes)sourceMethod='addon-verified-cache';
+ }
  if(!bytes)bytes=await tryLink();
  if(bytes)return result('issuer',bytes);
 
@@ -147,7 +156,10 @@ async function resolveInvoice(row,app,context){
  if(bytes)return result('issuer',bytes);
 
  const taxPdf=taxPdfFromDetail(row,detail);
- if(isSourcePdf(taxPdf))return result('tax',taxPdf);
+ if(isSourcePdf(taxPdf)){
+  sourceMethod='cqt-source-pdf-bytes';sourceHost='hoadondientu.gdt.gov.vn';
+  return result('tax',taxPdf);
+ }
  if(!failures.length)failures.push('Chưa nhận được PDF nhà phát hành hoặc PDF trong dữ liệu cổng Thuế.');
  return result('',null);
 }

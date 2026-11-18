@@ -212,11 +212,15 @@ async function create(rows,mode='original'){
    'Ma bao mat: '+(x.lookupCode||'Khong co'),
    'Ly do dung nguon CQT: '+(x.reason||'Yeu cau truc tiep PDF tu cong Thue'));
  }
+ for(const x of results.filter(x=>x.kind==='rendered')){
+  guide.push('',x.name,'Loai: BAN DUNG TU XML/CQT — KHONG PHAI PDF GOC',
+   'Ly do khong co PDF nguon: '+(x.reason||'Co quan Thue chi tra du lieu XML'));
+ }
  if(errors.length)guide.push('LOI KHONG XUAT DUOC:',...errors);
  if(!results.length)throw Error('Không lấy được PDF từ nhà phát hành hoặc cổng hoadondientu/CQT.');
  for(const file of results)
   await app.saveFile(file.name,file.data,'application/pdf');
- if(errors.length||attachments)
+ if(errors.length||attachments||rendered)
   await app.saveFile('NGUON_PDF_MA_TRA_CUU.txt',guide.join('\n'),'text/plain');
 
  return {mode,count:results.length,originals,rendered,attachments,userSupplied,sourceOriginals,errors};

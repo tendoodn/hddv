@@ -65,7 +65,7 @@ async function pdfForInvoice(row,index,total,mode){
    providerName:lookup.name||'',providerLink:lookup.link||'',lookupCode:lookup.code||''};
  }
 
- const {origin,bytes,lookup,reason,timings}=await source.resolve(row,app);
+ const {origin,bytes,lookup,reason,timings,sourceMethod,sourceHost}=await source.resolve(row,app);
  if(!bytes)throw Error(reason);
  const routes={
   issuer:{directory:'PDF_goc_nha_phat_hanh',kind:'original'},
@@ -74,7 +74,7 @@ async function pdfForInvoice(row,index,total,mode){
  if(!routes[origin])throw Error('Không có PDF nguồn thật; chỉ có thể dùng chức năng PDF dựng độc lập.');
  const {directory,kind}=routes[origin];
  return {name:directory+'/'+name+'.pdf',data:bytes,kind,reason,sourceOriginal:true,
-  timings,
+  timings,sourceMethod,sourceHost,
   resolveMs:Math.round(clock()-started),
   providerName:lookup.name||'',providerLink:lookup.link||'',lookupCode:lookup.code||''};
 }
@@ -136,6 +136,8 @@ async function create(rows,mode='original'){
    'Nguon: '+(file.kind==='original'?'PDF nha phat hanh':file.kind==='tax_attachment'?'PDF nguon CQT':'PDF dung AutoTax (KHONG PHAI GOC)'),
    'Dung luong byte: '+file.data.byteLength,
    'SHA-256 byte nguon: '+contentHash,
+   'Kenh nguon: '+(file.sourceMethod||'khong ro'),
+   'Host nha phat hanh/CQT: '+(file.sourceHost||'tu Add-on'),
    'Thoi gian truy xuat PDF (ms): '+Math.round(file.resolveMs||0),
    ...(file.timings?[ 'Chi tiet CQT (ms): '+file.timings.detailMs,
       'Nhan PDF nha phat hanh (ms): '+file.timings.issuerMs,

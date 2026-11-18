@@ -797,6 +797,7 @@ async function search(e){
  // Searching invoices must not require download-folder permissions.
  // Browser/PWA users can search first; output storage is handled only when exporting.
  stopped=false;quotaExceededDuringSearch=false;busyState(true);
+ timingState.list=null;timingState.details.length=0;
  const scanStarted=timingNow();
  // Invalidate the previous background XML scan before starting a new search.
  detailEpoch++;pendingDetails.clear();details.clear();

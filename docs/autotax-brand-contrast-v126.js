@@ -1,4 +1,4 @@
-/* AutoTax 1.2.30.4.6: select wordmark for the header's computed surface. */
+/* AutoTax 1.2.30.4.8: select wordmark for the header's computed surface. */
 (()=>{
 'use strict';
 const ext=location.protocol==='chrome-extension:';

@@ -32,7 +32,16 @@ function enrich(row,detail,base={}){
   let provider=parsed.provider||{};
   if(provider.id==='unknown'&&result.name){
    const name=String(result.name).toLowerCase();
-   const hint=core.PROVIDERS.find(p=>String(p.name).toLowerCase()===name);
+   const aliases=[
+    [/misa|meinvoice/,'misa'],[/m-invoice|minvoice/,'minvoice'],
+    [/bách khoa|bach khoa|pmbk/,'bachkhoa'],[/viettel|sinvoice/,'viettel'],
+    [/vnpt/,'vnpt'],[/easyinvoice|softdreams/,'easyinvoice'],
+    [/bkav/,'bkav'],[/wintech|wininvoice/,'wintech'],
+    [/hilo/,'hilo'],[/cyberbill/,'cyberbill'],[/thái sơn|thai son|thaison/,'thaison']
+   ];
+   const hinted=aliases.find(([pattern])=>pattern.test(name))?.[1];
+   const hint=core.PROVIDERS.find(p=>p.id===hinted)||
+    core.PROVIDERS.find(p=>String(p.name).toLowerCase()===name);
    if(hint)provider=core.providerWithFallback(hint,result.code||parsed.lookupCode,{
     sellerTaxCode:clean(row?.nbmst),providerInvoiceId:result.providerInvoiceId||parsed.providerInvoiceId
    });
@@ -44,8 +53,6 @@ function enrich(row,detail,base={}){
     const host=new URL(href).hostname;
     const current=safeUrl(base.link);
     const currentHost=current?new URL(current).hostname:'';
-    const registered=[...Object.values(core.PROVIDER_REGISTRY?.sellers||{}),
-      ...Object.values(core.PROVIDER_REGISTRY?.tvan||{})];
     // Hostname provenance: the current invoice's official portal or a URL
     // supplied by its seller/TVAN mapping. No generic arbitrary URL fetch.
     const seller=clean(row?.nbmst);

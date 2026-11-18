@@ -90,7 +90,7 @@ async function open(row){
   status((previouslyAttached?'Đã có tệp PDF được gắn trong phiên làm việc. ':
     'Bạn có thể gắn PDF tải từ cổng nhà phát hành vào đúng hóa đơn này. ')+
    (link?'Mở trang tra cứu để tải nếu cần. ':
-    'Dữ liệu không có link trực tiếp; hãy lấy link từ người bán. ')+
+    'Add-on sẽ thử tìm cổng chính thức qua dữ liệu nhà phát hành; một số trường hợp cần người bán cung cấp link. ')+
    'Tệp do người dùng gắn KHÔNG được tự động coi là PDF gốc đã xác minh.');
   // A click on "PDF Gốc" should preview a real available source immediately.
   // The explicit "Thử lấy PDF gốc" button remains for retrying after CAPTCHA.
@@ -207,11 +207,20 @@ async function tryOriginal({allowPortalOpen=false,download=false}={}){
    if(bytes)origin='tax';
   }
   if(current!==selected)return;
-  if(!bytes&&allowPortalOpen&&selected.viaAddon&&selected.link&&
-     (selected.code||window.IssuerPortals?.describe(selected.link)?.id==='vnpt')){
+  // Source registry can resolve provider portals even when the XML has
+  // neither a direct URL nor a security code; the actual portal still
+  // requires its own CAPTCHA or supplier login when applicable.
+  if(!bytes&&allowPortalOpen&&selected.viaAddon){
    const bridge=window.AutoTaxIssuerBridge||window.AutoTaxVinvoiceBridge;
+   const head=selected.detail?.head||{};
    const started=await bridge?.openPortal?.(selected.row,window.WebInvoiceApp,{
-    link:selected.link,code:selected.code
+    link:selected.link,code:selected.code,
+    providerName:$('issuerPdfName').value,
+    ngcnhat:head.ngcnhat||head.NgcNhat||selected.row.ngcnhat,
+    msttcgp:head.msttcgp||head.MSTTCGP||selected.row.msttcgp,
+    providerInvoiceId:head.providerInvoiceId||head.dlhhdon||head.idhhdon||'',
+    templateCode:head.khmshdon||selected.row.khmshdon,
+    date:head.nlap||selected.row.tdlap
    });
    if(current!==selected)return;
    if(started?.ok){

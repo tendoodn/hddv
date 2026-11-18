@@ -6,6 +6,22 @@
 (()=>{
 'use strict';
 const SOURCES=Object.freeze([
+
+ {id:'thaison-source',name:'E-Invoice (ThaiSon)',portal:'https://einvoice.vn/tra-cuu',domain:'einvoice.vn'},
+ {id:'vnpt-main-source',name:'VNPT portal',portal:'https://invoice.vnpt.vn/',domain:'invoice.vnpt.vn'},
+ {id:'easyinvoice-tenant',name:'EasyInvoice / SoftDreams',portal:'https://tracuu.easyinvoice.vn/Search/Index',domain:'easyinvoice.com.vn'},
+ {id:'cyberbill',name:'CyberBill',portal:'https://tracuuhoadon.cyberbill.vn/',domain:'cyberbill.vn'},
+ {id:'xcyber',name:'CyberBill tenant',portal:'',domain:'xcyber.vn'},
+ {id:'vin-hoadon',name:'VISNAM VIN-HOADON',portal:'https://tracuu.vin-hoadon.com/',domain:'vin-hoadon.com'},
+ {id:'bachkhoa',name:'Hóa đơn Bách Khoa',portal:'https://hdbk.pmbk.vn/',domain:'hdbk.pmbk.vn'},
+ {id:'wintech',name:'Win Invoice',portal:'',domain:'wininvoice.vn'},
+ {id:'casta',name:'Casta / Wintech',portal:'',domain:'homecasta.vn'},
+ {id:'vietteltelecom',name:'Viettel Telecom',portal:'https://vietteltelecom.vn/tra-cuu-hoa-don-dien-tu',domain:'vietteltelecom.vn'},
+ {id:'viettel-epass',name:'Viettel ePass',portal:'',domain:'sinvoice.epass-vdtc.com.vn'},
+ {id:'petrolimex',name:'Petrolimex',portal:'',domain:'hoadon.petrolimex.com.vn'},
+ {id:'ipos-hilo',name:'Hilo iPOS',portal:'',domain:'tracuuhoadon.ipos.vn'},
+ {id:'grab-hilo',name:'Grab eInvoice',portal:'',domain:'vn.einvoice.grab.com'},
+
  {
   "id": "viettel",
   "name": "Viettel S-Invoice",

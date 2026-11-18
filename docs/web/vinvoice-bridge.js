@@ -19,9 +19,12 @@ const id=()=>crypto.randomUUID();
 const clean=v=>String(v??'').replace(/\D/g,'');
 const validPdf=b=>b?.length>=5&&b[0]===37&&b[1]===80&&b[2]===68&&b[3]===70&&b[4]===45;
 function matches(lookup,row,detail){
- try{if(window.IssuerPortals?.describe(String(lookup?.link||'')))return true}catch{}
- return /viettel|s[ -]?invoice|misa|meinvoice/i.test(String(lookup?.name||''))||
-  String(detail?.head?.msttcgp||row?.msttcgp||'')==='0100109106';
+ // The installed Add-on carries the complete supplied provider registry:
+ // 226 TVAN and 1279 seller mappings. A first-party invoice with seller
+ // MST and invoice number may be matched locally even without a known URL.
+ if(/^(?:\d{10}|\d{12}|\d{13})$/.test(clean(row?.nbmst))&&
+    String(row?.shdon||'').trim())return true;
+ try{return !!window.IssuerPortals?.describe(String(lookup?.link||''))}catch{return false}
 }
 function exchange(source,expected,request,timeout){
  return new Promise(resolve=>{
@@ -70,18 +73,23 @@ async function openPortal(row,app=window.WebInvoiceApp,lookup={}){
  const sellerMst=clean(row?.nbmst);
  const invoiceNumber=String(row?.shdon??'').trim();
  const link=String(lookup?.link||'').trim(),code=String(lookup?.code||'').trim();
- const provider=window.IssuerPortals?.describe(link);
  if(!/^[0-9a-f-]{36}$/i.test(accountId)||
     !/^(?:\d{10}|\d{12}|\d{13})$/.test(ownerMst)||
     !/^(?:\d{10}|\d{12}|\d{13})$/.test(sellerMst)||
-    !invoiceNumber||!link||(!code&&provider?.id!=='vnpt'))
-  return {ok:false,error:'Hóa đơn thiếu MST, liên kết hoặc mã tra cứu nhà phát hành.'};
- if(!provider)
-  return {ok:false,error:'Cổng nhà phát hành chưa thuộc danh mục được hỗ trợ.'};
+    !invoiceNumber||code.length>300)
+  return {ok:false,error:'Thiếu định danh tài khoản/MST/số hóa đơn hợp lệ.'};
+ // The worker verifies official URL allowlists and resolves a missing
+ // issuer portal from signed invoice metadata and the source registry.
  const response=await exchange(OPEN,OPENED,{
   requestId:id(),accountId,ownerMst,sellerMst,
   buyerMst:clean(row?.nmmst),invoiceNumber,series:String(row?.khhdon||''),
-  link,code
+  link,code,
+  date:String(lookup?.date||row?.tdlap||'').slice(0,40),
+  templateCode:String(lookup?.templateCode||row?.khmshdon||'').slice(0,80),
+  ngcnhat:String(lookup?.ngcnhat||'').slice(0,120),
+  msttcgp:String(lookup?.msttcgp||'').slice(0,20),
+  providerInvoiceId:String(lookup?.providerInvoiceId||'').slice(0,180),
+  providerName:String(lookup?.providerName||'').slice(0,100)
  },15000);
  return response?.result||{ok:false,error:'Không nhận được phản hồi từ Add-on.'};
 }

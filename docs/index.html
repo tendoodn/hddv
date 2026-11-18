@@ -719,11 +719,11 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
         <button id="exportExcel" type="button">Tải Excel</button>
         <button id="exportXml" type="button">Tải XML</button>
         <button id="exportHtml" type="button">Tải HTML</button>
-        <button id="exportPdfTax" type="button" title="Đây là bản dựng.">Tải PDF dựng lại</button>
-        <button id="exportPdf" type="button" title="Thử lấy PDF thực từ nhà phát hành. Nếu không thể truy cập do CAPTCHA hoặc phiên đăng nhập, AutoTax xuất bản dựng có nhãn KHÔNG PHẢI GỐC và hướng dẫn lấy tệp chính thức.">Thử lấy PDF gốc</button>
+        
+        <button id="exportPdf" type="button" title="Ưu tiên PDF gốc nhà phát hành → PDF nguồn Cổng Thuế → PDF dựng AutoTax (ghi rõ không phải gốc).">Tải PDF</button>
       </div>
     </div>
-    <div class="table-wrap"><table><thead><tr><th class="result-select-head"><label class="row-select result-select-stack"><span>Chọn</span><input id="selectAllInvoices" type="checkbox" title="Chọn toàn bộ hóa đơn đang hiển thị" aria-label="Chọn toàn bộ hóa đơn đang hiển thị"></label></th><th>Loại</th><th><button id="sortInvoiceDate" type="button" class="table-sort-btn" title="Xếp theo ngày lập">Ngày lập ↓</button></th><th>Ký hiệu / Số HĐ</th><th>Đối tác</th><th class="result-payment-head"><span class="result-payment-label">Tổng thanh toán</span></th><th>Trạng thái</th><th>Đã nhập</th><th>Thao tác hóa đơn</th></tr></thead><tbody id="resultRows"></tbody></table></div>
+    <div class="table-wrap"><table><thead><tr><th class="result-select-head"><label class="row-select result-select-stack"><span>Chọn</span><input id="selectAllInvoices" type="checkbox" title="Chọn toàn bộ hóa đơn đang hiển thị" aria-label="Chọn toàn bộ hóa đơn đang hiển thị"></label></th><th>Loại</th><th><button id="sortInvoiceDate" type="button" class="table-sort-btn" title="Xếp theo ngày lập">Ngày lập ↓</button></th><th>Ký hiệu / Số HĐ</th><th>Đối tác</th><th class="result-payment-head"><span class="result-payment-label">Tổng thanh toán</span></th><th>Trạng thái</th><th>Nhập hàng</th><th>Thao tác hóa đơn</th></tr></thead><tbody id="resultRows"></tbody></table></div>
     <nav id="resultPageNav" class="result-page-nav" aria-label="Phân trang kết quả hóa đơn">
       <label for="resultPageSize" class="result-page-size-label">Số tờ/trang
         <select id="resultPageSize" aria-label="Số hóa đơn mỗi trang">

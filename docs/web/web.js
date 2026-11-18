@@ -1041,15 +1041,15 @@ async function exportFileCore(kind){
    const mode='original';
    const result=await window.WebPdfExport.create(targetRows,mode);
    show('PDF gốc nhà phát hành: '+result.originals+
-     '; nhà phát hành có PDF byte gốc trong lượt này: '+(result.issuerProviderCount||0)+
-    '; PDF trong gói cổng Thuế: '+result.attachments+
-    '; PDF dựng lại từ dữ liệu Thuế (không phải gốc): '+result.rendered+
-    '; PDF do người dùng gắn (chưa xác minh chữ ký): '+(result.userSupplied||0)+
+    '; PDF dựng AutoTax: '+result.rendered+
+    '; số nhà phát hành có byte PDF gốc trong lượt này: '+(result.issuerProviderCount||0)+
     '. '+(result.errors.length?result.errors.length+
-    ' hóa đơn chưa xuất được PDF. Xem báo cáo trong ZIP.':
-    'Đã xuất PDF cho các hóa đơn đã chọn.')+
-    ' Tải PDF: ưu tiên nhà phát hành, sau đó cổng Thuế và cuối cùng PDF dựng AutoTax. Mọi bản dựng đều ghi rõ KHÔNG PHẢI GỐC.',
-    result.errors.length===0);
+    ' hóa đơn chưa lấy/dựng được PDF; xem báo cáo trong ZIP.':
+    'Đã tải PDF cho các hóa đơn đã chọn.')+
+    ' Ưu tiên PDF nhà phát hành, nếu không có thì dựng PDF AutoTax; không sử dụng PDF nguồn CQT.',
+    result.errors.length===0&&result.count>0);
+   if(!result.count)progress('Không có PDF hợp lệ: '+(result.errors[0]||'Không đủ dữ liệu hóa đơn để dựng PDF.')+
+    ' Đã tạo báo cáo lỗi trong ZIP.');
   }else{throw Error('Định dạng tải không được hỗ trợ.');}
   exportCompleted=true;
   progress('Đã hoàn tất tải '+label+' · '+targetRows.length+' hóa đơn.');

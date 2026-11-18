@@ -134,7 +134,7 @@ const busyState=(value,keepLog=false,success=false)=>{busy=!!value;document.disp
   if(spinner)spinner.hidden=!value;
   const active=$('downloadConsoleActive');if(active)active.hidden=!value;
   $('progress').hidden=!value&&!keepLog;if(value){$('progressLog').replaceChildren();progress('Khởi tạo phiên xử lý…');$('stopBtn').textContent='Dừng'}else if(keepLog){$('stopBtn').textContent='Đóng'}$('searchBtn').disabled=false;$('searchBtn').textContent=value?'Dừng':'Tìm kiếm';
-  for(const id of ['exportAllZip','exportExcel','exportXml','exportHtml','exportPdf','exportPdfTax'])$(id).disabled=!!value;};
+  for(const id of ['exportAllZip','exportExcel','exportXml','exportHtml','exportPdf'])$(id).disabled=!!value;};
 const govSession={get token(){return govtToken}};
 window.WebTaxState=govSession;
 const showGatewayHelp=visible=>{$('gdtConnectionHelp').hidden=!visible;};
@@ -983,7 +983,7 @@ async function exportFileCore(kind){
  if(!targetRows.length)return show('Không có hóa đơn trong phạm vi xuất. Kiểm tra các ô đã tick hoặc tháng được chọn.');
  stopped=false;
  let exportCompleted=false;
- const label={excel:'Excel',xml:'XML',html:'HTML',pdf:'PDF nhà phát hành',pdfTax:'PDF dựng lại'}[kind]||kind;
+ const label={excel:'Excel',xml:'XML',html:'HTML',pdf:'PDF'}[kind]||kind;
  progress('Bắt đầu tải '+targetRows.length+' hóa đơn · '+label+'…');
  try{
   const stamp=(readVnDate('fromDate')||'').replace(/-/g,'')+'_'+(readVnDate('toDate')||'').replace(/-/g,'')+
@@ -1036,9 +1036,9 @@ async function exportFileCore(kind){
    }
    if(!n)throw Error('Cổng Thuế chưa cung cấp HTML để xuất.');
    show('Đã lưu '+n+' file HTML/tài nguyên vào html/.',true);
-  }else if(kind==='pdf'||kind==='pdfTax'){
+  }else if(kind==='pdf'){
    if(!window.WebPdfExport)throw Error('Bộ xử lý PDF chưa tải xong; vui lòng làm mới trang.');
-   const mode=kind==='pdfTax'?'tax':'original';
+   const mode='original';
    const result=await window.WebPdfExport.create(targetRows,mode);
    show('PDF gốc nhà phát hành: '+result.originals+
     '; PDF trong gói cổng Thuế: '+result.attachments+
@@ -1047,7 +1047,7 @@ async function exportFileCore(kind){
     '. '+(result.errors.length?result.errors.length+
     ' hóa đơn chưa xuất được PDF. Xem báo cáo trong ZIP.':
     'Đã xuất PDF cho các hóa đơn đã chọn.')+
-    ' Chế độ '+(mode==='tax'?'PDF dựng lại: tạo theo cùng mẫu trình bày với nút Xem PDF trên Web và Add-on, không phải PDF gốc.':'PDF gốc: ưu tiên nhà phát hành, sau đó là cổng Thuế và bản dựng AutoTax.')+' Mọi PDF dựng đều ghi rõ KHÔNG PHẢI GỐC.',
+    ' Tải PDF: ưu tiên nhà phát hành, sau đó cổng Thuế và cuối cùng PDF dựng AutoTax. Mọi bản dựng đều ghi rõ KHÔNG PHẢI GỐC.',
     result.errors.length===0);
   }else{throw Error('Định dạng tải không được hỗ trợ.');}
   exportCompleted=true;
@@ -1069,7 +1069,7 @@ async function exportFile(kind){
   if(kind==='all'){
    const warnings=[];
    await window.AutoTaxZipExport.batch(async()=>{
-    for(const type of ['excel','xml','html','pdf','pdfTax']){
+    for(const type of ['excel','xml','html','pdf']){
      const point=window.AutoTaxZipExport.mark();
      try{await exportFileCore(type)}
      catch(error){window.AutoTaxZipExport.rollback(point);warnings.push(type+': '+error.message)}
@@ -1211,7 +1211,7 @@ function init(){
   $('gdtPassword').classList.toggle('tax-secret-revealed');
  });
  $('closeGdtLoginError').addEventListener('click',()=>$('gdtLoginErrorDialog').close());
- for(const [id,kind] of [['exportAllZip','all'],['exportExcel','excel'],['exportXml','xml'],['exportHtml','html'],['exportPdf','pdf'],['exportPdfTax','pdfTax']])
+ for(const [id,kind] of [['exportAllZip','all'],['exportExcel','excel'],['exportXml','xml'],['exportHtml','html'],['exportPdf','pdf']])
   $(id).addEventListener('click',()=>exportFile(kind));
  window.addEventListener('pagehide',()=>{govtToken='';govtMst='';$('gdtPassword').value='';window.GdtVault?.lock()});
  refreshAccount();

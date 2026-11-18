@@ -251,19 +251,6 @@ async function tryOriginal({allowPortalOpen=false,download=false}={}){
    }
    if(started?.error)failures.push('Mở cổng qua Add-on: '+started.error);
   }
-  if(!bytes&&download){
-   // A GDT XML rendition is never a genuine issuer-origin PDF.
-   if(typeof window.Pdf?.buildInvoicePdf!=='function')
-    throw Error('Không có PDF nguồn và bộ dựng từ dữ liệu cổng Thuế chưa sẵn sàng.');
-   const lookup=window.HDDT.originalLookup(selected.row,selected.detail?.head||{});
-   const built=await window.Pdf.buildInvoicePdf(selected.row,selected.detail,lookup);
-   if(!isPdf(built))throw Error('Không dựng được bản thể hiện từ dữ liệu Thuế.');
-   const name=pdfFilename(selected,'tax').replace(/\.pdf$/i,'_BAN_DUNG_TU_XML_CQT.pdf');
-   await window.WebInvoiceApp.saveFile(name,built,'application/pdf');
-   status('Đã tải bản thể hiện dựng từ XML/CQT vì không có PDF nguồn. Đây KHÔNG PHẢI PDF GỐC. Bấm Xem PDF thuế để xem lại.');
-   $('viewTaxPdf').hidden=false;
-   return;
-  }
   if(!bytes)throw Error('Chưa có PDF nguồn thật cho hóa đơn này. '+
    (failures.length?failures.join('; ')+'. ':'')+
    'Hãy mở cổng phát hành, hoàn tất xác thực/CAPTCHA và tải PDF qua trang chính thức; nếu dùng Add-on, sau đó bấm thử lại.');

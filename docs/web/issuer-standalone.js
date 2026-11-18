@@ -144,7 +144,7 @@ async function bytesOf(response,lookup,row){
 }
 async function fetchOriginal(row,app,lookup={}){
  const provider=String(lookup.providerId||'');
- if(!['misa','minvoice','bachkhoa'].includes(provider))return null;
+ if(!['misa','minvoice','bachkhoa','viettel','hilo'].includes(provider))return null;
  const client=app?.getClient?.();
  if(!client?.auth?.getSession)return null;
  const session=(await client.auth.getSession()).data?.session;

@@ -53,7 +53,17 @@ test('a valid direct issuer URL works before loading tax detail',async()=>{
  const out=await f.AutoTaxPdfSource.resolve(row,f.WebInvoiceApp);
  assert.equal(out.origin,'issuer');
  assert.deepEqual(out.bytes,issuer);
- assert.deepEqual(f.calls,['direct']);
+ assert.deepEqual(f.calls,['cache','direct']);
+});
+
+test('captured issuer bytes take precedence over a slower direct URL',async()=>{
+ const captured=pdf('captured publisher PDF');
+ const f=fixture({captured,detailError:true});
+ f.HDDT.originalLookup=()=>({link:'https://trusted.example/invoice.pdf'});
+ const out=await f.AutoTaxPdfSource.resolve(row,f.WebInvoiceApp);
+ assert.equal(out.origin,'issuer');
+ assert.equal(out.bytes,captured);
+ assert.deepEqual(f.calls,['cache']);
 });
 
 test('enriched issuer data wins over tax bytes, without duplicated lookups',async()=>{

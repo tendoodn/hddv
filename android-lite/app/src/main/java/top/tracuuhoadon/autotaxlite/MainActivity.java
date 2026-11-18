@@ -134,7 +134,7 @@ public final class MainActivity extends Activity {
         settings.setLoadWithOverviewMode(true);
         settings.setCacheMode(WebSettings.LOAD_DEFAULT);
         settings.setUserAgentString(settings.getUserAgentString() +
-            " AutoTaxApp/1.2.30.4.6 " + (fullEdition ? "Full" : "Lite"));
+            " AutoTaxApp/1.2.30.4.7 " + (fullEdition ? "Full" : "Lite"));
 
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, false);

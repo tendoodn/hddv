@@ -4,13 +4,14 @@
   "channel": "production",
   "release_date": "2026-11-18",
   "hosting": "cloudflare-pages",
-  "extension_candidate_version": "1.2.30.4.12",
-  "extension_candidate_channel": "unpacked-zip",
+  "extension_candidate_version": "1.2.30.4.12.test2",
+  "extension_candidate_channel": "unpacked-test-zip",
   "apk_version": "1.2.30.2",
   "apk_binary_status": "Android source version updated; signed APK binary pending",
-  "release_notes": "P37: Khôi phục cột Đã nhập và checkbox như cũ, xóa nút/popup Nhập hàng. Tải PDF trên Web/Lite/PWA và Add-on chỉ còn 2 nguồn: PDF gốc nhà phát hành -> PDF dựng AutoTax gốc nếu không lấy được gốc. Bỏ xuất PDF nguồn CQT. Toàn bộ PDF chung thư mục PDF, tên PDF_Goc_MST_KyHieuSo.pdf hoặc PDF_Dung_Lai_MST_KyHieuSo.pdf. Fix lỗi 'Không có dữ liệu PDF để xuất' do bộ đóng ZIP lọc mất PDF dựng, thêm báo cáo lỗi chính xác. Đã đóng Add-on test1 từ nguồn mới nhất; Chrome/Cloudflare thực tế chưa nghiệm thu.",
+  "release_notes": "P38: PDF Web và Add-on chỉ xuất 1 file/hóa đơn (PDF_Goc nếu lấy được; nếu không PDF_Dung_Lai), bỏ PDF_CQT. Web ưu tiên PDF gốc đã xác minh trong cache Add-on, bổ sung 5 tuyến gốc Cloudflare (TS24, Minh Khang, Vĩnh Hy, VNISC, iCorp); các cổng thực tế cần kiểm E2E. Excel/XML/PDF/HTML căn 4 ô ngang đều. Sửa Add-on chặn nhầm quyền TENDOO365: nối RPC production, không mời mua khi đã có gói hoặc kiểm tra lỗi. Sản phẩm Tendoo tạo thành công 100% được tự bổ sung SKU đã xác thực vào catalog mã hóa cục bộ, không cần tải lại BC. Nếu thất bại/partial thiếu xác thực từng SKU sẽ không tự ghi. File BC tự tải thay toàn bộ SKU và liên kết như cũ. Đã đóng Add-on 1.2.30.4.12.test2 ZIP để người dùng kiểm tra.",
   "extension_manifest_version": "1.2.30.16",
   "apk_source_version": "1.2.30.4.12",
   "pdf_origin_source": "PDF_Goc -> PDF_Dung_Lai; no CQT source PDF; one unified PDF zip",
-  "pdf_origin_delivery": "p37 committed; addon test1 built, zip/manifests/JS validated; browser E2E pending"
+  "pdf_origin_delivery": "p38-source-committed; addon test2 complete and local regression tested; Cloudflare/Chrome issuer E2E unverified",
+  "extension_candidate_manifest_version": "1.2.30.17"
 }

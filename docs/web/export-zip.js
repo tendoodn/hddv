@@ -56,11 +56,27 @@
   // Unified PDF export. Both ORIGINAL and reconstructed AutoTax PDF
   // must belong to the same PDF ZIP. The previous split silently excluded
   // the fallback PDF and caused "Không có dữ liệu PDF để xuất".
-  if(kind==='pdf')return /\.pdf$/i.test(n);
+  if(kind==='pdf')return /^PDF_(?:Goc|Dung_Lai)_.+\.pdf$/i.test(basename(file.name));
   if(kind==='pdfTax')return false; // retired internal export mode
   return false;
  }
  function group(files,kind){
+  // PDF is a strict one-invoice/one-file output. Legacy PDF attached to
+  // HTML/XML packages is not an independent issuer original; ignore it.
+  // If both versions arrive for one seller+series+number, only PDF_Goc wins.
+  if(kind==='pdf'){
+   const selected=new Map();
+   for(const f of files.filter(f=>isKind(f,'pdf'))){
+    const name=basename(f.name);
+    const match=/^PDF_(Goc|Dung_Lai)_(.+)\.pdf$/i.exec(name);
+    if(!match)continue;
+    const key=match[2].toLocaleLowerCase('vi-VN');
+    const old=selected.get(key),original=match[1].toLowerCase()==='goc';
+    if(!old||(original&&!old.original))
+     selected.set(key,{name,data:f.data,originalPath:f.name,original});
+   }
+   return [...selected.values()].map(({original,...entry})=>entry);
+  }
   const out=[],used=new Set();
   for(const f of files.filter(f=>isKind(f,kind))){
    const pieces=f.name.replace(/\\/g,'/').split('/').filter(Boolean);

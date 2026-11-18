@@ -85,7 +85,7 @@
     // sco-query chậm hơn hẳn: 22/10/2026 mỗi lần tra ~46–49 s (kể cả 1 ngày, 0 kết quả), query ~0,3 s.
     // Từ bản cổng 26/10/2026 mỗi lần tra sco-query (cả lật trang) cần 1 captcha mới (ckey + cvalue ở query string và header).
     // V3 cố định đoạn tra cứu MTT tối đa 10 ngày; không phụ thuộc cấu hình cũ trong storage.
-    mtt: { ep: 'sco-query', label: 'Máy tính tiền', name: 'hóa đơn máy tính tiền', act: 'hóa đơn máy tính tiền', filter: { purchase: ';ttxly==8', sold: '' }, timeout: 90000, retries: 0, captcha: true, days: 10 },
+    mtt: { ep: 'sco-query', label: 'Máy tính tiền', name: 'hóa đơn máy tính tiền', act: 'hóa đơn máy tính tiền', filter: { purchase: ';ttxly==8', sold: '' }, timeout: 20000, retries: 0, captcha: true, days: 10 },
   };
   const action = (verb, row) => `${verb} (${FORMS[row.form].act} ${KINDS[row.kind].act})`;
 
@@ -339,6 +339,15 @@
   // → chờ như get() rồi lấy captcha mới (lượt riêng, không tính vào lượt giải sai).
   async function searchGet(form, url, act, opts) {
     if (!FORMS[form].captcha) return get(url, act, opts);
+    // The user-supplied hd goc.zip first requests authenticated sco-query
+    // WITHOUT CAPTCHA. Avoid forcing 2-4s CAPTCHA generation for every
+    // page; retain existing CAPTCHA challenge handling only if required.
+    try {
+      return await get(url, act, {...opts,timeout:Math.min(opts.timeout||20000,12000),retries:0});
+    } catch(error) {
+      if(error?.status===401||!captchaError(error))throw error;
+      // Real challenge: use the original AutoTax solver and backoff flow.
+    }
     for (let i = 1, rated = 0; ; i++) {
       const c = await solveCaptcha(opts.shouldStop);
       try {
@@ -368,6 +377,7 @@
     let total = 0;
     for (let attempt = 0; attempt <= TOTAL_RETRIES; attempt++) {
       let state = null;
+      const visitedStates=new Set();
       do {
         if (shouldStop()) return { rows: [...map.values()], total, stopped: true };
         const j = await json(await searchGet(form, URL_SEARCH(ep, KINDS[kind].path, s, state), act, { shouldStop, timeout: FORMS[form].timeout, retries: FORMS[form].retries, onWait, onRetry }));
@@ -382,9 +392,16 @@
         state = j.state;
         onPage(map.size);
         if(incoming.length)onBatch(incoming);
-        // get() already enforces the GDT cooldown before the next page.
+        // Stop when the source returns an empty/repeated page state. The
+        // reference implementation does not replay a whole month because
+        // total mismatches its last cursor; it reports partial data instead.
+        if(state){
+          const token=typeof state==='string'?state:JSON.stringify(state);
+          if(visitedStates.has(token)||!incoming.length){state=null;break}
+          visitedStates.add(token);
+        }
       } while (state && map.size < total);
-      if (map.size >= total) break;
+      if (map.size >= total || !state) break;
     }
     return { rows: [...map.values()], total };
   }

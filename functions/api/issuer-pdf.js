@@ -124,6 +124,45 @@ async function retrieve(payload){
   }
   return null;
  }
+ // Fixed public original-PDF routes derived from the supplied hd goc.zip
+ // provider registry. URLs are reconstructed server-side, never supplied as
+ // arbitrary fetch destinations by the client.
+ if(provider==='ts24'){
+  if(!codeValid(code))return null;
+  const url='https://tracuu.xuathoadon.vn/invoice/download/pdf/1/'+encodeURIComponent(code);
+  return boundedPdf(await getUpstream(url));
+ }
+ if(provider==='minhkhang'){
+  const id=String(payload.providerInvoiceId||'').replace(/^_/, '').trim();
+  if(!/^(?:\\d{10}|\\d{12}|\\d{13})$/.test(seller)||
+     !/^[A-Za-z0-9_-]{16,180}$/.test(id))return null;
+  const insertAt=seller.length+4;
+  const adjusted=id.length>insertAt&&id[insertAt]!=='_'?
+   id.slice(0,insertAt)+'_'+id.slice(insertAt):id;
+  return boundedPdf(await getUpstream(
+   'https://hoadondientuvat.com/Account/GenerateFile.aspx?type=pdf&r=ct_'+
+   encodeURIComponent(adjusted)));
+ }
+ if(provider==='vinhhy'){
+  const id=String(payload.providerInvoiceId||'').replace(/^_/, '').trim();
+  if(!/^[A-Za-z0-9_-]{16,180}$/.test(id))return null;
+  const adjusted=id.length>14&&id[14]!=='_'?id.slice(0,14)+'_'+id.slice(14):id;
+  return boundedPdf(await getUpstream(
+   'https://ehoadondientu.com/Account/GenerateFile.aspx?r=ct_'+
+   encodeURIComponent(adjusted)+'&type=pdf'));
+ }
+ if(provider==='vnisc'){
+  if(!codeValid(code))return null;
+  return boundedPdf(await getUpstream(
+   'https://invoice.abcsys.vn/Invoice/ViewPDF?InvoiceNumber='+encodeURIComponent(code)));
+ }
+ if(provider==='icorp'){
+  // Only the explicit Bizzi ERP provider route shipped in the source registry.
+  if(!codeValid(code))return null;
+  return boundedPdf(await getUpstream(
+   'https://hddt.bizzi.vn/erp/rest/s1//iam-entry/invoices/'+
+   encodeURIComponent(code)+'/pdf'));
+ }
  if(provider==='bachkhoa'){
   const template=Number(String(payload.templateCode||'').replace(/\D/g,''));
   const number=Number(invoiceNumber);
@@ -165,7 +204,7 @@ export async function onRequestPost({request}){
   const input=await request.text();
   if(input.length>3000)return reply('payload_too_large',413);
   const payload=JSON.parse(input);
-  if(!['misa','minvoice','bachkhoa','hilo','viettel'].includes(String(payload?.provider||'')))
+  if(!['misa','minvoice','bachkhoa','hilo','viettel','ts24','minhkhang','vinhhy','vnisc','icorp'].includes(String(payload?.provider||'')))
    return reply('provider_requires_official_portal',422);
   const found=await retrieve(payload);
   if(!found)return reply('issuer_has_not_returned_source_pdf',404);

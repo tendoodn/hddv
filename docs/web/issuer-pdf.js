@@ -4,6 +4,7 @@
 'use strict';
 const $=id=>document.getElementById(id);
 let current=null;
+let standaloneNative=null,standalonePortal=null;
 const title=v=>String(v??'').slice(0,200);
 const safe=v=>title(v).replace(/[\\/:*?"<>|\x00-\x1f]/g,'_');
 const dateVN=value=>{
@@ -28,6 +29,7 @@ const sourceChannel=record=>({
  'addon-verified-cache':'cache PDF gốc của Add-on',
  'official-direct-url':'URL chính thức của nhà phát hành',
  'addon-issuer-registry':'adapter nhà phát hành của Add-on',
+ 'web-public-issuer-api':'API nguồn trực tiếp Web/Cloudflare, không cần Add-on',
  'cqt-source-pdf-bytes':'PDF byte nguồn CQT'
 }[record?.sourceMethod]||'PDF nguồn đã nhận');
 function providerInstructions(name,link){
@@ -59,6 +61,27 @@ function updateLookup(selected,lookup,detail){
  if(link)$('issuerPdfLink').href=link;
  else $('issuerPdfLink').removeAttribute('href');
  $('issuerPdfHelp').textContent=providerInstructions(name,link);
+ refreshStandalone(selected);
+}
+// External official links use a literal <a> click: the user's click remains
+// inside browser user activation, including PWA and Android DownloadManager.
+function refreshStandalone(selected){
+ const source=window.AutoTaxIssuerStandalone;
+ const row=selected?.row,lookup=selected?.lookup||{};
+ const pdf=source?.nativeUrl?.(row,lookup)||'';
+ const portal=source?.portalUrl?.(row,lookup)||'';
+ if(standaloneNative){
+  standaloneNative.hidden=!pdf;
+  if(pdf)standaloneNative.href=pdf;
+  else standaloneNative.removeAttribute('href');
+  standaloneNative.setAttribute('download',safe(
+   (row?.nbmst||'MST')+'_'+(row?.khhdon||'')+'_'+(row?.shdon||'')+'_PDF_GOC_NPH.pdf'));
+ }
+ if(standalonePortal){
+  standalonePortal.hidden=!portal;
+  if(portal)standalonePortal.href=portal;
+  else standalonePortal.removeAttribute('href');
+ }
 }
 
 const app=()=>window.WebInvoiceApp;
@@ -83,7 +106,7 @@ function open(row){
  const canAttach=!!window.WebPdfExport?.attachUserPdf;
  $('issuerPdfAttach').disabled=!canAttach;
  $('issuerPdfFile').disabled=!canAttach;
- $('tryIssuerPdf').textContent='Tải PDF';
+ $('tryIssuerPdf').textContent='Tải PDF gốc';
  $('issuerPdfMeta').textContent='Hóa đơn '+title(row.khhdon)+' / '+title(row.shdon)+
   ' · MST bên bán '+title(row.nbmst)+(row.nmmst?' · MST bên mua '+title(row.nmmst):'');
  updateLookup(selected,sourceModule().lookupFor(row),null);
@@ -228,9 +251,27 @@ function init(){
  retry.addEventListener('click',()=>void tryOriginal({retry:true}));
  const portal=document.createElement('button');
  portal.id='openIssuerViaAddon';portal.type='button';portal.className='outline';portal.hidden=true;
- portal.textContent='Mở cổng qua Add-on';
+ portal.textContent='Mở cổng qua Add-on (tùy chọn)';
  retry.after(portal);
  portal.addEventListener('click',()=>void openIssuerViaAddon());
+ const native=document.createElement('a');
+ native.id='issuerNativeDownload';native.className='outline';
+ native.textContent='Tải PDF gốc trực tiếp (không Add-on)';
+ native.target='_blank';native.rel='noopener noreferrer';
+ native.hidden=true;portal.after(native);standaloneNative=native;
+ native.addEventListener('click',()=>{
+  if(current&&isCurrent(current))
+   status('Đã mở đường tải PDF của nhà phát hành. Trình duyệt hoặc Android sẽ xử lý tệp; chưa xác minh byte tải về.');
+ });
+ const official=document.createElement('a');
+ official.id='issuerOfficialPortal';official.className='outline';
+ official.textContent='Mở cổng nhà phát hành (không Add-on)';
+ official.target='_blank';official.rel='noopener noreferrer';
+ official.hidden=true;native.after(official);standalonePortal=official;
+ official.addEventListener('click',()=>{
+  if(current&&isCurrent(current))
+   status('Đã mở cổng nhà phát hành chính thức. Nếu có CAPTCHA, hãy hoàn thành tại đó và tải PDF nguồn.');
+ });
  $('closeIssuerPdf').addEventListener('click',()=>$('issuerPdfDialog').close());
  $('issuerPdfAttach').addEventListener('click',()=>void attachDownloaded());
  $('copyIssuerDetails').addEventListener('click',async()=>{
@@ -261,7 +302,15 @@ function init(){
   catch{const field=$('issuerPdfCode');field.focus();field.select();
    status('Không thể sao chép tự động. Mã đang được chọn để bạn sao chép bằng Ctrl+C.')}
  });
- $('tryIssuerPdf').addEventListener('click',()=>void tryOriginal({download:true}));
+ $('tryIssuerPdf').addEventListener('click',()=>{
+  // When neither issuer nor tax returned byte PDF, native supplier GET is
+  // still available with no extension; the user's click starts it directly.
+  if(current&&isCurrent(current)&&!current.preview?.bytes&&standaloneNative?.href&&
+      !standaloneNative.hidden){
+   standaloneNative.click();return;
+  }
+  void tryOriginal({download:true});
+ });
 }
 window.IssuerPdf={open};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();

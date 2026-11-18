@@ -89,6 +89,10 @@ async function open(row){
    (link?'Mở trang tra cứu để tải nếu cần. ':
     'Dữ liệu không có link trực tiếp; hãy lấy link từ người bán. ')+
    'Tệp do người dùng gắn KHÔNG được tự động coi là PDF gốc đã xác minh.');
+  // A click on "PDF Gốc" should preview a real available source immediately.
+  // The explicit "Thử lấy PDF gốc" button remains for retrying after CAPTCHA.
+  if((viaAddon||direct||sourcePdfFromTax(detail))&&d.open&&stamp===sequence)
+   void tryOriginal();
  }catch(err){
   status('Chưa đọc được dữ liệu nhà phát hành: '+(err.message||String(err)));
  }

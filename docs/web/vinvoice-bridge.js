@@ -125,6 +125,8 @@ async function fetchProvider(row,app=window.WebInvoiceApp,lookup={}){
   link:String(lookup.link||'').slice(0,2048),
   code:String(lookup.code||'').slice(0,300),
   providerName:String(lookup.name||lookup.providerName||'').slice(0,100),
+  providerId:String(lookup.providerId||'').slice(0,60),
+  documentId:String(lookup.documentId||'').slice(0,160),
   templateCode:String(lookup.templateCode||row?.khmshdon||'').slice(0,80),
   date:String(lookup.date||row?.tdlap||'').slice(0,40),
   ngcnhat:String(lookup.ngcnhat||row?.ngcnhat||'').slice(0,120),
@@ -151,7 +153,7 @@ async function fetchMisa(row,app=window.WebInvoiceApp,code=''){
  const response=await exchange(MISA_DIRECT,MISA_RESULT,{
   requestId:id(),accountId,ownerMst,sellerMst,invoiceNumber,
   series:String(row?.khhdon||''),code:String(code).trim()
- },20000);
+ },58000);
  if(response?.result?.ok===false)
   throw Error(String(response.result.error||'MISA chưa trả PDF nguồn.').slice(0,260));
  return decodePdf(response?.result);

@@ -26,7 +26,8 @@ function lookupFor(row,detail){
  // The GDT list can omit the seller MST while the authenticated XML/detail
  // contains it. The standalone issuer registry must receive the same
  // authoritative seller identity used by the Add-on.
- const sourceRow={...row,nbmst:head.nbmst||row.nbmst,
+ const sourceRow={...row,nbmst:head.nbmst||row.nbmst||
+  (row.kind==='sold'?window.WebInvoiceApp?.getMst?.():''),
   nmmst:head.nmmst||row.nmmst,
   khhdon:head.khhdon||row.khhdon,shdon:head.shdon||row.shdon};
  return window.AutoTaxIssuerStandalone?.enrich?.(sourceRow,detail,base)||base;
@@ -107,7 +108,8 @@ async function resolveInvoice(row,app,context){
  let lookup=lookupFor(row,detail);
  const sourceRow=()=>{
   const h=detail?.head||{};
-  return {...row,nbmst:h.nbmst||row.nbmst,nmmst:h.nmmst||row.nmmst,
+  return {...row,nbmst:h.nbmst||row.nbmst||
+   (row.kind==='sold'?app.getMst?.():''),nmmst:h.nmmst||row.nmmst,
    khhdon:h.khhdon||row.khhdon,shdon:h.shdon||row.shdon};
  };
  const ensureContext=()=>{
@@ -175,6 +177,17 @@ async function resolveInvoice(row,app,context){
   return pdf;
  };
 
+ const tryMisaAddon=async()=>{
+  const provider=String(lookup.providerId||lookup.name||lookup.providerName||'');
+  const code=String(lookup.code||lookup.secretCode||'').trim();
+  if(!/misa|meinvoice/i.test(provider)||!/^[a-z0-9_-]{6,64}$/i.test(code)||
+     !addon?.fetchMisa||!addon?.matches?.(lookup,sourceRow(),detail))return null;
+  const pdf=await trySource('MISA DownloadHandler qua Add-on',
+   ()=>addon.fetchMisa(sourceRow(),app,code));
+  if(pdf){sourceMethod='addon-misa-source-bytes';sourceHost='www.meinvoice.vn'}
+  return pdf;
+ };
+
  // Prefer issuer PDF bytes already verified and captured in this account's
  // Add-on cache. This avoids a redundant network request (up to 12 seconds)
  // when the user has already downloaded the same real invoice.
@@ -193,6 +206,8 @@ async function resolveInvoice(row,app,context){
 
  const lookupBefore=JSON.stringify(lookup);
  const triedProvider=!!(detail||lookup.code||lookup.secretCode||lookup.providerInvoiceId);
+ bytes=await tryMisaAddon();
+ if(bytes)return result('issuer',bytes);
  if(triedProvider){
   bytes=await tryProvider();
   if(bytes)return result('issuer',bytes);
@@ -214,6 +229,7 @@ async function resolveInvoice(row,app,context){
  }
  bytes=await tryStandalone();
  if(!bytes)bytes=await tryLink();
+ if(!bytes)bytes=await tryMisaAddon();
  if(!bytes&&(!triedProvider||JSON.stringify(lookup)!==lookupBefore))bytes=await tryProvider();
  if(bytes)return result('issuer',bytes);
 

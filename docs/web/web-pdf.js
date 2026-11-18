@@ -90,8 +90,17 @@ async function create(rows,mode='original'){
    const index=offset++;
    if(index>=rows.length)return;
    try{outputs[index]=await pdfForInvoice(rows[index],index,rows.length,mode)}
-   catch(e){errors.push('Hóa đơn '+(rows[index].khhdon||'')+' / '+
-    (rows[index].shdon||'')+': '+(e.message||String(e)))}
+   catch(e){
+    const row=rows[index];
+    let official='';
+    try{
+     const lookup=window.AutoTaxPdfSource.lookupFor(row);
+     official=window.AutoTaxIssuerStandalone?.portalUrl?.(row,lookup)||'';
+    }catch{/* A missing registry must not break the failure report. */}
+    errors.push('Hóa đơn '+(row.khhdon||'')+' / '+(row.shdon||'')+
+      ': '+(e.message||String(e))+
+      (official?' · Cổng nhà phát hành để tải thủ công: '+official:''));
+   }
   }
  };
  await Promise.all(Array.from({length:Math.min(2,rows.length)},worker));

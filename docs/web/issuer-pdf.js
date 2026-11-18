@@ -43,6 +43,7 @@ function providerInstructions(name,link){
 async function open(row){
  const d=$('issuerPdfDialog'),app=window.WebInvoiceApp,stamp=++sequence;
  current=null;
+ const taxView=$('viewTaxPdf');if(taxView)taxView.hidden=true;
  const replay=$('previewIssuerPdf');if(replay)replay.hidden=true;
  $('issuerPdfFile').value='';
  $('issuerPdfAttach').disabled=true;
@@ -77,7 +78,7 @@ async function open(row){
   const canAttach=!!window.WebPdfExport?.attachUserPdf;
   $('issuerPdfAttach').disabled=!canAttach;
   $('issuerPdfFile').disabled=!canAttach;
-  $('tryIssuerPdf').textContent='Thử lấy PDF gốc';
+  $('tryIssuerPdf').textContent='Tải PDF gốc';
   // Always allow a real attempt: a tax-portal source PDF can exist even
   // when there is no direct issuer URL or installed Add-on.
   $('tryIssuerPdf').disabled=false;
@@ -170,7 +171,7 @@ async function showSourcePreview(selected,record){
   title,label,filename:pdfFilename(selected,record.origin)
  });
 }
-async function tryOriginal({allowPortalOpen=false}={}){
+async function tryOriginal({allowPortalOpen=false,download=false}={}){
  const selected=current;if(!selected?.row)return;
  const button=$('tryIssuerPdf');button.disabled=true;
  status('Đang tìm PDF nguồn: nhà phát hành → Add-on/liên kết → cổng Thuế…');
@@ -205,11 +206,24 @@ async function tryOriginal({allowPortalOpen=false}={}){
    if(current!==selected)return;
    if(started?.ok){
     status('Đã mở đúng hóa đơn tại cổng nhà phát hành bằng Add-on. '+
-     'Hãy nhập mã/CAPTCHA nếu được yêu cầu, bấm “Thử lấy PDF gốc” trên bảng AutoTax của cổng. '+
+     'Hãy nhập mã/CAPTCHA nếu được yêu cầu, bấm “Tải PDF gốc” trên bảng AutoTax của cổng. '+
      'Khi nhận được PDF, quay lại Web bấm “PDF Gốc” để xem trước và tải về.');
     return;
    }
    if(started?.error)failures.push('Mở cổng qua Add-on: '+started.error);
+  }
+  if(!bytes&&download){
+   // A GDT XML rendition is never a genuine issuer-origin PDF.
+   if(typeof window.Pdf?.buildInvoicePdf!=='function')
+    throw Error('Không có PDF nguồn và bộ dựng từ dữ liệu cổng Thuế chưa sẵn sàng.');
+   const lookup=window.HDDT.originalLookup(selected.row,selected.detail?.head||{});
+   const built=await window.Pdf.buildInvoicePdf(selected.row,selected.detail,lookup);
+   if(!isPdf(built))throw Error('Không dựng được bản thể hiện từ dữ liệu Thuế.');
+   const name=pdfFilename(selected,'tax').replace(/\.pdf$/i,'_BAN_DUNG_TU_XML_CQT.pdf');
+   await window.WebInvoiceApp.saveFile(name,built,'application/pdf');
+   status('Đã tải bản thể hiện dựng từ XML/CQT vì không có PDF nguồn. Đây KHÔNG PHẢI PDF GỐC. Bấm Xem PDF thuế để xem lại.');
+   $('viewTaxPdf').hidden=false;
+   return;
   }
   if(!bytes)throw Error('Chưa có PDF nguồn thật cho hóa đơn này. '+
    (failures.length?failures.join('; ')+'. ':'')+
@@ -218,12 +232,22 @@ async function tryOriginal({allowPortalOpen=false}={}){
    throw Error('Tệp PDF nguồn không hợp lệ hoặc vượt 12 MB.');
   selected.preview={bytes:new Uint8Array(bytes),origin};
   const replay=$('previewIssuerPdf');if(replay)replay.hidden=false;
-  status(origin==='tax'
-   ?'Đã nhận PDF thật từ dữ liệu cổng Thuế; đang mở xem trước. Bấm Tải PDF trong trình xem để lưu.'
-   :'Đã nhận PDF từ nhà phát hành; đang mở xem trước. Bấm Tải PDF trong trình xem để lưu.');
-  await showSourcePreview(selected,selected.preview);
+  if(download){
+   await window.WebInvoiceApp.saveFile(pdfFilename(selected,origin),selected.preview.bytes,'application/pdf');
+   status(origin==='tax'
+    ?'Đã tải PDF thật do cổng Thuế trả về (không phải PDF nhà phát hành).'
+    :'Đã tải PDF gốc thực từ nhà phát hành.');
+  }else{
+   status(origin==='tax'
+    ?'Đã nhận PDF thật từ dữ liệu cổng Thuế; đang mở xem trước. Bấm Tải PDF trong trình xem để lưu.'
+    :'Đã nhận PDF từ nhà phát hành; đang mở xem trước. Bấm Tải PDF trong trình xem để lưu.');
+   await showSourcePreview(selected,selected.preview);
+  }
  }catch(err){
-  if(current===selected)status('Chưa thể lấy PDF gốc: '+(err.message||String(err)));
+  if(current===selected){
+    status('Chưa thể lấy PDF gốc: '+(err.message||String(err))+'. Có thể chọn Xem PDF thuế.');
+    $('viewTaxPdf').hidden=false;
+   }
  }finally{
   if(current===selected)button.disabled=false;
  }
@@ -252,7 +276,19 @@ async function attachDownloaded(){
  finally{btn.disabled=!current?.row}
 }
 function init(){
- $('issuerPdfDialog').addEventListener('close',()=>{sequence++;current=null;const replay=$('previewIssuerPdf');if(replay)replay.hidden=true});
+ $('issuerPdfDialog').addEventListener('close',()=>{sequence++;current=null;const replay=$('previewIssuerPdf');if(replay)replay.hidden=true;$('viewTaxPdf').hidden=true});
+ const tax=document.createElement('button');
+ tax.id='viewTaxPdf';tax.type='button';tax.className='outline';
+ tax.textContent='Xem PDF thuế';tax.hidden=true;
+ $('tryIssuerPdf').after(tax);
+ tax.addEventListener('click',async()=>{
+  const selected=current;if(!selected)return;
+  try{
+   const pdf=sourcePdfFromTax(selected.detail);
+   if(pdf)await showSourcePreview(selected,{bytes:pdf,origin:'tax'});
+   else await window.WebPdfPreview.open(selected.row);
+  }catch(error){if(current===selected)status('Không mở được PDF thuế: '+(error.message||String(error)))}
+ });
  const replay=document.createElement('button');
  replay.id='previewIssuerPdf';replay.type='button';replay.className='outline';
  replay.textContent='Xem lại PDF nguồn';replay.hidden=true;
@@ -287,7 +323,7 @@ function init(){
   catch{const field=$('issuerPdfCode');field.focus();field.select();
    status('Không thể sao chép tự động. Mã đang được chọn để bạn sao chép bằng Ctrl+C.')}
  });
- $('tryIssuerPdf').addEventListener('click',()=>void tryOriginal({allowPortalOpen:true}));
+ $('tryIssuerPdf').addEventListener('click',()=>void tryOriginal({download:true}));
 }
 window.IssuerPdf={open};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();

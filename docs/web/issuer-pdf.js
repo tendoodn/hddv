@@ -194,6 +194,26 @@ async function tryOriginal({allowPortalOpen=false,download=false}={}){
    try{bytes=await fetchDirectPdf(selected.link);origin='issuer'}
    catch(e){failures.push('Nhà phát hành: '+(e.message||String(e)))}
   }
+  // All-source engine: supplied hd goc.zip provider registry (TVAN/seller
+  // mappings) chooses the issuer and a verified original-PDF route. This
+  // covers every configured supplier, not just the MISA special case.
+  if(!bytes&&selected.viaAddon){
+   try{
+    const bridge=window.AutoTaxIssuerBridge||window.AutoTaxVinvoiceBridge;
+    const head=selected.detail?.head||{};
+    const lookup={
+     link:selected.link,code:selected.code,name:$('issuerPdfName').value,
+     ngcnhat:head.ngcnhat||head.NgcNhat||selected.row.ngcnhat,
+     msttcgp:head.msttcgp||head.MSTTCGP||selected.row.msttcgp,
+     providerInvoiceId:head.providerInvoiceId||head.dlhhdon||head.idhhdon||'',
+     templateCode:head.khmshdon||selected.row.khmshdon,
+     date:head.nlap||selected.row.tdlap,
+     qrCode:head.qrCode||head.qrcode||''
+    };
+    bytes=await bridge?.fetchProvider?.(selected.row,window.WebInvoiceApp,lookup);
+    if(bytes)origin='issuer';
+   }catch(e){failures.push('Engine nhà phát hành: '+(e.message||String(e)))}
+  }
   if(!bytes&&selected.viaAddon&&/misa|meinvoice/i.test($('issuerPdfName').value)){
    try{
     const bridge=window.AutoTaxIssuerBridge||window.AutoTaxVinvoiceBridge;

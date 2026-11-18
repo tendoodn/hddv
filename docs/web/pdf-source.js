@@ -1,9 +1,10 @@
-/* Select the best available PDF without changing AutoTax's existing renderer. */
+/* Source PDF only: issuer bytes -> CQT PDF bytes. Never invoke AutoTax XML renderer here. */
 (()=>{
 'use strict';
 const MAX_PDF=12*1024*1024;
 const MAX_PAYLOAD=24*1024*1024;
 const inFlight=new Map();
+const clock=()=>globalThis.performance?.now?.()??Date.now();
 const validPdf=bytes=>bytes instanceof Uint8Array&&bytes.byteLength>=5&&
  bytes[0]===37&&bytes[1]===80&&bytes[2]===68&&bytes[3]===70&&bytes[4]===45;
 const isSourcePdf=bytes=>validPdf(bytes)&&bytes.byteLength<=MAX_PDF;
@@ -84,7 +85,8 @@ async function readDirect(url,row,lookup){
 }
 
 async function resolveInvoice(row,app,context){
- const failures=[];
+ const started=clock(),failures=[];
+ let detailMs=0,issuerMs=0;
  const addon=bridge();
  let detail=app.peekDetail?.(row);
  if(detail?.error)detail=null;
@@ -92,16 +94,18 @@ async function resolveInvoice(row,app,context){
  const ensureContext=()=>{
   if(invoiceContext(app)!==context)throw Error('Tài khoản hoặc MST đã thay đổi. Hãy chọn lại hóa đơn.');
  };
- const result=(origin,bytes)=>{ensureContext();return {origin,bytes,lookup,detail,reason:failures.join('; ')}};
+ const result=(origin,bytes)=>{ensureContext();return {origin,bytes,lookup,detail,reason:failures.join('; '),
+  timings:{detailMs:Math.round(detailMs),issuerMs:Math.round(issuerMs),totalMs:Math.round(clock()-started)}}};
  const trySource=async(label,get)=>{
   ensureContext();
+  const start=clock();
   try{
    const bytes=await get();
    return isSourcePdf(bytes)?bytes:null;
   }catch(error){
    failures.push(label+': '+(error.message||String(error)));
    return null;
-  }
+  }finally{issuerMs+=clock()-start}
  };
  const triedLinks=new Set();
  const tryLink=async()=>{
@@ -131,8 +135,10 @@ async function resolveInvoice(row,app,context){
  }
  if(!detail){
   ensureContext();
+  const detailStart=clock();
   try{detail=await app.fetchDetail(row)}
   catch(error){failures.push('Dữ liệu cổng Thuế: '+(error.message||String(error)))}
+  finally{detailMs+=clock()-detailStart}
   ensureContext();
   if(detail)lookup=lookupFor(row,detail);
  }
@@ -143,17 +149,6 @@ async function resolveInvoice(row,app,context){
  const taxPdf=taxPdfFromDetail(row,detail);
  if(isSourcePdf(taxPdf))return result('tax',taxPdf);
  if(!failures.length)failures.push('Chưa nhận được PDF nhà phát hành hoặc PDF trong dữ liệu cổng Thuế.');
- if(detail&&window.Pdf?.buildInvoicePdf){
-  ensureContext();
-  try{
-   bytes=await window.Pdf.buildInvoicePdf(row,detail,lookup);
-   if(!validPdf(bytes))throw Error('Bộ dựng không trả được tệp PDF.');
-  }catch(error){
-   failures.push('Bản dựng AutoTax: '+(error.message||String(error)));
-   bytes=null;
-  }
-  if(bytes)return result('rendered',bytes);
- }
  return result('',null);
 }
 

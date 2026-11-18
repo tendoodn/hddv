@@ -1,4 +1,5 @@
-/* Source PDF only: issuer bytes -> CQT PDF bytes. Never invoke AutoTax XML renderer here. */
+/* User-selected PDF download priority: real issuer PDF -> real GDT PDF -> existing AutoTax PDF renderer. 
+ * The renderer is only a LAST resort, never labelled as issuer or official GDT PDF. */
 (()=>{
 'use strict';
 const MAX_PDF=12*1024*1024;
@@ -27,11 +28,16 @@ function lookupFor(row,detail){
 
 function taxPdfFromDetail(row,detail){
  if(!detail)return null;
- if(Object.hasOwn(detail,'taxPdf'))return isSourcePdf(detail.taxPdf)?detail.taxPdf:null;
- // Older detail cache entries contain the matched XML and the original ZIP entries.
- if(!detail.xml)return null;
- const xmlCount=Object.keys(detail.files||{}).filter(name=>/\.xml$/i.test(name)).length;
- const bytes=window.HDDT.sourcePdfFromInvoiceFiles?.(detail.files,row,{matchedXml:xmlCount===1});
+ // A real PDF returned directly from the tax portal has priority over any
+ // XML/HTML generated printout. A null 'taxPdf' must NOT hide actual ZIP files.
+ if(isSourcePdf(detail.taxPdf))return detail.taxPdf;
+ const files=detail.files||{};
+ const xmlCount=Object.keys(files).filter(name=>/\.xml$/i.test(name)).length;
+ if(!Object.keys(files).some(name=>/\.pdf$/i.test(name)))return null;
+ // A single PDF belongs to this invoice only when the matched source XML
+ // exists; otherwise require a unique series + number filename match.
+ const matchedXml=!!detail.xml&&xmlCount===1;
+ const bytes=window.HDDT.sourcePdfFromInvoiceFiles?.(files,row,{matchedXml});
  return isSourcePdf(bytes)?bytes:null;
 }
 
@@ -179,7 +185,23 @@ async function resolveInvoice(row,app,context){
   sourceMethod='cqt-source-pdf-bytes';sourceHost='hoadondientu.gdt.gov.vn';
   return result('tax',taxPdf);
  }
- if(!failures.length)failures.push('Chưa nhận được PDF nhà phát hành hoặc PDF trong dữ liệu cổng Thuế.');
+ // Last fallback: reuse the EXACT existing AutoTax PDF renderer (no
+ // template, watermark, signature or styling changes in this module).
+ // 3in1's HTML->Chromium converter is deliberately not used here: its
+ // output is reconstructed, not an official PDF returned by the tax portal.
+ if(detail&&window.Pdf?.buildInvoicePdf){
+  ensureContext();
+  const startedRender=clock();
+  try{
+   const rebuilt=await window.Pdf.buildInvoicePdf(row,detail,lookup);
+   ensureContext();
+   if(!isSourcePdf(rebuilt))throw Error('PDF dựng vượt 12 MB hoặc không hợp lệ.');
+   sourceMethod='autotax-existing-renderer';sourceHost='';
+   return result('rendered',rebuilt);
+  }catch(error){failures.push('PDF dựng AutoTax: '+(error.message||String(error)))}
+  finally{detailMs+=clock()-startedRender}
+ }
+ if(!failures.length)failures.push('Chưa lấy được PDF nhà phát hành, PDF nguồn CQT hoặc PDF dựng AutoTax.');
  return result('',null);
 }
 

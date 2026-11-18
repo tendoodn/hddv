@@ -53,11 +53,11 @@
   if(kind==='excel')return /\.xlsx$/i.test(n)&&!/\/(?:nhap_hang|nhapkho|nhaphang)\//i.test(file.name)&&!/^nhap_kho_/i.test(basename(file.name))&&!/tao_them_sp/i.test(n);
   if(kind==='xml')return /\.xml$/i.test(n);
   if(kind==='html')return /\.html?$/i.test(n);
-  // Source PDF returned by CQT is a REAL PDF source, not AutoTax's
-  // reconstructed representation. Keep it in the original/source ZIP.
-  const rebuilt=/^(?:pdf_thue_|pdf_dung_tu_thue\/|pdf_dung_lai_tu_cqt_khong_phai_goc\/)/i.test(file.name);
-  if(kind==='pdfTax')return /\.pdf$/i.test(n)&&rebuilt;
-  if(kind==='pdf')return /\.pdf$/i.test(n)&&!rebuilt;
+  // Unified PDF export. Both ORIGINAL and reconstructed AutoTax PDF
+  // must belong to the same PDF ZIP. The previous split silently excluded
+  // the fallback PDF and caused "Không có dữ liệu PDF để xuất".
+  if(kind==='pdf')return /\.pdf$/i.test(n);
+  if(kind==='pdfTax')return false; // retired internal export mode
   return false;
  }
  function group(files,kind){
@@ -119,7 +119,7 @@
     if(selected.length)all.push({name:output[kind],data:window.Zip.writeZip(category(files,kind))});
    }
    const pdfEntries=[],pdfNotes=[];
-   for(const kind of ['pdf','pdfTax']){
+   for(const kind of ['pdf']){
     if(!group(files,kind).length)continue;
     const selected=category(files,kind);
     for(const file of selected){
@@ -148,8 +148,17 @@
    await storage.saveRootArchive(output.all,window.Zip.writeZip(all));
    return output.all;
   }
-  if(['xml','html','pdfTax','pdf'].includes(label)){
-   const zip=window.Zip.writeZip(category(files,label));
+  if(['xml','html','pdf'].includes(label)){
+   // When every invoice fails, keep the diagnostic report downloadable
+   // instead of masking its real errors with the generic "no PDF data".
+   const failedPdf=label==='pdf'&&!group(files,'pdf').length;
+   const entries=failedPdf?[{
+    name:'THONG_TIN_NGUON.txt',
+    data:enc.encode('Không tải được PDF nào.\n'+files
+      .filter(f=>/nguon_pdf_ma_tra_cuu\.txt$/i.test(f.name))
+      .map(f=>new TextDecoder().decode(f.data)).join('\n'))
+   }]:category(files,label);
+   const zip=window.Zip.writeZip(entries);
    await storage.saveRootArchive(output[label],zip);
    return output[label];
   }

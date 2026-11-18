@@ -82,6 +82,8 @@ async function open(row){
   // Always allow a real attempt: a tax-portal source PDF can exist even
   // when there is no direct issuer URL or installed Add-on.
   $('tryIssuerPdf').disabled=false;
+  // Keep the CQT rendition viewer available even when neither issuer nor GDT supplied PDF bytes.
+  $('viewTaxPdf').hidden=false;
   $('issuerPdfHelp').textContent=providerInstructions(source?.name||catalog?.name||'',link)+
    ' Nếu cổng đã xác thực nhưng Web bị CORS chặn, tải tệp trên chính trang phát hành hoặc dùng Add-on để nhận PDF qua phiên trang đó.';
   const previouslyAttached=window.WebPdfExport?.hasUserPdf(row);

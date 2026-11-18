@@ -15,6 +15,8 @@ const REGISTRY_DIRECT='AUTOTAX_ISSUER_REGISTRY_WEB_DIRECT_V1';
 const REGISTRY_RESULT='AUTOTAX_ISSUER_REGISTRY_WEB_RESULT_V1';
 const MISA_DIRECT='AUTOTAX_ISSUER_MISA_WEB_DIRECT_V1';
 const MISA_RESULT='AUTOTAX_ISSUER_MISA_WEB_RESULT_V1';
+const MISA_NATIVE='AUTOTAX_ISSUER_MISA_WEB_NATIVE_V1';
+const MISA_NATIVE_RESULT='AUTOTAX_ISSUER_MISA_WEB_NATIVE_RESULT_V1';
 const MAX=12*1024*1024;
 let availability={value:null,at:0},probePending=null;
 const id=()=>crypto.randomUUID();
@@ -151,7 +153,33 @@ async function fetchMisa(row,app=window.WebInvoiceApp,code=''){
   throw Error(String(response.result.error||'MISA chưa trả PDF nguồn.').slice(0,260));
  return decodePdf(response?.result);
 }
-const api=Object.freeze({matches,retrieve,hasAddon,openPortal,fetchProvider,fetchMisa});
+// Called only from a user click on the Web/Lite PDF-goc download control.
+// The native Chrome route is the hd goc.zip fallback: it saves a file, but
+// it DOES NOT return the file's bytes or claim a verified PDF SHA-256.
+async function downloadMisaNative(row,app=window.WebInvoiceApp,lookup={}){
+ const code=String(lookup.code||'').trim();
+ const accountId=String(app?.getAccount?.()?.id||'');
+ const ownerMst=clean(app?.getMst?.()),sellerMst=clean(row?.nbmst);
+ const number=String(row?.shdon??'').trim(),series=String(row?.khhdon||'').trim();
+ if(!/^[A-Z0-9_-]{6,64}$/i.test(code)||
+    !/^[0-9a-f-]{36}$/i.test(accountId)||
+    !/^(?:\\d{10}|\\d{12}|\\d{13})$/.test(ownerMst)||
+    !/^(?:\\d{10}|\\d{12}|\\d{13})$/.test(sellerMst)||
+    !number||number.length>40||series.length>60)
+  return {ok:false,error:'Thiếu định danh hoặc mã tra cứu MISA hợp lệ.'};
+ if(!await hasAddon(true))return {ok:false,unavailable:true,
+  error:'Không có AutoTax Add-on trên thiết bị này. Hãy dùng cổng nhà phát hành.'};
+ const response=await exchange(MISA_NATIVE,MISA_NATIVE_RESULT,{
+  requestId:id(),accountId,ownerMst,sellerMst,invoiceNumber:number,series,code
+ },35000);
+ const result=response?.result;
+ if(!result)return {ok:false,error:'Không có phản hồi xác nhận tải PDF từ Add-on.'};
+ return result?.ok&&result?.downloadedViaChrome?
+   {ok:true,downloadedViaChrome:true,bytes:Number(result.bytes||0),filename:String(result.filename||''),
+    verifiedBytes:false}:
+   {ok:false,error:String(result.error||'MISA chưa trả PDF tải được.').slice(0,280)};
+}
+const api=Object.freeze({matches,retrieve,hasAddon,openPortal,fetchProvider,fetchMisa,downloadMisaNative});
 window.AutoTaxIssuerBridge=api;
 window.AutoTaxVinvoiceBridge=api;
 })();

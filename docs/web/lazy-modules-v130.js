@@ -64,7 +64,7 @@ async function ensureExport(kind){
  }
  await ensureCommon();
  if(kind==='pdf'||kind==='pdfTax'||kind==='all'){
-  if(!pdf)pdf=load('web-pdf.js?v=20261118-p35-three-tier').catch(error=>{pdf=null;throw error});
+  if(!pdf)pdf=load('web-pdf.js?v=20261118-p36-naming-metrics').catch(error=>{pdf=null;throw error});
   await pdf;
  }
 }

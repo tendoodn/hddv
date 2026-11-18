@@ -41,12 +41,13 @@ function taxPdfFromDetail(row,detail){
  return isSourcePdf(bytes)?bytes:null;
 }
 
-function directLink(link){
+function directLink(link,providerDeclared=false){
  try{
   const url=new URL(link);
   if(url.protocol==='https:'&&!url.username&&!url.password&&(!url.port||url.port==='443')&&
      window.IssuerPortals?.describe(url.href)&&
-     (/\.(?:pdf|zip)$/i.test(url.pathname)||/\/(?:download|export)[^/]*|\/pdf(?:\/|$)|format=(?:pdf|zip)/i.test(url.pathname+url.search)))return url.href;
+     (providerDeclared||/\.(?:pdf|zip)$/i.test(url.pathname)||
+      /\/(?:download|export)[^/]*|\/pdf(?:\/|$)|format=(?:pdf|zip)/i.test(url.pathname+url.search)))return url.href;
  }catch{/* Provider registry or an assisted lookup can still be used. */}
  return '';
 }
@@ -138,12 +139,17 @@ async function resolveInvoice(row,app,context){
   return pdf;
  };
  const tryLink=async()=>{
-  const url=directLink(lookup.link);
-  if(!url||triedLinks.has(url))return null;
-  triedLinks.add(url);
-  const pdf=await trySource('Nhà phát hành',()=>readDirect(url,row,lookup));
-  if(pdf){sourceMethod='official-direct-url';sourceHost=new URL(url).hostname}
-  return pdf;
+  // Use provider-derived official direct PDFs instead of just the homepage.
+  // TS24, Minh Khang, Vinh Hy, VNISC and iCorp may expose these routes
+  // when a genuine lookup code/providerInvoiceId is present.
+  const sources=[directLink(lookup.directPdfUrl,true),directLink(lookup.link)];
+  for(const url of sources){
+   if(!url||triedLinks.has(url))continue;
+   triedLinks.add(url);
+   const pdf=await trySource('PDF nhà phát hành',()=>readDirect(url,row,lookup));
+   if(pdf){sourceMethod='official-direct-url';sourceHost=new URL(url).hostname;return pdf}
+  }
+  return null;
  };
  const tryProvider=async()=>{
   if(!addon?.matches?.(lookup,row,detail))return null;

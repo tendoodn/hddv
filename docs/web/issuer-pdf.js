@@ -160,7 +160,7 @@ async function tryOriginal({download=false,retry=false}={}){
   button.textContent='Tải HĐ gốc';
   if(download){
    if(typeof window.AutoTaxDownloadFolder?.save==='function'){
-    const directory=record.origin==='rendered'?'PDF_Dung_Lai_Tu_CQT_Khong_Phai_Goc/':'';
+    const directory='PDF/'; // Source and AutoTax rendition share the PDF folder.
     await app().saveFile(directory+pdfFilename(selected,record),record.bytes,'application/pdf');
    }
    else {
@@ -172,7 +172,7 @@ async function tryOriginal({download=false,retry=false}={}){
     setTimeout(()=>URL.revokeObjectURL(url),30000);
    }
    if(isCurrent(selected))status(
-    (record.origin==='rendered'?'Không có PDF gốc/PDF nguồn CQT. Đã gửi PDF DỰNG AutoTax (không phải gốc) tới bộ tải. ':
+    (record.origin==='rendered'?'Không có PDF gốc nhà phát hành. Đã gửi PDF DỰNG AutoTax (không phải gốc) tới bộ tải. ':
      'Đã gửi '+description.name+' tới bộ tải. ')+evidence);
   }else{
    status(description.label+' '+evidence);

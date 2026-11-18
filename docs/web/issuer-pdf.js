@@ -17,6 +17,19 @@ function verifiedHttps(value){
  catch{return ''}
 }
 const status=message=>{$('issuerPdfStatus').textContent=message};
+// Hash the exact bytes used by BOTH preview and download. It is a local
+// source checksum, not a claim that Chrome's saved file was re-read from disk.
+async function sourceFingerprint(bytes){
+ if(!globalThis.crypto?.subtle?.digest)return '';
+ const hash=await globalThis.crypto.subtle.digest('SHA-256',bytes);
+ return [...new Uint8Array(hash)].map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+const sourceChannel=record=>({
+ 'addon-verified-cache':'cache PDF gốc của Add-on',
+ 'official-direct-url':'URL chính thức của nhà phát hành',
+ 'addon-issuer-registry':'adapter nhà phát hành của Add-on',
+ 'cqt-source-pdf-bytes':'PDF byte nguồn CQT'
+}[record?.sourceMethod]||'PDF nguồn đã nhận');
 function providerInstructions(name,link){
  const supplier=window.IssuerPortals?.describe(link);
  if(supplier?.id==='kiotviet')
@@ -113,9 +126,14 @@ async function tryOriginal({download=false,retry=false}={}){
   $('openIssuerViaAddon').hidden=!missingIssuer;
   retryButton.hidden=!missingIssuer;
   if(!record.bytes)throw Error(record.reason||'Chưa có dữ liệu PDF cho hóa đơn này.');
+  const fingerprint=await sourceFingerprint(record.bytes).catch(()=>'');
+  if(!isCurrent(selected))return;
   selected.preview=record;
+  selected.previewSha256=fingerprint;
   $('previewIssuerPdf').hidden=false;
   const description=descriptions[record.origin];
+  const evidence=sourceChannel(record)+(record.sourceHost?' · '+record.sourceHost:'')+
+   ' · '+record.bytes.byteLength+' byte'+(fingerprint?' · SHA-256 '+fingerprint:'');
   button.textContent='Tải '+description.name;
   if(download){
    if(typeof window.AutoTaxDownloadFolder?.save==='function'){
@@ -130,9 +148,9 @@ async function tryOriginal({download=false,retry=false}={}){
     link.click();
     setTimeout(()=>URL.revokeObjectURL(url),30000);
    }
-   if(isCurrent(selected))status('Đã gửi '+description.name+' tới bộ tải.');
+   if(isCurrent(selected))status('Đã gửi '+description.name+' tới bộ tải. '+evidence);
   }else{
-   status(description.label);
+   status(description.label+' '+evidence);
    await showSourcePreview(selected,record);
   }
  }catch(error){

@@ -6,8 +6,8 @@ android {
         applicationId 'top.tracuuhoadon.autotaxlite'
         minSdk 24
         targetSdk 35
-        versionCode 1230408
-        versionName '1.2.30.4.8'
+        versionCode 1230409
+        versionName '1.2.30.4.9'
     }
     buildTypes {
         debug {

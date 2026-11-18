@@ -95,7 +95,18 @@ async function create(rows,mode='original'){
   }
  };
  await Promise.all(Array.from({length:Math.min(2,rows.length)},worker));
- const results=outputs.filter(Boolean),
+ // One invoice/filename identity -> one PDF. When the same invoice occurs
+ // twice in the export rows, the issuer original takes precedence over the
+ // AutoTax rebuilt copy. Never save both for the same invoice.
+ const byInvoice=new Map();
+ for(const file of outputs.filter(Boolean)){
+  const identity=file.name.replace(/^PDF\//,'')
+   .replace(/^PDF_(?:Goc|Dung_Lai)_/i,'').toLocaleLowerCase('vi-VN');
+  const previous=byInvoice.get(identity);
+  if(!previous||file.kind==='original'&&previous.kind!=='original')
+   byInvoice.set(identity,file);
+ }
+ const results=[...byInvoice.values()],
   originals=results.filter(x=>x.kind==='original').length,
   attachments=results.filter(x=>x.kind==='tax_attachment').length,
   userSupplied=0,

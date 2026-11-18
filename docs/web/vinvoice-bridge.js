@@ -131,6 +131,8 @@ async function fetchProvider(row,app=window.WebInvoiceApp,lookup={}){
   qrCode:String(lookup.qrCode||'').slice(0,750)
  };
  const response=await exchange(REGISTRY_DIRECT,REGISTRY_RESULT,request,26000);
+ if(response?.result?.ok===false)
+  throw Error(String(response.result.error||'Cổng nhà phát hành cần mã tra cứu hoặc CAPTCHA.').slice(0,260));
  return decodePdf(response?.result);
 }
 async function fetchMisa(row,app=window.WebInvoiceApp,code=''){
@@ -145,6 +147,8 @@ async function fetchMisa(row,app=window.WebInvoiceApp,code=''){
   requestId:id(),accountId,ownerMst,sellerMst,invoiceNumber,
   series:String(row?.khhdon||''),code:String(code).trim()
  },20000);
+ if(response?.result?.ok===false)
+  throw Error(String(response.result.error||'MISA chưa trả PDF nguồn.').slice(0,260));
  return decodePdf(response?.result);
 }
 const api=Object.freeze({matches,retrieve,hasAddon,openPortal,fetchProvider,fetchMisa});

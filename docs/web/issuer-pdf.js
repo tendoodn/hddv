@@ -76,7 +76,7 @@ function refreshStandalone(selected){
   if(pdf)standaloneNative.href=pdf;
   else standaloneNative.removeAttribute('href');
   standaloneNative.setAttribute('download',safe(
-   (row?.nbmst||'MST')+'_'+(row?.khhdon||'')+'_'+(row?.shdon||'')+'_PDF_GOC_NPH.pdf'));
+   'PDF_Goc_'+String(row?.nbmst||'KhongMST').replace(/\D/g,'')+'_'+(row?.khhdon||'')+String(row?.shdon??'')+'.pdf'));
  }
  if(standalonePortal){
   standalonePortal.hidden=!portal;
@@ -117,11 +117,9 @@ function open(row){
 
 function pdfFilename(selected,record){
  const row=selected.row;
- const issued=dateVN(record.detail?.head?.nlap||row.tdlap).replace(/\//g,'');
- return safe((row.kind==='purchase'?'MuaVao_':'BanRa_')+
-  (row.nbmst||'MST')+'_'+(row.khhdon||'KhongKyHieu')+'_'+
-  (row.shdon||'KhongSo')+'_'+(issued||'KhongRoNgay')+
-  '_'+descriptions[record.origin].suffix)+'.pdf';
+ const prefix=record.origin==='issuer'?'PDF_Goc_':record.origin==='tax'?'PDF_CQT_':'PDF_Dung_Lai_';
+ const seller=String(row.nbmst||'KhongMST').replace(/\D/g,'')||'KhongMST';
+ return safe(prefix+seller+'_'+(row.khhdon||'KhongKyHieu')+String(row.shdon??'KhongSo'))+'.pdf';
 }
 
 async function showSourcePreview(selected,record){

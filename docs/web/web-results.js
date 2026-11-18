@@ -246,7 +246,7 @@ function renderVisible(){
  const body=$('resultRows');body.replaceChildren();
  if(!visible.length){
   const tr=document.createElement('tr'),td=document.createElement('td');
-  td.colSpan=document.body.classList.contains('autotax-web-main')?9:8;td.textContent='Không có hóa đơn trong bộ lọc hiển thị.';
+  td.colSpan=9;td.textContent='Không có hóa đơn trong bộ lọc hiển thị.';
   tr.append(td);body.append(tr);
  }
  for(const r of visible){
@@ -267,17 +267,18 @@ function renderVisible(){
    else td.textContent=value;
    if(i===4)td.className='money';tr.append(td);
   });
-  if(document.body.classList.contains('autotax-web-main')){
   const importedCell=document.createElement('td'),importedBox=document.createElement('input');
   importedBox.type='checkbox';importedBox.className='invoice-imported';
   importedBox.dataset.imported=importedKey(r);importedBox.checked=imported.has(importedBox.dataset.imported);
   importedBox.setAttribute('aria-label','Đánh dấu đã nhập hóa đơn '+(r.shdon||''));
   importedCell.className='invoice-imported-cell';importedCell.append(importedBox);
+  if(document.body.classList.contains('autotax-web-main')){
   const importButton=document.createElement('button');importButton.type='button';
   importButton.className='table-detail-btn invoice-import-open';importButton.dataset.invoiceImport=keyOf(r);
   importButton.textContent='Nhập hàng';importButton.title='Nhập hàng theo hóa đơn — chờ phát triển';
-  importedCell.append(importButton);tr.append(importedCell);
+  importedCell.append(importButton);
   }
+  tr.append(importedCell);
   const action=document.createElement('td'),actionGroup=document.createElement('div');
   actionGroup.className='invoice-row-actions';
   const button=document.createElement('button');button.type='button';

@@ -23,7 +23,13 @@ function lookupFor(row,detail){
   providerInvoiceId:head.providerInvoiceId||head.dlhhdon||head.idhhdon||row.providerInvoiceId||'',
   qrCode:head.qrCode||head.qrcode||row.qrCode||''
  };
- return window.AutoTaxIssuerStandalone?.enrich?.(row,detail,base)||base;
+ // The GDT list can omit the seller MST while the authenticated XML/detail
+ // contains it. The standalone issuer registry must receive the same
+ // authoritative seller identity used by the Add-on.
+ const sourceRow={...row,nbmst:head.nbmst||row.nbmst,
+  nmmst:head.nmmst||row.nmmst,
+  khhdon:head.khhdon||row.khhdon,shdon:head.shdon||row.shdon};
+ return window.AutoTaxIssuerStandalone?.enrich?.(sourceRow,detail,base)||base;
 }
 
 function taxPdfFromDetail(row,detail){
@@ -99,6 +105,11 @@ async function resolveInvoice(row,app,context){
  let detail=app.peekDetail?.(row);
  if(detail?.error)detail=null;
  let lookup=lookupFor(row,detail);
+ const sourceRow=()=>{
+  const h=detail?.head||{};
+  return {...row,nbmst:h.nbmst||row.nbmst,nmmst:h.nmmst||row.nmmst,
+   khhdon:h.khhdon||row.khhdon,shdon:h.shdon||row.shdon};
+ };
  const ensureContext=()=>{
   if(invoiceContext(app)!==context)throw Error('Tài khoản hoặc MST đã thay đổi. Hãy chọn lại hóa đơn.');
  };
@@ -129,7 +140,7 @@ async function resolveInvoice(row,app,context){
   const key=JSON.stringify([provider,lookup.code,lookup.templateCode,lookup.providerInvoiceId]);
   if(triedStandalone.has(key))return null;
   triedStandalone.add(key);
-  const pdf=await trySource('Web độc lập không cần Add-on',()=>api.fetchOriginal(row,app,lookup));
+  const pdf=await trySource('Web độc lập không cần Add-on',()=>api.fetchOriginal(sourceRow(),app,lookup));
   if(pdf){
    sourceMethod='web-public-issuer-api';
    sourceHost=({
@@ -152,14 +163,14 @@ async function resolveInvoice(row,app,context){
   for(const url of sources){
    if(!url||triedLinks.has(url))continue;
    triedLinks.add(url);
-   const pdf=await trySource('PDF nhà phát hành',()=>readDirect(url,row,lookup));
+   const pdf=await trySource('PDF nhà phát hành',()=>readDirect(url,sourceRow(),lookup));
    if(pdf){sourceMethod='official-direct-url';sourceHost=new URL(url).hostname;return pdf}
   }
   return null;
  };
  const tryProvider=async()=>{
-  if(!addon?.matches?.(lookup,row,detail))return null;
-  const pdf=await trySource('Add-on',()=>addon.fetchProvider?.(row,app,lookup));
+  if(!addon?.matches?.(lookup,sourceRow(),detail))return null;
+  const pdf=await trySource('Add-on',()=>addon.fetchProvider?.(sourceRow(),app,lookup));
   if(pdf){sourceMethod='addon-issuer-registry';sourceHost='';}
   return pdf;
  };
@@ -172,8 +183,8 @@ async function resolveInvoice(row,app,context){
  // The installed Add-on may already have the verified original bytes. Read
  // that account-scoped cache BEFORE a slow unauthenticated issuer request:
  // this is the main Web/Add-on parity route for authenticated supplier PDFs.
- if(addon?.matches?.(lookup,row,detail)){
-  bytes=await trySource('Bộ nhớ PDF gốc của Add-on',()=>addon.retrieve?.(row,app));
+ if(addon?.matches?.(lookup,sourceRow(),detail)){
+  bytes=await trySource('Bộ nhớ PDF gốc của Add-on',()=>addon.retrieve?.(sourceRow(),app));
   if(bytes){sourceMethod='addon-verified-cache';return result('issuer',bytes)}
  }
  bytes=await tryStandalone();
@@ -197,8 +208,8 @@ async function resolveInvoice(row,app,context){
  }
  // Detail may supply the issuer token absent in the list row. Retry the
  // cache, public fixed routes and Add-on registry before rendering any PDF.
- if(addon?.matches?.(lookup,row,detail)){
-  bytes=await trySource('PDF gốc đã nhận sau chi tiết',()=>addon.retrieve?.(row,app));
+ if(addon?.matches?.(lookup,sourceRow(),detail)){
+  bytes=await trySource('PDF gốc đã nhận sau chi tiết',()=>addon.retrieve?.(sourceRow(),app));
   if(bytes){sourceMethod='addon-verified-cache';return result('issuer',bytes)}
  }
  bytes=await tryStandalone();

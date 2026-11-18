@@ -142,6 +142,29 @@ async function pdfForInvoice(row,index,total,mode){
 
  // Quy tắc AutoTax: nếu không lấy được PDF gốc từ nhà phát hành,
  // chỉ dùng PDF thật do cổng hoadondientu/CQT trả về.
+ // All supplier registry from hd goc.zip: try its verified official
+ // direct PDF route for EVERY mapped TVAN/seller, not just MISA.
+ // This runs only after cache/direct source checks and before CQT fallback.
+ if(!bytes){
+  const addon=window.AutoTaxIssuerBridge||window.AutoTaxVinvoiceBridge;
+  const head=detail?.head||{};
+  try{
+   bytes=await addon?.fetchProvider?.(row,app,{
+    ...lookup,
+    templateCode:head.khmshdon||row.khmshdon,
+    date:head.nlap||row.tdlap,
+    ngcnhat:head.ngcnhat||head.NgcNhat||row.ngcnhat,
+    msttcgp:head.msttcgp||head.MSTTCGP||row.msttcgp,
+    providerInvoiceId:head.providerInvoiceId||head.dlhhdon||head.idhhdon||'',
+    qrCode:head.qrCode||head.qrcode||''
+   });
+   if(bytes&&validPdf(bytes))
+    return {name:'PDF_goc_nha_phat_hanh/'+name+'.pdf',
+      data:bytes,kind:'original',sourceOriginal:true,
+      providerName:lookup.name||'Nhà phát hành',
+      providerLink:lookup.link||'',lookupCode:lookup.code||''};
+  }catch(e){failure='Engine nhiều nhà phát hành: '+(e.message||String(e))}
+ }
  // MISA can expose its official DownloadHandler PDF by lookup code.
  // The extension fetch is fixed to MISA's allowlisted origin, no cookies.
  if(!bytes&&/misa|meinvoice/i.test(String(lookup.name||lookup.link||''))&&lookup.code){

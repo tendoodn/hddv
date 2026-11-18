@@ -8,9 +8,9 @@
   "extension_candidate_channel": "unpacked-zip",
   "apk_version": "1.2.30.2",
   "apk_binary_status": "Android source version updated; signed APK binary pending",
-  "release_notes": "P35: Nút Tải HĐ gốc Web/Lite/PWA/APK và checkbox PDF/PDF Gốc Add-on ưu tiên: PDF thật nhà phát hành → PDF thật trả về từ cổng Thuế → PDF dựng AutoTax cũ (ghi rõ không phải gốc). GDT ZIP PDF chọn theo XML/định danh; không coi HTML->PDF từ 3in1 là PDF chính thức. Web không cần Add-on có thêm candidate API cố định Viettel/Hilo từ 3in1 cùng MISA/M-Invoice/Bách Khoa. Đã commit, E2E từng nhà phát hành và APK binary chưa xác minh.",
+  "release_notes": "P36: Web chỉ còn nút Tải PDF; Add-on chỉ còn một checkbox PDF (PDF nhà phát hành > PDF nguồn CQT > PDF dựng AutoTax giữ nguyên). Web Full đổi cột Đã nhập thành Nhập hàng, giữ tick và thêm popup chờ phát triển; Lite giữ bố cục/tick cũ. Giữ nút PDF Gốc trên từng dòng. Chuẩn hóa PDF_Goc_MST_KyHieuSo.pdf, PDF_CQT_..., PDF_Dung_Lai_... trên tất cả nhánh. Lịch sử Đã hủy tự ẩn sau 48h từ mốc cancellation, dữ liệu thanh toán giữ nguyên. Thêm dùng URL PDF gốc được registry dẫn xuất (TS24/MinhKhang/VinhHy/VNISC/iCorp) khi hợp lệ; E2E các cổng chưa xác minh.",
   "extension_manifest_version": "1.2.30.16",
   "apk_source_version": "1.2.30.4.12",
-  "pdf_origin_source": "issuer > genuine-gdt-byte-pdf > unchanged-autotax-rendered-fallback",
-  "pdf_origin_delivery": "p35-main-committed; cloudflare-e2e-and-new-apk-binary-not-verified"
+  "pdf_origin_source": "PDF_Goc > PDF_CQT > PDF_Dung_Lai; single PDF control in Web and Add-on",
+  "pdf_origin_delivery": "p36-source-committed; Cloudflare browser E2E and APK binary not yet verified"
 }

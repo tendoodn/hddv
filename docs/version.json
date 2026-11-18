@@ -8,7 +8,9 @@
   "extension_candidate_channel": "unpacked-zip",
   "apk_version": "1.2.30.2",
   "apk_binary_status": "Android source version updated; signed APK binary pending",
-  "release_notes": "P32: PDF nguồn chỉ nhận byte thật nhà phát hành rồi CQT; PDF dựng AutoTax luôn là chế độ riêng, không thay đổi bộ dựng. Bổ sung ZIP an toàn và đo thời gian xử lý. Updated GDT listing and shared checkout. Live invoice and payment verification pending.",
+  "release_notes": "P34: PDF gốc không cần bật Add-on trên Web/Lite/PWA/APK: chia sẻ registry 226 TVAN và 1279 MST, API Cloudflare cố định MISA/M-Invoice/Bách Khoa, link tải/cổng phát hành trực tiếp cho các nhóm assisted; giữ PDF nguồn NPH → CQT, PDF dựng AutoTax độc lập, giữ nguyên tờ PDF dựng. E2E theo từng nhà phát hành chưa xác minh.",
   "extension_manifest_version": "1.2.30.16",
-  "apk_source_version": "1.2.30.4.12"
+  "apk_source_version": "1.2.30.4.12",
+  "pdf_origin_source": "standalone-first, addon-optional, tax-pdf-fallback; rendered-mode-separate",
+  "pdf_origin_delivery": "git-main-updated-live-verification-pending"
 }

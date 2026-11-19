@@ -96,44 +96,58 @@ const descriptions={
 };
 
 async function open(row){
- // The Web table's "PDF gốc" control is an Add-on launcher, NOT the
- // reconstructed-invoice viewer. The extension content script opens the
- // Chrome Side Panel in the same user gesture. Enqueue this invoice so the
- // panel can auto-display its "Thử tải lại PDF gốc" screen.
- const application=app();
- if(!row||!application?.getAccount?.()?.id)return application?.show?.(
-  'Đăng nhập AutoTax trước khi tải PDF gốc từ Add-on.');
+ // Clicking 'PDF gốc' now opens the actual AutoTax Add-on, NOT a rendered
+ // invoice preview. Keep the legacy dialog only as an install/error fallback.
+ const selected={row,context:context(),preview:null};
+ current=selected;
+ const dialog=$('issuerPdfDialog');
+ $('viewTaxPdf').hidden=true;
+ $('previewIssuerPdf').hidden=true;
+ $('retryIssuerPdf').hidden=true;
+ $('openIssuerViaAddon').hidden=true;
+ $('issuerPdfFile').value='';
+ const canAttach=!!window.WebPdfExport?.attachUserPdf;
+ $('issuerPdfAttach').disabled=!canAttach;
+ $('issuerPdfFile').disabled=!canAttach;
+ $('tryIssuerPdf').textContent='Tải HĐ gốc';
+ $('issuerPdfMeta').textContent='Hóa đơn '+title(row.khhdon)+' / '+title(row.shdon)+
+  ' · MST bên bán '+title(row.nbmst)+(row.nmmst?' · MST bên mua '+title(row.nmmst):'');
+ const appInstance=app();
  const bridge=window.AutoTaxIssuerBridge||window.AutoTaxVinvoiceBridge;
- if(!bridge?.queueInvoice)return application.show(
-  'Chưa tải được cầu nối Add-on. Hãy làm mới Web rồi bấm PDF gốc.');
- try{
-  let detail=application.peekDetail?.(row)||null;
-  let lookup=sourceModule()?.lookupFor(row,detail)||{};
-  if(!lookup.code&&!lookup.secretCode){
-   application.progress('Đang đọc mã tra cứu để chuyển hóa đơn sang Add-on…');
-   try{detail=await application.fetchDetail(row)}
-   catch(error){application.progress('Dữ liệu chi tiết chưa đủ: '+(error.message||error))}
-   if(detail)lookup=sourceModule()?.lookupFor(row,detail)||lookup;
-  }
-  const head=detail?.head||{};
-  const verifiedRow={...row,
-   nbmst:head.nbmst||row.nbmst||
-     (row.kind==='sold'?application.getMst?.():''),
-   nmmst:head.nmmst||row.nmmst,
-   khhdon:head.khhdon||row.khhdon,
-   shdon:head.shdon||row.shdon};
-  const result=await bridge.queueInvoice(verifiedRow,application,lookup);
-  if(result?.ok){
-   application.show('Đã gửi hóa đơn '+String(verifiedRow.khhdon||'')+
-    ' số '+String(verifiedRow.shdon||'')+
-    ' sang Add-on. Mở bảng Thử tải lại PDF gốc để xử lý.',true);
-  }else{
-   application.show(result?.error||
-    'Chưa liên lạc được AutoTax Add-on. Mở Chrome cùng hồ sơ và đăng nhập cùng tài khoản.');
-  }
- }catch(error){
-  application.show('Không mở được luồng PDF gốc trên Add-on: '+(error?.message||error));
+ const cached=appInstance.peekDetail?.(row);
+ const lookup=sourceModule().lookupFor(row,cached?.error?null:cached);
+ updateLookup(selected,lookup,cached?.error?null:cached);
+ const report=message=>{
+  if(!isCurrent(selected))return;
+  if(!dialog.open)dialog.showModal();
+  status(message);
+ };
+ if(!bridge?.openPanel){
+  report('Không có cầu nối mở Add-on. Hãy cài bản AutoTax mới nhất trên Chrome và làm mới trang.');
+  return;
  }
+ // Call directly during this click: Chrome's sidePanel.open requires user
+ // activation. Do NOT await fetchDetail or PDF rendering before this call.
+ void bridge.openPanel(row,appInstance,lookup).then(async result=>{
+  if(!isCurrent(selected))return;
+  if(!result?.ok){
+   report(result?.error||'Không mở được AutoTax Add-on. Hãy kiểm tra tiện ích trong Chrome.');
+   return;
+  }
+  if(dialog.open)dialog.close();
+  // Enrich queue in the background after Side Panel opens; the signed XML
+  // may hold the precise MISA lookup code that is absent from list results.
+  try{
+   const detail=cached?.error?await appInstance.fetchDetail(row):
+    (cached||await appInstance.fetchDetail(row));
+   if(!isCurrent(selected)||!detail)return;
+   const complete=sourceModule().lookupFor(row,detail);
+   await bridge.queueInvoice?.(row,appInstance,complete);
+  }catch(error){
+   console.warn('[AutoTax] Chưa cập nhật được mã tra cứu vào Add-on:',
+    String(error?.message||error).slice(0,160));
+  }
+ }).catch(error=>report('Chưa mở được Add-on: '+(error?.message||String(error))));
 }
 
 function pdfFilename(selected,record){

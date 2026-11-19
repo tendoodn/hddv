@@ -17,6 +17,8 @@ const MISA_DIRECT='AUTOTAX_ISSUER_MISA_WEB_DIRECT_V1';
 const MISA_RESULT='AUTOTAX_ISSUER_MISA_WEB_RESULT_V1';
 const MISA_NATIVE='AUTOTAX_ISSUER_MISA_WEB_NATIVE_V1';
 const MISA_NATIVE_RESULT='AUTOTAX_ISSUER_MISA_WEB_NATIVE_RESULT_V1';
+const QUEUE='AUTOTAX_ISSUER_WEB_QUEUE_V1';
+const QUEUED='AUTOTAX_ISSUER_WEB_QUEUED_V1';
 const MAX=12*1024*1024;
 let availability={value:null,at:0},probePending=null;
 const id=()=>crypto.randomUUID();
@@ -162,6 +164,39 @@ async function fetchMisa(row,app=window.WebInvoiceApp,code=''){
   throw Error(String(response.result.error||'MISA chưa trả PDF nguồn.').slice(0,260));
  return decodePdf(response?.result);
 }
+// The Web PDF-goc button opens Chrome's AutoTax Side Panel through a
+// content-script click gesture. Queue this EXACT invoice without opening an
+// extra issuer portal or PDF viewer. The panel controls any CAPTCHA fallback.
+async function queueInvoice(row,app=window.WebInvoiceApp,lookup={}){
+ const accountId=String(app?.getAccount?.()?.id||'');
+ const ownerMst=clean(app?.getMst?.()),sellerMst=clean(row?.nbmst);
+ const invoiceNumber=String(row?.shdon??'').trim();
+ const series=String(row?.khhdon||'').trim();
+ if(!/^[0-9a-f-]{36}$/i.test(accountId)||
+   !/^(?:\d{10}|\d{12}|\d{13})$/.test(ownerMst)||
+   !/^(?:\d{10}|\d{12}|\d{13})$/.test(sellerMst)||
+   !invoiceNumber)
+  return {ok:false,error:'Thiếu tài khoản, MST người bán hoặc số hóa đơn.'};
+ if(!await hasAddon(true))
+  return {ok:false,unavailable:true,error:'Không phát hiện AutoTax Add-on trong trình duyệt Chrome hiện tại.'};
+ const response=await exchange(QUEUE,QUEUED,{
+  requestId:id(),accountId,ownerMst,sellerMst,
+  buyerMst:clean(row?.nmmst),invoiceNumber,series,
+  code:String(lookup.code||lookup.secretCode||'').slice(0,300),
+  secretCode:String(lookup.secretCode||'').slice(0,150),
+  link:String(lookup.link||'').slice(0,2048),
+  providerId:String(lookup.providerId||'').slice(0,60),
+  providerName:String(lookup.name||lookup.providerName||'').slice(0,100),
+  providerInvoiceId:String(lookup.providerInvoiceId||'').slice(0,180),
+  templateCode:String(lookup.templateCode||row.khmshdon||'').slice(0,80),
+  documentId:String(lookup.documentId||'').slice(0,160),
+  qrCode:String(lookup.qrCode||'').slice(0,750),
+  date:String(lookup.date||row.tdlap||'').slice(0,40),
+  ngcnhat:String(lookup.ngcnhat||row.ngcnhat||'').slice(0,120),
+  msttcgp:String(lookup.msttcgp||'').slice(0,20)
+ },15000);
+ return response?.result||{ok:false,error:'Add-on chưa xác nhận hàng chờ PDF gốc.'};
+}
 // Called only from a user click on the Web/Lite PDF-goc download control.
 // The native Chrome route is the hd goc.zip fallback: it saves a file, but
 // it DOES NOT return the file's bytes or claim a verified PDF SHA-256.
@@ -188,7 +223,7 @@ async function downloadMisaNative(row,app=window.WebInvoiceApp,lookup={}){
     verifiedBytes:false}:
    {ok:false,error:String(result.error||'MISA chưa trả PDF tải được.').slice(0,280)};
 }
-const api=Object.freeze({matches,retrieve,hasAddon,openPortal,fetchProvider,fetchMisa,downloadMisaNative});
+const api=Object.freeze({matches,retrieve,hasAddon,openPortal,queueInvoice,fetchProvider,fetchMisa,downloadMisaNative});
 window.AutoTaxIssuerBridge=api;
 window.AutoTaxVinvoiceBridge=api;
 })();

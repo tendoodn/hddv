@@ -209,8 +209,17 @@
       const pagesId = add(null), kids = []; // điền sau khi biết các trang
       for (const ops of this.pages) {
         // Layer 1: 20% bronze-drum page watermark UNDER all invoice content.
-        ops.unshift(`q /GSwm gs ${num(W)} 0 0 ${num(H)} 0 0 cm /ImDrum Do Q`);
-        const data = await deflate(enc.encode(ops.join('\n')));
+        // Keep bronze-drum frame at A4; enlarge ONLY existing invoice vector content.
+        // Preserve font sharpness, accounting numbers and table grid proportions.
+        const layoutScale=1.055;
+        const contentOffsetX=(W*(1-layoutScale))/2;
+        const contentOffsetY=(H*(1-layoutScale))/2;
+        const pageOps=[
+          `q /GSwm gs ${num(W)} 0 0 ${num(H)} 0 0 cm /ImDrum Do Q`,
+          `q ${num(layoutScale)} 0 0 ${num(layoutScale)} ${num(contentOffsetX)} ${num(contentOffsetY)} cm`,
+          ...ops,'Q'
+        ];
+        const data = await deflate(enc.encode(pageOps.join('\n')));
         const content = add(stream(`/Length ${data.length} /Filter /FlateDecode`, data));
         kids.push(add(`<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 ${fontRefs[0]} 0 R /F2 ${fontRefs[1]} 0 R /F3 ${fontRefs[2]} 0 R >> /XObject << /ImDrum ${drumRef} 0 R /ImTick ${tickRef} 0 R >> /ExtGState << /GSwm ${alphaRef} 0 R >> >> /Contents ${content} 0 R >>`));
       }
@@ -309,7 +318,7 @@
   // positioned inside the signature panel; text remains the topmost layer.
   function drawSignatureTick(doc,x,y,w,h){
     const tw=Math.min(47,w*0.18),th=tw*PDF_DECORATION.tick.height/PDF_DECORATION.tick.width;
-    const left=x+w-tw-9,top=y+5;
+    const left=x+w-tw-25,top=y+h-th-2; // Low-right within signature box
     doc.ops.push(`q ${num(tw)} 0 0 ${num(th)} ${num(left)} ${num(H-top-th)} cm /ImTick Do Q`);
   }
 

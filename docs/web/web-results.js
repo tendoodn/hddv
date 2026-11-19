@@ -734,6 +734,8 @@ function init(){
  });
  $('resultRows').addEventListener('click',event=>{
   const button=event.target.closest('[data-issuer]');if(!button)return;
+  event.preventDefault();
+  event.stopPropagation(); // PDF Gốc must not bubble into invoice detail/preview handlers.
   const row=dataset.find(r=>keyOf(r)===button.dataset.issuer);
   if(row)void window.IssuerPdf?.open(row,button);
  });

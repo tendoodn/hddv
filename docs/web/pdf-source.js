@@ -217,19 +217,20 @@ async function resolveInvoice(row,app,context){
   bytes=await trySource('Bộ nhớ PDF gốc của Add-on',()=>addon.retrieve?.(sourceRow(),app,lookup));
   if(bytes){sourceMethod='addon-verified-cache';return result('issuer',bytes)}
  }
- // An installed Add-on may have a valid publisher session that the
- // unauthenticated Cloudflare public issuer API cannot use (its 404 is not
- // proof that a signed original doesn't exist). Try the account-scoped
- // Add-on route before the public API whenever publisher evidence is known.
+ // Keep the Web-only source path independent of any installed Add-on.
+ // Cached validated issuer bytes can still win above, but a slow/absent
+ // extension must never prevent the public Cloudflare issuer flow.
  const providerKnown=!!(lookup.code||lookup.secretCode||
    lookup.providerInvoiceId||lookup.directPdfUrl);
+ bytes=await tryStandalone();
+ if(!bytes)bytes=await tryLink();
+ if(bytes)return result('issuer',bytes);
+ // Authenticated issuer-session recovery is optional and only reached after
+ // Web's direct source routes have been attempted.
  if(providerKnown&&addon?.matches?.(lookup,sourceRow(),detail)){
   bytes=await tryProvider();
   if(bytes)return result('issuer',bytes);
  }
- bytes=await tryStandalone();
- if(!bytes)bytes=await tryLink();
- if(bytes)return result('issuer',bytes);
 
  const lookupBefore=JSON.stringify(lookup);
  const triedProvider=!!(detail||lookup.code||lookup.secretCode||lookup.providerInvoiceId);

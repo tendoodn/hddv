@@ -67,12 +67,22 @@ async function pdfForInvoice(row,index,total,mode){
  if(!bytes)throw Error(reason);
  // The list can omit nbmst; only a verified seller MST from the invoice
  // detail or the matching signed-in seller account is acceptable.
- const seller=String(detail?.head?.nbmst||row.nbmst||
+ let meta=detail;
+ let seller=String(meta?.head?.nbmst||row.nbmst||
   (row.kind==='sold'?app.getMst?.():'')||'').replace(/\D/g,'');
+ // Real source PDF bytes can arrive before invoice metadata. Fetch detail
+ // for the seller's MST, never substitute the buyer's/session MST for purchases.
+ if(!/^(?:\d{10}|\d{12}|\d{13})$/.test(seller)){
+  try{
+   const lookedUp=await app.fetchDetail(row);
+   if(lookedUp&&!lookedUp.error){meta=lookedUp;seller=String(
+    lookedUp.head?.nbmst||row.nbmst||(row.kind==='sold'?app.getMst?.():'')).replace(/\D/g,'');}
+  }catch{/* Explicit error below; never write PDF_Goc_KhongMST. */}
+ }
  if(!/^(?:\d{10}|\d{12}|\d{13})$/.test(seller))
   throw Error('Thiếu MST người bán; không xuất PDF_Goc_KhongMST.');
- const stem=safe(seller+'_'+String(row.khhdon||'KhongKyHieu')+
-  String(row.shdon??'KhongSo'));
+ const stem=safe(seller+'_'+String(meta?.head?.khhdon||row.khhdon||'KhongKyHieu')+
+  String(meta?.head?.shdon??row.shdon??'KhongSo'));
  const routes={
   issuer:{directory:'PDF',kind:'original'},
   user_supplied:{directory:'PDF',kind:'user_supplied'},
@@ -85,6 +95,9 @@ async function pdfForInvoice(row,index,total,mode){
  const prefix=kind==='rendered'?'PDF_Dung_Lai_':'PDF_Goc_';
  const filename=prefix+stem+'.pdf';
  return {name:directory+'/'+filename,data:bytes,kind,reason,
+  // Provenance-independent invoice identity ensures original wins over
+  // reconstructed PDF even when their file names differ by seller MST.
+  identity:invoiceKey(row),
   sourceOriginal:kind==='original',
   ...(kind==='user_supplied'?{originalUserFilename:supplied?.filename||''}:{}),
   timings,sourceMethod,sourceHost,
@@ -123,7 +136,7 @@ async function create(rows,mode='original'){
  // AutoTax rebuilt copy. Never save both for the same invoice.
  const byInvoice=new Map();
  for(const file of outputs.filter(Boolean)){
-  const identity=file.name.replace(/^PDF\//,'')
+  const identity=file.identity||file.name.replace(/^PDF\//,'')
    .replace(/^PDF_(?:Goc|Dung_Lai)_/i,'').toLocaleLowerCase('vi-VN');
   const previous=byInvoice.get(identity);
   const rank={rendered:0,user_supplied:1,original:2};

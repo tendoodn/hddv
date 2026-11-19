@@ -214,7 +214,7 @@ async function resolveInvoice(row,app,context){
  // that account-scoped cache BEFORE a slow unauthenticated issuer request:
  // this is the main Web/Add-on parity route for authenticated supplier PDFs.
  if(addon?.matches?.(lookup,sourceRow(),detail)){
-  bytes=await trySource('Bộ nhớ PDF gốc của Add-on',()=>addon.retrieve?.(sourceRow(),app));
+  bytes=await trySource('Bộ nhớ PDF gốc của Add-on',()=>addon.retrieve?.(sourceRow(),app,lookup));
   if(bytes){sourceMethod='addon-verified-cache';return result('issuer',bytes)}
  }
  // An installed Add-on may have a valid publisher session that the
@@ -251,7 +251,7 @@ async function resolveInvoice(row,app,context){
  // Detail may supply the issuer token absent in the list row. Retry the
  // cache, public fixed routes and Add-on registry before rendering any PDF.
  if(addon?.matches?.(lookup,sourceRow(),detail)){
-  bytes=await trySource('PDF gốc đã nhận sau chi tiết',()=>addon.retrieve?.(sourceRow(),app));
+  bytes=await trySource('PDF gốc đã nhận sau chi tiết',()=>addon.retrieve?.(sourceRow(),app,lookup));
   if(bytes){sourceMethod='addon-verified-cache';return result('issuer',bytes)}
  }
  bytes=await tryStandalone();

@@ -63,8 +63,20 @@ async function readDirect(url,row,lookup){
  const controller=new AbortController();
  const timeout=setTimeout(()=>controller.abort(),12000);
  try{
-  const response=await fetch(url,{credentials:'omit',mode:'cors',redirect:'error',
-   signal:controller.signal,cache:'no-store'});
+  // A direct <a> download on the issuer portal uses the browser's
+  // existing same-site session. An omit-only CORS request can return 404
+  // even when the very same link downloads a PDF successfully. Try the
+  // browser-authorized issuer session first; CORS still enforces isolation.
+  let response;
+  try{
+   response=await fetch(url,{credentials:'include',mode:'cors',redirect:'error',
+    signal:controller.signal,cache:'no-store'});
+  }catch(firstError){
+   // Public issuer endpoints may accept anonymous CORS but reject credentialed
+   // requests. Both attempts are read-only and remain bound to an official URL.
+   response=await fetch(url,{credentials:'omit',mode:'cors',redirect:'error',
+    signal:controller.signal,cache:'no-store'});
+  }
   if(!response.ok)throw Error('HTTP '+response.status+' từ nhà phát hành.');
   if(Number(response.headers.get('content-length'))>MAX_PAYLOAD)
    throw Error('PDF/ZIP vượt 24 MB.');
@@ -161,7 +173,12 @@ async function resolveInvoice(row,app,context){
   // Use provider-derived official direct PDFs instead of just the homepage.
   // TS24, Minh Khang, Vinh Hy, VNISC and iCorp may expose these routes
   // when a genuine lookup code/providerInvoiceId is present.
-  const sources=[directLink(lookup.directPdfUrl,true),directLink(lookup.link)];
+  // This MUST be the same official URL shown by the working button
+  // 'Tải PDF gốc trực tiếp (không Add-on)' in issuer-pdf.js.
+  // Previously the ZIP path never attempted that nativeUrl at all.
+  const officialNative=window.AutoTaxIssuerStandalone?.nativeUrl?.(sourceRow(),lookup)||'';
+  const sources=[directLink(officialNative,true),
+   directLink(lookup.directPdfUrl,true),directLink(lookup.link)];
   for(const url of sources){
    if(!url||triedLinks.has(url))continue;
    triedLinks.add(url);

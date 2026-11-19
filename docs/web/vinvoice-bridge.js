@@ -11,6 +11,8 @@ const PING='AUTOTAX_VINVOICE_WEB_PING_V1';
 const PONG='AUTOTAX_VINVOICE_WEB_READY_V1';
 const OPEN='AUTOTAX_VINVOICE_WEB_OPEN_V1';
 const OPENED='AUTOTAX_VINVOICE_WEB_OPENED_V1';
+const PANEL_OPEN='AUTOTAX_ISSUER_PANEL_OPEN_V1';
+const PANEL_OPENED='AUTOTAX_ISSUER_PANEL_OPENED_V1';
 const REGISTRY_DIRECT='AUTOTAX_ISSUER_REGISTRY_WEB_DIRECT_V1';
 const REGISTRY_RESULT='AUTOTAX_ISSUER_REGISTRY_WEB_RESULT_V1';
 const MISA_DIRECT='AUTOTAX_ISSUER_MISA_WEB_DIRECT_V1';
@@ -269,9 +271,11 @@ async function openPanel(row,app=window.WebInvoiceApp,lookup={}){
     !/^(?:\d{10}|\d{12}|\d{13})$/.test(sellerMst)||
     !series||!invoiceNumber)
   return {ok:false,error:'Thiếu tài khoản/MST/định danh hóa đơn.'};
- // Invoked immediately on the user's PDF button click. The worker attempts
- // Side Panel first, falling back to an Add-on tab if Chrome rejects it.
- return await directExternal({
+ // Invoked immediately on the user's PDF button click. The direct worker
+ // attempts Side Panel first, falling back to an Add-on tab if rejected.
+ // Older installations may expose only the first-party content-script
+ // channel. Falling back to it avoids a dead PDF Gốc button on the Web.
+ const payload={
   type:'autotax-issuer-external-panel',
   accountId,ownerMst,sellerMst,series,invoiceNumber,
   code:String(lookup.code||lookup.secretCode||'').slice(0,120),
@@ -283,7 +287,14 @@ async function openPanel(row,app=window.WebInvoiceApp,lookup={}){
   documentId:String(lookup.documentId||'').slice(0,160),
   qrCode:String(lookup.qrCode||'').slice(0,750),
   buyerMst:clean(row?.nmmst),templateCode:String(lookup.templateCode||'')
- },12000)||{ok:false,error:'Chưa kết nối trực tiếp được Add-on AutoTax trên Chrome này.'};
+ };
+ const direct=await directExternal(payload,6000);
+ if(direct)return direct;
+ const fallback=await exchange(PANEL_OPEN,PANEL_OPENED,{
+  ...payload,requestId:id()
+ },2500);
+ return fallback?.result||{ok:false,unavailable:true,
+  error:'Không phát hiện cầu nối Add-on trên Chrome này. Web vẫn có thể tải PDF trực tiếp.'};
 }
 // Called only from a user click on the Web/Lite PDF-goc download control.
 // The native Chrome route is the hd goc.zip fallback: it saves a file, but

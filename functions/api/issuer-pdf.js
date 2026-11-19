@@ -71,9 +71,36 @@ async function retrieve(payload){
  const invoiceNumber=String(payload.invoiceNumber||'').replace(/\D/g,'').slice(0,20);
  if(provider==='misa'){
   if(!codeValid(code))return null;
+  // First preserve the original public URL. A 404 means this *route*
+  // returned no source, not that the invoice lacks an issuer PDF.
   const source=new URL('/tra-cuu/DownloadHandler.ashx',BASE.misa);
   source.searchParams.set('Type','pdf');source.searchParams.set('Code',code);
-  return boundedPdf(await getUpstream(source.href));
+  try{
+   const pdf=await boundedPdf(await getUpstream(source.href,{
+    signal:AbortSignal.timeout(9000)}));
+   if(pdf)return pdf;
+  }catch{/* Try the second documented MISA public-view flow. */}
+  // MISA's published "view invoice by browser" reference describes a
+  // request-time extension token, followed by download.meinvoice.vn.
+  // Never fabricate the token or use an arbitrary URL from the client.
+  try{
+   const tokenResponse=await getUpstream(
+    'https://meinvoice.vn/tra-cuu/GetRequestTimeEnCode',{
+     signal:AbortSignal.timeout(4500),
+     headers:{accept:'text/plain,*/*;q=0.1'}
+    });
+   if(!tokenResponse.ok||Number(tokenResponse.headers.get('content-length')||0)>4096)
+    return null;
+   const tokenBody=await tokenResponse.text();
+   if(tokenBody.length>4096||tokenBody.length<63)return null;
+   const ext=tokenBody.slice(55,63);
+   if(!/^[a-zA-Z0-9_-]{8}$/.test(ext))return null;
+   const direct=new URL('https://download.meinvoice.vn/downloadhandler.ashx');
+   direct.searchParams.set('type','pdf');direct.searchParams.set('code',code);
+   direct.searchParams.set('viewer','1');direct.searchParams.set('ext',ext);
+   return boundedPdf(await getUpstream(direct.href,{
+    signal:AbortSignal.timeout(9000)}));
+  }catch{return null}
  }
  if(provider==='minvoice'){
   if(!codeValid(code)||!/^\d{10}(?:\d{2,3})?$/.test(seller))return null;

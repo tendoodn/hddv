@@ -503,31 +503,30 @@ body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-
 </style>
 <style id="autotax-avatar-cover-v1">
 #webAvatar,#webProfileAvatar{box-sizing:border-box!important;object-fit:cover!important;object-position:center!important;border:0!important;padding:0!important;margin:0!important;border-radius:50%!important;overflow:hidden;background:#07121b!important;display:block}
-</style><style id="autotax-p38-four-export-formats">
-/* Keep the unified ZIP separate and four download formats equal in one row. */
+</style><style id="autotax-p49-five-export-left-20261119">
+/* P49: Web ONLY. Five compact white export buttons, one left-aligned row.
+   Do not reuse the Add-on 2x2 layout here. This inline rule overrides the
+   obsolete #autotax-p38-four-export-formats block and mobile grid. */
 body .export-toolbar .exports{
- display:grid!important;
- grid-template-columns:repeat(4,minmax(0,1fr))!important;
- width:100%!important;
- gap:7px!important;
- margin:0!important;
- align-items:stretch!important;
+ display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;
+ justify-content:flex-start!important;align-items:center!important;
+ gap:7px!important;max-width:100%!important;width:100%!important;
+ margin:0!important;padding:0!important;overflow-x:auto!important;
+ grid-template-columns:none!important;
 }
-body .export-toolbar .exports>#exportAllZip{grid-column:1/-1!important;max-width:none!important;width:100%!important}
-body .export-toolbar .exports>#exportExcel,
-body .export-toolbar .exports>#exportXml,
-body .export-toolbar .exports>#exportHtml,
-body .export-toolbar .exports>#exportPdf{
- min-width:0!important;width:100%!important;max-width:none!important;
- padding:8px 3px!important;margin:0!important;
- box-sizing:border-box!important;text-align:center!important;
- font-size:clamp(10px,1vw,13px)!important;
- white-space:nowrap!important;line-height:1.25!important;
+body .export-toolbar .exports>button,
+body .export-toolbar .exports>a{
+ display:inline-flex!important;flex:0 0 auto!important;
+ width:auto!important;min-width:0!important;max-width:none!important;
+ grid-column:auto!important;margin:0!important;padding:8px 12px!important;
+ text-align:center!important;justify-content:center!important;
+ white-space:nowrap!important;font-size:12px!important;line-height:1.25!important;
+ box-sizing:border-box!important;
 }
-@media(max-width:650px){body .export-toolbar .exports>#exportExcel,
-body .export-toolbar .exports>#exportXml,
-body .export-toolbar .exports>#exportHtml,
-body .export-toolbar .exports>#exportPdf{font-size:10px!important;padding:8px 1px!important}}
+@media(max-width:650px){
+ body .export-toolbar .exports{display:flex!important;grid-template-columns:none!important;flex-wrap:nowrap!important}
+ body .export-toolbar .exports>button{width:auto!important;grid-column:auto!important;font-size:11px!important;padding:8px 10px!important}
+}
 </style>
 </head>
 <body class="autotax-web-main">

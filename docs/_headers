@@ -14,3 +14,27 @@
 
 /admin-sepay-v203.js
   Cache-Control: no-store, max-age=0, must-revalidate
+
+/
+  Cache-Control: no-store, max-age=0, must-revalidate
+
+/index.html
+  Cache-Control: no-store, max-age=0, must-revalidate
+
+/sw.js
+  Cache-Control: no-store, max-age=0, must-revalidate
+
+/web/pdf-source.js
+  Cache-Control: no-store, max-age=0, must-revalidate
+
+/web/issuer-standalone.js
+  Cache-Control: no-store, max-age=0, must-revalidate
+
+/web/vinvoice-bridge.js
+  Cache-Control: no-store, max-age=0, must-revalidate
+
+/web/web-pdf.js
+  Cache-Control: no-store, max-age=0, must-revalidate
+
+/web/export-zip.js
+  Cache-Control: no-store, max-age=0, must-revalidate

@@ -306,8 +306,8 @@ async function downloadMisaNative(row,app=window.WebInvoiceApp,lookup={}){
  const number=String(row?.shdon??'').trim(),series=String(row?.khhdon||'').trim();
  if(!/^[A-Z0-9_-]{6,64}$/i.test(code)||
     !/^[0-9a-f-]{36}$/i.test(accountId)||
-    !/^(?:\\d{10}|\\d{12}|\\d{13})$/.test(ownerMst)||
-    !/^(?:\\d{10}|\\d{12}|\\d{13})$/.test(sellerMst)||
+    !/^(?:\d{10}|\d{12}|\d{13})$/.test(ownerMst)||
+    !/^(?:\d{10}|\d{12}|\d{13})$/.test(sellerMst)||
     !number||number.length>40||series.length>60)
   return {ok:false,error:'Thiếu định danh hoặc mã tra cứu MISA hợp lệ.'};
  if(!await hasAddon(true))return {ok:false,unavailable:true,

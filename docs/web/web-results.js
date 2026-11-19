@@ -735,7 +735,7 @@ function init(){
  $('resultRows').addEventListener('click',event=>{
   const button=event.target.closest('[data-issuer]');if(!button)return;
   const row=dataset.find(r=>keyOf(r)===button.dataset.issuer);
-  if(row)void window.IssuerPdf?.open(row);
+  if(row)void window.IssuerPdf?.open(row,button);
  });
  const selectAll=$('selectAllInvoices');
  if(selectAll)selectAll.addEventListener('change',event=>{

@@ -17,8 +17,10 @@ const safeUrl=value=>{
 };
 const rawInvoice=(row={},detail=null,lookup={})=>({
  ...row,...(detail?.head||{}),...((detail?.head||{}).dlhdon||{}),
- link:lookup.link||'',lookup:{link:lookup.link||'',code:lookup.code||''},
- lookupCode:lookup.code||'',ngcnhat:lookup.ngcnhat||row.ngcnhat||'',
+ link:lookup.link||'',lookup:{link:lookup.link||'',
+  code:lookup.code||lookup.secretCode||'',secretCode:lookup.secretCode||''},
+ lookupCode:lookup.code||lookup.secretCode||'',
+ ngcnhat:lookup.ngcnhat||row.ngcnhat||'',
  msttcgp:lookup.msttcgp||row.msttcgp||'',
  providerInvoiceId:lookup.providerInvoiceId||'',
  qrcode:lookup.qrCode||''
@@ -69,7 +71,8 @@ function enrich(row,detail,base={}){
   result.providerId=provider.id||'unknown';
   result.name=result.name||provider.name||'';
   result.link=safeUrl(result.link)||isTrustedOfficial(provider.lookupUrl)||'';
-  result.code=String(result.code||parsed.lookupCode||'').trim().slice(0,300);
+  result.code=String(result.code||parsed.lookupCode||result.secretCode||'').trim().slice(0,300);
+  result.secretCode=String(result.secretCode||'').trim().slice(0,150);
   result.providerInvoiceId=result.providerInvoiceId||parsed.providerInvoiceId||'';
   result.directPdfUrl=isTrustedOfficial(provider.directPdfUrl)||'';
   if(!result.link&&result.providerId==='misa')result.link='https://www.meinvoice.vn/tra-cuu/';

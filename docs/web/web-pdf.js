@@ -89,7 +89,8 @@ async function pdfForInvoice(row,index,total,mode){
   ...(kind==='user_supplied'?{originalUserFilename:supplied?.filename||''}:{}),
   timings,sourceMethod,sourceHost,
   resolveMs:Math.round(clock()-started),
-  providerName:lookup?.name||'',providerLink:lookup?.link||'',lookupCode:lookup?.code||''};
+  providerName:lookup?.name||'',providerId:lookup?.providerId||'',
+  providerLink:lookup?.link||'',lookupCode:lookup?.code||lookup?.secretCode||''};
 }
 
 async function create(rows,mode='original'){
@@ -168,7 +169,13 @@ async function create(rows,mode='original'){
    'Ly do: '+(x.reason||'Nguoi dung chu dong gan PDF'));
  }
  for(const x of results.filter(x=>x.kind==='rendered')){
+  let host='';
+  try{host=new URL(String(x.providerLink||'')).hostname}catch{}
   guide.push('',x.name,'Loai: BAN DUNG AUTOTAX TU DU LIEU HOA DON - KHONG PHAI PDF GOC HOAC PDF NGUON CQT.',
+   'Nha phat hanh nhan dien: '+(x.providerName||'Chua biet')+
+    ' ('+(x.providerId||'unknown')+')',
+   'Host cong phat hanh: '+(host||'Khong co'),
+   'Ma tra cuu trong du lieu: '+(x.lookupCode?'Co':'Khong'),
    'Ly do dung: '+(x.reason||'Khong the lay PDF nha phat hanh'));
  }
  if(errors.length)guide.push('LOI KHONG XUAT DUOC:',...errors);

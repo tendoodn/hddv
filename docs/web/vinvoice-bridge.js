@@ -100,7 +100,10 @@ async function openPortal(row,app=window.WebInvoiceApp,lookup={}){
  const response=await exchange(OPEN,OPENED,{
   requestId:id(),accountId,ownerMst,sellerMst,
   buyerMst:clean(row?.nmmst),invoiceNumber,series:String(row?.khhdon||''),
-  link,code,
+  link,code,secretCode:String(lookup?.secretCode||'').slice(0,150),
+  providerId:String(lookup?.providerId||'').slice(0,60),
+  documentId:String(lookup?.documentId||'').slice(0,160),
+  qrCode:String(lookup?.qrCode||'').slice(0,750),
   date:String(lookup?.date||row?.tdlap||'').slice(0,40),
   templateCode:String(lookup?.templateCode||row?.khmshdon||'').slice(0,80),
   ngcnhat:String(lookup?.ngcnhat||'').slice(0,120),

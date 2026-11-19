@@ -158,7 +158,22 @@ function portalUrl(row,lookup={}){
  return base[id]||'';
 }
 async function bytesOf(response,lookup,row){
- if(!response.ok)throw Error('Cổng nhà phát hành chưa trả PDF nguồn ('+response.status+').');
+ if(!response.ok){
+  // The Cloudflare function returns 404 when an unauthenticated public
+  // publisher route has no usable bytes. This is NOT proof that the invoice
+  // does not have an original PDF on the authenticated issuer website.
+  let reason='';
+  if(/application\/json/i.test(response.headers.get('content-type')||'')){
+   try{
+    const body=await response.text();
+    if(body.length<2048)reason=String(JSON.parse(body)?.error||'');
+   }catch{}
+  }
+  if(response.status===404&&reason==='issuer_has_not_returned_source_pdf')
+   throw Error('API công khai nhà phát hành không trả PDF; cần phiên tra cứu nhà phát hành/tiện ích Add-on (HTTP 404).');
+  throw Error('Đường lấy PDF nhà phát hành phản hồi HTTP '+response.status+
+   (reason?' ('+reason+')':'')+'.');
+ }
  if(Number(response.headers.get('content-length')||0)>MAX)
   throw Error('Tệp PDF/ZIP nguồn vượt giới hạn 24 MB.');
  const parts=[];let size=0;

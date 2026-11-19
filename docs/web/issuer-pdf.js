@@ -131,10 +131,14 @@ function open(row){
 }
 
 function pdfFilename(selected,record){
- const row=selected.row;
- const prefix=record.origin==='issuer'?'PDF_Goc_':record.origin==='tax'?'PDF_CQT_':'PDF_Dung_Lai_';
- const seller=String(row.nbmst||'KhongMST').replace(/\D/g,'')||'KhongMST';
- return safe(prefix+seller+'_'+(row.khhdon||'KhongKyHieu')+String(row.shdon??'KhongSo'))+'.pdf';
+ const row=selected.row,head=record?.detail?.head||selected.detail?.head||{};
+ const prefix=record.origin==='issuer'?'PDF_Goc_':'PDF_Dung_Lai_';
+ const seller=String(head.nbmst||row.nbmst||
+  (row.kind==='sold'?app()?.getMst?.():'')||'').replace(/\D/g,'');
+ if(!/^(?:\d{10}|\d{12}|\d{13})$/.test(seller))
+  throw Error('Chưa xác định được MST người bán. Không tạo PDF_Goc_KhongMST.');
+ return safe(prefix+seller+'_'+(head.khhdon||row.khhdon||'KhongKyHieu')+
+  String(head.shdon??row.shdon??'KhongSo'))+'.pdf';
 }
 
 async function showSourcePreview(selected,record){
@@ -163,6 +167,17 @@ async function tryOriginal({download=false,retry=false}={}){
   $('openIssuerViaAddon').hidden=true; // Never force Add-on from Web PDF source.
   retryButton.hidden=!missingIssuer;
   if(!record.bytes)throw Error(record.reason||'Chưa có dữ liệu PDF cho hóa đơn này.');
+  // Source bytes may arrive before invoice detail. Resolve the seller MST
+  // for the filename without modifying the original publisher PDF.
+  if(download&&!/^(?:\d{10}|\d{12}|\d{13})$/.test(
+      String(record.detail?.head?.nbmst||selected.detail?.head?.nbmst||
+       selected.row.nbmst||(selected.row.kind==='sold'?app()?.getMst?.():'')).replace(/\D/g,''))){
+   try{
+    const full=await app().fetchDetail(selected.row);
+    if(!isCurrent(selected))return;
+    if(full&&!full.error){selected.detail=full;record.detail=full;}
+   }catch{/* Keep original bytes; filename validation below will explain failure. */}
+  }
   const fingerprint=await sourceFingerprint(record.bytes).catch(()=>'');
   if(!isCurrent(selected))return;
   selected.preview=record;

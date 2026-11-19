@@ -20,6 +20,23 @@ const MISA_NATIVE_RESULT='AUTOTAX_ISSUER_MISA_WEB_NATIVE_RESULT_V1';
 const QUEUE='AUTOTAX_ISSUER_WEB_QUEUE_V1';
 const QUEUED='AUTOTAX_ISSUER_WEB_QUEUED_V1';
 const MAX=12*1024*1024;
+// Public manifest key -> deterministic extension ID, no private signing key.
+// Chrome's externally_connectable provides an origin-restricted direct channel.
+const EXTENSION_ID='mkiaplokedmdchiblhfgjgopbfnibhij';
+function directExternal(message,timeout=8500){
+ return new Promise(resolve=>{
+  if(location.origin!==ORIGIN||!globalThis.chrome?.runtime?.sendMessage)return resolve(null);
+  let done=false;
+  const timer=setTimeout(()=>finish(null),timeout);
+  function finish(result){if(done)return;done=true;clearTimeout(timer);resolve(result||null)}
+  try{
+   chrome.runtime.sendMessage(EXTENSION_ID,message,response=>{
+    if(chrome.runtime.lastError)return finish(null);
+    finish(response);
+   });
+  }catch{finish(null)}
+ });
+}
 let availability={value:null,at:0},probePending=null;
 const id=()=>crypto.randomUUID();
 const clean=v=>String(v??'').replace(/\D/g,'');
@@ -49,9 +66,14 @@ function hasAddon(force=false){
  if(!force&&availability.value!==null&&
     Date.now()-availability.at<(availability.value?10000:5000))return Promise.resolve(availability.value);
  if(!probePending){
-  probePending=exchange(PING,PONG,{requestId:id()},2000).then(probe=>{
-   availability={value:probe?.ok===true,at:Date.now()};
-   return availability.value;
+  probePending=(async()=>{
+   const direct=await directExternal({type:'autotax-issuer-external-ping'},2400);
+   const current=String(window.WebInvoiceApp?.getAccount?.()?.id||'');
+   if(direct?.ok&&(!current||direct.accountId===current))return true;
+   const probe=await exchange(PING,PONG,{requestId:id()},2000);
+   return probe?.ok===true;
+  })().then(value=>{
+   availability={value,at:Date.now()};return value;
   }).finally(()=>{probePending=null});
  }
  return probePending;
@@ -79,8 +101,16 @@ async function retrieve(row,app=window.WebInvoiceApp){
  if(!/^[0-9a-f-]{36}$/i.test(accountId)||
     !/^(?:\d{10}|\d{12}|\d{13})$/.test(ownerMst)||
     !/^(?:\d{10}|\d{12}|\d{13})$/.test(sellerMst)||!invoiceNumber||!await hasAddon())return null;
+ const scope={accountId,ownerMst,sellerMst,invoiceNumber,series};
+ const external=await directExternal({
+  type:'autotax-issuer-external-get',...scope,retrieveOnly:true
+ },6500);
+ if(external?.found){
+  const file=decodePdf(external);
+  if(file)return file;
+ }
  const response=await exchange(REQUEST,REPLY,{
-  requestId:id(),accountId,ownerMst,sellerMst,invoiceNumber,series
+  requestId:id(),...scope
  },7500);
  const result=response?.result;
  return result?.found?decodePdf(result):null;
@@ -156,6 +186,15 @@ async function fetchMisa(row,app=window.WebInvoiceApp,code=''){
  if(!/^[0-9a-f-]{36}$/i.test(accountId)||
     !/^(?:\d{10}|\d{12}|\d{13})$/.test(ownerMst)||
     !/^(?:\d{10}|\d{12}|\d{13})$/.test(sellerMst)||!invoiceNumber)return null;
+ const external=await directExternal({
+  type:'autotax-issuer-external-get',accountId,ownerMst,sellerMst,
+  invoiceNumber,series:String(row?.khhdon||''),
+  code:String(code).trim(),providerId:'misa',retrieveOnly:false
+ },50000);
+ if(external?.found){
+  const file=decodePdf(external);
+  if(file)return file;
+ }
  const response=await exchange(MISA_DIRECT,MISA_RESULT,{
   requestId:id(),accountId,ownerMst,sellerMst,invoiceNumber,
   series:String(row?.khhdon||''),code:String(code).trim()
@@ -197,6 +236,28 @@ async function queueInvoice(row,app=window.WebInvoiceApp,lookup={}){
  },15000);
  return response?.result||{ok:false,error:'Add-on chưa xác nhận hàng chờ PDF gốc.'};
 }
+async function openPanel(row,app=window.WebInvoiceApp,lookup={}){
+ const accountId=String(app?.getAccount?.()?.id||'');
+ const ownerMst=clean(app?.getMst?.()),sellerMst=clean(row?.nbmst);
+ const series=String(row?.khhdon||'').trim(),
+  invoiceNumber=String(row?.shdon??'').trim();
+ if(!/^[0-9a-f-]{36}$/i.test(accountId)||
+    !/^(?:\d{10}|\d{12}|\d{13})$/.test(ownerMst)||
+    !/^(?:\d{10}|\d{12}|\d{13})$/.test(sellerMst)||
+    !series||!invoiceNumber)
+  return {ok:false,error:'Thiếu tài khoản/MST/định danh hóa đơn.'};
+ // Invoked immediately on the user's PDF button click. The worker attempts
+ // Side Panel first, falling back to an Add-on tab if Chrome rejects it.
+ return await directExternal({
+  type:'autotax-issuer-external-panel',
+  accountId,ownerMst,sellerMst,series,invoiceNumber,
+  code:String(lookup.code||lookup.secretCode||'').slice(0,120),
+  link:String(lookup.link||'').slice(0,2048),
+  providerId:String(lookup.providerId||'').slice(0,60),
+  providerName:String(lookup.name||lookup.providerName||'').slice(0,120),
+  buyerMst:clean(row?.nmmst),templateCode:String(lookup.templateCode||'')
+ },12000)||{ok:false,error:'Chưa kết nối trực tiếp được Add-on AutoTax trên Chrome này.'};
+}
 // Called only from a user click on the Web/Lite PDF-goc download control.
 // The native Chrome route is the hd goc.zip fallback: it saves a file, but
 // it DOES NOT return the file's bytes or claim a verified PDF SHA-256.
@@ -223,7 +284,7 @@ async function downloadMisaNative(row,app=window.WebInvoiceApp,lookup={}){
     verifiedBytes:false}:
    {ok:false,error:String(result.error||'MISA chưa trả PDF tải được.').slice(0,280)};
 }
-const api=Object.freeze({matches,retrieve,hasAddon,openPortal,queueInvoice,fetchProvider,fetchMisa,downloadMisaNative});
+const api=Object.freeze({matches,retrieve,hasAddon,openPanel,openPortal,queueInvoice,fetchProvider,fetchMisa,downloadMisaNative});
 window.AutoTaxIssuerBridge=api;
 window.AutoTaxVinvoiceBridge=api;
 })();

@@ -97,25 +97,81 @@ const descriptions={
 
 // The per-row PDF Gốc button opens the SOURCE popup directly on the Web.
 // No invoice viewer and no Add-on dependency on this first click.
-function open(row){
- const application=app();
- if(!row||!application?.getAccount?.()?.id)return;
+// The PDF Gốc row button belongs to the Add-on popup, never the invoice viewer.
+// The independent Web source dialog is a fallback when no Add-on is installed.
+function openWebSource(row,lookup={},detail=null,message=''){
  const dialog=$('issuerPdfDialog');
  if(!dialog)return;
- const cached=application.peekDetail?.(row);
- const detail=cached?.error?null:cached;
- const lookup=sourceModule()?.lookupFor?.(row,detail)||{};
  const selected={row,lookup,detail,preview:null,context:context()};
  current=selected;
  $('issuerPdfMeta').textContent='Hóa đơn '+String(row.khhdon||'')+
-   ' / '+String(row.shdon??'')+' · Tải PDF qua Web, không yêu cầu Add-on.';
+  ' / '+String(row.shdon??'')+' · Tải nguồn PDF độc lập trên Web.';
  $('issuerPdfFile').value='';
  $('issuerPdfAttach').disabled=true;
  $('tryIssuerPdf').disabled=false;
  $('tryIssuerPdf').textContent='Tải HĐ gốc';
+ for(const id of ['retryIssuerPdf','previewIssuerPdf','openIssuerViaAddon']){
+  const button=$(id);if(button)button.hidden=true;
+ }
  updateLookup(selected,lookup,detail);
- status('Ưu tiên PDF gốc nhà phát hành. Nếu không nhận được byte PDF gốc hợp lệ sẽ dùng bản dựng AutoTax.');
+ status(message||'Tải PDF gốc từ nhà phát hành; nếu không nhận được PDF nguồn hợp lệ mới dùng bản dựng.');
  if(!dialog.open)dialog.showModal();
+}
+function rowPdfNotice(trigger,message){
+ if(!trigger?.isConnected)return;
+ let line=trigger.parentElement?.querySelector('[data-autotax-addon-status]');
+ if(!line){
+  line=document.createElement('small');
+  line.dataset.autotaxAddonStatus='1';
+  line.className='result-help';
+  line.setAttribute('role','status');
+  line.style.display='block';
+  trigger.parentElement?.append(line);
+ }
+ line.textContent=String(message||'').slice(0,190);
+}
+async function open(row,trigger=null){
+ const application=app();
+ if(!row||!application?.getAccount?.()?.id){
+  rowPdfNotice(trigger,'Vui lòng đăng nhập AutoTax trước khi tải PDF gốc.');
+  return;
+ }
+ const cached=application.peekDetail?.(row);
+ const detail=cached?.error?null:cached;
+ const enriched={...row,nbmst:row.nbmst||detail?.head?.nbmst||''};
+ const lookup=sourceModule()?.lookupFor?.(enriched,detail)||{};
+ const bridge=window.AutoTaxIssuerBridge||window.AutoTaxVinvoiceBridge;
+ if(!bridge?.openPanel){
+  openWebSource(enriched,lookup,detail,'Chưa kết nối Add-on. Web vẫn có thể tải PDF nguồn độc lập.');
+  return;
+ }
+ // Call without a preflight await: preserve the Chrome user activation
+ // used to open the Add-on popup/Side Panel directly from the row click.
+ let opened;
+ try{opened=await bridge.openPanel(enriched,application,lookup)}
+ catch(error){opened={ok:false,error:String(error?.message||error)}}
+ if(opened?.ok||opened?.opened){
+  // Enrich/queue the invoice only AFTER the popup opens. No invoice preview.
+  rowPdfNotice(trigger,opened.warning||'Đã mở AutoTax Add-on.');
+  try{
+   const full=detail||await application.fetchDetail(row);
+   if(!full)return;
+   const resolved={...enriched,nbmst:enriched.nbmst||full?.head?.nbmst||''};
+   const complete=sourceModule()?.lookupFor?.(resolved,full)||lookup;
+   await bridge.queueInvoice?.(resolved,application,complete);
+  }catch{/* The Add-on was opened; a failed enrichment must not invoke the viewer. */}
+  return;
+ }
+ // Older Add-on versions open the panel via the capture-phase click listener
+ // but do not acknowledge the direct bridge. Do not open a SECOND popup.
+ let installed=false;
+ try{installed=!!(await bridge.hasAddon?.())}catch{}
+ if(installed){
+  rowPdfNotice(trigger,'Đã gửi lệnh mở Add-on. '+String(opened?.error||'').slice(0,100));
+  return;
+ }
+ openWebSource(enriched,lookup,detail,
+  'Không phát hiện Add-on trong Chrome này. Đang dùng luồng Web độc lập.');
 }
 
 function pdfFilename(selected,record){

@@ -95,42 +95,62 @@ const descriptions={
  rendered:{name:'PDF dựng AutoTax',label:'Bản dựng từ dữ liệu hóa đơn. Chưa lấy được PDF nguồn.',suffix:'BAN_DUNG_AUTOTAX'}
 };
 
-async function open(row){
- // User click on PDF Gốc must open the Add-on FIRST, not render invoice
- // and not await a GDT detail fetch before Chrome evaluates user activation.
- const application=app(),bridge=window.AutoTaxIssuerBridge||window.AutoTaxVinvoiceBridge;
- const show=message=>application?.show?.(message)||
-  application?.progress?.(message);
- if(!row||!application?.getAccount?.()?.id)
-  return show('Đăng nhập AutoTax trước khi lấy PDF gốc từ Add-on.');
- if(!bridge?.openPanel)return show(
-  'Chưa có cầu nối Add-on mới. Làm mới Web rồi bấm PDF Gốc.');
- const detail=application.peekDetail?.(row)||null;
- const lookup=sourceModule()?.lookupFor(row,detail)||{};
- const openRequest=bridge.openPanel(row,application,lookup);
- // Retain a single UI path: Side Panel -> exact invoice -> retry/download.
- // Additional GDT enrichment happens AFTER the extension has opened.
- void Promise.resolve(openRequest).then(async result=>{
-  if(!result?.ok){
-   show(result?.error||'Không mở được AutoTax Add-on. Kiểm tra Chrome và tài khoản đăng nhập.');
+async function open(row,trigger=null){
+ // The PDF Gốc row action launches the real AutoTax Add-on immediately.
+ // Never open an invoice preview or the legacy PDF source dialog here.
+ const application=app();
+ const notice=message=>{
+  if(trigger?.isConnected){
+   let line=trigger.parentElement?.querySelector('[data-autotax-addon-status]');
+   if(!line){
+    line=document.createElement('small');
+    line.dataset.autotaxAddonStatus='1';
+    line.className='result-help';
+    line.setAttribute('role','status');
+    line.style.display='block';
+    trigger.parentElement?.append(line);
+   }
+   if(line)line.textContent=String(message||'');
+  }else application?.progress?.(String(message||''));
+ };
+ if(!row||!application?.getAccount?.()?.id){
+  notice('Hãy đăng nhập AutoTax trước khi mở Add-on PDF gốc.');
+  return;
+ }
+ const bridge=window.AutoTaxIssuerBridge||window.AutoTaxVinvoiceBridge;
+ if(!bridge?.openPanel){
+  notice('Chưa tìm thấy cầu nối Add-on. Mở trang bằng Chrome có cài AutoTax và làm mới Web.');
+  return;
+ }
+ const cached=application.peekDetail?.(row);
+ const lookup=sourceModule()?.lookupFor?.(row,cached?.error?null:cached)||{};
+ notice('Đang mở AutoTax Add-on cho hóa đơn này…');
+ // Important: invoke directly within the user's click, BEFORE any await,
+ // so Chrome can recognize the gesture for sidePanel.open.
+ try{
+  const opened=await bridge.openPanel(row,application,lookup);
+  if(!opened?.ok){
+   notice(String(opened?.error||'Không mở được Add-on. Hãy kiểm tra tiện ích trong Chrome.'));
    return;
   }
-  show('Đã mở AutoTax Add-on để tải PDF gốc hóa đơn '+String(row.khhdon||'')+
-   ' số '+String(row.shdon||'')+'.');
-  if(result.warning)show(result.warning);
-  if(!lookup.code&&!lookup.secretCode&&application.fetchDetail&&bridge.queueInvoice){
-   try{
-    const enriched=await application.fetchDetail(row);
-    if(!enriched)return;
-    const enrichedLookup=sourceModule()?.lookupFor(row,enriched)||lookup;
-    const head=enriched.head||{};
-    const verifiedRow={...row,nbmst:head.nbmst||row.nbmst,
-     nmmst:head.nmmst||row.nmmst,
-     khhdon:head.khhdon||row.khhdon,shdon:head.shdon||row.shdon};
-    await bridge.queueInvoice(verifiedRow,application,enrichedLookup);
-   }catch(error){console.warn('[AutoTax] Đã mở Add-on, chưa bổ sung được metadata PDF:',error?.message||error)}
+  notice('Đã mở Add-on. Chọn Thử tải lại PDF gốc nếu cần xác thực nhà phát hành.');
+  // The signed invoice detail can contain MISA's source lookup code absent
+  // from the GDT list. Enrich only AFTER the Add-on was opened.
+  try{
+   const detail=cached&&!cached.error?cached:await application.fetchDetail(row);
+   if(!detail)return;
+   const complete=sourceModule()?.lookupFor?.(row,detail)||lookup;
+   const queued=await bridge.queueInvoice?.(row,application,complete);
+   if(queued?.ok)notice('Đã chuyển hóa đơn và mã tra cứu sang Add-on để tải PDF gốc.');
+   else if(queued?.error)notice('Add-on đã mở; cần đồng bộ mã tra cứu: '+
+      String(queued.error).slice(0,160));
+  }catch(error){
+   notice('Đã mở Add-on. Chưa cập nhật được mã tra cứu: '+
+     String(error?.message||error).slice(0,160));
   }
- }).catch(error=>show('Không mở được Add-on: '+(error?.message||error)));
+ }catch(error){
+  notice('Chưa mở được Add-on: '+String(error?.message||error).slice(0,170));
+ }
 }
 
 function pdfFilename(selected,record){

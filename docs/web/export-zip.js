@@ -98,7 +98,7 @@
     kind==='html'?'HTML được lấy từ dữ liệu gói tra cứu cổng Thuế.':
     'Bảng kê được AutoTax tạo từ dữ liệu tra cứu.';
   return [
-   'AutoTax 1.2.30.1 - TONG HOP NGUON TEP',
+   'AutoTax '+(document.querySelector('meta[name="application-version"]')?.content||'1.2.30.4.12')+' - TONG HOP NGUON TEP',
    'Dinh dang: '+kind.toUpperCase(),
    'Ma so thue: '+p.mst,
    'Khoang ngay: '+p.from+' - '+p.to,

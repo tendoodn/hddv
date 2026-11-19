@@ -69,7 +69,9 @@ function hasAddon(force=false){
   probePending=(async()=>{
    const direct=await directExternal({type:'autotax-issuer-external-ping'},2400);
    const current=String(window.WebInvoiceApp?.getAccount?.()?.id||'');
-   if(direct?.ok&&(!current||direct.accountId===current))return true;
+   // Installed/connected is not synonymous with signed in to the same
+   // AutoTax account. Source requests validate the account separately.
+   if(direct?.ok)return true;
    const probe=await exchange(PING,PONG,{requestId:id()},2000);
    return probe?.ok===true;
   })().then(value=>{
@@ -92,7 +94,7 @@ function decodePdf(result){
   return bytes.length<=MAX&&validPdf(bytes)?bytes:null;
  }catch{return null}
 }
-async function retrieve(row,app=window.WebInvoiceApp){
+async function retrieve(row,app=window.WebInvoiceApp,lookup={}){
  const accountId=String(app?.getAccount?.()?.id||'');
  const ownerMst=clean(app?.getMst?.());
  const sellerMst=clean(row?.nbmst);
@@ -101,7 +103,9 @@ async function retrieve(row,app=window.WebInvoiceApp){
  if(!/^[0-9a-f-]{36}$/i.test(accountId)||
     !/^(?:\d{10}|\d{12}|\d{13})$/.test(ownerMst)||
     !/^(?:\d{10}|\d{12}|\d{13})$/.test(sellerMst)||!invoiceNumber||!await hasAddon())return null;
- const scope={accountId,ownerMst,sellerMst,invoiceNumber,series};
+ const scope={accountId,ownerMst,sellerMst,invoiceNumber,series,
+  lookupCode:String(lookup?.code||lookup?.secretCode||'').slice(0,150),
+  providerId:String(lookup?.providerId||'').toLowerCase().slice(0,40)};
  const external=await directExternal({
   type:'autotax-issuer-external-get',...scope,retrieveOnly:true
  },6500);

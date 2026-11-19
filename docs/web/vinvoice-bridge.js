@@ -218,6 +218,25 @@ async function queueInvoice(row,app=window.WebInvoiceApp,lookup={}){
   return {ok:false,error:'Thiếu tài khoản, MST người bán hoặc số hóa đơn.'};
  if(!await hasAddon(true))
   return {ok:false,unavailable:true,error:'Không phát hiện AutoTax Add-on trong trình duyệt Chrome hiện tại.'};
+ // Prefer worker's origin-restricted direct queue: Web postMessage can
+ // be absent even while the Add-on itself successfully downloads originals.
+ const payload={
+  accountId,ownerMst,sellerMst,invoiceNumber,series,
+  buyerMst:clean(row?.nmmst),
+  code:String(lookup.code||lookup.secretCode||'').slice(0,120),
+  secretCode:String(lookup.secretCode||'').slice(0,150),
+  link:String(lookup.link||'').slice(0,2048),
+  providerId:String(lookup.providerId||'').slice(0,60),
+  providerName:String(lookup.name||lookup.providerName||'').slice(0,100),
+  providerInvoiceId:String(lookup.providerInvoiceId||'').slice(0,180),
+  documentId:String(lookup.documentId||'').slice(0,160),
+  qrCode:String(lookup.qrCode||'').slice(0,750),
+  templateCode:String(lookup.templateCode||row.khmshdon||'').slice(0,80)
+ };
+ const external=await directExternal({
+  type:'autotax-issuer-external-queue',...payload
+ },12000);
+ if(external?.ok)return external;
  const response=await exchange(QUEUE,QUEUED,{
   requestId:id(),accountId,ownerMst,sellerMst,
   buyerMst:clean(row?.nmmst),invoiceNumber,series,
@@ -252,9 +271,13 @@ async function openPanel(row,app=window.WebInvoiceApp,lookup={}){
   type:'autotax-issuer-external-panel',
   accountId,ownerMst,sellerMst,series,invoiceNumber,
   code:String(lookup.code||lookup.secretCode||'').slice(0,120),
+  secretCode:String(lookup.secretCode||'').slice(0,150),
   link:String(lookup.link||'').slice(0,2048),
   providerId:String(lookup.providerId||'').slice(0,60),
   providerName:String(lookup.name||lookup.providerName||'').slice(0,120),
+  providerInvoiceId:String(lookup.providerInvoiceId||'').slice(0,180),
+  documentId:String(lookup.documentId||'').slice(0,160),
+  qrCode:String(lookup.qrCode||'').slice(0,750),
   buyerMst:clean(row?.nmmst),templateCode:String(lookup.templateCode||'')
  },12000)||{ok:false,error:'Chưa kết nối trực tiếp được Add-on AutoTax trên Chrome này.'};
 }

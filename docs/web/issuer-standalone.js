@@ -15,6 +15,47 @@ const safeUrl=value=>{
     (!url.port||url.port==='443')?url.href:'';
  }catch{return ''}
 };
+// Recover PDF-source references from the original GDT XML when list/detail
+// metadata omitted them. Keep only lookup identifiers, never export XML itself
+// or send it to another provider.
+function xmlIssuerReferences(detail){
+ const result={code:'',secretCode:'',link:'',providerInvoiceId:'',qrCode:''};
+ const bytes=detail?.xml;
+ if(!(bytes instanceof Uint8Array)||bytes.byteLength>3*1024*1024)return result;
+ let xml='';
+ try{xml=new TextDecoder('utf-8').decode(bytes)}catch{return result}
+ const unescape=s=>String(s||'').replace(/&amp;/g,'&').trim();
+ const tag=label=>{
+  const pattern=new RegExp('<(?:[\\w.-]+:)?'+label+'(?:\\s[^>]*)?>\\s*([^<]{1,1000})\\s*<\\/(?:[\\w.-]+:)?'+label+'>','i');
+  return unescape(xml.match(pattern)?.[1]||'');
+ };
+ const valid=s=>/^[A-Za-z0-9_./-]{4,150}$/.test(s);
+ for(const key of ['MaTraCuu','MTCuu','MTC','LookupCode','Fkey','FKey',
+  'SearchKey','KeySearch','MaNhanHoaDon']){
+  const value=tag(key);if(valid(value)&&!result.code)result.code=value;
+ }
+ for(const key of ['MaBiMat','MaSoBiMat','MaBaoMat','SecretCode','SecurityCode']){
+  const value=tag(key);if(valid(value)&&!result.secretCode)result.secretCode=value;
+ }
+ for(const key of ['PortalLink','LookupUrl','TraCuuURL','LinkTraCuu','DiaChiTraCuu','DCTC']){
+  result.link ||= safeUrl(tag(key));
+ }
+ const normalize=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+  .replace(/[đĐ]/g,'d').toLowerCase().replace(/[^a-z0-9]/g,'');
+ const pairs=/<(?:[\w.-]+:)?TTin\b[^>]*>[\s\S]*?<(?:[\w.-]+:)?TTruong\b[^>]*>([^<]{1,120})<\/(?:[\w.-]+:)?TTruong>[\s\S]{0,500}?<(?:[\w.-]+:)?DLieu\b[^>]*>([^<]{1,2048})<\/(?:[\w.-]+:)?DLieu>[\s\S]*?<\/(?:[\w.-]+:)?TTin>/gi;
+ for(const found of xml.matchAll(pairs)){
+  const key=normalize(found[1]),value=unescape(found[2]);
+  if(/(?:linktracuu|tracuutai|dctc|portal|website|url)/.test(key))
+   result.link ||= safeUrl(value);
+  else if(/(?:bimat|baomat|secret|security)/.test(key)&&valid(value))
+   result.secretCode ||= value;
+  else if(/(?:matracuu|matcuu|matc|fkey|searchkey|lookup|keysearch|manhanhoadon)/.test(key)&&valid(value))
+   result.code ||= value;
+ }
+ result.providerInvoiceId=String(xml.match(/<(?:[\w.-]+:)?DLHDon\b[^>]*\bId\s*=\s*["']([^"']{6,160})["']/i)?.[1]||'').replace(/^_/,'');
+ result.qrCode=(tag('QRCode')||tag('DLQRCode')).slice(0,750);
+ return result;
+}
 const rawInvoice=(row={},detail=null,lookup={})=>({
  ...row,...(detail?.head||{}),...((detail?.head||{}).dlhdon||{}),
  link:lookup.link||'',lookup:{link:lookup.link||'',
@@ -26,7 +67,13 @@ const rawInvoice=(row={},detail=null,lookup={})=>({
  qrcode:lookup.qrCode||''
 });
 function enrich(row,detail,base={}){
- const result={...base};
+ const source=xmlIssuerReferences(detail);
+ const result={...base,
+  code:base.code||source.code||source.secretCode||'',
+  secretCode:base.secretCode||source.secretCode||'',
+  link:base.link||source.link||'',
+  providerInvoiceId:base.providerInvoiceId||source.providerInvoiceId||'',
+  qrCode:base.qrCode||source.qrCode||''};
  const core=window.InvoiceCore;
  if(!core?.normalizeInvoice)return result;
  try{

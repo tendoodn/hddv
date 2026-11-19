@@ -1331,3 +1331,7 @@ html.autotax-mobile-lock .autotax-kind-search{grid-column:1!important}
   background:rgba(148,163,184,.16)!important;
   outline-offset:-2px!important;
 }
+
+/* P49 regression: keep all five export actions in one compact left-aligned row. */
+.export-toolbar .exports{display:flex!important;flex-flow:row nowrap!important;justify-content:flex-start!important;align-items:center!important;gap:7px!important;width:100%!important;max-width:100%!important;overflow-x:auto!important;grid-template-columns:none!important}
+.export-toolbar .exports>button{flex:0 0 auto!important;width:auto!important;min-width:0!important;max-width:none!important;white-space:nowrap!important;padding:9px 13px!important;font-size:12px!important}

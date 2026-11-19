@@ -523,6 +523,18 @@ body .export-toolbar .exports>a{
  white-space:nowrap!important;font-size:12px!important;line-height:1.25!important;
  box-sizing:border-box!important;
 }
+/* Explicit ID selectors are required: the legacy #exportAllZip rule
+   has stronger specificity than a generic >button selector. */
+body .export-toolbar .exports>#exportAllZip,
+body .export-toolbar .exports>#exportExcel,
+body .export-toolbar .exports>#exportXml,
+body .export-toolbar .exports>#exportHtml,
+body .export-toolbar .exports>#exportPdf{
+ flex:0 0 auto!important;width:auto!important;min-width:0!important;
+ max-width:max-content!important;grid-column:auto!important;
+ padding:8px 12px!important;margin:0!important;
+ white-space:nowrap!important;box-sizing:border-box!important;
+}
 @media(max-width:650px){
  body .export-toolbar .exports{display:flex!important;grid-template-columns:none!important;flex-wrap:nowrap!important}
  body .export-toolbar .exports>button{width:auto!important;grid-column:auto!important;font-size:11px!important;padding:8px 10px!important}

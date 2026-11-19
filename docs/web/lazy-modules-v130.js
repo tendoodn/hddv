@@ -52,14 +52,14 @@ async function ensureCommon(){
   await load('xlsx.js?v=1.2.30.1');
   await load('workbook-fast-v120.js?v=1.2.30.1');
   await load('report.js?v=1.2.30.1');
-  await load('export-zip.js?v=20261119-p40-strict-pdf');
+  await load('export-zip.js?v=20261119-p46-report-version');
  })().catch(error=>{common=null;throw error});
  return common;
 }
 async function ensureExport(kind){
  if(kind==='stock'){
   await load('xlsx.js?v=1.2.30.1');
-  await load('export-zip.js?v=20261119-p40-strict-pdf');
+  await load('export-zip.js?v=20261119-p46-report-version');
   return;
  }
  await ensureCommon();

@@ -95,62 +95,27 @@ const descriptions={
  rendered:{name:'PDF dựng AutoTax',label:'Bản dựng từ dữ liệu hóa đơn. Chưa lấy được PDF nguồn.',suffix:'BAN_DUNG_AUTOTAX'}
 };
 
-async function open(row,trigger=null){
- // The PDF Gốc row action launches the real AutoTax Add-on immediately.
- // Never open an invoice preview or the legacy PDF source dialog here.
+// The per-row PDF Gốc button opens the SOURCE popup directly on the Web.
+// No invoice viewer and no Add-on dependency on this first click.
+function open(row){
  const application=app();
- const notice=message=>{
-  if(trigger?.isConnected){
-   let line=trigger.parentElement?.querySelector('[data-autotax-addon-status]');
-   if(!line){
-    line=document.createElement('small');
-    line.dataset.autotaxAddonStatus='1';
-    line.className='result-help';
-    line.setAttribute('role','status');
-    line.style.display='block';
-    trigger.parentElement?.append(line);
-   }
-   if(line)line.textContent=String(message||'');
-  }else application?.progress?.(String(message||''));
- };
- if(!row||!application?.getAccount?.()?.id){
-  notice('Hãy đăng nhập AutoTax trước khi mở Add-on PDF gốc.');
-  return;
- }
- const bridge=window.AutoTaxIssuerBridge||window.AutoTaxVinvoiceBridge;
- if(!bridge?.openPanel){
-  notice('Chưa tìm thấy cầu nối Add-on. Mở trang bằng Chrome có cài AutoTax và làm mới Web.');
-  return;
- }
+ if(!row||!application?.getAccount?.()?.id)return;
+ const dialog=$('issuerPdfDialog');
+ if(!dialog)return;
  const cached=application.peekDetail?.(row);
- const lookup=sourceModule()?.lookupFor?.(row,cached?.error?null:cached)||{};
- notice('Đang mở AutoTax Add-on cho hóa đơn này…');
- // Important: invoke directly within the user's click, BEFORE any await,
- // so Chrome can recognize the gesture for sidePanel.open.
- try{
-  const opened=await bridge.openPanel(row,application,lookup);
-  if(!opened?.ok){
-   notice(String(opened?.error||'Không mở được Add-on. Hãy kiểm tra tiện ích trong Chrome.'));
-   return;
-  }
-  notice('Đã mở Add-on. Chọn Thử tải lại PDF gốc nếu cần xác thực nhà phát hành.');
-  // The signed invoice detail can contain MISA's source lookup code absent
-  // from the GDT list. Enrich only AFTER the Add-on was opened.
-  try{
-   const detail=cached&&!cached.error?cached:await application.fetchDetail(row);
-   if(!detail)return;
-   const complete=sourceModule()?.lookupFor?.(row,detail)||lookup;
-   const queued=await bridge.queueInvoice?.(row,application,complete);
-   if(queued?.ok)notice('Đã chuyển hóa đơn và mã tra cứu sang Add-on để tải PDF gốc.');
-   else if(queued?.error)notice('Add-on đã mở; cần đồng bộ mã tra cứu: '+
-      String(queued.error).slice(0,160));
-  }catch(error){
-   notice('Đã mở Add-on. Chưa cập nhật được mã tra cứu: '+
-     String(error?.message||error).slice(0,160));
-  }
- }catch(error){
-  notice('Chưa mở được Add-on: '+String(error?.message||error).slice(0,170));
- }
+ const detail=cached?.error?null:cached;
+ const lookup=sourceModule()?.lookupFor?.(row,detail)||{};
+ const selected={row,lookup,detail,preview:null,context:context()};
+ current=selected;
+ $('issuerPdfMeta').textContent='Hóa đơn '+String(row.khhdon||'')+
+   ' / '+String(row.shdon??'')+' · Tải PDF qua Web, không yêu cầu Add-on.';
+ $('issuerPdfFile').value='';
+ $('issuerPdfAttach').disabled=true;
+ $('tryIssuerPdf').disabled=false;
+ $('tryIssuerPdf').textContent='Tải HĐ gốc';
+ updateLookup(selected,lookup,detail);
+ status('Ưu tiên PDF gốc nhà phát hành. Nếu không nhận được byte PDF gốc hợp lệ sẽ dùng bản dựng AutoTax.');
+ if(!dialog.open)dialog.showModal();
 }
 
 function pdfFilename(selected,record){

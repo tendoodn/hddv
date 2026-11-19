@@ -52,7 +52,18 @@ async function pdfForInvoice(row,index,total,mode){
  const app=window.WebInvoiceApp;
  app.progress('Đang tải PDF: gốc nhà phát hành → PDF dựng AutoTax '+(index+1)+'/'+total);
  const source=window.AutoTaxPdfSource;
- const {origin,bytes,lookup,detail,reason,timings,sourceMethod,sourceHost}=await source.resolve(row,app);
+ const resolved=await source.resolve(row,app);
+ let {origin,bytes,lookup,detail,reason,timings,sourceMethod,sourceHost}=resolved;
+ // The direct issuer link can download a valid PDF into Chrome while CORS
+ // prevents Web from reading it for ZIP. If the user explicitly attaches
+ // THAT PDF to this invoice, use the identical bytes instead of rendering.
+ // Keep the source marked as user-supplied (not independently verified).
+ const supplied=suppliedPdf.get(invoiceKey(row));
+ if(origin!=='issuer'&&supplied&&isPdf(supplied.bytes)){
+  origin='user_supplied';bytes=supplied.bytes;
+  sourceMethod='user-attached-issuer-file-unverified';
+  sourceHost='';reason='Người dùng gắn PDF đã tải từ cổng nhà phát hành; chưa xác minh chữ ký số.';
+ }
  if(!bytes)throw Error(reason);
  // The list can omit nbmst; only a verified seller MST from the invoice
  // detail or the matching signed-in seller account is acceptable.
@@ -64,16 +75,21 @@ async function pdfForInvoice(row,index,total,mode){
   String(row.shdon??'KhongSo'));
  const routes={
   issuer:{directory:'PDF',kind:'original'},
+  user_supplied:{directory:'PDF',kind:'user_supplied'},
   rendered:{directory:'PDF',kind:'rendered'}
  };
  if(!routes[origin])throw Error('Không lấy được PDF gốc hoặc không đủ dữ liệu hóa đơn để dựng PDF AutoTax.');
  const {directory,kind}=routes[origin];
- const prefix=kind==='original'?'PDF_Goc_':'PDF_Dung_Lai_';
+ // The file's actual bytes are unchanged. A source provided manually
+ // retains unverified provenance in THONG_TIN_NGUON, never 'issuer-verified'.
+ const prefix=kind==='rendered'?'PDF_Dung_Lai_':'PDF_Goc_';
  const filename=prefix+stem+'.pdf';
- return {name:directory+'/'+filename,data:bytes,kind,reason,sourceOriginal:origin!=='rendered',
+ return {name:directory+'/'+filename,data:bytes,kind,reason,
+  sourceOriginal:kind==='original',
+  ...(kind==='user_supplied'?{originalUserFilename:supplied?.filename||''}:{}),
   timings,sourceMethod,sourceHost,
   resolveMs:Math.round(clock()-started),
-  providerName:lookup.name||'',providerLink:lookup.link||'',lookupCode:lookup.code||''};
+  providerName:lookup?.name||'',providerLink:lookup?.link||'',lookupCode:lookup?.code||''};
 }
 
 async function create(rows,mode='original'){
@@ -109,13 +125,14 @@ async function create(rows,mode='original'){
   const identity=file.name.replace(/^PDF\//,'')
    .replace(/^PDF_(?:Goc|Dung_Lai)_/i,'').toLocaleLowerCase('vi-VN');
   const previous=byInvoice.get(identity);
-  if(!previous||file.kind==='original'&&previous.kind!=='original')
+  const rank={rendered:0,user_supplied:1,original:2};
+  if(!previous||(rank[file.kind]??-1)>(rank[previous.kind]??-1))
    byInvoice.set(identity,file);
  }
  const results=[...byInvoice.values()],
   originals=results.filter(x=>x.kind==='original').length,
   attachments=results.filter(x=>x.kind==='tax_attachment').length,
-  userSupplied=0,
+  userSupplied=results.filter(x=>x.kind==='user_supplied').length,
   sourceOriginals=results.filter(x=>x.sourceOriginal).length,
   rendered=results.filter(x=>x.kind==='rendered').length;
  const issuerCounts=new Map();
@@ -128,9 +145,11 @@ async function create(rows,mode='original'){
   'AutoTax - BAO CAO NGUON PDF',
   'Thu tu nut TAI PDF: PDF GOC NHA PHAT HANH -> PDF DUNG AUTOTAX.',
   'PDF_Dung_Lai: chi khi nha phat hanh khong tra PDF; ban dung AutoTax KHONG PHAI PDF GOC.',
-  'PDF_Goc: PDF nhan truc tiep tu nguon nha phat hanh.',
+  'PDF_Goc: byte PDF nguon, bao gom tep nguoi dung chu dong gan; nguon gan CHUA XAC MINH chu ky.',
+  'NPH DA XAC MINH: '+originals+'; NGUOI DUNG GAN PDF: '+userSupplied+'.',
   'Bo qua PDF nguon CQT theo lua chon nguoi dung.',
-  'Tong: '+results.length+' tep PDF; NPH '+originals+'; CQT '+attachments+'; Dung lai '+rendered+'; loi '+errors.length+'.',
+  'Tong: '+results.length+' tep PDF; NPH '+originals+'; Nguoi dung '+userSupplied+
+   '; CQT '+attachments+'; Dung lai '+rendered+'; loi '+errors.length+'.',
   'SO NHA PHAT HANH CO BYTE PDF GOC TRONG LAN XUAT NAY: '+issuerCounts.size,
   ...[...issuerCounts].sort((a,b)=>b[1]-a[1]).map(([provider,n])=>provider+': '+n+' tep PDF goc')
  ];
@@ -141,6 +160,12 @@ async function create(rows,mode='original'){
    'Link tra cuu: '+(x.providerLink||'Khong co'),
    'Ma bao mat: '+(x.lookupCode||'Khong co'),
    'Ly do dung nguon CQT: '+(x.reason||'Yeu cau truc tiep PDF tu cong Thue'));
+ }
+ for(const x of results.filter(x=>x.kind==='user_supplied')){
+  guide.push('',x.name,'Loai: PDF DO NGUOI DUNG GAN TU LINK TAI NHA PHAT HANH; CHUA XAC MINH CHU KY/NGUON DOC LAP.',
+   'Ten tep da gan: '+(x.originalUserFilename||'Khong ro'),
+   'SHA-256 se duoc tinh tren byte PDF chinh xac da gan.',
+   'Ly do: '+(x.reason||'Nguoi dung chu dong gan PDF'));
  }
  for(const x of results.filter(x=>x.kind==='rendered')){
   guide.push('',x.name,'Loai: BAN DUNG AUTOTAX TU DU LIEU HOA DON - KHONG PHAI PDF GOC HOAC PDF NGUON CQT.',
@@ -157,7 +182,7 @@ async function create(rows,mode='original'){
   const saveStart=clock();
   await app.saveFile(file.name,file.data,'application/pdf');
   guide.push('', 'TEP: '+file.name,
-   'Nguon: '+(file.kind==='original'?'PDF nha phat hanh':file.kind==='tax_attachment'?'PDF nguon CQT':'PDF dung AutoTax (KHONG PHAI GOC)'),
+   'Nguon: '+(file.kind==='original'?'PDF nha phat hanh':file.kind==='user_supplied'?'PDF do nguoi dung gan - CHUA XAC MINH NGUON/CHU KY':file.kind==='tax_attachment'?'PDF nguon CQT':'PDF dung AutoTax (KHONG PHAI GOC)'),
    'Dung luong byte: '+file.data.byteLength,
    'SHA-256 byte nguon: '+contentHash,
    'Kenh nguon: '+(file.sourceMethod||'khong ro'),

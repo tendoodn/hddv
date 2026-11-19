@@ -286,7 +286,7 @@ function renderVisible(){
   audit.textContent='Tính hợp lệ';actionGroup.append(audit);
   const issuer=document.createElement('button');issuer.type='button';
   issuer.className='table-detail-btn table-issuer-btn';
-  issuer.dataset.issuer=keyOf(r);issuer.textContent='PDF Gốc';actionGroup.append(issuer);
+  issuer.dataset.issuerPopup=keyOf(r);issuer.textContent='PDF Gốc';actionGroup.append(issuer);
   action.append(actionGroup);tr.append(action);body.append(tr);
  }
  // All filtered rows remain available for ZIP/Excel export; only visible DOM is paged.
@@ -733,10 +733,10 @@ function init(){
   if(row)void window.WebAudit?.open(row);
  });
  $('resultRows').addEventListener('click',event=>{
-  const button=event.target.closest('[data-issuer]');if(!button)return;
+  const button=event.target.closest('[data-issuer-popup]');if(!button)return;
   event.preventDefault();
   event.stopPropagation(); // PDF Gốc must not bubble into invoice detail/preview handlers.
-  const row=dataset.find(r=>keyOf(r)===button.dataset.issuer);
+  const row=dataset.find(r=>keyOf(r)===button.dataset.issuerPopup);
   if(row)void window.IssuerPdf?.open(row,button);
  });
  const selectAll=$('selectAllInvoices');

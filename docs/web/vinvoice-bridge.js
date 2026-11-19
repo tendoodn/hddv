@@ -292,7 +292,7 @@ async function openPanel(row,app=window.WebInvoiceApp,lookup={}){
  if(direct)return direct;
  const fallback=await exchange(PANEL_OPEN,PANEL_OPENED,{
   ...payload,requestId:id()
- },9000);
+ },2500);
  return fallback?.result||{ok:false,unavailable:true,
   error:'Không phát hiện cầu nối Add-on trên Chrome này. Web vẫn có thể tải PDF trực tiếp.'};
 }

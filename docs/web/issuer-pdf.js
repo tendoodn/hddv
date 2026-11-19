@@ -75,8 +75,13 @@ function refreshStandalone(selected){
   standaloneNative.hidden=!pdf;
   if(pdf)standaloneNative.href=pdf;
   else standaloneNative.removeAttribute('href');
-  standaloneNative.setAttribute('download',safe(
-   'PDF_Goc_'+String(row?.nbmst||'KhongMST').replace(/\D/g,'')+'_'+(row?.khhdon||'')+String(row?.shdon??'')+'.pdf'));
+  const seller=String(selected?.detail?.head?.nbmst||row?.nbmst||
+   (row?.kind==='sold'?app()?.getMst?.():'')||'').replace(/\D/g,'');
+  if(/^(?:\d{10}|\d{12}|\d{13})$/.test(seller))
+   standaloneNative.setAttribute('download',safe(
+    'PDF_Goc_'+seller+'_'+(selected?.detail?.head?.khhdon||row?.khhdon||'')+
+    String(selected?.detail?.head?.shdon??row?.shdon??'')+'.pdf'));
+  else standaloneNative.removeAttribute('download'); // Never manufacture KhongMST.
  }
  if(standalonePortal){
   standalonePortal.hidden=!portal;
@@ -158,7 +163,7 @@ async function tryOriginal({download=false,retry=false}={}){
  try{
   let record=selected.preview;
   if(!record||retry){
-   status('Đang tìm PDF nhà phát hành và cổng Thuế…');
+   status('Đang tìm PDF gốc nhà phát hành…');
    record=await sourceModule().resolve(selected.row,app());
    if(!isCurrent(selected))return;
    updateLookup(selected,record.lookup,record.detail);

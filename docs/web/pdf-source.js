@@ -217,6 +217,16 @@ async function resolveInvoice(row,app,context){
   bytes=await trySource('Bộ nhớ PDF gốc của Add-on',()=>addon.retrieve?.(sourceRow(),app));
   if(bytes){sourceMethod='addon-verified-cache';return result('issuer',bytes)}
  }
+ // An installed Add-on may have a valid publisher session that the
+ // unauthenticated Cloudflare public issuer API cannot use (its 404 is not
+ // proof that a signed original doesn't exist). Try the account-scoped
+ // Add-on route before the public API whenever publisher evidence is known.
+ const providerKnown=!!(lookup.code||lookup.secretCode||
+   lookup.providerInvoiceId||lookup.directPdfUrl);
+ if(providerKnown&&addon?.matches?.(lookup,sourceRow(),detail)){
+  bytes=await tryProvider();
+  if(bytes)return result('issuer',bytes);
+ }
  bytes=await tryStandalone();
  if(!bytes)bytes=await tryLink();
  if(bytes)return result('issuer',bytes);
@@ -225,7 +235,7 @@ async function resolveInvoice(row,app,context){
  const triedProvider=!!(detail||lookup.code||lookup.secretCode||lookup.providerInvoiceId);
  bytes=await tryMisaAddon();
  if(bytes)return result('issuer',bytes);
- if(triedProvider){
+ if(triedProvider&&!providerKnown){
   bytes=await tryProvider();
   if(bytes)return result('issuer',bytes);
  }
@@ -248,6 +258,8 @@ async function resolveInvoice(row,app,context){
  if(!bytes)bytes=await tryLink();
  if(!bytes)bytes=await tryMisaAddon();
  if(!bytes&&(!triedProvider||JSON.stringify(lookup)!==lookupBefore))bytes=await tryProvider();
+ if(!bytes&&addon?.hasAddon&&!(await addon.hasAddon().catch(()=>false)))
+  failures.push('Cầu nối Add-on PDF gốc: không khả dụng trong trình duyệt hoặc tài khoản này.');
  if(bytes)return result('issuer',bytes);
 
  // Skip CQT PDF source. The requested fallback is PDF dựng AutoTax.

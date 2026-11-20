@@ -1359,3 +1359,38 @@ html.autotax-mobile-lock .autotax-kind-search{grid-column:1!important}
  body.autotax-web-main #webUserBlock,
  body.autotax-web-main #webModeControls {font-size:clamp(12px,3.3vw,16px)!important}
 }
+
+/* TEST21: month reset matches adjacent dark invoice filters. */
+body.autotax-web-main #clearVisibleMonth {
+  align-self:end!important;
+  min-height:44px!important;
+  border:1px solid #4b4b57!important;
+  border-radius:10px!important;
+  background:#1b1b20!important;
+  color:#f8fafc!important;
+  font-weight:700!important;
+  padding:8px 14px!important;
+  box-shadow:none!important;
+}
+body.autotax-web-main #clearVisibleMonth:hover,
+body.autotax-web-main #clearVisibleMonth:focus-visible {
+  background:#292930!important;
+  border-color:#a0a3ae!important;
+}
+/* Seller, not generic partner, is shown for purchased and sold invoices. */
+body.autotax-web-main #resultRows td.autotax-partner-cell .autotax-seller-text {
+  display:block;overflow-wrap:anywhere;line-height:1.4;white-space:normal;
+}
+@media(max-width:900px), (pointer:coarse){
+  body.autotax-web-main #resultRows td.autotax-partner-cell .autotax-seller-text {
+    display:-webkit-box!important;
+    -webkit-box-orient:vertical!important;
+    -webkit-line-clamp:2!important;
+    line-clamp:2;
+    overflow:hidden!important;
+    max-width:240px;
+    white-space:normal!important;
+    overflow-wrap:anywhere!important;
+    line-height:1.4!important;
+  }
+}

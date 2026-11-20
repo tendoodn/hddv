@@ -426,3 +426,40 @@ html:not(.autotax-auth-gated) .at-premium-sidebar [hidden] {display:none!importa
     white-space:normal!important;
   }
 }
+
+
+/* Selection controls outside #searchForm also need explicit ink contrast. */
+@media (prefers-color-scheme: light) {
+  html:not(.autotax-auth-gated) body:is(.autotax-web-main,.at-lite-page)
+    :is(#webUsageMode,#visibleKind,.web-mode-controls select,
+        .export-toolbar select,.result-page-nav select,
+        .stock-export select,.mst-picker-menu .mst-picker-search) {
+    color-scheme:light!important;
+    color:#24364e!important;
+    -webkit-text-fill-color:#24364e!important;
+    background-color:#fff!important;
+    border-color:#cbd5e1!important;
+    opacity:1!important;
+  }
+  html:not(.autotax-auth-gated) body:is(.autotax-web-main,.at-lite-page)
+    :is(#webUsageMode,#visibleKind,.web-mode-controls select,
+        .export-toolbar select,.stock-export select) option {
+    color:#24364e!important;
+    background:#fff!important;
+  }
+  html:not(.autotax-auth-gated) body:is(.autotax-web-main,.at-lite-page)
+    :is(#webUsageMode,.web-mode-controls select):disabled {
+    background:#f1f5f9!important;
+    color:#52647d!important;
+    -webkit-text-fill-color:#52647d!important;
+    opacity:1!important;
+    cursor:not-allowed;
+  }
+  html:not(.autotax-auth-gated) body:is(.autotax-web-main,.at-lite-page)
+    :is(.web-mode-controls label,.web-mode-controls small,
+        #webUsageModeHint,.account-email-label,#mstProfileCount) {
+    color:#42536b!important;
+    -webkit-text-fill-color:#42536b!important;
+    opacity:1!important;
+  }
+}

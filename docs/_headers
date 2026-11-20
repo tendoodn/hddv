@@ -38,3 +38,38 @@
 
 /web/export-zip.js
   Cache-Control: no-store, max-age=0, must-revalidate
+
+# TEST20: avoid stale mobile CSS and installed PWA shells at origin/CDN.
+# Does not substitute for a successful Cloudflare Pages deployment.
+/lite
+  Cache-Control: no-store, max-age=0, must-revalidate
+
+/lite/
+  Cache-Control: no-store, max-age=0, must-revalidate
+
+/lite/index.html
+  Cache-Control: no-store, max-age=0, must-revalidate
+
+/lite/sw.js
+  Cache-Control: no-store, max-age=0, must-revalidate
+
+/user/
+  Cache-Control: no-store, max-age=0, must-revalidate
+
+/user/index.html
+  Cache-Control: no-store, max-age=0, must-revalidate
+
+/manifest.webmanifest
+  Cache-Control: no-cache, max-age=0, must-revalidate
+
+/lite/manifest.webmanifest
+  Cache-Control: no-cache, max-age=0, must-revalidate
+
+/web/web.css
+  Cache-Control: no-cache, max-age=0, must-revalidate
+
+/lite/lite.css
+  Cache-Control: no-cache, max-age=0, must-revalidate
+
+/web/pdf.js
+  Cache-Control: no-cache, max-age=0, must-revalidate

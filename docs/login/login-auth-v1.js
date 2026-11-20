@@ -38,7 +38,11 @@
   if(!el.open)el.showModal();
   el.querySelector('input:not([type=hidden])')?.focus();
  }
- function proceed(){location.replace('/')}
+ function proceed(){
+  const requested=new URLSearchParams(location.search).get('next')||'/';
+  const next=/^\/(?:lite|admin|user)\/?$/.test(requested)?(requested.endsWith('/')?requested:requested+'/'):'/';
+  location.replace(next);
+ }
  function saveEmail(email){try{localStorage.setItem('autotax_recent_email',email)}catch{}}
  function recentEmail(){try{return localStorage.getItem('autotax_recent_email')||''}catch{return ''}}
  function resetView(){

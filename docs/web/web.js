@@ -127,13 +127,29 @@ function showQuotaWarning(mode=selectedMode){
 }
 const isQuotaMessage=message=>/(hết hạn mức|hạn mức tài khoản đạt giới hạn|gói MST đã hết hạn|MST vượt số lượng hồ sơ|gói số tờ không còn lượt mới|mst_capacity_reached|mst_package_expired|mst_capacity_reduced|invoice_package_required|quota_exceeded)/i.test(String(message||''));
 let scanQuotaCounter=null;
-const progress=msg=>{const log=$('progressLog'),line=document.createElement('div');line.className='autotax-terminal-line';const severity=/lỗi|thất bại|không thể|gián đoạn/i.test(String(msg))?'error':/cảnh báo|bỏ qua|chưa lấy|thiếu|lưu ý/i.test(String(msg))?'warn':/hoàn tất|thành công|đã tải|đã xuất/i.test(String(msg))?'success':'info';line.classList.add('terminal-'+severity);const clock=new Date().toLocaleTimeString('vi-VN',{hour12:false});line.textContent='['+clock+'] '+String(msg||'Đang xử lý…');log.append(line);while(log.children.length>5)log.firstElementChild.remove();log.scrollTop=log.scrollHeight;document.dispatchEvent(new CustomEvent('autotax-lite-progress',{detail:{message:String(msg||'Đang xử lý…')}}));};
+let progressIndex=0;
+const progress=msg=>{
+ const log=$('progressLog'),line=document.createElement('div');
+ line.className='autotax-terminal-line';
+ const severity=/lỗi|thất bại|không thể|gián đoạn/i.test(String(msg))?'error':
+  /cảnh báo|bỏ qua|chưa lấy|thiếu|lưu ý/i.test(String(msg))?'warn':
+  /hoàn tất|thành công|đã tải|đã xuất|tổng kết/i.test(String(msg))?'success':'info';
+ line.classList.add('terminal-'+severity);
+ const num=document.createElement('span');num.className='autotax-terminal-line-number';
+ num.textContent=String(++progressIndex).padStart(2,'0');
+ const message=document.createElement('span');message.textContent=String(msg||'Đang xử lý…');
+ line.append(num,message);log.append(line);
+ while(log.children.length>20)log.firstElementChild.remove();
+ const count=$('progressConsoleCount');if(count)count.textContent=log.children.length+' / 20';
+ log.scrollTop=log.scrollHeight;
+ document.dispatchEvent(new CustomEvent('autotax-lite-progress',{detail:{message:String(msg||'Đang xử lý…')}}));
+};
 const busyState=(value,keepLog=false,success=false)=>{busy=!!value;document.dispatchEvent(new CustomEvent('autotax-lite-busy',{detail:{busy,success}}));
   const indicator=$('downloadConsoleDone'),spinner=$('downloadConsoleSpinner');
   if(indicator)indicator.hidden=!!value||!success;
   if(spinner)spinner.hidden=!value;
   const active=$('downloadConsoleActive');if(active)active.hidden=!value;
-  $('progress').hidden=!value&&!keepLog;if(value){$('progressLog').replaceChildren();progress('Khởi tạo phiên xử lý…');$('stopBtn').textContent='Dừng'}else if(keepLog){$('stopBtn').textContent='Đóng'}$('searchBtn').disabled=false;$('searchBtn').textContent=value?'Dừng':'Tìm kiếm';
+  $('progress').hidden=!value&&!keepLog;if(value){$('progressLog').replaceChildren();progressIndex=0;progress('> autotax scan --live');progress('Đang khởi tạo phiên quét…');$('stopBtn').textContent='Dừng'}else if(keepLog){$('stopBtn').textContent='Đóng'}$('searchBtn').disabled=false;$('searchBtn').textContent=value?'Dừng':'Tìm kiếm';
   for(const id of ['exportAllZip','exportExcel','exportXml','exportHtml','exportPdf'])$(id).disabled=!!value;};
 const govSession={get token(){return govtToken}};
 window.WebTaxState=govSession;

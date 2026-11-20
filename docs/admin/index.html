@@ -1159,7 +1159,7 @@ $("users").onclick=async e=>{
   finally{b.disabled=false}
   return;
  }
- if(b.dataset.reset){if(!confirm("Gửi email đặt lại mật khẩu tới "+b.dataset.reset+"?"))return;b.disabled=true;const {error}=await client.auth.resetPasswordForEmail(b.dataset.reset,{redirectTo:"https://tracuuhoadon.top/"});b.disabled=false;if(error)msg("msg","Không gửi được email: "+error.message,true);else msg("msg","Đã gửi yêu cầu đặt lại mật khẩu tới "+b.dataset.reset+".");return;}
+ if(b.dataset.reset){if(!confirm("Gửi email đặt lại mật khẩu tới "+b.dataset.reset+"?"))return;b.disabled=true;const {error}=await client.auth.resetPasswordForEmail(b.dataset.reset,{redirectTo:"https://tracuuhoadon.top/signin/?type=recovery"});b.disabled=false;if(error)msg("msg","Không gửi được email: "+error.message,true);else msg("msg","Đã gửi yêu cầu đặt lại mật khẩu tới "+b.dataset.reset+".");return;}
 };
 $("adminSePayNav")?.addEventListener("click",()=>{$("sepaySetupFold").open=true;});
 document.querySelectorAll(".tab").forEach(b=>b.onclick=async()=>{

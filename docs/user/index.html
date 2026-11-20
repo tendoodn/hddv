@@ -1,7 +1,24 @@
 <!doctype html>
 <html lang="vi">
 <head>
-<script id="at-user-embedded-marker">try{if(window.self!==window.top&&new URLSearchParams(location.search).get('embedded')==='1')document.documentElement.classList.add('at-user-embed')}catch(_){}</script>
+<script id="at-user-embedded-marker">
+(()=>{
+ try{
+  const query=new URLSearchParams(location.search);
+  if(window.self===window.top||query.get('embedded')!=='1')return;
+  const root=document.documentElement;
+  root.classList.add('at-user-embed');
+  const applyTheme=theme=>{
+   if(theme==='light'||theme==='dark')root.dataset.atUiTheme=theme;
+  };
+  applyTheme(query.get('ui_theme'));
+  window.addEventListener('message',event=>{
+   if(event.source!==window.parent||event.origin!==location.origin)return;
+   if(event.data?.type==='autotax:apply-ui-theme')applyTheme(event.data.theme);
+  });
+ }catch(error){console.warn('Không đồng bộ được chủ đề giao diện tài khoản:',error)}
+})();
+</script>
 <script src="/autotax-contract.js?v=1.2.30.4.12-db20261115"></script>
 <meta name="application-version" content="1.2.30.4.12.TEST19">
 <script src="/mobile-rules-v126.js?v=130perf1"></script><meta name="robots" content="noindex,nofollow"><meta name="description" content="Đăng nhập và quản lý tài khoản AutoTax, gói sử dụng và phân quyền nhóm.">
@@ -500,6 +517,59 @@ html.at-user-embed .portal-account-head {margin-top:0!important}
  html.at-user-embed :is(.package-grid .plan,.package-grid .card) {background:#1f2d43!important;color:#f7faff!important;border-color:#3d526f!important}
  html.at-user-embed :is(.package-grid .plan,.package-grid .card) :is(h3,small,strong,p,span){color:#f7faff!important}
 }
+</style>
+<style id="at-user-parent-color-v4">
+/* Parent-controlled color scheme: iframe prefers-color-scheme can differ from
+   the browser theme in Android PWA/Cốc Cốc, so trust ui_theme + same-origin postMessage. */
+html.at-user-embed[data-at-ui-theme="light"],
+html.at-user-embed[data-at-ui-theme="light"] body {
+ color-scheme:light!important;background:#f9fafc!important;color:#172033!important;
+}
+html.at-user-embed[data-at-ui-theme="light"] :is(#dashboard,.panel,.portal-account-head,.autotax-account-tabs,.plan,.stat,.package-grid>*) {
+ background-color:#fff!important;background-image:none!important;
+ color:#172033!important;border-color:#d9e2ed!important;
+}
+html.at-user-embed[data-at-ui-theme="light"] .plan.stat,
+html.at-user-embed[data-at-ui-theme="light"] :is(.package-grid .plan,.package-grid .card) {
+ background:#f5f8fc!important;color:#182b43!important;border:1px solid #d9e2ed!important;
+}
+html.at-user-embed[data-at-ui-theme="light"] :is(.panel,.plan.stat,.portal-account-head,.package-grid .plan,.package-grid .card) :is(h2,h3,h4,strong,small,p,span,label) {
+ color:#25364e!important;
+}
+html.at-user-embed[data-at-ui-theme="light"] :is(.panel,.plan.stat,.portal-account-head) .muted,
+html.at-user-embed[data-at-ui-theme="light"] .plan.stat small {color:#52647c!important}
+html.at-user-embed[data-at-ui-theme="light"] :is(input,select,textarea) {
+ background:#fff!important;border-color:#c7d4e3!important;color:#20324c!important;
+}
+html.at-user-embed[data-at-ui-theme="light"] :is(.secondary,.autotax-tab,.account-link-btn) {
+ background:#f6f8fb!important;color:#243651!important;border-color:#d5dfeb!important;
+}
+html.at-user-embed[data-at-ui-theme="light"] .autotax-tab.is-active {
+ background:#ffe6ed!important;color:#ad2850!important;border-color:#efa6bd!important;
+}
+html.at-user-embed[data-at-ui-theme="light"] table th {
+ background:#edf2f8!important;color:#23354e!important;border-color:#d7e0eb!important;
+}
+html.at-user-embed[data-at-ui-theme="light"] table td {
+ background:#fff!important;color:#243651!important;border-color:#d7e0eb!important;
+}
+html.at-user-embed[data-at-ui-theme="dark"],
+html.at-user-embed[data-at-ui-theme="dark"] body {
+ color-scheme:dark!important;background:#0b101d!important;color:#f7faff!important;
+}
+html.at-user-embed[data-at-ui-theme="dark"] :is(.panel,.portal-account-head,.plan.stat,.package-grid .plan,.package-grid .card) {
+ background:#182236!important;color:#f3f7ff!important;border-color:#354762!important;
+}
+html.at-user-embed[data-at-ui-theme="dark"] :is(.panel,.plan.stat,.package-grid .plan,.package-grid .card) :is(h2,h3,h4,p,small,strong,span,label) {
+ color:#ebf1ff!important;
+}
+html.at-user-embed[data-at-ui-theme="dark"] :is(input,select,textarea) {
+ background:#1b2b43!important;color:#fff!important;border-color:#4a5e7a!important;
+}
+html.at-user-embed[data-at-ui-theme="dark"] table th {
+ background:#283b58!important;color:#fff!important;
+}
+html.at-user-embed[data-at-ui-theme="dark"] table td {color:#f0f3ff!important}
 </style>
 </head>
 <body>

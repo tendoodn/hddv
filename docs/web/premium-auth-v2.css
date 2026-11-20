@@ -1,0 +1,207 @@
+/* AutoTax premium authentication, 2 automatic palettes, no page scrolling.
+ * Forms retain all existing Supabase handler IDs. */
+html.autotax-auth-gated,html.autotax-auth-gated body {
+ overflow:hidden!important;overscroll-behavior:none!important;
+ height:100dvh!important;min-height:0!important;max-height:100dvh!important;
+}
+html.autotax-auth-gated body {zoom:1!important;transform:none!important;overflow:hidden!important}
+html.autotax-auth-gated body > main.wrap {
+ height:100dvh!important;max-height:100dvh!important;width:min(100%,1510px)!important;
+ min-height:0!important;max-width:1510px!important;display:flex!important;flex-direction:column!important;
+ margin:0 auto!important;padding:clamp(7px,1.5vh,18px) clamp(9px,2.2vw,28px)!important;
+ overflow:hidden!important;
+}
+html.autotax-auth-gated body > main.wrap > .topbar {
+ display:flex!important;flex:none!important;min-height:42px!important;margin:0 0 clamp(7px,1.6vh,15px)!important;
+ padding:2px 4px!important;background:transparent!important;border:0!important;
+ box-shadow:none!important;max-width:none!important;
+}
+html.autotax-auth-gated body > main.wrap > .topbar .toplinks {display:flex!important;gap:8px!important;align-items:center}
+html.autotax-auth-gated body > main.wrap > .topbar .toplinks a {
+ border:1px solid var(--at-border)!important;border-radius:10px!important;
+ background:var(--at-card)!important;color:var(--at-ink)!important;
+ font:750 12px/1.25 Inter,Arial,sans-serif!important;text-decoration:none!important;
+ padding:11px 12px!important;white-space:nowrap!important;
+}
+html.autotax-auth-gated body > main.wrap > .topbar .toplinks a.autotax-extension-cta {border-color:#996c32!important;color:#ffcf80!important}
+html.autotax-auth-gated body > main.wrap > header.hero {display:none!important}
+html.autotax-auth-gated #webLoginDialog {
+ flex:1 1 auto!important;position:relative!important;display:flex!important;
+ min-width:0!important;min-height:0!important;max-height:none!important;
+ width:100%!important;max-width:none!important;
+ padding:0!important;margin:0!important;border-radius:24px!important;
+ overflow:hidden!important;background:var(--at-card)!important;
+ color:var(--at-ink)!important;border:1px solid var(--at-border)!important;
+ box-shadow:var(--at-shadow)!important;
+}
+html.autotax-auth-gated #webLoginDialog .at-login-shell {
+ display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
+ min-height:0!important;height:100%!important;width:100%!important;overflow:hidden!important;
+}
+#webLoginDialog .at-login-story {
+ display:flex!important;min-height:0!important;position:relative!important;
+ justify-content:space-between!important;overflow:hidden!important;
+ padding:clamp(18px,3.1vw,42px)!important;
+ background:radial-gradient(ellipse at 74% 32%,rgba(209,65,105,.24),transparent 49%),linear-gradient(155deg,var(--at-raised),var(--at-surface))!important;
+}
+#webLoginDialog .at-login-story:before {
+ content:"";position:absolute;inset:auto -24% -24% auto;width:86%;aspect-ratio:1;
+ border:1px solid rgba(238,108,144,.10);border-radius:50%;box-shadow:0 0 0 70px rgba(234,95,133,.025),0 0 0 145px rgba(225,86,122,.02);
+ pointer-events:none;
+}
+#webLoginDialog .at-login-story:after {content:none!important;display:none!important}
+#webLoginDialog .at-login-brand img {width:clamp(145px,17vw,205px)!important;max-width:100%!important;height:auto!important}
+#webLoginDialog .at-login-story-copy {margin:clamp(8px,2vh,20px) 0 8px!important}
+#webLoginDialog .at-login-story-eyebrow,#webLoginDialog .at-login-kicker {color:var(--at-accent)!important}
+#webLoginDialog .at-login-story-copy h2 {color:var(--at-ink)!important;font-size:clamp(29px,3.7vw,48px)!important}
+#webLoginDialog .at-login-story-copy h2 span {color:var(--at-accent)!important}
+#webLoginDialog .at-login-story-copy p:last-child {color:var(--at-muted)!important}
+#webLoginDialog .at-login-tag {border-color:var(--at-border)!important;color:var(--at-ink)!important;background:var(--at-soft)!important}
+#webLoginDialog .at-invoice-art {height:clamp(65px,13vh,150px);position:relative;display:flex;justify-content:center;align-items:center;flex:none}
+#webLoginDialog .at-invoice-art .at-invoice-card {
+ width:clamp(85px,10vw,139px);height:clamp(84px,12vh,125px);
+ transform:rotate(7deg);background:linear-gradient(155deg,#f6a6b8,#a82d54);
+ box-shadow:0 15px 40px rgba(115,20,49,.25),0 0 0 5px rgba(243,117,148,.07);
+ border:1px solid rgba(255,216,229,.54);border-radius:12px;padding:15px 12px;color:#fff;
+}
+#webLoginDialog .at-invoice-art .at-invoice-card strong {font-size:clamp(8px,1.1vw,11px);display:block}
+#webLoginDialog .at-invoice-art .at-invoice-card .at-invoice-line {display:block;height:5px;background:rgba(255,255,255,.56);border-radius:4px;margin-top:10px}
+#webLoginDialog .at-invoice-art .at-invoice-card .at-invoice-line:last-child {width:60%}
+#webLoginDialog .at-invoice-art .at-invoice-check {
+ position:absolute;left:58%;bottom:3%;display:grid;place-items:center;width:37px;height:37px;
+ border-radius:50%;border:3px solid #ffd2dd;color:#fff;background:var(--at-accent);font-size:19px;font-weight:900;
+}
+#webLoginDialog .at-invoice-art .at-orbit {position:absolute;border:1px solid rgba(235,125,152,.25);border-radius:50%;height:75%;aspect-ratio:2.5/1;bottom:-7%}
+#webLoginDialog .at-login-showcase {background:var(--at-card)!important;border-color:var(--at-border)!important;padding:13px!important;box-shadow:0 8px 22px rgba(0,0,0,.10)!important}
+#webLoginDialog .at-login-showcase-title strong,#webLoginDialog .at-login-feature {color:var(--at-ink)!important}
+#webLoginDialog .at-login-showcase-title small,#webLoginDialog .at-login-story-foot {color:var(--at-muted)!important}
+#webLoginDialog .at-login-feature-list {gap:4px!important;padding-top:7px!important}
+#webLoginDialog .at-login-feature {min-height:23px!important}
+#webLoginDialog .at-login-story-foot {margin-top:9px!important}
+#webLoginDialog .at-login-form-panel {
+ background:var(--at-surface)!important;color:var(--at-ink)!important;
+ min-height:0!important;max-height:100%!important;overflow:hidden!important;
+ padding:clamp(16px,4vw,56px)!important;
+}
+#webLoginDialog .at-login-mobile-brand {display:none}
+#webLoginDialog #webLoginForm {max-width:450px!important;min-height:0!important;margin:auto!important}
+#webLoginDialog .web-dialog-head h2 {color:var(--at-ink)!important}
+#webLoginDialog .at-login-subtitle,#webLoginDialog .at-login-helper,#webLoginDialog .autotax-identity-hint {color:var(--at-muted)!important}
+#webLoginDialog #webLoginForm label {color:var(--at-ink)!important}
+#webLoginDialog #webLoginForm #webLoginEmail,#webLoginDialog #webLoginForm #webLoginPassword {
+ background:var(--at-field)!important;border:1px solid var(--at-border)!important;color:var(--at-ink)!important;
+}
+#webLoginDialog #webLoginForm input::placeholder {color:var(--at-muted)!important}
+#webLoginDialog .autotax-login-actions-grid>button.outline {
+ background:var(--at-raised)!important;color:var(--at-ink)!important;border:1px solid var(--at-border)!important;
+}
+#webLoginDialog #webLoginSubmit {background:var(--at-accent)!important;border-color:var(--at-accent)!important;color:#fff!important;box-shadow:0 11px 27px rgba(218,51,93,.15)!important}
+#webLoginDialog #webLoginSubmit:hover {background:var(--at-accent-hover)!important}
+#webLoginDialog .autotax-login-actions-grid>a.web-dialog-button {color:var(--at-muted)!important}
+#webLoginDialog .autotax-identity-hint {border-color:var(--at-border)!important}
+#webLoginDialog .autotax-identity-hint strong {color:var(--at-ink)!important}
+#webLoginDialog .autotax-identity-hint a {color:var(--at-accent)!important}
+html.autotax-auth-gated .web-account-dialog:not(#webLoginDialog) {
+ background:var(--at-surface)!important;color:var(--at-ink)!important;
+ border:1px solid var(--at-border)!important;box-shadow:0 24px 70px rgba(0,0,0,.3)!important;
+}
+html.autotax-auth-gated .web-account-dialog:not(#webLoginDialog) h2,
+html.autotax-auth-gated .web-account-dialog:not(#webLoginDialog) label {color:var(--at-ink)!important}
+html.autotax-auth-gated .web-account-dialog:not(#webLoginDialog) input {
+ background:var(--at-field)!important;color:var(--at-ink)!important;border-color:var(--at-border)!important;
+}
+html.autotax-auth-gated .web-account-dialog:not(#webLoginDialog) .outline {
+ background:var(--at-raised)!important;color:var(--at-ink)!important;border-color:var(--at-border)!important;
+}
+html.autotax-auth-gated .web-account-dialog:not(#webLoginDialog) button[type=submit] {
+ background:var(--at-accent)!important;color:#fff!important;border-color:var(--at-accent)!important;
+}
+html.autotax-auth-gated .web-account-dialog:not(#webLoginDialog) .autotax-identity-hint {color:var(--at-muted)!important}
+html.autotax-auth-gated .web-account-dialog:not(#webLoginDialog) .autotax-identity-hint a {color:var(--at-accent)!important}
+/* Signup: complete 5-field form, two columns on desktop, compact one column on phones.
+   No scrolling page or modal in normal portrait viewport. */
+#webSignupDialog[open] {
+ position:fixed!important;inset:0!important;display:flex!important;
+ align-items:center!important;justify-content:center!important;
+ width:min(720px,calc(100vw - 16px))!important;max-width:720px!important;
+ height:auto!important;max-height:calc(100dvh - 12px)!important;
+ min-height:0!important;margin:auto!important;padding:clamp(13px,2.1vw,28px)!important;
+ overflow:hidden!important;border-radius:17px!important;
+}
+#webSignupDialog #webSignupForm {
+ display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+ gap:clamp(7px,1.1vh,12px) 13px!important;width:100%!important;min-height:0!important;margin:0!important;
+}
+#webSignupDialog .web-dialog-head {grid-column:1/-1;align-items:center!important;margin:0!important}
+#webSignupDialog .web-dialog-head h2 {font-size:clamp(21px,3.4vw,29px)!important;margin:0!important}
+#webSignupDialog .at-signup-field {display:flex;flex-direction:column;gap:4px;min-width:0}
+#webSignupDialog .at-signup-field label {margin:0!important;font-size:12px!important;line-height:1.25!important}
+#webSignupDialog .at-signup-field input {
+ height:clamp(34px,5vh,44px)!important;min-height:0!important;border-radius:9px!important;
+ padding:6px 10px!important;font-size:13px!important;
+}
+#webSignupDialog .at-signup-field--email {grid-column:1/-1}
+#webSignupDialog .autotax-identity-hint {grid-column:1/-1;margin:0!important;line-height:1.35!important;font-size:11px!important}
+#webSignupDialog #webSignupStatus:not([hidden]) {grid-column:1/-1;margin:0!important;padding:6px 9px!important;max-height:60px!important;overflow:auto;font-size:12px!important}
+#webSignupDialog .web-dialog-actions {
+ grid-column:1/-1;display:flex;gap:8px;margin:1px 0 0!important;
+}
+#webSignupDialog .web-dialog-actions button {flex:1;min-height:41px!important;border-radius:9px}
+@media(max-width:760px) {
+ html.autotax-auth-gated body > main.wrap {padding:7px!important}
+ html.autotax-auth-gated body > main.wrap > .topbar {padding:3px 9px!important}
+ html.autotax-auth-gated body > main.wrap > .topbar .toplinks a {padding:8px!important;font-size:10px!important}
+ html.autotax-auth-gated #webLoginDialog {width:100%!important;max-height:none!important;border-radius:16px!important}
+ html.autotax-auth-gated #webLoginDialog .at-login-shell {display:flex!important;justify-content:center!important;align-items:center!important;padding:0!important}
+ #webLoginDialog .at-login-story {display:none!important}
+ #webLoginDialog .at-login-form-panel {padding:clamp(12px,3vw,28px)!important;width:100%!important}
+ #webLoginDialog .at-login-mobile-brand {display:flex!important;align-items:center;justify-content:space-between;gap:10px;margin:0 0 clamp(8px,2.5vh,21px)!important}
+ #webLoginDialog .at-login-mobile-brand img {width:130px!important}
+ #webLoginDialog .at-login-mobile-brand span {color:var(--at-muted)!important;font-size:11px}
+ #webLoginDialog .web-dialog-head h2 {font-size:clamp(22px,6vw,30px)!important}
+ #webLoginDialog .at-login-subtitle {margin:7px 0 16px!important}
+ #webSignupDialog #webSignupForm {grid-template-columns:1fr!important;gap:clamp(4px,1.2vh,9px)!important}
+ #webSignupDialog .at-signup-field--email {grid-column:auto}
+ #webSignupDialog {width:min(450px,calc(100vw - 10px))!important;padding:clamp(10px,2vw,21px)!important}
+ #webSignupDialog .autotax-identity-hint {display:none!important}
+ #webSignupDialog .at-signup-field input {height:clamp(31px,5.3vh,42px)!important}
+}
+@media(max-height:700px) {
+ #webLoginDialog .at-invoice-art {height:70px!important}
+ #webLoginDialog .at-login-story-copy h2 {font-size:clamp(26px,3.6vw,36px)!important}
+ #webLoginDialog .at-login-showcase {padding:7px 12px!important}
+ #webLoginDialog .at-login-feature-list {gap:1px!important}
+ #webLoginDialog .at-login-feature {min-height:20px!important}
+ #webLoginDialog .at-login-form-panel {padding:clamp(10px,2vw,25px)!important}
+ #webLoginDialog .at-login-kicker {margin:0 0 6px!important}
+ #webLoginDialog .at-login-subtitle {margin:5px 0 11px!important}
+ #webLoginDialog .at-login-field {margin-bottom:9px!important}
+ #webLoginDialog #webLoginForm :is(#webLoginEmail,#webLoginPassword) {min-height:41px!important;height:41px!important}
+ #webLoginDialog .at-login-helper {font-size:10px!important;margin:5px 0!important}
+ #webLoginDialog .autotax-login-actions-grid {margin-top:11px!important;gap:7px!important}
+ #webLoginDialog #webLoginSubmit {min-height:42px!important}
+ #webLoginDialog .autotax-identity-hint {margin-top:7px!important;padding-top:7px!important}
+ #webSignupDialog {padding:10px 13px!important}
+ #webSignupDialog #webSignupForm {gap:5px 10px!important}
+ #webSignupDialog .at-signup-field input {height:34px!important}
+ #webSignupDialog .web-dialog-actions button {min-height:35px!important}
+}
+@media(max-height:570px) {
+ #webLoginDialog .at-login-story-copy p:last-child {display:none!important}
+ #webLoginDialog .at-login-story-foot {display:none!important}
+ #webLoginDialog .at-login-form-panel {padding:10px!important}
+ #webLoginDialog .at-login-subtitle,#webLoginDialog .at-login-helper {display:none!important}
+ #webLoginDialog .at-login-mobile-brand {margin-bottom:6px!important}
+ #webLoginDialog .autotax-identity-hint {display:none!important}
+ #webLoginDialog .at-login-field {margin-bottom:6px!important}
+ #webLoginDialog #webLoginForm :is(#webLoginEmail,#webLoginPassword) {height:37px!important;min-height:37px!important}
+ #webSignupDialog .at-signup-field input {height:31px!important}
+ #webSignupDialog .at-signup-field label {font-size:11px!important}
+ #webSignupDialog .web-dialog-head h2 {font-size:21px!important}
+ #webSignupDialog .web-dialog-actions button {min-height:32px!important}
+}
+@media(max-height:430px) {
+ /* Landscape or onscreen-keyboard safe fallback: retain access to every field. */
+ #webSignupDialog[open] {overflow-y:auto!important;align-items:flex-start!important}
+}
+@media(prefers-reduced-motion:reduce){#webLoginDialog *,#webSignupDialog * {animation:none!important;transition:none!important}}

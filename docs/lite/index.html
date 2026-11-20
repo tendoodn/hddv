@@ -63,7 +63,7 @@
 <link rel="preload" href="../web/invoice-cache-v120.js?v=20261118source12" as="script">
 <link rel="preload" href="../web/web.js?v=20261118-p37-pdf-unified" as="script">
 <link rel="preload" href="../lite/lite.js?v=20261109clamp1249" as="script">
-<link rel="stylesheet" href="../web/web.css?v=20261120-test23-no-period">
+<link rel="stylesheet" href="../web/web.css?v=20261120-web-excel-extras">
 <link rel="preconnect" href="https://img.vietqr.io">
 <link rel="dns-prefetch" href="//img.vietqr.io">
 <style>
@@ -692,9 +692,21 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
         <button id="exportXml" type="button">Tải XML</button>
         <button id="exportHtml" type="button">Tải HTML</button>
         
-        <button id="exportPdf" type="button" title="Ưu tiên PDF gốc nhà phát hành → PDF nguồn Cổng Thuế → PDF dựng AutoTax (ghi rõ không phải gốc).">Tải PDF</button>
+        <button id="exportPdf" type="button" title="Ưu tiên PDF gốc nhà phát hành → PDF dựng AutoTax. Không dùng PDF Cổng Thuế làm nguồn dự phòng.">Tải PDF</button>
       </div>
     </div>
+    <details id="webExcelSheetOptions" class="web-excel-sheet-options">
+      <summary>Sheet thêm trong Excel</summary>
+      <div class="web-excel-sheet-grid" role="group" aria-label="Chọn sheet bổ sung cho file Excel">
+        <label><input type="checkbox" name="webExcelSheet" value="risk" checked> Kiểm tra rủi ro HĐ</label>
+        <label><input type="checkbox" name="webExcelSheet" value="seller"> Kiểm tra rủi ro MST</label>
+        <label><input type="checkbox" name="webExcelSheet" value="adjust" checked> HĐ điều chỉnh/thay thế</label>
+        <label><input type="checkbox" name="webExcelSheet" value="reduction" checked> Phụ lục giảm thuế GTGT</label>
+        <label><input type="checkbox" name="webExcelSheet" value="hdkd" checked> Bảng kê HĐKD</label>
+        <label><input type="checkbox" name="webExcelSheet" value="gtgt"> Tờ khai 01/GTGT tham khảo</label>
+      </div>
+      <small>DS hóa đơn và Chi tiết sản phẩm vẫn được giữ trong tệp xuất.</small>
+    </details>
     <div class="table-wrap"><table><thead><tr><th><label class="row-select"><input id="selectAllInvoices" type="checkbox" title="Chọn toàn bộ hóa đơn đang hiển thị"><span>Chọn</span></label></th><th>Loại</th><th><button id="sortInvoiceDate" type="button" class="table-sort-btn" title="Xếp theo ngày lập">Ngày lập ↓</button></th><th>Ký hiệu / Số HĐ</th><th>Đối tác</th><th>Tổng thanh toán</th><th>Thuế</th><th>Trạng thái</th><th>Thao tác hóa đơn</th></tr></thead><tbody id="resultRows"></tbody></table></div>
     <nav id="resultPageNav" class="result-page-nav" aria-label="Phân trang kết quả hóa đơn">
       <label for="resultPageSize" class="result-page-size-label">Số tờ/trang

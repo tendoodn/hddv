@@ -1,0 +1,252 @@
+/* AutoTax Scarlet: an opt-in visual alternative inspired by the supplied reference.
+ * Enable only with ?at_theme=scarlet. Default AutoTax design remains unchanged.
+ * NO auth, invoice export, PDF, cache, licensing or extension logic is modified. */
+html.at-scarlet-theme { --at-scarlet:#f00643; --at-scarlet-hover:#cf0a39; --at-scarlet-muted:#aaa1a5; }
+html.at-scarlet-theme body {
+  background-color:#101010!important;
+  background-image:linear-gradient(180deg,#101010 0%,#151112 24%,#341e22 72%,#4b292c 100%)!important;
+  background-size:cover!important;
+  color:#f8f8f9;
+}
+html.at-scarlet-theme:not(.autotax-auth-gated) body > main.wrap > .topbar,
+html.at-scarlet-theme:not(.autotax-auth-gated) body > main.wrap > .hero {
+  background:transparent!important;border:0!important;box-shadow:none!important;
+  border-radius:0!important;backdrop-filter:none!important;
+}
+html.at-scarlet-theme:not(.autotax-auth-gated) body > main.wrap > .hero:after {content:none!important;display:none!important}
+html.at-scarlet-theme:not(.autotax-auth-gated) body > main.wrap > .hero:before {color:#ff7795!important}
+html.at-scarlet-theme:not(.autotax-auth-gated) .hero p {color:#b8aaaf!important}
+html.at-scarlet-theme:not(.autotax-auth-gated) :is(.search-card,.result-card) {
+  background:#111!important;border:1px solid #342d30!important;
+  box-shadow:0 18px 55px rgba(13,6,7,.18)!important;
+}
+html.at-scarlet-theme:not(.autotax-auth-gated) :is(.account-line,.web-mode-controls) {
+  background:#191717!important;border-color:#3a3034!important;
+}
+html.at-scarlet-theme:not(.autotax-auth-gated) :is(.search-card .field input:not([type=checkbox]),.search-card .password-wrap,.search-card .captcha-input-box input,.web-mode-controls select,.export-toolbar select,.export-toolbar input,.stock-grid input,.stock-grid select) {
+  color:#f7f7f7!important;background:#171717!important;
+  border-color:#373234!important;
+}
+html.at-scarlet-theme:not(.autotax-auth-gated) .search-card .password-wrap input {
+  background:transparent!important;border:0!important;box-shadow:none!important;
+}
+html.at-scarlet-theme:not(.autotax-auth-gated) .search-card input::placeholder {color:#8c8588!important}
+html.at-scarlet-theme:not(.autotax-auth-gated) .field>label,
+html.at-scarlet-theme:not(.autotax-auth-gated) .checks legend {color:#f0ecee!important}
+html.at-scarlet-theme:not(.autotax-auth-gated) .field-note p,
+html.at-scarlet-theme:not(.autotax-auth-gated) .date-help {color:#aba1a5!important}
+html.at-scarlet-theme:not(.autotax-auth-gated) .autotax-kind-options .check {
+  background:#201a1c!important;border-color:#5e333e!important;color:#f7f7f8!important;
+}
+html.at-scarlet-theme:not(.autotax-auth-gated) .autotax-kind-options .check:has(input:checked) {
+  background:#362026!important;border-color:#e64472!important;
+}
+html.at-scarlet-theme:not(.autotax-auth-gated) input[type=checkbox] {accent-color:#f00643}
+html.at-scarlet-theme:not(.autotax-auth-gated) .search-btn,
+html.at-scarlet-theme:not(.autotax-auth-gated) #searchBtn {
+  background:#f00643!important;color:#fff!important;border-color:#f00643!important;
+  box-shadow:0 10px 23px rgba(159,18,58,.24)!important;
+}
+html.at-scarlet-theme:not(.autotax-auth-gated) .search-btn:hover:not(:disabled),
+html.at-scarlet-theme:not(.autotax-auth-gated) #searchBtn:hover:not(:disabled) {
+  background:#cf0a39!important;color:#fff!important;border-color:#cf0a39!important;
+}
+html.at-scarlet-theme:not(.autotax-auth-gated) .invoice-stats>div {
+  background:#211c1e!important;border-color:#49353d!important;
+}
+html.at-scarlet-theme:not(.autotax-auth-gated) .invoice-stats>div:before {background:#f00643!important}
+html.at-scarlet-theme:not(.autotax-auth-gated) .invoice-stats>div:nth-child(2):before {background:#c74969!important}
+html.at-scarlet-theme:not(.autotax-auth-gated) .invoice-stats>div:nth-child(3):before {background:#f07a9a!important}
+html.at-scarlet-theme:not(.autotax-auth-gated) .invoice-stats>div:nth-child(4):before {background:#a27a88!important}
+html.at-scarlet-theme:not(.autotax-auth-gated) .invoice-stats span {color:#c5b9be!important}
+html.at-scarlet-theme:not(.autotax-auth-gated) .export-toolbar .exports>button {
+  background:#2a2326!important;color:#f7f7f7!important;border-color:#5b454e!important;
+}
+html.at-scarlet-theme:not(.autotax-auth-gated) .export-toolbar .exports>button:hover:not(:disabled) {background:#3a292f!important}
+html.at-scarlet-theme:not(.autotax-auth-gated) .export-toolbar .exports>#exportPdf {background:#bb1c4a!important;border-color:#f0406b!important}
+html.at-scarlet-theme:not(.autotax-auth-gated) .table-wrap {background:#121212!important;border-color:#45373e!important}
+html.at-scarlet-theme:not(.autotax-auth-gated) .table-wrap table th {
+  background:#252022!important;color:#fff!important;border-color:#554149!important;
+}
+html.at-scarlet-theme:not(.autotax-auth-gated) .table-wrap table td {
+  background:transparent;color:#f0e8eb;border-bottom-color:#382e32!important;
+}
+html.at-scarlet-theme:not(.autotax-auth-gated) .table-wrap tbody tr:nth-child(even) {background:#191617!important}
+html.at-scarlet-theme:not(.autotax-auth-gated) .table-wrap tbody tr:hover {background:#35252b!important}
+html.at-scarlet-theme:not(.autotax-auth-gated) .stock-export,
+html.at-scarlet-theme:not(.autotax-auth-gated) .web-excel-sheet-options {background:#1d191b!important;border-color:#4a393f!important}
+html.at-scarlet-theme:not(.autotax-auth-gated) .table-detail-btn,
+html.at-scarlet-theme:not(.autotax-auth-gated) .result-page-nav button {
+  background:#302429!important;color:#fff!important;border-color:#654852!important;
+}
+html.at-scarlet-theme:not(.autotax-auth-gated) :is(.invoice-detail-dialog,.stock-map-dialog,.k-warning-dialog,.web-account-dialog) {
+  background:#141213!important;color:#f8f8f9!important;border-color:#4b3e43!important;
+}
+html.at-scarlet-theme:not(.autotax-auth-gated) .web-settings-menu {background:#1c1719!important}
+html.at-scarlet-theme:not(.autotax-auth-gated) #webTeamQuotaSummary:not([hidden]) {color:#d9ccd2!important}
+/* Lite must retain its original 2-column entry, 2 invoice-kind choices and 5-column results. */
+html.at-scarlet-theme.at-lite-workspace-theme:not(.autotax-auth-gated) #searchForm .autotax-kind-row .check {
+  background:#22191d!important;border-color:#623b47!important;
+}
+html.at-scarlet-theme.at-lite-workspace-theme:not(.autotax-auth-gated) #searchForm .autotax-kind-row .check:has(input:checked) {
+  background:#3a2028!important;border-color:#f0446d!important;
+}
+html.at-scarlet-theme.at-lite-workspace-theme:not(.autotax-auth-gated) #liteResults .lite-scroll {
+  background:#121212!important;border-color:#403339!important;
+}
+html.at-scarlet-theme.at-lite-workspace-theme:not(.autotax-auth-gated) #liteResults th {
+  background:#2b2225!important;border-color:#5f4951!important;color:#fff!important;
+}
+html.at-scarlet-theme.at-lite-workspace-theme:not(.autotax-auth-gated) #liteResults td {
+  border-color:#372c31!important;color:#f3ebee!important;
+}
+html.at-scarlet-theme.at-lite-workspace-theme:not(.autotax-auth-gated) #liteResults .lite-pdf {
+  background:#bd1747!important;border-color:#f24975!important;
+}
+html.at-scarlet-theme.at-lite-workspace-theme:not(.autotax-auth-gated) #liteResults :is(.lite-page-size,.lite-filter select,.lite-pages button) {
+  background:#2a2225!important;border-color:#56434b!important;color:#f8f8f9!important;
+}
+html.at-scarlet-theme.at-lite-workspace-theme:not(.autotax-auth-gated) #liteStatus {
+  background:#241a1d!important;border-color:#57333f!important;color:#ffcfdb!important;
+}
+/* Login is viewport-fixed. Signup/forgot remain separate native dialogs with their own scrolling.
+ * Explicitly protect Lite against its legacy 80% body zoom. */
+html.at-scarlet-theme.autotax-auth-gated,
+html.at-scarlet-theme.autotax-auth-gated body {
+  width:100%!important;height:100dvh!important;min-height:0!important;max-height:100dvh!important;
+  overflow:hidden!important;overscroll-behavior:none!important;
+}
+html.at-scarlet-theme.autotax-auth-gated body {zoom:1!important;transform:none!important}
+html.at-scarlet-theme.autotax-auth-gated body > main.wrap {
+  width:100%!important;max-width:none!important;height:100dvh!important;
+  min-height:0!important;max-height:100dvh!important;display:flex!important;
+  flex-direction:column!important;overflow:hidden!important;padding:0 clamp(8px,2.5vw,45px)!important;
+}
+html.at-scarlet-theme.autotax-auth-gated body > main.wrap > :is(.topbar,header.hero) {display:none!important}
+html.at-scarlet-theme.autotax-auth-gated #webLoginDialog {
+  display:flex!important;flex:1 1 auto!important;align-items:stretch!important;
+  position:static!important;inset:auto!important;box-sizing:border-box!important;
+  min-height:0!important;height:100%!important;max-height:100dvh!important;
+  width:100%!important;max-width:1480px!important;
+  margin:0 auto!important;padding:0!important;overflow:hidden!important;
+  background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;
+}
+html.at-scarlet-theme.autotax-auth-gated #webLoginDialog .at-login-shell {
+  display:grid!important;grid-template-columns:minmax(0,1.05fr) minmax(340px,.95fr)!important;
+  gap:clamp(12px,4vw,84px)!important;align-items:center!important;
+  height:100%!important;min-height:0!important;width:100%!important;
+  padding:clamp(9px,2vw,30px)!important;
+}
+html.at-scarlet-theme.autotax-auth-gated #webLoginDialog .at-login-story {
+  display:flex!important;position:relative!important;align-self:stretch!important;
+  justify-content:flex-start!important;padding:14px 8px!important;min-height:0!important;
+  background:transparent!important;overflow:hidden!important;
+}
+html.at-scarlet-theme.autotax-auth-gated #webLoginDialog .at-login-brand {z-index:2}
+html.at-scarlet-theme.autotax-auth-gated #webLoginDialog .at-login-brand img {width:clamp(145px,17vw,205px)!important;max-width:100%!important}
+html.at-scarlet-theme.autotax-auth-gated #webLoginDialog .at-login-tag {display:none!important}
+html.at-scarlet-theme.autotax-auth-gated #webLoginDialog :is(.at-login-story-copy,.at-login-showcase,.at-login-story-foot) {display:none!important}
+html.at-scarlet-theme.autotax-auth-gated #webLoginDialog .at-login-story:before {content:none!important;display:none!important}
+html.at-scarlet-theme.autotax-auth-gated #webLoginDialog .at-login-story:after {
+  content:""!important;position:absolute!important;inset:auto 2% 11% 2%!important;display:block!important;
+  width:96%!important;height:72%!important;max-height:610px!important;border:0!important;
+  opacity:1!important;pointer-events:none!important;box-shadow:none!important;
+  -webkit-mask-image:none!important;mask-image:none!important;
+  background-image:url('/assets/autotax-scarlet-illustration-v1.svg')!important;
+  background-size:contain!important;background-repeat:no-repeat!important;background-position:center bottom!important;
+}
+html.at-scarlet-theme.autotax-auth-gated #webLoginDialog .at-login-form-panel {
+  display:flex!important;align-items:stretch!important;justify-content:center!important;
+  width:100%!important;max-height:100%!important;min-height:0!important;
+  background:#111!important;border-radius:14px!important;
+  padding:clamp(15px,3vw,49px)!important;box-sizing:border-box!important;
+  overflow:hidden!important;
+}
+html.at-scarlet-theme.autotax-auth-gated #webLoginDialog #webLoginForm {max-width:520px!important;margin:auto!important;min-height:0!important}
+html.at-scarlet-theme.autotax-auth-gated #webLoginDialog :is(.at-login-kicker,.at-login-subtitle) {
+  color:#a0a0a0!important;
+}
+html.at-scarlet-theme.autotax-auth-gated #webLoginDialog .web-dialog-head h2 {
+  font-size:clamp(27px,3vw,39px)!important;color:#ff174f!important;
+}
+html.at-scarlet-theme.autotax-auth-gated #webLoginDialog .at-login-subtitle {
+  margin:7px 0 18px!important;font-size:12px!important;
+}
+html.at-scarlet-theme.autotax-auth-gated #webLoginDialog #webLoginForm label {color:#f0f0f0!important}
+html.at-scarlet-theme.autotax-auth-gated #webLoginDialog #webLoginForm :is(#webLoginEmail,#webLoginPassword) {
+  background:#151515!important;color:#fff!important;border:1px solid #353535!important;
+  min-height:46px!important;height:46px!important;border-radius:9px!important;
+}
+html.at-scarlet-theme.autotax-auth-gated #webLoginDialog #webLoginForm :is(#webLoginEmail,#webLoginPassword):focus {
+  border-color:#f00643!important;box-shadow:0 0 0 3px rgba(240,6,67,.13)!important;
+}
+html.at-scarlet-theme.autotax-auth-gated #webLoginDialog #webLoginForm input::placeholder {color:#717171!important}
+html.at-scarlet-theme.autotax-auth-gated #webLoginDialog #webLoginForm .at-login-field {margin-bottom:14px!important}
+html.at-scarlet-theme.autotax-auth-gated #webLoginDialog #webLoginForm .at-login-helper {color:#868686!important;font-size:10px!important}
+html.at-scarlet-theme.autotax-auth-gated #webLoginDialog .autotax-login-actions-grid {gap:9px!important;margin-top:16px!important}
+html.at-scarlet-theme.autotax-auth-gated #webLoginDialog #webLoginSubmit {
+  background:#f00643!important;border:0!important;border-radius:9px!important;min-height:46px!important;
+  box-shadow:none!important;
+}
+html.at-scarlet-theme.autotax-auth-gated #webLoginDialog #webLoginSubmit:hover {background:#cd073b!important}
+html.at-scarlet-theme.autotax-auth-gated #webLoginDialog .autotax-login-actions-grid>button.outline {
+  background:#181818!important;color:#eee!important;border-color:#3e3538!important;
+}
+html.at-scarlet-theme.autotax-auth-gated #webLoginDialog .autotax-login-actions-grid>a.web-dialog-button {color:#c4aeb4!important}
+html.at-scarlet-theme.autotax-auth-gated #webLoginDialog .autotax-identity-hint {
+  border-top-color:#262626!important;color:#868686!important;font-size:10px!important;
+}
+html.at-scarlet-theme.autotax-auth-gated #webLoginDialog .autotax-password-eye .autotax-eye-button {color:#ccc!important}
+html.at-scarlet-theme.autotax-auth-gated #webLoginDialog #webLoginStatus:not([hidden]) {
+  max-height:65px;overflow-y:auto;min-height:0;
+}
+html.at-scarlet-theme .web-account-dialog:not(#webLoginDialog) {
+  background:#111!important;border-color:#353035!important;color:#fff!important;
+}
+html.at-scarlet-theme .web-account-dialog:not(#webLoginDialog) input {
+  background:#171717!important;color:#fff!important;border-color:#383238!important;
+}
+/* Keep the login form fully within the available screen height on small phones. */
+@media(max-width:760px) {
+  html.at-scarlet-theme.autotax-auth-gated #webLoginDialog .at-login-shell {
+    display:flex!important;align-items:center!important;justify-content:center!important;
+    padding:clamp(8px,2.5vw,18px)!important;gap:0!important;
+  }
+  html.at-scarlet-theme.autotax-auth-gated #webLoginDialog .at-login-story {display:none!important}
+  html.at-scarlet-theme.autotax-auth-gated #webLoginDialog .at-login-form-panel {
+    width:min(100%,440px)!important;max-width:440px!important;
+    padding:clamp(14px,4vw,34px)!important;max-height:100%!important;min-height:0!important;
+  }
+  html.at-scarlet-theme.autotax-auth-gated #webLoginDialog .at-login-mobile-brand {margin-bottom:18px!important}
+  html.at-scarlet-theme.autotax-auth-gated #webLoginDialog .at-login-mobile-brand img {width:clamp(120px,31vw,148px)!important}
+  html.at-scarlet-theme.autotax-auth-gated #webLoginDialog .at-login-kicker {margin-bottom:6px!important}
+  html.at-scarlet-theme.autotax-auth-gated #webLoginDialog .web-dialog-head h2 {font-size:27px!important}
+  html.at-scarlet-theme.autotax-auth-gated #webLoginDialog .at-login-subtitle {margin:6px 0 14px!important}
+  html.at-scarlet-theme.autotax-auth-gated #webLoginDialog .autotax-identity-hint {margin-top:11px!important;padding-top:9px!important}
+}
+@media(max-height:720px) {
+  html.at-scarlet-theme.autotax-auth-gated #webLoginDialog .at-login-shell {padding:8px!important}
+  html.at-scarlet-theme.autotax-auth-gated #webLoginDialog .at-login-form-panel {padding:clamp(12px,2vw,27px)!important}
+  html.at-scarlet-theme.autotax-auth-gated #webLoginDialog .at-login-subtitle {display:none!important}
+  html.at-scarlet-theme.autotax-auth-gated #webLoginDialog #webLoginForm .at-login-field {margin-bottom:9px!important}
+  html.at-scarlet-theme.autotax-auth-gated #webLoginDialog #webLoginForm :is(#webLoginEmail,#webLoginPassword) {min-height:40px!important;height:40px!important}
+  html.at-scarlet-theme.autotax-auth-gated #webLoginDialog .autotax-login-actions-grid {gap:7px!important;margin-top:11px!important}
+  html.at-scarlet-theme.autotax-auth-gated #webLoginDialog .autotax-login-actions-grid>button {min-height:38px!important}
+  html.at-scarlet-theme.autotax-auth-gated #webLoginDialog .autotax-login-actions-grid>a.web-dialog-button {min-height:28px!important}
+  html.at-scarlet-theme.autotax-auth-gated #webLoginDialog .at-login-helper {display:none!important}
+  html.at-scarlet-theme.autotax-auth-gated #webLoginDialog .at-login-mobile-brand {margin-bottom:10px!important}
+  html.at-scarlet-theme.autotax-auth-gated #webLoginDialog .autotax-identity-hint {margin-top:8px!important}
+}
+@media(max-height:550px) {
+  html.at-scarlet-theme.autotax-auth-gated #webLoginDialog .at-login-kicker {display:none!important}
+  html.at-scarlet-theme.autotax-auth-gated #webLoginDialog .at-login-form-panel {padding:11px 15px!important}
+  html.at-scarlet-theme.autotax-auth-gated #webLoginDialog .at-login-mobile-brand {margin-bottom:5px!important}
+  html.at-scarlet-theme.autotax-auth-gated #webLoginDialog .web-dialog-head h2 {font-size:23px!important}
+  html.at-scarlet-theme.autotax-auth-gated #webLoginDialog .at-login-field>label {margin-bottom:3px!important}
+  html.at-scarlet-theme.autotax-auth-gated #webLoginDialog #webLoginSubmit {min-height:38px!important}
+  html.at-scarlet-theme.autotax-auth-gated #webLoginDialog .autotax-identity-hint {display:none!important}
+}
+@media(prefers-reduced-motion:reduce) {
+  html.at-scarlet-theme #webLoginDialog button,
+  html.at-scarlet-theme #webLoginDialog input {animation:none!important;transition:none!important}
+}

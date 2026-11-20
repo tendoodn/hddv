@@ -1,0 +1,118 @@
+/* AutoTax dark palette v7 — browser/system controlled only.
+   Deep burgundy, charcoal black, readable cool neutral grays and vivid red.
+   Light palette remains white. Last stylesheet wins over legacy navy UI. */
+html[data-at-theme="dark"] {
+ color-scheme:dark!important;
+ --at-bg:#100d11;
+ --at-surface:#171419;
+ --at-card:#201a20;
+ --at-raised:#2b242c;
+ --at-field:#28232b;
+ --at-ink:#f5f1f4;
+ --at-muted:#bab0bc;
+ --at-border:#493b46;
+ --at-nav:#161218;
+ --at-accent:#f04b74;
+ --at-accent-hover:#d73e63;
+ --at-soft:rgba(220,60,105,.13);
+ --at-shadow:0 10px 34px rgba(0,0,0,.22);
+}
+html[data-at-theme="dark"] body:is(.autotax-web-main,.at-lite-page) {
+ color-scheme:dark!important;
+ background-color:var(--at-bg)!important;
+ background-image:radial-gradient(ellipse at 83% 4%,rgba(144,43,73,.17),transparent 48%),
+  linear-gradient(165deg,#161014,#100d11 60%,#151015)!important;
+ color:var(--at-ink)!important;
+}
+html[data-at-theme="dark"] body :is(.search-card,.result-card,.at-premium-sidebar,
+ .account-line,.stock-export,.autotax-guide,.at-account-panel,.at-pricing-panel) {
+ background:var(--at-card)!important;
+ color:var(--at-ink)!important;
+ border-color:var(--at-border)!important;
+}
+html[data-at-theme="dark"] body .at-premium-sidebar {
+ background:var(--at-nav)!important;
+}
+html[data-at-theme="dark"] body .at-side-nav :is(button,summary,.at-side-copy){
+ color:var(--at-ink)!important;-webkit-text-fill-color:var(--at-ink)!important;
+}
+html[data-at-theme="dark"] body .at-side-nav :is(button,summary):hover,
+html[data-at-theme="dark"] body .at-side-nav details[open]>summary {
+ color:#ff8cac!important;
+ background:rgba(244,71,114,.15)!important;
+}
+html[data-at-theme="dark"] body :is(.search-card,.result-card,.autotax-guide)
+ :is(h1,h2,h3,h4,strong,legend,label) {
+ color:#f5f1f4!important;
+ -webkit-text-fill-color:#f5f1f4!important;
+}
+html[data-at-theme="dark"] body :is(.search-card,.result-card,.autotax-guide)
+ :is(small,.field-note p,.date-help,.result-head p,.result-help,.selection-count,
+ .search-status,.help-text,.muted) {
+ color:#c8bdc8!important;-webkit-text-fill-color:#c8bdc8!important;opacity:1!important;
+}
+html[data-at-theme="dark"] body :is(.search-card,.result-card) :is(input:not([type=checkbox]),select,textarea) {
+ color:#f5f1f4!important;
+ -webkit-text-fill-color:#f5f1f4!important;
+ background:#28232b!important;
+ border-color:#55444f!important;
+ color-scheme:dark!important;
+ opacity:1!important;
+}
+html[data-at-theme="dark"] body :is(.search-card,.result-card) input::placeholder {
+ color:#b8acb8!important;-webkit-text-fill-color:#b8acb8!important;opacity:1!important;
+}
+html[data-at-theme="dark"] body .search-card .password-wrap {background:#28232b!important;border-color:#55444f!important}
+html[data-at-theme="dark"] body .search-card .password-wrap input {background:transparent!important;border:0!important}
+html[data-at-theme="dark"] body .result-card .table-wrap th {
+ background:#2b252d!important;
+ color:#f6edf3!important;
+ border-color:#50404b!important;
+}
+html[data-at-theme="dark"] body .result-card .table-wrap td {
+ background:#1c181e!important;color:#f6edf3!important;
+ border-color:#463a44!important;
+}
+html[data-at-theme="dark"] body .result-card .table-wrap tbody tr:nth-child(even) td {
+ background:#221c23!important;
+}
+html[data-at-theme="dark"] body .invoice-stats>div,
+html[data-at-theme="dark"] body :is(.web-mode-controls,.export-toolbar) {
+ background:#2b242c!important;color:#f5f1f4!important;border-color:#493b46!important;
+}
+html[data-at-theme="dark"] body .invoice-stats>div :is(strong,span) {color:#f5f1f4!important}
+html[data-at-theme="dark"] body .at-account-head,
+html[data-at-theme="dark"] body .at-pricing-head {
+ background:#181419!important;color:#f5f1f4!important;
+ border-color:#493b46!important;
+}
+html[data-at-theme="dark"] body #webSettingsMenu {
+ background:#211921!important;border-color:#493b46!important;
+}
+html[data-at-theme="dark"] body #webSettingsMenu :is(a,button) {
+ color:#f5f1f4!important;-webkit-text-fill-color:#f5f1f4!important;
+}
+html[data-at-theme="dark"] body.autotax-footer-web>.autotax-public-footer {
+ background:#171419!important;
+ color:#f5f1f4!important;
+ border-color:#493b46!important;
+}
+html[data-at-theme="dark"] body.autotax-footer-web>.autotax-public-footer
+ :is(.autotax-footer-title,.autotax-footer-independence) {
+ color:#f5f1f4!important;-webkit-text-fill-color:#f5f1f4!important;
+}
+html[data-at-theme="dark"] body.autotax-footer-web>.autotax-public-footer
+ :is(.autotax-footer-contact,.autotax-footer-emails,.autotax-footer-copy) {
+ color:#bcb1bd!important;-webkit-text-fill-color:#bcb1bd!important;
+}
+html[data-at-theme="dark"] body.autotax-footer-web>.autotax-public-footer a {
+ color:#ff91b1!important;-webkit-text-fill-color:#ff91b1!important;
+}
+/* Hide any obsolete toggle left behind in cached HTML: theme is system-only. */
+html:not(.autotax-auth-gated) #atThemeToggle {display:none!important}
+@media(prefers-color-scheme:light){
+ html[data-at-theme="light"] body.autotax-web-main,
+ html[data-at-theme="light"] body.at-lite-page {
+  background:#f9fafc!important;color:#172033!important;
+ }
+}

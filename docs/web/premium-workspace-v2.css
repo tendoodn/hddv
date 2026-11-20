@@ -1,0 +1,174 @@
+/* AutoTax UI v2: same structural layout, automatic burgundy dark / porcelain light.
+   Existing auth, MST, PDF, CSV, ZIP, stock import and download console remain intact. */
+:root {
+ color-scheme:dark;
+ --at-bg:#121014;--at-surface:#1a141a;--at-card:#20191f;--at-raised:#2d232b;
+ --at-field:#292129;--at-ink:#f9f5f8;--at-muted:#bfaeb7;--at-border:#4b333e;
+ --at-accent:#e85a73;--at-accent-hover:#cb3155;--at-soft:rgba(232,90,115,.13);
+ --at-nav:#191318;--at-shadow:0 16px 44px rgba(0,0,0,.24);
+}
+@media(prefers-color-scheme:light) {
+ :root {
+  color-scheme:light;
+  --at-bg:#fbf8f9;--at-surface:#fff;--at-card:#fff;--at-raised:#f9eef1;
+  --at-field:#fff;--at-ink:#172033;--at-muted:#637084;--at-border:#e6dce1;
+  --at-accent:#ed4166;--at-accent-hover:#cf2950;--at-soft:#ffedf1;
+  --at-nav:#fff;--at-shadow:0 14px 38px rgba(90,39,57,.075);
+ }
+}
+html,body { min-width:0; }
+body.autotax-web-main,body.at-lite-page {
+ color:var(--at-ink)!important;
+ background-color:var(--at-bg)!important;
+ background-image:radial-gradient(ellipse at 88% 8%,var(--at-soft),transparent 48%),
+                  linear-gradient(160deg,var(--at-bg),var(--at-bg))!important;
+ background-attachment:fixed!important;background-size:cover!important;
+}
+html:not(.autotax-auth-gated) body > main.wrap > .topbar,
+html:not(.autotax-auth-gated) body > main.wrap > .hero {
+ border:0!important;border-radius:0!important;box-shadow:none!important;
+ background:transparent!important;backdrop-filter:none!important;
+}
+html:not(.autotax-auth-gated) body > main.wrap > .hero:after {content:none!important;display:none!important}
+body > main.wrap > .topbar {padding:9px 0 12px!important}
+.topbar .logo.at-premium-brand {display:inline-flex!important;gap:7px!important;align-items:center!important;text-decoration:none!important;min-width:0}
+.topbar .logo.at-premium-brand img.at-premium-wordmark {width:clamp(141px,14vw,180px)!important;height:auto!important;max-height:43px!important;display:block!important}
+.topbar .logo.at-premium-brand .at-premium-edition {font-size:10px!important;border:1px solid var(--at-border);border-radius:7px;padding:4px 7px;color:var(--at-ink)!important;letter-spacing:.07em!important;background:var(--at-soft)}
+html:not(.autotax-auth-gated) .topbar .toplinks a {color:var(--at-ink)}
+html:not(.autotax-auth-gated) .hero {text-align:left;padding:14px 0 16px!important;margin:0 0 10px!important}
+html:not(.autotax-auth-gated) .hero h1 {font-size:clamp(22px,2.1vw,31px)!important;letter-spacing:-.045em;color:var(--at-ink)!important}
+html:not(.autotax-auth-gated) .hero p {color:var(--at-muted)!important;font-size:13px!important}
+html:not(.autotax-auth-gated) :is(.search-card,.result-card) {
+ background:var(--at-card)!important;border:1px solid var(--at-border)!important;
+ color:var(--at-ink)!important;box-shadow:var(--at-shadow)!important;
+ border-radius:17px!important;
+}
+html:not(.autotax-auth-gated) .account-line {background:var(--at-raised)!important;border:1px solid var(--at-border)!important;border-radius:12px!important;padding:10px!important}
+html:not(.autotax-auth-gated) :is(.account-line strong,.result-head h2,.field>label,.checks legend,.invoice-stats strong) {color:var(--at-ink)!important}
+html:not(.autotax-auth-gated) :is(.account-line span,.field-note p,.result-head p,.result-help,.k-description,.date-help) {color:var(--at-muted)!important}
+html:not(.autotax-auth-gated) :is(.search-card .field input:not([type=checkbox]),.search-card .password-wrap,.web-mode-controls select,.export-toolbar input,.export-toolbar select,.stock-grid input,.stock-grid select) {
+ background:var(--at-field)!important;border-color:var(--at-border)!important;color:var(--at-ink)!important;
+}
+html:not(.autotax-auth-gated) .search-card .password-wrap input {background:transparent!important;border:0!important;box-shadow:none!important}
+html:not(.autotax-auth-gated) .search-card input::placeholder {color:var(--at-muted)!important;opacity:.83}
+html:not(.autotax-auth-gated) :is(.web-mode-controls,.web-excel-sheet-options,.stock-export,.opening-stock-control) {background:var(--at-raised)!important;border-color:var(--at-border)!important;color:var(--at-ink)!important}
+html:not(.autotax-auth-gated) .autotax-kind-options .check {background:var(--at-raised)!important;border:1px solid var(--at-border)!important;border-radius:10px;color:var(--at-ink)!important}
+html:not(.autotax-auth-gated) .autotax-kind-options .check:has(input:checked) {background:var(--at-soft)!important;border-color:var(--at-accent)!important}
+html:not(.autotax-auth-gated) input[type=checkbox] {accent-color:var(--at-accent)}
+html:not(.autotax-auth-gated) :is(.search-btn,#searchBtn) {
+ color:#fff!important;background:var(--at-accent)!important;border:1px solid var(--at-accent)!important;
+ border-radius:12px!important;box-shadow:0 7px 19px rgba(205,49,84,.16)!important;
+}
+html:not(.autotax-auth-gated) :is(.search-btn,#searchBtn):hover:not(:disabled) {
+ background:var(--at-accent-hover)!important;color:#fff!important
+}
+html:not(.autotax-auth-gated) .invoice-stats > div {background:var(--at-raised)!important;border:1px solid var(--at-border)!important;border-radius:12px!important}
+html:not(.autotax-auth-gated) .invoice-stats span {color:var(--at-muted)!important}
+html:not(.autotax-auth-gated) .invoice-stats>div:before {background:var(--at-accent)}
+html:not(.autotax-auth-gated) .table-wrap {border-color:var(--at-border)!important;background:var(--at-surface)!important}
+html:not(.autotax-auth-gated) .table-wrap th {background:var(--at-raised)!important;color:var(--at-ink)!important;border-bottom-color:var(--at-border)!important}
+html:not(.autotax-auth-gated) .table-wrap td {color:var(--at-ink)!important;border-bottom-color:var(--at-border)!important}
+html:not(.autotax-auth-gated) .table-wrap tbody tr:nth-child(even) {background:var(--at-soft)!important}
+html:not(.autotax-auth-gated) .table-wrap tbody tr:hover {background:var(--at-raised)!important}
+html:not(.autotax-auth-gated) .export-toolbar .exports>button,
+html:not(.autotax-auth-gated) .result-page-nav button,
+html:not(.autotax-auth-gated) .table-detail-btn,
+html:not(.autotax-auth-gated) #liteResults .lite-pages button {
+ background:var(--at-raised)!important;border:1px solid var(--at-border)!important;color:var(--at-ink)!important;border-radius:10px!important;
+}
+html:not(.autotax-auth-gated) .export-toolbar .exports>#exportPdf {background:var(--at-accent)!important;border-color:var(--at-accent)!important;color:#fff!important}
+html:not(.autotax-auth-gated) .web-account-tools :is(a,button):focus-visible,
+html:not(.autotax-auth-gated) .search-card :is(input,button,select):focus-visible,
+html:not(.autotax-auth-gated) .result-card :is(input,button,select):focus-visible {outline:2px solid var(--at-accent)!important;outline-offset:2px}
+html:not(.autotax-auth-gated) :is(.invoice-detail-dialog,.stock-map-dialog,.k-warning-dialog) {background:var(--at-card)!important;color:var(--at-ink)!important;border-color:var(--at-border)!important}
+html:not(.autotax-auth-gated) #webSettingsMenu {background:var(--at-card)!important;border-color:var(--at-border)!important;color:var(--at-ink)!important}
+html:not(.autotax-auth-gated) #webTeamQuotaSummary:not([hidden]) {color:var(--at-muted)!important}
+/* Preserve Lite two-field / two-choice layout and the actual five-column invoice table. */
+html.at-lite-workspace-theme:not(.autotax-auth-gated) #searchForm .autotax-kind-row .check {background:var(--at-raised)!important;border-color:var(--at-border)!important}
+html.at-lite-workspace-theme:not(.autotax-auth-gated) #searchForm .autotax-kind-row .check:has(input:checked) {background:var(--at-soft)!important;border-color:var(--at-accent)!important}
+html.at-lite-workspace-theme:not(.autotax-auth-gated) #liteResults .lite-scroll {background:var(--at-card)!important;border-color:var(--at-border)!important}
+html.at-lite-workspace-theme:not(.autotax-auth-gated) #liteResults th {background:var(--at-raised)!important;color:var(--at-ink)!important;border-bottom-color:var(--at-border)!important}
+html.at-lite-workspace-theme:not(.autotax-auth-gated) #liteResults td {color:var(--at-ink)!important;border-bottom-color:var(--at-border)!important}
+html.at-lite-workspace-theme:not(.autotax-auth-gated) #liteResults .lite-pdf {background:var(--at-accent)!important;border-color:var(--at-accent)!important;color:#fff!important}
+html.at-lite-workspace-theme:not(.autotax-auth-gated) #liteResults :is(select,.lite-pages button) {background:var(--at-raised)!important;color:var(--at-ink)!important;border-color:var(--at-border)!important}
+html.at-lite-workspace-theme:not(.autotax-auth-gated) #liteStatus {background:var(--at-raised)!important;color:var(--at-ink)!important;border-color:var(--at-border)!important}
+/* Workspace navigation: fixed desktop sidebar; collapsible rail or mobile drawer. */
+.at-premium-sidebar,.at-premium-sidebar * {box-sizing:border-box}
+.at-premium-sidebar {
+ position:fixed;left:0;top:0;bottom:0;z-index:75;
+ width:var(--at-nav-width,222px);
+ background:var(--at-nav);border-right:1px solid var(--at-border);
+ box-shadow:5px 0 18px rgba(0,0,0,.035);
+ color:var(--at-ink);padding:15px 10px 18px;
+ display:flex;flex-direction:column;gap:10px;overflow-x:hidden;overflow-y:auto;
+ scrollbar-width:thin;transition:width .18s ease,transform .18s ease;
+}
+.at-premium-sidebar[hidden],.at-account-panel[hidden],.at-sidebar-backdrop[hidden] {display:none!important}
+html.autotax-auth-gated .at-premium-sidebar,
+html.autotax-auth-gated .at-sidebar-trigger,
+html.autotax-auth-gated .at-sidebar-backdrop,
+html.autotax-auth-gated .at-account-panel {display:none!important}
+html:not(.autotax-auth-gated) body > main.wrap {--at-nav-width:222px;max-width:none!important;width:calc(100% - var(--at-nav-width))!important;margin:0 0 0 var(--at-nav-width)!important;padding:14px clamp(11px,2vw,35px) 44px!important;transition:margin-left .18s,width .18s}
+html:not(.autotax-auth-gated) body > main.wrap > :not(.at-premium-sidebar):not(.at-sidebar-backdrop) {max-width:1460px;margin-left:auto;margin-right:auto}
+html:not(.autotax-auth-gated) body > main.wrap > .topbar {width:100%}
+html:not(.autotax-auth-gated) body > main.wrap > .hero {width:100%}
+html:not(.autotax-auth-gated) body > main.wrap > .search-card,
+html:not(.autotax-auth-gated) body > main.wrap > .result-card {width:100%}
+html[data-at-sidebar="collapsed"]:not(.autotax-auth-gated) body > main.wrap {--at-nav-width:68px}
+html[data-at-sidebar="collapsed"] .at-premium-sidebar {--at-nav-width:68px}
+.at-side-head {display:flex;align-items:center;gap:8px;padding:9px 5px 15px;border-bottom:1px solid var(--at-border)}
+.at-side-head img {width:135px;height:auto;max-width:100%}
+.at-side-toggle {margin-left:auto;background:var(--at-soft);border:1px solid var(--at-border);color:var(--at-ink);border-radius:9px;padding:7px 9px;cursor:pointer;font-weight:900}
+.at-side-nav {display:flex;flex-direction:column;gap:5px;flex:1}
+.at-side-nav button,.at-side-nav summary {width:100%;display:flex;align-items:center;gap:10px;padding:11px 10px;border:0;border-radius:10px;color:var(--at-ink);background:transparent;text-align:left;text-decoration:none;font:650 13px/1.35 Inter,Arial,sans-serif;cursor:pointer;white-space:nowrap}
+.at-side-nav :is(button,summary):hover {background:var(--at-soft)}
+.at-side-nav details[open]>summary {color:var(--at-accent);background:var(--at-soft)}
+.at-side-nav .at-side-icon {display:grid;place-items:center;width:22px;min-width:22px;font:850 18px/1 Arial,sans-serif;color:var(--at-accent)}
+.at-side-nav .at-side-submenu {display:grid;gap:2px;padding-left:19px}
+.at-side-nav .at-side-submenu button {font-size:12px;padding:9px 8px;color:var(--at-muted)}
+.at-side-nav .at-side-copy {overflow:hidden;text-overflow:ellipsis}
+.at-side-nav summary::-webkit-details-marker {display:none}
+.at-side-nav summary {list-style:none}
+.at-side-nav summary::after {content:"⌄";margin-left:auto;color:var(--at-muted)}
+.at-side-foot {padding:11px 9px;border-top:1px solid var(--at-border);font-size:11px;color:var(--at-muted);white-space:nowrap}
+html[data-at-sidebar="collapsed"] .at-side-head img,
+html[data-at-sidebar="collapsed"] .at-side-copy,
+html[data-at-sidebar="collapsed"] .at-side-nav summary::after,
+html[data-at-sidebar="collapsed"] .at-side-foot {display:none!important}
+html[data-at-sidebar="collapsed"] .at-side-head {justify-content:center}
+html[data-at-sidebar="collapsed"] .at-side-toggle {margin:0;padding:7px}
+html[data-at-sidebar="collapsed"] .at-side-nav :is(button,summary) {justify-content:center;padding:11px 6px}
+html[data-at-sidebar="collapsed"] .at-side-nav .at-side-submenu {padding-left:0}
+html[data-at-sidebar="collapsed"] .at-side-nav .at-side-submenu button {font-size:0}
+.at-sidebar-trigger {position:fixed;top:12px;left:12px;z-index:86;background:var(--at-accent);color:#fff;border:0;border-radius:10px;min-width:42px;min-height:42px;cursor:pointer;display:none}
+.at-sidebar-backdrop {position:fixed;inset:0;z-index:73;background:rgba(0,0,0,.60)}
+/* Same-origin account settings rendered inside the working screen. */
+.at-account-panel {position:fixed;z-index:90;inset:0 0 0 var(--at-nav-width,222px);background:var(--at-bg);display:flex;flex-direction:column}
+.at-account-head {height:58px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 18px;background:var(--at-surface);border-bottom:1px solid var(--at-border);color:var(--at-ink)}
+.at-account-head h2 {font-size:16px;margin:0;color:var(--at-ink)}
+.at-account-head button {min-height:38px;padding:7px 15px;border-radius:10px;border:1px solid var(--at-border);background:var(--at-raised);color:var(--at-ink);cursor:pointer}
+.at-account-panel iframe {width:100%;height:calc(100% - 58px);border:0;background:var(--at-surface)}
+html[data-at-sidebar="collapsed"] .at-account-panel {--at-nav-width:68px}
+html.at-account-open body > main.wrap > .search-card,html.at-account-open body > main.wrap > .result-card {visibility:hidden}
+@media(max-width:900px) {
+ html:not(.autotax-auth-gated) body > main.wrap {--at-nav-width:0px!important;width:100%!important;margin:0!important;padding:64px 9px 35px!important}
+ .at-premium-sidebar {width:min(270px,86vw)!important;transform:translateX(-105%);z-index:81}
+ html[data-at-sidebar="expanded"] .at-premium-sidebar {transform:translateX(0)}
+ html[data-at-sidebar="collapsed"] .at-premium-sidebar {transform:translateX(-105%)}
+ html[data-at-sidebar="collapsed"] .at-side-copy,
+ html[data-at-sidebar="collapsed"] .at-side-head img,
+ html[data-at-sidebar="collapsed"] .at-side-foot,
+ html[data-at-sidebar="collapsed"] .at-side-nav summary::after {display:initial!important}
+ html[data-at-sidebar="collapsed"] .at-side-nav :is(button,summary) {justify-content:flex-start!important}
+ .at-sidebar-trigger {display:block}
+ .at-account-panel {inset:0!important}
+ .at-account-head {padding-left:12px}
+}
+/* Five rows only: JS discards older messages; CSS prevents variable-height console. */
+#progress .autotax-terminal-log {height:151px!important;min-height:151px!important;max-height:151px!important;overflow:hidden!important;padding:8px 11px!important}
+#progress .autotax-terminal-line {min-height:25px;max-height:25px;overflow:hidden!important;line-height:20px!important;font-size:12px!important;grid-template-columns:25px minmax(0,1fr)!important}
+#progress .autotax-terminal-line>span:last-child {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:550px) {
+ #progress .autotax-terminal-log {height:139px!important;min-height:139px!important;max-height:139px!important}
+ #progress .autotax-terminal-line {min-height:23px;max-height:23px;font-size:11px!important}
+}

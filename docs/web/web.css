@@ -1376,3 +1376,30 @@ body.autotax-web-main #resultRows td.autotax-partner-cell .autotax-seller-text {
     line-height:1.4!important;
   }
 }
+
+/* Independent Web/Lite Excel extras, collapsed by default to preserve mobile layout. */
+.web-excel-sheet-options {
+ box-sizing:border-box;margin:8px 0 14px;padding:10px 13px;
+ border:1px solid rgba(148,163,184,.35);border-radius:12px;
+ color:inherit;background:rgba(128,128,128,.07);
+}
+.web-excel-sheet-options>summary {
+ cursor:pointer;font-weight:650;min-height:30px;line-height:1.6;
+}
+.web-excel-sheet-options .web-excel-sheet-grid {
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+ gap:10px 14px;margin:12px 0;
+}
+.web-excel-sheet-options .web-excel-sheet-grid label {
+ display:flex;align-items:center;gap:7px;
+ font-size:14px;line-height:1.4;white-space:normal;min-width:0;
+}
+.web-excel-sheet-options input[type="checkbox"] {accent-color:#22c55e;min-width:17px;min-height:17px}
+.web-excel-sheet-options small {font-size:12px;opacity:.78}
+@media(max-width:900px), (pointer:coarse){
+ .web-excel-sheet-options .web-excel-sheet-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .web-excel-sheet-options .web-excel-sheet-grid label {font-size:15px}
+}
+@media(max-width:400px){
+ .web-excel-sheet-options .web-excel-sheet-grid {grid-template-columns:minmax(0,1fr)}
+}

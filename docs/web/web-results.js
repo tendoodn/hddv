@@ -196,7 +196,7 @@ function render(list,warnings=[],options={}){
  dataset=Array.isArray(list)?list.slice():[];
  if(!options.preserve){checked.clear();currentResultPage=1}
  visible=[];
- if(!options.preserve){$('visibleKind').value='all';$('visibleFromDate').value='';$('visibleToDate').value='';}
+ if(!options.preserve){$('visibleKind').value='all';$('visibleFromDate').value='';$('visibleToDate').value='';$('visibleToDate').setCustomValidity('');$('visibleToDate').setAttribute('aria-invalid','false');}
  $('results').hidden=false;
  // Selection mode is automatic: checked visible rows, otherwise all filtered rows.
  const st=totals(dataset);
@@ -247,6 +247,7 @@ function resetForSearch(){
  dataset=[];visible=[];checked.clear();currentResultPage=1;lastStats=null;
  ++mismatchCheckSeq;clearTimeout(mismatchCheckTimer);$('stockMapBtn').hidden=true;(()=>{const b=$('stockCreateProductsBtn');if(b)b.hidden=true})();
  $('visibleKind').value='all';$('visibleFromDate').value='';$('visibleToDate').value='';
+ $('visibleToDate').setCustomValidity('');$('visibleToDate').setAttribute('aria-invalid','false');
  $('results').hidden=true;
 }
 function renderVisible(){

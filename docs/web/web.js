@@ -880,15 +880,18 @@ async function search(e){
   searchedBothKinds=selected('kind').includes('purchase')&&selected('kind').includes('sold');
   if(window.WebResults?.finish)window.WebResults.finish(rows,result.skipped||[]);
   else renderResults(rows,result.skipped||[]);
-  void window.AutoTaxInvoiceCache?.putSearch?.(cacheScope,cacheQuery,rows,{
-   skipped:result.skipped||[],restoredFromCache,searchedAt:new Date().toISOString()
-  }).catch(error=>console.warn('Không lưu được clipboard hóa đơn cục bộ:',error.message));
+  // If sold or machine-cashier source failed, preserve the previous complete
+  // cache instead of replacing it with an incomplete result.
+  if(!result.skipped?.length)void window.AutoTaxInvoiceCache?.putSearch?.(cacheScope,cacheQuery,rows,{
+   skipped:[],restoredFromCache,searchedAt:new Date().toISOString()
+  }).catch(error=>console.warn('Không lưu được bộ nhớ hóa đơn cục bộ:',error.message));
   // Performance: XML, issuer and SKU details are fetched only on demand.
   // Users see authorized invoice rows immediately, without a full background crawl.
   progress('Đã có danh sách; chi tiết XML sẽ đọc khi xem, xuất hoặc nhập kho.');
   if(quotaExceededDuringSearch)show(QUOTA_MESSAGE);
   else show('Đã tra cứu '+rows.length+' hóa đơn được phép sử dụng.'+
-   (result.skipped?.length?' Nguồn chưa hoàn tất: '+result.skipped.join(', '):''),true);
+   (result.skipped?.length?' CHƯA ĐỦ DỮ LIỆU: '+result.skipped.join('; '):''),
+   !result.skipped?.length);
   scanCompleted=true;
   timingState.list={totalMs:Math.round(timingNow()-scanStarted),portalMs,rows:rows.length,
    restoredFromCache,recordedAt:new Date().toISOString()};

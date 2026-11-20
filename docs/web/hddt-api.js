@@ -85,7 +85,7 @@
     // sco-query chậm hơn hẳn: 22/10/2026 mỗi lần tra ~46–49 s (kể cả 1 ngày, 0 kết quả), query ~0,3 s.
     // Từ bản cổng 26/10/2026 mỗi lần tra sco-query (cả lật trang) cần 1 captcha mới (ckey + cvalue ở query string và header).
     // V3 cố định đoạn tra cứu MTT tối đa 10 ngày; không phụ thuộc cấu hình cũ trong storage.
-    mtt: { ep: 'sco-query', label: 'Máy tính tiền', name: 'hóa đơn máy tính tiền', act: 'hóa đơn máy tính tiền', filter: { purchase: ';ttxly==8', sold: '' }, timeout: 20000, retries: 0, captcha: true, days: 10 },
+    mtt: { ep: 'sco-query', label: 'Máy tính tiền', name: 'hóa đơn máy tính tiền', act: 'hóa đơn máy tính tiền', filter: { purchase: ';ttxly==8', sold: '' }, timeout: 90000, retries: 0, captcha: true, days: 10 },
   };
   const action = (verb, row) => `${verb} (${FORMS[row.form].act} ${KINDS[row.kind].act})`;
 
@@ -344,7 +344,7 @@
     // WITHOUT CAPTCHA. Avoid forcing 2-4s CAPTCHA generation for every
     // page; retain existing CAPTCHA challenge handling only if required.
     try {
-      return await get(url, act, {...opts,timeout:Math.min(opts.timeout||20000,12000),retries:0});
+      return await get(url, act, {...opts,timeout:opts.timeout||FORMS[form].timeout||TIMEOUT,retries:0});
     } catch(error) {
       if(error?.status===401||!captchaError(error))throw error;
       // Real challenge: use the original AutoTax solver and backoff flow.
@@ -410,9 +410,10 @@
     // sco-query (máy tính tiền) có lúc treo cả phút (22/10/2026: > 30 s mọi tháng, query vẫn ~0,3 s) và hay lỗi → 1 nguồn
     // lỗi không được làm hỏng cả job: bỏ qua nguồn đó cho mọi tháng/loại còn lại, vẫn lưu phần đã tra được.
     // Tra hết hóa đơn điện tử (nhanh) của mọi loại trước, máy tính tiền sau cùng; lỗi đầu tiên báo ngay vào nhật ký.
-    const down = new Set();
+    // A failure must not disable every other direction or date segment.
+    // In particular: failing machine-cashier purchase must not suppress sold.
+    const skipped = [];
     for (const form of forms) for (const kind of kinds) for (const chunk of splitFor(form, tuNgay, denNgay)) {
-      if (down.has(form)) continue;
       const label = `${KINDS[kind].label} · ${FORMS[form].label} · ${chunkLabel(chunk)}`;
       const base = rows.length;
       let r;
@@ -425,18 +426,20 @@
       } catch (e) {
         if (shouldStop()) return { rows, stopped: true };
         if (e.status === 401) throw e;
-        down.add(form);
-        const [y, m] = (chunk.month || '').split('-'), what = FORMS[form].name, why = e.message.replace(/\.+$/, '');
-        const when = chunk.month ? `tháng ${m}/${y}` : `từ ${chunk.tuNgay} (và các đoạn sau)`;
-        onWarn(`Bỏ qua ${what} ${KINDS[kind].act} ${when} (${why[0].toLowerCase()}${why.slice(1)}) – hóa đơn khác vẫn lưu đủ, hãy thử lại sau`);
+        const why=String(e?.message||e||'Lỗi không xác định').replace(/\.+$/,'');
+        skipped.push(label+': '+why);
+        onWarn('Không tải được '+label+' ('+why+'). Các loại hóa đơn và khoảng ngày khác vẫn tiếp tục.');
         continue;
       }
       rows.push(...r.rows);
       if (r.stopped) return { rows, stopped: true };
-      if (r.rows.length < r.total) onWarn(`${label}: cổng báo ${r.total} hóa đơn nhưng chỉ đọc được ${r.rows.length}`);
+      if (r.rows.length < r.total){
+        const warning=label+': Cổng Thuế báo '+r.total+' hóa đơn nhưng mới đọc '+r.rows.length;
+        onWarn(warning);skipped.push(warning);
+      }
     }
-    // skipped: nguồn bị bỏ qua vì lỗi (vd "hóa đơn máy tính tiền") → số liệu tổng hợp như tờ khai chưa đủ
-    return { rows, skipped: [...down].map((f) => FORMS[f].name) };
+    // Keep a precise incomplete-source report for Excel/tax summaries and QA.
+    return { rows, skipped };
   }
 
   // Dòng hàng hóa chuẩn hóa từ XML (HHDVu) hoặc JSON detail (hdhhdvu).

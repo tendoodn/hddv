@@ -532,12 +532,54 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 });
 </script>
 <style id="autotax-test17-cta-border">
-/* AutoTax animated border for the five Web CTAs, preserve existing fill */
-@keyframes autotaxCtaColorOrbit{0%,100%{filter:hue-rotate(0deg);opacity:.88}50%{filter:hue-rotate(55deg);opacity:1}}
-:is(#webLiteHeader,#extensionHeaderDownloadBtn,#appsHeaderDownloadBtn,#webMstGrantNow,#webRenewNow){position:relative!important;isolation:isolate}
-:is(#webLiteHeader,#extensionHeaderDownloadBtn,#appsHeaderDownloadBtn,#webMstGrantNow,#webRenewNow)::before{content:"";position:absolute;inset:-2px;pointer-events:none;border-radius:inherit;padding:2px;background:conic-gradient(from 45deg,#15ccac,#56a7fb,#f95a8a,#ffd86d,#15ccac);-webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:autotaxCtaColorOrbit 3.4s ease-in-out infinite}
-:is(#webLiteHeader,#extensionHeaderDownloadBtn,#appsHeaderDownloadBtn,#webMstGrantNow,#webRenewNow):hover::before{animation-duration:1.6s;filter:drop-shadow(0 0 3px #61d9fb)}
-@media(prefers-reduced-motion:reduce){:is(#webLiteHeader,#extensionHeaderDownloadBtn,#appsHeaderDownloadBtn,#webMstGrantNow,#webRenewNow)::before{animation:none}}
+/* TEST20: five clockwise chasing LEDs; each button keeps its existing fill/text.
+   Light -> saturated -> light, never a rainbow or a hue-shift. */
+@property --autotax-led-angle {
+ syntax: "<angle>";
+ inherits: false;
+ initial-value: 0deg;
+}
+@keyframes autotaxCtaLedClockwise {
+ from { --autotax-led-angle: 0deg; }
+ to { --autotax-led-angle: 360deg; }
+}
+:is(#webLiteHeader,#extensionHeaderDownloadBtn,#appsHeaderDownloadBtn,#webMstGrantNow,#webRenewNow) {
+ position: relative!important;
+ isolation: isolate;
+}
+#webLiteHeader { --autotax-led-rgb: 34,197,94; }
+#extensionHeaderDownloadBtn { --autotax-led-rgb: 250,204,21; }
+#appsHeaderDownloadBtn { --autotax-led-rgb: 250,204,21; }
+#webMstGrantNow { --autotax-led-rgb: 239,68,68; }
+#webRenewNow { --autotax-led-rgb: 239,68,68; }
+:is(#webLiteHeader,#extensionHeaderDownloadBtn,#appsHeaderDownloadBtn,#webMstGrantNow,#webRenewNow)::before {
+ content: "";
+ position: absolute;
+ inset: -2px;
+ padding: 2px;
+ border-radius: inherit;
+ pointer-events: none;
+ background: conic-gradient(
+   from var(--autotax-led-angle),
+   rgba(var(--autotax-led-rgb),.16) 0deg,
+   rgba(var(--autotax-led-rgb),.26) 190deg,
+   rgba(var(--autotax-led-rgb),.48) 267deg,
+   rgba(var(--autotax-led-rgb),.92) 315deg,
+   rgba(var(--autotax-led-rgb),1) 331deg,
+   rgba(var(--autotax-led-rgb),.27) 360deg
+ );
+ -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+ -webkit-mask-composite:xor;
+ mask-composite:exclude;
+ animation:autotaxCtaLedClockwise 3.8s linear infinite;
+}
+:is(#webLiteHeader,#extensionHeaderDownloadBtn,#appsHeaderDownloadBtn,#webMstGrantNow,#webRenewNow):hover::before {
+ animation-duration:2.6s;
+ filter:drop-shadow(0 0 3px rgba(var(--autotax-led-rgb),.7));
+}
+@media(prefers-reduced-motion:reduce){
+ :is(#webLiteHeader,#extensionHeaderDownloadBtn,#appsHeaderDownloadBtn,#webMstGrantNow,#webRenewNow)::before { animation:none; }
+}
 </style>
 <main class="wrap">
   <div class="topbar"><a class="logo" href="/"><picture><source media="(prefers-color-scheme: light)" srcset="/assets/autotax-wordmark-white-v12418.svg"><img class="autotax-wordmark" src="/assets/autotax-wordmark-white-v12418.svg" alt="AUTOTAX" width="185" height="36" decoding="async"></picture><span>WEB V1.2.30.4.12.TEST19</span></a>

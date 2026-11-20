@@ -263,7 +263,7 @@ function renderVisible(){
    money(r.tgtttbso),window.HDDT?.TTHAI?.[r.tthai]||'—'];
   values.forEach((value,i)=>{
    const td=document.createElement('td');
-   if(i===3){td.className='autotax-partner-cell';td.textContent=value}
+   if(i===3){td.className='autotax-partner-cell';const label=document.createElement('span');label.className='autotax-seller-text';label.textContent=value;td.append(label)}
    else td.textContent=value;
    if(i===4)td.className='money';tr.append(td);
   });

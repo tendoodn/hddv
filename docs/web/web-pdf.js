@@ -81,8 +81,10 @@ async function pdfForInvoice(row,index,total,mode){
  }
  if(!/^(?:\d{10}|\d{12}|\d{13})$/.test(seller))
   throw Error('Thiếu MST người bán; không xuất PDF_Goc_KhongMST.');
- const stem=safe(seller+'_'+String(meta?.head?.khhdon||row.khhdon||'KhongKyHieu')+
-  String(meta?.head?.shdon??row.shdon??'KhongSo'));
+ const series=String(meta?.head?.khhdon||row.khhdon||'').replace(/[^0-9A-Za-z]/g,'');
+ const number=String(meta?.head?.shdon??row.shdon??'').replace(/\D/g,'').replace(/^0+(?=\d)/,'');
+ if(!series||!number)throw Error('Thiếu ký hiệu hoặc số hóa đơn; không xuất PDF tên sai.');
+ const stem=safe(series+number+'_'+seller);
  const routes={
   issuer:{directory:'PDF',kind:'original'},
   user_supplied:{directory:'PDF',kind:'user_supplied'},
@@ -92,8 +94,7 @@ async function pdfForInvoice(row,index,total,mode){
  const {directory,kind}=routes[origin];
  // The file's actual bytes are unchanged. A source provided manually
  // retains unverified provenance in THONG_TIN_NGUON, never 'issuer-verified'.
- const prefix=kind==='rendered'?'PDF_Dung_Lai_':'PDF_Goc_';
- const filename=prefix+stem+'.pdf';
+ const filename=stem+'_PDF_'+(kind==='rendered'?'Dung_Lai':'Goc')+'.pdf';
  return {name:directory+'/'+filename,data:bytes,kind,reason,
   // Provenance-independent invoice identity ensures original wins over
   // reconstructed PDF even when their file names differ by seller MST.

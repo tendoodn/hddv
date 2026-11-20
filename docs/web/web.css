@@ -1331,3 +1331,31 @@ html.autotax-mobile-lock .autotax-kind-search{grid-column:1!important}
   background:rgba(148,163,184,.16)!important;
   outline-offset:-2px!important;
 }
+
+/* Mobile/PWA/APK readability: scale readable Web copy without squeezing wide tables. */
+@media (max-width:900px), (pointer:coarse) {
+ body.autotax-web-main .search-card,
+ body.autotax-web-main .result-card {font-size:17px!important;line-height:1.48!important}
+ body.autotax-web-main .field>label,
+ body.autotax-web-main .field-note p,
+ body.autotax-web-main .result-help,
+ body.autotax-web-main .result-head p,
+ body.autotax-web-main .captcha-info span,
+ body.autotax-web-main #notice:not([hidden]) {font-size:16px!important;line-height:1.45!important}
+ body.autotax-web-main .field input:not([type=checkbox]),
+ body.autotax-web-main .captcha-row input,
+ body.autotax-web-main .web-mode-controls select {font-size:18px!important}
+ body.autotax-web-main .exports button,
+ body.autotax-web-main .result-card button {font-size:16px!important;min-height:42px}
+ body.autotax-web-main #results .table-wrap {
+   max-width:100%;overflow-x:auto!important;overflow-y:auto;
+   -webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;
+ }
+ body.autotax-web-main #results .table-wrap>table {
+   min-width:860px!important;width:max-content!important;table-layout:auto!important
+ }
+ body.autotax-web-main #results .table-wrap th,
+ body.autotax-web-main #results .table-wrap td {font-size:16px!important;line-height:1.4!important}
+ body.autotax-web-main #webUserBlock,
+ body.autotax-web-main #webModeControls {font-size:clamp(12px,3.3vw,16px)!important}
+}

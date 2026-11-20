@@ -273,3 +273,43 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
   padding-left:6px!important;
   padding-right:33px!important;
 }
+
+/* TEST20: Lite table fits the device width; mobile text is ~30-40% larger. */
+@media (max-width:900px), (pointer:coarse) {
+ #liteResults, .search-card, .result-card {max-width:100%;min-width:0;box-sizing:border-box}
+ #liteResults .lite-scroll {overflow-x:hidden!important;max-width:100%;width:100%;box-sizing:border-box}
+ #liteResults table {table-layout:fixed!important;width:100%!important;min-width:0!important;max-width:100%!important}
+ #liteResults th,#liteResults td {
+  box-sizing:border-box;min-width:0;padding:9px 3px!important;
+  font-size:clamp(11px,2.9vw,14px)!important;line-height:1.35!important;
+  overflow-wrap:anywhere!important;word-break:normal!important
+ }
+ #liteResults th:nth-child(1){width:12%!important}
+ #liteResults th:nth-child(2){width:20%!important}
+ #liteResults th:nth-child(3){width:30%!important}
+ #liteResults th:nth-child(4){width:11%!important}
+ #liteResults th:nth-child(5){width:27%!important}
+ #liteResults .lite-signed-date{white-space:normal!important}
+ #liteResults .lite-amount,#liteResults td:nth-child(5){
+  white-space:nowrap!important;overflow-wrap:normal!important;
+  font-size:clamp(10px,2.75vw,14px)!important;font-variant-numeric:tabular-nums
+ }
+ #liteResults .lite-pdf {font-size:clamp(11px,2.9vw,14px)!important;padding:6px 3px!important;max-width:100%}
+ #liteResults .lite-entered-check {width:19px!important;height:19px!important}
+ #liteResults h2{font-size:21px!important}
+ #liteResults .lite-filter,
+ #liteResults .lite-page-size,
+ #liteResults .lite-pages,
+ #liteResults .lite-count,
+ #liteResults .lite-total {font-size:clamp(13px,3.3vw,16px)!important}
+ #searchForm .field>label,
+ #searchForm .autotax-kind-row>legend,
+ #liteStatus,#notice:not([hidden]) {font-size:clamp(14px,3.6vw,18px)!important}
+ #searchForm .mst-combobox input,
+ #searchForm #gdtPassword,
+ #searchForm .password-wrap,
+ #searchForm .autotax-kind-options .check,
+ #searchForm .autotax-kind-search>#searchBtn {
+   font-size:clamp(15px,4vw,18px)!important;min-height:46px!important
+ }
+}

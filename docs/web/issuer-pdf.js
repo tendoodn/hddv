@@ -127,27 +127,17 @@ function openWebSource(row,lookup={},detail=null,message=''){
 // has the AutoTax extension. It must never invoke the invoice PDF viewer.
 // Initiate openPanel synchronously from the user's click: Chrome requires
 // user activation to open a Side Panel. No availability probe beforehand.
-async function open(row){
+// Web/Lite PDF Gốc must open its own source popup, with NO Add-on request,
+// availability probe, invoice viewer, or browser-extension dependency.
+// Chrome Add-on remains a separate optional product, never a Web prerequisite.
+function open(row){
  const application=app();
  if(!row||!application?.getAccount?.()?.id)return;
  const cached=application.peekDetail?.(row);
  const detail=cached?.error?null:cached;
- const enriched={...row,nbmst:detail?.head?.nbmst||row.nbmst||''};
+ const enriched={...row,nbmst:detail?.head?.nbmst||row.nbmst||
+   (row.kind==='sold'?application.getMst?.():'')||''};
  const lookup=sourceModule()?.lookupFor?.(enriched,detail)||{};
- const bridge=window.AutoTaxIssuerBridge||window.AutoTaxVinvoiceBridge;
- if(bridge?.openPanel){
-  try{
-   // openPanel immediately dispatches the direct Chrome message. Do not
-   // await login checks, detail fetches or availability probes first.
-   const result=await bridge.openPanel(enriched,application,lookup);
-   if(result?.ok)return result;
-   return openWebSource(enriched,lookup,detail,
-    result?.error||'Add-on chưa kết nối được, có thể tải PDF nguồn bằng Web.');
-  }catch(error){
-   return openWebSource(enriched,lookup,detail,
-    'Cầu nối Add-on không khả dụng: '+String(error?.message||error));
-  }
- }
  return openWebSource(enriched,lookup,detail);
 }
 

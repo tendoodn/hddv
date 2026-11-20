@@ -213,3 +213,32 @@ html.at-signin-fullbleed #webLoginDialog .at-login-mobile-brand {
  html.at-signin-fullbleed #webLoginDialog .at-login-story {padding:12px 18px!important}
  html.at-signin-fullbleed #webLoginDialog .at-login-form-panel {padding:10px 18px!important}
 }
+
+
+/* The marketing area has only the original AutoTax invoice illustration;
+   the single bordered surface on the screen is the sign-in card itself. */
+html.at-signin-fullbleed #webLoginDialog .at-login-story {
+ justify-content:space-around!important;
+ gap:clamp(10px,2.5vh,26px)!important;
+}
+html.at-signin-fullbleed #webLoginDialog .at-login-story-copy {
+ align-self:stretch!important;margin:0!important;
+}
+html.at-signin-fullbleed #webLoginDialog .at-invoice-art {
+ display:flex!important;flex:1 1 auto!important;
+ width:100%!important;max-width:100%!important;
+ min-height:110px!important;max-height:47dvh!important;
+ height:40dvh!important;
+ margin:0 auto!important;
+ background-size:contain!important;
+ background-position:center!important;
+}
+html.at-signin-fullbleed #webLoginDialog .at-login-showcase,
+html.at-signin-fullbleed #webLoginDialog .at-login-story-foot {
+ display:none!important;
+}
+@media(max-height:700px) {
+ html.at-signin-fullbleed #webLoginDialog .at-invoice-art {
+  max-height:33dvh!important;height:30dvh!important;
+ }
+}

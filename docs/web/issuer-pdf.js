@@ -79,8 +79,9 @@ function refreshStandalone(selected){
    (row?.kind==='sold'?app()?.getMst?.():'')||'').replace(/\D/g,'');
   if(/^(?:\d{10}|\d{12}|\d{13})$/.test(seller))
    standaloneNative.setAttribute('download',safe(
-    'PDF_Goc_'+seller+'_'+(selected?.detail?.head?.khhdon||row?.khhdon||'')+
-    String(selected?.detail?.head?.shdon??row?.shdon??'')+'.pdf'));
+    String(selected?.detail?.head?.khhdon||row?.khhdon||'').replace(/[^0-9A-Za-z]/g,'')+
+    String(selected?.detail?.head?.shdon??row?.shdon??'').replace(/\D/g,'').replace(/^0+(?=\d)/,'')+
+    '_'+seller+'_PDF_Goc.pdf'));
   else standaloneNative.removeAttribute('download'); // Never manufacture KhongMST.
  }
  if(standalonePortal){
@@ -137,13 +138,14 @@ function open(row){
 
 function pdfFilename(selected,record){
  const row=selected.row,head=record?.detail?.head||selected.detail?.head||{};
- const prefix=record.origin==='issuer'?'PDF_Goc_':'PDF_Dung_Lai_';
  const seller=String(head.nbmst||row.nbmst||
   (row.kind==='sold'?app()?.getMst?.():'')||'').replace(/\D/g,'');
  if(!/^(?:\d{10}|\d{12}|\d{13})$/.test(seller))
-  throw Error('Chưa xác định được MST người bán. Không tạo PDF_Goc_KhongMST.');
- return safe(prefix+seller+'_'+(head.khhdon||row.khhdon||'KhongKyHieu')+
-  String(head.shdon??row.shdon??'KhongSo'))+'.pdf';
+  throw Error('Chưa xác định được MST người bán; không tạo PDF không MST.');
+ const series=String(head.khhdon||row.khhdon||'').replace(/[^0-9A-Za-z]/g,'');
+ const number=String(head.shdon??row.shdon??'').replace(/\D/g,'').replace(/^0+(?=\d)/,'');
+ if(!series||!number)throw Error('Thiếu ký hiệu hoặc số hóa đơn.');
+ return safe(series+number+'_'+seller+'_PDF_'+(record.origin==='issuer'?'Goc':'Dung_Lai'))+'.pdf';
 }
 
 async function showSourcePreview(selected,record){

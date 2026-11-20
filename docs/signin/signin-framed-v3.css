@@ -1,0 +1,250 @@
+/* AutoTax Framed Sign-in v3 — restores the approved burgundy/white two-panel composition.
+   Overrides the earlier full-bleed experiment without altering Supabase auth forms. */
+html.at-signin-framed {
+  color-scheme:dark;
+  --at-bg:#120e13; --at-surface:#171319; --at-card:#1b151e;
+  --at-raised:#30202a; --at-field:#29202c;
+  --at-ink:#fcf6fa; --at-muted:#c6b3bf;
+  --at-border:#583946; --at-accent:#f05478; --at-accent-hover:#d73c63;
+  --at-soft:rgba(230,78,115,.15);
+  --at-shadow:0 25px 65px rgba(11,6,12,.30);
+}
+@media(prefers-color-scheme:light) {
+ html.at-signin-framed {
+  color-scheme:light;
+  --at-bg:#fffafc; --at-surface:#fff; --at-card:#fff;
+  --at-raised:#fff1f5; --at-field:#fff;
+  --at-ink:#172033; --at-muted:#53647b;
+  --at-border:#e9d9e0; --at-accent:#ed4168; --at-accent-hover:#c93259;
+  --at-soft:rgba(250,85,132,.13);
+  --at-shadow:0 21px 55px rgba(85,29,60,.11);
+ }
+}
+html.at-signin-framed,html.at-signin-framed body {
+ width:100%!important;min-width:0!important;
+ height:100dvh!important;min-height:0!important;max-height:100dvh!important;
+ margin:0!important;padding:0!important;overflow:hidden!important;
+}
+html.at-signin-framed body {
+ display:flex!important;flex-direction:column!important;
+ background:radial-gradient(ellipse at 82% 12%,var(--at-soft),transparent 55%),var(--at-bg)!important;
+ color:var(--at-ink)!important;
+}
+html.at-signin-framed body>main.wrap {
+ box-sizing:border-box!important;
+ display:flex!important;flex-direction:column!important;
+ width:min(1160px,100%)!important;max-width:1160px!important;min-width:0!important;
+ height:100dvh!important;max-height:100dvh!important;min-height:0!important;
+ padding:clamp(10px,2.2vh,25px) clamp(10px,2.4vw,30px)!important;
+ margin:0 auto!important;overflow:hidden!important;gap:clamp(7px,1.8vh,18px)!important;
+}
+html.at-signin-framed .at-signin-header {
+ display:flex!important;align-items:center!important;justify-content:space-between!important;
+ gap:12px!important;flex:0 0 auto!important;min-height:42px!important;
+ margin:0!important;padding:0 2px!important;
+ color:var(--at-ink)!important;
+}
+html.at-signin-framed .at-signin-header-brand {
+ display:inline-flex;gap:8px;align-items:center;text-decoration:none;color:var(--at-ink);
+ min-width:0;
+}
+html.at-signin-framed .at-signin-header-brand img {
+ width:clamp(132px,13vw,170px)!important;height:auto!important;display:block!important;
+}
+html.at-signin-framed .at-signin-header-brand>span {
+ border:1px solid var(--at-border);border-radius:7px;color:var(--at-ink);
+ background:var(--at-soft);font:800 10px/1 Inter,Arial,sans-serif;letter-spacing:.06em;
+ padding:5px 7px;
+}
+html.at-signin-framed .at-signin-header-links {
+ display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap;
+}
+html.at-signin-framed .at-signin-header-links a {
+ border:1px solid var(--at-border);border-radius:10px;
+ padding:9px 12px;background:var(--at-surface);color:var(--at-ink);
+ text-decoration:none;font:750 11px/1.2 Inter,Arial,sans-serif;white-space:nowrap;
+}
+html.at-signin-framed .at-signin-header-links a:last-child {
+ border-color:#b96e4f;color:var(--at-ink);
+}
+html.at-signin-framed #webLoginDialog {
+ box-sizing:border-box!important;display:flex!important;
+ position:relative!important;inset:auto!important;flex:0 1 auto!important;
+ width:min(1080px,100%)!important;min-width:0!important;max-width:1080px!important;
+ height:min(680px,calc(100dvh - 110px))!important;
+ min-height:0!important;max-height:calc(100dvh - 75px)!important;
+ margin:auto!important;padding:0!important;overflow:hidden!important;
+ border:1px solid var(--at-border)!important;border-radius:24px!important;
+ background:var(--at-card)!important;box-shadow:var(--at-shadow)!important;
+}
+html.at-signin-framed #webLoginDialog .at-login-shell {
+ display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
+ width:100%!important;height:100%!important;min-height:0!important;
+ gap:0!important;padding:0!important;overflow:hidden!important;
+}
+html.at-signin-framed #webLoginDialog .at-login-story {
+ display:flex!important;flex-direction:column!important;justify-content:space-between!important;
+ width:100%!important;min-width:0!important;height:100%!important;min-height:0!important;
+ overflow:hidden!important;box-sizing:border-box!important;
+ padding:clamp(16px,2.6vw,32px)!important;
+ background:radial-gradient(circle at 91% 18%,rgba(245,82,119,.25),transparent 42%),
+ linear-gradient(155deg,#3e2031,#261928 62%,#181620)!important;
+ color:#fff8fc!important;border:0!important;border-radius:0!important;
+}
+html.at-signin-framed #webLoginDialog .at-login-story:before {
+ width:320px!important;height:320px!important;top:15%!important;right:-110px!important;
+ border-color:rgba(255,181,201,.11)!important;
+ box-shadow:0 0 0 45px rgba(255,172,195,.035),0 0 0 100px rgba(255,172,195,.025)!important;
+}
+html.at-signin-framed #webLoginDialog .at-login-story-copy {
+ margin:clamp(6px,1.1vh,12px) 0!important;min-height:0!important;
+}
+html.at-signin-framed #webLoginDialog .at-login-story-eyebrow {
+ color:#ff9cba!important;font-size:clamp(9px,.8vw,11px)!important;
+ letter-spacing:.15em!important;
+}
+html.at-signin-framed #webLoginDialog .at-login-story-copy h2 {
+ font-size:clamp(27px,3vw,44px)!important;line-height:1.08!important;
+ color:#fff8fc!important;margin:clamp(6px,1.2vh,12px) 0!important;
+}
+html.at-signin-framed #webLoginDialog .at-login-story-copy h2 span {color:#ff7e9e!important}
+html.at-signin-framed #webLoginDialog .at-login-story-copy p:last-child {color:#e9cdd7!important}
+html.at-signin-framed #webLoginDialog .at-invoice-art {
+ display:flex!important;flex:0 1 auto!important;min-height:0!important;
+ height:clamp(76px,17vh,155px)!important;max-height:22vh!important;
+ width:100%!important;margin:0 auto!important;
+ background-size:contain!important;background-position:center!important;
+}
+html.at-signin-framed #webLoginDialog .at-login-showcase {
+ display:block!important;flex:0 0 auto!important;
+ padding:clamp(9px,1.2vh,12px)!important;margin:5px 0!important;
+ border:1px solid rgba(251,183,210,.17)!important;border-radius:15px!important;
+ background:rgba(19,15,28,.45)!important;color:#fbf7fc!important;
+ box-shadow:none!important;
+}
+html.at-signin-framed #webLoginDialog .at-login-showcase-title strong,
+html.at-signin-framed #webLoginDialog .at-login-feature {color:#fff5fa!important}
+html.at-signin-framed #webLoginDialog .at-login-showcase-title small,
+html.at-signin-framed #webLoginDialog .at-login-story-foot {color:#e0bdcb!important}
+html.at-signin-framed #webLoginDialog .at-login-feature-list {
+ gap:1px!important;padding-top:4px!important;
+}
+html.at-signin-framed #webLoginDialog .at-login-feature {min-height:20px!important}
+html.at-signin-framed #webLoginDialog .at-login-story-foot {
+ display:flex!important;gap:5px;justify-content:space-between!important;
+ font-size:10px!important;margin-top:4px!important;
+}
+html.at-signin-framed #webLoginDialog .at-login-form-panel {
+ box-sizing:border-box!important;
+ display:flex!important;flex-direction:column!important;align-items:stretch!important;
+ justify-content:center!important;
+ min-width:0!important;width:100%!important;
+ height:100%!important;max-height:100%!important;min-height:0!important;
+ margin:0!important;padding:clamp(16px,3vw,42px)!important;
+ overflow:hidden!important;background:var(--at-surface)!important;
+ border:0!important;border-radius:0!important;box-shadow:none!important;
+}
+html.at-signin-framed #webLoginDialog #webLoginForm,
+html.at-signin-framed #webLoginDialog .at-auth-panel:not([hidden]) {
+ width:100%!important;max-width:455px!important;min-width:0!important;margin:auto!important;
+}
+html.at-signin-framed #webLoginDialog .at-login-mobile-brand {display:none!important}
+html.at-signin-framed #webLoginDialog .autotax-login-actions-grid {
+ display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;
+}
+html.at-signin-framed #webLoginDialog #webLoginSubmit {grid-column:1/-1!important}
+html.at-signin-framed #webLoginDialog :is(#webLoginSubmit,#webLoginToSignup,#webLoginToForgot) {
+ min-height:42px!important;height:42px!important;border-radius:10px!important;
+}
+html.at-signin-framed #webLoginDialog .at-login-subtitle,
+html.at-signin-framed #webLoginDialog .at-login-helper,
+html.at-signin-framed #webLoginDialog .autotax-identity-hint {color:var(--at-muted)!important}
+html.at-signin-framed #webLoginDialog #webLoginForm :is(input,label) {color:var(--at-ink)!important}
+html.at-signin-framed #webLoginDialog #webLoginForm input {
+ background:var(--at-field)!important;border-color:var(--at-border)!important;
+}
+html.at-signin-framed #webLoginDialog #webLoginForm input::placeholder {color:var(--at-muted)!important}
+html.at-signin-framed #webLoginDialog .at-auth-panel .web-dialog-actions>button.outline {display:none!important}
+html.at-signin-framed #webLoginDialog .at-auth-panel .web-dialog-actions {
+ display:grid!important;grid-template-columns:minmax(0,1fr)!important;margin-top:5px!important;
+}
+html.at-signin-framed #webLoginDialog .at-auth-panel .web-dialog-actions button {
+ min-height:41px!important;
+}
+html.at-signin-framed #webLoginDialog .at-auth-panel:not([hidden]) {max-height:100%!important}
+@media(prefers-color-scheme:light) {
+ html.at-signin-framed #webLoginDialog .at-login-story {
+  background:radial-gradient(circle at 90% 17%,#ffe1e9,transparent 42%),
+  linear-gradient(155deg,#fff9fb,#fce9f0 78%,#ffeff4)!important;
+  color:#172033!important;
+ }
+ html.at-signin-framed #webLoginDialog .at-login-story-copy h2 {color:#172033!important}
+ html.at-signin-framed #webLoginDialog .at-login-story-copy h2 span {color:#e43f69!important}
+ html.at-signin-framed #webLoginDialog .at-login-story-eyebrow {color:#b73358!important}
+ html.at-signin-framed #webLoginDialog .at-login-story-copy p:last-child {color:#485b74!important}
+ html.at-signin-framed #webLoginDialog .at-login-showcase {
+  background:rgba(255,255,255,.84)!important;border-color:#f1d4df!important;
+ }
+ html.at-signin-framed #webLoginDialog .at-login-showcase-title strong,
+ html.at-signin-framed #webLoginDialog .at-login-feature {color:#24324a!important}
+ html.at-signin-framed #webLoginDialog .at-login-showcase-title small,
+ html.at-signin-framed #webLoginDialog .at-login-story-foot {color:#66758d!important}
+ html.at-signin-framed #webLoginDialog .at-login-form-panel {background:#fff!important}
+ html.at-signin-framed #webLoginDialog #webLoginForm input {background:#fff!important;color:#172033!important}
+}
+@media(max-width:760px), (max-width:1100px) and (pointer:coarse) {
+ html.at-signin-framed body>main.wrap {
+  padding:clamp(8px,2vw,15px)!important;gap:0!important;
+  width:100%!important;max-width:100%!important;
+ }
+ html.at-signin-framed .at-signin-header {display:none!important}
+ html.at-signin-framed #webLoginDialog {
+  flex:0 1 auto!important;width:min(450px,100%)!important;
+  max-width:450px!important;
+  height:min(620px,calc(100dvh - 20px))!important;
+  max-height:calc(100dvh - 16px)!important;
+  margin:auto!important;border-radius:18px!important;
+ }
+ html.at-signin-framed #webLoginDialog .at-login-shell {
+  display:flex!important;flex-direction:column!important;
+  align-items:stretch!important;justify-content:center!important;
+ }
+ html.at-signin-framed #webLoginDialog .at-login-story {display:none!important}
+ html.at-signin-framed #webLoginDialog .at-login-form-panel {
+  padding:clamp(12px,4vw,28px)!important;
+  height:100%!important;max-height:100%!important;
+  min-height:0!important;overflow:hidden!important;
+ }
+ html.at-signin-framed #webLoginDialog .at-login-mobile-brand {
+  display:flex!important;margin:0 0 clamp(8px,2vh,16px)!important;
+ }
+ html.at-signin-framed #webLoginDialog .at-login-mobile-brand img {
+  width:clamp(120px,34vw,155px)!important;max-width:60%!important;
+ }
+ html.at-signin-framed #webLoginDialog .at-auth-panel form {min-height:0!important}
+ html.at-signin-framed #webLoginDialog #webSignupForm {
+  grid-template-columns:1fr!important;gap:clamp(4px,.8vh,7px)!important;
+ }
+ html.at-signin-framed #webLoginDialog #webSignupForm .at-signup-field--email {grid-column:auto!important}
+ html.at-signin-framed #webLoginDialog .at-auth-panel input {
+  height:clamp(29px,5vh,39px)!important;
+ }
+}
+@media(max-height:690px) and (min-width:761px) {
+ html.at-signin-framed #webLoginDialog .at-login-story {padding:13px 19px!important}
+ html.at-signin-framed #webLoginDialog .at-login-showcase {padding:8px!important}
+ html.at-signin-framed #webLoginDialog .at-login-feature-list {gap:0!important}
+ html.at-signin-framed #webLoginDialog .at-invoice-art {height:70px!important;max-height:70px!important}
+ html.at-signin-framed #webLoginDialog .at-login-story-copy h2 {font-size:29px!important}
+ html.at-signin-framed #webLoginDialog .at-login-form-panel {padding:17px!important}
+}
+@media(max-height:550px) {
+ html.at-signin-framed #webLoginDialog .at-login-subtitle,
+ html.at-signin-framed #webLoginDialog .autotax-identity-hint {display:none!important}
+ html.at-signin-framed #webLoginDialog .at-login-field {margin-bottom:8px!important}
+ html.at-signin-framed #webLoginDialog .at-login-form-panel {padding:10px 14px!important}
+ html.at-signin-framed #webLoginDialog .at-auth-panel input {height:30px!important}
+}
+@media(max-height:430px) {
+ html.at-signin-framed #webLoginDialog .at-auth-panel:not([hidden]) {overflow-y:auto!important}
+}

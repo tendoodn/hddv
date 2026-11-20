@@ -1001,7 +1001,11 @@ async function exportFileCore(kind){
     ' hóa đơn chưa đủ dòng hàng; Excel ghi từng số hóa đơn thiếu để đối chiếu.');
    const book=Report.buildSheets(targetRows,detailMap,{
     withLines:true,withPdf:true,
-    sheets:{reduction:true,hdkd:true,risk:true,seller:false,adjust:true,gtgt:false}
+    sheets:Object.fromEntries(
+     ['reduction','hdkd','risk','seller','adjust','gtgt'].map(key=>[
+      key,!!document.querySelector('input[name="webExcelSheet"][value="'+key+'"]:checked')
+     ])
+    )
    });
    await saveFile('Bang_ke_chi_tiet_'+safe(govtMst)+'_'+stamp+'.xlsx',await window.AutoTaxFastWorkbook.build(book),
     'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');

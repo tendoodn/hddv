@@ -56,7 +56,12 @@
   // Unified PDF export. Both ORIGINAL and reconstructed AutoTax PDF
   // must belong to the same PDF ZIP. The previous split silently excluded
   // the fallback PDF and caused "Không có dữ liệu PDF để xuất".
-  if(kind==='pdf')return /^PDF_(?:Goc|Dung_Lai)_.+\.pdf$/i.test(basename(file.name));
+  if(kind==='pdf'){
+    const name=basename(file.name);
+    // Canonical PDF_Goc_MST_KyHieuSo and legacy KyHieuSo_MST_PDF_Goc.
+    return /^PDF_(?:Goc|Dung_Lai)_[0-9]{10,13}_.+\.pdf$/i.test(name)||
+      /^.+_[0-9]{10,13}_PDF_(?:Goc|Dung_Lai)\.pdf$/i.test(name);
+   }
   if(kind==='pdfTax')return false; // retired internal export mode
   return false;
  }
@@ -68,12 +73,22 @@
    const selected=new Map();
    for(const f of files.filter(f=>isKind(f,'pdf'))){
     const name=basename(f.name);
-    const match=/^PDF_(Goc|Dung_Lai)_(.+)\.pdf$/i.exec(name);
-    if(!match)continue;
-    const key=match[2].toLocaleLowerCase('vi-VN');
-    const old=selected.get(key),original=match[1].toLowerCase()==='goc';
-    if(!old||(original&&!old.original))
-     selected.set(key,{name,data:f.data,originalPath:f.name,original});
+    const canonical=/^PDF_(Goc|Dung_Lai)_([0-9]{10,13})_(.+)\.pdf$/i.exec(name);
+    const legacy=/^(.+)_([0-9]{10,13})_PDF_(Goc|Dung_Lai)\.pdf$/i.exec(name);
+    if(!canonical&&!legacy)continue;
+    // A pathname that names a PDF but holds no real PDF bytes cannot
+    // silently pass into the archive or suppress another valid source.
+    const data=f.data;
+    if(!(data instanceof Uint8Array)||data.byteLength<5||
+       data[0]!==37||data[1]!==80||data[2]!==68||data[3]!==70||data[4]!==45)continue;
+    const origin=(canonical?canonical[1]:legacy[3]).toLowerCase()==='goc';
+    const seller=canonical?canonical[2]:legacy[2];
+    const seriesAndNo=canonical?canonical[3]:legacy[1];
+    const invoiceKey=(seller+'_'+seriesAndNo).toLocaleLowerCase('vi-VN');
+    const canonicalName='PDF_'+(origin?'Goc':'Dung_Lai')+'_'+seller+'_'+seriesAndNo+'.pdf';
+    const old=selected.get(invoiceKey);
+    if(!old||(origin&&!old.original))
+      selected.set(invoiceKey,{name:'PDF/'+canonicalName,data,originalPath:f.name,original:origin});
    }
    return [...selected.values()].map(({original,...entry})=>entry);
   }

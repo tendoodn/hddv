@@ -174,9 +174,9 @@ td.audit-info{color:#c6c6db}
 .vault-recovery input{max-width:180px;background:#16161b;border:1px solid #757582;border-radius:8px;padding:8px;color:#fff}
 .vault-recovery button{margin-top:9px}
 .k-hint{display:block;line-height:1.5;color:#ffc0ce;font-size:11px;margin:1px 0 7px}
-#clearVisibleMonth{align-self:end;min-height:38px}
+
 .export-toolbar>label{min-width:140px}
-@media(max-width:650px){.vault-recovery input{max-width:100%}.export-toolbar>label{flex:1;min-width:125px}#clearVisibleMonth{align-self:end}}
+@media(max-width:650px){.vault-recovery input{max-width:100%}.export-toolbar>label{flex:1;min-width:125px}}
 
 .table-issuer-btn{margin-left:6px;border-color:#6486b0;background:#1d3044;color:#d2e8ff}
 #issuerPdfDialog .stock-grid label{font-size:12px}
@@ -1297,8 +1297,7 @@ html.autotax-mobile-lock .autotax-kind-search{grid-column:1!important}
 /* Rounded action buttons on all web-based AutoTax versions. */
 #openingStockControl #openingStockToggle,
 #openingStockControl #openingStockSave,
-#changeOutputFolderWeb,
-#clearVisibleMonth {
+#changeOutputFolderWeb {
   border-radius:10px!important;
 }
 /* Calendar button occupies the interior of the existing date-input border,
@@ -1360,23 +1359,6 @@ html.autotax-mobile-lock .autotax-kind-search{grid-column:1!important}
  body.autotax-web-main #webModeControls {font-size:clamp(12px,3.3vw,16px)!important}
 }
 
-/* TEST21: month reset matches adjacent dark invoice filters. */
-body.autotax-web-main #clearVisibleMonth {
-  align-self:end!important;
-  min-height:44px!important;
-  border:1px solid #4b4b57!important;
-  border-radius:10px!important;
-  background:#1b1b20!important;
-  color:#f8fafc!important;
-  font-weight:700!important;
-  padding:8px 14px!important;
-  box-shadow:none!important;
-}
-body.autotax-web-main #clearVisibleMonth:hover,
-body.autotax-web-main #clearVisibleMonth:focus-visible {
-  background:#292930!important;
-  border-color:#a0a3ae!important;
-}
 /* Seller, not generic partner, is shown for purchased and sold invoices. */
 body.autotax-web-main #resultRows td.autotax-partner-cell .autotax-seller-text {
   display:block;overflow-wrap:anywhere;line-height:1.4;white-space:normal;
@@ -1393,4 +1375,38 @@ body.autotax-web-main #resultRows td.autotax-partner-cell .autotax-seller-text {
     overflow-wrap:anywhere!important;
     line-height:1.4!important;
   }
+}
+
+/* TEST22: inclusive date-range filter, with two independent date pickers. */
+body .export-toolbar>.display-period-filter{
+ display:flex;flex:0 1 352px;flex-direction:column;gap:6px;
+ min-width:0;color:#c4c4ce;font-size:12px;font-weight:700;
+}
+body .export-toolbar .display-period-title{line-height:1.4;color:#d1d5db}
+body .export-toolbar .display-period-fields{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:9px;min-width:0;
+}
+body .export-toolbar .display-period-fields>label{
+ display:flex;flex-direction:column;gap:5px;min-width:0;
+ color:#c4c4ce;font-size:12px;font-weight:650;
+}
+body .export-toolbar .display-period-fields input[type="date"]{
+ box-sizing:border-box;width:100%;max-width:100%;min-width:0;
+ min-height:41px;padding:8px 10px;
+ background:#1e1e23;border:1px solid #46464d;
+ border-radius:9px;color:#fff;color-scheme:dark;
+}
+body .export-toolbar .display-period-fields input[type="date"]:focus-visible{
+ outline:2px solid #60a5fa;outline-offset:1px;
+}
+body .export-toolbar .display-period-fields input[aria-invalid="true"]{
+ border-color:#fb7185!important;
+}
+@media(max-width:650px){
+ body .export-toolbar>.display-period-filter{flex:1 1 100%;width:100%}
+ body .export-toolbar .display-period-fields input[type="date"]{
+  padding:8px 6px;min-height:45px;font-size:14px!important
+ }
+ body .export-toolbar .display-period-fields>label{font-size:13px}
 }

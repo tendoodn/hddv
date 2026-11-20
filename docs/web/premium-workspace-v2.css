@@ -17,7 +17,7 @@
  }
 }
 html,body { min-width:0; }
-body.autotax-web-main,body.at-lite-page {
+html:not(.autotax-auth-gated) body.autotax-web-main,html:not(.autotax-auth-gated) body.at-lite-page {
  color:var(--at-ink)!important;
  background-color:var(--at-bg)!important;
  background-image:radial-gradient(ellipse at 88% 8%,var(--at-soft),transparent 48%),

@@ -23,6 +23,12 @@
   section.dataset.footerSource=source;section.dataset.footerUpdated=String(Date.now());section.hidden=false;
  }
  function render(){
+  // Lite has no footer by design; old 125vh compensation caused layout jumps.
+  if(/^\/lite(?:\/|$)/.test(location.pathname)){
+   document.querySelectorAll('.autotax-public-footer').forEach(x=>x.remove());
+   document.body.classList.remove('autotax-footer-host','autotax-footer-lite');
+   return;
+  }
   document.querySelectorAll('.autotax-public-footer').forEach(x=>x.remove());document.getElementById('autotax-public-footer-style')?.remove();
   document.body.classList.add('autotax-footer-host');
   const pagePath=location.pathname;

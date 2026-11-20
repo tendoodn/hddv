@@ -1,0 +1,149 @@
+/* AutoTax reference-aligned UI correction v3. Full white in light mode,
+   elegant blue-navy in browser dark mode. No business logic mutations. */
+:root {
+ color-scheme:dark;
+ --at-bg:#0b101d;--at-surface:#111827;--at-card:#182236;
+ --at-raised:#202d46;--at-field:#1d2940;--at-ink:#f7faff;
+ --at-muted:#b5c4dc;--at-border:#354762;--at-nav:#121a2b;
+ --at-accent:#f34e76;--at-accent-hover:#d83e65;
+ --at-soft:rgba(236,82,128,.13);--at-shadow:0 12px 40px rgba(0,0,0,.2);
+}
+@media (prefers-color-scheme:light) {
+ :root {
+  color-scheme:light;
+  --at-bg:#f9fafc;--at-surface:#fff;--at-card:#fff;
+  --at-raised:#f6f7fb;--at-field:#fff;--at-ink:#172033;
+  --at-muted:#647084;--at-border:#e3e8ef;--at-nav:#fff;
+  --at-accent:#f1496a;--at-accent-hover:#d83257;
+  --at-soft:#fff0f3;--at-shadow:0 12px 34px rgba(40,43,75,.07);
+ }
+}
+html:not(.autotax-auth-gated) body.autotax-web-main,
+html:not(.autotax-auth-gated) body.at-lite-page,
+html.autotax-auth-gated body {
+ background-color:var(--at-bg)!important;
+ background-image:radial-gradient(ellipse at 90% 1%,var(--at-soft),transparent 38%),
+ linear-gradient(145deg,var(--at-bg),var(--at-bg))!important;
+ color:var(--at-ink)!important;
+}
+html:not(.autotax-auth-gated) .at-premium-sidebar {
+ background:var(--at-nav)!important;color:var(--at-ink)!important;
+ border-color:var(--at-border)!important;
+}
+html:not(.autotax-auth-gated) .at-side-nav :is(button,summary) {color:var(--at-ink)!important}
+html:not(.autotax-auth-gated) .at-side-nav .at-side-submenu button {color:var(--at-muted)!important}
+html:not(.autotax-auth-gated) .at-side-nav :is(button,summary):hover {background:var(--at-soft)!important}
+html:not(.autotax-auth-gated) .at-side-nav details[open]>summary {background:var(--at-soft)!important;color:var(--at-accent)!important}
+.at-premium-sidebar [hidden],.at-side-nav details[hidden] {display:none!important}
+html:not(.autotax-auth-gated) body > main.wrap {
+ min-height:100dvh!important;height:auto!important;box-sizing:border-box!important;
+ display:flex!important;flex-direction:column!important;
+}
+html:not(.autotax-auth-gated) body > main.wrap > .at-premium-sidebar {max-width:none!important;margin:0!important}
+html:not(.autotax-auth-gated) body > main.wrap > :is(.at-account-panel,.at-pricing-panel) {
+ position:relative!important;inset:auto!important;transform:none!important;
+ width:100%!important;max-width:1460px!important;
+ margin:0 auto!important;box-shadow:none!important;min-height:calc(100dvh - 50px)!important;
+ z-index:auto!important;border-radius:0!important;
+ display:flex;flex-direction:column;background:var(--at-bg)!important;
+ padding:0!important;overflow:visible!important;flex:1 0 auto!important;
+}
+.at-account-panel[hidden],.at-pricing-panel[hidden] {display:none!important}
+html:not(.autotax-auth-gated) .at-account-head,
+html:not(.autotax-auth-gated) .at-pricing-head {
+ position:static!important;width:100%!important;flex:none;
+ border:0!important;border-bottom:1px solid var(--at-border)!important;
+ color:var(--at-ink)!important;background:transparent!important;
+ box-shadow:none!important;padding:17px 4px!important;
+ min-height:57px;box-sizing:border-box;
+}
+html:not(.autotax-auth-gated) .at-account-head h2,
+html:not(.autotax-auth-gated) .at-pricing-head h2 {
+ font-size:clamp(17px,2vw,23px)!important;color:var(--at-ink)!important;
+ font-weight:850!important;letter-spacing:-.02em;
+}
+.at-account-note {font-size:12px;color:var(--at-muted);font-weight:500;text-align:right}
+.at-pricing-head {display:flex;align-items:center;justify-content:space-between;gap:12px}
+.at-pricing-head a {color:var(--at-accent)!important;text-decoration:none;font-weight:750;font-size:12px}
+html:not(.autotax-auth-gated) :is(.at-account-panel,.at-pricing-panel) iframe {
+ width:100%!important;max-width:100%!important;
+ border:0!important;margin:0!important;min-height:calc(100dvh - 110px);
+ height:calc(100dvh - 110px);background:var(--at-bg)!important;flex:1 0 auto!important;
+}
+html[data-at-view="settings"]:not(.autotax-auth-gated) body>main.wrap>:is(.topbar,.hero,.search-card,.result-card),
+html[data-at-view="pricing"]:not(.autotax-auth-gated) body>main.wrap>:is(.topbar,.hero,.search-card,.result-card) {display:none!important}
+html:not(.autotax-auth-gated) #atAccountPanel,
+html:not(.autotax-auth-gated) #atPricingPanel {max-width:1460px}
+html[data-at-sidebar="collapsed"]:not(.autotax-auth-gated) #atAccountPanel,
+html[data-at-sidebar="collapsed"]:not(.autotax-auth-gated) #atPricingPanel {left:auto!important}
+html:not(.autotax-auth-gated) body>main.wrap>.topbar,
+html:not(.autotax-auth-gated) body>main.wrap>.hero {
+ border:0!important;background:transparent!important;box-shadow:none!important;
+}
+html:not(.autotax-auth-gated) body>main.wrap>.hero:before {color:var(--at-accent)!important}
+html:not(.autotax-auth-gated) .search-card,
+html:not(.autotax-auth-gated) .result-card {
+ color:var(--at-ink)!important;border:1px solid var(--at-border)!important;
+ background:var(--at-card)!important;box-shadow:var(--at-shadow)!important;
+}
+html:not(.autotax-auth-gated) .search-card :is(label,h2,h3,small),
+html:not(.autotax-auth-gated) .result-card :is(label,h2,h3) {color:var(--at-ink)}
+html:not(.autotax-auth-gated) .search-card :is(.field input,.field select),
+html:not(.autotax-auth-gated) .result-card :is(input:not([type=checkbox]),select) {
+ color:var(--at-ink)!important;background:var(--at-field)!important;border-color:var(--at-border)!important;
+}
+html:not(.autotax-auth-gated) .invoice-stats>div {background:var(--at-raised)!important}
+html:not(.autotax-auth-gated) #webSettingsToggle {background:var(--at-raised)!important;color:var(--at-ink)!important;border-color:var(--at-border)!important}
+html:not(.autotax-auth-gated) #webSettingsMenu {background:var(--at-card)!important;color:var(--at-ink)!important;border-color:var(--at-border)!important}
+html:not(.autotax-auth-gated) #webSettingsMenu button {color:var(--at-ink)!important}
+/* Recreate the intended visual ornament using a local vector invoice composition. */
+#webLoginDialog .at-invoice-art {
+ height:clamp(110px,24vh,255px)!important;min-height:0!important;
+ width:100%;flex:none!important;
+ background:url('/assets/autotax-invoice-visual-v2.svg') center/contain no-repeat!important;
+}
+#webLoginDialog .at-invoice-art>* {display:none!important}
+#webLoginDialog .at-login-story {
+ background:radial-gradient(ellipse at 76% 21%,rgba(230,73,112,.11),transparent 42%),
+ linear-gradient(160deg,var(--at-raised),var(--at-surface))!important;
+}
+#webLoginDialog .at-login-story-copy h2 {color:var(--at-ink)!important}
+#webLoginDialog .at-login-story-copy h2 span {color:var(--at-accent)!important}
+#webLoginDialog .at-login-showcase {border:1px solid var(--at-border)!important;background:var(--at-card)!important}
+#webLoginDialog .at-login-showcase .at-login-feature>span:last-child {color:#23aa7d!important}
+@media(prefers-color-scheme:light){
+ #webLoginDialog .at-login-story:before {box-shadow:0 0 0 62px rgba(248,84,126,.06),0 0 0 130px rgba(248,84,126,.035)!important;border-color:rgba(245,97,135,.12)!important}
+ #webLoginDialog .at-login-showcase .at-login-showcase-mark {color:white!important}
+ #webLoginDialog .at-login-feature-list .at-login-feature>span:first-child {color:#a73865!important;background:#fff1f5!important}
+ #webLoginDialog .at-login-feature-list .at-login-feature {color:#1f2b40!important}
+}
+@media(max-height:730px){#webLoginDialog .at-invoice-art {height:clamp(70px,15vh,128px)!important}}
+@media(max-height:600px){#webLoginDialog .at-invoice-art {height:65px!important}}
+/* Footer follows natural document flow. The Lite product intentionally has no footer. */
+html.autotax-auth-gated .autotax-public-footer,
+body.autotax-footer-lite .autotax-public-footer {display:none!important}
+body.autotax-footer-web {min-height:100dvh!important;height:auto!important;display:flex!important;flex-direction:column!important}
+html:not(.autotax-auth-gated) body.autotax-footer-web>main.wrap {flex:1 0 auto!important}
+html:not(.autotax-auth-gated) body.autotax-footer-web>.autotax-public-footer {
+ width:calc(100% - 222px)!important;max-width:none!important;
+ margin:0 0 0 222px!important;flex:0 0 auto!important;
+ padding:19px 24px!important;position:relative!important;inset:auto!important;
+ border-top:1px solid var(--at-border)!important;background:var(--at-surface)!important;
+ box-shadow:none!important;color:var(--at-ink)!important;
+}
+html[data-at-sidebar="collapsed"]:not(.autotax-auth-gated) body.autotax-footer-web>.autotax-public-footer {
+ width:calc(100% - 68px)!important;margin-left:68px!important;
+}
+body.autotax-footer-web>.autotax-public-footer :is(.autotax-footer-title,.autotax-footer-independence) {color:var(--at-ink)!important}
+body.autotax-footer-web>.autotax-public-footer :is(.autotax-footer-contact,.autotax-footer-emails,.autotax-footer-copy) {color:var(--at-muted)!important}
+body.autotax-footer-web>.autotax-public-footer a {color:var(--at-accent)!important}
+body.autotax-footer-web>.autotax-public-footer .autotax-footer-bottom {border-color:var(--at-border)!important}
+@media(max-width:900px){
+ html:not(.autotax-auth-gated) body.autotax-footer-web>.autotax-public-footer {margin:0!important;width:100%!important}
+ .at-account-note {display:none}
+ html:not(.autotax-auth-gated) body>main.wrap>:is(.at-account-panel,.at-pricing-panel) {
+  min-height:calc(100dvh - 70px)!important;
+ }
+ html:not(.autotax-auth-gated) :is(.at-account-panel,.at-pricing-panel) iframe {min-height:calc(100dvh - 138px)!important}
+}
+@media(prefers-reduced-motion:reduce) {.at-premium-sidebar {transition:none!important}}

@@ -1,23 +1,18 @@
-// TEST20 guard for the five homepage CTA LED borders.
+// TEST20: guard the five monochrome clockwise Web CTA borders.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {readFileSync} from 'node:fs';
-
-const page=readFileSync(new URL('../docs/index.html',import.meta.url),'utf8');
-const block=page.match(/<style id="autotax-test17-cta-border">([\\s\\S]*?)<\\/style>/)?.[1];
-test('LED colors follow each of the five button themes, no rainbow',()=>{
-  assert.ok(block,'LED style block exists');
-  for(const id of ['webLiteHeader','extensionHeaderDownloadBtn','appsHeaderDownloadBtn','webMstGrantNow','webRenewNow']){
-    assert.match(block,new RegExp('#'+id+'\\s*\\{\\s*--autotax-led-rgb:'));
-  }
-  assert.doesNotMatch(block,/hue-rotate|#56a7fb|#f95a8a/);
+import { readFileSync } from 'node:fs';
+const html=readFileSync(new URL('../docs/index.html',import.meta.url),'utf8');
+const start=html.indexOf('<style id="autotax-test17-cta-border">');
+const end=html.indexOf('</style>',start);
+const led=start>=0&&end>start?html.slice(start,end):'';
+test('all five buttons have single-hue LED colors',()=>{
+ assert.ok(led);
+ for(const [id,rgb] of Object.entries({webLiteHeader:'34,197,94',extensionHeaderDownloadBtn:'250,204,21',appsHeaderDownloadBtn:'250,204,21',webMstGrantNow:'239,68,68',webRenewNow:'239,68,68'})){
+  assert.ok(led.includes('#'+id+' { --autotax-led-rgb: '+rgb+'; }'),id);
+ }
+ assert.ok(!led.includes('hue-rotate')&&!led.includes('#56a7fb')&&!led.includes('#f95a8a'));
 });
-test('clockwise light-to-dark animated conic border',()=>{
-  assert.match(block,/@property --autotax-led-angle/);
-  assert.match(block,/from\\s*\\{\\s*--autotax-led-angle:\\s*0deg/);
-  assert.match(block,/to\\s*\\{\\s*--autotax-led-angle:\\s*360deg/);
-  assert.match(block,/background:\\s*conic-gradient\\(/);
-  assert.match(block,/rgba\\(var\\(--autotax-led-rgb\\),\\.16\\)/);
-  assert.match(block,/rgba\\(var\\(--autotax-led-rgb\\),1\\)/);
-  assert.match(block,/prefers-reduced-motion:reduce/);
+test('monochrome clockwise light to dark chase with reduced motion',()=>{
+ for(const part of ['@property --autotax-led-angle','--autotax-led-angle: 0deg','--autotax-led-angle: 360deg','background: conic-gradient','rgba(var(--autotax-led-rgb),.16)','rgba(var(--autotax-led-rgb),1)','prefers-reduced-motion:reduce'])assert.ok(led.includes(part),part);
 });

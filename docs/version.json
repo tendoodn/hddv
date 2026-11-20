@@ -5,10 +5,10 @@
   "release_date": "2026-11-18",
   "hosting": "cloudflare-pages",
   "extension_candidate_version": "1.2.30.4.12.TEST19",
-  "extension_candidate_channel": "unpacked-zip; QA only; NO-GO",
+  "extension_candidate_channel": "unpacked-zip / QA",
   "apk_version": "1.2.30.2",
-  "apk_binary_status": "Android source remains 1.2.30.4.12; TEST19 signed APK Full/Lite not built or verified",
-  "release_notes": "TEST19 source/candidate: restore original embedded green tick unconditionally and shift left 6pt in AutoTax rendered PDF. Web/Lite/User/Admin and root/Lite PWA reference TEST19 in hddv/main. Extension TEST19 PNG AI ZIP reported tested, but tax/main official Add-on is still 1.2.30.16 and does not contain the candidate PNG AI modules. APK Full/Lite and Cloudflare production not verified. PDF.zip prefers publisher original PDF, otherwise existing AutoTax renderer only. TEST/NO-GO.",
+  "apk_binary_status": "NO-GO: TEST19 APK Full/Lite not built, signed, installed or device-verified",
+  "release_notes": "TEST19 candidate (2026-11-20): show original green tick graphic unconditionally in generated PDF, shift left 6 PDF pt without changing its size/vertical position or PDF source precedence. Web/Lite/User/Admin/PWA source updated; test Add-on package available in QA report. Live Cloudflare, signed APK and browser E2E remain unverified.",
   "extension_manifest_version": "1.2.30.16",
   "apk_source_version": "1.2.30.4.12",
   "pdf_origin_source": "PDF_Goc -> PDF_Dung_Lai; no PDF CQT fallback; one PDF per invoice in PDF.zip",
@@ -17,5 +17,13 @@
   "web_source_version": "1.2.30.4.12.TEST19",
   "pwa_source_version": "1.2.30.4.12.TEST19",
   "candidate_date": "2026-11-20",
-  "candidate_status": "TEST/NO-GO: tick always visible, 6pt left in source; no Cloudflare production or installed APK verification"
+  "candidate_status": "TEST/NO-GO: tick always visible, 6pt left in source; no Cloudflare production or installed APK verification",
+  "site_candidate_version": "1.2.30.4.12.TEST19",
+  "site_candidate_date": "2026-11-20",
+  "site_candidate_source": "tendoodn/hddv main: Web/Lite/User/Admin/PWA manifests, PDF tick always drawn and moved left 6 PDF pt",
+  "site_production_verification": "UNVERIFIED: GitHub merge does not establish Cloudflare Pages live deployment",
+  "extension_candidate_source": "TEST19 QA ZIP based on TEST18 PNG AI; tax/main contains PDF tick fix only, not all TEST19 modules",
+  "extension_candidate_qa": "static PDF and ZIP checks passed in TEST19 QA report; Chrome/Tendoo real-session QA pending",
+  "apk_candidate_version": "1.2.30.4.12.TEST19",
+  "apk_candidate_source": "tendoodn/tax android-lite Full/Lite debug variant only; no new signed APK binary"
 }

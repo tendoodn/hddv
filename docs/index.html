@@ -531,6 +531,14 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
  this.setAttribute('aria-expanded',String(open));this.textContent=open?'Zalo ▶':'Zalo ◀';
 });
 </script>
+<style id="autotax-test17-cta-border">
+/* AutoTax animated border for the five Web CTAs, preserve existing fill */
+@keyframes autotaxCtaColorOrbit{0%,100%{filter:hue-rotate(0deg);opacity:.88}50%{filter:hue-rotate(55deg);opacity:1}}
+:is(#webLiteHeader,#extensionHeaderDownloadBtn,#appsHeaderDownloadBtn,#webMstGrantNow,#webRenewNow){position:relative!important;isolation:isolate}
+:is(#webLiteHeader,#extensionHeaderDownloadBtn,#appsHeaderDownloadBtn,#webMstGrantNow,#webRenewNow)::before{content:"";position:absolute;inset:-2px;pointer-events:none;border-radius:inherit;padding:2px;background:conic-gradient(from 45deg,#15ccac,#56a7fb,#f95a8a,#ffd86d,#15ccac);-webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:autotaxCtaColorOrbit 3.4s ease-in-out infinite}
+:is(#webLiteHeader,#extensionHeaderDownloadBtn,#appsHeaderDownloadBtn,#webMstGrantNow,#webRenewNow):hover::before{animation-duration:1.6s;filter:drop-shadow(0 0 3px #61d9fb)}
+@media(prefers-reduced-motion:reduce){:is(#webLiteHeader,#extensionHeaderDownloadBtn,#appsHeaderDownloadBtn,#webMstGrantNow,#webRenewNow)::before{animation:none}}
+</style>
 <main class="wrap">
   <div class="topbar"><a class="logo" href="/"><picture><source media="(prefers-color-scheme: light)" srcset="/assets/autotax-wordmark-white-v12418.svg"><img class="autotax-wordmark" src="/assets/autotax-wordmark-white-v12418.svg" alt="AUTOTAX" width="185" height="36" decoding="async"></picture><span>WEB V1.2.30.4.12</span></a>
     <nav class="toplinks" aria-label="Tải ứng dụng AutoTax"><a id="webLiteHeader" href="/lite/" title="Mở bản rút gọn AutoTax">Bản Rút Gọn</a><a id="extensionHeaderDownloadBtn" class="web-search-blink autotax-extension-cta" href="https://drive.google.com/drive/folders/1q8l5pDqb0UzxFF2ma7Nm6KQyGX9UB0WF" title="Tải Extension Chrome từ Google Drive AutoTax" target="_blank" rel="noopener noreferrer">Tải Extension Chrome</a><a id="appsHeaderDownloadBtn" class="web-search-blink autotax-extension-cta" href="#" role="button" hidden>Tải App</a></nav></div>

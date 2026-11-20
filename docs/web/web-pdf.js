@@ -96,7 +96,8 @@ async function pdfForInvoice(row,index,total,mode){
  // retains unverified provenance in THONG_TIN_NGUON, never 'issuer-verified'.
  // Canonical archive filename: PDF_Goc_MSTban_KyHieuSo or PDF_Dung_Lai_MSTban_KyHieuSo.
  // Keep the original PDF bytes completely unchanged.
- const filename='PDF_'+(kind==='rendered'?'Dung_Lai':'Goc')+'_'+safe(seller)+'_'+safe(series+number)+'.pdf';
+ const filename=window.AutoTaxPdfNames.name({...row,nbmst:seller},meta?.head||{},
+   kind==='rendered'?'dung_lai':'goc',seller);
  return {name:directory+'/'+filename,data:bytes,kind,reason,
   // Provenance-independent invoice identity ensures original wins over
   // reconstructed PDF even when their file names differ by seller MST.

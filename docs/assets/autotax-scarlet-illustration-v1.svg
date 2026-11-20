@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 490" width="700" height="490" role="img" aria-labelledby="title desc">
+<title>AutoTax - công việc kế toán điện tử</title><desc>Minh họa người dùng làm việc với laptop, hóa đơn và biểu tượng giao hàng.</desc>
+<defs><radialGradient id="a"><stop stop-color="#f06b83" stop-opacity=".34"/><stop offset="1" stop-color="#ed5f77" stop-opacity="0"/></radialGradient></defs>
+<ellipse cx="320" cy="263" rx="299" ry="224" fill="url(#a)"/><circle cx="270" cy="267" r="140" fill="#fa9aaa" opacity=".75"/>
+<path d="M90 427H628" stroke="#101013" stroke-width="4" stroke-linecap="round"/>
+<g stroke="#111215" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+<path d="M143 235q-54-38-48-84 8-51 58-56 72 3 77 72l-11 46Z" fill="#111215"/>
+<path d="M184 198c-24-15-31-39-24-66 9-30 32-44 65-44 38 0 66 27 62 74-2 27-19 52-40 62Z" fill="#fff"/>
+<path d="M215 110q-25 35-57 16 1-45 55-52 65-8 89 48-29 31-63 11" fill="#111215"/>
+<path d="M220 171q10 6 15 0M266 170q10 7 15 0M232 192q22 23 41-2" fill="none"/>
+<path d="M164 243q-93 18-102 105l-3 77h331l-8-86q-7-93-95-98l-61 50Z" fill="#f8f7f8"/>
+<path d="M181 300q12 58 5 126M326 298q-23 64-18 126" fill="none"/>
+<path d="M286 379q-23-17-44-3l-35 47h102" fill="#fff"/>
+<path d="M343 304l198 3-27 118H304Z" fill="#d8dde5"/><path d="M353 307l192 0-28 113H321Z" fill="#eef0f4"/><circle cx="432" cy="367" r="17" fill="#fff"/>
+</g>
+<g transform="translate(70 40)"><path d="M35 33q0-32 24-32t24 32q0 18-24 47Q35 52 35 33" fill="#fc124b"/><circle cx="59" cy="32" r="10" fill="#fff"/><path d="M0 100H140" stroke="#201013" stroke-width="3"/><rect x="16" y="52" width="62" height="43" rx="3" fill="#f3f4f6" stroke="#111" stroke-width="3"/><path d="M78 69h36l23 26H78Z" fill="#fff" stroke="#111" stroke-width="3"/><circle cx="43" cy="98" r="13" fill="#fff" stroke="#111" stroke-width="4"/><circle cx="106" cy="98" r="13" fill="#fff" stroke="#111" stroke-width="4"/></g>
+<g transform="translate(509 61)"><rect width="72" height="76" rx="14" fill="#fe1350"/><path d="M15 31h42v31H15zM18 15h36l6 15q-5 10-13 0-8 10-16 0-7 10-16 0Z" fill="#fff"/><path d="M29 47h14" stroke="#fb1850" stroke-width="4"/></g>
+<g transform="translate(529 202)"><circle cx="47" cy="47" r="47" fill="#f4f4f5" stroke="#0d1013" stroke-width="3"/><circle cx="47" cy="47" r="29" fill="#fc8198"/><circle cx="47" cy="47" r="15" fill="#fff"/><circle cx="47" cy="47" r="7" fill="#fa0f45"/><path d="M47 47 85 9" stroke="#111" stroke-width="4" stroke-linecap="round"/></g>
+<g transform="rotate(16 430 194)"><rect x="392" y="141" width="72" height="106" rx="6" fill="#fff" stroke="#111" stroke-width="3"/><circle cx="410" cy="164" r="8" fill="#fd5378"/><path d="M405 198h39M405 212h30" stroke="#111" stroke-width="3"/><path d="M422 177l10 10m0-10-10 10" stroke="#fa1351" stroke-width="4"/></g>
+</svg>

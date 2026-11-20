@@ -1403,3 +1403,22 @@ body.autotax-web-main #resultRows td.autotax-partner-cell .autotax-seller-text {
 @media(max-width:400px){
  .web-excel-sheet-options .web-excel-sheet-grid {grid-template-columns:minmax(0,1fr)}
 }
+
+/* TEST28: Web scan console mirrors the numbered 20-step Add-on terminal. */
+
+#progress.autotax-terminal{background:#0b1220!important;border:1px solid #38546a!important;border-radius:14px!important}
+#progress .autotax-terminal-bar{background:#152031!important;border-bottom:1px solid #314358!important;gap:9px}
+#progress .autotax-terminal-bar strong{color:#b0dbfa!important;font:700 12px/1.3 ui-monospace,Consolas,monospace!important;letter-spacing:.01em!important}
+#progress .autotax-terminal-count{margin-left:auto;color:#a8d0ff;font:600 12px/1.2 ui-monospace,Consolas,monospace;white-space:nowrap}
+#progress .autotax-terminal-dots{letter-spacing:1px;color:#74e7b3}
+#progress .autotax-terminal-log{height:225px!important;min-height:140px!important;max-height:45dvh!important;overflow-y:auto!important;display:block!important;padding:10px 12px!important}
+#progress .autotax-terminal-line{display:grid!important;grid-template-columns:28px minmax(0,1fr)!important;gap:8px!important;
+ white-space:normal!important;text-overflow:clip!important;overflow-wrap:anywhere!important;
+ font:500 12px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace!important;margin:5px 0!important}
+#progress .autotax-terminal-line:before{content:none!important}
+#progress .autotax-terminal-line .autotax-terminal-line-number{color:#748ca3;font-variant-numeric:tabular-nums;text-align:right}
+#progress .autotax-terminal-line.terminal-info{color:#91d4ff!important}
+#progress .autotax-terminal-line.terminal-success{color:#6ce6a5!important}
+#progress .autotax-terminal-line.terminal-warn{color:#ffd078!important}
+#progress .autotax-terminal-line.terminal-error{color:#ff8393!important}
+@media(max-width:550px){#progress .autotax-terminal-line{font-size:11px!important;grid-template-columns:23px minmax(0,1fr)!important}}

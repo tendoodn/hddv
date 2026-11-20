@@ -56,12 +56,7 @@
   // Unified PDF export. Both ORIGINAL and reconstructed AutoTax PDF
   // must belong to the same PDF ZIP. The previous split silently excluded
   // the fallback PDF and caused "Không có dữ liệu PDF để xuất".
-  if(kind==='pdf'){
-    const name=basename(file.name);
-    // Canonical PDF_Goc_MST_KyHieuSo and legacy KyHieuSo_MST_PDF_Goc.
-    return /^PDF_(?:Goc|Dung_Lai)_[0-9]{10,13}_.+\.pdf$/i.test(name)||
-      /^.+_[0-9]{10,13}_PDF_(?:Goc|Dung_Lai)\.pdf$/i.test(name);
-   }
+  if(kind==='pdf')return !!window.AutoTaxPdfNames?.parse?.(basename(file.name));
   if(kind==='pdfTax')return false; // retired internal export mode
   return false;
  }
@@ -72,23 +67,15 @@
   if(kind==='pdf'){
    const selected=new Map();
    for(const f of files.filter(f=>isKind(f,'pdf'))){
-    const name=basename(f.name);
-    const canonical=/^PDF_(Goc|Dung_Lai)_([0-9]{10,13})_(.+)\.pdf$/i.exec(name);
-    const legacy=/^(.+)_([0-9]{10,13})_PDF_(Goc|Dung_Lai)\.pdf$/i.exec(name);
-    if(!canonical&&!legacy)continue;
-    // A pathname that names a PDF but holds no real PDF bytes cannot
-    // silently pass into the archive or suppress another valid source.
+    const parsed=window.AutoTaxPdfNames.parse(basename(f.name));
+    if(!parsed)continue;
+    // Do not accept HTML/error pages renamed to .pdf.
     const data=f.data;
     if(!(data instanceof Uint8Array)||data.byteLength<5||
        data[0]!==37||data[1]!==80||data[2]!==68||data[3]!==70||data[4]!==45)continue;
-    const origin=(canonical?canonical[1]:legacy[3]).toLowerCase()==='goc';
-    const seller=canonical?canonical[2]:legacy[2];
-    const seriesAndNo=canonical?canonical[3]:legacy[1];
-    const invoiceKey=(seller+'_'+seriesAndNo).toLocaleLowerCase('vi-VN');
-    const canonicalName='PDF_'+(origin?'Goc':'Dung_Lai')+'_'+seller+'_'+seriesAndNo+'.pdf';
-    const old=selected.get(invoiceKey);
-    if(!old||(origin&&!old.original))
-      selected.set(invoiceKey,{name:'PDF/'+canonicalName,data,originalPath:f.name,original:origin});
+    const original=parsed.kind==='goc',old=selected.get(parsed.key);
+    if(!old||(original&&!old.original))
+      selected.set(parsed.key,{name:'PDF/'+parsed.name,data,originalPath:f.name,original});
    }
    return [...selected.values()].map(({original,...entry})=>entry);
   }

@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 470" role="img" aria-label="Hóa đơn AutoTax nổi cùng các biểu tượng tìm kiếm, báo cáo, dữ liệu và tải xuống">
+<defs>
+ <radialGradient id="stageGlow"><stop stop-color="#fa527b" stop-opacity=".36"/><stop offset="1" stop-color="#f33e72" stop-opacity="0"/></radialGradient>
+ <linearGradient id="invoice" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ac526c" stop-opacity=".95"/><stop offset=".5" stop-color="#732842" stop-opacity=".94"/><stop offset="1" stop-color="#933a57" stop-opacity=".92"/></linearGradient>
+ <linearGradient id="invoiceEdge" x1="0" y1="0" x2=".75" y2="1"><stop stop-color="#b05c75"/><stop offset="1" stop-color="#773048"/></linearGradient>
+ <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#6f344b" stop-opacity=".94"/><stop offset="1" stop-color="#59243b" stop-opacity=".88"/></linearGradient>
+ <linearGradient id="pedestal" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fa779a" stop-opacity=".44"/><stop offset="1" stop-color="#e83a6b" stop-opacity="0"/></linearGradient>
+ <filter id="softShadow" x="-70%" y="-70%" width="240%" height="240%"><feGaussianBlur in="SourceAlpha" stdDeviation="13" result="blur"/><feOffset dx="0" dy="16"/><feComponentTransfer><feFuncA type="linear" slope=".44"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <filter id="tileShadow" x="-55%" y="-55%" width="210%" height="210%"><feGaussianBlur in="SourceAlpha" stdDeviation="6" result="blur"/><feOffset dy="6"/><feComponentTransfer><feFuncA type="linear" slope=".25"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<ellipse cx="342" cy="403" rx="237" ry="60" fill="url(#stageGlow)"/>
+<ellipse cx="346" cy="408" rx="190" ry="42" fill="url(#pedestal)" stroke="#ff789b" stroke-opacity=".35"/>
+<ellipse cx="346" cy="411" rx="136" ry="22" fill="none" stroke="#ff83a5" stroke-opacity=".47" stroke-width="2"/>
+<ellipse cx="346" cy="411" rx="100" ry="13" fill="none" stroke="#ff90ac" stroke-opacity=".35"/>
+<!-- The offset sheet creates the layered 3D glass invoice effect -->
+<g transform="rotate(10 342 225)" filter="url(#softShadow)">
+ <rect x="284" y="95" width="192" height="262" rx="14" fill="url(#invoiceEdge)" stroke="#de7c9e" stroke-opacity=".74" stroke-width="2"/>
+ <path d="M298 94h184v252H298z" fill="none" stroke="#ffbad0" stroke-opacity=".26"/>
+ <rect x="270" y="83" width="192" height="264" rx="13" fill="url(#invoice)" stroke="#de7c9e" stroke-width="2.1"/>
+ <path d="M282 99h167" stroke="#fff" stroke-opacity=".23" stroke-width="1"/>
+ <text x="307" y="141" fill="#ffe2ea" font-family="Arial,sans-serif" font-size="22" font-weight="750" letter-spacing=".4">HÓA ĐƠN</text>
+ <rect x="305" y="162" width="117" height="7" rx="3.5" fill="#ffb7ca" opacity=".76"/>
+ <rect x="305" y="182" width="108" height="7" rx="3.5" fill="#ffb7ca" opacity=".67"/>
+ <rect x="305" y="202" width="91" height="7" rx="3.5" fill="#ffb7ca" opacity=".59"/>
+ <path d="M305 228h120" stroke="#ffb7ca" stroke-opacity=".38"/>
+ <rect x="305" y="243" width="100" height="7" rx="3.5" fill="#ffb7ca" opacity=".54"/>
+ <rect x="305" y="261" width="70" height="7" rx="3.5" fill="#ffb7ca" opacity=".43"/>
+ <path d="M307 297h104" stroke="#ffb7ca" stroke-opacity=".30"/>
+</g>
+<!-- Four glass square utility tiles, arranged as in the reference concept -->
+<g filter="url(#tileShadow)">
+ <rect x="205" y="96" width="62" height="62" rx="12" fill="url(#tile)" stroke="#b96883" stroke-opacity=".9"/>
+ <circle cx="233" cy="123" r="12" fill="none" stroke="#ffe2ea" stroke-width="3"/>
+ <path d="m242 133 10 10" stroke="#ffe2ea" stroke-width="3" stroke-linecap="round"/>
+ <rect x="480" y="50" width="72" height="72" rx="13" fill="url(#tile)" stroke="#b96883" stroke-opacity=".9"/>
+ <path d="M501 101V84h10v17zM517 101V73h10v28zM533 101V62h9v39z" fill="none" stroke="#ffe2ea" stroke-width="2.5"/>
+ <rect x="146" y="267" width="67" height="67" rx="11" fill="url(#tile)" stroke="#b96883" stroke-opacity=".9"/>
+ <path d="m160 285 18-9 19 9-18 10zM160 294l19 10 18-10M160 304l19 10 18-10" fill="none" stroke="#ffe2ea" stroke-width="3" stroke-linejoin="round"/>
+ <rect x="486" y="298" width="68" height="68" rx="12" fill="url(#tile)" stroke="#b96883" stroke-opacity=".9"/>
+ <path d="M519 311v30m0 0-12-12m12 12 12-12M503 349h32" fill="none" stroke="#ffe2ea" stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<!-- Confirmed document badge floats over the lower-right edge -->
+<circle cx="420" cy="322" r="23" fill="#fa6488" stroke="#ffd6e0" stroke-width="2.5"/>
+<path d="m409 323 8 8 16-17" stroke="#fff" stroke-width="3.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

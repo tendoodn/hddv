@@ -44,12 +44,19 @@ function closeAll(){
 }
 function open(id){
  closeAll();const dialog=$(id);if(!dialog)return;
- if(id!=='webLoginDialog')dialog.showModal();
+ if(id==='webLoginDialog')dialog.show();else dialog.showModal();
  dialog.querySelector('input:not([type=file])')?.focus();
 }
 function update(){
  const signedIn=!!account;
  document.documentElement.classList.toggle('autotax-auth-gated',!signedIn);
+ // Login is an in-page dialog. Explicitly reopen it after a real logout:
+ // stylesheet display rules alone do not restore a dialog closed by closeAll().
+ const login=$('webLoginDialog');
+ if(login){
+  if(!signedIn&&!login.open)login.show();
+  else if(signedIn&&login.open)login.close();
+ }
  $('webUserBlock').hidden=!signedIn;
  if(signedIn){
   const name=nameOf(account)||account.email?.split('@')[0]||'bạn';

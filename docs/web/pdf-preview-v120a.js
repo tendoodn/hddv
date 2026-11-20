@@ -2,7 +2,7 @@
 (()=>{
  'use strict';
  const $=id=>document.getElementById(id);
- let generation=0,url='',bytes=null,filename='',zoom=1,sourceBytes=null;
+ let generation=0,url='',bytes=null,filename='',captureFilename='',zoom=1,sourceBytes=null;
  const pdfByteAudit={source:'',previewBytes:0,previewMatchesSource:null,
   downloadBytes:0,downloadMatchesPreview:null,sha256:'',verificationBoundary:'before-browser-download'};
  const sameBytes=(a,b)=>{
@@ -102,7 +102,7 @@
   if(frame){frame.removeAttribute('src');frame.hidden=true}
   const canvasHost=$('invoicePdfCanvasPages');if(canvasHost){canvasHost.replaceChildren();canvasHost.hidden=true}
   if(url)URL.revokeObjectURL(url);
-  url='';bytes=null;sourceBytes=null;filename='';zoom=1;applyZoom(1);
+  url='';bytes=null;sourceBytes=null;filename='';captureFilename='';zoom=1;applyZoom(1);
   Object.assign(pdfByteAudit,{source:'',previewBytes:0,previewMatchesSource:null,
    downloadBytes:0,downloadMatchesPreview:null,sha256:''});
   const download=$('downloadInvoicePdfPreview');if(download)download.disabled=true;
@@ -156,10 +156,15 @@
       .map(n=>n.toString(16).padStart(2,'0')).join('');
     }).catch(()=>{});
    }
-   filename=sourceMode
-    ?String(source.filename||'PDF_nguon.pdf').replace(/[\\/:*?"<>|\x00-\x1f]/g,'_').slice(0,180)
-    :[row.nbmst||'MST',row.khhdon||'',row.shdon||'']
-     .filter(Boolean).join('_').replace(/[^\w.-]/g,'_')+'_BAN_DUNG.pdf';
+   const sourceFile=String(source?.filename||'PDF_nguon.pdf').replace(/[\\/:*?"<>|\x00-\x1f]/g,'_').slice(0,180);
+   let canonicalPdf='',canonicalPng='';
+   try{
+    canonicalPdf=window.AutoTaxPdfNames.name(row,detail?.head||{},sourceMode&&source?.sourceOriginal===true?'goc':'dung_lai');
+    canonicalPng=window.AutoTaxPdfNames.pngName(row,detail?.head||{});
+   }catch{}
+   filename=sourceMode?(canonicalPdf&&source?.sourceOriginal===true?canonicalPdf:sourceFile):
+    canonicalPdf||sourceFile;
+   captureFilename=canonicalPng||'hoa_don_PNG_Dung_Lai.png';
    url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));
    // Mobile Chromium frequently has no PDF iframe plugin. Render every page
    // with PDF.js onto HTML canvas so it also works in Android browsers.
@@ -268,7 +273,7 @@
      }
      const blob=await new Promise(resolve=>shot.toBlob(resolve,'image/png',.94));
      if(!blob)throw Error('Không tạo được ảnh chụp.');
-     const pictureName=(filename||'hoa_don.pdf').replace(/\.pdf$/i,'')+'_CHUP_NHANH.png';
+     const pictureName=captureFilename;
      if(window.AutoTaxNativeDownloads?.isAvailable){
       await window.AutoTaxNativeDownloads.saveBlob(pictureName,blob,'image/png');
      }else{

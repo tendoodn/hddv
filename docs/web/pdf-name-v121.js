@@ -43,5 +43,13 @@ function parse(filename){
  }
  return null;
 }
-globalThis.AutoTaxPdfNames=Object.freeze({number,stem,name,parse});
+function pngName(row={},head={},sellerOverride=''){
+ return stem(row,head,sellerOverride)+'_PNG_Dung_Lai.png';
+}
+function parsePng(filename){
+ const leaf=String(filename||'').replace(/\\/g,'/').split('/').pop();
+ const match=/^([A-Za-z0-9]+)_(\\d{8,20})_(\\d{10}|\\d{12}|\\d{13})_PNG_Dung_Lai\\.png$/i.exec(leaf);
+ return match?{series:match[1],number:match[2],sellerMst:match[3],name:leaf}:null;
+}
+globalThis.AutoTaxPdfNames=Object.freeze({number,stem,name,parse,pngName,parsePng});
 })();

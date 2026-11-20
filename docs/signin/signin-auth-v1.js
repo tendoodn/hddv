@@ -1,4 +1,4 @@
-/* AutoTax /login route — same Supabase production as Web/Lite.
+/* AutoTax /signin route — same Supabase production as Web/Lite.
  * Dedicated authentication only: never handles invoice data or PDFs. */
 (()=>{'use strict';
  const $=id=>document.getElementById(id);
@@ -14,7 +14,7 @@
   'sb_publishable_AQwqzKthtToSqBVIVUy7Kw_dzNJMkIn'));
  const screens=['webLoginForm','webSignupDialog','webForgotDialog','webResetSentDialog','webNewPasswordDialog'];
  const allowedEmail=v=>/^[^@\s]+@(gmail\.com|hotmail\.com|yahoo\.com|yahoo\.com\.vn)$/i.test(v);
- const redirectTo=location.origin+'/login/';
+ const redirectTo=location.origin+'/signin/';
  const recovery=location.hash.includes('type=recovery')||new URLSearchParams(location.search).get('type')==='recovery';
  let passwordRecovery=recovery,loginPending=false,signupPending=false,resetTimeout=null;
  let activeScreen='webLoginForm';
@@ -60,7 +60,7 @@
  document.querySelectorAll('[data-auth-back]').forEach(btn=>btn.addEventListener('click',()=>{
   if(activeScreen==='webNewPasswordDialog'){
    passwordRecovery=false;
-   history.replaceState(null,'','/login/');
+   history.replaceState(null,'','/signin/');
    void client.auth.signOut({scope:'local'}).catch(()=>{});
   }
   loginView();
@@ -173,7 +173,7 @@
    passwordRecovery=false;
    // For safety, require new login after a password recovery operation.
    await client.auth.signOut({scope:'local'});
-   history.replaceState(null,'','/login/');
+   history.replaceState(null,'','/signin/');
    loginView();message('webLoginStatus','Đã đổi mật khẩu. Vui lòng đăng nhập bằng mật khẩu mới.');
   }catch(e){message('webNewPasswordStatus',errorText(e),true)}
   finally{btn.disabled=false}

@@ -63,7 +63,7 @@ function update(){
     const params=new URLSearchParams({next});
     const recovery=new URLSearchParams(location.search);
     if(recovery.get('type')==='recovery')params.set('type','recovery');
-    location.replace('/login/?'+params+location.hash);
+    location.replace('/signin/?'+params+location.hash);
    }).catch(err=>console.warn('Chưa thể kiểm tra phiên AutoTax:',err?.message||err))
    .finally(()=>{window.__autotaxGuestCheckPending=false});
  }
@@ -131,7 +131,7 @@ $('webLoginResend').addEventListener('click',async()=>{
  if(btn.disabled)return;
  btn.disabled=true;message('webLoginStatus','Đang yêu cầu gửi lại email xác minh…');
  try{
-  const {error}=await client.auth.resend({type:'signup',email,options:{emailRedirectTo:'https://tracuuhoadon.top/login/'}});
+  const {error}=await client.auth.resend({type:'signup',email,options:{emailRedirectTo:'https://tracuuhoadon.top/signin/'}});
   if(error)throw error;
   message('webLoginStatus','Nếu tài khoản đang chờ xác minh, hãy kiểm tra email và thư mục Spam để mở liên kết mới.');
   btn.hidden=true;
@@ -196,7 +196,7 @@ $('webSignupForm').addEventListener('submit',async e=>{
  if(invalid)return message('webSignupStatus',invalid,true);
  btn.disabled=true;message('webSignupStatus');
  try{
-  const {data,error}=await client.auth.signUp({email,password:pass,options:{emailRedirectTo:'https://tracuuhoadon.top/login/',data:{full_name:name,display_name:name,username}}});
+  const {data,error}=await client.auth.signUp({email,password:pass,options:{emailRedirectTo:'https://tracuuhoadon.top/signin/',data:{full_name:name,display_name:name,username}}});
   if(error){
    if(/already|exists|registered|identity/i.test(String(error.code||'')+' '+String(error.message||'')))
     throw Error('Email đã tồn tại.');
@@ -221,7 +221,7 @@ $('webForgotForm').addEventListener('submit',async e=>{
  if(!allowedEmail(email))return message('webForgotStatus','Nhập email đã đăng ký (Gmail, Hotmail hoặc Yahoo).',true);
  btn.disabled=true;message('webForgotStatus');
  try{
-  const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo:'https://tracuuhoadon.top/login/?type=recovery'});
+  const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo:'https://tracuuhoadon.top/signin/?type=recovery'});
   if(error)throw error;
   open('webResetSentDialog');
   resetCloseTimer=setTimeout(closeAll,10000);
@@ -326,7 +326,7 @@ $('webLogout').addEventListener('click',async()=>{
   logoutSubmitting=false;
   // Recreate the Supabase client from a clean browser session so a stale
   // in-memory token cannot re-authenticate the page after logout.
-  window.location.replace('/login/');
+  window.location.replace('/signin/');
  }
 });
 $('webNewPasswordForm').addEventListener('submit',async e=>{

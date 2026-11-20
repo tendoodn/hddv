@@ -180,3 +180,66 @@ html.at-login-route #webLoginDialog #webNewPasswordForm>input {
     so labels and submit remain reachable without scrolling the page. */
  html.at-login-route #webLoginDialog .at-auth-panel:not([hidden]) {overflow-y:auto!important}
 }
+
+
+/* Identical button system in login, registration and password recovery. */
+html.at-signin-fullbleed #webLoginDialog {
+ --auth-button-height:49px;--auth-button-radius:10px;
+}
+html.at-signin-fullbleed #webLoginDialog :is(
+ #webLoginSubmit,#webSignupSubmit,#webForgotSubmit,
+ #webNewPasswordSave,#webResetSentClose) {
+ width:100%!important;min-height:var(--auth-button-height)!important;
+ height:var(--auth-button-height)!important;
+ border:1px solid var(--at-accent)!important;
+ border-radius:var(--auth-button-radius)!important;
+ background:var(--at-accent)!important;color:#fff!important;
+ box-sizing:border-box!important;font-size:14px!important;
+ font-weight:800!important;line-height:1.2!important;
+ text-align:center!important;box-shadow:none!important;
+}
+html.at-signin-fullbleed #webLoginDialog :is(#webLoginToSignup,#webLoginToForgot) {
+ min-width:0!important;min-height:var(--auth-button-height)!important;
+ height:var(--auth-button-height)!important;
+ padding:10px 12px!important;
+ border:1px solid var(--at-border)!important;
+ border-radius:var(--auth-button-radius)!important;
+ background:var(--at-raised)!important;color:var(--at-ink)!important;
+ font:800 14px/1.2 Inter,Arial,sans-serif!important;
+ text-align:center!important;box-sizing:border-box!important;
+}
+html.at-signin-fullbleed #webLoginDialog .autotax-login-actions-grid {
+ display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+ gap:10px!important;
+}
+html.at-signin-fullbleed #webLoginDialog #webLoginSubmit {grid-column:1/-1!important}
+html.at-signin-fullbleed #webLoginDialog .at-auth-panel .web-dialog-actions {
+ width:100%!important;display:grid!important;grid-template-columns:minmax(0,1fr)!important;
+ gap:0!important;margin:5px 0 0!important;
+}
+html.at-signin-fullbleed #webLoginDialog .at-auth-panel .web-dialog-actions>button.outline {
+ display:none!important;
+}
+html.at-signin-fullbleed #webLoginDialog .at-auth-panel .web-dialog-actions>button:not(.outline) {
+ width:100%!important;min-height:var(--auth-button-height)!important;
+}
+html.at-signin-fullbleed #webLoginDialog .at-auth-panel .at-auth-return-note {
+ margin-top:8px!important;color:var(--at-muted)!important;
+}
+html.at-signin-fullbleed #webLoginDialog #webSignupForm {
+ max-height:100%!important;min-height:0!important;
+}
+html.at-signin-fullbleed #webLoginDialog .at-auth-panel:not([hidden]) {
+ max-height:100%!important;min-height:0!important;
+}
+@media(max-height:590px) {
+ html.at-signin-fullbleed #webLoginDialog {--auth-button-height:40px}
+ html.at-signin-fullbleed #webLoginDialog .at-auth-panel .web-dialog-actions {
+  margin:1px 0 0!important;
+ }
+}
+@media(max-height:425px) {
+ html.at-signin-fullbleed #webLoginDialog .at-auth-panel:not([hidden]) {
+  overflow-y:auto!important;overscroll-behavior:contain!important;
+ }
+}

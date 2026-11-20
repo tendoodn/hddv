@@ -1,4 +1,4 @@
-/* Standalone login — identical AutoTax reference structure.
+/* Standalone signin — identical AutoTax reference structure.
    No workspace cards, SEO panels or footer are included in this document. */
 html.at-login-route,html.at-login-route body {
  width:100%!important;height:100%!important;min-height:100dvh!important;
@@ -108,5 +108,137 @@ html.at-login-route #webLoginDialog #webLoginForm :is(input,label) {color:var(--
  html.at-login-route #webLoginDialog .at-login-form-panel {padding:7px 12px!important}
  html.at-login-route #webSignupDialog[open] {
   overflow:auto!important;
+ }
+}
+
+
+/* Full-bleed AutoTax signin: no top header, no outer frame or gutters.
+ * Left: AutoTax native invoice composition. Right: the ONLY bordered form card. */
+html.at-signin-fullbleed,
+html.at-signin-fullbleed body {
+ width:100%!important;height:100dvh!important;min-height:0!important;
+ max-height:100dvh!important;overflow:hidden!important;margin:0!important;
+ padding:0!important;box-sizing:border-box!important;
+}
+html.at-signin-fullbleed body>main.wrap {
+ width:100%!important;min-width:0!important;max-width:none!important;
+ height:100dvh!important;max-height:100dvh!important;min-height:0!important;
+ padding:0!important;margin:0!important;
+ display:block!important;overflow:hidden!important;box-sizing:border-box!important;
+}
+html.at-signin-fullbleed body>main.wrap>.topbar {display:none!important}
+html.at-signin-fullbleed #webLoginDialog {
+ display:flex!important;position:relative!important;inset:auto!important;
+ flex:none!important;width:100%!important;max-width:none!important;
+ height:100dvh!important;min-height:0!important;max-height:100dvh!important;
+ margin:0!important;padding:0!important;overflow:hidden!important;
+ background:transparent!important;border:0!important;
+ border-radius:0!important;box-shadow:none!important;
+}
+html.at-signin-fullbleed #webLoginDialog .at-login-shell {
+ width:100%!important;max-width:none!important;
+ height:100dvh!important;max-height:100dvh!important;min-height:0!important;
+ display:grid!important;grid-template-columns:minmax(0,1.06fr) minmax(0,.94fr)!important;
+ gap:0!important;padding:0!important;margin:0!important;overflow:hidden!important;
+}
+html.at-signin-fullbleed #webLoginDialog .at-login-story {
+ min-width:0!important;height:100%!important;min-height:0!important;
+ max-height:100dvh!important;overflow:hidden!important;
+ box-sizing:border-box!important;
+ padding:clamp(21px,3vw,55px)!important;
+ border:0!important;box-shadow:none!important;border-radius:0!important;
+}
+html.at-signin-fullbleed #webLoginDialog .at-login-form-panel {
+ min-width:0!important;width:100%!important;height:100%!important;
+ max-height:100dvh!important;min-height:0!important;
+ box-sizing:border-box!important;
+ margin:0!important;padding:clamp(20px,3.5vw,62px)!important;
+ display:flex!important;flex-direction:column!important;
+ align-items:stretch!important;justify-content:center!important;
+ border:1px solid var(--at-border)!important;border-right:0!important;
+ border-radius:22px 0 0 22px!important;
+ background:var(--at-surface)!important;
+ box-shadow:-16px 0 48px rgba(0,0,0,.085)!important;
+ overflow:hidden!important;
+}
+html.at-signin-fullbleed #webLoginDialog #webLoginForm,
+html.at-signin-fullbleed #webLoginDialog .at-auth-panel:not([hidden]) {
+ width:100%!important;max-width:510px!important;margin:auto!important;
+}
+html.at-signin-fullbleed #webLoginDialog .at-login-mobile-brand {
+ display:none!important;
+}
+@media(prefers-color-scheme:light) {
+ html.at-signin-fullbleed,html.at-signin-fullbleed body {
+  background:#fff!important;color:#172033!important;
+ }
+ html.at-signin-fullbleed #webLoginDialog .at-login-story {
+  background:radial-gradient(circle at 74% 26%,#ffe5eb,transparent 46%),
+             linear-gradient(155deg,#fff9fb,#faedf3)!important;
+ }
+ html.at-signin-fullbleed #webLoginDialog .at-login-form-panel {
+  background:#fff!important;border-color:#e3e8ef!important;
+ }
+}
+@media(prefers-color-scheme:dark) {
+ html.at-signin-fullbleed,html.at-signin-fullbleed body {
+  background:#0b101d!important;color:#f6f8ff!important;
+ }
+ html.at-signin-fullbleed #webLoginDialog .at-login-form-panel {
+  background:#111827!important;border-color:#354762!important;
+ }
+}
+@media(max-width:760px), (max-width:1100px) and (pointer:coarse) {
+ html.at-signin-fullbleed body>main.wrap {
+  width:100%!important;max-width:none!important;padding:0!important;
+ }
+ html.at-signin-fullbleed #webLoginDialog .at-login-shell {
+  display:flex!important;flex-direction:column!important;
+  align-items:stretch!important;justify-content:stretch!important;padding:0!important;
+ }
+ html.at-signin-fullbleed #webLoginDialog .at-login-story {display:none!important}
+ html.at-signin-fullbleed #webLoginDialog .at-login-form-panel {
+  width:100%!important;height:100%!important;max-height:100dvh!important;
+  padding:clamp(14px,5vw,28px)!important;
+  border:0!important;border-radius:0!important;box-shadow:none!important;
+ }
+ html.at-signin-fullbleed #webLoginDialog .at-login-mobile-brand {
+  display:flex!important;margin:0 0 clamp(9px,2.6vh,23px)!important;
+ }
+ html.at-signin-fullbleed #webLoginDialog .at-login-mobile-brand img {
+  width:clamp(128px,38vw,178px)!important;height:auto!important;
+ }
+}
+@media(max-height:580px) {
+ html.at-signin-fullbleed #webLoginDialog .at-login-story {padding:12px 18px!important}
+ html.at-signin-fullbleed #webLoginDialog .at-login-form-panel {padding:10px 18px!important}
+}
+
+
+/* The marketing area has only the original AutoTax invoice illustration;
+   the single bordered surface on the screen is the sign-in card itself. */
+html.at-signin-fullbleed #webLoginDialog .at-login-story {
+ justify-content:space-around!important;
+ gap:clamp(10px,2.5vh,26px)!important;
+}
+html.at-signin-fullbleed #webLoginDialog .at-login-story-copy {
+ align-self:stretch!important;margin:0!important;
+}
+html.at-signin-fullbleed #webLoginDialog .at-invoice-art {
+ display:flex!important;flex:1 1 auto!important;
+ width:100%!important;max-width:100%!important;
+ min-height:110px!important;max-height:47dvh!important;
+ height:40dvh!important;
+ margin:0 auto!important;
+ background-size:contain!important;
+ background-position:center!important;
+}
+html.at-signin-fullbleed #webLoginDialog .at-login-showcase,
+html.at-signin-fullbleed #webLoginDialog .at-login-story-foot {
+ display:none!important;
+}
+@media(max-height:700px) {
+ html.at-signin-fullbleed #webLoginDialog .at-invoice-art {
+  max-height:33dvh!important;height:30dvh!important;
  }
 }

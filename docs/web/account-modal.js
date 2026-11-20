@@ -243,11 +243,20 @@ function openProfile(){
  open('webProfileDialog');
 }
 function positionAccountMenu(){
- const menu=$('webSettingsMenu'),trigger=$('webSettingsToggle');
+ const menu=$('webSettingsMenu');
  if(menu.hidden)return;
+ // The legacy gear is hidden; anchor to the visible avatar instead.
+ const gear=$('webSettingsToggle');
+ const trigger=(gear&&gear.getClientRects().length)?gear:$('webAvatar');
+ if(!trigger)return;
  const rect=trigger.getBoundingClientRect();
- menu.style.top=Math.max(6,rect.bottom+7)+'px';
- menu.style.left=Math.max(8,Math.min(rect.left,window.innerWidth-212))+'px';
+ const width=Math.min(244,Math.max(188,window.innerWidth-16));
+ const left=Math.max(8,Math.min(rect.left,window.innerWidth-width-8));
+ menu.style.setProperty('position','fixed','important');
+ menu.style.setProperty('top',Math.min(window.innerHeight-50,rect.bottom+7)+'px','important');
+ menu.style.setProperty('left',left+'px','important');
+ menu.style.setProperty('right','auto','important');
+ menu.style.setProperty('width',width+'px','important');
 }
 function toggleWebAccountMenu(){
  const menu=$('webSettingsMenu');menu.hidden=!menu.hidden;

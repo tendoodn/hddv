@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="vi" class="autotax-auth-gated">
+<html lang="vi" class="autotax-auth-gated at-workspace-route">
 <head>
 <script src="/autotax-contract.js?v=1.2.30.4.12-db20261115"></script>
 <meta name="application-version" content="1.2.30.4.12.TEST19">
@@ -516,8 +516,19 @@ body .export-toolbar .exports>#exportPdf{
 <link rel="stylesheet" href="./web/premium-workspace-v2.css?v=20261120-layoutv2">
 <link rel="stylesheet" href="./web/premium-auth-v2.css?v=20261120-layoutv2">
 <link rel="stylesheet" href="./web/premium-fixes-v3.css?v=20261121-v3">
+<link rel="stylesheet" href="./web/visual-hotfix-v4.css?v=20261121-mobilelight-v4">
+<style id="at-protected-route-v1">
+html.at-workspace-route.autotax-auth-gated body>main.wrap {display:none!important}
+html.at-workspace-route.autotax-auth-gated body>.autotax-public-footer {display:none!important}
+html.at-workspace-route:not(.autotax-auth-gated) #atRouteChecking {display:none!important}
+#atRouteChecking {width:100%;height:100dvh;min-height:0;display:grid;place-items:center;
+ background:#f9fafc;color:#27364d;text-align:center;font:600 14px/1.6 Inter,Arial,sans-serif}
+#atRouteChecking a {color:#d83257}
+@media(prefers-color-scheme:dark){#atRouteChecking{background:#0b101d;color:#eef3ff}}
+</style>
 </head>
 <body class="autotax-web-main">
+<div id="atRouteChecking" role="status" aria-live="polite"><p>Đang kiểm tra phiên đăng nhập AutoTax…<br><a href="/login/">Đến trang đăng nhập</a></p></div>
 <style>
 #autotaxZaloDock{position:fixed;z-index:80;top:78px;right:12px;display:flex;align-items:flex-start;gap:6px;transition:transform .22s ease}
 #autotaxZaloDock.collapsed{transform:translateX(calc(100% - 47px))}
@@ -1041,7 +1052,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 <script id="autotax-supabase-cdn-fallback">if(!window.supabase){document.write('<scr'+'ipt src="https://unpkg.com/@supabase/supabase-js@2.76.1/dist/umd/supabase.js"></scr'+'ipt>')}</script>
 <script src="./auth-extension-bridge.js?v=1.2.30.4.12"></script>
 <script src="./account-flow.js?v=20261107pass8"></script>
-<script src="./web/account-modal.js?v=20261121-logoutfix-v3"></script>
+<script src="./web/account-modal.js?v=20261121-mobileauth-v4"></script>
 <script src="./web/zip.js?v=20261118zip12"></script>
 
 
@@ -1092,5 +1103,5 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
  <iframe id="invoicePdfPreviewFrame" title="Bản xem PDF hóa đơn" hidden></iframe>
 </dialog>
 <script src="/autotax-brand-contrast-v126.js?v=1.2.30.4.12"></script>
-<script src="./web/premium-shell-v2.js?v=20261121-navfix-v3"></script>
+<script src="./web/premium-shell-v2.js?v=20261121-mobiletheme-v4"></script>
 </body></html>

@@ -4,7 +4,7 @@
   "short_name": "AutoTax Lite",
   "description": "Tra cứu nhanh HĐĐT",
   "start_url": "/lite/",
-  "scope": "/lite/",
+  "scope": "/",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#09090b",

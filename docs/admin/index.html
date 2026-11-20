@@ -4,7 +4,7 @@
 <meta name="application-version" content="1.2.30.4.12.TEST19">
 <script src="/mobile-rules-v126.js?v=130perf1"></script><meta name="robots" content="noindex,nofollow"><base href="/">
 <!-- Authentication and Admin authorization are verified by Supabase during boot.
-     Do not redirect from synchronous localStorage checks during token rotation. --><noscript><meta http-equiv="refresh" content="0;url=/"></noscript><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style id="autotax-early-zoom-v12410">/* Apply the intended 80% zoom before first paint, not after other portal styles. */
+     Do not redirect from synchronous localStorage checks during token rotation. --><noscript><meta http-equiv="refresh" content="0;url=/login/"></noscript><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style id="autotax-early-zoom-v12410">/* Apply the intended 80% zoom before first paint, not after other portal styles. */
 @supports (zoom:.8){body{zoom:.8}}
 @supports not (zoom:.8){body{transform:scale(.8);transform-origin:top left;width:125%}}
 header>a.brand{color:inherit;text-decoration:none;cursor:pointer}
@@ -424,7 +424,7 @@ async function boot(){
   showAdminSessionMessage("Không đọc được phiên đăng nhập: "+sessionError.message+" · Kiểm tra kết nối và thử lại.");
   return;
  }
- if(!session){location.replace('/404.html');return;}
+ if(!session){location.replace('/login/?next=%2Fadmin%2F');return;}
  // Identity and Admin role verification are independent network requests:
  // run concurrently, but never expose protected data before BOTH succeed.
  const [identityResult,roleResult]=await Promise.all([
@@ -1052,7 +1052,7 @@ function renderUsers(){
  $("count").textContent=filtered.length+" tài khoản";
 }
 async function loadLogs(){const {data,error}=await client.rpc("addon_admin_list_logs",{p_limit:50});if(error)return msg("msg","Không tải được nhật ký: "+error.message,true);$("logs").innerHTML=(data||[]).map(l=>'<tr><td>'+fmt(l.created_at)+'</td><td>'+esc(l.actor_email)+'</td><td>'+esc(l.target_email)+'</td><td>'+esc(l.action)+'</td><td><code>'+esc(JSON.stringify(l.details||{}))+'</code></td></tr>').join("")||'<tr><td colspan="5">Chưa có nhật ký.</td></tr>'}
-$("logout").onclick=async()=>{await client.auth.signOut();location.replace("/")};
+$("logout").onclick=async()=>{await client.auth.signOut();location.replace('/login/')};
 $("reload").onclick=loadUsers;
 // Debounce remote queries and prevent stale keystrokes from issuing hundreds of RPCs.
 let emailSearchTimer=null;
@@ -1219,7 +1219,7 @@ client.auth.onAuthStateChange((event,session)=>{
    if(!error&&!data?.session){
     adminVerifiedUserId=null;
     $("app").classList.add("hidden");
-    location.replace("/404.html");
+    location.replace('/login/?next=%2Fadmin%2F');
    }
   });
  }

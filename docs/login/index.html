@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="vi" class="autotax-auth-gated at-login-route">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#fff8fa">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b101d">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Đăng nhập AutoTax · Tra cứu hóa đơn điện tử</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/web/web.css?v=20261121-loginroute">
+<link rel="stylesheet" href="/web/login-redesign-v1.css?v=20261121-loginroute">
+<link rel="stylesheet" href="/web/workspace-theme-v1.css?v=20261121-loginroute">
+<link rel="stylesheet" href="/web/premium-workspace-v2.css?v=20261121-loginroute">
+<link rel="stylesheet" href="/web/premium-auth-v2.css?v=20261121-loginroute">
+<link rel="stylesheet" href="/web/premium-fixes-v3.css?v=20261121-loginroute">
+<link rel="stylesheet" href="/web/visual-hotfix-v4.css?v=20261121-loginroute">
+<link rel="stylesheet" href="/login/login-route-v1.css?v=20261121-loginroute">
+<link rel="stylesheet" href="/login/login-panels-v2.css?v=20261121-inline2">
+</head>
+<body class="autotax-web-main">
+<main class="wrap">
+<div class="topbar">
+ <a class="logo at-premium-brand" href="/login/" aria-label="AutoTax Login"><picture><source media="(prefers-color-scheme: light)" srcset="/assets/autotax-wordmark-reference-light-v2.svg"><img class="at-premium-wordmark" src="/assets/autotax-wordmark-reference-dark-v2.svg" alt="AutoTax" width="176" height="40"></picture><span class="at-premium-edition">WEB</span></a>
+ <nav class="toplinks" aria-label="Ứng dụng AutoTax"><a href="/login/?next=%2Flite%2F">Bản Rút Gọn</a><a href="/gioi-thieu/">Tải Extension Chrome</a></nav>
+</div>
+<dialog id="webLoginDialog" class="web-account-dialog" aria-labelledby="webLoginTitle">
+ <div class="at-login-shell">
+  <aside class="at-login-story" aria-label="Giới thiệu AutoTax">
+   <div class="at-login-brand"><picture><source media="(prefers-color-scheme: light)" srcset="/assets/autotax-wordmark-reference-light-v2.svg"><img src="/assets/autotax-wordmark-reference-dark-v2.svg" width="180" height="42" alt="AutoTax"></picture><span class="at-login-tag">● Nền tảng hóa đơn</span></div>
+   <div class="at-login-story-copy">
+    <p class="at-login-story-eyebrow">Tối ưu công việc kế toán</p>
+    <h2>Mọi hóa đơn,<br><span>trong một nơi.</span></h2>
+    <p>Tra cứu, quản lý và xuất dữ liệu hóa đơn điện tử thuận tiện hơn trên cùng một không gian làm việc.</p>
+   </div>
+   <div class="at-invoice-art" aria-hidden="true"><span class="at-orbit"></span><div class="at-invoice-card"><strong>HÓA ĐƠN ĐIỆN TỬ</strong><span class="at-invoice-line"></span><span class="at-invoice-line"></span><span class="at-invoice-line"></span></div><span class="at-invoice-check">✓</span></div>
+   <div class="at-login-showcase" aria-hidden="true">
+    <div class="at-login-showcase-head"><span class="at-login-showcase-mark">▤</span><span class="at-login-showcase-title"><strong>Không gian làm việc AutoTax</strong><small>Các công cụ trong tầm tay</small></span></div>
+    <div class="at-login-feature-list">
+     <div class="at-login-feature"><span>↗</span> Tra cứu mua vào, bán ra <span>✓</span></div>
+     <div class="at-login-feature"><span>▧</span> Xuất Excel và XML <span>✓</span></div>
+     <div class="at-login-feature"><span>▤</span> Tải PDF hóa đơn <span>✓</span></div>
+     <div class="at-login-feature"><span>⌕</span> Quản lý nhiều mã số thuế <span>✓</span></div>
+    </div>
+   </div>
+   <div class="at-login-story-foot"><span>AutoTax · tracuuhoadon.top</span><span>Thiết kế cho công việc hằng ngày</span></div>
+  </aside>
+  <section class="at-login-form-panel" aria-label="Thông tin đăng nhập">
+   <div class="at-login-mobile-brand"><picture><source media="(prefers-color-scheme: light)" srcset="/assets/autotax-wordmark-reference-light-v2.svg"><img src="/assets/autotax-wordmark-reference-dark-v2.svg" alt="AutoTax" width="144" height="34"></picture><span>Tra cứu HĐĐT</span></div>
+   <form id="webLoginForm">
+    <p class="at-login-kicker">Tài khoản AutoTax</p>
+    <div class="web-dialog-head"><h2 id="webLoginTitle">Chào mừng quay lại!</h2><button type="button" data-web-close="webLoginDialog" aria-label="Đóng">✕</button></div>
+    <p class="at-login-subtitle">Đăng nhập để tiếp tục công việc của bạn.</p>
+    <div class="at-login-field"><label for="webLoginEmail">Tên đăng nhập hoặc email</label><input id="webLoginEmail" type="text" inputmode="email" autocomplete="username" placeholder="Username hoặc email đã đăng ký" required></div>
+    <div class="at-login-field at-login-field-password"><label for="webLoginPassword">Mật khẩu AutoTax</label><input id="webLoginPassword" type="password" autocomplete="current-password" placeholder="Nhập mật khẩu của bạn" required></div>
+    <p class="at-login-helper">Sử dụng mật khẩu riêng của AutoTax, không phải mật khẩu Gmail hay cổng Thuế.</p>
+    <p id="webLoginStatus" class="web-dialog-status" hidden role="status" aria-live="polite"></p>
+    <div class="autotax-login-actions-grid"><button id="webLoginSubmit" type="submit">Đăng nhập</button><button id="webLoginToSignup" type="button" class="outline">Tạo tài khoản</button><button id="webLoginToForgot" type="button" class="outline">Quên mật khẩu</button><a href="https://zalo.me/0393906086" target="_blank" rel="noopener noreferrer" class="web-dialog-button">Liên hệ hỗ trợ đặt lại mật khẩu</a></div>
+    <button id="webLoginResend" type="button" class="outline" hidden style="margin-top:8px;width:100%">Gửi lại email xác minh</button>
+    <p class="autotax-identity-hint" role="note">Tài khoản của <strong>AutoTax · tracuuhoadon.top</strong>. Xem <a href="/chinh-sach-bao-mat/">chính sách bảo mật</a>.</p>
+   </form>
+   <section id="webSignupDialog" class="at-auth-panel at-signup-dialog" aria-labelledby="webSignupTitle" hidden>
+    <form id="webSignupForm">
+     <div class="web-dialog-head"><h2 id="webSignupTitle">Đăng ký</h2><button type="button" data-auth-back aria-label="Quay lại đăng nhập">←</button></div>
+     <div class="at-signup-field"><label for="webSignupName">Tên người dùng *</label><input id="webSignupName" required type="text" minlength="2" maxlength="100" autocomplete="name" placeholder="Tên hiển thị"></div>
+     <div class="at-signup-field"><label for="webSignupUsername">Tên đăng nhập *</label><input id="webSignupUsername" type="text" required minlength="4" maxlength="32" autocomplete="off" spellcheck="false" placeholder="Ví dụ: nguyenvana" pattern="[a-z][a-z0-9]{3,31}"></div>
+     <div class="at-signup-field at-signup-field--email"><label for="webSignupEmail">Địa chỉ email *</label><input id="webSignupEmail" required type="email" autocomplete="email" placeholder="ten@gmail.com"></div>
+     <div class="at-signup-field"><label for="webSignupPassword">Mật khẩu AutoTax *</label><input id="webSignupPassword" type="password" required minlength="8" maxlength="128" autocomplete="new-password" placeholder="Tối thiểu 8 ký tự"></div>
+     <div class="at-signup-field"><label for="webSignupConfirm">Xác nhận mật khẩu *</label><input id="webSignupConfirm" type="password" required minlength="8" maxlength="128" autocomplete="new-password" placeholder="Nhập lại mật khẩu"></div>
+     <p class="autotax-identity-hint" role="note">Đặt mật khẩu riêng cho AutoTax, không dùng mật khẩu Gmail hoặc cổng Thuế. <a href="/chinh-sach-bao-mat/">Chính sách bảo mật</a>.</p>
+     <p id="webSignupStatus" class="web-dialog-status" hidden role="status" aria-live="polite"></p>
+     <div class="web-dialog-actions"><button id="webSignupSubmit" type="submit">Tạo tài khoản</button><button type="button" data-auth-back class="outline">Quay lại</button></div>
+     <p class="at-auth-return-note">Đã có tài khoản? <button type="button" data-auth-back>Đăng nhập</button></p>
+    </form>
+   </section>
+   <section id="webForgotDialog" class="at-auth-panel" aria-labelledby="webForgotTitle" hidden>
+    <form id="webForgotForm">
+     <div class="web-dialog-head"><h2 id="webForgotTitle">Quên mật khẩu</h2><button type="button" data-auth-back aria-label="Quay lại đăng nhập">←</button></div>
+     <label for="webForgotEmail">Email đã đăng ký (không dùng username)</label><input id="webForgotEmail" type="email" required autocomplete="email">
+     <p id="webForgotStatus" class="web-dialog-status" hidden role="status"></p>
+     <div class="web-dialog-actions"><button id="webForgotSubmit" type="submit">Gửi email reset</button><button type="button" data-auth-back class="outline">Quay lại</button></div>
+    </form>
+   </section>
+   <section id="webResetSentDialog" class="at-auth-panel" aria-label="Kiểm tra email" hidden>
+    <h2>Kiểm tra email của bạn</h2><p>AutoTax đã tiếp nhận yêu cầu. Nếu email có tài khoản, liên kết đặt lại mật khẩu sẽ được gửi tới hộp thư (hãy kiểm tra cả thư mục Spam).</p>
+    <p>Màn hình sẽ trở về đăng nhập sau 10 giây.</p><button id="webResetSentClose" type="button">Quay lại</button>
+   </section>
+   <section id="webNewPasswordDialog" class="at-auth-panel" aria-labelledby="webNewPasswordTitle" hidden>
+    <form id="webNewPasswordForm">
+     <div class="web-dialog-head"><h2 id="webNewPasswordTitle">Đặt mật khẩu mới</h2><button type="button" data-auth-back aria-label="Quay lại đăng nhập">←</button></div>
+     <label for="webNewPassword">Mật khẩu mới</label><input id="webNewPassword" type="password" required minlength="8" maxlength="128" autocomplete="new-password">
+     <label for="webNewPasswordConfirm">Nhập lại mật khẩu mới</label><input id="webNewPasswordConfirm" type="password" required minlength="8" maxlength="128" autocomplete="new-password">
+     <p id="webNewPasswordStatus" class="web-dialog-status" hidden role="status"></p>
+     <div class="web-dialog-actions"><button id="webNewPasswordSave" type="submit">Đổi mật khẩu</button><button type="button" data-auth-back class="outline">Quay lại</button></div>
+    </form>
+   </section>
+  </section>
+ </div>
+</dialog>
+</main>
+
+
+
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.76.1/dist/umd/supabase.js"></script>
+<script id="autotax-supabase-cdn-fallback">if(!window.supabase){document.write('<scr'+'ipt src="https://unpkg.com/@supabase/supabase-js@2.76.1/dist/umd/supabase.js"></scr'+'ipt>')}</script>
+<script src="/account-flow.js?v=20261107pass8"></script>
+<script src="/auth-extension-bridge.js?v=1.2.30.4.12"></script>
+<script src="/login/login-auth-v1.js?v=20261121-inline2"></script>
+<script src="/password-toggle.js?v=116"></script>
+</body>
+</html>

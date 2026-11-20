@@ -1,0 +1,182 @@
+/* AutoTax in-card authentication panels (Login / Signup / Forgot / Recovery).
+   All transitions reuse the right half of the SAME login shell; no modal dialogs.
+   Layout reference is the two-pane AutoTax design approved by the user. */
+html.at-login-route #webLoginDialog .at-login-form-panel {
+ display:flex!important;flex-direction:column!important;
+ justify-content:center!important;align-items:stretch!important;
+ min-height:0!important;min-width:0!important;
+ overflow:hidden!important;
+}
+html.at-login-route #webLoginDialog .at-login-form-panel>[hidden],
+html.at-login-route #webLoginDialog #webLoginForm[hidden],
+html.at-login-route #webLoginDialog .at-auth-panel[hidden] {
+ display:none!important;
+}
+html.at-login-route #webLoginDialog .at-auth-panel:not([hidden]) {
+ display:flex!important;flex-direction:column!important;justify-content:center!important;
+ flex:0 1 auto!important;min-width:0!important;min-height:0!important;
+ width:100%!important;max-width:530px!important;
+ max-height:100%!important;overflow:hidden!important;
+ margin:auto!important;padding:0!important;border:0!important;
+ position:static!important;inset:auto!important;
+ background:transparent!important;color:var(--at-ink)!important;
+ box-shadow:none!important;border-radius:0!important;
+}
+html.at-login-route #webLoginDialog .at-auth-panel form {
+ display:flex;flex-direction:column;width:100%;min-width:0;
+ margin:0!important;gap:clamp(6px,1.1vh,11px);
+}
+html.at-login-route #webLoginDialog .at-auth-panel .web-dialog-head {
+ width:100%;margin:0 0 clamp(4px,1.1vh,10px)!important;
+ display:flex;gap:10px;align-items:center!important;
+ color:var(--at-ink)!important;
+}
+html.at-login-route #webLoginDialog .at-auth-panel .web-dialog-head h2 {
+ margin:0!important;color:var(--at-ink)!important;
+ font-size:clamp(22px,2.6vw,32px)!important;
+ font-weight:850!important;letter-spacing:-.035em;
+}
+html.at-login-route #webLoginDialog .at-auth-panel .web-dialog-head [data-auth-back] {
+ order:-1;display:grid!important;place-items:center;
+ flex:0 0 32px;height:32px;width:32px;
+ border:0!important;border-radius:8px!important;
+ background:transparent!important;color:var(--at-accent)!important;
+ font-size:24px;cursor:pointer;
+}
+html.at-login-route #webLoginDialog .at-auth-panel .at-signup-field {
+ min-width:0!important;display:flex;flex-direction:column;
+ gap:clamp(3px,.55vh,5px)!important;
+ margin:0!important;
+}
+html.at-login-route #webLoginDialog .at-auth-panel label {
+ display:block!important;color:var(--at-ink)!important;
+ font-size:clamp(11px,1vw,13px)!important;
+ font-weight:750!important;line-height:1.2!important;
+ margin:0!important;
+}
+html.at-login-route #webLoginDialog .at-auth-panel input {
+ height:clamp(33px,5.2vh,44px)!important;
+ min-height:0!important;max-height:44px!important;
+ width:100%!important;box-sizing:border-box!important;
+ border:1px solid var(--at-border)!important;border-radius:10px!important;
+ padding:6px 12px!important;background:var(--at-field)!important;
+ color:var(--at-ink)!important;font-size:13px!important;
+ outline:none;
+}
+html.at-login-route #webLoginDialog .at-auth-panel input::placeholder {
+ color:var(--at-muted)!important;opacity:.88!important;
+}
+html.at-login-route #webLoginDialog .at-auth-panel input:focus-visible {
+ border-color:var(--at-accent)!important;
+ box-shadow:0 0 0 3px rgba(240,65,108,.15)!important;
+}
+html.at-login-route #webLoginDialog #webSignupForm {
+ display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+ grid-auto-flow:row!important;gap:clamp(7px,1.3vh,12px) 13px!important;
+ width:100%!important;margin:0!important;padding:0!important;
+}
+html.at-login-route #webLoginDialog #webSignupForm .web-dialog-head,
+html.at-login-route #webLoginDialog #webSignupForm .autotax-identity-hint,
+html.at-login-route #webLoginDialog #webSignupForm #webSignupStatus:not([hidden]),
+html.at-login-route #webLoginDialog #webSignupForm .web-dialog-actions,
+html.at-login-route #webLoginDialog #webSignupForm .at-auth-return-note {
+ grid-column:1/-1!important;
+}
+html.at-login-route #webLoginDialog #webSignupForm .at-signup-field--email {grid-column:1/-1!important}
+html.at-login-route #webLoginDialog .at-auth-panel .autotax-identity-hint {
+ margin:0!important;border:0!important;padding:0!important;
+ font-size:10px!important;line-height:1.35!important;
+ color:var(--at-muted)!important;
+}
+html.at-login-route #webLoginDialog .at-auth-panel .autotax-identity-hint a {
+ color:var(--at-accent)!important;
+}
+html.at-login-route #webLoginDialog .at-auth-panel .web-dialog-status:not([hidden]) {
+ margin:0!important;border-radius:8px!important;
+ font-size:11px!important;line-height:1.4!important;
+ padding:6px 9px!important;max-height:59px!important;
+ overflow-y:auto!important;box-sizing:border-box!important;
+}
+html.at-login-route #webLoginDialog .at-auth-panel .web-dialog-actions {
+ display:flex!important;gap:8px!important;margin:0!important;
+}
+html.at-login-route #webLoginDialog .at-auth-panel .web-dialog-actions button {
+ flex:1!important;min-width:0!important;
+ padding:8px 11px!important;min-height:40px!important;
+ background:var(--at-accent)!important;color:#fff!important;
+ border:1px solid var(--at-accent)!important;border-radius:10px!important;
+ font-weight:800!important;font-size:13px!important;
+ cursor:pointer;
+}
+html.at-login-route #webLoginDialog .at-auth-panel .web-dialog-actions button.outline {
+ background:var(--at-raised)!important;
+ border-color:var(--at-border)!important;
+ color:var(--at-ink)!important;
+}
+html.at-login-route #webLoginDialog .at-auth-panel .at-auth-return-note {
+ margin:0!important;font-size:12px!important;text-align:center!important;
+ color:var(--at-muted)!important;
+}
+html.at-login-route #webLoginDialog .at-auth-return-note button {
+ appearance:none!important;border:0!important;background:none!important;
+ color:var(--at-accent)!important;font-size:inherit!important;
+ font-weight:800!important;cursor:pointer;padding:0 4px!important;
+}
+html.at-login-route #webLoginDialog #webResetSentDialog {
+ gap:14px!important;text-align:center!important;
+}
+html.at-login-route #webLoginDialog #webResetSentDialog :is(h2,p) {
+ margin:0!important;color:var(--at-ink)!important;
+}
+html.at-login-route #webLoginDialog #webResetSentDialog p {
+ color:var(--at-muted)!important;font-size:13px!important;
+}
+html.at-login-route #webLoginDialog #webResetSentClose {
+ min-height:44px!important;width:100%!important;
+ border:0!important;border-radius:10px!important;
+ background:var(--at-accent)!important;color:#fff!important;font-weight:800!important;cursor:pointer;
+}
+html.at-login-route #webLoginDialog #webForgotForm,
+html.at-login-route #webLoginDialog #webNewPasswordForm {
+ gap:12px!important;
+}
+html.at-login-route #webLoginDialog #webForgotForm>input,
+html.at-login-route #webLoginDialog #webNewPasswordForm>input {
+ margin:0!important;
+}
+@media(prefers-color-scheme:light) {
+ html.at-login-route #webLoginDialog .at-auth-panel input {
+  background:#fff!important;color:#172033!important;
+  border-color:#cbd5e1!important;
+ }
+ html.at-login-route #webLoginDialog .at-auth-panel label,
+ html.at-login-route #webLoginDialog .at-auth-panel h2 {color:#172033!important}
+}
+@media(max-width:760px) {
+ html.at-login-route #webLoginDialog #webSignupForm {
+  grid-template-columns:1fr!important;
+  gap:clamp(4px,.9vh,8px)!important;
+ }
+ html.at-login-route #webLoginDialog #webSignupForm .at-signup-field--email {grid-column:auto!important}
+ html.at-login-route #webLoginDialog .at-auth-panel .web-dialog-head {
+  margin-bottom:3px!important;
+ }
+ html.at-login-route #webLoginDialog .at-auth-panel input {
+  height:clamp(30px,5vh,39px)!important;
+ }
+ html.at-login-route #webLoginDialog .at-auth-panel .autotax-identity-hint {display:none!important}
+ html.at-login-route #webLoginDialog .at-auth-panel .web-dialog-actions button {min-height:35px!important}
+ html.at-login-route #webLoginDialog .at-auth-panel .at-auth-return-note {font-size:11px!important}
+}
+@media(max-height:620px) {
+ html.at-login-route #webLoginDialog #webSignupForm {gap:4px!important}
+ html.at-login-route #webLoginDialog .at-auth-panel input {height:31px!important}
+ html.at-login-route #webLoginDialog .at-auth-panel .web-dialog-head {margin-bottom:2px!important}
+ html.at-login-route #webLoginDialog .at-auth-panel label {font-size:11px!important}
+ html.at-login-route #webLoginDialog .at-auth-panel .web-dialog-actions button {min-height:33px!important}
+}
+@media(max-height:440px) {
+ /* Extremely short landscape / keyboard-open viewport: scroll the form interior only,
+    so labels and submit remain reachable without scrolling the page. */
+ html.at-login-route #webLoginDialog .at-auth-panel:not([hidden]) {overflow-y:auto!important}
+}

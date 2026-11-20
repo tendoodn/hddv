@@ -6,8 +6,16 @@
  const pricing=$('atPricingPanel'),priceFrame=$('atPricingFrame');
  const toggle=$('atSidebarToggle'),trigger=$('atSidebarTrigger'),invoice=$('atInvoiceSection');
  if(!aside||!account||!frame||!pricing||!priceFrame)return;
- const mobile=()=>matchMedia('(max-width:900px)').matches;
+ const mobile=()=>matchMedia('(max-width:900px), (max-width:1100px) and (pointer:coarse)').matches;
  const guest=()=>root.classList.contains('autotax-auth-gated');
+ const accountTheme=()=>matchMedia('(prefers-color-scheme:light)').matches?'light':'dark';
+ const sendAccountTheme=()=>{
+  if(frame.contentWindow&&frame.getAttribute('src')!=='about:blank')
+   frame.contentWindow.postMessage({type:'autotax:apply-ui-theme',theme:accountTheme()},location.origin);
+ };
+ const colorQuery=matchMedia('(prefers-color-scheme:light)');
+ colorQuery.addEventListener?.('change',sendAccountTheme);
+ frame.addEventListener('load',sendAccountTheme);
  const setExpanded=expanded=>{
   root.dataset.atSidebar=expanded?'expanded':'collapsed';
   for(const el of [toggle,trigger])if(el)el.setAttribute('aria-expanded',String(expanded));
@@ -26,7 +34,7 @@
   account.hidden=next!=='settings';
   pricing.hidden=next!=='pricing';
   if(next==='settings'){
-   const src='/user/?embedded=1'+(panel?'&panel='+encodeURIComponent(panel):'');
+   const src='/user/?embedded=1&ui_theme='+accountTheme()+(panel?'&panel='+encodeURIComponent(panel):'');
    if(frame.getAttribute('src')!==src)frame.src=src;
   }
   if(next==='pricing'&&priceFrame.getAttribute('src')!=='/hddt/?autotax_panel=hddt&embedded=1')

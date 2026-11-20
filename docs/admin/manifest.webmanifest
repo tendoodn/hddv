@@ -4,7 +4,7 @@
   "short_name": "AutoTax ADMIN",
   "description": "Quản trị AutoTax",
   "start_url": "/admin/",
-  "scope": "/admin/",
+  "scope": "/",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#09090b",

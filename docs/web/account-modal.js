@@ -50,6 +50,17 @@ function open(id){
 function update(){
  const signedIn=!!account;
  document.documentElement.classList.toggle('autotax-auth-gated',!signedIn);
+ // Root and Lite are protected workspaces. They never render a login panel.
+ // Only redirect when the restored Supabase session is genuinely missing.
+ if(!signedIn&&!logoutSubmitting&&!loginSubmitting&&!window.__autotaxLoginRedirecting){
+  window.__autotaxLoginRedirecting=true;
+  const next=location.pathname.startsWith('/lite')?'/lite/':'/';
+  const params=new URLSearchParams({next});
+  const recovery=new URLSearchParams(location.search);
+  if(recovery.get('type')==='recovery')params.set('type','recovery');
+  location.replace('/login/?'+params+location.hash);
+  return;
+ }
  // Login is an in-page dialog. Explicitly reopen it after a real logout:
  // stylesheet display rules alone do not restore a dialog closed by closeAll().
  const login=$('webLoginDialog');
@@ -116,7 +127,7 @@ $('webLoginResend').addEventListener('click',async()=>{
  if(btn.disabled)return;
  btn.disabled=true;message('webLoginStatus','Đang yêu cầu gửi lại email xác minh…');
  try{
-  const {error}=await client.auth.resend({type:'signup',email,options:{emailRedirectTo:'https://tracuuhoadon.top/'}});
+  const {error}=await client.auth.resend({type:'signup',email,options:{emailRedirectTo:'https://tracuuhoadon.top/login/'}});
   if(error)throw error;
   message('webLoginStatus','Nếu tài khoản đang chờ xác minh, hãy kiểm tra email và thư mục Spam để mở liên kết mới.');
   btn.hidden=true;
@@ -181,7 +192,7 @@ $('webSignupForm').addEventListener('submit',async e=>{
  if(invalid)return message('webSignupStatus',invalid,true);
  btn.disabled=true;message('webSignupStatus');
  try{
-  const {data,error}=await client.auth.signUp({email,password:pass,options:{emailRedirectTo:'https://tracuuhoadon.top/',data:{full_name:name,display_name:name,username}}});
+  const {data,error}=await client.auth.signUp({email,password:pass,options:{emailRedirectTo:'https://tracuuhoadon.top/login/',data:{full_name:name,display_name:name,username}}});
   if(error){
    if(/already|exists|registered|identity/i.test(String(error.code||'')+' '+String(error.message||'')))
     throw Error('Email đã tồn tại.');
@@ -206,7 +217,7 @@ $('webForgotForm').addEventListener('submit',async e=>{
  if(!allowedEmail(email))return message('webForgotStatus','Nhập email đã đăng ký (Gmail, Hotmail hoặc Yahoo).',true);
  btn.disabled=true;message('webForgotStatus');
  try{
-  const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo:'https://tracuuhoadon.top/'});
+  const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo:'https://tracuuhoadon.top/login/?type=recovery'});
   if(error)throw error;
   open('webResetSentDialog');
   resetCloseTimer=setTimeout(closeAll,10000);
@@ -311,7 +322,7 @@ $('webLogout').addEventListener('click',async()=>{
   logoutSubmitting=false;
   // Recreate the Supabase client from a clean browser session so a stale
   // in-memory token cannot re-authenticate the page after logout.
-  window.location.replace(window.location.pathname+window.location.search);
+  window.location.replace('/login/');
  }
 });
 $('webNewPasswordForm').addEventListener('submit',async e=>{

@@ -1,0 +1,73 @@
+/* AutoTax signup v4 — all fields in one vertical column on every viewport.
+   The in-card flow is preserved: no modal or scrolling of the page. */
+html.at-login-route #webLoginDialog #webSignupForm,
+html.at-signin-framed #webLoginDialog #webSignupForm {
+ display:grid!important;
+ grid-template-columns:minmax(0,1fr)!important;
+ grid-auto-flow:row!important;
+ grid-auto-columns:minmax(0,1fr)!important;
+ gap:clamp(5px,1.1vh,10px)!important;
+ width:100%!important;
+ max-width:440px!important;
+ margin:0 auto!important;
+ padding:0!important;
+}
+html.at-login-route #webLoginDialog #webSignupForm > *,
+html.at-signin-framed #webLoginDialog #webSignupForm > *,
+html.at-login-route #webLoginDialog #webSignupForm .at-signup-field--email {
+ grid-column:1 / -1!important;
+ grid-row:auto!important;
+ min-width:0!important;
+}
+html.at-signin-framed #webLoginDialog #webSignupForm .at-signup-field {
+ display:flex!important;flex-direction:column!important;gap:4px!important;
+}
+html.at-signin-framed #webLoginDialog #webSignupForm .at-signup-field input {
+ box-sizing:border-box!important;
+ width:100%!important;
+ min-height:0!important;
+ height:clamp(34px,5vh,43px)!important;
+ padding:6px 11px!important;
+}
+html.at-signin-framed #webLoginDialog #webSignupForm .at-auth-return-note,
+html.at-login-route #webLoginDialog #webSignupForm .at-auth-return-note {
+ display:block!important;
+ grid-column:1/-1!important;
+ margin:clamp(14px,2.5vh,24px) 0 0!important;
+ padding:0 0 4px!important;
+ text-align:center!important;
+ color:var(--at-muted)!important;
+ font-size:clamp(15px,1.25vw,16px)!important;
+ line-height:1.45!important;
+ font-weight:500!important;
+}
+html.at-signin-framed #webLoginDialog #webSignupForm .at-auth-return-note button,
+html.at-login-route #webLoginDialog #webSignupForm .at-auth-return-note button {
+ appearance:none!important;
+ border:0!important;
+ background:transparent!important;
+ color:var(--at-accent)!important;
+ -webkit-text-fill-color:var(--at-accent)!important;
+ font-size:1em!important;
+ font-weight:850!important;
+ padding:0 3px!important;
+ cursor:pointer!important;
+}
+@media(max-height:660px){
+ html.at-signin-framed #webLoginDialog #webSignupForm,
+ html.at-login-route #webLoginDialog #webSignupForm {gap:4px!important}
+ html.at-signin-framed #webLoginDialog #webSignupForm .at-auth-return-note,
+ html.at-login-route #webLoginDialog #webSignupForm .at-auth-return-note {
+  margin-top:9px!important;font-size:15px!important;
+ }
+ html.at-signin-framed #webLoginDialog #webSignupForm .at-signup-field input {
+  height:clamp(30px,4.9vh,37px)!important;
+ }
+}
+@media(max-height:450px){
+ /* Landscape/keyboard fallback: keep every field reachable inside card. */
+ html.at-signin-framed #webLoginDialog .at-auth-panel:not([hidden]),
+ html.at-login-route #webLoginDialog .at-auth-panel:not([hidden]) {
+  overflow-y:auto!important;
+ }
+}

@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="/web/premium-fixes-v3.css?v=20261121-loginroute">
 <link rel="stylesheet" href="/web/visual-hotfix-v4.css?v=20261121-loginroute">
 <link rel="stylesheet" href="/login/login-route-v1.css?v=20261121-loginroute">
+<link rel="stylesheet" href="/login/login-panels-v2.css?v=20261121-inline2">
 </head>
 <body class="autotax-web-main">
 <main class="wrap">
@@ -58,49 +59,54 @@
     <button id="webLoginResend" type="button" class="outline" hidden style="margin-top:8px;width:100%">Gửi lại email xác minh</button>
     <p class="autotax-identity-hint" role="note">Tài khoản của <strong>AutoTax · tracuuhoadon.top</strong>. Xem <a href="/chinh-sach-bao-mat/">chính sách bảo mật</a>.</p>
    </form>
+   <section id="webSignupDialog" class="at-auth-panel at-signup-dialog" aria-labelledby="webSignupTitle" hidden>
+    <form id="webSignupForm">
+     <div class="web-dialog-head"><h2 id="webSignupTitle">Đăng ký</h2><button type="button" data-auth-back aria-label="Quay lại đăng nhập">←</button></div>
+     <div class="at-signup-field"><label for="webSignupName">Tên người dùng *</label><input id="webSignupName" required type="text" minlength="2" maxlength="100" autocomplete="name" placeholder="Tên hiển thị"></div>
+     <div class="at-signup-field"><label for="webSignupUsername">Tên đăng nhập *</label><input id="webSignupUsername" type="text" required minlength="4" maxlength="32" autocomplete="off" spellcheck="false" placeholder="Ví dụ: nguyenvana" pattern="[a-z][a-z0-9]{3,31}"></div>
+     <div class="at-signup-field at-signup-field--email"><label for="webSignupEmail">Địa chỉ email *</label><input id="webSignupEmail" required type="email" autocomplete="email" placeholder="ten@gmail.com"></div>
+     <div class="at-signup-field"><label for="webSignupPassword">Mật khẩu AutoTax *</label><input id="webSignupPassword" type="password" required minlength="8" maxlength="128" autocomplete="new-password" placeholder="Tối thiểu 8 ký tự"></div>
+     <div class="at-signup-field"><label for="webSignupConfirm">Xác nhận mật khẩu *</label><input id="webSignupConfirm" type="password" required minlength="8" maxlength="128" autocomplete="new-password" placeholder="Nhập lại mật khẩu"></div>
+     <p class="autotax-identity-hint" role="note">Đặt mật khẩu riêng cho AutoTax, không dùng mật khẩu Gmail hoặc cổng Thuế. <a href="/chinh-sach-bao-mat/">Chính sách bảo mật</a>.</p>
+     <p id="webSignupStatus" class="web-dialog-status" hidden role="status" aria-live="polite"></p>
+     <div class="web-dialog-actions"><button id="webSignupSubmit" type="submit">Tạo tài khoản</button><button type="button" data-auth-back class="outline">Quay lại</button></div>
+     <p class="at-auth-return-note">Đã có tài khoản? <button type="button" data-auth-back>Đăng nhập</button></p>
+    </form>
+   </section>
+   <section id="webForgotDialog" class="at-auth-panel" aria-labelledby="webForgotTitle" hidden>
+    <form id="webForgotForm">
+     <div class="web-dialog-head"><h2 id="webForgotTitle">Quên mật khẩu</h2><button type="button" data-auth-back aria-label="Quay lại đăng nhập">←</button></div>
+     <label for="webForgotEmail">Email đã đăng ký (không dùng username)</label><input id="webForgotEmail" type="email" required autocomplete="email">
+     <p id="webForgotStatus" class="web-dialog-status" hidden role="status"></p>
+     <div class="web-dialog-actions"><button id="webForgotSubmit" type="submit">Gửi email reset</button><button type="button" data-auth-back class="outline">Quay lại</button></div>
+    </form>
+   </section>
+   <section id="webResetSentDialog" class="at-auth-panel" aria-label="Kiểm tra email" hidden>
+    <h2>Kiểm tra email của bạn</h2><p>AutoTax đã tiếp nhận yêu cầu. Nếu email có tài khoản, liên kết đặt lại mật khẩu sẽ được gửi tới hộp thư (hãy kiểm tra cả thư mục Spam).</p>
+    <p>Màn hình sẽ trở về đăng nhập sau 10 giây.</p><button id="webResetSentClose" type="button">Quay lại</button>
+   </section>
+   <section id="webNewPasswordDialog" class="at-auth-panel" aria-labelledby="webNewPasswordTitle" hidden>
+    <form id="webNewPasswordForm">
+     <div class="web-dialog-head"><h2 id="webNewPasswordTitle">Đặt mật khẩu mới</h2><button type="button" data-auth-back aria-label="Quay lại đăng nhập">←</button></div>
+     <label for="webNewPassword">Mật khẩu mới</label><input id="webNewPassword" type="password" required minlength="8" maxlength="128" autocomplete="new-password">
+     <label for="webNewPasswordConfirm">Nhập lại mật khẩu mới</label><input id="webNewPasswordConfirm" type="password" required minlength="8" maxlength="128" autocomplete="new-password">
+     <p id="webNewPasswordStatus" class="web-dialog-status" hidden role="status"></p>
+     <div class="web-dialog-actions"><button id="webNewPasswordSave" type="submit">Đổi mật khẩu</button><button type="button" data-auth-back class="outline">Quay lại</button></div>
+    </form>
+   </section>
   </section>
  </div>
 </dialog>
 </main>
-<dialog id="webSignupDialog" class="web-account-dialog at-signup-dialog" aria-labelledby="webSignupTitle">
- <form id="webSignupForm">
-  <div class="web-dialog-head"><h2 id="webSignupTitle">Đăng ký AutoTax</h2><button type="button" data-web-close="webSignupDialog" aria-label="Đóng">✕</button></div>
-  <div class="at-signup-field"><label for="webSignupName">Tên người dùng *</label><input id="webSignupName" required type="text" minlength="2" maxlength="100" autocomplete="name" placeholder="Tên hiển thị"></div>
-  <div class="at-signup-field"><label for="webSignupUsername">Tên đăng nhập *</label><input id="webSignupUsername" type="text" required minlength="4" maxlength="32" autocomplete="off" spellcheck="false" placeholder="Ví dụ: nguyenvana" pattern="[a-z][a-z0-9]{3,31}"></div>
-  <div class="at-signup-field at-signup-field--email"><label for="webSignupEmail">Địa chỉ email *</label><input id="webSignupEmail" required type="email" autocomplete="email" placeholder="ten@gmail.com"></div>
-  <div class="at-signup-field"><label for="webSignupPassword">Mật khẩu AutoTax *</label><input id="webSignupPassword" type="password" required minlength="8" maxlength="128" autocomplete="new-password" placeholder="Tối thiểu 8 ký tự"></div>
-  <div class="at-signup-field"><label for="webSignupConfirm">Xác nhận mật khẩu *</label><input id="webSignupConfirm" type="password" required minlength="8" maxlength="128" autocomplete="new-password" placeholder="Nhập lại mật khẩu"></div>
-  <p class="autotax-identity-hint" role="note">Đặt mật khẩu riêng cho AutoTax, không dùng mật khẩu Gmail hoặc cổng Thuế. <a href="/chinh-sach-bao-mat/">Chính sách bảo mật</a>.</p>
-  <p id="webSignupStatus" class="web-dialog-status" hidden role="status" aria-live="polite"></p>
-  <div class="web-dialog-actions"><button id="webSignupSubmit" type="submit">Tạo tài khoản</button><button type="button" data-web-close="webSignupDialog" class="outline">Quay lại</button></div>
- </form>
-</dialog>
-<dialog id="webForgotDialog" class="web-account-dialog" aria-labelledby="webForgotTitle">
- <form id="webForgotForm">
-  <div class="web-dialog-head"><h2 id="webForgotTitle">Quên mật khẩu</h2><button type="button" data-web-close="webForgotDialog" aria-label="Đóng">✕</button></div>
-  <label for="webForgotEmail">Email đã đăng ký (không dùng username)</label><input id="webForgotEmail" type="email" required autocomplete="email">
-  <p id="webForgotStatus" class="web-dialog-status" hidden role="status"></p>
-  <div class="web-dialog-actions"><button id="webForgotSubmit" type="submit">Gửi email reset</button><button type="button" data-web-close="webForgotDialog" class="outline">Đóng</button></div>
- </form>
-</dialog>
-<dialog id="webResetSentDialog" class="web-account-dialog" aria-label="Kiểm tra email">
- <h2>Kiểm tra email của bạn</h2><p>AutoTax đã tiếp nhận yêu cầu. Nếu email có tài khoản, liên kết đặt lại mật khẩu sẽ được gửi tới hộp thư (hãy kiểm tra cả thư mục Spam).</p>
- <p>Thông báo tự đóng sau 10 giây.</p><button id="webResetSentClose" type="button">Đóng</button>
-</dialog>
-<dialog id="webNewPasswordDialog" class="web-account-dialog" aria-labelledby="webNewPasswordTitle">
- <form id="webNewPasswordForm">
-  <div class="web-dialog-head"><h2 id="webNewPasswordTitle">Đặt mật khẩu mới</h2><button type="button" data-web-close="webNewPasswordDialog" aria-label="Đóng">✕</button></div>
-  <label for="webNewPassword">Mật khẩu mới</label><input id="webNewPassword" type="password" required minlength="8" maxlength="128" autocomplete="new-password">
-  <label for="webNewPasswordConfirm">Nhập lại mật khẩu mới</label><input id="webNewPasswordConfirm" type="password" required minlength="8" maxlength="128" autocomplete="new-password">
-  <p id="webNewPasswordStatus" class="web-dialog-status" hidden role="status"></p>
-  <div class="web-dialog-actions"><button id="webNewPasswordSave" type="submit">Đổi mật khẩu</button><button type="button" data-web-close="webNewPasswordDialog" class="outline">Đóng</button></div>
- </form>
-</dialog>
+
+
+
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.76.1/dist/umd/supabase.js"></script>
 <script id="autotax-supabase-cdn-fallback">if(!window.supabase){document.write('<scr'+'ipt src="https://unpkg.com/@supabase/supabase-js@2.76.1/dist/umd/supabase.js"></scr'+'ipt>')}</script>
 <script src="/account-flow.js?v=20261107pass8"></script>
 <script src="/auth-extension-bridge.js?v=1.2.30.4.12"></script>
-<script src="/login/login-auth-v1.js?v=20261121-loginroute"></script>
+<script src="/login/login-auth-v1.js?v=20261121-inline2"></script>
 <script src="/password-toggle.js?v=116"></script>
 </body>
 </html>

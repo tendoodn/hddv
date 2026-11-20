@@ -111,10 +111,13 @@ async function readDirect(url,row,lookup){
  }finally{clearTimeout(timeout)}
 }
 
-async function resolveInvoice(row,app,context){
+async function resolveInvoice(row,app,context,{useAddon=false}={}){
  const started=clock(),failures=[];
  let detailMs=0,issuerMs=0,sourceMethod='',sourceHost='';
- const addon=bridge();
+ // Independent Web/Lite/PWA PDF and ZIP never require or wait for Chrome.
+ // An extension may be opted into explicitly by a future standalone control,
+ // but it is not an implicit prerequisite for PDF output.
+ const addon=useAddon===true?bridge():null;
  let detail=app.peekDetail?.(row);
  if(detail?.error)detail=null;
  let lookup=lookupFor(row,detail);
@@ -283,12 +286,12 @@ async function resolveInvoice(row,app,context){
  return result('',null);
 }
 
-function resolve(row,app=window.WebInvoiceApp){
+function resolve(row,app=window.WebInvoiceApp,options={}){
  const context=invoiceContext(app);
- const key=JSON.stringify([context,row.kind,row.form,row.nbmst,row.nmmst,
+ const key=JSON.stringify([context,options.useAddon===true,row.kind,row.form,row.nbmst,row.nmmst,
   row.khmshdon,row.khhdon,row.shdon]);
  if(!inFlight.has(key)){
-  const pending=resolveInvoice(row,app,context).finally(()=>inFlight.delete(key));
+  const pending=resolveInvoice(row,app,context,options).finally(()=>inFlight.delete(key));
   inFlight.set(key,pending);
  }
  return inFlight.get(key);

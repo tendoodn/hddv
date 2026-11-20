@@ -230,3 +230,236 @@ html:not(.autotax-auth-gated) .at-premium-sidebar [hidden] {display:none!importa
  html:not(.autotax-auth-gated) body .autotax-guide :is(h2,h3,p) {color:#dce7f8!important}
  html:not(.autotax-auth-gated) body .at-premium-sidebar {background:#121a2b!important}
 }
+
+
+/* AUTOTAX READABILITY & FOOTER V5 — 21/11/2026.
+   Keep light-mode legibility even with legacy Web styles and a coarse-pointer
+   browser using a wide layout viewport (Cốc Cốc / Android desktop view). */
+@media (prefers-color-scheme: light) {
+  html:not(.autotax-auth-gated) body:is(.autotax-web-main,.at-lite-page)
+    #searchForm :is(.date-help,.field-note p,#gdtStatus,#captchaStatus,
+                    .vault-inline,.vault-inline span,.mst-picker-notice,
+                    .captcha-info span,.autotax-desktop-folder-row small,
+                    #openingStockHint,.field>small),
+  html:not(.autotax-auth-gated) body:is(.autotax-web-main,.at-lite-page)
+    #searchForm > small {
+    color:#42536b!important;
+    -webkit-text-fill-color:#42536b!important;
+    opacity:1!important;
+  }
+  html:not(.autotax-auth-gated) body:is(.autotax-web-main,.at-lite-page)
+    #searchForm .date-help {
+    color:#43546d!important;
+    -webkit-text-fill-color:#43546d!important;
+    opacity:1!important;
+  }
+  html:not(.autotax-auth-gated) body:is(.autotax-web-main,.at-lite-page)
+    #searchForm :is(#mstForgetPassword,#clearGdt,.vault-inline a) {
+    color:#9d3154!important;
+    -webkit-text-fill-color:#9d3154!important;
+    opacity:1!important;
+  }
+  html:not(.autotax-auth-gated) body:is(.autotax-web-main,.at-lite-page)
+    #searchForm .k-hint {
+    color:#a53e5a!important;
+    -webkit-text-fill-color:#a53e5a!important;
+    opacity:1!important;
+  }
+  html:not(.autotax-auth-gated) body:is(.autotax-web-main,.at-lite-page)
+    #searchForm :is(#fromDate,#toDate,#mstFree,#gdtPassword,
+                   #captchaInput,#openingStockInput,#kIndustry,#webUsageMode) {
+    background-color:#ffffff!important;
+    color:#22334d!important;
+    -webkit-text-fill-color:#22334d!important;
+    border-color:#cbd5e1!important;
+    opacity:1!important;
+    caret-color:#d83e65!important;
+  }
+  html:not(.autotax-auth-gated) body:is(.autotax-web-main,.at-lite-page)
+    #searchForm :is(#fromDate,#toDate,#mstFree,#gdtPassword,
+                   #captchaInput,#openingStockInput)::placeholder {
+    color:#64748b!important;
+    -webkit-text-fill-color:#64748b!important;
+    opacity:1!important;
+  }
+  html:not(.autotax-auth-gated) body:is(.autotax-web-main,.at-lite-page)
+    #searchForm :is(.vn-date-field,.password-wrap) {
+    color:#22334d!important;
+    background-color:#fff!important;
+    border-color:#cbd5e1!important;
+  }
+  html:not(.autotax-auth-gated) body:is(.autotax-web-main,.at-lite-page)
+    #searchForm .vn-date-field > button[id$="DatePick"] {
+    color:#334155!important;
+    -webkit-text-fill-color:#334155!important;
+    opacity:1!important;
+  }
+  html:not(.autotax-auth-gated) body:is(.autotax-web-main,.at-lite-page)
+    #searchForm :is(.autotax-kind-options .check,.autotax-kind-options .check span,
+                    .web-mode-controls label,.web-mode-controls small,
+                    .search-status-box small) {
+    color:#35465e!important;
+    -webkit-text-fill-color:#35465e!important;
+  }
+  html:not(.autotax-auth-gated) body:is(.autotax-web-main,.at-lite-page)
+    .result-card :is(#resultSummary,#localCacheRecoveryLine,.result-head p,
+                     .result-help,.selection-count,.result-page-info) {
+    color:#40536b!important;
+    -webkit-text-fill-color:#40536b!important;
+    opacity:1!important;
+  }
+  /* Solid white surface + dark copy, not an almost transparent dark footer. */
+  html:not(.autotax-auth-gated) body.autotax-footer-web > .autotax-public-footer {
+    background:#fff!important;
+    color:#27364e!important;
+    border-color:#dce3ed!important;
+    opacity:1!important;
+  }
+  body.autotax-footer-web > .autotax-public-footer
+    :is(.autotax-footer-title,.autotax-footer-independence) {
+    color:#27364e!important;
+    -webkit-text-fill-color:#27364e!important;
+    opacity:1!important;
+  }
+  body.autotax-footer-web > .autotax-public-footer
+    :is(.autotax-footer-contact,.autotax-footer-emails,
+        .autotax-footer-copy,.autotax-footer-dot) {
+    color:#475569!important;
+    -webkit-text-fill-color:#475569!important;
+    opacity:1!important;
+  }
+  body.autotax-footer-web > .autotax-public-footer a {
+    color:#a62f57!important;
+    -webkit-text-fill-color:#a62f57!important;
+    opacity:1!important;
+  }
+  body.autotax-footer-web > .autotax-public-footer .autotax-footer-bottom {
+    border-top-color:#dce3ed!important;
+  }
+}
+@media (prefers-color-scheme: dark) {
+  html:not(.autotax-auth-gated) body.autotax-footer-web > .autotax-public-footer {
+    background:#111a2b!important;
+    color:#edf3ff!important;
+    border-color:#354762!important;
+  }
+  body.autotax-footer-web > .autotax-public-footer
+    :is(.autotax-footer-title,.autotax-footer-independence) {
+    color:#edf3ff!important;
+    -webkit-text-fill-color:#edf3ff!important;
+  }
+  body.autotax-footer-web > .autotax-public-footer
+    :is(.autotax-footer-contact,.autotax-footer-emails,.autotax-footer-copy) {
+    color:#b8c7de!important;
+    -webkit-text-fill-color:#b8c7de!important;
+  }
+}
+/* Desktop-site mode on phones may report 980 CSS pixels, although its sidebar
+   already changes into a drawer via (pointer:coarse). Footer must follow the
+   same breakpoint as that drawer, not the old max-width:900 breakpoint. */
+@media (max-width:900px), (max-width:1100px) and (pointer:coarse) {
+  html:not(.autotax-auth-gated)
+    body.autotax-footer-web > .autotax-public-footer,
+  html[data-at-sidebar="collapsed"]:not(.autotax-auth-gated)
+    body.autotax-footer-web > .autotax-public-footer,
+  html[data-at-sidebar="expanded"]:not(.autotax-auth-gated)
+    body.autotax-footer-web > .autotax-public-footer {
+    position:relative!important;
+    inset:auto!important;
+    left:auto!important;right:auto!important;
+    display:grid!important;
+    width:100%!important;
+    min-width:0!important;
+    max-width:100%!important;
+    margin:0!important;
+    transform:none!important;
+    padding:16px clamp(12px,3.5vw,22px)!important;
+    box-sizing:border-box!important;
+    overflow-x:hidden!important;
+    text-align:center!important;
+    overflow-wrap:anywhere!important;
+  }
+  body.autotax-footer-web > .autotax-public-footer
+    :is(.autotax-footer-contact,.autotax-footer-emails,
+        .autotax-footer-bottom,.autotax-footer-copy,.autotax-footer-independence) {
+    width:100%!important;
+    max-width:100%!important;
+    min-width:0!important;
+    margin-inline:0!important;
+    box-sizing:border-box!important;
+    white-space:normal!important;
+    overflow-wrap:anywhere!important;
+    text-align:center!important;
+  }
+  body.autotax-footer-web > .autotax-public-footer .autotax-footer-desktop-links {
+    display:none!important;
+  }
+  body.autotax-footer-web > .autotax-public-footer .autotax-footer-mobile-links {
+    display:block!important;
+    min-width:0!important;
+  }
+  /* Contact already appears above: no duplicate mobile contact row. */
+  body.autotax-footer-web > .autotax-public-footer .autotax-footer-mobile-support {
+    display:none!important;
+  }
+  body.autotax-footer-web > .autotax-public-footer .autotax-footer-mobile-row {
+    display:flex!important;
+    justify-content:center!important;
+    align-items:center!important;
+    flex-wrap:wrap!important;
+    white-space:normal!important;
+    gap:4px 6px!important;
+    min-width:0!important;
+    max-width:100%!important;
+  }
+  body.autotax-footer-web > .autotax-public-footer .autotax-footer-bottom {
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr)!important;
+    gap:6px!important;
+    justify-items:center!important;
+    align-items:center!important;
+  }
+  body.autotax-footer-web > .autotax-public-footer a {
+    display:inline!important;
+    max-width:100%!important;
+    overflow-wrap:anywhere!important;
+    white-space:normal!important;
+  }
+}
+
+
+/* Selection controls outside #searchForm also need explicit ink contrast. */
+@media (prefers-color-scheme: light) {
+  html:not(.autotax-auth-gated) body:is(.autotax-web-main,.at-lite-page)
+    :is(#webUsageMode,#visibleKind,.web-mode-controls select,
+        .export-toolbar select,.result-page-nav select,
+        .stock-export select,.mst-picker-menu .mst-picker-search) {
+    color-scheme:light!important;
+    color:#24364e!important;
+    -webkit-text-fill-color:#24364e!important;
+    background-color:#fff!important;
+    border-color:#cbd5e1!important;
+    opacity:1!important;
+  }
+  html:not(.autotax-auth-gated) body:is(.autotax-web-main,.at-lite-page)
+    :is(#webUsageMode,#visibleKind,.web-mode-controls select,
+        .export-toolbar select,.stock-export select) option {
+    color:#24364e!important;
+    background:#fff!important;
+  }
+  html:not(.autotax-auth-gated) body:is(.autotax-web-main,.at-lite-page)
+    :is(#webUsageMode,.web-mode-controls select):disabled {
+    background:#f1f5f9!important;
+    color:#52647d!important;
+    -webkit-text-fill-color:#52647d!important;
+    opacity:1!important;
+    cursor:not-allowed;
+  }
+  html:not(.autotax-auth-gated) body:is(.autotax-web-main,.at-lite-page)
+    :is(.web-mode-controls label,.web-mode-controls small,
+        #webUsageModeHint,.account-email-label,#mstProfileCount) {
+    color:#42536b!important;
+    -webkit-text-fill-color:#42536b!important;
+    opacity:1!important;
+  }
+}

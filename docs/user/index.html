@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="vi">
 <head>
+<script id="at-user-embedded-marker">try{if(window.self!==window.top&&new URLSearchParams(location.search).get('embedded')==='1')document.documentElement.classList.add('at-user-embed')}catch(_){}</script>
 <script src="/autotax-contract.js?v=1.2.30.4.12-db20261115"></script>
 <meta name="application-version" content="1.2.30.4.12.TEST19">
 <script src="/mobile-rules-v126.js?v=130perf1"></script><meta name="robots" content="noindex,nofollow"><meta name="description" content="Đăng nhập và quản lý tài khoản AutoTax, gói sử dụng và phân quyền nhóm.">
@@ -467,6 +468,23 @@ body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-
  transform:rotate(18deg);outline-offset:3px;
 }
 </style>
+<style id="at-user-embedded-style">
+html.at-user-embed,html.at-user-embed body {margin:0!important;padding:0!important;max-width:none!important;min-width:0!important;zoom:1!important;transform:none!important;overflow-x:hidden!important}
+html.at-user-embed body>main.wrap {max-width:none!important;width:100%!important;margin:0!important;padding:14px!important}
+html.at-user-embed body>main.wrap>header {display:none!important}
+html.at-user-embed #dashboard {margin:0!important}
+html.at-user-embed .portal-account-head {margin-top:0!important}
+@media(prefers-color-scheme:dark) {
+ html.at-user-embed,html.at-user-embed body {background:#171117!important;color:#f8f2f5!important}
+ html.at-user-embed :is(.panel,.autotax-account-tabs,.portal-account-head) {background-color:#211920!important;color:#f8f2f5!important;border-color:#563945!important}
+ html.at-user-embed :is(.panel h2,.panel h3,.panel strong,.row h2,.muted) {color:#f2e7ed!important}
+ html.at-user-embed :is(.panel input,.panel select,.panel textarea) {background:#2b222b!important;color:#fff!important;border-color:#67505d!important}
+ html.at-user-embed :is(.autotax-tab,.secondary) {background:#352831!important;color:#fff!important;border-color:#64414f!important}
+ html.at-user-embed .autotax-tab.is-active {background:#b92d53!important;color:#fff!important}
+ html.at-user-embed :is(table,th,td) {color:#f8f2f5!important;border-color:#543c49!important}
+ html.at-user-embed table th {background:#382732!important}
+}
+</style>
 </head>
 <body>
 <main class="wrap"><h1 class="autotax-page-title" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">Thông tin tài khoản AutoTax</h1>
@@ -759,5 +777,20 @@ body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-
 <script src="./user/route-panels.js?v=20261106grantcenter136"></script>
 <script src="./release-notice-v128.js?v=20261111cost1"></script>
 <script src="../dialog-lock-v122.js?v=1220"></script><script src="/autotax-brand-contrast-v126.js?v=1.2.30.4.12"></script>
+<script id="at-user-embed-bridge">(()=>{
+ if(!document.documentElement.classList.contains('at-user-embed'))return;
+ document.getElementById('returnSearchLink')?.addEventListener('click',e=>{
+  e.preventDefault();if(window.parent!==window)window.parent.postMessage({type:'autotax:close-account-panel'},location.origin);
+ });
+ const panel=new URLSearchParams(location.search).get('panel');
+ if(panel!=='plans')return;
+ let attempts=0;
+ const timer=setInterval(()=>{
+  const target=document.getElementById('planSection');
+  if(target&&target.getBoundingClientRect().height>0){
+   target.scrollIntoView({block:'start',behavior:'auto'});clearInterval(timer);
+  }else if(++attempts>=40)clearInterval(timer);
+ },150);
+})()</script>
 </body>
 </html>

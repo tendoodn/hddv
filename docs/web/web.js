@@ -139,8 +139,8 @@ const progress=msg=>{
  num.textContent=String(++progressIndex).padStart(2,'0');
  const message=document.createElement('span');message.textContent=String(msg||'Đang xử lý…');
  line.append(num,message);log.append(line);
- while(log.children.length>20)log.firstElementChild.remove();
- const count=$('progressConsoleCount');if(count)count.textContent=log.children.length+' / 20';
+ while(log.children.length>5)log.firstElementChild.remove();
+ const count=$('progressConsoleCount');if(count)count.textContent=log.children.length+' / 5';
  log.scrollTop=log.scrollHeight;
  document.dispatchEvent(new CustomEvent('autotax-lite-progress',{detail:{message:String(msg||'Đang xử lý…')}}));
 };

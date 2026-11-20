@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 670 146" role="img" aria-labelledby="title desc">
+<title id="title">AutoTax</title><desc id="desc">AutoTax wordmark, custom angular A and rose-red swoosh</desc>
+<g>
+  <path d="M13 126 79 16c3-5 10-5 13 1l61 109h-32L85 56l-24 42h43l13 25H47L35 138H7z" fill="#142035"/>
+  <path d="M12 132c38-39 75-50 112-39 12 4 19 8 26 14-50-16-90-4-138 31z" fill="#FF4E77"/>
+  <path d="M80 16c5-5 11-4 15 4l15 27H78z" fill="#142035"/>
+</g>
+<text x="151" y="116" fill="#142035" font-family="Inter,'Arial Black',Arial,Helvetica,sans-serif" font-size="112" font-weight="900" letter-spacing="-7">uto</text>
+<text x="345" y="116" fill="#FF5077" font-family="Inter,'Arial Black',Arial,Helvetica,sans-serif" font-size="112" font-weight="900" letter-spacing="-7">Tax</text>
+</svg>

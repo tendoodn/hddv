@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="vi" class="autotax-auth-gated at-login-route at-signin-fullbleed">
+<html lang="vi" class="autotax-auth-gated at-login-route at-signin-framed">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -18,9 +18,20 @@
 <link rel="stylesheet" href="/web/visual-hotfix-v4.css?v=20261121-loginroute">
 <link rel="stylesheet" href="/signin/signin-route-v2.css?v=20261121-fullbleed-v2">
 <link rel="stylesheet" href="/signin/signin-panels-v2.css?v=20261121-fullbleed-v2">
+<link rel="stylesheet" href="/signin/signin-framed-v3.css?v=20261121-framed3">
 </head>
 <body class="autotax-web-main">
 <main class="wrap">
+<header class="at-signin-header" aria-label="AutoTax">
+ <a class="at-signin-header-brand" href="/signin/" aria-label="Đăng nhập AutoTax">
+  <picture><source media="(prefers-color-scheme: light)" srcset="/assets/autotax-wordmark-reference-light-v2.svg">
+   <img src="/assets/autotax-wordmark-reference-dark-v2.svg" alt="AutoTax" width="167" height="40"></picture><span>WEB</span>
+ </a>
+ <nav class="at-signin-header-links" aria-label="Ứng dụng AutoTax">
+  <a href="/signin/?next=%2Flite%2F">Bản Rút Gọn</a>
+  <a href="https://drive.google.com/drive/folders/1q8l5pDqb0UzxFF2ma7Nm6KQyGX9UB0WF" target="_blank" rel="noopener noreferrer">Tải Extension Chrome</a>
+ </nav>
+</header>
 <dialog id="webLoginDialog" class="web-account-dialog" aria-labelledby="webLoginTitle">
  <div class="at-login-shell">
   <aside class="at-login-story" aria-label="Giới thiệu AutoTax">
@@ -31,6 +42,16 @@
     <p>Tra cứu, quản lý và xuất dữ liệu hóa đơn điện tử thuận tiện hơn trên cùng một không gian làm việc.</p>
    </div>
    <div class="at-invoice-art" aria-hidden="true"><span class="at-orbit"></span><div class="at-invoice-card"><strong>HÓA ĐƠN ĐIỆN TỬ</strong><span class="at-invoice-line"></span><span class="at-invoice-line"></span><span class="at-invoice-line"></span></div><span class="at-invoice-check">✓</span></div>
+   <div class="at-login-showcase" aria-label="Tiện ích AutoTax">
+    <div class="at-login-showcase-head"><span class="at-login-showcase-mark" aria-hidden="true">▤</span><span class="at-login-showcase-title"><strong>Không gian làm việc AutoTax</strong><small>Các công cụ trong tầm tay</small></span></div>
+    <div class="at-login-feature-list">
+     <div class="at-login-feature"><span aria-hidden="true">↗</span> Tra cứu mua vào, bán ra <span aria-hidden="true">✓</span></div>
+     <div class="at-login-feature"><span aria-hidden="true">▧</span> Xuất Excel và XML <span aria-hidden="true">✓</span></div>
+     <div class="at-login-feature"><span aria-hidden="true">▤</span> Tải PDF hóa đơn <span aria-hidden="true">✓</span></div>
+     <div class="at-login-feature"><span aria-hidden="true">⌕</span> Quản lý nhiều mã số thuế <span aria-hidden="true">✓</span></div>
+    </div>
+   </div>
+   <div class="at-login-story-foot"><span>AutoTax · tracuuhoadon.top</span><span>Thiết kế cho công việc hằng ngày</span></div>
 
   </aside>
   <section class="at-login-form-panel" aria-label="Thông tin đăng nhập">

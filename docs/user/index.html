@@ -469,20 +469,36 @@ body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-
 }
 </style>
 <style id="at-user-embedded-style">
-html.at-user-embed,html.at-user-embed body {margin:0!important;padding:0!important;max-width:none!important;min-width:0!important;zoom:1!important;transform:none!important;overflow-x:hidden!important}
-html.at-user-embed body>main.wrap {max-width:none!important;width:100%!important;margin:0!important;padding:14px!important}
-html.at-user-embed body>main.wrap>header {display:none!important}
-html.at-user-embed #dashboard {margin:0!important}
+html.at-user-embed,html.at-user-embed body {
+ margin:0!important;padding:0!important;min-width:0!important;max-width:none!important;
+ zoom:1!important;transform:none!important;overflow-x:hidden!important;
+}
+html.at-user-embed body>main.wrap {width:100%!important;max-width:none!important;margin:0!important;padding:15px!important}
+html.at-user-embed body>main.wrap>header,
+html.at-user-embed .autotax-public-footer {display:none!important}
+html.at-user-embed #dashboard {margin:0!important;max-width:none!important}
 html.at-user-embed .portal-account-head {margin-top:0!important}
-@media(prefers-color-scheme:dark) {
- html.at-user-embed,html.at-user-embed body {background:#171117!important;color:#f8f2f5!important}
- html.at-user-embed :is(.panel,.autotax-account-tabs,.portal-account-head) {background-color:#211920!important;color:#f8f2f5!important;border-color:#563945!important}
- html.at-user-embed :is(.panel h2,.panel h3,.panel strong,.row h2,.muted) {color:#f2e7ed!important}
- html.at-user-embed :is(.panel input,.panel select,.panel textarea) {background:#2b222b!important;color:#fff!important;border-color:#67505d!important}
- html.at-user-embed :is(.autotax-tab,.secondary) {background:#352831!important;color:#fff!important;border-color:#64414f!important}
- html.at-user-embed .autotax-tab.is-active {background:#b92d53!important;color:#fff!important}
- html.at-user-embed :is(table,th,td) {color:#f8f2f5!important;border-color:#543c49!important}
- html.at-user-embed table th {background:#382732!important}
+@media(prefers-color-scheme:light){
+ html.at-user-embed,html.at-user-embed body{background:#f9fafc!important;color:#172033!important}
+ html.at-user-embed .panel {background:#fff!important;border-color:#e3e8ef!important;color:#172033!important}
+ html.at-user-embed .plan.stat {background:#f6f8fc!important;border-color:#e3e8ef!important;color:#172033!important}
+ html.at-user-embed .plan.stat :is(strong,small){color:#172033!important}
+ html.at-user-embed .plan.stat small{color:#627085!important}
+}
+@media(prefers-color-scheme:dark){
+ html.at-user-embed,html.at-user-embed body{background:#0b101d!important;color:#f7faff!important}
+ html.at-user-embed .panel {background:#182236!important;border-color:#354762!important;color:#f7faff!important}
+ html.at-user-embed .panel :is(h2,h3),html.at-user-embed .portal-account-head strong{color:#f4f7ff!important}
+ html.at-user-embed .plan.stat {background:#22324a!important;color:#f7faff!important;border:1px solid #4a5d79!important}
+ html.at-user-embed .plan.stat :is(strong,small) {color:#f7faff!important}
+ html.at-user-embed .plan.stat small {color:#c0cce0!important}
+ html.at-user-embed .panel :is(input,select,textarea) {background:#1c2b44!important;color:#fff!important;border-color:#4a5d79!important}
+ html.at-user-embed .autotax-tab,html.at-user-embed .secondary {background:#293a53!important;color:#f7faff!important;border-color:#556a87!important}
+ html.at-user-embed .autotax-tab.is-active {background:#bb3e62!important;color:#fff!important}
+ html.at-user-embed table th {background:#2b3b53!important;color:#f7faff!important}
+ html.at-user-embed table td {color:#e8eefb!important;border-color:#435774!important}
+ html.at-user-embed :is(.package-grid .plan,.package-grid .card) {background:#1f2d43!important;color:#f7faff!important;border-color:#3d526f!important}
+ html.at-user-embed :is(.package-grid .plan,.package-grid .card) :is(h3,small,strong,p,span){color:#f7faff!important}
 }
 </style>
 </head>

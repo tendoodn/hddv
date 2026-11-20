@@ -318,7 +318,7 @@
   // positioned inside the signature panel; text remains the topmost layer.
   function drawSignatureTick(doc,x,y,w,h){
     const tw=Math.min(47,w*0.18),th=tw*PDF_DECORATION.tick.height/PDF_DECORATION.tick.width;
-    const left=x+w-tw-25,top=y+h-th-2; // Low-right within signature box
+    const left=x+(w-tw)/2,top=y+h-th-2; // Low-right within signature box
     doc.ops.push(`q ${num(tw)} 0 0 ${num(th)} ${num(left)} ${num(H-top-th)} cm /ImTick Do Q`);
   }
 

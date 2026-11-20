@@ -1,6 +1,13 @@
 <!doctype html>
 <html lang="vi" class="autotax-auth-gated at-workspace-route">
 <head>
+<script id="at-theme-init-v6">
+(()=>{try{
+ const stored=localStorage.getItem('autotax-theme-choice');
+ document.documentElement.dataset.atTheme=(stored==='light'||stored==='dark')
+  ?stored:(matchMedia('(prefers-color-scheme:light)').matches?'light':'dark');
+}catch(e){document.documentElement.dataset.atTheme='light'}})();
+</script>
 <script src="/autotax-contract.js?v=1.2.30.4.12-db20261115"></script>
 <meta name="application-version" content="1.2.30.4.12.TEST19">
 <script src="/mobile-rules-v126.js?v=20261108text121"></script>
@@ -526,6 +533,7 @@ html.at-workspace-route:not(.autotax-auth-gated) #atRouteChecking {display:none!
 #atRouteChecking a {color:#d83257}
 @media(prefers-color-scheme:dark){#atRouteChecking{background:#0b101d;color:#eef3ff}}
 </style>
+<link rel="stylesheet" href="./web/workspace-refine-v6.css?v=20261121-sidebarv6">
 </head>
 <body class="autotax-web-main">
 <div id="atRouteChecking" role="status" aria-live="polite"><p>Đang kiểm tra phiên đăng nhập AutoTax…<br><a href="/signin/">Đến trang đăng nhập</a></p></div>
@@ -613,6 +621,11 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
   </div></details>
   <button type="button" data-at-go="settings" id="atSettingsMenu" title="Thiết lập"><span class="at-side-icon" aria-hidden="true">⚙</span><span class="at-side-copy">Thiết lập · Tài khoản</span></button>
  </nav>
+ <button type="button" id="atThemeToggle" class="at-side-theme-switch"
+  title="Chuyển giữa giao diện sáng và tối" aria-label="Chuyển giao diện sáng hoặc tối">
+  <span class="at-side-icon" aria-hidden="true">☀</span>
+  <span class="at-side-copy">Chế độ sáng</span>
+ </button>
  <div class="at-side-foot">AutoTax · Không gian làm việc</div>
 </aside>
 <div id="atSidebarBackdrop" class="at-sidebar-backdrop" hidden></div>
@@ -1103,5 +1116,5 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
  <iframe id="invoicePdfPreviewFrame" title="Bản xem PDF hóa đơn" hidden></iframe>
 </dialog>
 <script src="/autotax-brand-contrast-v126.js?v=1.2.30.4.12"></script>
-<script src="./web/premium-shell-v2.js?v=20261121-mobiletheme-v4"></script>
+<script src="./web/premium-shell-v2.js?v=20261121-sidebarv6"></script>
 </body></html>

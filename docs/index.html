@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="Biểu tượng AutoTax - công cụ tra cứu hóa đơn điện tử độc lập">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"AutoTax","applicationCategory":"BusinessApplication","operatingSystem":"Web, Chrome","url":"https://tracuuhoadon.top/","description":"Công cụ độc lập hỗ trợ tra cứu hóa đơn điện tử, quản lý MST, xem PDF, lưu cục bộ và xuất Excel, XML, HTML, PDF.","inLanguage":"vi","offers":{"@type":"Offer","url":"https://tracuuhoadon.top/user/#planSection"}}</script>
 <meta name="description" content="Tra cứu hóa đơn điện tử mua vào, bán ra theo MST và khoảng ngày. Xem PDF hóa đơn, tổng hợp thuế, xuất Excel/XML và dùng AutoTax Lite trên điện thoại.">
-<link rel="stylesheet" href="./web/web.css?v=20261120-test23-no-period">
+<link rel="stylesheet" href="./web/web.css?v=20261120-web-excel-extras">
 <link rel="preconnect" href="https://img.vietqr.io">
 <link rel="dns-prefetch" href="//img.vietqr.io">
 <style>
@@ -778,6 +778,18 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
         <button id="exportPdf" type="button" title="Ưu tiên PDF gốc nhà phát hành → PDF dựng AutoTax. Chỉ xuất một PDF cho mỗi hóa đơn.">Tải PDF</button>
       </div>
     </div>
+    <details id="webExcelSheetOptions" class="web-excel-sheet-options">
+      <summary>Sheet thêm trong Excel</summary>
+      <div class="web-excel-sheet-grid" role="group" aria-label="Chọn sheet bổ sung cho file Excel">
+        <label><input type="checkbox" name="webExcelSheet" value="risk" checked> Kiểm tra rủi ro HĐ</label>
+        <label><input type="checkbox" name="webExcelSheet" value="seller"> Kiểm tra rủi ro MST</label>
+        <label><input type="checkbox" name="webExcelSheet" value="adjust" checked> HĐ điều chỉnh/thay thế</label>
+        <label><input type="checkbox" name="webExcelSheet" value="reduction" checked> Phụ lục giảm thuế GTGT</label>
+        <label><input type="checkbox" name="webExcelSheet" value="hdkd" checked> Bảng kê HĐKD</label>
+        <label><input type="checkbox" name="webExcelSheet" value="gtgt"> Tờ khai 01/GTGT tham khảo</label>
+      </div>
+      <small>DS hóa đơn và Chi tiết sản phẩm vẫn được giữ trong tệp xuất.</small>
+    </details>
     <div class="table-wrap"><table><thead><tr><th class="result-select-head"><label class="row-select result-select-stack"><span>Chọn</span><input id="selectAllInvoices" type="checkbox" title="Chọn toàn bộ hóa đơn đang hiển thị" aria-label="Chọn toàn bộ hóa đơn đang hiển thị"></label></th><th>Loại</th><th><button id="sortInvoiceDate" type="button" class="table-sort-btn" title="Xếp theo ngày lập">Ngày lập ↓</button></th><th>Ký hiệu / Số HĐ</th><th>Đơn vị bán hàng</th><th class="result-payment-head"><span class="result-payment-label">Tổng thanh toán</span></th><th>Trạng thái</th><th>Đã nhập</th><th>Thao tác hóa đơn</th></tr></thead><tbody id="resultRows"></tbody></table></div>
     <nav id="resultPageNav" class="result-page-nav" aria-label="Phân trang kết quả hóa đơn">
       <label for="resultPageSize" class="result-page-size-label">Số tờ/trang

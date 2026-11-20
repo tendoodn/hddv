@@ -256,7 +256,7 @@ function renderVisible(){
   checkbox.dataset.key=keyOf(r);checkbox.checked=checked.has(keyOf(r));
   checkbox.setAttribute('aria-label','Chọn hóa đơn '+(r.shdon||''));
   choice.append(checkbox);tr.append(choice);
-  const partner=r.kind==='purchase'?(r.nbten||r.nbmst):(r.nmten||r.nmmst);
+  const partner=r.nbten||r.nbmst||'—'; // This column is explicitly the seller, including outbound invoices.
   const d=r.tdlap?new Date(r.tdlap).toLocaleDateString('vi-VN'):'—';
   const values=[r.kind==='purchase'?'Mua vào':'Bán ra',d,
    [r.khhdon,r.shdon].filter(Boolean).join(' / '),partner||'—',

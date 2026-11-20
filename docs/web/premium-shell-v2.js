@@ -8,36 +8,14 @@
  if(!aside||!account||!frame||!pricing||!priceFrame)return;
  const mobile=()=>matchMedia('(max-width:900px), (max-width:1100px) and (pointer:coarse)').matches;
  const guest=()=>root.classList.contains('autotax-auth-gated');
- const accountTheme=()=>root.dataset.atTheme|| (matchMedia('(prefers-color-scheme:light)').matches?'light':'dark');
- const themeToggle=$('atThemeToggle');
- const savedTheme=()=>{try{return localStorage.getItem('autotax-theme-choice')||'auto'}catch{return 'auto'}};
- const effectiveTheme=()=>savedTheme()==='auto'
-  ?(matchMedia('(prefers-color-scheme:light)').matches?'light':'dark'):savedTheme();
- const updateTheme=()=>{
-  const mode=effectiveTheme();
-  root.dataset.atTheme=mode;
-  if(themeToggle){
-   const next=mode==='dark'?'sáng':'tối';
-   const action='Chuyển sang chế độ '+next;
-   const label=themeToggle.querySelector('.at-side-copy');
-   const icon=themeToggle.querySelector('.at-side-icon');
-   if(label)label.textContent='Chế độ '+next;
-   if(icon)icon.textContent=mode==='dark'?'☀':'☾';
-   themeToggle.title=action+' (mặc định theo trình duyệt)';
-   themeToggle.setAttribute('aria-label',action);
-  }
- };
- themeToggle?.addEventListener('click',()=>{
-  const next=root.dataset.atTheme==='light'?'dark':'light';
-  try{localStorage.setItem('autotax-theme-choice',next)}catch{}
-  updateTheme();sendAccountTheme();
- });
+ const colorQuery=matchMedia('(prefers-color-scheme:light)');
+ const accountTheme=()=>colorQuery.matches?'light':'dark';
+ const updateTheme=()=>{root.dataset.atTheme=accountTheme()};
  updateTheme();
  const sendAccountTheme=()=>{
   if(frame.contentWindow&&frame.getAttribute('src')!=='about:blank')
    frame.contentWindow.postMessage({type:'autotax:apply-ui-theme',theme:accountTheme()},location.origin);
  };
- const colorQuery=matchMedia('(prefers-color-scheme:light)');
  colorQuery.addEventListener?.('change',()=>{updateTheme();sendAccountTheme()});
  frame.addEventListener('load',sendAccountTheme);
  const setExpanded=expanded=>{

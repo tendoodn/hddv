@@ -501,6 +501,7 @@ body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-
 <link rel="stylesheet" href="../web/workspace-theme-v1.css?v=20261120-layoutv2">
 <link rel="stylesheet" href="../web/premium-workspace-v2.css?v=20261120-layoutv2">
 <link rel="stylesheet" href="../web/premium-auth-v2.css?v=20261120-layoutv2">
+<link rel="stylesheet" href="../web/premium-fixes-v3.css?v=20261121-v3">
 </head>
 <body class="at-lite-page">
 <style>
@@ -538,10 +539,10 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 </script>
 <main class="wrap">
 <aside id="atSidebar" class="at-premium-sidebar" aria-label="Thanh menu AutoTax">
- <div class="at-side-head"><picture><source media="(prefers-color-scheme: light)" srcset="/assets/autotax-wordmark-rose-light-v1.svg"><img src="/assets/autotax-wordmark-rose-dark-v1.svg" alt="AutoTax" width="135" height="30"></picture><button type="button" class="at-side-toggle" id="atSidebarToggle" aria-label="Thu gọn hoặc mở rộng thanh menu" aria-expanded="true" title="Thu gọn">☰</button></div>
+ <div class="at-side-head"><picture><source media="(prefers-color-scheme: light)" srcset="/assets/autotax-wordmark-reference-light-v2.svg"><img src="/assets/autotax-wordmark-reference-dark-v2.svg" alt="AutoTax" width="135" height="30"></picture><button type="button" class="at-side-toggle" id="atSidebarToggle" aria-label="Thu gọn hoặc mở rộng thanh menu" aria-expanded="true" title="Thu gọn">☰</button></div>
  <nav class="at-side-nav" aria-label="Điều hướng công việc">
   <button type="button" data-at-go="overview" title="Tổng quan"><span class="at-side-icon" aria-hidden="true">⌂</span><span class="at-side-copy">Tổng quan</span></button>
-  <details open><summary title="Hóa đơn"><span class="at-side-icon" aria-hidden="true">▤</span><span class="at-side-copy">Hóa đơn</span></summary><div class="at-side-submenu">
+  <details id="atInvoiceSection" open hidden><summary title="Hóa đơn"><span class="at-side-icon" aria-hidden="true">▤</span><span class="at-side-copy">Hóa đơn</span></summary><div class="at-side-submenu">
    <button type="button" data-at-go="purchase" title="Mua vào">↳ <span class="at-side-copy">Mua vào</span></button>
    <button type="button" data-at-go="sold" title="Bán ra">↳ <span class="at-side-copy">Bán ra</span></button>
    <button type="button" data-at-go="search" title="Tra cứu">↳ <span class="at-side-copy">Tra cứu</span></button>
@@ -557,10 +558,14 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 <div id="atSidebarBackdrop" class="at-sidebar-backdrop" hidden></div>
 <button id="atSidebarTrigger" type="button" class="at-sidebar-trigger" aria-controls="atSidebar" aria-label="Mở menu AutoTax" aria-expanded="false">☰</button>
 <section id="atAccountPanel" class="at-account-panel" hidden aria-label="Thiết lập tài khoản">
- <div class="at-account-head"><h2>Thiết lập · Tài khoản AutoTax</h2><button type="button" id="atAccountClose" aria-label="Đóng thiết lập">✕ Đóng</button></div>
+ <div class="at-account-head"><h2>Thiết lập · Tài khoản AutoTax</h2><span class="at-account-note">Trang làm việc tài khoản · chọn menu bên trái để chuyển mục</span></div>
  <iframe id="atAccountFrame" title="Thiết lập tài khoản AutoTax" src="about:blank" loading="lazy" referrerpolicy="same-origin"></iframe>
 </section>
-  <div class="topbar"><a class="logo at-premium-brand" href="/" aria-label="AutoTax LITE"><picture><source media="(prefers-color-scheme: light)" srcset="/assets/autotax-wordmark-rose-light-v1.svg"><img class="at-premium-wordmark" src="/assets/autotax-wordmark-rose-dark-v1.svg" alt="AutoTax" width="176" height="40"></picture><span class="at-premium-edition">LITE</span></a>
+<section id="atPricingPanel" class="at-pricing-panel" hidden aria-label="Báo giá dịch vụ hóa đơn điện tử và thiết bị">
+ <div class="at-pricing-head"><h2>Dịch vụ HĐĐT &amp; Thiết bị</h2><a href="/hddt/" target="_blank" rel="noopener noreferrer">Mở trang báo giá riêng</a></div>
+ <iframe id="atPricingFrame" title="Báo giá Dịch vụ HĐĐT và Thiết bị" loading="lazy" src="about:blank"></iframe>
+</section>
+  <div class="topbar"><a class="logo at-premium-brand" href="/" aria-label="AutoTax LITE"><picture><source media="(prefers-color-scheme: light)" srcset="/assets/autotax-wordmark-reference-light-v2.svg"><img class="at-premium-wordmark" src="/assets/autotax-wordmark-reference-dark-v2.svg" alt="AutoTax" width="176" height="40"></picture><span class="at-premium-edition">LITE</span></a>
     <a id="liteHome" href="/" title="Quay lại trang chủ AutoTax">Về Trang chủ</a>
     <nav class="toplinks" aria-label="Tải ứng dụng AutoTax"><a id="extensionHeaderDownloadBtn" class="web-search-blink autotax-extension-cta" aria-disabled="true" title="Extension Chrome đang được ký và cập nhật" target="_blank" rel="noopener noreferrer">Đang cập nhật Extension Chrome</a><a id="appsHeaderDownloadBtn" class="web-search-blink autotax-extension-cta" href="#" role="button" hidden>Tải App</a></nav></div>
   <header class="hero">
@@ -570,7 +575,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 <dialog id="webLoginDialog" class="web-account-dialog" aria-labelledby="webLoginTitle">
  <div class="at-login-shell">
   <aside class="at-login-story" aria-label="Giới thiệu AutoTax">
-   <div class="at-login-brand"><picture><source media="(prefers-color-scheme: light)" srcset="/assets/autotax-wordmark-rose-light-v1.svg"><img src="/assets/autotax-wordmark-rose-dark-v1.svg" width="180" height="42" alt="AutoTax"></picture><span class="at-login-tag">● Nền tảng hóa đơn</span></div>
+   <div class="at-login-brand"><picture><source media="(prefers-color-scheme: light)" srcset="/assets/autotax-wordmark-reference-light-v2.svg"><img src="/assets/autotax-wordmark-reference-dark-v2.svg" width="180" height="42" alt="AutoTax"></picture><span class="at-login-tag">● Nền tảng hóa đơn</span></div>
    <div class="at-login-story-copy">
     <p class="at-login-story-eyebrow">Tối ưu công việc kế toán</p>
     <h2>Mọi hóa đơn,<br><span>trong một nơi.</span></h2>
@@ -589,7 +594,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
    <div class="at-login-story-foot"><span>AutoTax · tracuuhoadon.top</span><span>Thiết kế cho công việc hằng ngày</span></div>
   </aside>
   <section class="at-login-form-panel" aria-label="Thông tin đăng nhập">
-   <div class="at-login-mobile-brand"><picture><source media="(prefers-color-scheme: light)" srcset="/assets/autotax-wordmark-rose-light-v1.svg"><img src="/assets/autotax-wordmark-rose-dark-v1.svg" alt="AutoTax" width="144" height="34"></picture><span>Tra cứu HĐĐT</span></div>
+   <div class="at-login-mobile-brand"><picture><source media="(prefers-color-scheme: light)" srcset="/assets/autotax-wordmark-reference-light-v2.svg"><img src="/assets/autotax-wordmark-reference-dark-v2.svg" alt="AutoTax" width="144" height="34"></picture><span>Tra cứu HĐĐT</span></div>
    <form id="webLoginForm">
     <p class="at-login-kicker">Tài khoản AutoTax</p>
     <div class="web-dialog-head"><h2 id="webLoginTitle">Chào mừng quay lại!</h2><button type="button" data-web-close="webLoginDialog" aria-label="Đóng">✕</button></div>

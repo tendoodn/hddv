@@ -32,7 +32,7 @@
     if (globalThis.SvgCaptcha?.solve) return globalThis.SvgCaptcha;
     if (!captchaLoader) captchaLoader = (async () => {
       await loadLocalScript('captcha-svg-templates.js?v=123captcha3');
-      await loadLocalScript('captcha-svg.js?v=123captcha3');
+      await loadLocalScript('captcha-svg.js?v=20261120-local029');
       if (!globalThis.SvgCaptcha?.solve) throw new Error('Bộ giải CAPTCHA chưa khởi tạo.');
       return globalThis.SvgCaptcha;
     })().catch((error) => { captchaLoader = null; throw error; });
@@ -85,7 +85,7 @@
     // sco-query chậm hơn hẳn: 22/10/2026 mỗi lần tra ~46–49 s (kể cả 1 ngày, 0 kết quả), query ~0,3 s.
     // Từ bản cổng 26/10/2026 mỗi lần tra sco-query (cả lật trang) cần 1 captcha mới (ckey + cvalue ở query string và header).
     // V3 cố định đoạn tra cứu MTT tối đa 10 ngày; không phụ thuộc cấu hình cũ trong storage.
-    mtt: { ep: 'sco-query', label: 'Máy tính tiền', name: 'hóa đơn máy tính tiền', act: 'hóa đơn máy tính tiền', filter: { purchase: ';ttxly==8', sold: '' }, timeout: 90000, retries: 0, captcha: true, days: 10 },
+    mtt: { ep: 'sco-query', label: 'Máy tính tiền', name: 'hóa đơn máy tính tiền', act: 'hóa đơn máy tính tiền', filter: { purchase: ';ttxly==8', sold: '' }, timeout: 90000, retries: 0, captcha: true, days: 30 },
   };
   const action = (verb, row) => `${verb} (${FORMS[row.form].act} ${KINDS[row.kind].act})`;
 
@@ -193,29 +193,12 @@
   // Bấm Dừng (shouldStop) hủy luôn request đang chờ thay vì đợi hết timeout.
   const STOPPED = 'Đã dừng theo yêu cầu';
   // 429 có lượt thử lại riêng (RATE_RETRIES); request kèm captcha (extra) thì ném ngay để searchGet chờ rồi lấy captcha mới.
-  // Keep requests strictly sequential for one authenticated GDT session.
-  // Parallel detail workers share this queue; they must not defeat the 2s
-  // inter-request gap or trigger avoidable HTTP 429 responses.
-  let requestTail = Promise.resolve();
-  function get(url, act, options = {}) {
-    const task = requestTail.then(
-      () => getWithRetry(url, act, options),
-      () => getWithRetry(url, act, options));
-    requestTail = task.then(() => undefined, () => undefined);
-    return task;
-  }
-  async function getWithRetry(url, act, { shouldStop = () => false, timeout = TIMEOUT, retries = RETRIES, onWait, onRetry, auth, extra, endPoint } = {}) {
+  // v0.2.9 request scheduling; AutoTax Web gateway and auth are preserved.
+  async function get(url, act, { shouldStop = () => false, timeout = TIMEOUT, retries = RETRIES, onWait, onRetry, auth, extra, endPoint } = {}) {
     for (let i = 0, rated = 0; ; i++) {
       if (auth !== false && !token()) throw new HttpError('Chưa đăng nhập hoadondientu – hãy đăng nhập rồi bấm ↻', 401);
       const wait = lastAt + gap - Date.now();
-      // Responsive stop without weakening request spacing or 429 backoff.
-      if(wait>0){
-        const deadline=Date.now()+wait;
-        while(Date.now()<deadline){
-          if(shouldStop())throw new Error(STOPPED);
-          await sleep(Math.min(250,deadline-Date.now()));
-        }
-      }
+      if(wait>0)await sleep(wait);
       if (shouldStop()) throw new Error(STOPPED);
       lastAt = Date.now();
       let err, timedOut = false, secs = 0;
@@ -236,8 +219,7 @@
         err = new Error(timedOut ? 'Cổng thuế phản hồi quá chậm (hết thời gian chờ)' : 'Không kết nối được tới cổng thuế – hãy kiểm tra mạng');
       } finally {
         clearInterval(tick);
-        // Enforce start-to-start pacing with the shared request queue.
-        // Slow network responses already count toward the minimum gap.
+        lastAt = Date.now();
       }
       if (err.status === 429) {
         slowDown();
@@ -340,15 +322,6 @@
   // → chờ như get() rồi lấy captcha mới (lượt riêng, không tính vào lượt giải sai).
   async function searchGet(form, url, act, opts) {
     if (!FORMS[form].captcha) return get(url, act, opts);
-    // The user-supplied hd goc.zip first requests authenticated sco-query
-    // WITHOUT CAPTCHA. Avoid forcing 2-4s CAPTCHA generation for every
-    // page; retain existing CAPTCHA challenge handling only if required.
-    try {
-      return await get(url, act, {...opts,timeout:opts.timeout||FORMS[form].timeout||TIMEOUT,retries:0});
-    } catch(error) {
-      if(error?.status===401||!captchaError(error))throw error;
-      // Real challenge: use the original AutoTax solver and backoff flow.
-    }
     for (let i = 1, rated = 0; ; i++) {
       const c = await solveCaptcha(opts.shouldStop);
       try {
@@ -369,38 +342,43 @@
   }
 
   // Đọc các trang theo state của máy chủ. Tổng số là chỉ báo chứ không phải điều kiện dừng.
-  async function readMonth(kind, form, chunk, filters, { onPage, onBatch, shouldStop, onWait, onRetry }) {
-    const s = searchString(kind, form, chunk, filters), ep = FORMS[form].ep, map = new Map();
-    const act = `Tìm kiếm (${FORMS[form].act} ${KINDS[kind].act})`;
-    // Đoạn ngày (máy tính tiền) có thể vắt qua tháng → tháng (gom zip) theo ngày lập của từng hóa đơn; tdlap là giờ UTC → đổi sang giờ máy
-    const monthOf = (d) => chunk.month || ym(d.tdlap ? new Date(d.tdlap) : parseVN(chunk.tuNgay));
-    let total = 0, state = '';
-    const visitedStates = new Set();
-    do {
-      if (shouldStop()) return { rows: [...map.values()], total, stopped: true };
-      const j = await json(await searchGet(form, URL_SEARCH(ep, KINDS[kind].path, s, state), act, {
-        shouldStop, timeout: FORMS[form].timeout, retries: FORMS[form].retries, onWait, onRetry,
-      }));
-      const page = Array.isArray(j?.datas) ? j.datas : Array.isArray(j?.data) ? j.data : [];
-      if (Number.isFinite(Number(j?.total))) total = Math.max(total, Number(j.total));
-      const incoming = [];
-      for (const item of page) {
-        if (!item || typeof item !== 'object') continue;
-        const fresh = pick(item, kind, form, monthOf(item));
-        if (!map.has(fresh.key)) incoming.push(fresh);
-        map.set(fresh.key, fresh);
-      }
-      onPage(map.size);
-      // The caller verifies the package and quota before displaying batch rows.
-      if (incoming.length) onBatch(incoming);
-      const next = typeof j?.state === 'object' ? (j.state && JSON.stringify(j.state)) : j?.state;
-      if (!page.length || !next || visitedStates.has(next)) break;
-      visitedStates.add(next);
-      state = next;
-    } while (state);
-    return { rows: [...map.values()], total: Math.max(total, map.size) };
+  // Local v0.2.9: cursor pagination + bounded total retries, with AutoTax incremental onBatch.
+  async function readMonth(kind, form, chunk, filters, { onPage, onBatch=()=>{}, shouldStop, onWait, onRetry }) {
+    const search=searchString(kind,form,chunk,filters),ep=FORMS[form].ep,map=new Map();
+    const act='Tìm kiếm ('+FORMS[form].act+' '+KINDS[kind].act+')';
+    const monthOf=d=>chunk.month||ym(d.tdlap?new Date(d.tdlap):parseVN(chunk.tuNgay));
+    let total=0;
+    for(let attempt=0;attempt<=3;attempt++){
+      let state='',pageCount=0;
+      const seen=new Set();
+      do{
+        if(shouldStop())return {rows:[...map.values()],total,stopped:true};
+        const response=await json(await searchGet(form,URL_SEARCH(ep,KINDS[kind].path,search,state),act,{
+          shouldStop,timeout:FORMS[form].timeout,retries:FORMS[form].retries,onWait,onRetry
+        }));
+        const page=Array.isArray(response?.datas)?response.datas:Array.isArray(response?.data)?response.data:[];
+        if(Number.isFinite(Number(response?.total)))total=Math.max(total,Number(response.total));
+        const newRows=[];
+        for(const entry of page){
+          if(!entry||typeof entry!=='object')continue;
+          const item=pick(entry,kind,form,monthOf(entry));
+          if(!map.has(item.key))newRows.push(item);
+          map.set(item.key,item);
+        }
+        if(newRows.length)onBatch(newRows);
+        onPage(map.size);
+        pageCount++;
+        const next=typeof response?.state==='object'?(response.state&&JSON.stringify(response.state)):response?.state;
+        if(!page.length||!next||seen.has(String(next)))break;
+        seen.add(String(next));state=next;
+        if(pageCount>2000)throw Error('Dừng phân trang quá lớn để tránh lặp API.');
+        await sleep(DELAY);
+      }while(state);
+      if(map.size>=total||attempt===3)break;
+      await sleep(DELAY);
+    }
+    return {rows:[...map.values()],total};
   }
-
   // Tra cứu tuần tự từng loại × hình thức × đoạn ngày (hóa đơn điện tử: tháng; máy tính tiền: đoạn tối đa 10 ngày).
   async function search({ tuNgay, denNgay, kinds, forms, filters = {}, onProgress = () => {}, onBatch = () => {}, onWarn = () => {}, onWait = () => {}, shouldStop = () => false }) {
     kinds = kinds.filter((k) => KINDS[k]); forms = forms.filter((f) => FORMS[f]);

@@ -13,7 +13,9 @@ const respond=(status,obj)=>({
 test('an isolated failed sold or MTT segment cannot skip other direction',async()=>{
  const requests=[],warnings=[];
  const window={WebTaxState:{token:'test.token'},WebTaxTransport:async url=>{
+  if(url.endsWith('/api/captcha'))return respond(200,{key:'fixture-key',content:'<svg></svg>'});
   const form=url.includes('sco-query')?'mtt':'hddt';
+  if(form==='mtt')assert.ok(url.includes('ckey=fixture-key')&&url.includes('cvalue=AB12'));
   const kind=url.includes('/sold?')?'sold':'purchase';
   requests.push(form+':'+kind);
   if(kind==='sold'&&form==='hddt')return respond(403,{message:'Nguồn bán ra HĐĐT bị từ chối thử nghiệm'});
@@ -27,7 +29,8 @@ test('an isolated failed sold or MTT segment cannot skip other direction',async(
  const sandbox={window,document:{currentScript:null,scripts:[]},
   location:{href:'https://tracuuhoadon.top/'},URL,URLSearchParams,
   AbortController,DOMException,crypto:webcrypto,
-  setTimeout,clearTimeout,setInterval,clearInterval,console,Date,Math,TextDecoder,TextEncoder};
+  setTimeout:callback=>{callback();return 0},clearTimeout,setInterval:()=>1,clearInterval:()=>{},console,Date,Math,TextDecoder,TextEncoder,
+  SvgCaptcha:{solve:()=>({text:'AB12',confidence:100})}};
  vm.runInNewContext(src,sandbox);
  const result=await window.HDDT.search({tuNgay:'20/11/2026',denNgay:'20/11/2026',
   kinds:['purchase','sold'],forms:['hddt','mtt'],
@@ -40,8 +43,10 @@ test('an isolated failed sold or MTT segment cannot skip other direction',async(
  assert.ok(warnings.some(warning=>warning.includes('Bán ra')));
  assert.equal(window.HDDT.FORMS.mtt.timeout,90000);
 });
-test('MTT first request uses configured timeout, not a hardcoded 12 seconds',()=>{
- assert.match(src,/timeout:opts.timeout\|\|FORMS\[form\]\.timeout\|\|TIMEOUT/);
+test('MTT uses v0.2.9 30-day CAPTCHA-first flow',()=>{
+ assert.match(src,/captcha: true, days: 30/);
+ assert.ok(src.includes('const c = await solveCaptcha(opts.shouldStop)'));
+ assert.ok(!src.includes('WITHOUT CAPTCHA'));
  assert.doesNotMatch(src,/down\.add\(form\)/);
  assert.match(src,/skipped\.push\(label\+'\: '\+why\)/);
 });

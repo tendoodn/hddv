@@ -76,7 +76,7 @@ const selected=name=>name==='form'?['hddt','mtt']:[...document.querySelectorAll(
 const localSearchScope=mst=>({userId:String(account?.id||''),mst:normalizedMst(mst||currentSearchMst?.()||'')});
 const localSearchQuery=(start,end)=>({
  from:String(start||''),to:String(end||''),kinds:selected('kind'),forms:selected('form'),
- filters:{},mode:selectedMode
+ filters:{},mode:selectedMode,engine:'local-v029'
 });
 async function restoreLatestLocalResults(){
  if(busy||rows.length||!account?.id||!window.AutoTaxInvoiceCache?.getLatestSearch)return false;

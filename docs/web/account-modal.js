@@ -50,19 +50,23 @@ function open(id){
 function update(){
  const signedIn=!!account;
  document.documentElement.classList.toggle('autotax-auth-gated',!signedIn);
- // Root and Lite are protected workspaces. They never render a login panel.
- // Only redirect when the restored Supabase session is genuinely missing.
- if(!signedIn&&!logoutSubmitting&&!loginSubmitting&&!window.__autotaxLoginRedirecting){
-  window.__autotaxLoginRedirecting=true;
-  const next=location.pathname.startsWith('/lite')?'/lite/':'/';
-  const params=new URLSearchParams({next});
-  const recovery=new URLSearchParams(location.search);
-  if(recovery.get('type')==='recovery')params.set('type','recovery');
-  location.replace('/login/?'+params+location.hash);
-  return;
+ // Root and Lite are authenticated workspaces: no login form is displayed here.
+ // Do not redirect during INITIAL_SESSION/token refresh or while the Add-on bridge
+ // is restoring a valid session. Confirm the final browser session first.
+ if(!signedIn&&!logoutSubmitting&&!loginSubmitting&&!window.__autotaxLoginRedirecting&&!window.__autotaxGuestCheckPending){
+  window.__autotaxGuestCheckPending=true;
+  Promise.resolve(window.AutoTaxAuthBridgeReady).catch(()=>{}).then(()=>client.auth.getSession())
+   .then(({data,error})=>{
+    if(error||account||data?.session?.user?.id||loginSubmitting||logoutSubmitting)return;
+    window.__autotaxLoginRedirecting=true;
+    const next=location.pathname.startsWith('/lite')?'/lite/':'/';
+    const params=new URLSearchParams({next});
+    const recovery=new URLSearchParams(location.search);
+    if(recovery.get('type')==='recovery')params.set('type','recovery');
+    location.replace('/login/?'+params+location.hash);
+   }).catch(err=>console.warn('Chưa thể kiểm tra phiên AutoTax:',err?.message||err))
+   .finally(()=>{window.__autotaxGuestCheckPending=false});
  }
- // Login is an in-page dialog. Explicitly reopen it after a real logout:
- // stylesheet display rules alone do not restore a dialog closed by closeAll().
  const login=$('webLoginDialog');
  if(login){
   const anotherAuthDialog=dialogs.slice(1).some(id=>$(id)?.open);

@@ -39,6 +39,24 @@
 #autotaxHddtZaloSlide{background:#0564dc;color:#fff;border:1px solid #fff6;border-radius:12px;padding:9px;cursor:pointer;min-width:47px}
 @media(max-width:600px){#autotaxHddtZaloDock{top:calc(env(safe-area-inset-top,0px) + 112px);right:4px}}
 </style>
+<style id="at-embedded-hddt-style">
+html.at-hddt-embed,html.at-hddt-embed body{
+ margin:0!important;padding:0!important;min-height:0!important;height:auto!important;
+ background:transparent!important;overflow-x:hidden!important;
+}
+html.at-hddt-embed body>.tabs,
+html.at-hddt-embed #blossoms,
+html.at-hddt-embed #autotaxHddtZaloDock,
+html.at-hddt-embed .autotax-public-footer {display:none!important}
+html.at-hddt-embed body>.container{
+ max-width:none!important;width:100%!important;margin:0 auto!important;padding:10px 0!important;
+ box-sizing:border-box!important;
+}
+html.at-hddt-embed #tab3 {display:block!important;visibility:visible!important;padding-top:2px!important}
+html.at-hddt-embed #tab1,
+html.at-hddt-embed #tab2 {display:none!important}
+html.at-hddt-embed body.autotax-footer-host {display:block!important;min-height:0!important}
+</style>
 </head>
 <body>
 <div class="cherry-blossom-container" id="blossoms"></div>
@@ -1025,6 +1043,32 @@ document.getElementById('autotaxHddtZaloSlide')?.addEventListener('click',functi
 })();
 </script>
 <script defer src="/release-notice-v128.js?v=20261111cost1"></script>
+<script id="at-embedded-hddt-tab">
+(()=>{
+ const query=new URLSearchParams(location.search);
+ if(query.get('embedded')!=='1'||window.parent===window)return;
+ document.documentElement.classList.add('at-hddt-embed');
+ function initialize(){
+  const tab=[...document.querySelectorAll('.tabs>.tab-btn')].find(x=>/DỊCH VỤ HĐĐT/i.test(x.textContent||''));
+  tab?.click();
+  const section=document.getElementById('tab3');
+  if(!section)return;
+  const sync=()=>{
+   const height=Math.ceil(Math.max(section.scrollHeight,section.getBoundingClientRect().height))+42;
+   window.parent.postMessage({type:'autotax:pricing-height',height},location.origin);
+  };
+  const obs=new ResizeObserver(()=>requestAnimationFrame(sync));
+  obs.observe(section);
+  const mutation=new MutationObserver(()=>requestAnimationFrame(sync));
+  mutation.observe(section,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class']});
+  window.addEventListener('load',sync);
+  for(const img of section.querySelectorAll('img'))img.addEventListener('load',sync,{once:true});
+  sync();setTimeout(sync,350);setTimeout(sync,1400);
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initialize,{once:true});
+ else initialize();
+})();
+</script>
 </body>
 </html>
 

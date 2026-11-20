@@ -94,7 +94,9 @@ async function pdfForInvoice(row,index,total,mode){
  const {directory,kind}=routes[origin];
  // The file's actual bytes are unchanged. A source provided manually
  // retains unverified provenance in THONG_TIN_NGUON, never 'issuer-verified'.
- const filename=stem+'_PDF_'+(kind==='rendered'?'Dung_Lai':'Goc')+'.pdf';
+ // Canonical archive filename: PDF_Goc_MSTban_KyHieuSo or PDF_Dung_Lai_MSTban_KyHieuSo.
+ // Keep the original PDF bytes completely unchanged.
+ const filename='PDF_'+(kind==='rendered'?'Dung_Lai':'Goc')+'_'+safe(seller)+'_'+safe(series+number)+'.pdf';
  return {name:directory+'/'+filename,data:bytes,kind,reason,
   // Provenance-independent invoice identity ensures original wins over
   // reconstructed PDF even when their file names differ by seller MST.

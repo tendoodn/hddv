@@ -175,7 +175,7 @@ async function showDetail(id){
   const tr=make('tr');const name=make('td',person.display_name||'—');
   if(!owner){tr.append(name);tbody.append(tr);continue}
   const email=make('td',person.email||'—');
-  const modes=make('td'),msts=make('td'),actions=make('td');
+  const permissions=make('td'),actions=make('td');
   const modeValues=Array.isArray(person.allowed_modes)?person.allowed_modes:[];
   const mstValues=Array.isArray(person.allowed_msts)?person.allowed_msts:[];
   const openEditor=section=>{
@@ -207,19 +207,17 @@ async function showDetail(id){
    $('autotaxTeamPermissionDialog').showModal();
    (section==='mst'?sc:mc).querySelector('input')?.focus();
   };
-  const gear=(cell,section,summary)=>{
-   const btn=make('button','⚙','secondary');btn.type='button';
-   btn.title='Thiết lập '+(section==='mst'?'MST':'hình thức sử dụng');
-   btn.setAttribute('aria-label',btn.title+' cho '+(person.display_name||person.email));
-   btn.addEventListener('click',()=>openEditor(section));
-   cell.append(btn,make('span',summary,'muted'));
-  };
-  gear(modes,'mode',modeValues.map(x=>x==='invoice'?'Số tờ':'MST').join(', ')||'Chưa cấp');
-  gear(msts,'mst',mstValues.length?mstValues.length+' MST':'Chưa cấp');
+  // One settings-style gear opens the existing full permission dialog.
+  // The modal still edits both usage modes and allowed MSTs.
+  const gear=make('button','⚙','autotax-permission-gear');
+  gear.type='button';gear.title='Phân quyền thành viên';
+  gear.setAttribute('aria-label','Phân quyền cho '+(person.display_name||person.email));
+  gear.addEventListener('click',()=>openEditor('mst'));
+  permissions.append(gear);
   const remove=make('button','Xóa khỏi nhóm','secondary');remove.type='button';
   remove.addEventListener('click',()=>{if(!confirm('Xóa '+(person.email||'thành viên')+' khỏi nhóm?'))return;void run(async()=>{await rpc('autotax_team_remove_v118',{p_team:id,p_user:person.user_id});notice('Đã xóa thành viên.');await showDetail(id)})});
   actions.append(remove);
-  tr.append(name,email,modes,msts,actions);tbody.append(tr);
+  tr.append(name,email,permissions,actions);tbody.append(tr);
   const used=make('tr');
   used.append(make('td',person.display_name||'—'),make('td',person.email||'—'),
    make('td','Đang tải…'),make('td','Đang tải…'));

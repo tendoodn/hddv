@@ -256,14 +256,14 @@ function renderVisible(){
   checkbox.dataset.key=keyOf(r);checkbox.checked=checked.has(keyOf(r));
   checkbox.setAttribute('aria-label','Chọn hóa đơn '+(r.shdon||''));
   choice.append(checkbox);tr.append(choice);
-  const partner=r.kind==='purchase'?(r.nbten||r.nbmst):(r.nmten||r.nmmst);
+  const partner=r.nbten||r.nbmst||'—'; // This column is explicitly the seller, including outbound invoices.
   const d=r.tdlap?new Date(r.tdlap).toLocaleDateString('vi-VN'):'—';
   const values=[r.kind==='purchase'?'Mua vào':'Bán ra',d,
    [r.khhdon,r.shdon].filter(Boolean).join(' / '),partner||'—',
    money(r.tgtttbso),window.HDDT?.TTHAI?.[r.tthai]||'—'];
   values.forEach((value,i)=>{
    const td=document.createElement('td');
-   if(i===3){td.className='autotax-partner-cell';td.textContent=value}
+   if(i===3){td.className='autotax-partner-cell';const label=document.createElement('span');label.className='autotax-seller-text';label.textContent=value;td.append(label)}
    else td.textContent=value;
    if(i===4)td.className='money';tr.append(td);
   });

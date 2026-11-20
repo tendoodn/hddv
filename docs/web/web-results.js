@@ -22,14 +22,6 @@ function persistImported(){
 const isActive=r=>![4,6].includes(Number(r.tthai));
 // Compare invoice calendar dates, not Date.parse timestamps: local dd/mm/yyyy
 // and ISO timestamps must yield the same inclusive range on mobile and desktop.
-const invoiceDay=r=>{
- const value=String(r.tdlap||r.nlap||'').trim();
- let match=/^(\d{4})-(\d{2})-(\d{2})(?:\D|$)/.exec(value);
- if(match)return match[1]+'-'+match[2]+'-'+match[3];
- match=/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\D|$)/.exec(value);
- if(match)return match[3]+'-'+match[2].padStart(2,'0')+'-'+match[1].padStart(2,'0');
- return '';
-};
 let dataset=[],checked=new Set(),visible=[],catalog=[],skuLinks={},pendingSku={},catalogKey='';
 let dateSortAsc=false;
 const RESULT_PAGE_SIZES=new Set([10,20,30]);
@@ -121,14 +113,7 @@ function updateDateSortHeader(){
 }
 function filterRows(){
  const kind=$('visibleKind').value;
- const from=$('visibleFromDate').value,to=$('visibleToDate').value;
- if(from&&to&&from>to)return [];
- return sortInvoiceRows(dataset.filter(row=>{
-  if(kind!=='all'&&row.kind!==kind)return false;
-  if(!from&&!to)return true;
-  const day=invoiceDay(row);
-  return !!day&&(!from||day>=from)&&(!to||day<=to);
- }));
+ return sortInvoiceRows(dataset.filter(row=>kind==='all'||row.kind===kind));
 }
 function pickedRows(){
  const shown=filterRows();
@@ -138,12 +123,9 @@ function pickedRows(){
 }
 function exportSuffix(){
  const kind=$('visibleKind').value;
- const from=$('visibleFromDate').value,to=$('visibleToDate').value;
  const amount=pickedRows().length<filterRows().length?
   '_da_chon_'+pickedRows().length:'';
- return (kind==='all'?'':'_'+kind)+
-  (from?'_tu_'+from.replaceAll('-',''):'')+
-  (to?'_den_'+to.replaceAll('-',''):'')+amount;
+ return (kind==='all'?'':'_'+kind)+amount;
 }
 function updateScope(){
  const shown=filterRows(),selected=shown.filter(r=>checked.has(keyOf(r))).length;
@@ -196,7 +178,7 @@ function render(list,warnings=[],options={}){
  dataset=Array.isArray(list)?list.slice():[];
  if(!options.preserve){checked.clear();currentResultPage=1}
  visible=[];
- if(!options.preserve){$('visibleKind').value='all';$('visibleFromDate').value='';$('visibleToDate').value='';$('visibleToDate').setCustomValidity('');$('visibleToDate').setAttribute('aria-invalid','false');}
+ if(!options.preserve){$('visibleKind').value='all';}
  $('results').hidden=false;
  // Selection mode is automatic: checked visible rows, otherwise all filtered rows.
  const st=totals(dataset);
@@ -246,8 +228,7 @@ function resetForSearch(){
  cancelPendingInvoiceRender();
  dataset=[];visible=[];checked.clear();currentResultPage=1;lastStats=null;
  ++mismatchCheckSeq;clearTimeout(mismatchCheckTimer);$('stockMapBtn').hidden=true;(()=>{const b=$('stockCreateProductsBtn');if(b)b.hidden=true})();
- $('visibleKind').value='all';$('visibleFromDate').value='';$('visibleToDate').value='';
- $('visibleToDate').setCustomValidity('');$('visibleToDate').setAttribute('aria-invalid','false');
+ $('visibleKind').value='all';
  $('results').hidden=true;
 }
 function renderVisible(){
@@ -768,18 +749,6 @@ function init(){
  });
  updateDateSortHeader();
  $('visibleKind').addEventListener('change',()=>{currentResultPage=1;renderVisible()});
- const displayStart=$('visibleFromDate'),displayEnd=$('visibleToDate');
- const updateDisplayPeriod=()=>{
-  const invalid=!!displayStart.value&&!!displayEnd.value&&displayStart.value>displayEnd.value;
-  displayEnd.setCustomValidity(invalid?'Ngày cuối phải bằng hoặc sau ngày đầu.':'');
-  displayEnd.setAttribute('aria-invalid',String(invalid));
-  if(invalid)displayEnd.reportValidity();
-  currentResultPage=1;renderVisible();
- };
- for(const field of [displayStart,displayEnd]){
-  field.addEventListener('change',updateDisplayPeriod);
-  field.addEventListener('input',updateDisplayPeriod);
- }
  $('resultPageSize')?.addEventListener('change',event=>{
   const next=Number(event.target.value);
   resultPageSize=RESULT_PAGE_SIZES.has(next)?next:10;

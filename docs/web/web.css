@@ -1376,37 +1376,3 @@ body.autotax-web-main #resultRows td.autotax-partner-cell .autotax-seller-text {
     line-height:1.4!important;
   }
 }
-
-/* TEST22: inclusive date-range filter, with two independent date pickers. */
-body .export-toolbar>.display-period-filter{
- display:flex;flex:0 1 352px;flex-direction:column;gap:6px;
- min-width:0;color:#c4c4ce;font-size:12px;font-weight:700;
-}
-body .export-toolbar .display-period-title{line-height:1.4;color:#d1d5db}
-body .export-toolbar .display-period-fields{
- display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
- gap:9px;min-width:0;
-}
-body .export-toolbar .display-period-fields>label{
- display:flex;flex-direction:column;gap:5px;min-width:0;
- color:#c4c4ce;font-size:12px;font-weight:650;
-}
-body .export-toolbar .display-period-fields input[type="date"]{
- box-sizing:border-box;width:100%;max-width:100%;min-width:0;
- min-height:41px;padding:8px 10px;
- background:#1e1e23;border:1px solid #46464d;
- border-radius:9px;color:#fff;color-scheme:dark;
-}
-body .export-toolbar .display-period-fields input[type="date"]:focus-visible{
- outline:2px solid #60a5fa;outline-offset:1px;
-}
-body .export-toolbar .display-period-fields input[aria-invalid="true"]{
- border-color:#fb7185!important;
-}
-@media(max-width:650px){
- body .export-toolbar>.display-period-filter{flex:1 1 100%;width:100%}
- body .export-toolbar .display-period-fields input[type="date"]{
-  padding:8px 6px;min-height:45px;font-size:14px!important
- }
- body .export-toolbar .display-period-fields>label{font-size:13px}
-}

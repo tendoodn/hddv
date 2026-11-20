@@ -1,0 +1,377 @@
+/* AutoTax workspace UI v1.
+ * Guest login remains in login-redesign-v1.css. This file is visual-only.
+ * Intentional: do not alter grids, order, hidden state, PDF/console sizing or workflows.
+ */
+html:not(.autotax-auth-gated) {
+  --at-panel:#151c2d;
+  --at-panel-raised:#1d263b;
+  --at-ink:#f3f6ff;
+  --at-muted:#adb8d0;
+  --at-line:rgba(158,178,216,.22);
+  --at-blush:#f25277;
+  --at-blue:#91b8ff;
+}
+html:not(.autotax-auth-gated) body {
+  color-scheme:dark;
+  background-color:#080d19!important;
+  background-image:
+    radial-gradient(ellipse at 12% 8%,rgba(78,113,191,.18),transparent 38%),
+    radial-gradient(ellipse at 88% 24%,rgba(234,74,120,.11),transparent 34%),
+    radial-gradient(ellipse at 54% 110%,rgba(54,93,177,.11),transparent 48%),
+    linear-gradient(155deg,#090e1b,#0b1020 48%,#080c18)!important;
+  background-size:auto!important;
+  background-attachment:fixed;
+}
+html:not(.autotax-auth-gated) body > main.wrap > .topbar {
+  border:1px solid rgba(161,181,221,.16);
+  border-radius:18px;
+  background:linear-gradient(115deg,rgba(30,41,67,.93),rgba(14,21,37,.94));
+  box-shadow:0 12px 36px rgba(0,0,0,.16),inset 0 1px rgba(255,255,255,.035);
+  padding:12px 16px;
+  margin:8px 0 20px;
+}
+html:not(.autotax-auth-gated) body > main.wrap > .topbar .logo span {
+  color:#ff9aaf!important;
+}
+html:not(.autotax-auth-gated) body > main.wrap > .hero {
+  position:relative;
+  isolation:isolate;
+  padding:27px 28px 28px;
+  margin:0 0 20px;
+  overflow:hidden;
+  border:1px solid rgba(162,181,219,.20);
+  border-radius:23px;
+  background:
+    radial-gradient(circle at 82% 5%,rgba(242,82,119,.12),transparent 36%),
+    linear-gradient(120deg,#1d2843,#131c31 72%,#151727);
+  box-shadow:0 18px 48px rgba(0,0,0,.17);
+}
+html:not(.autotax-auth-gated) body > main.wrap > .hero:before {
+  content:"AUTOTAX  /  WORKSPACE";
+  display:block;
+  margin:0 0 12px;
+  color:#ff9db2;
+  font-size:10px;
+  letter-spacing:.18em;
+  font-weight:850;
+}
+html:not(.autotax-auth-gated) body > main.wrap > .hero:after {
+  content:"";
+  pointer-events:none;
+  position:absolute;
+  z-index:-1;
+  width:255px;
+  height:255px;
+  border-radius:50%;
+  border:1px solid rgba(204,223,255,.075);
+  right:-75px;
+  top:-100px;
+  box-shadow:0 0 0 55px rgba(200,217,255,.022),0 0 0 108px rgba(200,217,255,.013);
+}
+html:not(.autotax-auth-gated) .hero h1 {
+  color:#fff;
+  text-shadow:0 3px 26px rgba(0,0,0,.16);
+  letter-spacing:-.045em;
+}
+html:not(.autotax-auth-gated) .hero p {
+  color:#b8c7e1!important;
+  font-size:clamp(12px,1.35vw,16px)!important;
+  line-height:1.6;
+}
+html:not(.autotax-auth-gated) :is(.search-card,.result-card) {
+  border:1px solid rgba(156,175,213,.23)!important;
+  border-radius:23px!important;
+  background:linear-gradient(155deg,rgba(23,30,48,.97),rgba(15,21,36,.97))!important;
+  box-shadow:0 22px 56px rgba(0,0,0,.23),inset 0 1px rgba(255,255,255,.034)!important;
+}
+html:not(.autotax-auth-gated) .account-line {
+  background:linear-gradient(105deg,rgba(41,54,82,.58),rgba(29,41,64,.36));
+  border:1px solid rgba(145,169,210,.18)!important;
+  border-radius:14px;
+  padding:11px 13px!important;
+  margin-bottom:19px!important;
+}
+html:not(.autotax-auth-gated) .account-line strong { color:#eaf1ff; }
+html:not(.autotax-auth-gated) :is(#webAvatar,#webProfileAvatar) {
+  outline:2px solid rgba(251,112,145,.40);
+  outline-offset:2px;
+}
+html:not(.autotax-auth-gated) #webSettingsToggle {
+  border-color:rgba(155,175,208,.28)!important;
+  background:rgba(34,45,69,.9)!important;
+  border-radius:10px!important;
+}
+html:not(.autotax-auth-gated) #webSettingsMenu {
+  background:#1c2537!important;
+  border:1px solid #4d5972!important;
+  box-shadow:0 18px 50px rgba(0,0,0,.42)!important;
+}
+html:not(.autotax-auth-gated) .web-mode-controls {
+  border:1px solid rgba(148,172,219,.22)!important;
+  background:#1b2539!important;
+  border-radius:13px!important;
+}
+html:not(.autotax-auth-gated) :is(.web-mode-controls select,.export-toolbar select,.result-page-nav select,.stock-grid select,.stock-grid input) {
+  background:#222e45!important;
+  border-color:#45536e!important;
+  color:#f6f8ff!important;
+}
+html:not(.autotax-auth-gated) .field>label,
+html:not(.autotax-auth-gated) .checks legend {
+  color:#e9f0ff!important;
+  letter-spacing:.005em;
+}
+html:not(.autotax-auth-gated) .search-card :is(.field input:not([type=checkbox]),.password-wrap,.captcha-input-box input) {
+  background:#202a3f!important;
+  border:1px solid #3c4b67!important;
+  color:#f5f8ff!important;
+  border-radius:13px!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.025);
+}
+html:not(.autotax-auth-gated) .search-card .password-wrap input {
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+}
+html:not(.autotax-auth-gated) .search-card input::placeholder { color:#9ba9c2; opacity:1; }
+html:not(.autotax-auth-gated) .search-card :is(input:not([type=checkbox]),select,button):focus-visible,
+html:not(.autotax-auth-gated) .result-card :is(input,select,button):focus-visible {
+  outline:2px solid #f58ba2!important;
+  outline-offset:2px!important;
+}
+html:not(.autotax-auth-gated) .search-card :is(.field input:not([type=checkbox]),.password-wrap):focus-within {
+  border-color:#ee88a1!important;
+  box-shadow:0 0 0 3px rgba(239,98,132,.12)!important;
+}
+html:not(.autotax-auth-gated) .search-card .field-note,
+html:not(.autotax-auth-gated) .search-card :is(.date-help,.vault-inline,.field-note p) { color:#a8b8d1!important; }
+html:not(.autotax-auth-gated) .captcha-row:not([hidden]) {
+  background:rgba(49,38,55,.56);
+  border-color:rgba(237,114,149,.3);
+  border-radius:15px;
+}
+html:not(.autotax-auth-gated) :is(.captcha-image-box,.captcha-input-box) {
+  background:#1a2437;
+  border-color:#3e506c;
+}
+html:not(.autotax-auth-gated) .autotax-kind-options .check {
+  border:1px solid rgba(137,157,201,.22);
+  background:rgba(31,43,65,.63);
+  border-radius:12px;
+  padding:10px 12px;
+  transition:background .18s,border-color .18s;
+}
+html:not(.autotax-auth-gated) .autotax-kind-options .check:has(input:checked) {
+  background:rgba(47,69,101,.55);
+  border-color:rgba(238,117,147,.52);
+}
+html:not(.autotax-auth-gated) :is(.check input[type=checkbox],.invoice-select,.row-select input[type=checkbox]) {
+  accent-color:#f35a7b;
+}
+html:not(.autotax-auth-gated) .search-btn {
+  border-radius:13px!important;
+  background:linear-gradient(110deg,#e93459,#f65e79)!important;
+  color:#fff!important;
+  border:1px solid rgba(255,173,191,.27)!important;
+  box-shadow:0 10px 25px rgba(230,53,90,.2)!important;
+  transition:filter .17s,transform .17s,box-shadow .17s!important;
+}
+html:not(.autotax-auth-gated) .search-btn:hover:not(:disabled) {
+  background:linear-gradient(110deg,#d82a50,#ef4770)!important;
+  color:#fff!important;
+  filter:brightness(1.04);
+  box-shadow:0 12px 30px rgba(232,55,92,.28)!important;
+}
+html:not(.autotax-auth-gated) .search-btn:disabled { opacity:.58; }
+html:not(.autotax-auth-gated) #progress {
+  border-color:#37527a;
+  background:#111d32;
+}
+html:not(.autotax-auth-gated) .result-head h2 {
+  color:#f8faff!important;
+  letter-spacing:-.03em;
+}
+html:not(.autotax-auth-gated) .result-head p,
+html:not(.autotax-auth-gated) .result-help { color:#b2bfd8; }
+html:not(.autotax-auth-gated) .invoice-stats>div {
+  position:relative;
+  overflow:hidden;
+  border:1px solid rgba(147,170,218,.24)!important;
+  background:linear-gradient(140deg,#253350,#1b273f)!important;
+  border-radius:15px!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.035);
+}
+html:not(.autotax-auth-gated) .invoice-stats>div:before {
+  content:"";
+  position:absolute;
+  height:3px;
+  left:0;right:0;top:0;
+  background:linear-gradient(90deg,#f4567b,#739ef6);
+}
+html:not(.autotax-auth-gated) .invoice-stats>div:nth-child(2):before { background:linear-gradient(90deg,#69b9fb,#6578e8); }
+html:not(.autotax-auth-gated) .invoice-stats>div:nth-child(3):before { background:linear-gradient(90deg,#a47dff,#5aa9ed); }
+html:not(.autotax-auth-gated) .invoice-stats>div:nth-child(4):before { background:linear-gradient(90deg,#68d6b0,#80bfff); }
+html:not(.autotax-auth-gated) .invoice-stats span { color:#b5c5dd!important; }
+html:not(.autotax-auth-gated) .invoice-stats strong { color:#f4f7ff; }
+html:not(.autotax-auth-gated) .export-toolbar :is(input,select) {
+  border:1px solid #425273!important;
+  background:#202d44!important;
+  border-radius:10px!important;
+  color:#e6edfb!important;
+}
+html:not(.autotax-auth-gated) .export-toolbar .exports > button {
+  background:#28364f!important;
+  border:1px solid #4b5f7f!important;
+  color:#f3f7ff!important;
+  border-radius:11px!important;
+  box-shadow:0 3px 12px rgba(0,0,0,.10);
+}
+html:not(.autotax-auth-gated) .export-toolbar .exports > button:hover:not(:disabled) {
+  background:#334764!important;
+  border-color:#8a9bb9!important;
+}
+html:not(.autotax-auth-gated) .export-toolbar .exports > #exportPdf {
+  background:linear-gradient(105deg,#b52a53,#e74669)!important;
+  border-color:#f57090!important;
+}
+html:not(.autotax-auth-gated) .export-toolbar .exports > #exportPdf:hover:not(:disabled) {
+  background:linear-gradient(105deg,#c5305c,#f05273)!important;
+}
+html:not(.autotax-auth-gated) .web-excel-sheet-options,
+html:not(.autotax-auth-gated) .stock-export {
+  background:rgba(28,39,62,.72)!important;
+  border:1px solid rgba(145,169,212,.24)!important;
+  border-radius:14px!important;
+}
+html:not(.autotax-auth-gated) .table-wrap {
+  border:1px solid #354662!important;
+  background:#131d30!important;
+  border-radius:14px!important;
+}
+html:not(.autotax-auth-gated) .table-wrap table th {
+  background:#253450!important;
+  color:#e1ebfc!important;
+  border-bottom:1px solid #506281!important;
+}
+html:not(.autotax-auth-gated) .table-wrap table td {
+  border-bottom:1px solid #293951!important;
+  color:#dce5f4;
+}
+html:not(.autotax-auth-gated) .table-wrap tbody tr:nth-child(even) { background:rgba(115,142,186,.045); }
+html:not(.autotax-auth-gated) .table-wrap tbody tr:hover { background:#263753!important; }
+html:not(.autotax-auth-gated) .table-detail-btn,
+html:not(.autotax-auth-gated) .result-page-nav button,
+html:not(.autotax-auth-gated) .stock-actions button.outline {
+  background:#283750!important;
+  color:#eff5ff!important;
+  border:1px solid #526586!important;
+  border-radius:10px!important;
+}
+html:not(.autotax-auth-gated) .table-detail-btn:hover,
+html:not(.autotax-auth-gated) .result-page-nav button:hover:not(:disabled) { background:#3b4e6e!important; }
+html:not(.autotax-auth-gated) :is(.invoice-detail-dialog,.stock-map-dialog,.k-warning-dialog) {
+  background:#151e31;
+  color:#eef3ff;
+  border-color:#526383;
+}
+html:not(.autotax-auth-gated) #webTeamQuotaSummary:not([hidden]) { color:#c7d5ed!important; }
+
+/* Lite keeps its small form, two invoice-kind controls and five-column result table.
+ * No global button sizing or table geometry changes. */
+html.at-lite-workspace-theme:not(.autotax-auth-gated) body > main.wrap > .topbar {
+  margin:5px 0 15px;
+  border-radius:14px;
+  padding:9px 10px;
+}
+html.at-lite-workspace-theme:not(.autotax-auth-gated) body > main.wrap > .hero {
+  display:none!important; /* Lite already hides its hero. */
+}
+html.at-lite-workspace-theme:not(.autotax-auth-gated) :is(.search-card,.result-card) {
+  border-radius:17px!important;
+  box-shadow:0 12px 35px rgba(0,0,0,.23)!important;
+}
+html.at-lite-workspace-theme:not(.autotax-auth-gated) .account-line {
+  padding:8px 8px!important;
+  border-radius:11px;
+  margin-bottom:12px!important;
+}
+html.at-lite-workspace-theme:not(.autotax-auth-gated) #webGreeting { color:#eff4ff!important; }
+html.at-lite-workspace-theme:not(.autotax-auth-gated) #liteHome {
+  background:rgba(50,64,92,.9)!important;
+  border-color:#647695!important;
+  color:#f1f5ff!important;
+  border-radius:10px!important;
+}
+html.at-lite-workspace-theme:not(.autotax-auth-gated) .search-card .field > label { color:#dce8fc!important; }
+html.at-lite-workspace-theme:not(.autotax-auth-gated) #searchForm .autotax-kind-row .check {
+  background:#23344d!important;
+  border:1px solid #455b7a!important;
+  border-radius:11px;
+}
+html.at-lite-workspace-theme:not(.autotax-auth-gated) #searchForm .autotax-kind-row .check:has(input:checked) {
+  background:#37415e!important;
+  border-color:#f47798!important;
+}
+html.at-lite-workspace-theme:not(.autotax-auth-gated) #searchBtn {
+  background:linear-gradient(110deg,#e93459,#f35b79)!important;
+  border:1px solid #f16b89!important;
+  color:#fff!important;
+  border-radius:26px!important;
+  box-shadow:0 9px 21px rgba(237,56,96,.21)!important;
+}
+html.at-lite-workspace-theme:not(.autotax-auth-gated) #searchBtn:hover:not(:disabled) {
+  background:linear-gradient(110deg,#d62c51,#ed476b)!important;
+  border-color:#f87d98!important;
+  box-shadow:0 11px 23px rgba(237,56,96,.27)!important;
+}
+html.at-lite-workspace-theme:not(.autotax-auth-gated) #liteStatus {
+  background:rgba(29,48,73,.94)!important;
+  color:#b9d8fd!important;
+  border:1px solid #405a83!important;
+  border-radius:10px;
+}
+html.at-lite-workspace-theme:not(.autotax-auth-gated) #liteResults .lite-scroll {
+  background:#141e30!important;
+  border-color:#3d506c!important;
+  border-radius:12px!important;
+}
+html.at-lite-workspace-theme:not(.autotax-auth-gated) #liteResults th {
+  color:#e6eeff!important;
+  background:#273755!important;
+  border-bottom-color:#53688b!important;
+}
+html.at-lite-workspace-theme:not(.autotax-auth-gated) #liteResults td {
+  border-bottom-color:#293b56!important;
+}
+html.at-lite-workspace-theme:not(.autotax-auth-gated) #liteResults .lite-pdf {
+  background:#ab3158!important;
+  color:#fff!important;
+  border-color:#f27699!important;
+  border-radius:8px!important;
+}
+html.at-lite-workspace-theme:not(.autotax-auth-gated) #liteResults :is(.lite-page-size,.lite-filter select,.lite-pages button) {
+  background:#273952!important;
+  border-color:#4d6589!important;
+  color:#f3f7ff!important;
+  border-radius:9px!important;
+}
+html.at-lite-workspace-theme:not(.autotax-auth-gated) #liteResults .lite-count,
+html.at-lite-workspace-theme:not(.autotax-auth-gated) #liteResults .lite-total { color:#bdcde6!important; }
+@media (max-width:760px) {
+  html:not(.autotax-auth-gated) body > main.wrap > .topbar { margin-bottom:13px; }
+  html:not(.autotax-auth-gated) body > main.wrap > .hero { padding:23px 18px; border-radius:17px; }
+  html:not(.autotax-auth-gated) :is(.search-card,.result-card) { border-radius:17px!important; }
+  html:not(.autotax-auth-gated) .account-line { border-radius:12px; }
+}
+@media(max-width:460px) {
+  html.at-lite-workspace-theme:not(.autotax-auth-gated) body > main.wrap > .topbar { padding:7px!important; }
+  html.at-lite-workspace-theme:not(.autotax-auth-gated) .account-line { padding:7px 5px!important; }
+  html.at-lite-workspace-theme:not(.autotax-auth-gated) :is(.search-card,.result-card) { border-radius:14px!important; }
+  html.at-lite-workspace-theme:not(.autotax-auth-gated) #liteResults th,
+  html.at-lite-workspace-theme:not(.autotax-auth-gated) #liteResults td { padding-left:4px; padding-right:4px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  html:not(.autotax-auth-gated) .search-card button,
+  html:not(.autotax-auth-gated) .result-card button,
+  html:not(.autotax-auth-gated) .autotax-kind-options .check { transition:none!important; }
+}

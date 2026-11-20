@@ -54,7 +54,8 @@ function update(){
  // stylesheet display rules alone do not restore a dialog closed by closeAll().
  const login=$('webLoginDialog');
  if(login){
-  if(!signedIn&&!login.open)login.show();
+  const anotherAuthDialog=dialogs.slice(1).some(id=>$(id)?.open);
+  if(!signedIn&&!login.open&&!anotherAuthDialog)login.show();
   else if(signedIn&&login.open)login.close();
  }
  $('webUserBlock').hidden=!signedIn;
@@ -92,6 +93,14 @@ for(const id of dialogs){
  d.addEventListener('click',e=>{if(e.target===d&&id!=='webNewPasswordDialog')close(id)});
 }
 document.querySelectorAll('[data-web-close]').forEach(b=>b.addEventListener('click',()=>close(b.dataset.webClose)));
+ // Return to the login panel after a signup/forgot/reset dialog is dismissed.
+ for(const id of dialogs.slice(1)){
+  $(id)?.addEventListener('close',()=>{
+   queueMicrotask(()=>{
+    if(!account&&!dialogs.slice(1).some(other=>$(other)?.open))update();
+   });
+  });
+ }
 $('webLoginToSignup').addEventListener('click',()=>{
  $('webSignupName').value='';$('webSignupUsername').value='';$('webSignupEmail').value=$('webLoginEmail').value.includes('@')?$('webLoginEmail').value:'';
  $('webSignupPassword').value='';$('webSignupConfirm').value='';

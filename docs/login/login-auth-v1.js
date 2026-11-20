@@ -12,32 +12,35 @@
  const client=window.AutoTaxSharedClient||(window.AutoTaxSharedClient=supa.createClient(
   'https://lggtdlxztweyyzdcjkbg.supabase.co',
   'sb_publishable_AQwqzKthtToSqBVIVUy7Kw_dzNJMkIn'));
- const dialogs=['webLoginDialog','webSignupDialog','webForgotDialog','webResetSentDialog','webNewPasswordDialog'];
- const allowedEmail=v=>/^[^@\s]+@(gmail\.com|hotmail\.com|yahoo\.com|yahoo\.com\.vn)$/i.test(v);
+ const screens=['webLoginForm','webSignupDialog','webForgotDialog','webResetSentDialog','webNewPasswordDialog'];
+ const allowedEmail=v=>/^[^@\\s]+@(gmail\\.com|hotmail\\.com|yahoo\\.com|yahoo\\.com\\.vn)$/i.test(v);
  const redirectTo=location.origin+'/login/';
  const recovery=location.hash.includes('type=recovery')||new URLSearchParams(location.search).get('type')==='recovery';
  let passwordRecovery=recovery,loginPending=false,signupPending=false,resetTimeout=null;
+ let activeScreen='webLoginForm';
  function errorText(err){return authFlow.message(err)}
  function message(id,value='',error=false){
   const el=$(id);if(!el)return;el.textContent=value;el.hidden=!value;
   el.classList.toggle('error',error);
  }
- function close(id){if($(id)?.open)$(id).close()}
- function closeAux(){
-  for(const id of dialogs.slice(1))close(id);
+ function showScreen(id,focus=true){
+  if(!screens.includes(id))return;
   if(resetTimeout){clearTimeout(resetTimeout);resetTimeout=null}
- }
- function loginView(){
-  closeAux();
+  activeScreen=id;
+  for(const key of screens){
+   const el=$(key);if(el)el.hidden=key!==id;
+  }
+  const panel=document.querySelector('#webLoginDialog .at-login-form-panel');
+  if(panel)panel.dataset.authScreen=id;
   const login=$('webLoginDialog');
   if(login&&!login.open)login.show();
+  if(focus&&id!=='webLoginForm')requestAnimationFrame(()=>{
+   const heading=$(id)?.querySelector('h2'),input=$(id)?.querySelector('input:not([type=hidden])');
+   (input||heading)?.focus?.({preventScroll:true});
+  });
  }
- function showModal(id){
-  closeAux();const el=$(id);
-  if(!el)return;
-  if(!el.open)el.showModal();
-  el.querySelector('input:not([type=hidden])')?.focus();
- }
+ function loginView(){showScreen('webLoginForm',false)}
+ function showModal(id){showScreen(id)}
  function proceed(){
   const requested=new URLSearchParams(location.search).get('next')||'/';
   const next=/^\/(?:lite|admin|user)\/?$/.test(requested)?(requested.endsWith('/')?requested:requested+'/'):'/';
@@ -54,13 +57,15 @@
   if(passwordRecovery){resetView();return true}
   proceed();return true;
  }
- for(const id of dialogs.slice(1)){
-  const el=$(id);
-  el?.addEventListener('close',()=>{
-   queueMicrotask(()=>{if(!dialogs.slice(1).some(other=>$(other)?.open))loginView()});
-  });
- }
- document.querySelectorAll('[data-web-close]').forEach(btn=>btn.addEventListener('click',()=>close(btn.dataset.webClose)));
+ document.querySelectorAll('[data-auth-back]').forEach(btn=>btn.addEventListener('click',()=>{
+  if(activeScreen==='webNewPasswordDialog'){
+   passwordRecovery=false;
+   history.replaceState(null,'','/login/');
+   void client.auth.signOut({scope:'local'}).catch(()=>{});
+  }
+  loginView();
+ }));
+ document.querySelectorAll('[data-web-close]').forEach(btn=>btn.addEventListener('click',()=>loginView()));
  $('webLoginToSignup')?.addEventListener('click',()=>{
   $('webSignupName').value='';$('webSignupUsername').value='';
   $('webSignupEmail').value=$('webLoginEmail').value.includes('@')?$('webLoginEmail').value:'';
@@ -151,11 +156,11 @@
    const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo:redirectTo+'?type=recovery'});
    if(error)throw error;
    showModal('webResetSentDialog');
-   resetTimeout=setTimeout(()=>close('webResetSentDialog'),10000);
+   resetTimeout=setTimeout(loginView,10000);
   }catch(e){message('webForgotStatus',errorText(e),true)}
   finally{btn.disabled=false}
  });
- $('webResetSentClose')?.addEventListener('click',()=>close('webResetSentDialog'));
+ $('webResetSentClose')?.addEventListener('click',loginView);
  $('webNewPasswordForm')?.addEventListener('submit',async event=>{
   event.preventDefault();const pass=$('webNewPassword').value,confirm=$('webNewPasswordConfirm').value,btn=$('webNewPasswordSave');
   if(pass.length<8||pass.length>128)return message('webNewPasswordStatus','Mật khẩu phải từ 8 đến 128 ký tự.',true);

@@ -1,0 +1,273 @@
+/* AutoTax Web/Lite layout v6: one sidebar control per breakpoint, no overlapping
+   wordmark, compact 36px desktop rail, full-width responsive workspace and a
+   visible light/night theme setting. UI-only; invoice/PDF logic unchanged. */
+html:not(.autotax-auth-gated) body {overflow-x:clip!important}
+html:not(.autotax-auth-gated) .at-premium-sidebar {
+ overflow-x:hidden!important;--at-nav-width:222px;
+}
+html:not(.autotax-auth-gated) .at-side-head {
+ min-height:48px;box-sizing:border-box;position:relative!important;
+ gap:8px!important;padding:9px 4px 14px!important;justify-content:space-between!important;
+}
+html:not(.autotax-auth-gated) .at-side-head picture {min-width:0;display:block}
+html:not(.autotax-auth-gated) .at-side-head img {
+ display:block!important;width:130px!important;max-width:100%!important;height:auto!important;
+}
+html:not(.autotax-auth-gated) .at-side-toggle {
+ flex:0 0 33px!important;min-width:33px!important;min-height:33px!important;
+ width:33px!important;height:33px!important;
+ margin:0!important;padding:5px!important;
+ display:flex!important;align-items:center;justify-content:center;
+ box-sizing:border-box!important;line-height:1!important;
+}
+html:not(.autotax-auth-gated) .at-sidebar-trigger {display:none!important}
+/* Legacy gear is redundant: avatar remains the accessible entry to logout/profile. */
+html:not(.autotax-auth-gated) #webSettingsToggle {
+ display:none!important;visibility:hidden!important;pointer-events:none!important;
+}
+html:not(.autotax-auth-gated) #webSettingsMenu {
+ background:var(--at-card)!important;color:var(--at-ink)!important;
+ border:1px solid var(--at-border)!important;box-shadow:var(--at-shadow)!important;
+}
+html:not(.autotax-auth-gated) #webSettingsMenu:not([hidden]) {z-index:100!important}
+html:not(.autotax-auth-gated) #webSettingsMenu :is(button,a) {
+ color:var(--at-ink)!important;-webkit-text-fill-color:var(--at-ink)!important;
+ background:transparent!important;opacity:1!important;font-weight:650!important;
+}
+html:not(.autotax-auth-gated) #webSettingsMenu :is(button,a):hover {
+ background:var(--at-soft)!important;
+}
+/* Collapsed rail is roughly half the old 68px width: 36px. */
+html[data-at-sidebar="collapsed"]:not(.autotax-auth-gated) .at-premium-sidebar {
+ --at-nav-width:36px!important;
+ width:36px!important;
+ padding:9px 2px!important;min-width:36px!important;
+}
+html[data-at-sidebar="collapsed"]:not(.autotax-auth-gated) body>main.wrap {
+ --at-nav-width:36px!important;
+ margin-left:36px!important;width:calc(100% - 36px)!important;
+ padding-left:clamp(8px,1.15vw,18px)!important;
+ padding-right:clamp(8px,1.15vw,18px)!important;
+}
+html[data-at-sidebar="collapsed"]:not(.autotax-auth-gated) .at-side-head {
+ padding:8px 0 11px!important;justify-content:center!important;
+}
+html[data-at-sidebar="collapsed"]:not(.autotax-auth-gated) .at-side-head picture {display:none!important}
+html[data-at-sidebar="collapsed"]:not(.autotax-auth-gated) .at-side-toggle {
+ display:flex!important;flex:0 0 30px!important;
+ width:30px!important;min-width:30px!important;
+ height:32px!important;min-height:32px!important;
+ font-size:14px!important;
+}
+html[data-at-sidebar="collapsed"]:not(.autotax-auth-gated) .at-side-nav :is(button,summary) {
+ display:flex!important;align-items:center!important;justify-content:center!important;
+ width:32px!important;min-width:0!important;min-height:36px!important;
+ padding:5px 2px!important;margin:0!important;gap:0!important;
+}
+html[data-at-sidebar="collapsed"]:not(.autotax-auth-gated) .at-side-nav .at-side-icon {
+ width:23px!important;min-width:23px!important;font-size:17px!important;
+}
+html[data-at-sidebar="collapsed"]:not(.autotax-auth-gated) .at-side-nav .at-side-copy,
+html[data-at-sidebar="collapsed"]:not(.autotax-auth-gated) .at-side-nav .at-side-submenu,
+html[data-at-sidebar="collapsed"]:not(.autotax-auth-gated) .at-side-foot {
+ display:none!important;
+}
+/* Both expanded and collapsed work areas fill the available horizontal space.
+   The table itself keeps its own horizontal scroll, not the page. */
+html:not(.autotax-auth-gated) body>main.wrap {
+ max-width:none!important;min-width:0!important;box-sizing:border-box!important;
+ padding-left:clamp(9px,1.5vw,22px)!important;
+ padding-right:clamp(9px,1.5vw,22px)!important;
+}
+html:not(.autotax-auth-gated) body>main.wrap>
+ :is(.topbar,.hero,.search-card,.result-card,.at-account-panel,.at-pricing-panel) {
+ width:100%!important;max-width:none!important;min-width:0!important;
+ box-sizing:border-box!important;
+ margin-left:0!important;margin-right:0!important;
+}
+html:not(.autotax-auth-gated) .result-card .table-wrap {max-width:100%!important}
+html[data-at-sidebar="collapsed"]:not(.autotax-auth-gated)
+ body.autotax-footer-web>.autotax-public-footer {
+ width:calc(100% - 36px)!important;margin-left:36px!important;
+}
+/* Optional manual color selection; first run tracks the browser preference.
+   Make desktop light mode reachable even if the OS/browser is set to dark. */
+.at-side-theme-switch {
+ display:flex!important;align-items:center;gap:9px!important;
+ background:var(--at-raised)!important;border:1px solid var(--at-border)!important;
+ color:var(--at-ink)!important;border-radius:10px!important;
+ width:100%!important;min-height:37px!important;
+ padding:8px 9px!important;cursor:pointer!important;
+ font:650 12px/1.3 Inter,Arial,sans-serif!important;
+}
+.at-side-theme-switch .at-side-icon {color:var(--at-accent)!important}
+html[data-at-sidebar="collapsed"]:not(.autotax-auth-gated) .at-side-theme-switch {
+ width:32px!important;min-width:0!important;
+ padding:5px 2px!important;justify-content:center!important;
+}
+html[data-at-sidebar="collapsed"]:not(.autotax-auth-gated)
+ .at-side-theme-switch .at-side-copy {display:none!important}
+/* Theme tokens independent from the device media query; later than all legacy CSS. */
+html[data-at-theme="light"] {
+ color-scheme:light!important;
+ --at-bg:#f9fafc;--at-surface:#fff;--at-card:#fff;
+ --at-raised:#f3f6fa;--at-field:#fff;--at-ink:#172033;
+ --at-muted:#52647a;--at-border:#dce4ee;--at-nav:#fff;
+ --at-accent:#ec4168;--at-accent-hover:#cf2e57;
+ --at-soft:#fff0f4;--at-shadow:0 10px 30px rgba(43,54,85,.065);
+}
+html[data-at-theme="dark"] {
+ color-scheme:dark!important;
+ --at-bg:#0b101d;--at-surface:#111827;--at-card:#182236;
+ --at-raised:#202d46;--at-field:#1d2940;--at-ink:#f7faff;
+ --at-muted:#b8c6de;--at-border:#354762;--at-nav:#121a2b;
+ --at-accent:#f34e76;--at-accent-hover:#d83e65;
+ --at-soft:rgba(236,82,128,.13);--at-shadow:0 12px 40px rgba(0,0,0,.2);
+}
+html[data-at-theme] body.autotax-web-main,
+html[data-at-theme] body.at-lite-page {
+ background-color:var(--at-bg)!important;
+ background-image:radial-gradient(ellipse at 90% 5%,var(--at-soft),transparent 40%),
+ linear-gradient(var(--at-bg),var(--at-bg))!important;
+ color:var(--at-ink)!important;
+}
+html[data-at-theme] body :is(.search-card,.result-card,.account-line,
+ .autotax-guide,.stock-export,.web-mode-controls) {
+ background-color:var(--at-card)!important;
+ color:var(--at-ink)!important;border-color:var(--at-border)!important;
+}
+html[data-at-theme] body>main.wrap>.hero h1,
+html[data-at-theme] body>main.wrap>.hero p,
+html[data-at-theme] body>main.wrap>.topbar,
+html[data-at-theme] body :is(.search-card,.result-card,.autotax-guide)
+ :is(h1,h2,h3,h4,strong,legend,label) {
+ color:var(--at-ink)!important;-webkit-text-fill-color:var(--at-ink)!important;opacity:1!important;
+}
+html[data-at-theme] body :is(.search-card,.result-card,.autotax-guide)
+ :is(small,.field-note p,.date-help,.result-head p,.result-help,.selection-count) {
+ color:var(--at-muted)!important;-webkit-text-fill-color:var(--at-muted)!important;
+ opacity:1!important;
+}
+html[data-at-theme] body :is(.search-card,.result-card) :is(input:not([type=checkbox]),select,textarea) {
+ color:var(--at-ink)!important;-webkit-text-fill-color:var(--at-ink)!important;
+ background:var(--at-field)!important;border-color:var(--at-border)!important;
+ opacity:1!important;
+}
+html[data-at-theme] body :is(.search-card,.result-card) input::placeholder {
+ color:var(--at-muted)!important;-webkit-text-fill-color:var(--at-muted)!important;
+ opacity:1!important;
+}
+html[data-at-theme] body .search-card .password-wrap input {
+ background:transparent!important;border:0!important;
+}
+html[data-at-theme] body .at-premium-sidebar {
+ background:var(--at-nav)!important;color:var(--at-ink)!important;
+ border-color:var(--at-border)!important;
+}
+html[data-at-theme] body .at-side-nav :is(button,summary) {color:var(--at-ink)!important}
+html[data-at-theme] body .at-side-nav .at-side-submenu button {color:var(--at-muted)!important}
+html[data-at-theme] body .result-card .table-wrap th {
+ color:var(--at-ink)!important;background:var(--at-raised)!important;
+ border-color:var(--at-border)!important;
+}
+html[data-at-theme] body .result-card .table-wrap td {
+ color:var(--at-ink)!important;background:var(--at-card)!important;
+ border-color:var(--at-border)!important;
+}
+html[data-at-theme] body .invoice-stats>div {
+ color:var(--at-ink)!important;background:var(--at-raised)!important;
+ border-color:var(--at-border)!important;
+}
+html[data-at-theme] body .invoice-stats>div :is(strong,span) {
+ color:var(--at-ink)!important;
+}
+html[data-at-theme] body :is(.search-card,.result-card) :is(.date-help,.field-note p,
+ #gdtStatus,.vault-inline,.k-hint,#resultSummary,.result-page-info,
+ #localCacheRecoveryLine) {
+ color:var(--at-muted)!important;
+ -webkit-text-fill-color:var(--at-muted)!important;opacity:1!important;
+}
+html[data-at-theme] body .at-account-head,
+html[data-at-theme] body .at-pricing-head {
+ background:var(--at-surface)!important;color:var(--at-ink)!important;
+}
+html[data-at-theme] body.autotax-footer-web>.autotax-public-footer {
+ background:var(--at-surface)!important;color:var(--at-ink)!important;
+ border-color:var(--at-border)!important;
+}
+html[data-at-theme] body.autotax-footer-web>.autotax-public-footer
+ :is(.autotax-footer-title,.autotax-footer-independence) {
+ color:var(--at-ink)!important;-webkit-text-fill-color:var(--at-ink)!important;
+}
+html[data-at-theme] body.autotax-footer-web>.autotax-public-footer
+ :is(.autotax-footer-contact,.autotax-footer-emails,.autotax-footer-copy) {
+ color:var(--at-muted)!important;-webkit-text-fill-color:var(--at-muted)!important;
+}
+html[data-at-theme="light"] body .autotax-guide a,
+html[data-at-theme="light"] body.autotax-footer-web>.autotax-public-footer a {
+ color:#a32d55!important;-webkit-text-fill-color:#a32d55!important;
+}
+html[data-at-theme="light"] body #webSettingsMenu :is(a,button) {
+ color:#273650!important;-webkit-text-fill-color:#273650!important;
+}
+html[data-at-theme="dark"] body #webSettingsMenu :is(a,button) {
+ color:#f7faff!important;-webkit-text-fill-color:#f7faff!important;
+}
+html[data-at-theme="light"] body :is(#webUsageMode,#visibleKind,#fromDate,#toDate) {
+ color-scheme:light!important;
+}
+html[data-at-theme="dark"] body :is(#webUsageMode,#visibleKind,#fromDate,#toDate) {
+ color-scheme:dark!important;
+}
+/* Only one burger: inner on desktop, floating control on mobile and coarse
+   pointer browsers using desktop-site viewports. */
+@media(max-width:900px), (max-width:1100px) and (pointer:coarse) {
+ html:not(.autotax-auth-gated) .at-premium-sidebar {
+  width:min(270px,86vw)!important;
+  --at-nav-width:min(270px,86vw)!important;
+  padding:15px 12px!important;
+  transform:translateX(-105%)!important;
+ }
+ html[data-at-sidebar="expanded"]:not(.autotax-auth-gated) .at-premium-sidebar {
+  transform:translateX(0)!important;
+ }
+ html:not(.autotax-auth-gated) .at-premium-sidebar .at-side-toggle {display:none!important}
+ html:not(.autotax-auth-gated) .at-sidebar-trigger {
+  display:flex!important;position:fixed!important;top:12px!important;left:12px!important;
+  align-items:center;justify-content:center;
+  min-width:42px!important;min-height:42px!important;z-index:86!important;
+  transition:left .18s ease!important;
+ }
+ html[data-at-sidebar="expanded"]:not(.autotax-auth-gated) .at-sidebar-trigger {
+  left:calc(min(270px,86vw) - 53px)!important;
+ }
+ html:not(.autotax-auth-gated) .at-side-head img {
+  width:135px!important;max-width:135px!important;
+ }
+ html[data-at-sidebar="collapsed"]:not(.autotax-auth-gated) .at-side-head picture,
+ html[data-at-sidebar="collapsed"]:not(.autotax-auth-gated) .at-side-copy,
+ html[data-at-sidebar="collapsed"]:not(.autotax-auth-gated) .at-side-foot {
+  display:initial!important;
+ }
+ html[data-at-sidebar="collapsed"]:not(.autotax-auth-gated) .at-side-nav
+ :is(button,summary) {
+  justify-content:flex-start!important;width:100%!important;
+  gap:10px!important;padding:11px 10px!important;
+ }
+ html[data-at-sidebar="collapsed"]:not(.autotax-auth-gated) .at-side-nav .at-side-submenu {
+  display:grid!important;
+ }
+ html:not(.autotax-auth-gated) body>main.wrap {
+  --at-nav-width:0px!important;width:100%!important;margin:0!important;
+  padding:64px 10px 38px!important;
+ }
+ html:not(.autotax-auth-gated) body>main.wrap>
+ :is(.topbar,.hero,.search-card,.result-card,.at-account-panel,.at-pricing-panel) {
+  width:100%!important;max-width:none!important;margin-inline:0!important;
+ }
+ html:not(.autotax-auth-gated) body.autotax-footer-web>.autotax-public-footer,
+ html[data-at-sidebar="collapsed"]:not(.autotax-auth-gated)
+ body.autotax-footer-web>.autotax-public-footer {
+  width:100%!important;margin-left:0!important;
+ }
+}

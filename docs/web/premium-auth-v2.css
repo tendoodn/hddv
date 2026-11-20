@@ -166,6 +166,26 @@ html.autotax-auth-gated .web-account-dialog:not(#webLoginDialog) .autotax-identi
  #webSignupDialog .autotax-identity-hint {display:none!important}
  #webSignupDialog .at-signup-field input {height:clamp(31px,5.3vh,42px)!important}
 }
+@media(max-width:480px) {
+ html.autotax-auth-gated body > main.wrap > .topbar {
+  flex-wrap:wrap!important;justify-content:center!important;align-items:center!important;
+  gap:5px!important;min-height:0!important;
+ }
+ html.autotax-auth-gated body > main.wrap > .topbar .logo.at-premium-brand img.at-premium-wordmark {
+  width:123px!important;max-height:30px!important;
+ }
+ html.autotax-auth-gated body > main.wrap > .topbar .toplinks {
+  width:100%;justify-content:center!important;gap:6px!important;
+ }
+ html.autotax-auth-gated body > main.wrap > .topbar .toplinks a {
+  padding:6px 8px!important;font-size:10px!important;min-height:28px!important;
+ }
+}
+@media(prefers-color-scheme:light) {
+ html.autotax-auth-gated body > main.wrap > .topbar .toplinks a.autotax-extension-cta {
+  color:#97540c!important;border-color:#ddbd87!important;
+ }
+}
 @media(max-height:700px) {
  #webLoginDialog .at-invoice-art {height:70px!important}
  #webLoginDialog .at-login-story-copy h2 {font-size:clamp(26px,3.6vw,36px)!important}

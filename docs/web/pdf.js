@@ -318,7 +318,7 @@
   // positioned inside the signature panel; text remains the topmost layer.
   function drawSignatureTick(doc,x,y,w,h){
     const tw=Math.min(47,w*0.18),th=tw*PDF_DECORATION.tick.height/PDF_DECORATION.tick.width;
-    const left=x+(w-tw)/2,top=y+h-th-2; // Low-right within signature box
+    const left=x+(w-tw)/2-6,top=y+h-th-2; // Low-right within signature box
     doc.ops.push(`q ${num(tw)} 0 0 ${num(th)} ${num(left)} ${num(H-top-th)} cm /ImTick Do Q`);
   }
 
@@ -569,8 +569,7 @@
     const sg = h.seller;
     // X509SubjectName và SigningTime chỉ chứng minh XML có thông tin ký;
     // Dòng Signature valid dùng nhãn xanh theo giao diện; cảnh báo màu đỏ ở đầu trang ghi rõ PDF dựng chưa xác minh chữ ký.
-    const signatureVerified = sg?.verified === true ||
-      sg?.verification?.valid === true || sg?.validation?.status === 'valid';
+    // Always show the existing green tick watermark; never gate it on seller.verified.
     const GREEN = '0.0 0.62 0.12';
     const markColor = GREEN;
     const bw = Math.min(242, sw - 5), bx = X0 + sw + (sw - bw) / 2;
@@ -584,11 +583,11 @@
       'Được ký bởi: ' + (name || 'Chưa có thông tin người bán'),
       (sourceTime ? 'Ký ngày: ' : 'Ngày hóa đơn: ') + (signedAt || 'Không có ngày')
     ];
-    const tw = bw - (signatureVerified ? 62 : 14);
+    const tw = bw - 62; // Keep adequate room for the always-visible tick
     const wrapped = details.flatMap((s) => doc.wrap(s, tw, 9));
     const bh = Math.max(58, 24 + wrapped.length * 12 + 6);
     doc.rect(bx, sy, bw, bh, { color: markColor, lw: 1.1 });
-    if (signatureVerified) drawSignatureTick(doc,bx,sy,bw,bh);
+    drawSignatureTick(doc,bx,sy,bw,bh);
     doc.text(bx + 7, sy + 5, 'Signature valid',
       { size: 11.5, bold: true, color: markColor });
     wrapped.forEach((t, k) =>

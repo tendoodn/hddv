@@ -1,0 +1,262 @@
+/* AutoTax sign-in left panel — reference board composition.
+   Only the left presentation column is changed; the right auth forms stay intact.
+   Diagram and labels remain separate accessible HTML/SVG, not a flattened screenshot. */
+@media(min-width:761px) and (pointer:fine) {
+ html.at-signin-framed #webLoginDialog .at-login-story {
+  display:block!important;position:relative!important;isolation:isolate!important;
+  padding:0!important;min-height:0!important;overflow:hidden!important;
+  background:
+   radial-gradient(ellipse 84% 55% at 97% 2%,rgba(163,50,81,.36),transparent 76%),
+   radial-gradient(ellipse 74% 43% at 81% 84%,rgba(236,49,97,.25),transparent 78%),
+   linear-gradient(138deg,#371b28 0%,#602739 40%,#341823 74%,#181219 100%)!important;
+ }
+ html.at-signin-framed #webLoginDialog .at-login-story::before {
+  content:""!important;display:block!important;position:absolute!important;
+  top:-162px!important;left:-217px!important;right:auto!important;
+  width:770px!important;height:530px!important;border-radius:47% 53% 67% 37%!important;
+  transform:rotate(-22deg)!important;
+  border:1px solid rgba(255,138,174,.13)!important;
+  background:linear-gradient(166deg,rgba(239,76,123,.05),rgba(197,50,92,.16),transparent 60%)!important;
+  box-shadow:0 0 0 58px rgba(239,91,131,.025),0 0 0 121px rgba(239,80,121,.012)!important;
+  pointer-events:none!important;z-index:0!important;
+ }
+ html.at-signin-framed #webLoginDialog .at-login-story::after {
+  content:""!important;display:block!important;position:absolute!important;
+  top:auto!important;left:-100px!important;bottom:-286px!important;
+  width:690px!important;height:380px!important;
+  border-radius:50%!important;transform:rotate(-16deg)!important;
+  border:1px solid rgba(255,122,164,.20)!important;
+  background:linear-gradient(12deg,rgba(15,8,18,.55),rgba(236,53,99,.26),transparent 86%)!important;
+  box-shadow:0 -15px 44px rgba(237,49,99,.09)!important;
+  pointer-events:none!important;z-index:0!important;
+ }
+ html.at-signin-framed #webLoginDialog .at-login-story > * {
+  position:absolute!important;box-sizing:border-box!important;z-index:2!important;
+ }
+ html.at-signin-framed #webLoginDialog .at-login-brand {
+  top:clamp(19px,3.5%,28px)!important;
+  left:clamp(21px,5.5%,31px)!important;
+  right:clamp(20px,5.5%,32px)!important;
+  width:auto!important;display:flex!important;
+  align-items:center!important;justify-content:space-between!important;
+  gap:10px!important;
+ }
+ html.at-signin-framed #webLoginDialog .at-login-brand picture {
+  display:flex!important;align-items:center!important;min-width:0!important;
+ }
+ html.at-signin-framed #webLoginDialog .at-login-brand img {
+  display:block!important;
+  width:clamp(131px,27%,159px)!important;max-width:none!important;
+  height:auto!important;max-height:39px!important;
+ }
+ html.at-signin-framed #webLoginDialog .at-login-tag {
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  gap:7px!important;flex:0 0 auto!important;
+  min-height:30px!important;padding:6px 11px!important;margin:0!important;
+  border-radius:24px!important;border:1px solid rgba(255,173,204,.23)!important;
+  background:rgba(138,57,86,.38)!important;color:#ffe4ed!important;
+  font:750 clamp(9px,.8vw,11px)/1.2 Inter,Arial,sans-serif!important;
+  letter-spacing:.01em!important;white-space:nowrap!important;
+  box-shadow:inset 0 1px 2px rgba(255,255,255,.07)!important;
+ }
+ html.at-signin-framed #webLoginDialog .at-login-tag::before {
+  content:""!important;display:inline-block!important;flex:0 0 7px!important;
+  width:7px!important;height:7px!important;background:#62df9a!important;
+  border-radius:50%!important;box-shadow:0 0 0 3px rgba(77,226,157,.10)!important;
+ }
+ html.at-signin-framed #webLoginDialog .at-login-story-copy {
+  position:absolute!important;top:clamp(84px,16%,115px)!important;
+  left:clamp(22px,5.5%,32px)!important;
+  right:clamp(21px,5%,30px)!important;
+  width:auto!important;align-self:auto!important;min-height:0!important;
+  margin:0!important;padding:0!important;z-index:2!important;
+ }
+ html.at-signin-framed #webLoginDialog .at-login-story-eyebrow {
+  font-size:clamp(10px,.9vw,11px)!important;
+  letter-spacing:.16em!important;
+  margin:0 0 clamp(10px,2.2vh,17px)!important;
+  font-weight:800!important;color:#ffc0d2!important;
+ }
+ html.at-signin-framed #webLoginDialog .at-login-story-copy h2 {
+  font-size:clamp(30px,3.4vw,44px)!important;
+  letter-spacing:-.05em!important;
+  font-weight:850!important;line-height:1.08!important;
+  color:#fff8fb!important;
+  margin:0 0 clamp(12px,2vh,17px)!important;
+  max-width:450px!important;
+ }
+ html.at-signin-framed #webLoginDialog .at-login-story-copy h2 span {
+  color:#ff82a5!important;
+ }
+ html.at-signin-framed #webLoginDialog .at-login-story-copy p:last-child {
+  color:#efd6df!important;max-width:370px!important;
+  font-size:clamp(11px,.96vw,13px)!important;
+  line-height:1.65!important;
+  margin:0!important;
+ }
+ html.at-signin-framed #webLoginDialog .at-invoice-art {
+  position:absolute!important;display:block!important;
+  top:auto!important;left:auto!important;
+  right:-13px!important;bottom:clamp(78px,14.5%,105px)!important;
+  width:clamp(245px,68%,395px)!important;
+  height:clamp(212px,48%,307px)!important;
+  min-height:0!important;max-height:none!important;max-width:none!important;
+  background-image:url('/assets/autotax-login-hero-reference-dark-v3.svg')!important;
+  background-size:contain!important;background-position:center!important;
+  background-repeat:no-repeat!important;
+  filter:drop-shadow(0 11px 10px rgba(25,8,20,.20))!important;
+  margin:0!important;z-index:3!important;
+ }
+ html.at-signin-framed #webLoginDialog .at-login-showcase {
+  position:absolute!important;display:block!important;
+  left:clamp(18px,4.7%,27px)!important;
+  bottom:clamp(43px,7.6%,56px)!important;
+  top:auto!important;right:auto!important;
+  width:60%!important;max-width:316px!important;min-width:0!important;
+  padding:clamp(10px,2.5%,15px)!important;
+  margin:0!important;
+  border:1px solid rgba(255,164,193,.21)!important;
+  border-radius:14px!important;
+  background:linear-gradient(140deg,rgba(33,17,31,.82),rgba(29,14,26,.66))!important;
+  box-shadow:0 13px 26px rgba(17,5,16,.20)!important;
+  color:#fef5fa!important;
+  backdrop-filter:blur(9px)!important;
+  z-index:4!important;
+ }
+ html.at-signin-framed #webLoginDialog .at-login-showcase-head {
+  display:flex!important;align-items:center!important;gap:8px!important;
+  padding-bottom:clamp(7px,1.4vh,11px)!important;
+  margin:0!important;border-bottom:1px solid rgba(255,220,236,.13)!important;
+ }
+ html.at-signin-framed #webLoginDialog .at-login-showcase-mark {
+  width:clamp(28px,3.1vw,36px)!important;
+  height:clamp(28px,3.1vw,36px)!important;
+  font-size:17px!important;flex:0 0 auto!important;
+  background:linear-gradient(145deg,#f85a85,#a63258)!important;
+  border-radius:10px!important;
+ }
+ html.at-signin-framed #webLoginDialog .at-login-showcase-title {
+  min-width:0!important;display:flex!important;flex-direction:column!important;
+  gap:2px!important;
+ }
+ html.at-signin-framed #webLoginDialog .at-login-showcase-title strong {
+  font-size:clamp(10px,.9vw,12px)!important;color:#fff5fa!important;
+ }
+ html.at-signin-framed #webLoginDialog .at-login-showcase-title small {
+  font-size:clamp(9px,.78vw,10px)!important;color:#d8b8c5!important;
+ }
+ html.at-signin-framed #webLoginDialog .at-login-feature-list {
+  display:grid!important;gap:1px!important;padding-top:8px!important;
+ }
+ html.at-signin-framed #webLoginDialog .at-login-feature {
+  display:flex!important;align-items:center!important;
+  min-height:clamp(22px,3.8vh,28px)!important;
+  gap:8px!important;color:#f6e8ee!important;
+  font-size:clamp(10px,.9vw,12px)!important;
+ }
+ html.at-signin-framed #webLoginDialog .at-login-feature > span:first-child {
+  flex:0 0 21px!important;width:21px!important;height:21px!important;
+  display:grid!important;place-items:center!important;
+  background:rgba(255,179,201,.12)!important;color:#ffdbe7!important;
+  border-radius:6px!important;font-size:11px!important;
+ }
+ html.at-signin-framed #webLoginDialog .at-login-feature > span:last-child {
+  margin-left:auto!important;color:#83e7b3!important;
+  font-size:12px!important;
+ }
+ html.at-signin-framed #webLoginDialog .at-login-story-foot {
+  position:absolute!important;display:flex!important;align-items:center!important;
+  justify-content:space-between!important;gap:7px!important;
+  left:clamp(20px,5%,30px)!important;right:clamp(18px,4.5%,27px)!important;
+  bottom:clamp(14px,2.8%,20px)!important;
+  margin:0!important;width:auto!important;
+  font-size:clamp(9px,.75vw,10px)!important;color:#d8b9c7!important;
+  flex-wrap:nowrap!important;z-index:5!important;
+ }
+}
+/* On light mode the content and illustration remain the same; only surface inks
+   and the asset switch to the matching porcelain / rose screenshot palette. */
+@media (min-width:761px) and (pointer:fine) and (prefers-color-scheme:light) {
+ html.at-signin-framed #webLoginDialog .at-login-story {
+  background:
+   radial-gradient(ellipse 88% 55% at 100% 7%,rgba(249,139,167,.29),transparent 78%),
+   radial-gradient(ellipse 74% 46% at 80% 90%,rgba(245,89,125,.14),transparent 76%),
+   linear-gradient(140deg,#fffafc,#ffedf2 47%,#fff9fb 87%)!important;
+ }
+ html.at-signin-framed #webLoginDialog .at-login-story:before {
+  border-color:rgba(235,91,135,.16)!important;
+  background:linear-gradient(155deg,rgba(245,93,137,.07),rgba(252,176,194,.09),transparent)!important;
+ }
+ html.at-signin-framed #webLoginDialog .at-login-story:after {
+  border-color:rgba(231,105,149,.16)!important;
+  background:linear-gradient(12deg,rgba(255,209,225,.15),rgba(245,104,149,.14),transparent)!important;
+ }
+ html.at-signin-framed #webLoginDialog .at-login-tag {
+  color:#96465c!important;background:rgba(255,247,249,.78)!important;
+  border-color:#f3d0dc!important;
+ }
+ html.at-signin-framed #webLoginDialog .at-login-story-eyebrow {color:#a92d51!important}
+ html.at-signin-framed #webLoginDialog .at-login-story-copy h2 {color:#162035!important}
+ html.at-signin-framed #webLoginDialog .at-login-story-copy h2 span {color:#e54773!important}
+ html.at-signin-framed #webLoginDialog .at-login-story-copy p:last-child {color:#42516b!important}
+ html.at-signin-framed #webLoginDialog .at-invoice-art {
+  background-image:url('/assets/autotax-login-hero-reference-light-v3.svg')!important;
+  filter:drop-shadow(0 14px 15px rgba(179,66,104,.12))!important;
+ }
+ html.at-signin-framed #webLoginDialog .at-login-showcase {
+  background:rgba(255,255,255,.84)!important;
+  border-color:#f3d7df!important;box-shadow:0 12px 23px rgba(175,64,110,.08)!important;
+ }
+ html.at-signin-framed #webLoginDialog .at-login-showcase-title strong,
+ html.at-signin-framed #webLoginDialog .at-login-feature {color:#293448!important}
+ html.at-signin-framed #webLoginDialog .at-login-showcase-title small,
+ html.at-signin-framed #webLoginDialog .at-login-story-foot {color:#5e6b80!important}
+ html.at-signin-framed #webLoginDialog .at-login-feature > span:first-child {
+  background:#ffebf2!important;color:#b33d64!important;
+ }
+ html.at-signin-framed #webLoginDialog .at-login-showcase-head {
+  border-bottom-color:#ead5dc!important;
+ }
+}
+/* A short laptop-height card: reduce left fixed content rather than clipping. */
+@media (min-width:761px) and (pointer:fine) and (max-height:760px) {
+ html.at-signin-framed #webLoginDialog .at-login-story-copy {
+  top:clamp(75px,15%,94px)!important;
+ }
+ html.at-signin-framed #webLoginDialog .at-login-story-copy h2 {
+  font-size:clamp(25px,2.7vw,35px)!important;
+  margin-bottom:7px!important;
+ }
+ html.at-signin-framed #webLoginDialog .at-login-story-copy p:last-child {
+  font-size:11px!important;line-height:1.45!important;max-width:330px!important;
+ }
+ html.at-signin-framed #webLoginDialog .at-invoice-art {
+  height:clamp(150px,42%,235px)!important;
+  bottom:clamp(67px,13%,85px)!important;
+ }
+ html.at-signin-framed #webLoginDialog .at-login-showcase {
+  bottom:40px!important;padding:8px 10px!important;
+ }
+ html.at-signin-framed #webLoginDialog .at-login-feature {
+  min-height:20px!important;font-size:10px!important;
+ }
+ html.at-signin-framed #webLoginDialog .at-login-showcase-head {
+  padding-bottom:5px!important;
+ }
+ html.at-signin-framed #webLoginDialog .at-login-story-foot {
+  bottom:11px!important;font-size:9px!important;
+ }
+}
+@media (min-width:761px) and (pointer:fine) and (max-height:590px) {
+ html.at-signin-framed #webLoginDialog .at-login-brand {top:11px!important}
+ html.at-signin-framed #webLoginDialog .at-login-story-copy {top:63px!important}
+ html.at-signin-framed #webLoginDialog .at-login-story-copy h2 {font-size:25px!important}
+ html.at-signin-framed #webLoginDialog .at-login-story-copy p:last-child {display:none!important}
+ html.at-signin-framed #webLoginDialog .at-login-showcase {
+  bottom:30px!important;width:62%!important;padding:6px!important;
+ }
+ html.at-signin-framed #webLoginDialog .at-invoice-art {
+  height:160px!important;bottom:45px!important;
+ }
+ html.at-signin-framed #webLoginDialog .at-login-story-foot {bottom:7px!important}
+}

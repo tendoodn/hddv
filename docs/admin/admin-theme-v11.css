@@ -19,12 +19,12 @@
  body .history-modal,body .adjust-modal {background:#211f22!important;color:#f5f3f5!important;border-color:#544a53!important}
 }
 body :is(button:not(.secondary):not(.danger):not([disabled]),.btn-primary,.tab.active){
- --admin-action-red:#f5003f;
+ --admin-action-red:#e00024;
 }
 body :is(.btn-primary,#grantNow,#createPackage,#couponCreate,button[type=submit]):not(.secondary){
- background:#f5003f!important;color:white!important;border-color:#f5003f!important;
+ background:#e00024!important;color:white!important;border-color:#e00024!important;
  text-shadow:none!important;box-shadow:none!important;
 }
 body :is(.btn-primary,#grantNow,#createPackage,#couponCreate,button[type=submit]):not(.secondary):hover:not(:disabled){
- background:#d90037!important;border-color:#d90037!important;
+ background:#ad1023!important;border-color:#ad1023!important;
 }

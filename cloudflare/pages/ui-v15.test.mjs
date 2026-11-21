@@ -7,7 +7,7 @@ import {resolve,dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 const docs=resolve(dirname(fileURLToPath(import.meta.url)),'../../docs');
 const read=p=>readFileSync(resolve(docs,p),'utf8');
-const web=read('index.html'),lite=read('lite/index.html'),signin=read('signin/index.html'),user=read('user/index.html');
+const web=read('index.html'),lite=read('lite/index.html'),signin=read('signin/index.html'),user=read('web/account-embedded.html');
 const theme=read('theme-browser-v13.js'),ui=read('ui-v15.css');
 const shell=read('web/premium-shell-v2.js'),pricing=read('web/pricing-native-v12.js'),customer=read('customer.js');
 test('manual theme persists across pages and is not tied to system media preference',()=>{

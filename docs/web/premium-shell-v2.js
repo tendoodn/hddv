@@ -26,7 +26,18 @@
  const broadcastTheme=()=>{updateTheme();sendAccountTheme()};
  colorQuery.addEventListener?.('change',broadcastTheme);
  window.addEventListener('autotax-theme-change',sendAccountTheme);
- frame.addEventListener('load',sendAccountTheme);
+ // Reuse one authenticated iframe for all three sidebar account views.
+ let accountFrameLoaded=false,selectedAccountPanel='account';
+ const updateAccountPanel=()=>{
+  if(accountFrameLoaded&&frame.contentWindow)
+   frame.contentWindow.postMessage({type:'autotax:show-account-panel',panel:selectedAccountPanel},location.origin);
+ };
+ frame.addEventListener('load',()=>{
+  if(frame.getAttribute('src')==='about:blank')return;
+  accountFrameLoaded=true;
+  sendAccountTheme();
+  updateAccountPanel();
+ });
  const sections=[...aside.querySelectorAll('.at-side-nav > details')];
  const setActive=key=>{
   for(const el of aside.querySelectorAll('.at-side-nav [data-at-go]')){
@@ -87,10 +98,15 @@
   if(next==='settings'){
    const mst=new URLSearchParams(location.search).get('mst');
    const safeMst=panel==='mst'&&/^(?:[0-9]{10}|[0-9]{12}|[0-9]{13})$/.test(mst||'')?mst:'';
+   selectedAccountPanel=['account','team','inbox'].includes(panel)?panel:'account';
+   const special=panel&&!['account','team','inbox'].includes(panel);
    const src='/web/account-embedded.html?embedded=1&ui_theme='+accountTheme()
     +(panel?'&panel='+encodeURIComponent(panel):'')
     +(safeMst?'&mst='+encodeURIComponent(safeMst):'');
-   if(frame.getAttribute('src')!==src)frame.src=src;
+   if(frame.getAttribute('src')==='about:blank'||(special&&frame.getAttribute('src')!==src)){
+    accountFrameLoaded=false;
+    frame.src=src;
+   }else updateAccountPanel();
   }
   closeMobile();
   window.scrollTo({top:0,behavior:'instant'});

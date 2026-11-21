@@ -41,6 +41,7 @@
   if(detail.open)for(const other of sections)if(other!==detail)other.open=false;
  });
  const setExpanded=expanded=>{
+  if(window.AutoTaxMobileNav?.setExpanded){window.AutoTaxMobileNav.setExpanded(expanded);return}
   root.dataset.atSidebar=expanded?'expanded':'collapsed';
   for(const el of [toggle,trigger])if(el)el.setAttribute('aria-expanded',String(expanded));
   if(toggle)toggle.title=expanded?'Thu gọn menu':'Mở rộng menu';
@@ -150,9 +151,9 @@
   const existing=$('webLogout');
   if(existing&&!guest()){closeMobile();existing.click()}
  });
- trigger?.addEventListener('click',()=>setExpanded(root.dataset.atSidebar!=='expanded'));
+ if(!window.AutoTaxMobileNav)trigger?.addEventListener('click',()=>setExpanded(root.dataset.atSidebar!=='expanded'));
  toggle?.addEventListener('click',()=>setExpanded(root.dataset.atSidebar!=='expanded'));
- $('atSidebarBackdrop')?.addEventListener('click',()=>closeMobile());
+ if(!window.AutoTaxMobileNav)$('atSidebarBackdrop')?.addEventListener('click',()=>closeMobile());
  document.addEventListener('click',event=>{
   const btn=event.target.closest('[data-at-go]');
   if(btn&&aside.contains(btn)){

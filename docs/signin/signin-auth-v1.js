@@ -43,6 +43,7 @@
  function loginView(){showScreen('webLoginForm',false)}
  function showModal(id){showScreen(id)}
  function proceed(){
+  try{sessionStorage.setItem('autotax_auth_login_grace_v19',String(Date.now()))}catch{}
   const requested=new URLSearchParams(location.search).get('next')||'/';
   const next=/^\/(?:lite|user)\/?$/.test(requested)?(requested.endsWith('/')?requested:requested+'/'):'/';
   location.replace(next);

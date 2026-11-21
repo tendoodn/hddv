@@ -45,8 +45,6 @@ body{background:#090b10!important}
  #searchForm .field:nth-child(3)>.date-pair{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
 }
 #searchForm .autotax-kind-row{grid-column:1/-1;display:flex!important;gap:8px;align-items:center;flex-wrap:nowrap;margin-top:5px;margin-bottom:4px}
-#searchForm .autotax-kind-row .check{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;border:1px solid #33465d;border-radius:9px;padding:9px 7px;background:#172334;white-space:nowrap;font-size:clamp(11px,3vw,14px)}
-#searchForm .autotax-kind-row .check input{accent-color:#56b5fa;width:17px;height:17px}
 #searchBtn{display:flex!important;align-items:center!important;justify-content:center!important;gap:12px!important;width:100%;min-height:60px;border-radius:30px;font-weight:800;font-size:18px;background:#fff!important;color:#141416!important;border:0!important;margin-top:30px!important;box-shadow:none;clear:both;position:relative;transition:background .15s!important}
 #liteHome{display:block;margin:9px auto 0;width:100%;padding:11px;text-align:center;color:#e2e8f0;background:#242a35;border:1px solid #3c465b;border-radius:10px;text-decoration:none;font-weight:750;font-size:13px}
 #liteStatus{margin:12px 0 0;padding:9px 11px;border:1px solid #244d71;border-radius:10px;background:#0d2233;color:#b9e6fd;min-height:35px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 12px/1.5 ui-monospace,monospace}
@@ -185,10 +183,8 @@ body{background:#090b10!important}
   margin:0 0 0 auto!important;border-radius:9px!important;padding:7px 10px!important;font-size:12px!important;
   clear:none!important
 }
-#searchForm .autotax-kind-row .check{flex:0 1 auto!important}
 @media(max-width:420px){
  #searchForm .autotax-kind-row{gap:5px!important}
- #searchForm .autotax-kind-row .check{padding:8px 5px!important;font-size:10.5px!important}
  #searchForm .autotax-kind-row>#searchBtn{min-width:78px!important;padding:7px 7px!important;font-size:11px!important}
 }
 
@@ -204,12 +200,6 @@ body{background:#090b10!important}
 #searchForm .autotax-kind-options{
   grid-column:1!important;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
   gap:5px!important;min-width:0!important
-}
-#searchForm .autotax-kind-options .check{
-  display:flex!important;align-items:center!important;justify-content:flex-start!important;
-  width:100%!important;height:41px!important;min-height:41px!important;margin:0!important;padding:0 7px!important;
-  border:1px solid #33465d!important;border-radius:10px!important;background:#172334!important;
-  gap:6px!important;white-space:nowrap!important;font-size:clamp(10px,2.7vw,13px)!important;box-sizing:border-box!important
 }
 #searchForm .autotax-kind-search{grid-column:2!important;display:flex!important;width:100%!important;min-width:0!important}
 #searchForm .autotax-kind-search>#searchBtn{
@@ -236,7 +226,6 @@ body{background:#090b10!important}
 #searchForm #gdtPassword{
   height:49px!important;min-height:49px!important
 }
-#searchForm .autotax-kind-options .check,
 #searchForm .autotax-kind-search>#searchBtn{
   height:49px!important;min-height:49px!important
 }

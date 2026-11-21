@@ -13,7 +13,7 @@
 
  if('serviceWorker' in navigator&&isSecureContext&&!apk)
   window.addEventListener('DOMContentLoaded',()=>navigator.serviceWorker.register(
-    base+'sw.js'+(scope==='lite'?'?v=20261121-brand17':scope===''?'?v=20261121-brand17':''),
+    base+'sw.js'+(scope==='lite'?'?v=20261121-authmobile19':scope===''?'?v=20261121-authmobile19':''),
     {scope:base,updateViaCache:'none'}
   ).then(reg=>{
    if(scope==='lite'||scope==='')void reg.update().catch(()=>{});

@@ -1,5 +1,8 @@
 /* AutoTax Admin v11: neutral charcoal/red dark palette without modifying access controls. */
-@media(prefers-color-scheme:dark){
+/* Admin always dark, independently of the browser or OS. */
+html.at-liquid-glass-v17{--at-liquid-base:#111012!important;color-scheme:dark!important;background:#111012!important}
+html.at-liquid-glass-v17 body{background:#111012!important;color:#f5f3f5!important}
+
  :root{color-scheme:dark!important;background:#111012!important;color:#f5f3f5!important}
  body{background:#111012!important;color:#f5f3f5!important}
  body :is(header,.panel,.card,.stat,.admin-filter-row,.admin-fold,.package-grid>*,.tabs){
@@ -17,7 +20,6 @@
  body .notice{background:#30232c!important;color:#f5e1ea!important}
  body .error{background:#3d1925!important;color:#ffcfda!important}
  body .history-modal,body .adjust-modal {background:#211f22!important;color:#f5f3f5!important;border-color:#544a53!important}
-}
 body :is(button:not(.secondary):not(.danger):not([disabled]),.btn-primary,.tab.active){
  --admin-action-red:#e00024;
 }

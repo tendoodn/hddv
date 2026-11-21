@@ -13,22 +13,6 @@
 :root[data-at-theme] body:is(.autotax-web-main,.at-lite-page){
  background-color:var(--at-bg)!important;color:var(--at-ink)!important
 }
-:root[data-at-theme] body:is(.autotax-web-main,.at-lite-page)::before{
- animation:atGlassDrift 21s ease-in-out infinite alternate!important;
- filter:blur(46px)!important;opacity:.95
-}
-:root[data-at-theme="light"] body:is(.autotax-web-main,.at-lite-page)::before{
- background:radial-gradient(ellipse at 22% 36%,rgba(213,24,49,.13),transparent 42%),
- radial-gradient(ellipse at 72% 62%,rgba(105,132,153,.12),transparent 41%),
- radial-gradient(ellipse at 42% 4%,rgba(255,255,255,.4),transparent 38%)!important
-}
-:root[data-at-theme="dark"] body:is(.autotax-web-main,.at-lite-page)::before{
- background:radial-gradient(ellipse at 17% 22%,rgba(195,21,48,.20),transparent 45%),
- radial-gradient(ellipse at 80% 72%,rgba(101,120,154,.15),transparent 45%)!important
-}
-@media(prefers-reduced-motion:reduce){
- :root[data-at-theme] body:is(.autotax-web-main,.at-lite-page)::before{animation:none!important}
-}
 [data-at-theme-toggle]{
  display:inline-flex;align-items:center;justify-content:center;gap:5px;
  padding:8px 11px;border:1px solid var(--at-border,#757575);border-radius:9px;
@@ -313,17 +297,3 @@ html.at-workspace-route[data-at-sidebar="collapsed"]:not(.autotax-auth-gated) bo
  color:#fff!important;-webkit-text-fill-color:#fff!important
 }
 
-/* Ensure the floating-glass layer exists on /signin/ too (not just / and /lite/). */
-html[data-at-theme] body.autotax-web-main{position:relative;isolation:isolate}
-html[data-at-theme] body.autotax-web-main::before{
- content:""!important;position:fixed!important;inset:-25%!important;
- z-index:-1!important;pointer-events:none!important
-}
-@keyframes atGlassDrift{
- 0%{transform:translate3d(-2%,-2%,0) scale(1)}
- 50%{transform:translate3d(4%,2%,0) scale(1.07)}
- 100%{transform:translate3d(-2%,4%,0) scale(1.03)}
-}
-@media(prefers-reduced-motion:reduce){
- html[data-at-theme] body.autotax-web-main::before{animation:none!important}
-}

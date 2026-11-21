@@ -85,7 +85,11 @@
    if(title)title.textContent=headings[panel]||'Thông tin tài khoản';
   }
   if(next==='settings'){
-   const src='/web/account-embedded.html?embedded=1&ui_theme='+accountTheme()+(panel?'&panel='+encodeURIComponent(panel):'');
+   const mst=new URLSearchParams(location.search).get('mst');
+   const safeMst=panel==='mst'&&/^(?:[0-9]{10}|[0-9]{12}|[0-9]{13})$/.test(mst||'')?mst:'';
+   const src='/web/account-embedded.html?embedded=1&ui_theme='+accountTheme()
+    +(panel?'&panel='+encodeURIComponent(panel):'')
+    +(safeMst?'&mst='+encodeURIComponent(safeMst):'');
    if(frame.getAttribute('src')!==src)frame.src=src;
   }
   closeMobile();
@@ -199,7 +203,7 @@
  // Direct links now open the relevant account panel within the Web/Lite
  // workspace. Authentication is still verified before the panels can render.
  const requestedPanel=new URLSearchParams(location.search).get('panel');
- const knownPanel=new Set(['account','team','inbox','mst','plans','feedback','pricing']);
+ const knownPanel=new Set(['account','team','inbox','mst','plans','feedback','pricing','profile']);
  let initializedDeepLink=false;
  const openRequestedPanel=()=>{
    if(initializedDeepLink||guest()||!knownPanel.has(requestedPanel))return;

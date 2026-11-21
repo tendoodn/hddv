@@ -1,0 +1,5 @@
+AutoTax Web V4 re-deployment marker
+Source commit: 80e73973578026cedc0a15963d5f9c03a0fa1945
+Routes: /signin/, /login/ (legacy backup), /gioithieu/, /gioi-thieu/
+Purpose: re-trigger Cloudflare Pages production build without modifying functional website files.
+Production branch: main

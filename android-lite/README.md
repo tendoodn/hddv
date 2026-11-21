@@ -1,18 +1,42 @@
-# AutoTax Android 1.2.4.16
+# AutoTax Android Full / Lite — 1.3.0.1
 
-Two native Android packages built from the same source: **AutoTax Full** and **AutoTax Lite**. Their package IDs (and cookies, WebView database, files and preferences) are separate.
+**Trạng thái nguồn: QA/NO-GO; chưa tuyên bố APK 1.3.0.1 đã được ký, cài đè hay nghiệm thu.**
 
-- Native splash: canonical APK logo, “AutoTax”, “Tải nhanh hoá đơn hàng loạt”.
-- Generated Excel/XML/ZIP/PDF/PNG/HTML uses `AutoTaxNativeDownloads.saveBlob`.
-- Direct HTTPS downloads and image/PDF links are handled by Android, not an external browser.
-- Every successfully received export is first archived inside each APK's app-private files directory (`files/AutoTaxDownloads`); this is unaffected by browser cache or website changes, but is removed when the user clears Android app data or uninstalls the app.
-- Files are also copied to `Downloads/AutoTax` or `Pictures/AutoTax`, or a SAF folder selected by the user. On Android 7–9 the Storage Access Framework requests a destination.
-- Live tax lookups, account synchronization and other online backend functions still need internet access. The app does **not** promise fully offline tax lookups.
-- Authentication and MST password vault stay in Android's own WebView storage, isolated from Chrome and from the other flavor.
+Mã nguồn: \`android-lite/\`, Android Gradle Plugin 8.7.3, compileSdk 35, targetSdk 35, Java 17.
 
-Build release:
-```bash
-gradle --no-daemon -p android-lite :app:assembleLiteRelease :app:assembleFullRelease
-```
+## Hai ứng dụng độc lập
 
-Official release must be signed with the preserved AutoTax signing certificate. A newly debug-signed APK cannot be installed over an existing production app without uninstalling the original.
+- **AutoTax Full**: package \`top.tracuuhoadon.autotaxlite.full\`, mở \`https://tracuuhoadon.top/\`.
+- **AutoTax Lite**: package \`top.tracuuhoadon.autotaxlite\`, mở \`https://tracuuhoadon.top/lite/\`.
+
+Hai package có **bộ nhớ riêng**. Đăng nhập/chọn MST, IndexedDB và WebView Cache của Full/Lite không chia sẻ trực tiếp với nhau. Nâng cấp APK cùng package và **cùng khóa ký Android** mới giữ nguyên dữ liệu trên máy.
+
+## Lưu file, ảnh và dữ liệu cục bộ
+
+1. Trang Web gọi \`window.AutoTaxDownloadFolder.save/saveRootFile/saveRootArchive\` rồi \`window.AutoTaxNativeDownloads.saveBlob\` do APK tiêm vào. Cầu nối JS chỉ hoạt động khi URL top-frame là HTTPS \`tracuuhoadon.top\`, có nonce cho lệnh native.
+2. PDF, ZIP, Excel, XML, PNG hoặc ảnh tải về được stream theo từng khối 48 KiB, hạn mức 128 MiB/tệp. Không dùng \`DownloadManager\` cho \`blob:\`; không gửi nội dung PDF lên Supabase.
+3. Tệp luôn được giữ trong thư mục riêng \`getFilesDir()/AutoTaxDownloads/\` của APK trước. Người dùng có thể chọn SAF folder để xuất, mặc định xuất qua MediaStore ra \`Downloads/AutoTax/\` hoặc \`Pictures/AutoTax/\` (Android 10+). Với Android cũ, dùng hộp chọn lưu hệ thống.
+4. Nút nổi **Tệp đã lưu** mở danh sách lưu trong APK ngay cả khi mất mạng. Có thể xuất lại hoặc xóa bản lưu; ảnh PNG/JPEG/WebP có xem trước từ bộ nhớ riêng, xử lý ảnh lớn bằng downsampling.
+5. IndexedDB/WebView DOM Storage lưu cache hóa đơn và chi tiết hóa đơn theo tài khoản/MST **trong sandbox của từng APK**, không phụ thuộc bộ nhớ PWA của Chrome. Chỉ có dữ liệu chi tiết/XML đầy đủ mới đủ để dựng PDF khi chưa đăng nhập lại Cổng Thuế.
+6. Chế độ \`android:allowBackup="false"\` bảo vệ không tự đưa dữ liệu ứng dụng vào sao lưu hệ thống. **Gỡ cài đặt APK sẽ xóa dữ liệu riêng**; hãy xuất tệp ra thư mục ngoài trước khi gỡ. Android không có quyền truy cập toàn bộ bộ nhớ máy.
+
+## Kiểm thử
+
+\`\`\`sh
+node --test android-lite/native-storage-v1301.test.mjs
+\`\`\`
+
+Sau khi build, cần nghiệm thu trên máy Android thực tế:
+
+- Đăng nhập, tra cứu và lưu danh sách MST A; khởi động lại ứng dụng, bảo đảm danh sách còn.
+- Tải Excel/XML/PDF.zip, xác minh tệp nguyên vẹn, thực sự xuất hiện trong Downloads/AutoTax.
+- Chụp Nhanh PDF thành PNG, lưu vào Pictures/AutoTax và xem từ **Tệp đã lưu**.
+- Ngắt mạng, mở **Tệp đã lưu** và xem lại ảnh; thử khôi phục hóa đơn đã có chi tiết trong cache.
+- Chuyển MST B không lấy nhầm cache MST A. Kiểm tra Full/Lite tách biệt và quyền app.
+- Cập nhật APK bằng đúng khóa ký cũ, xác minh dữ liệu app còn sau update.
+
+## Đóng gói và ký
+
+Nguồn versionName: \`1.3.0.1\`, versionCode \`1300100\`. Build hai flavor \`fullRelease\` và \`liteRelease\`; nếu không có Gradle wrapper, dùng Gradle 8.9, Android SDK API 35/Build Tools. ZIP khóa ký của chủ dự án phải có đúng keystore cũ để APK cài đè, không tạo khóa mới thay thế.
+
+Có script đóng gói độc lập Actions/Vercel đi kèm báo cáo nguồn \`build_autotax_1.3.0.1.py\`; script luôn xác minh extension ID trước ký CRX và xác minh APK bằng \`apksigner verify\`. Từ chối tuyên bố hoàn thành khi chưa có kiểm thử Android và PDF.zip thực tế.

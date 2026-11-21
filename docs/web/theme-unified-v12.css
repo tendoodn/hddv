@@ -274,3 +274,20 @@ html[data-at-theme="dark"] body #stockStatus.is-error{color:#ff8795!important;-w
  opacity:1!important;filter:none!important
 }
 #autotaxZaloDock>a{color:#fff!important;-webkit-text-fill-color:#fff!important;opacity:1!important}
+
+/* KPI explanation and invoice summary must never be dark text on charcoal in light mode. */
+html[data-at-theme="light"] body .result-card .k-description{
+ background:#f0f3f7!important;color:#354257!important;-webkit-text-fill-color:#354257!important;
+ border:1px solid #cbd5e1!important;opacity:1!important
+}
+html[data-at-theme="dark"] body .result-card .k-description{
+ background:#29272b!important;color:#ececf0!important;-webkit-text-fill-color:#ececf0!important;
+ border:1px solid #51515a!important;opacity:1!important
+}
+html[data-at-theme="light"] body .invoice-stats>div :is(strong,span),
+html[data-at-theme="light"] body .result-card .result-head :is(h2,small){
+ color:#17202e!important;-webkit-text-fill-color:#17202e!important;opacity:1!important
+}
+html[data-at-theme="dark"] body .invoice-stats>div :is(strong,span){
+ color:#f1f1f5!important;-webkit-text-fill-color:#f1f1f5!important;opacity:1!important
+}

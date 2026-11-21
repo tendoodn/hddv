@@ -1,6 +1,6 @@
 /* AutoTax Lite · mobile first, shared authenticated invoice core */
 :root{--lite-accent:#5eb9ff}
-body{background:#090b10!important}
+body.at-lite-page{background:var(--at-liquid-base,var(--at-bg,#f3f5f8))!important;min-height:100dvh}
 .wrap{max-width:980px;padding:12px clamp(8px,2.5vw,18px) 38px}
 .topbar{padding:3px 2px 12px;gap:8px}
 .topbar .logo{font-size:clamp(13px,3vw,18px)!important;white-space:nowrap}
@@ -102,13 +102,7 @@ body{background:#090b10!important}
 
 @media (hover:hover) and (pointer:fine){#searchBtn:hover:not(:disabled){background:#16a34a!important;border-color:#22c55e!important;color:#fff!important;box-shadow:0 8px 20px rgba(22,163,74,.28)!important;transform:translateY(-2px)!important}}
 
-/* AutoTax V1.2.2 true 80% Lite scale */
-@supports (zoom:.8){
-  body{zoom:.8}
-}
-@supports not (zoom:.8){
-  body{transform:scale(.8);transform-origin:top left;width:125%}
-}
+/* v21: native viewport sizing, no global body scaling. */
 #searchForm .mst-combobox,#searchForm .password-wrap{
   height:41px!important;min-height:41px!important;
 }

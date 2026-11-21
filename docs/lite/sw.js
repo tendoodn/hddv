@@ -1,8 +1,8 @@
 /* AutoTax Lite PWA static accelerator v1.2.4.
    Cache only public static runtime assets. Never cache invoice/API responses,
    credentials, Supabase requests, GDT requests, or HTML navigation responses. */
-const STATIC_CACHE='autotax-lite-static-v1301';
-const STATIC_ASSETS=[
+const STATIC_CACHE='autotax-lite-static-v132-ui';
+const STATIC_ASSETS=['/web/ux-fixes-v132.css?v=20261121-ux132',
  '/web/liquid-glass-v17.css?v=20261121-glass-login-v17',
  '/web/auth-glass-contrast-v18.css?v=20261121-ux23',
  '/auth-start-v19.js?v=20261121-account-routes20',
@@ -11,7 +11,7 @@ const STATIC_ASSETS=[
  '/icons/pwa-icon-192-v17.png',
  '/icons/pwa-icon-512-v17.png',
  '/icons/pwa-maskable-512-v17.png',
- '/web/web.css?v=20261121-css22',
+ '/web/web.css?v=20261121-ux132',
  '/lite/lite.css?v=20261121-ux23',
  '/auth-extension-bridge.js?v=20261107sync121b',
  '/account-flow.js?v=20261107pass8',
@@ -25,7 +25,7 @@ const STATIC_ASSETS=[
  '/web/vault.js?v=20261108pwdsync12453',
  '/web/invoice-cache-v120.js?v=126cache1',
  '/web/date-slide-picker.js?v=20261121-anchor-v12',
- '/ui-v15.css?v=20261121-v1301',
+ '/ui-v15.css?v=20261121-ux132',
  '/mobile-rules-v126.js?v=20261121-v1301',
  '/web/theme-unified-v12.css?v=20261121-v1301',
  '/theme-browser-v13.js?v=20261121-manual-v15',

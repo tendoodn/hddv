@@ -1,0 +1,165 @@
+/* AutoTax UX fix 2026-11-21 r132. Loaded last; static selectors only, no DOM polling.
+   IMPORTANT: desktop PDF only; phone PDF zoom behavior stays unchanged. */
+@media(max-width:767px){
+ html body #webAccountModeSlot{position:relative!important;overflow:visible!important}
+ html body #webUserBlock[hidden]{display:none!important}
+ html body #webUserBlock #webSettingsToggle{display:none!important}
+ html body #webUserBlock .web-settings-wrap{
+   position:absolute!important;grid-column:auto!important;grid-row:auto!important;
+   top:calc(100% - 2px)!important;left:4px!important;
+   width:0!important;height:0!important;z-index:999!important;overflow:visible!important
+ }
+ html body #webUserBlock .web-settings-wrap #webSettingsMenu:not([hidden]){
+   position:absolute!important;top:0!important;left:0!important;right:auto!important;
+   z-index:1000!important;width:min(230px,calc(100vw - 24px))!important;
+   min-width:0!important;max-width:calc(100vw - 24px)!important;
+   pointer-events:auto!important
+ }
+ html body #webAccountModeSlot #webGreeting{
+   grid-column:2/4!important;grid-row:1!important;justify-self:stretch!important;
+   min-width:0!important;max-width:100%!important;overflow:hidden!important;
+   text-align:left!important;text-overflow:ellipsis!important;white-space:nowrap!important
+ }
+ html body #webAccountModeSlot #webRenewNow{
+   grid-column:4!important;grid-row:1!important;justify-self:end!important;
+   min-width:0!important;max-width:100%!important;white-space:nowrap!important;
+   padding:5px 7px!important;min-height:29px!important;
+   font-size:clamp(9px,2.35vw,11px)!important;line-height:1.15!important
+ }
+ html body #webAccountModeSlot #webAvatar{grid-column:1!important;grid-row:1!important}
+}
+html body #searchForm .field-note .session-heading{
+ display:flex!important;align-items:center!important;justify-content:space-between!important;
+ gap:10px!important;flex-wrap:nowrap!important;margin-bottom:6px!important
+}
+html body #searchForm .field-note .session-heading>label{
+ display:block!important;margin:0!important;min-width:0!important
+}
+html body #searchForm .field-note .session-heading #clearGdt{
+ position:static!important;display:inline-flex!important;align-items:center!important;
+ margin:0!important;min-width:max-content!important;white-space:nowrap!important;
+ font-size:clamp(10px,2.7vw,12px)!important
+}
+@media(min-width:821px) and (hover:hover) and (pointer:fine){
+ html body #invoicePdfPreviewDialog[open]{
+   position:fixed!important;inset:0!important;top:0!important;right:0!important;
+   bottom:0!important;left:0!important;transform:none!important;
+   margin:0!important;padding:8px!important;
+   box-sizing:border-box!important;width:100vw!important;max-width:100vw!important;
+   min-width:0!important;height:100dvh!important;max-height:100dvh!important;
+   min-height:0!important;border-radius:0!important;
+   display:flex!important;flex-direction:column!important;overflow:hidden!important
+ }
+ html body #invoicePdfPreviewDialog[open] .invoice-pdf-toolbar{
+   width:100%!important;min-width:0!important;flex:0 0 auto!important
+ }
+ html body #invoicePdfPreviewDialog[open] #invoicePdfCanvasPages:not([hidden]),
+ html body #invoicePdfPreviewDialog[open] #invoicePdfPreviewFrame:not([hidden]){
+   display:block!important;box-sizing:border-box!important;
+   flex:1 1 auto!important;min-width:0!important;min-height:0!important;
+   width:100%!important;max-width:100%!important;height:100%!important;
+   max-height:100%!important;overflow:auto!important
+ }
+}
+html body #skuMapDialog[open]{
+ --sku-bg:#1b1e24;--sku-item:#22262e;--sku-field:#292d37;
+ --sku-text:#f4f6fa;--sku-sub:#b4bdca;--sku-line:#555c68;--sku-red:#e31341;
+ box-sizing:border-box!important;display:flex!important;flex-direction:column!important;
+ width:min(1180px,calc(100vw - 20px))!important;
+ max-width:calc(100vw - 20px)!important;max-height:calc(100dvh - 20px)!important;
+ height:auto!important;min-height:0!important;overflow:hidden!important;
+ padding:15px!important;border:1px solid var(--sku-line)!important;
+ border-radius:16px!important;background:var(--sku-bg)!important;
+ color:var(--sku-text)!important;-webkit-text-fill-color:var(--sku-text)!important
+}
+html:is([data-at-theme="light"],[data-at-ui-theme="light"]) body #skuMapDialog[open]{
+ --sku-bg:#fff;--sku-item:#f7f9fc;--sku-field:#f2f4f8;
+ --sku-text:#17253a;--sku-sub:#51627a;--sku-line:#cbd5e1;--sku-red:#d4143c
+}
+html body #skuMapDialog .sku-map-sticky-head{
+ position:relative!important;top:auto!important;bottom:auto!important;
+ flex:0 0 auto!important;min-height:0!important;margin:-15px -15px 10px!important;
+ padding:12px 15px!important;background:var(--sku-bg)!important;
+ color:var(--sku-text)!important;border-bottom:1px solid var(--sku-line)!important
+}
+html body #skuMapDialog #skuMapTitle,html body #skuMapDialog .sku-map-sticky-head h2{
+ color:var(--sku-text)!important;-webkit-text-fill-color:var(--sku-text)!important
+}
+html body #skuMapDialog>p{flex:0 0 auto!important;color:var(--sku-sub)!important}
+html body #skuMapDialog #skuMapList{
+ flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;
+ overflow-x:hidden!important;overscroll-behavior:contain!important;scrollbar-gutter:stable
+}
+html body #skuMapDialog .stock-map-entry{
+ background:var(--sku-item)!important;color:var(--sku-text)!important;
+ border:1px solid var(--sku-line)!important
+}
+html body #skuMapDialog .stock-map-entry :is(strong,span,label){
+ color:var(--sku-text)!important;-webkit-text-fill-color:var(--sku-text)!important
+}
+html body #skuMapDialog .stock-map-entry small{color:var(--sku-sub)!important}
+html body #skuMapDialog .stock-map-entry input{
+ background:var(--sku-field)!important;color:var(--sku-text)!important;
+ border-color:var(--sku-line)!important;-webkit-text-fill-color:var(--sku-text)!important
+}
+html body #skuMapDialog .stock-map-options :is(button,[role="option"]){
+ background:var(--sku-field)!important;color:var(--sku-text)!important;
+ border-color:var(--sku-line)!important
+}
+html body #skuMapDialog #closeSkuMap{
+ background:var(--sku-field)!important;color:var(--sku-text)!important;
+ border-color:var(--sku-line)!important;-webkit-text-fill-color:var(--sku-text)!important
+}
+html body #skuMapDialog .stock-actions{
+ position:relative!important;bottom:auto!important;flex:0 0 auto!important;
+ display:grid!important;grid-template-columns:1fr 1fr 1.16fr 1.18fr 1.22fr!important;
+ gap:8px!important;width:100%!important;margin:10px 0 0!important;
+ padding:12px 0 0!important;border-top:1px solid var(--sku-line)!important;
+ background:var(--sku-bg)!important;align-items:stretch!important
+}
+html body #skuMapDialog .stock-actions>button{
+ box-sizing:border-box!important;width:100%!important;min-width:0!important;
+ min-height:44px!important;display:inline-flex!important;align-items:center!important;
+ justify-content:center!important;white-space:normal!important;overflow-wrap:anywhere!important;
+ padding:6px 9px!important;font-size:clamp(10px,1.05vw,12px)!important;
+ line-height:1.25!important;text-align:center!important;border-radius:9px!important;
+ border:1px solid var(--sku-line)!important;
+ background:var(--sku-field)!important;color:var(--sku-text)!important;
+ -webkit-text-fill-color:var(--sku-text)!important
+}
+html body #skuMapDialog .stock-actions :is(#saveSkuMap,#stockCatalogUpdate){
+ background:var(--sku-red)!important;border-color:var(--sku-red)!important;
+ color:#fff!important;-webkit-text-fill-color:#fff!important
+}
+@media(max-width:850px){
+ html body #skuMapDialog[open]{padding:12px!important}
+ html body #skuMapDialog .sku-map-sticky-head{margin:-12px -12px 8px!important;padding:10px 12px!important}
+ html body #skuMapDialog .stock-actions{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important}
+ html body #skuMapDialog .stock-actions>button:last-child{grid-column:1/-1!important}
+ html body #skuMapDialog .stock-actions>button{font-size:11px!important;min-height:38px!important}
+}
+#paymentArea[open].autotax-payment-modal{
+ box-sizing:border-box!important;position:fixed!important;
+ width:min(552px,calc(100vw - 14px))!important;
+ max-width:calc(100vw - 14px)!important;min-height:0!important;
+ height:fit-content!important;max-height:calc(100dvh - 16px)!important;
+ padding:10px 12px!important;margin:auto!important;overflow-y:auto!important;
+ overscroll-behavior:contain!important;zoom:1!important
+}
+#paymentArea .payment-qr:not([hidden]){
+ box-sizing:border-box!important;display:block!important;
+ --qr-size:clamp(150px,min(calc(100vw - 48px),calc(100dvh - 302px)),515px);
+ width:min(100%,var(--qr-size))!important;max-width:100%!important;
+ max-height:var(--qr-size)!important;height:auto!important;
+ aspect-ratio:1!important;object-fit:contain!important;margin:5px auto!important
+}
+#paymentArea .payment-qr[hidden]{display:none!important}
+#paymentArea :is(.payment-info,.autotax-coupon-box,.payment-timer,.payment-qr-controls,.payment-terms){
+ flex:0 0 auto!important
+}
+@media(max-height:625px){
+ #paymentArea .payment-qr:not([hidden]){
+ --qr-size:clamp(110px,min(calc(100vw - 48px),calc(100dvh - 310px)),315px)
+ }
+ #paymentArea[open].autotax-payment-modal{padding:7px 9px!important}
+}

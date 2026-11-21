@@ -63,44 +63,23 @@ html.at-workspace-route.autotax-auth-gated body>#atLiquidGlass::after{
   }
 }
 
-/* Two exact invoice-type controls, same style on Web and Lite.  Previous Lite
- * colors were dark blue while the text was forced dark by visual-hotfix-v4. */
-html.at-workspace-route:not(.autotax-auth-gated)[data-at-theme="light"]
- body:is(.autotax-web-main,.at-lite-page) #searchForm .autotax-kind-options>label.check{
-  background:#f0f3f7!important;border:1px solid #cbd5df!important;
-  color:#1e2938!important;-webkit-text-fill-color:#1e2938!important;
-  opacity:1!important;filter:none!important
+/* Shared Web/Lite tile surfaces. Text and spacing use the unified rules below. */
+html.at-workspace-route:not(.autotax-auth-gated)[data-at-theme="light"] body
+ #searchForm .autotax-kind-options>label.check{
+ background:#f0f3f7!important;border:1px solid #cbd5df!important
 }
-html.at-workspace-route:not(.autotax-auth-gated)[data-at-theme="light"]
- body:is(.autotax-web-main,.at-lite-page) #searchForm .autotax-kind-options>label.check:has(input:checked){
-  background:#fff0f2!important;border-color:#cc1334!important;
+html.at-workspace-route:not(.autotax-auth-gated)[data-at-theme="light"] body
+ #searchForm .autotax-kind-options>label.check:has(input:checked){
+ background:#fff0f2!important;border-color:#cc1334!important
 }
-html.at-workspace-route:not(.autotax-auth-gated)[data-at-theme="dark"]
- body:is(.autotax-web-main,.at-lite-page) #searchForm .autotax-kind-options>label.check{
-  background:#292c32!important;border:1px solid #5f6773!important;
-  color:#f6f7f9!important;-webkit-text-fill-color:#f6f7f9!important;
-  opacity:1!important;filter:none!important
+html.at-workspace-route:not(.autotax-auth-gated)[data-at-theme="dark"] body
+ #searchForm .autotax-kind-options>label.check{
+ background:#292c32!important;border:1px solid #5f6773!important
 }
-html.at-workspace-route:not(.autotax-auth-gated)[data-at-theme="dark"]
- body:is(.autotax-web-main,.at-lite-page) #searchForm .autotax-kind-options>label.check:has(input:checked){
-  background:#3b2028!important;border-color:#f04457!important
+html.at-workspace-route:not(.autotax-auth-gated)[data-at-theme="dark"] body
+ #searchForm .autotax-kind-options>label.check:has(input:checked){
+ background:#3b2028!important;border-color:#f04457!important
 }
-html.at-workspace-route:not(.autotax-auth-gated)[data-at-theme="light"]
- body:is(.autotax-web-main,.at-lite-page) #searchForm .autotax-kind-options>label.check>span{
-  color:#1e2938!important;-webkit-text-fill-color:#1e2938!important;
-  opacity:1!important;text-shadow:none!important;filter:none!important
-}
-html.at-workspace-route:not(.autotax-auth-gated)[data-at-theme="dark"]
- body:is(.autotax-web-main,.at-lite-page) #searchForm .autotax-kind-options>label.check>span{
-  color:#f6f7f9!important;-webkit-text-fill-color:#f6f7f9!important;
-  opacity:1!important;text-shadow:none!important;filter:none!important
-}
-html.at-workspace-route:not(.autotax-auth-gated)
- body:is(.autotax-web-main,.at-lite-page) #searchForm .autotax-kind-options>label.check>input[type="checkbox"]{
-  appearance:auto!important;accent-color:#d7193f!important;
-  opacity:1!important;filter:none!important;flex-shrink:0!important
-}
-
 /* Sign-in: contrast for both light and dark including :hover on link support. */
 html.at-signin-framed[data-at-theme="light"] #webLoginDialog .at-login-tag{
   background:#fff!important;color:#8c1129!important;-webkit-text-fill-color:#8c1129!important;
@@ -300,6 +279,22 @@ html.at-workspace-route:not(.autotax-auth-gated) body #searchForm .autotax-kind-
   z-index:2147479997!important;display:block!important;
   position:fixed!important;inset:0!important
  }
+}
+@media(max-width:900px),(max-width:1100px) and (pointer:coarse){
+ html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-nav,
+ html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-bottom{
+  display:flex!important;flex-direction:column!important
+ }
+ html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-foot{
+  display:block!important
+ }
+ html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar.at-premium-sidebar{
+  overscroll-behavior:contain!important;background:var(--at-nav)!important
+ }
+ body.at-mobile-drawer-open{overflow:hidden!important;overscroll-behavior:none!important}
+}
+@media(prefers-reduced-motion:reduce){
+ #atSidebar.at-premium-sidebar{transition:none!important}
 }
 /* Logo preceding heading when desktop sidebar is collapsed or phone drawer closed. */
 html.at-workspace-route .at-panel-heading-logo{

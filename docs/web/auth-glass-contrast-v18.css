@@ -326,3 +326,115 @@ html.at-workspace-route :is(#atAccountPanel .at-account-head,#atPricingPanel .at
   font-size:clamp(15px,4vw,19px)!important
  }
 }
+
+
+/* v21: compact sign-in, unframed support link and readable account return. */
+@media(min-width:761px) and (pointer:fine){
+ html.at-signin-framed #webLoginDialog{
+  width:min(1040px,calc(100vw - 28px))!important;height:min(616px,calc(100dvh - 36px))!important;
+  max-height:calc(100dvh - 26px)!important
+ }
+ html.at-signin-framed #webLoginDialog .at-login-shell{
+  grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr)!important
+ }
+ html.at-signin-framed #webLoginDialog .at-login-form-panel{
+  padding:clamp(12px,1.6vw,24px)!important
+ }
+ html.at-signin-framed #webLoginDialog #webLoginForm{
+  max-width:420px!important;padding:4px 0!important
+ }
+ html.at-signin-framed #webLoginDialog .at-login-field{margin-bottom:9px!important}
+ html.at-signin-framed #webLoginDialog .autotax-login-actions-grid{margin-top:9px!important;gap:6px!important}
+}
+html #webLoginDialog .autotax-login-actions-grid>a.at-login-support-link{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ grid-column:1/-1!important;min-height:22px!important;height:auto!important;
+ width:auto!important;max-width:100%!important;
+ margin:0 auto!important;padding:3px 1px!important;
+ border:0!important;border-radius:0!important;box-shadow:none!important;
+ background:transparent!important;color:var(--at-accent,#a8082b)!important;
+ -webkit-text-fill-color:var(--at-accent,#a8082b)!important;
+ font-size:12px!important;font-weight:650!important;line-height:1.4!important;
+ text-decoration:underline!important;text-underline-offset:2px!important
+}
+html #webLoginDialog .autotax-login-actions-grid>a.at-login-support-link:hover{
+ background:transparent!important;text-decoration-thickness:2px!important
+}
+html.at-signin-framed #webLoginDialog .at-auth-return-note{
+ opacity:1!important;visibility:visible!important;
+ color:var(--at-ink,#172033)!important;-webkit-text-fill-color:var(--at-ink,#172033)!important;
+ font-weight:700!important
+}
+html.at-signin-framed #webLoginDialog .at-auth-return-note button{
+ opacity:1!important;color:var(--at-accent,#a8082b)!important;
+ -webkit-text-fill-color:var(--at-accent,#a8082b)!important
+}
+/* Lite background extends to the physical bottom without altering DOM scaling. */
+html.at-lite-workspace-theme,html.at-lite-workspace-theme body.at-lite-page{
+ min-width:0!important;max-width:100%!important
+}
+html.at-lite-workspace-theme body.at-lite-page{
+ min-height:100dvh!important;zoom:1!important;transform:none!important;
+ background:var(--at-liquid-base,var(--at-bg,#f3f5f8))!important
+}
+/* Lite uses the same legible purchase/sales controls as the full workspace. */
+html.at-lite-workspace-theme:not(.autotax-auth-gated) body #searchForm .autotax-kind-options>label.check{
+ background:var(--at-raised,#f1f3f7)!important;border:1px solid var(--at-border,#cbd5e1)!important;
+ color:var(--at-ink,#172033)!important;-webkit-text-fill-color:var(--at-ink,#172033)!important
+}
+html.at-lite-workspace-theme:not(.autotax-auth-gated) body #searchForm .autotax-kind-options>label.check:has(input:checked){
+ background:var(--at-soft,#fce8ec)!important;border-color:var(--at-accent,#a8082b)!important
+}
+html.at-lite-workspace-theme:not(.autotax-auth-gated) body #searchForm .autotax-kind-options>label.check>span{
+ color:var(--at-ink,#172033)!important;-webkit-text-fill-color:var(--at-ink,#172033)!important;opacity:1!important
+}
+/* Android WebView/PWA: full-height independent drawer and corner close button. */
+@media(max-width:900px),(max-width:1100px) and (pointer:coarse){
+ html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar.at-premium-sidebar{
+  display:flex!important;flex-direction:column!important;width:min(310px,88vw)!important;min-width:0!important;
+  height:100vh!important;height:100dvh!important;min-height:100dvh!important;max-height:100dvh!important;
+  padding:max(8px,env(safe-area-inset-top)) 10px max(12px,env(safe-area-inset-bottom))!important;
+  overflow-x:hidden!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch!important;
+  overscroll-behavior:contain!important;touch-action:pan-y!important
+ }
+ html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-head{
+  display:flex!important;position:relative!important;align-items:center!important;flex:0 0 auto!important;
+  min-height:60px!important;height:auto!important;padding:7px 49px 11px 4px!important
+ }
+ html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-head picture{
+  display:block!important;flex:1 1 auto!important;min-width:0!important
+ }
+ html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar #atSidebarToggle{
+  display:flex!important;position:absolute!important;right:5px!important;left:auto!important;top:9px!important;
+  width:38px!important;height:38px!important;min-width:38px!important;min-height:38px!important;
+  flex:0 0 38px!important;padding:0!important;align-items:center!important;
+  justify-content:center!important;z-index:2!important;touch-action:manipulation!important
+ }
+ html.at-workspace-route[data-at-sidebar="expanded"]:not(.autotax-auth-gated) body #atSidebarTrigger{
+  display:none!important;pointer-events:none!important
+ }
+ html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-nav{
+  display:flex!important;flex:0 0 auto!important;width:100%!important;
+  position:relative!important;pointer-events:auto!important
+ }
+ html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-bottom{
+  display:flex!important;flex:0 0 auto!important;width:100%!important;
+  margin-top:auto!important;position:relative!important
+ }
+ html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-nav :is(button,summary){
+  pointer-events:auto!important;touch-action:manipulation!important;
+  width:100%!important;min-width:0!important
+ }
+ html.at-workspace-route:not(.autotax-auth-gated) body>main.wrap{
+  box-sizing:border-box!important;width:100%!important;max-width:100%!important;
+  min-width:0!important;margin:0!important;padding-left:8px!important;padding-right:8px!important
+ }
+ html.at-lite-workspace-theme:not(.autotax-auth-gated) body>main.wrap{
+  padding-left:6px!important;padding-right:6px!important
+ }
+ /* Static light on narrow devices avoids repainting two fixed compositing layers. */
+ html.at-workspace-route body>#atLiquidGlass::before,
+ html.at-workspace-route body>#atLiquidGlass::after{
+  animation:none!important;transform:none!important
+ }
+}

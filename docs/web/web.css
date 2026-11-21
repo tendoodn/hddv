@@ -665,7 +665,7 @@ td.audit-info{color:#c6c6db}
    Never zoom on Android/WebView/mobile where this damages fixed drawer positions. */
 @supports (zoom: .8) {
  @media (min-width:1101px) and (pointer:fine) {
-  html.at-workspace-route:not(.autotax-auth-gated) body:is(.autotax-web-main,.at-lite-page) {zoom:.8!important}
+  html.at-workspace-route:not(.autotax-auth-gated) body:is(.autotax-web-main,.at-lite-page) {zoom:.8!important;min-height:125dvh!important}
  }
 }
 .mst-combobox{height:49px;min-height:49px}

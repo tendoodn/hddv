@@ -532,6 +532,7 @@ html.at-workspace-route:not(.autotax-auth-gated) #atRouteChecking {display:none!
 <link rel="stylesheet" href="./web/workspace-tendoo-red-v8.css?v=20261121-sidebar12">
 <link rel="stylesheet" href="./web/workspace-ui-v11.css?v=20261121-pricingtheme12">
 <link rel="stylesheet" href="/web/theme-unified-v12.css?v=20261121-browserv13">
+<link rel="stylesheet" href="/web/sidebar-pricing-v14.css?v=20261121-sidebarv14">
 <script defer src="/brand-browser-v13.js?v=20261121-newlogos-v13"></script>
 </head>
 <body class="autotax-web-main">
@@ -618,7 +619,11 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
    <button type="button" data-at-go="utils" title="Tiện ích">↳ <span class="at-side-copy">Tiện ích</span></button>
    <button type="button" data-at-go="pricing" title="Báo giá">↳ <span class="at-side-copy">Báo giá</span></button>
   </div></details>
-  <button type="button" data-at-go="settings" id="atSettingsMenu" title="Thiết lập"><span class="at-side-icon" aria-hidden="true">⚙</span><span class="at-side-copy">Thiết lập · Tài khoản</span></button>
+  <details id="atSettingsSection" class="at-side-section--settings"><summary title="Thiết lập"><span class="at-side-icon" aria-hidden="true">⚙</span><span class="at-side-copy">Thiết lập</span></summary><div class="at-side-submenu">
+    <button type="button" data-at-go="settings-account" title="Thông tin tài khoản">↳ <span class="at-side-copy">Thông tin tài khoản</span></button>
+    <button type="button" data-at-go="settings-team" title="Chế độ nhóm">↳ <span class="at-side-copy">Chế độ nhóm</span></button>
+    <button type="button" data-at-go="settings-inbox" title="Tin nhắn">↳ <span class="at-side-copy">Tin nhắn</span></button>
+   </div></details>
  </nav>
  <div class="at-side-bottom" aria-label="Ứng dụng và tài khoản">
 
@@ -635,14 +640,19 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 <div id="atSidebarBackdrop" class="at-sidebar-backdrop" hidden></div>
 <button id="atSidebarTrigger" type="button" class="at-sidebar-trigger" aria-controls="atSidebar" aria-label="Mở menu AutoTax" aria-expanded="false">☰</button>
 <section id="atAccountPanel" class="at-account-panel" hidden aria-label="Thiết lập tài khoản">
- <div class="at-account-head"><h2>Thiết lập · Tài khoản AutoTax</h2><span class="at-account-note">Trang làm việc tài khoản · chọn menu bên trái để chuyển mục</span></div>
+ <div class="at-account-head"><h2 id="atAccountPanelTitle">Thông tin tài khoản</h2></div>
  <iframe id="atAccountFrame" title="Thiết lập tài khoản AutoTax" src="about:blank" loading="lazy" referrerpolicy="same-origin"></iframe>
 </section>
 <section id="atPricingPanel" class="at-pricing-panel" hidden aria-label="Báo giá dịch vụ, thiết bị và hóa đơn điện tử">
- <div class="at-pricing-head"><div><h2>Báo giá dịch vụ &amp; thiết bị</h2><p>Danh mục sản phẩm và gói dịch vụ · quản lý giỏ hàng ngay trong AutoTax</p></div><a href="/hddt/" target="_blank" rel="noopener noreferrer">Trang thông tin dịch vụ</a></div>
+ <div class="at-pricing-head"><h2>Báo giá dịch vụ &amp; thiết bị</h2></div>
  <div class="at-pricing-body">
-  <div id="atPricingTabs" class="at-pricing-tabs" role="group" aria-label="Lọc nhóm sản phẩm"></div>
-  <div class="at-pricing-search"><input id="atPricingSearch" type="search" placeholder="Tìm sản phẩm, gói hóa đơn, thiết bị…" aria-label="Tìm sản phẩm báo giá"><span id="atPricingCount"></span></div>
+   <section class="at-fee-card" aria-labelledby="atFeeTitle">
+    <div class="at-fee-content"><h3 id="atFeeTitle">Phí khởi tạo hồ sơ HĐĐT</h3><div class="at-fee-fields"><label for="atFeeKind">Đối tượng</label><select id="atFeeKind"><option value="hkd">Hộ kinh doanh (HKD)</option><option value="cty">Doanh nghiệp (CTY)</option></select><strong id="atFeePrice"></strong></div></div>
+    <button id="atFeeAdd" class="at-catalog-add" type="button">+ Thêm vào giỏ</button>
+   </section>
+   <div id="atPricingTabs" class="at-pricing-tabs" role="group" aria-label="Lọc nhóm sản phẩm"></div>
+  <div id="atInvoicePricingSubtabs" class="at-pricing-subtabs" role="group" aria-label="Loại hóa đơn" hidden></div>
+   <div class="at-pricing-search"><input id="atPricingSearch" type="search" placeholder="Tìm sản phẩm, gói hóa đơn, thiết bị…" aria-label="Tìm sản phẩm báo giá"><span id="atPricingCount"></span></div>
   <div id="atPricingCards" class="at-pricing-grid" aria-live="polite"></div>
  </div>
  <button id="atCartDock" type="button" aria-label="Mở giỏ hàng">Giỏ hàng <span id="atCartCount">0</span></button>
@@ -1131,6 +1141,6 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
  <iframe id="invoicePdfPreviewFrame" title="Bản xem PDF hóa đơn" hidden></iframe>
 </dialog>
 <script src="/autotax-brand-contrast-v126.js?v=1.2.30.4.12"></script>
-<script src="./web/premium-shell-v2.js?v=20261121-system-native-v12"></script>
-<script src="./web/pricing-native-v12.js?v=20261121-v12"></script>
+<script src="./web/premium-shell-v2.js?v=20261121-navigationv14"></script>
+<script src="./web/pricing-native-v12.js?v=20261121-pricingv14"></script>
 </body></html>

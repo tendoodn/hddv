@@ -20,6 +20,17 @@
  colorQuery.addEventListener?.('change',broadcastTheme);
  window.addEventListener('autotax-theme-change',sendAccountTheme);
  frame.addEventListener('load',sendAccountTheme);
+ const sections=[...aside.querySelectorAll('.at-side-nav > details')];
+ const setActive=key=>{
+  for(const el of aside.querySelectorAll('.at-side-nav [data-at-go]')){
+   const active=el.dataset.atGo===key;
+   el.classList.toggle('is-active',active);
+   if(active)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current');
+  }
+ };
+ for(const detail of sections)detail.addEventListener('toggle',()=>{
+  if(detail.open)for(const other of sections)if(other!==detail)other.open=false;
+ });
  const setExpanded=expanded=>{
   root.dataset.atSidebar=expanded?'expanded':'collapsed';
   for(const el of [toggle,trigger])if(el)el.setAttribute('aria-expanded',String(expanded));
@@ -37,6 +48,15 @@
   root.classList.toggle('at-pricing-open',next==='pricing');
   account.hidden=next!=='settings';
   pricing.hidden=next!=='pricing';
+  const active=next==='pricing'?'pricing':next==='settings'
+   ?(panel==='team'?'settings-team':panel==='inbox'?'settings-inbox':'settings-account')
+   :'overview';
+  setActive(active);
+  if(next==='settings'){
+   const headings={team:'Chế độ nhóm',inbox:'Tin nhắn',account:'Thông tin tài khoản'};
+   const title=$('atAccountPanelTitle');
+   if(title)title.textContent=headings[panel]||'Thông tin tài khoản';
+  }
   if(next==='settings'){
    const src='/user/?embedded=1&ui_theme='+accountTheme()+(panel?'&panel='+encodeURIComponent(panel):'');
    if(frame.getAttribute('src')!==src)frame.src=src;
@@ -66,7 +86,7 @@
   if(!invoice)return;
   invoice.hidden=!available;
   if(!available)invoice.open=false;
-  else if(!invoice.dataset.atOpened){invoice.open=true;invoice.dataset.atOpened='1'}
+  else if(!invoice.dataset.atOpened){if(!sections.some(d=>d!==invoice&&d.open))invoice.open=true;invoice.dataset.atOpened='1'}
  }
  let cacheCheckSeq=0,knownCached=false;
  async function checkCached(){
@@ -110,15 +130,19 @@
  document.addEventListener('click',event=>{
   const btn=event.target.closest('[data-at-go]');
   if(btn&&aside.contains(btn)){
+   const parent=btn.closest('.at-side-nav > details');
+   for(const section of sections)if(section!==parent)section.open=false;
    const type=btn.dataset.atGo;
-   if(type==='settings')showView('settings');
+   if(type==='settings'||type==='settings-account')showView('settings','account');
+   else if(type==='settings-team')showView('settings','team');
+   else if(type==='settings-inbox')showView('settings','inbox');
    else if(type==='pricing')showView('pricing');
    else if(type==='profile')showView('settings','mst');
-   else if(type==='purchase')goResults('purchase');
-   else if(type==='sold')goResults('sold');
-   else if(type==='search')goResults('all');
+   else if(type==='purchase'){goResults('purchase');setActive('purchase')}
+   else if(type==='sold'){goResults('sold');setActive('sold')}
+   else if(type==='search'){goResults('all');setActive('search')}
    else if(type==='overview'){showView('workspace');$('searchForm')?.scrollIntoView({behavior:'smooth',block:'start'})}
-   else if(type==='utils'){showView('workspace');$('stockExport')?.scrollIntoView({behavior:'smooth',block:'start'})}
+   else if(type==='utils'){showView('workspace');setActive('utils');$('stockExport')?.scrollIntoView({behavior:'smooth',block:'start'})}
    return;
   }
   const a=event.target.closest('a[href]');
@@ -141,5 +165,6 @@
  });
  window.addEventListener('resize',()=>setExpanded(!mobile()&&root.dataset.atSidebar!=='collapsed'));
  setExpanded(!mobile());
+ setActive('overview');
  window.AutoTaxPremiumUI={openAccount:panel=>showView('settings',panel),closeAccount:()=>showView('workspace'),openPricing:()=>showView('pricing')};
 })();

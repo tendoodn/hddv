@@ -1,0 +1,109 @@
+/* Navigation and pricing refinements v14. Scope to Web/Lite workspaces only.
+   Do not alter issuer PDFs, Supabase, embedded account JS, or /hddt. */
+html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-nav details[open]>summary,
+html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-nav details[open]>summary .at-side-copy {
+ background:transparent!important;color:var(--at-ink)!important;
+ -webkit-text-fill-color:var(--at-ink)!important;opacity:1!important
+}
+html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-nav details>summary:hover,
+html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-nav details[open]>summary:hover {
+ background:var(--at-raised)!important;color:var(--at-ink)!important;
+ -webkit-text-fill-color:var(--at-ink)!important
+}
+html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-nav [data-at-go].is-active,
+html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-nav [data-at-go][aria-current="page"] {
+ background:#c20b2b!important;border-color:#c20b2b!important;
+ color:#fff!important;-webkit-text-fill-color:#fff!important;opacity:1!important
+}
+html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-nav [data-at-go].is-active :is(.at-side-copy,.at-side-icon),
+html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-nav [data-at-go][aria-current="page"] :is(.at-side-copy,.at-side-icon){
+ color:#fff!important;-webkit-text-fill-color:#fff!important
+}
+html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-nav [data-at-go]:not(.is-active):not([aria-current="page"]){
+ background:transparent!important;border-color:transparent!important;color:var(--at-ink)!important;
+ -webkit-text-fill-color:var(--at-ink)!important
+}
+html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-nav [data-at-go]:not(.is-active):hover{
+ background:var(--at-raised)!important
+}
+/* Reset the old 15px sidebar top inset so its divider aligns with the 62px
+   account/pricing header boundary, not 15px beneath it. */
+html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar.at-premium-sidebar{
+ padding-top:0!important
+}
+/* Sidebar divider shares the exact top edge with the currently displayed workspace. */
+html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-head{
+ box-sizing:border-box!important;height:62px!important;min-height:62px!important;max-height:62px!important;
+ padding:7px 7px!important;margin:0 0 8px!important;align-items:center!important;
+ border-bottom:1px solid var(--at-border)!important
+}
+html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-head picture{
+ min-width:0!important;max-width:calc(100% - 42px)!important
+}
+html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-head img{
+ max-height:44px!important;max-width:100%!important;object-fit:contain!important
+}
+html.at-workspace-route:not(.autotax-auth-gated) body #atAccountPanel .at-account-head,
+html.at-workspace-route:not(.autotax-auth-gated) body #atPricingPanel .at-pricing-head{
+ box-sizing:border-box!important;flex:0 0 62px!important;height:62px!important;min-height:62px!important;
+ max-height:62px!important;padding:10px 20px!important;margin:0!important;
+ border-bottom:1px solid var(--at-border)!important;border-radius:0!important;
+ display:flex!important;align-items:center!important;justify-content:flex-start!important;
+ background:var(--at-surface)!important;color:var(--at-ink)!important
+}
+html.at-workspace-route:not(.autotax-auth-gated) body #atAccountPanel .at-account-head h2,
+html.at-workspace-route:not(.autotax-auth-gated) body #atPricingPanel .at-pricing-head h2{
+ margin:0!important;font-size:clamp(17px,1.5vw,23px)!important;line-height:1.2!important;color:var(--at-ink)!important
+}
+html.at-workspace-route:not(.autotax-auth-gated) body #atAccountPanel #atAccountFrame{
+ height:calc(100% - 62px)!important;min-height:0!important;flex:1!important
+}
+html.at-workspace-route:not(.autotax-auth-gated) body #atPricingPanel .at-pricing-body{
+ padding-top:14px!important
+}
+/* Special creation fees are handled at the top; they are not repeated in catalog cards. */
+html.at-workspace-route #atPricingPanel .at-fee-card{
+ display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap;
+ background:var(--at-card);border:1px solid var(--at-border);border-radius:15px;
+ padding:14px 17px;margin-bottom:17px;color:var(--at-ink);box-shadow:var(--at-shadow)
+}
+html.at-workspace-route #atPricingPanel .at-fee-content{display:flex;align-items:center;gap:18px;flex-wrap:wrap;min-width:0;flex:1}
+html.at-workspace-route #atPricingPanel .at-fee-content h3{font:850 16px/1.3 Inter,Arial,sans-serif;margin:0!important;color:var(--at-ink)!important}
+html.at-workspace-route #atPricingPanel .at-fee-fields{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+html.at-workspace-route #atPricingPanel .at-fee-fields label{font-size:12px;color:var(--at-muted)!important}
+html.at-workspace-route #atPricingPanel .at-fee-fields select{
+ border-radius:9px;border:1px solid var(--at-border);background:var(--at-field);
+ color:var(--at-ink);font-size:13px;padding:9px;min-height:37px;max-width:220px
+}
+html.at-workspace-route #atPricingPanel .at-fee-fields strong{
+ color:var(--at-accent)!important;-webkit-text-fill-color:var(--at-accent)!important;font-size:15px;white-space:nowrap
+}
+html.at-workspace-route #atPricingPanel .at-fee-card .at-catalog-add{
+ border:0!important;border-radius:10px;background:#e00024!important;color:#fff!important;
+ padding:11px 16px;min-height:39px;cursor:pointer;font-weight:800;white-space:nowrap
+}
+html.at-workspace-route #atPricingPanel .at-fee-card .at-catalog-add:disabled{
+ opacity:.55;cursor:not-allowed
+}
+html.at-workspace-route #atPricingPanel .at-pricing-subtabs:not([hidden]){
+ display:flex;flex-wrap:wrap;gap:8px;margin:-2px 0 16px;padding:0 0 4px
+}
+html.at-workspace-route #atPricingPanel .at-pricing-subtabs button{
+ padding:9px 17px;min-height:38px;border-radius:10px;cursor:pointer;font-weight:750;
+ background:var(--at-raised);border:1px solid var(--at-border);color:var(--at-ink)
+}
+html.at-workspace-route #atPricingPanel .at-pricing-subtabs button.is-active{
+ background:#c20b2b!important;border-color:#c20b2b!important;color:#fff!important
+}
+html.at-workspace-route #atPricingPanel .at-pricing-subtabs button:focus-visible,
+html.at-workspace-route #atSidebar .at-side-nav :is(button,summary):focus-visible{
+ outline:2px solid #e00024;outline-offset:2px
+}
+@media(max-width:900px),(max-width:1100px) and (pointer:coarse){
+ html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-head{
+  height:62px!important;min-height:62px!important
+ }
+ html.at-workspace-route #atPricingPanel .at-fee-content{gap:9px}
+ html.at-workspace-route #atPricingPanel .at-fee-card{padding:12px;gap:10px}
+ html.at-workspace-route #atPricingPanel .at-fee-card .at-catalog-add{width:100%}
+}

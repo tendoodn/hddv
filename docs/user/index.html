@@ -882,5 +882,42 @@ html.at-user-embed[data-at-ui-theme="dark"] table td {color:#efe9ee!important}
   }else if(++attempts>=40)clearInterval(timer);
  },150);
 })()</script>
+<style id="at-user-embedded-sections-v14">
+/* The welcome/avatar/tabs block lives on /user only; embedded views use the sidebar. */
+html.at-user-embed #dashboard #autotaxAccountSummary>.portal-account-head{display:none!important}
+html.at-user-embed[data-at-embedded-panel="inbox"] #dashboard>:not(#customerInbox){display:none!important}
+html.at-user-embed[data-at-embedded-panel="inbox"] #customerInbox{display:block!important;margin:0!important;min-height:calc(100dvh - 65px)}
+html.at-user-embed[data-at-embedded-panel="team"] #dashboard>:not(#autotaxTeamPanel){display:none!important}
+html.at-user-embed[data-at-embedded-panel="team"] #autotaxTeamPanel{display:block!important;margin:0!important}
+html.at-user-embed[data-at-embedded-panel="account"] #autotaxAccountSummary{padding-top:2px!important}
+html.at-user-embed[data-at-embedded-panel="account"] #customerInbox{display:none!important}
+html.at-user-embed #dashboard{padding-top:0!important}
+html.at-user-embed #dashboard #autotaxAccountSummary{margin-top:0!important}
+</style>
+<script id="at-user-embedded-sections-v14">
+(()=>{
+ if(!document.documentElement.classList.contains('at-user-embed'))return;
+ const root=document.documentElement;
+ const requested=new URLSearchParams(location.search).get('panel');
+ const section=requested==='team'?'team':requested==='inbox'?'inbox':'account';
+ root.dataset.atEmbeddedPanel=section;
+ const dash=document.getElementById('dashboard');
+ if(!dash)return;
+ let didApply=false;
+ const apply=()=>{
+  if(dash.hidden||didApply)return;
+  didApply=true;
+  if(section==='team')document.getElementById('autotaxTeamTab')?.click();
+  else if(section==='account')document.getElementById('autotaxBasicTab')?.click();
+  if(section==='inbox'){
+   document.getElementById('customerInbox')?.scrollIntoView({block:'start',behavior:'instant'});
+  }
+ };
+ const observer=new MutationObserver(apply);
+ observer.observe(dash,{attributes:true,attributeFilter:['hidden']});
+ document.addEventListener('autotax-web-account-ready',apply);
+ apply();
+})();
+</script>
 </body>
 </html>

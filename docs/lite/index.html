@@ -1,34 +1,21 @@
 <!doctype html>
 <html lang="vi" class="autotax-auth-gated at-workspace-route at-lite-workspace-theme">
 <head>
-<script id="at-theme-init-v10">
+<script id="at-theme-init-v12">
+/* Follow OS color-scheme only; legacy manual settings are intentionally ignored. */
 (()=>{
- const root=document.documentElement,q=matchMedia('(prefers-color-scheme: light)');
- const key='autotax-theme-choice',allowed=['system','light','dark'];let choice='system';
- try{const s=localStorage.getItem(key);if(allowed.includes(s))choice=s}catch{}
- const effective=()=>choice==='system'?(q.matches?'light':'dark'):choice;
+ const root=document.documentElement,q=matchMedia('(prefers-color-scheme:light)');
+ const effective=()=>q.matches?'light':'dark';
  const apply=()=>{
-  const theme=effective();root.dataset.atTheme=theme;root.dataset.atThemeChoice=choice;
-  const meta=document.querySelector('meta[name="theme-color"]');
-  if(meta)meta.content=theme==='light'?'#f9fafc':'#100d11';
-  document.querySelectorAll('picture source[srcset*="autotax-logo-supplied-light"]').forEach(e=>{e.media=theme==='light'?'all':'not all'});
-  const button=document.getElementById('atThemeToggle');
-  if(button){
-   const title={system:'Theo hệ thống',light:'Giao diện sáng',dark:'Giao diện tối'}[choice];
-   const label=button.querySelector('.at-side-copy');
-   if(label)label.textContent=title;
-   button.title=title+' · bấm để đổi chế độ';
-   button.setAttribute('aria-label','Đổi giao diện. Hiện tại: '+title);
-  }
+  const theme=effective();root.dataset.atTheme=theme;root.dataset.atThemeChoice='system';
+  const meta=document.querySelector('meta[name="theme-color"]:not([media])');
+  if(meta)meta.content=theme==='light'?'#f3f5f7':'#0e0e11';
  };
- const set=next=>{if(!allowed.includes(next))return;choice=next;
-  try{if(next==='system')localStorage.removeItem(key);else localStorage.setItem(key,next)}catch{}
-  apply();window.dispatchEvent(new Event('autotax-theme-change'));
- };
- window.AutoTaxTheme={effective,apply,set,getChoice:()=>choice};
+ window.AutoTaxTheme={effective,apply,getChoice:()=> 'system',set:()=>apply()};
+ try{localStorage.removeItem('autotax-theme-choice')}catch{}
  apply();document.addEventListener('DOMContentLoaded',apply,{once:true});
- q.addEventListener?.('change',()=>{if(choice==='system'){apply();window.dispatchEvent(new Event('autotax-theme-change'))}});
- window.addEventListener('storage',e=>{if(e.key===key){choice=allowed.includes(e.newValue)?e.newValue:'system';apply();window.dispatchEvent(new Event('autotax-theme-change'))}});
+ const changed=()=>{apply();window.dispatchEvent(new Event('autotax-theme-change'))};
+ if(q.addEventListener)q.addEventListener('change',changed);else q.addListener?.(changed);
 })();
 </script>
 <script src="/autotax-contract.js?v=1.2.30.4.12-db20261115"></script>
@@ -543,10 +530,10 @@ html.at-workspace-route:not(.autotax-auth-gated) #atRouteChecking {display:none!
 @media(prefers-color-scheme:dark){#atRouteChecking{background:#0b101d;color:#eef3ff}}
 </style>
 <link rel="stylesheet" href="../web/workspace-refine-v6.css?v=20261121-sidebarv6">
-<link rel="stylesheet" href="../web/workspace-burgundy-v7.css?v=20261121-systemv7">
 <link rel="stylesheet" href="../web/ui-clean-v10.css?v=20261121-mobilefix-v10">
 <link rel="stylesheet" href="../web/workspace-tendoo-red-v8.css?v=20261121-menu-red8">
 <link rel="stylesheet" href="../web/workspace-ui-v11.css?v=20261121-theme-cal-v11">
+<link rel="stylesheet" href="/web/theme-unified-v12.css?v=20261121-palnative12">
 <script defer src="/brand-original-loader-v11.js?v=20261121-originalassets11"></script>
 </head>
 <body class="at-lite-page">
@@ -601,7 +588,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
   <button type="button" data-at-go="settings" id="atSettingsMenu" title="Thiết lập"><span class="at-side-icon" aria-hidden="true">⚙</span><span class="at-side-copy">Thiết lập · Tài khoản</span></button>
  </nav>
  <div class="at-side-bottom" aria-label="Ứng dụng và tài khoản">
-<button type="button" id="atThemeToggle" class="at-side-theme-switch" aria-label="Chọn giao diện"><span class="at-side-icon" aria-hidden="true">◐</span><span class="at-side-copy">Theo hệ thống</span></button>
+
   <button type="button" id="atSideLogout" class="at-side-logout" title="Đăng xuất khỏi AutoTax"><span class="at-side-icon" aria-hidden="true">⏻</span><span class="at-side-copy">Đăng xuất</span></button>
   <nav class="at-side-downloads" aria-label="Tải và mở AutoTax">
    <a class="at-side-download-bundle" id="atSideDownloadBundle" href="https://drive.google.com/drive/u/3/folders/1q8l5pDqb0UzxFF2ma7Nm6KQyGX9UB0WF" target="_blank" rel="noopener noreferrer" title="Tải Extension Chrome và App AutoTax" aria-label="Tải Extension Chrome và App AutoTax từ Google Drive"><span class="at-side-icon" aria-hidden="true">⬇</span><span class="at-side-copy">Tải Extension &amp; App</span></a>
@@ -618,11 +605,22 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
  <div class="at-account-head"><h2>Thiết lập · Tài khoản AutoTax</h2><span class="at-account-note">Trang làm việc tài khoản · chọn menu bên trái để chuyển mục</span></div>
  <iframe id="atAccountFrame" title="Thiết lập tài khoản AutoTax" src="about:blank" loading="lazy" referrerpolicy="same-origin"></iframe>
 </section>
-<section id="atPricingPanel" class="at-pricing-panel" hidden aria-label="Báo giá dịch vụ hóa đơn điện tử và thiết bị">
- <div class="at-pricing-head"><h2>Dịch vụ HĐĐT &amp; Thiết bị</h2><a href="/hddt/" target="_blank" rel="noopener noreferrer">Mở trang báo giá riêng</a></div>
- <iframe id="atPricingFrame" title="Báo giá Dịch vụ HĐĐT và Thiết bị" loading="lazy" src="about:blank"></iframe>
+<section id="atPricingPanel" class="at-pricing-panel" hidden aria-label="Báo giá dịch vụ, thiết bị và hóa đơn điện tử">
+ <div class="at-pricing-head"><div><h2>Báo giá dịch vụ &amp; thiết bị</h2><p>Danh mục sản phẩm và gói dịch vụ · quản lý giỏ hàng ngay trong AutoTax</p></div><a href="/hddt/" target="_blank" rel="noopener noreferrer">Trang thông tin dịch vụ</a></div>
+ <div class="at-pricing-body">
+  <div id="atPricingTabs" class="at-pricing-tabs" role="group" aria-label="Lọc nhóm sản phẩm"></div>
+  <div class="at-pricing-search"><input id="atPricingSearch" type="search" placeholder="Tìm sản phẩm, gói hóa đơn, thiết bị…" aria-label="Tìm sản phẩm báo giá"><span id="atPricingCount"></span></div>
+  <div id="atPricingCards" class="at-pricing-grid" aria-live="polite"></div>
+ </div>
+ <button id="atCartDock" type="button" aria-label="Mở giỏ hàng">Giỏ hàng <span id="atCartCount">0</span></button>
+ <dialog id="atCartDialog" aria-label="Giỏ hàng báo giá">
+  <div class="at-cart-top"><h2>Giỏ hàng báo giá</h2><button id="atCartClose" type="button" aria-label="Đóng giỏ hàng">✕</button></div>
+  <div id="atCartItems"></div><div class="at-cart-total"><span>Tổng tham khảo</span><span id="atCartTotal">0 đ</span></div>
+  <label for="atCartPhone">Số điện thoại nhận báo giá</label><input id="atCartPhone" type="tel" autocomplete="tel" placeholder="Nhập số điện thoại">
+  <div class="at-cart-actions"><button id="atCartCopy" type="button">Sao chép báo giá</button><a href="https://zalo.me/0393906086" target="_blank" rel="noopener noreferrer">Gửi qua Zalo</a><button id="atCartClear" type="button">Xóa giỏ</button></div>
+ </dialog>
 </section>
-  <div class="topbar"><a class="logo at-premium-brand" href="/" aria-label="AutoTax LITE"><picture><source media="(prefers-color-scheme: light)" srcset="/assets/autotax-logo-supplied-light-v4.svg?v=20261121v4"><img class="at-premium-wordmark" src="/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4" alt="AutoTax" width="176" height="40"></picture><span class="at-premium-edition">LITE</span></a><button type="button" id="atMobileThemeToggle" aria-label="Chuyển giao diện sáng/tối" title="Chuyển giao diện sáng/tối">◐</button>
+  <div class="topbar"><a class="logo at-premium-brand" href="/" aria-label="AutoTax LITE"><picture><source media="(prefers-color-scheme: light)" srcset="/assets/autotax-logo-supplied-light-v4.svg?v=20261121v4"><img class="at-premium-wordmark" src="/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4" alt="AutoTax" width="176" height="40"></picture><span class="at-premium-edition">LITE</span></a>
     <a id="liteHome" href="/" title="Quay lại trang chủ AutoTax">Về Trang chủ</a>
 </div>
   <header class="hero">
@@ -1052,5 +1050,6 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 </dialog>
 <script src="/site-footer-v124.js?v=20261121-footerfix-v3"></script>
 <script src="/autotax-brand-contrast-v126.js?v=1.2.30.4.12"></script>
-<script src="../web/premium-shell-v2.js?v=20261121-theme-pricing-v11"></script>
+<script src="/web/premium-shell-v2.js?v=20261121-system-native-v12"></script>
+<script src="/web/pricing-native-v12.js?v=20261121-v12"></script>
 </body></html>

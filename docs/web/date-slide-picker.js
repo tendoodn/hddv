@@ -35,6 +35,11 @@
    const value=which==='from'?from:to;
    const d=fromVN(value.value)||new Date();
    shown=new Date(d.getFullYear(),d.getMonth(),1);
+   // The calendar belongs to the exact field being edited, not the date pair.
+   // Reparenting keeps both scroll position and right-edge alignment stable.
+   const anchor=(which==='from'?from:to).closest('.vn-date-field')||root;
+   if(popup.parentElement!==anchor)anchor.appendChild(popup);
+   popup.dataset.atDateAnchor=which;
    popup.hidden=false;
    fromButton.setAttribute('aria-expanded',String(which==='from'));
    toButton.setAttribute('aria-expanded',String(which==='to'));

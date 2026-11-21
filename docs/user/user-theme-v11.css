@@ -1,6 +1,6 @@
 /* AutoTax account portal v11 — neutral red / charcoal dark and readable white.
    Styles only, do not modify purchases, licenses or Supabase calls. */
-:root {--at-portal-red:#f5003f;--at-portal-red-hover:#d90037}
+:root {--at-portal-red:#e00024;--at-portal-red-hover:#ad1023}
 @media(prefers-color-scheme:dark){
  html:not(.at-user-embed){
   color-scheme:dark!important;background:#111012!important;color:#f5f3f5!important;
@@ -55,9 +55,9 @@ html.at-user-embed :is(.portal-admin-link,.secondary,.autotax-tab,.account-link-
  border-color:var(--at-portal-red)!important;
 }
 body :is(button[type="submit"],button.primary,.primary-btn,#webRenewNow,.btn-primary){
- background:#f5003f!important;color:#fff!important;
- border-color:#f5003f!important;text-shadow:none!important;box-shadow:none!important;
+ background:#e00024!important;color:#fff!important;
+ border-color:#e00024!important;text-shadow:none!important;box-shadow:none!important;
 }
 body :is(button[type="submit"],button.primary,.primary-btn,#webRenewNow,.btn-primary):hover:not(:disabled){
- background:#d90037!important;border-color:#d90037!important;
+ background:#ad1023!important;border-color:#ad1023!important;
 }

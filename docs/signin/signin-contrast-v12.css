@@ -1,0 +1,78 @@
+/* AutoTax Sign-in v12 — unified red and charcoal palette, OS-only theme.
+   Keeps approved card composition and original logo assets unchanged. */
+html.at-signin-framed{
+ --at-accent:#e00024;--at-accent-hover:#ad1023;
+ --at-soft:rgba(215,0,39,.12);
+}
+@media(prefers-color-scheme:light){
+ html.at-signin-framed{
+  color-scheme:light!important;
+  --at-bg:#f3f5f7;--at-surface:#fff;--at-card:#fff;
+  --at-raised:#eef1f4;--at-field:#fff;--at-ink:#17202e;
+  --at-muted:#4b5565;--at-border:#cbd5df;--at-soft:rgba(210,20,40,.09);
+ }
+ html.at-signin-framed #webLoginDialog .at-login-form-panel{
+  color:#17202e!important;background:#fff!important;
+ }
+ html.at-signin-framed #webLoginDialog :is(.at-login-field label,.at-auth-panel label,.at-auth-return-note){
+  color:#374151!important;-webkit-text-fill-color:#374151!important;opacity:1!important
+ }
+ html.at-signin-framed #webLoginDialog :is(.at-login-field input,.at-auth-panel input){
+  background:#fff!important;color:#17202e!important;-webkit-text-fill-color:#17202e!important;
+  border-color:#b9c5d2!important;color-scheme:light!important
+ }
+}
+@media(prefers-color-scheme:dark){
+ html.at-signin-framed{
+  color-scheme:dark!important;--at-bg:#0e0e11;--at-surface:#18181b;
+  --at-card:#202024;--at-raised:#2a2a30;--at-field:#242428;
+  --at-ink:#f5f5f6;--at-muted:#c6c6cf;--at-border:#505058;
+  --at-accent:#ff5058;--at-soft:rgba(185,0,31,.13);
+ }
+ html.at-signin-framed #webLoginDialog .at-login-form-panel{
+  background:#17171a!important;color:#f5f5f6!important
+ }
+ html.at-signin-framed #webLoginDialog :is(.at-login-field label,.at-auth-panel label,.at-auth-return-note){
+  color:#ededf0!important;-webkit-text-fill-color:#ededf0!important;opacity:1!important
+ }
+ html.at-signin-framed #webLoginDialog :is(.at-login-field input,.at-auth-panel input){
+  background:#252529!important;color:#f5f5f6!important;
+  -webkit-text-fill-color:#f5f5f6!important;border-color:#55555c!important;color-scheme:dark!important
+ }
+}
+html.at-signin-framed body{isolation:isolate!important;position:relative!important}
+html.at-signin-framed body::before{
+ content:"";position:fixed;inset:-25%;z-index:-1;pointer-events:none;
+ background:radial-gradient(ellipse at 17% 25%,rgba(192,20,41,.16),transparent 37%),
+ radial-gradient(ellipse at 86% 65%,rgba(130,135,145,.12),transparent 40%);
+ filter:blur(33px);animation:atSigninGlassDrift 26s ease-in-out infinite alternate
+}
+@keyframes atSigninGlassDrift{
+ from{transform:translate3d(-2%,-2%,0) scale(1)}
+ to{transform:translate3d(3%,3%,0) scale(1.06)}
+}
+html.at-signin-framed #webLoginDialog .at-login-story{
+ background:radial-gradient(ellipse at 84% 16%,rgba(164,21,43,.26),transparent 60%),
+ linear-gradient(145deg,#321a22 0%,#4c222c 45%,#242025 85%,#151519 100%)!important
+}
+html.at-signin-framed #webLoginDialog .at-login-story-copy h2 span,
+html.at-signin-framed #webLoginDialog .at-login-story-eyebrow{
+ color:#ff8b8f!important;-webkit-text-fill-color:#ff8b8f!important
+}
+html.at-signin-framed #webLoginDialog .at-login-story-copy p:last-child,
+html.at-signin-framed #webLoginDialog .at-login-tag{
+ color:#ededf0!important;-webkit-text-fill-color:#ededf0!important
+}
+html.at-signin-framed #webLoginDialog :is(#webLoginSubmit,#webSignupSubmit,#webForgotSubmit,#webNewPasswordSave){
+ background:#e00024!important;border-color:#e00024!important;color:#fff!important;
+ -webkit-text-fill-color:#fff!important
+}
+html.at-signin-framed #webLoginDialog :is(#webLoginSubmit,#webSignupSubmit,#webForgotSubmit,#webNewPasswordSave):hover:not(:disabled){
+ background:#ad1023!important;border-color:#ad1023!important
+}
+html.at-signin-framed #webLoginDialog .at-auth-return-note button{
+ color:var(--at-accent)!important;-webkit-text-fill-color:var(--at-accent)!important
+}
+@media(prefers-reduced-motion:reduce){
+ html.at-signin-framed body::before{animation:none!important}
+}

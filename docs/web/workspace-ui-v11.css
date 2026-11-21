@@ -1,36 +1,4 @@
-/* AutoTax UI v11 — visual consistency, readable usage selector, working theme
-   switch, click-to-open calendar, compact download rail, dedicated account view.
-   No change to invoice/PDF export logic. */
-html[data-at-theme="dark"]{
- --at-bg:#100f11;--at-surface:#171618;--at-card:#201e21;
- --at-nav:#111012;--at-raised:#29262a;--at-field:#242126;
- --at-ink:#f5f3f5;--at-muted:#d0c9d0;--at-border:#484249;
- --at-accent:#f5003f;--at-accent-hover:#d50035;--at-soft:rgba(245,0,63,.14);
-}
-html[data-at-theme="light"]{
- --at-bg:#f9fafc;--at-surface:#fff;--at-card:#fff;
- --at-nav:#fff;--at-raised:#f3f5f9;--at-field:#fff;
- --at-ink:#172033;--at-muted:#536177;--at-border:#d8dfe9;
- --at-accent:#ed003c;--at-accent-hover:#cf0035;--at-soft:#ffedf1;
-}
-html[data-at-theme="dark"] body :is(.search-card,.result-card,.stock-export,.account-line,
- .web-mode-controls,.invoice-stats>div,.at-premium-sidebar,.at-account-panel,.at-pricing-panel),
-html[data-at-theme="dark"] body .web-mode-controls select{
- color:var(--at-ink)!important;-webkit-text-fill-color:var(--at-ink)!important;
- border-color:var(--at-border)!important;
-}
-html[data-at-theme="dark"] body :is(.search-card,.result-card,.stock-export,.account-line,
- .web-mode-controls,.invoice-stats>div) {
- background-color:var(--at-card)!important;
-}
-html[data-at-theme="dark"] body :is(.search-card,.result-card,.stock-export,.account-line)
- :is(.muted,small,p,legend,label) {
- color:#e0dbe0!important;-webkit-text-fill-color:#e0dbe0!important;opacity:1!important;
-}
-html[data-at-theme="light"] body :is(.search-card,.result-card,.stock-export,.account-line)
- :is(.muted,small,p,legend,label) {
- color:#38475e!important;-webkit-text-fill-color:#38475e!important;opacity:1!important;
-}
+/* AutoTax workspace-specific controls. Theme palette is centralized in theme-unified-v12.css. */
 /* Never fade the quota mode's selected value (whether or not a plan locks it). */
 html.at-workspace-route:not(.autotax-auth-gated) body #webModeControls,
 html.at-workspace-route:not(.autotax-auth-gated) body #webModeControls label,
@@ -96,7 +64,7 @@ html.at-workspace-route:not(.autotax-auth-gated) body>main.wrap>.hero {
 }
 #searchForm .autotax-slide-calendar .autotax-calendar-day.selected,
 #searchForm .autotax-slide-calendar .autotax-calendar-apply {
- background:#f5003f!important;color:#fff!important;-webkit-text-fill-color:#fff!important;
+ background:#e00024!important;color:#fff!important;-webkit-text-fill-color:#fff!important;
 }
 #searchForm .autotax-slide-calendar .autotax-calendar-day.outside{
  color:var(--at-muted)!important;-webkit-text-fill-color:var(--at-muted)!important;
@@ -122,7 +90,7 @@ html.at-workspace-route:not(.autotax-auth-gated) #atSidebar #atThemeToggle:hover
  border-color:var(--at-accent)!important;background:var(--at-soft)!important;
 }
 html.at-workspace-route:not(.autotax-auth-gated) #atThemeToggle .at-side-icon{
- color:#f5003f!important;-webkit-text-fill-color:#f5003f!important;
+ color:#e00024!important;-webkit-text-fill-color:#e00024!important;
 }
 /* When the whole account/pricing workspace is open, hide the two SEO cards
    and root footer behind it; no accidental "image 1" content bleeding in. */
@@ -158,7 +126,7 @@ html.at-workspace-route[data-at-sidebar="collapsed"]:not(.autotax-auth-gated)
  display:flex!important;visibility:visible!important;pointer-events:auto!important;
  width:32px!important;min-width:0!important;min-height:35px!important;
  padding:5px 2px!important;align-items:center!important;justify-content:center!important;
- background:#f5003f!important;border:1px solid #f5003f!important;
+ background:#e00024!important;border:1px solid #e00024!important;
  color:#fff!important;-webkit-text-fill-color:#fff!important;
  border-radius:8px!important;gap:0!important;
 }
@@ -169,7 +137,7 @@ html.at-workspace-route[data-at-sidebar="collapsed"]:not(.autotax-auth-gated)
  color:#fff!important;-webkit-text-fill-color:#fff!important;font-size:20px!important;
 }
 /* A compact theme control is accessible even on mobile without a sidebar. */
-#atMobileThemeToggle{display:none!important}
+
 @media(max-width:900px), (max-width:1100px) and (pointer:coarse){
  html.at-account-open:not(.autotax-auth-gated) body>main.wrap>.at-account-panel:not([hidden]),
  html.at-pricing-open:not(.autotax-auth-gated) body>main.wrap>.at-pricing-panel:not([hidden]){
@@ -190,9 +158,4 @@ html.at-account-open:not(.autotax-auth-gated) body,
 html.at-pricing-open:not(.autotax-auth-gated) body{
  overflow:hidden!important;
 }
-html[data-at-theme="dark"] .at-pricing-panel iframe{
- background:#141316!important;
-}
-html[data-at-theme="light"] .at-pricing-panel iframe{
- background:#fff!important;
-}
+

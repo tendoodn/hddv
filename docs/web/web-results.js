@@ -63,7 +63,7 @@ function openSkuConfig(){
 }
 const cache=()=>window.AutoTaxWebStockCache;
 const stockStatus=(text,error=false)=>{
- const el=$('stockStatus');el.textContent=text;el.style.color=error?'#ff8b94':'#b5efce';
+ const el=$('stockStatus');el.textContent=text;el.classList.toggle('is-error',!!error);el.style.removeProperty('color');
 };
 const normalSku=product=>window.TendooImport.normalize(product.name);
 let lastStats=null;

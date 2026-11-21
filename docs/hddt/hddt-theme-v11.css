@@ -1,10 +1,10 @@
 /* AutoTax /hddt full-page and embedded pricing: neutral red/black/gray design.
    Theme is initialized from system and overridden by same-origin parent only.
    Never change displayed prices, cart semantics, or tab visibility. */
-:root{--primary:#f5003f;}
+:root{--primary:#e00024;}
 html[data-at-hddt-theme="dark"]{
  color-scheme:dark!important;
- --primary:#ff124e;
+ --primary:#ff4a51;
  --bg:#111012;
  --white:#1f1e21;
  --text:#f4f2f4;
@@ -14,7 +14,7 @@ html[data-at-hddt-theme="dark"]{
 }
 html[data-at-hddt-theme="light"]{
  color-scheme:light!important;
- --primary:#ed003d;
+ --primary:#e00024;
 }
 html[data-at-hddt-theme="dark"] body,
 html[data-at-hddt-theme="dark"] body>.container,
@@ -50,8 +50,8 @@ html[data-at-hddt-theme="dark"] #tab3 :is(.sub-tab-btn,.dropdown-toggle,.tabs-mo
  text-shadow:none!important;
 }
 html[data-at-hddt-theme="dark"] #tab3 :is(.sub-tab-btn.active,.sub-tab-btn:hover,.dropdown-toggle:hover){
- background:#f5003f!important;color:#fff!important;
- border-color:#f5003f!important;
+ background:#e00024!important;color:#fff!important;
+ border-color:#e00024!important;
 }
 html[data-at-hddt-theme="dark"] #tab3 :is(table,.table-invoice,thead,tbody,tr,th,td) {
  background:#222024!important;color:#f4f2f4!important;
@@ -65,7 +65,7 @@ html[data-at-hddt-theme="dark"] #tab3 :is(table,.table-invoice) tbody tr:nth-chi
 }
 html[data-at-hddt-theme="dark"] #tab3 td[style*="color:var(--primary)"],
 html[data-at-hddt-theme="dark"] #tab3 .price {
- color:#ff4675!important;
+ color:#ff6365!important;
 }
 html[data-at-hddt-theme="dark"] #tab3 :is(input,select,textarea,.form-control) {
  background:#29262b!important;color:#f4f2f4!important;
@@ -81,11 +81,11 @@ html[data-at-hddt-theme="dark"] #tab3 :is(.modal-content,.modal-body,.cart-conta
 html[data-at-hddt-theme="dark"] #tab3 .add-cart-btn,
 html[data-at-hddt-theme="dark"] #tab3 .btn-pulse,
 html[data-at-hddt-theme="dark"] #tab3 button[onclick*="addInvoiceToCart"]{
- background:#f5003f!important;color:white!important;border-color:#f5003f!important;
+ background:#e00024!important;color:white!important;border-color:#e00024!important;
  box-shadow:none!important;text-shadow:none!important;
 }
 html[data-at-hddt-theme="dark"] #tab3 :is(.add-cart-btn,.btn-pulse):hover {
- background:#d90037!important;
+ background:#ad1023!important;
 }
 html[data-at-hddt-theme="dark"] .autotax-public-footer {
  background:#171518!important;color:#ece7ec!important;border-color:#454147!important;

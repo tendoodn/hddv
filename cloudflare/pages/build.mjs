@@ -49,6 +49,8 @@ function visit(folder){
 visit(SOURCE);
 const REQUIRED=['index.html','lite/index.html','user/index.html','admin/index.html',
  'baogia/index.html','pdf/index.html','hddt/index.html','404.html',
+ 'assets/autotax-logo-original-light-v11.png','assets/autotax-logo-original-dark-v11.png',
+ 'assets/autotax-favicon-original-light-v11.png','assets/autotax-favicon-original-dark-v11.png',
  'manifest.webmanifest','sw.js','auth-extension-bridge.js','web/web.js','web/hddt-api.js'];
 for(const file of REQUIRED)assert(existsSync(join(OUTPUT,file)),'Missing critical website file: '+file);
 const write=(name,content)=>writeFileSync(join(OUTPUT,name),content,'utf8');

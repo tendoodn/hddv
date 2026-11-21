@@ -1,0 +1,18 @@
+{
+  "autotax-favicon-original-dark-v11.png": {
+    "sha256": "c98e3c9919399a63f35f034fed0ae632068443a4b96ec6ec594a8ced30f7034f",
+    "bytes": 90029
+  },
+  "autotax-favicon-original-light-v11.png": {
+    "sha256": "776c9435517a58ae526b69778611daaded97f761c39afdc6ddd30145ee36a31f",
+    "bytes": 86121
+  },
+  "autotax-logo-original-dark-v11.png": {
+    "sha256": "9edb9955f3f8af39893651b3864b5887794ac1c00acde9f73543d3933486354d",
+    "bytes": 278561
+  },
+  "autotax-logo-original-light-v11.png": {
+    "sha256": "7df6ef8ae64b0dbce50519c2ed5a85efd35c70334c1f65d00dc09ab33cdd596f",
+    "bytes": 270053
+  }
+}

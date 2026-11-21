@@ -3,9 +3,9 @@
 (()=>{'use strict';
  const $=id=>document.getElementById(id),root=document.documentElement;
  const aside=$('atSidebar'),account=$('atAccountPanel'),frame=$('atAccountFrame');
- const pricing=$('atPricingPanel'),priceFrame=$('atPricingFrame');
+ const pricing=$('atPricingPanel');
  const toggle=$('atSidebarToggle'),trigger=$('atSidebarTrigger'),invoice=$('atInvoiceSection');
- if(!aside||!account||!frame||!pricing||!priceFrame)return;
+ if(!aside||!account||!frame||!pricing)return;
  const mobile=()=>matchMedia('(max-width:900px), (max-width:1100px) and (pointer:coarse)').matches;
  const guest=()=>root.classList.contains('autotax-auth-gated');
  const colorQuery=matchMedia('(prefers-color-scheme:light)');
@@ -16,28 +16,10 @@
   if(frame.contentWindow&&frame.getAttribute('src')!=='about:blank')
    frame.contentWindow.postMessage({type:'autotax:apply-ui-theme',theme:accountTheme()},location.origin);
  };
- const sendPricingTheme=()=>{
-  if(priceFrame.contentWindow&&priceFrame.getAttribute('src')!=='about:blank')
-   priceFrame.contentWindow.postMessage({type:'autotax:apply-ui-theme',theme:accountTheme()},location.origin);
- };
- const broadcastTheme=()=>{updateTheme();sendAccountTheme();sendPricingTheme()};
+ const broadcastTheme=()=>{updateTheme();sendAccountTheme()};
  colorQuery.addEventListener?.('change',broadcastTheme);
- window.addEventListener('autotax-theme-change',()=>{sendAccountTheme();sendPricingTheme()});
- const cycleTheme=()=>{
-  const modes=['system','light','dark'];
-  const current=window.AutoTaxTheme?.getChoice?.()||'system';
-  const next=modes[(modes.indexOf(current)+1)%modes.length];
-  window.AutoTaxTheme?.set?.(next);
-  const mobileButton=$('atMobileThemeToggle');
-  if(mobileButton){
-   mobileButton.title='Giao diện: '+(next==='system'?'theo hệ thống':next==='light'?'sáng':'tối');
-   mobileButton.setAttribute('aria-label','Đổi giao diện, hiện '+(next==='system'?'theo hệ thống':next==='light'?'sáng':'tối'));
-  }
- };
- $('atThemeToggle')?.addEventListener('click',cycleTheme);
- $('atMobileThemeToggle')?.addEventListener('click',cycleTheme);
+ window.addEventListener('autotax-theme-change',sendAccountTheme);
  frame.addEventListener('load',sendAccountTheme);
- priceFrame.addEventListener('load',sendPricingTheme);
  const setExpanded=expanded=>{
   root.dataset.atSidebar=expanded?'expanded':'collapsed';
   for(const el of [toggle,trigger])if(el)el.setAttribute('aria-expanded',String(expanded));
@@ -58,11 +40,6 @@
   if(next==='settings'){
    const src='/user/?embedded=1&ui_theme='+accountTheme()+(panel?'&panel='+encodeURIComponent(panel):'');
    if(frame.getAttribute('src')!==src)frame.src=src;
-  }
-  if(next==='pricing'){
-   const src='/hddt/?autotax_panel=hddt&embedded=1&ui_theme='+accountTheme();
-   if(priceFrame.getAttribute('src')!==src)priceFrame.src=src;
-   else sendPricingTheme();
   }
   closeMobile();
   window.scrollTo({top:0,behavior:'instant'});
@@ -156,10 +133,6 @@
   if(event.source===frame.contentWindow){
    if(event.data?.type==='autotax:close-account-panel')showView('workspace');
    if(event.data?.type==='autotax:account-signed-out')location.replace('/');
-  }
-  if(event.source===priceFrame.contentWindow&&event.data?.type==='autotax:pricing-height'){
-   const height=Math.max(300,Math.min(12000,Number(event.data.height)||600));
-   priceFrame.style.height=height+'px';
   }
  });
  window.addEventListener('keydown',event=>{

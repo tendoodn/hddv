@@ -6,6 +6,13 @@
  const pricing=$('atPricingPanel');
  const toggle=$('atSidebarToggle'),trigger=$('atSidebarTrigger'),invoice=$('atInvoiceSection');
  if(!aside||!account||!frame||!pricing)return;
+ // Keep the same complete navigation tree on desktop, phone, installed PWA and
+ // APK. Hosting it at body level prevents transformed ancestors from scrolling
+ // the fixed drawer and hamburger out of the visible viewport.
+ const menuBackdrop=$('atSidebarBackdrop');
+ for(const node of [aside,menuBackdrop,trigger]){
+  if(node&&node.parentElement!==document.body)document.body.appendChild(node);
+ }
  const mobile=()=>matchMedia('(max-width:900px), (max-width:1100px) and (pointer:coarse)').matches;
  const guest=()=>root.classList.contains('autotax-auth-gated');
  const colorQuery=matchMedia('(prefers-color-scheme:light)');
@@ -37,6 +44,12 @@
   root.dataset.atSidebar=expanded?'expanded':'collapsed';
   for(const el of [toggle,trigger])if(el)el.setAttribute('aria-expanded',String(expanded));
   if(toggle)toggle.title=expanded?'Thu gọn menu':'Mở rộng menu';
+   if(trigger){
+    trigger.textContent=expanded?'×':'☰';
+    trigger.setAttribute('aria-label',expanded?'Đóng menu AutoTax':'Mở menu AutoTax');
+    trigger.title=expanded?'Đóng menu':'Mở menu';
+   }
+   document.body.classList.toggle('at-mobile-drawer-open',mobile()&&expanded&&!guest());
   const backdrop=$('atSidebarBackdrop');
   if(backdrop)backdrop.hidden=!mobile()||!expanded;
  };

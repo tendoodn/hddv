@@ -1,0 +1,142 @@
+/* AutoTax v16: Lite invoice-kind buttons follow Web's light/dark palette.
+   Full Web sidebar stays a first-class drawer on narrow Android/PWA/APK views. */
+html.at-lite-workspace-theme[data-at-theme="light"] body #searchForm .autotax-kind-options>.check,
+html.at-lite-workspace-theme[data-at-theme="light"] body #searchForm .autotax-kind-options>label.check {
+  background:#f0f3f7!important;
+  border:1px solid #cbd4df!important;
+  color:#1e2938!important;
+  -webkit-text-fill-color:#1e2938!important;
+}
+html.at-lite-workspace-theme[data-at-theme="light"] body #searchForm .autotax-kind-options>.check:has(input[type="checkbox"]:checked) {
+  background:#fff0f2!important;
+  border:1px solid #d41940!important;
+  color:#1e2938!important;
+  -webkit-text-fill-color:#1e2938!important;
+}
+html.at-lite-workspace-theme[data-at-theme="dark"] body #searchForm .autotax-kind-options>.check {
+  background:#2b2d34!important;
+  border:1px solid #596170!important;
+  color:#f4f5f8!important;
+  -webkit-text-fill-color:#f4f5f8!important;
+}
+html.at-lite-workspace-theme[data-at-theme="dark"] body #searchForm .autotax-kind-options>.check:has(input[type="checkbox"]:checked) {
+  background:#3a1e29!important;
+  border:1px solid #ee3654!important;
+  color:#fff!important;
+  -webkit-text-fill-color:#fff!important;
+}
+html.at-lite-workspace-theme[data-at-theme] body #searchForm .autotax-kind-options {
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:8px!important;
+  width:100%!important;
+  min-width:0!important;
+}
+html.at-lite-workspace-theme[data-at-theme] body #searchForm .autotax-kind-options>.check {
+  box-sizing:border-box!important;
+  display:flex!important;
+  flex-flow:row nowrap!important;
+  justify-content:flex-start!important;
+  align-items:center!important;
+  gap:8px!important;
+  width:100%!important;
+  min-width:0!important;
+  padding:0 10px!important;
+  min-height:48px!important;
+  height:48px!important;
+  margin:0!important;
+  border-radius:14px!important;
+  font:650 clamp(12px,3.35vw,16px)/1.2 Inter,Arial,sans-serif!important;
+  white-space:nowrap!important;
+  overflow:hidden!important;
+  opacity:1!important;
+  cursor:pointer;
+}
+html.at-lite-workspace-theme[data-at-theme] body #searchForm .autotax-kind-options>.check>span {
+  display:block!important;
+  min-width:0!important;
+  color:inherit!important;
+  -webkit-text-fill-color:inherit!important;
+  font:inherit!important;
+  white-space:nowrap!important;
+}
+html.at-lite-workspace-theme[data-at-theme] body #searchForm .autotax-kind-options>.check>input[type="checkbox"] {
+  width:20px!important;height:20px!important;min-width:20px!important;flex:0 0 20px!important;
+  margin:0!important;accent-color:#d7193f!important;
+  opacity:1!important;filter:none!important;
+}
+html.at-lite-workspace-theme[data-at-theme] body #searchForm .autotax-kind-options>.check:focus-within {
+  outline:2px solid #dc2245!important;outline-offset:2px!important;
+}
+/* Do not let legacy Lite dark-blue card styles or parent opacity dim the labels. */
+html.at-lite-workspace-theme[data-at-theme] body #searchForm .autotax-kind-row,
+html.at-lite-workspace-theme[data-at-theme] body #searchForm .autotax-kind-options {
+  opacity:1!important;filter:none!important;
+}
+@media (max-width:390px) {
+ html.at-lite-workspace-theme[data-at-theme] body #searchForm .autotax-kind-options>.check {
+  gap:6px!important;padding:0 7px!important;font-size:clamp(11px,3.22vw,13px)!important;
+ }
+ html.at-lite-workspace-theme[data-at-theme] body #searchForm .autotax-kind-options>.check>input[type="checkbox"] {
+  width:18px!important;height:18px!important;min-width:18px!important;flex-basis:18px!important;
+ }
+}
+/* Full Web and Lite retain the same desktop sidebar tree on mobile.  The
+   narrow viewport uses a fixed drawer, not removal of navigation content. */
+@media (max-width:900px), (max-width:1100px) and (pointer:coarse) {
+ html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar.at-premium-sidebar {
+  display:flex!important;
+  position:fixed!important;inset:0 auto 0 0!important;
+  height:100dvh!important;width:min(310px,88vw)!important;
+  overflow-y:auto!important;overscroll-behavior:contain!important;
+  background:var(--at-nav)!important;
+  border-right:1px solid var(--at-border)!important;
+  z-index:1011!important;
+  visibility:visible!important;
+ }
+ html.at-workspace-route[data-at-sidebar="collapsed"]:not(.autotax-auth-gated) body #atSidebar.at-premium-sidebar {
+  transform:translateX(-105%)!important;
+ }
+ html.at-workspace-route[data-at-sidebar="expanded"]:not(.autotax-auth-gated) body #atSidebar.at-premium-sidebar {
+  transform:translateX(0)!important;
+ }
+ html.at-workspace-route:not(.autotax-auth-gated) body #atSidebarTrigger.at-sidebar-trigger {
+  display:grid!important;
+  place-items:center!important;
+  position:fixed!important;
+  top:max(8px,env(safe-area-inset-top))!important;
+  left:max(8px,env(safe-area-inset-left))!important;
+  min-width:46px!important;min-height:46px!important;
+  z-index:1013!important;
+  background:#c20b2b!important;color:#fff!important;
+  border:1px solid #ffffff55!important;border-radius:11px!important;
+  box-shadow:0 5px 16px #0003!important;
+  font:800 22px/1 Inter,Arial,sans-serif!important;
+ }
+ html.at-workspace-route:not(.autotax-auth-gated) body #atSidebarBackdrop:not([hidden]) {
+  display:block!important;position:fixed!important;inset:0!important;
+  z-index:1009!important;background:#0009!important;
+ }
+ html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-nav,
+ html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-bottom {
+  display:flex!important;flex-direction:column!important;
+ }
+ html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-copy,
+ html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-foot,
+ html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-head img {
+  display:initial!important;
+ }
+ html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-head img {
+  max-width:100%!important;max-height:44px!important;object-fit:contain!important;
+ }
+ html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-nav :is(button,summary) {
+  justify-content:flex-start!important;
+ }
+ body.at-mobile-drawer-open {
+  overflow:hidden!important;
+  overscroll-behavior:none!important;
+ }
+}
+@media(prefers-reduced-motion:reduce) {
+ #atSidebar.at-premium-sidebar {transition:none!important}
+}

@@ -9,14 +9,20 @@
  const mobile=()=>matchMedia('(max-width:900px), (max-width:1100px) and (pointer:coarse)').matches;
  const guest=()=>root.classList.contains('autotax-auth-gated');
  const colorQuery=matchMedia('(prefers-color-scheme:light)');
- const accountTheme=()=>colorQuery.matches?'light':'dark';
- const updateTheme=()=>{root.dataset.atTheme=accountTheme()};
+ const accountTheme=()=>window.AutoTaxTheme?.effective?.() || (colorQuery.matches?'light':'dark');
+ const updateTheme=()=>{if(window.AutoTaxTheme?.apply)window.AutoTaxTheme.apply();else root.dataset.atTheme=accountTheme()};
  updateTheme();
  const sendAccountTheme=()=>{
   if(frame.contentWindow&&frame.getAttribute('src')!=='about:blank')
    frame.contentWindow.postMessage({type:'autotax:apply-ui-theme',theme:accountTheme()},location.origin);
  };
  colorQuery.addEventListener?.('change',()=>{updateTheme();sendAccountTheme()});
+ window.addEventListener('autotax-theme-change',sendAccountTheme);
+ $('atThemeToggle')?.addEventListener('click',()=>{
+  const modes=['system','light','dark'];
+  const current=window.AutoTaxTheme?.getChoice?.()||'system';
+  window.AutoTaxTheme?.set?.(modes[(modes.indexOf(current)+1)%modes.length]);
+ });
  frame.addEventListener('load',sendAccountTheme);
  const setExpanded=expanded=>{
   root.dataset.atSidebar=expanded?'expanded':'collapsed';

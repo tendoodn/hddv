@@ -1,13 +1,34 @@
 <!doctype html>
 <html lang="vi" class="autotax-auth-gated at-workspace-route">
 <head>
-<script id="at-theme-init-system-v7">
+<script id="at-theme-init-v10">
 (()=>{
- const root=document.documentElement;
- const prefers=matchMedia('(prefers-color-scheme:light)');
- const sync=()=>{root.dataset.atTheme=prefers.matches?'light':'dark'};
- sync();
- prefers.addEventListener?.('change',sync);
+ const root=document.documentElement,q=matchMedia('(prefers-color-scheme: light)');
+ const key='autotax-theme-choice',allowed=['system','light','dark'];let choice='system';
+ try{const s=localStorage.getItem(key);if(allowed.includes(s))choice=s}catch{}
+ const effective=()=>choice==='system'?(q.matches?'light':'dark'):choice;
+ const apply=()=>{
+  const theme=effective();root.dataset.atTheme=theme;root.dataset.atThemeChoice=choice;
+  const meta=document.querySelector('meta[name="theme-color"]');
+  if(meta)meta.content=theme==='light'?'#f9fafc':'#100d11';
+  document.querySelectorAll('picture source[srcset*="autotax-logo-supplied-light"]').forEach(e=>{e.media=theme==='light'?'all':'not all'});
+  const button=document.getElementById('atThemeToggle');
+  if(button){
+   const title={system:'Theo hệ thống',light:'Giao diện sáng',dark:'Giao diện tối'}[choice];
+   const label=button.querySelector('.at-side-copy');
+   if(label)label.textContent=title;
+   button.title=title+' · bấm để đổi chế độ';
+   button.setAttribute('aria-label','Đổi giao diện. Hiện tại: '+title);
+  }
+ };
+ const set=next=>{if(!allowed.includes(next))return;choice=next;
+  try{if(next==='system')localStorage.removeItem(key);else localStorage.setItem(key,next)}catch{}
+  apply();window.dispatchEvent(new Event('autotax-theme-change'));
+ };
+ window.AutoTaxTheme={effective,apply,set,getChoice:()=>choice};
+ apply();document.addEventListener('DOMContentLoaded',apply,{once:true});
+ q.addEventListener?.('change',()=>{if(choice==='system'){apply();window.dispatchEvent(new Event('autotax-theme-change'))}});
+ window.addEventListener('storage',e=>{if(e.key===key){choice=allowed.includes(e.newValue)?e.newValue:'system';apply();window.dispatchEvent(new Event('autotax-theme-change'))}});
 })();
 </script>
 <script src="/autotax-contract.js?v=1.2.30.4.12-db20261115"></script>
@@ -537,6 +558,7 @@ html.at-workspace-route:not(.autotax-auth-gated) #atRouteChecking {display:none!
 </style>
 <link rel="stylesheet" href="./web/workspace-refine-v6.css?v=20261121-sidebarv6">
 <link rel="stylesheet" href="./web/workspace-burgundy-v7.css?v=20261121-systemv7">
+<link rel="stylesheet" href="./web/ui-clean-v10.css?v=20261121-mobilefix-v10">
 <link rel="stylesheet" href="./web/workspace-tendoo-red-v8.css?v=20261121-menu-red8">
 </head>
 <body class="autotax-web-main">
@@ -626,6 +648,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
   <button type="button" data-at-go="settings" id="atSettingsMenu" title="Thiết lập"><span class="at-side-icon" aria-hidden="true">⚙</span><span class="at-side-copy">Thiết lập · Tài khoản</span></button>
  </nav>
  <div class="at-side-bottom" aria-label="Ứng dụng và tài khoản">
+<button type="button" id="atThemeToggle" class="at-side-theme-switch" aria-label="Chọn giao diện"><span class="at-side-icon" aria-hidden="true">◐</span><span class="at-side-copy">Theo hệ thống</span></button>
   <button type="button" id="atSideLogout" class="at-side-logout" title="Đăng xuất khỏi AutoTax"><span class="at-side-icon" aria-hidden="true">⏻</span><span class="at-side-copy">Đăng xuất</span></button>
   <nav class="at-side-downloads" aria-label="Tải và mở AutoTax">
    <a class="at-side-link" id="webLiteHeader" href="/lite/" title="Mở bản rút gọn AutoTax"><span class="at-side-icon" aria-hidden="true">▣</span><span class="at-side-copy">Bản Rút Gọn</span></a>

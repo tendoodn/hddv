@@ -55,6 +55,25 @@ for(const cat of categoryNames){
 }}
 const itemId=i=>String(i);
 function add(i){const id=itemId(i);cart[id]=Math.max(0,Math.min(999,Number(cart[id])||0))+1;persist();drawCart();cartBtn.classList.add('at-cart-pulse');setTimeout(()=>cartBtn.classList.remove('at-cart-pulse'),360)}
+const productDialog=create('dialog','at-product-dialog');
+productDialog.id='atProductDetailDialog';productDialog.setAttribute('aria-label','Chi tiết sản phẩm');
+document.body.append(productDialog);
+function openProductDetail(x){
+ productDialog.replaceChildren();
+ const head=create('div','at-product-detail-head');
+ head.append(create('h2','',x.name));
+ const closeButton=create('button','at-product-detail-close','Đóng');
+ closeButton.type='button';closeButton.addEventListener('click',()=>productDialog.close());
+ head.append(closeButton);productDialog.append(head);
+ if(x.image){const img=create('img','at-product-detail-image');img.src=x.image;img.alt=x.name;img.loading='lazy';productDialog.append(img)}
+ productDialog.append(create('p','at-product-detail-text',x.specs||'Vui lòng liên hệ để biết thêm thông tin sản phẩm và dịch vụ.'));
+ productDialog.append(create('strong','at-product-detail-price',x.price?currency(x.price):'Liên hệ báo giá'));
+ const addButton=create('button','at-catalog-add','+ Thêm vào giỏ');
+ addButton.type='button';addButton.addEventListener('click',()=>{add(x.id);productDialog.close()});
+ productDialog.append(addButton);
+ if(!productDialog.open)productDialog.showModal();
+}
+productDialog.addEventListener('click',event=>{if(event.target===productDialog)productDialog.close()});
 function drawCatalog(){
  grid.replaceChildren();
  const term=search.value.trim().toLocaleLowerCase('vi');
@@ -69,7 +88,10 @@ function drawCatalog(){
   if(x.image){const image=create('img','at-catalog-image');image.src=x.image;image.alt=x.name;image.loading='lazy';image.decoding='async';card.append(image)}
   card.append(create('p','at-catalog-category',labels[x.category]||'Dịch vụ'));
   card.append(create('h3','at-catalog-title',x.name));
-  if(x.specs){const details=create('details','at-catalog-details');details.append(create('summary','', 'Thông tin chi tiết'));details.append(create('p','',x.specs));card.append(details)}
+  const detailsButton=create('button','at-product-info','Thông tin chi tiết');
+  detailsButton.type='button';detailsButton.setAttribute('aria-label','Xem chi tiết '+x.name);
+  detailsButton.addEventListener('click',()=>openProductDetail(x));
+  card.append(detailsButton);
   card.append(create('div','at-catalog-price',x.price?currency(x.price):'Liên hệ báo giá'));
   const b=create('button','at-catalog-add','+ Thêm vào giỏ');b.type='button';b.addEventListener('click',()=>add(x.id));card.append(b);grid.append(card);
  }

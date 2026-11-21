@@ -229,3 +229,26 @@ html[data-at-theme="light"] #searchForm .autotax-slide-calendar .autotax-calenda
 html[data-at-theme="dark"] #searchForm .autotax-slide-calendar .autotax-calendar-day:disabled{
  color:#8e9198!important;-webkit-text-fill-color:#8e9198!important;opacity:.5!important
 }
+
+/* Consolidated MST dropdown light contrast from ui-clean-v10. */
+html[data-at-theme="light"] body :is(#mstPickerMenu,.mst-picker-menu){
+ background:#fff!important;color:#17202e!important;border-color:#cdd6e1!important;
+ box-shadow:0 12px 30px #17203321!important;color-scheme:light!important
+}
+html[data-at-theme="light"] body .mst-picker-card{background:#fff!important;border-color:#d5dbe3!important}
+html[data-at-theme="light"] body .mst-picker-card.selected{background:#fff0f1!important;border-color:#d90035!important}
+html[data-at-theme="light"] body .mst-picker-choice,
+html[data-at-theme="light"] body .mst-picker-choice strong:not(.mst-permission-tick),
+html[data-at-theme="light"] body .mst-picker-choice .mst-picker-head>.mst-picker-tax-id{
+ color:#17202e!important;-webkit-text-fill-color:#17202e!important
+}
+html[data-at-theme="light"] body .mst-picker-choice small{color:#4b5565!important;-webkit-text-fill-color:#4b5565!important}
+html[data-at-theme="light"] body .mst-picker-choice .mst-permission-tick{color:#067540!important;-webkit-text-fill-color:#067540!important}
+html[data-at-theme="light"] body .mst-picker-menu .mst-picker-search{
+ background:#fff!important;color:#17202e!important;-webkit-text-fill-color:#17202e!important;border-color:#cdd6e1!important
+}
+html[data-at-theme] body #webSaveProfile{
+ background:var(--at-red)!important;color:#fff!important;-webkit-text-fill-color:#fff!important;
+ border-color:var(--at-red)!important
+}
+html[data-at-theme] body #webSaveProfile:hover{background:var(--at-red-hover)!important}

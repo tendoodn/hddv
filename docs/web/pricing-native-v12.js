@@ -65,13 +65,31 @@ cartBtn.addEventListener('click',open);
 $('atCartClose')?.addEventListener('click',close);
 cartDialog.addEventListener('click',event=>{if(event.target===cartDialog)close()});
 $('atCartClear')?.addEventListener('click',()=>{cart={};persist();drawCart()});
-$('atCartCopy')?.addEventListener('click',async()=>{
- const phone=$('atCartPhone')?.value.trim()||'Chưa cung cấp';const lines=['YÊU CẦU BÁO GIÁ AUTOTAX','Số điện thoại: '+phone];let total=0;
- for(const [id,qty] of Object.entries(cart)){const x=catalog[Number(id)];if(!x||!qty)continue;lines.push('- '+x.name+' × '+qty+': '+currency(x.price*qty));total+=x.price*qty}
- if(!total&&!Object.values(cart).some(Number)){return}
- lines.push('Tổng tham khảo: '+currency(total));const text=lines.join('\n');
- try{await navigator.clipboard.writeText(text);$('atCartCopy').textContent='Đã sao chép';setTimeout(()=>{$('atCartCopy').textContent='Sao chép báo giá'},1700)}
- catch{const t=create('textarea');t.value=text;document.body.append(t);t.select();document.execCommand('copy');t.remove();$('atCartCopy').textContent='Đã sao chép';}
+function buildQuote(){
+ const phone=$('atCartPhone')?.value.trim()||'Chưa cung cấp';
+ const lines=['YÊU CẦU BÁO GIÁ AUTOTAX','Số điện thoại: '+phone];let total=0,count=0;
+ for(const [id,amount] of Object.entries(cart)){
+  const x=catalog[Number(id)],qty=Math.max(0,Math.floor(Number(amount)||0));
+  if(!x||!qty)continue;
+  count+=qty;lines.push('- '+x.name+' × '+qty+': '+currency(x.price*qty));total+=x.price*qty;
+ }
+ if(!count)return '';
+ lines.push('Tổng tham khảo: '+currency(total));return lines.join('\\n');
+}
+async function copyQuote(){
+ const quote=buildQuote();if(!quote)return false;
+ try{await navigator.clipboard.writeText(quote)}
+ catch{
+  const t=create('textarea');t.value=quote;document.body.append(t);t.select();
+  const ok=document.execCommand('copy');t.remove();if(!ok)return false;
+ }
+ const label=$('atCartCopy');if(label){label.textContent='Đã sao chép';setTimeout(()=>{label.textContent='Sao chép báo giá'},1700)}
+ return true;
+}
+$('atCartCopy')?.addEventListener('click',()=>void copyQuote());
+$('atCartZalo')?.addEventListener('click',event=>{
+ if(!buildQuote()){event.preventDefault();return}
+ void copyQuote(); // Paste the copied quotation in Zalo chat.
 });
 search.addEventListener('input',drawCatalog);
 drawTabs();drawCatalog();drawCart();

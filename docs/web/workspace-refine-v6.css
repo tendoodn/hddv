@@ -9,6 +9,7 @@ html:not(.autotax-auth-gated) .at-side-head {
  min-height:48px;box-sizing:border-box;position:relative!important;
  gap:8px!important;padding:9px 4px 14px!important;justify-content:space-between!important;
 }
+html:not(.autotax-auth-gated) .at-side-head .at-side-brand-link {display:flex;align-items:center;flex:1 1 auto;min-width:0;text-decoration:none}
 html:not(.autotax-auth-gated) .at-side-head picture {min-width:0;display:block}
 html:not(.autotax-auth-gated) .at-side-head img {
  display:block!important;width:130px!important;max-width:100%!important;height:auto!important;
@@ -52,6 +53,7 @@ html[data-at-sidebar="collapsed"]:not(.autotax-auth-gated) body>main.wrap {
 html[data-at-sidebar="collapsed"]:not(.autotax-auth-gated) .at-side-head {
  padding:8px 0 11px!important;justify-content:center!important;
 }
+html[data-at-sidebar="collapsed"]:not(.autotax-auth-gated) .at-side-head .at-side-brand-link {display:none!important}
 html[data-at-sidebar="collapsed"]:not(.autotax-auth-gated) .at-side-head picture {display:none!important}
 html[data-at-sidebar="collapsed"]:not(.autotax-auth-gated) .at-side-toggle {
  display:flex!important;flex:0 0 30px!important;

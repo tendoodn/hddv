@@ -31,6 +31,8 @@ function visit(folder){
   const from=join(folder,ent.name);
   const rel=relative(SOURCE,from).split(sep).join('/');
   if(ent.isSymbolicLink())throw Error('Refusing symlink: '+rel);
+  // Never copy a reintroduced retired source folder into production output.
+  if(rel==='user'&&ent.isDirectory()){stats.skipped.push(rel);continue}
   if(ent.name.startsWith('.')||SKIP.has(ent.name)||/\.test\.(?:m?js|cjs)$/.test(ent.name)
     ||rel.split('/').includes('tests')){stats.skipped.push(rel);continue}
   if(ent.isDirectory()){visit(from);continue}

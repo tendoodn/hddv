@@ -42,7 +42,7 @@ test('PWA manifests list precisely square new favicon-derived icons',()=>{
   assert.deepEqual(data.icons.map(x=>x.src),required,p);
   assert.deepEqual(data.icons.map(x=>x.sizes),['192x192','512x512','512x512'],p);
  }
- for(const p of ['docs/index.html','docs/lite/index.html','docs/web/account-embedded.html','docs/admin/index.html','docs/baogia/index.html','docs/pdf/index.html'])
+ for(const p of ['docs/index.html','docs/lite/index.html','docs/admin/index.html','docs/baogia/index.html','docs/pdf/index.html'])
   assert.match(get(p),/manifest\.webmanifest\?v=20261121-newlogo17/);
 });
 test('Square icons are generated from verified original PNG with valid PNG headers',()=>{

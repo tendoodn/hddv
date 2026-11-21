@@ -300,3 +300,14 @@ html[data-at-theme="light"] body :is(#notice,#webAccountNotice).error:not([hidde
   font-size:12px!important;min-height:31px!important;max-height:37px!important
  }
 }
+
+/* Collapsed rail: highlight the visible parent icon only for the current view. */
+html.at-workspace-route[data-at-sidebar="collapsed"]:not(.autotax-auth-gated) body #atSidebar
+ .at-side-nav details[data-at-active-section="true"]>summary{
+ background:#c20b2b!important;border-color:#c20b2b!important;
+ color:#fff!important;-webkit-text-fill-color:#fff!important
+}
+html.at-workspace-route[data-at-sidebar="collapsed"]:not(.autotax-auth-gated) body #atSidebar
+ .at-side-nav details[data-at-active-section="true"]>summary :is(.at-side-icon,.at-side-copy){
+ color:#fff!important;-webkit-text-fill-color:#fff!important
+}

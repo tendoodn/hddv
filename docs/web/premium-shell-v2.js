@@ -27,6 +27,8 @@
    el.classList.toggle('is-active',active);
    if(active)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current');
   }
+  // In rail mode the active parent summary is the visible navigation target.
+  for(const group of sections)group.dataset.atActiveSection=String(!!group.querySelector('[data-at-go].is-active'));
  };
  for(const detail of sections)detail.addEventListener('toggle',()=>{
   if(detail.open)for(const other of sections)if(other!==detail)other.open=false;
@@ -39,6 +41,17 @@
   if(backdrop)backdrop.hidden=!mobile()||!expanded;
  };
  const closeMobile=()=>{if(mobile())setExpanded(false)};
+ // Collapsed sidebar exposes one-click destinations rather than hidden submenus.
+ aside.querySelectorAll('.at-side-nav > details > summary').forEach(summary=>{
+  summary.addEventListener('click',event=>{
+   if(mobile()||root.dataset.atSidebar!=='collapsed')return;
+   event.preventDefault();
+   const id=summary.parentElement?.id;
+   if(id==='atInvoiceSection'){showView('workspace');goResults('all');setActive('search')}
+   else if(id==='atSettingsSection')showView('settings','account');
+   else if(id==='atCatalogSection'){showView('pricing');setActive('pricing')}
+  });
+ });
  let view='workspace';
  function showView(next='workspace',panel=''){
   if(guest()&&next!=='workspace')return;

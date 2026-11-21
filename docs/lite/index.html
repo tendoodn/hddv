@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="vi" class="autotax-auth-gated at-workspace-route at-lite-workspace-theme">
 <head>
-<script src="/theme-browser-v13.js?v=20261121-preference-v13"></script>
+<script src="/theme-browser-v13.js?v=20261121-manual-v15"></script>
 <script src="/autotax-contract.js?v=1.2.30.4.12-db20261115"></script>
 <meta name="application-version" content="1.2.30.4.12.TEST19">
-<script src="/mobile-rules-v126.js?v=20261108text120"></script>
+<script src="/mobile-rules-v126.js?v=20261121-mobile-v15"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <script id="autotax-lite-standalone-zoom-lock">
@@ -520,6 +520,7 @@ html.at-workspace-route:not(.autotax-auth-gated) #atRouteChecking {display:none!
 <link rel="stylesheet" href="/web/theme-unified-v12.css?v=20261121-browserv13">
 <link rel="stylesheet" href="/web/sidebar-pricing-v14.css?v=20261121-sidebarv14">
 <script defer src="/brand-browser-v13.js?v=20261121-newlogos-v13"></script>
+<link rel="stylesheet" href="/ui-v15.css?v=20261121-v15-manual-mobile">
 </head>
 <body class="at-lite-page">
 <div id="atRouteChecking" role="status" aria-live="polite"><p>Đang kiểm tra phiên đăng nhập AutoTax…<br><a href="/signin/">Đến trang đăng nhập</a></p></div>
@@ -566,7 +567,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
    <button type="button" data-at-go="sold" title="Bán ra">↳ <span class="at-side-copy">Bán ra</span></button>
    <button type="button" data-at-go="search" title="Tra cứu">↳ <span class="at-side-copy">Tra cứu</span></button>
   </div></details>
-  <details><summary title="Danh mục"><span class="at-side-icon" aria-hidden="true">▦</span><span class="at-side-copy">Danh mục</span></summary><div class="at-side-submenu">
+  <details id="atCatalogSection"><summary title="Danh mục"><span class="at-side-icon" aria-hidden="true">▦</span><span class="at-side-copy">Danh mục</span></summary><div class="at-side-submenu">
    <button type="button" data-at-go="utils" title="Tiện ích">↳ <span class="at-side-copy">Tiện ích</span></button>
    <button type="button" data-at-go="pricing" title="Báo giá">↳ <span class="at-side-copy">Báo giá</span></button>
   </div></details>
@@ -577,6 +578,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
    </div></details>
  </nav>
  <div class="at-side-bottom" aria-label="Ứng dụng và tài khoản">
+  <div class="at-side-theme-control"><button type="button" data-at-theme-toggle id="atSidebarThemeToggle">Chế độ tối</button></div>
 
   <button type="button" id="atSideLogout" class="at-side-logout" title="Đăng xuất khỏi AutoTax"><span class="at-side-icon" aria-hidden="true">⏻</span><span class="at-side-copy">Đăng xuất</span></button>
   <nav class="at-side-downloads" aria-label="Tải và mở AutoTax">
@@ -618,7 +620,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
     <a id="liteHome" href="/" title="Quay lại trang chủ AutoTax">Về Trang chủ</a>
 </div>
   <header class="hero">
-    <h1>Tải Hóa Đơn Điện Tử Hàng Loạt</h1>
+    <h1><span class="at-hero-first">Tải Hóa Đơn Điện Tử</span> <span class="at-hero-second">Hàng Loạt</span></h1>
     <p>Tra cứu hóa đơn → Chọn hồ sơ → Xuất Excel, XML và PDF nhà phát hành</p>
 </header>
 <dialog id="webLoginDialog" class="web-account-dialog" aria-labelledby="webLoginTitle">
@@ -1043,7 +1045,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
  <iframe id="invoicePdfPreviewFrame" title="Bản xem PDF hóa đơn" hidden></iframe>
 </dialog>
 <script src="/site-footer-v124.js?v=20261121-footerfix-v3"></script>
-<script src="/autotax-brand-contrast-v126.js?v=1.2.30.4.12"></script>
-<script src="/web/premium-shell-v2.js?v=20261121-navigationv14"></script>
-<script src="/web/pricing-native-v12.js?v=20261121-pricingv14"></script>
+<script src="/autotax-brand-contrast-v126.js?v=20261121-originalkeep-v15"></script>
+<script src="/web/premium-shell-v2.js?v=20261121-rail-v15"></script>
+<script src="/web/pricing-native-v12.js?v=20261121-detailsmodal-v15"></script>
 </body></html>

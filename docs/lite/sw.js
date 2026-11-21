@@ -1,7 +1,7 @@
 /* AutoTax Lite PWA static accelerator v1.2.4.
    Cache only public static runtime assets. Never cache invoice/API responses,
    credentials, Supabase requests, GDT requests, or HTML navigation responses. */
-const STATIC_CACHE='autotax-lite-static-v1230412-navpricing14';
+const STATIC_CACHE='autotax-lite-static-v1230412-manualv15';
 const STATIC_ASSETS=[
  '/lite/manifest.webmanifest?v=1.2.30.4.12-test19',
  '/icons/pwa-icon-192.png?v=124g1',
@@ -22,14 +22,16 @@ const STATIC_ASSETS=[
  '/web/vault.js?v=20261108pwdsync12453',
  '/web/invoice-cache-v120.js?v=126cache1',
  '/web/date-slide-picker.js?v=20261121-anchor-v12',
+ '/ui-v15.css?v=20261121-v15-manual-mobile',
+ '/mobile-rules-v126.js?v=20261121-mobile-v15',
  '/web/theme-unified-v12.css?v=20261121-browserv13',
- '/theme-browser-v13.js?v=20261121-preference-v13',
+ '/theme-browser-v13.js?v=20261121-manual-v15',
  '/brand-browser-v13.js?v=20261121-newlogos-v13',
  '/assets/autotax-logo-browser-light-v13.png',
  '/assets/autotax-logo-browser-dark-v13.png',
  '/assets/autotax-favicon-browser-light-v13.png',
  '/assets/autotax-favicon-browser-dark-v13.png',
- '/web/pricing-native-v12.js?v=20261121-pricingv14',
+ '/web/pricing-native-v12.js?v=20261121-detailsmodal-v15',
  '/web/premium-shell-v2.js?v=20261121-navigationv14',
  '/web/sidebar-pricing-v14.css?v=20261121-sidebarv14',
  '/web/web.js?v=20261108sync12452',

@@ -1,0 +1,328 @@
+/* AutoTax v15: manual theme, mobile drawer, pricing popup and account controls.
+   Only UI: invoice PDF templates, Supabase, issuer download flows unchanged. */
+:root[data-at-theme="light"]{
+ --at-bg:#f3f5f8;--at-nav:#fff;--at-surface:#fff;--at-card:#fff;--at-field:#fff;
+ --at-raised:#eef1f5;--at-ink:#1a2432;--at-muted:#4e5b6d;--at-border:#c8d3e0;
+ --at-accent:#bd0a2b;--at-accent-hover:#9b0720;--at-soft:#fff0f2;color-scheme:light!important
+}
+:root[data-at-theme="dark"]{
+ --at-bg:#101114;--at-nav:#151619;--at-surface:#1c1d22;--at-card:#24252a;
+ --at-field:#25282f;--at-raised:#2c3038;--at-ink:#f6f7f9;--at-muted:#c3c8d3;
+ --at-border:#4d515a;--at-accent:#fb2b44;--at-accent-hover:#d8122e;--at-soft:#3b1b25;color-scheme:dark!important
+}
+:root[data-at-theme] body:is(.autotax-web-main,.at-lite-page){
+ background-color:var(--at-bg)!important;color:var(--at-ink)!important
+}
+:root[data-at-theme] body:is(.autotax-web-main,.at-lite-page)::before{
+ animation:atGlassDrift 21s ease-in-out infinite alternate!important;
+ filter:blur(46px)!important;opacity:.95
+}
+:root[data-at-theme="light"] body:is(.autotax-web-main,.at-lite-page)::before{
+ background:radial-gradient(ellipse at 22% 36%,rgba(213,24,49,.13),transparent 42%),
+ radial-gradient(ellipse at 72% 62%,rgba(105,132,153,.12),transparent 41%),
+ radial-gradient(ellipse at 42% 4%,rgba(255,255,255,.4),transparent 38%)!important
+}
+:root[data-at-theme="dark"] body:is(.autotax-web-main,.at-lite-page)::before{
+ background:radial-gradient(ellipse at 17% 22%,rgba(195,21,48,.20),transparent 45%),
+ radial-gradient(ellipse at 80% 72%,rgba(101,120,154,.15),transparent 45%)!important
+}
+@media(prefers-reduced-motion:reduce){
+ :root[data-at-theme] body:is(.autotax-web-main,.at-lite-page)::before{animation:none!important}
+}
+[data-at-theme-toggle]{
+ display:inline-flex;align-items:center;justify-content:center;gap:5px;
+ padding:8px 11px;border:1px solid var(--at-border,#757575);border-radius:9px;
+ background:var(--at-raised,#eee);color:var(--at-ink,#222);
+ font:750 12px/1.2 Inter,Arial,sans-serif;cursor:pointer;white-space:nowrap
+}
+[data-at-theme-toggle]:hover{border-color:var(--at-accent,#bb1234)}
+.at-signin-framed #webLoginDialog .autotax-identity-hint{
+ display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap
+}
+.at-signin-framed #webLoginDialog .autotax-identity-hint [data-at-theme-toggle]{
+ margin-left:auto;flex:0 0 auto;min-height:32px
+}
+html.at-workspace-route #atSidebar .at-side-theme-control{margin:6px 4px;display:flex;justify-content:center}
+html.at-workspace-route #atSidebar .at-side-theme-control [data-at-theme-toggle]{width:100%;min-height:40px}
+html.at-workspace-route[data-at-sidebar="collapsed"] #atSidebar .at-side-theme-control [data-at-theme-toggle]{
+ font-size:0!important;padding:8px 0;width:38px
+}
+html.at-workspace-route[data-at-sidebar="collapsed"] #atSidebar .at-side-theme-control [data-at-theme-toggle]::before{
+ content:"◐";font-size:21px;line-height:1
+}
+html.at-workspace-route #atPricingPanel #atFeeTitle{
+ font-family:Inter,Arial,"Segoe UI",sans-serif!important;
+ font-size:17px!important;line-height:1.4!important;
+ font-weight:800!important;letter-spacing:normal!important;
+ text-transform:none!important;white-space:normal!important;
+ overflow-wrap:normal!important;word-break:normal!important
+}
+html.at-workspace-route #atPricingPanel .at-catalog-card .at-product-info{
+ border:0;background:transparent;color:var(--at-accent);
+ font-size:13px;font-weight:700;text-align:left;padding:5px 0;
+ cursor:pointer;align-self:flex-start
+}
+html.at-workspace-route #atPricingPanel .at-catalog-card .at-product-info::before{content:"▸ ";font-size:12px}
+#atProductDetailDialog{
+ width:min(580px,calc(100vw - 20px));max-height:min(85dvh,800px);
+ overflow-y:auto;background:var(--at-card);color:var(--at-ink);
+ border:1px solid var(--at-border);border-radius:17px;padding:18px;
+ box-shadow:0 25px 85px #0007
+}
+#atProductDetailDialog::backdrop{background:rgba(0,0,0,.72);backdrop-filter:blur(5px)}
+#atProductDetailDialog .at-product-detail-head{display:flex;justify-content:space-between;align-items:start;gap:12px}
+#atProductDetailDialog .at-product-detail-head h2{font-size:20px;line-height:1.3;margin:0}
+#atProductDetailDialog .at-product-detail-close{
+ background:var(--at-raised);color:var(--at-ink);
+ border:1px solid var(--at-border);padding:9px 13px;border-radius:9px;cursor:pointer
+}
+#atProductDetailDialog .at-product-detail-image{display:block;width:100%;height:175px;object-fit:contain;margin:13px auto;background:#fff;border-radius:9px}
+#atProductDetailDialog .at-product-detail-text{font:500 14px/1.65 Inter,Arial,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}
+#atProductDetailDialog .at-product-detail-price{display:block;margin:12px 0;color:var(--at-accent);font-size:20px}
+#atProductDetailDialog .at-catalog-add{background:#e00024;color:#fff;border:0;border-radius:10px;padding:12px 15px;cursor:pointer;font-weight:800}
+html[data-at-theme] #notice:not([hidden]),html[data-at-theme] #webAccountNotice:not([hidden]){
+ color:var(--at-ink)!important;background:var(--at-card)!important;border-color:var(--at-border)!important
+}
+html[data-at-theme="light"] #notice.success:not([hidden]),
+html[data-at-theme="light"] #webAccountNotice.success:not([hidden]),
+html[data-at-theme="light"] #notice.is-success:not([hidden]){
+ color:#075d32!important;-webkit-text-fill-color:#075d32!important;
+ background:#e4f7ea!important;border:1px solid #64ad81!important
+}
+html[data-at-theme="dark"] #notice.success:not([hidden]),
+html[data-at-theme="dark"] #webAccountNotice.success:not([hidden]),
+html[data-at-theme="dark"] #notice.is-success:not([hidden]){
+ color:#73f2a9!important;-webkit-text-fill-color:#73f2a9!important;
+ background:#183226!important;border-color:#4b9d76!important
+}
+/* Use the registered theme rather than OS and keep native selects readable. */
+html[data-at-theme="light"] #usageMode,html[data-at-theme="light"] #modeSection select,
+html[data-at-theme="light"] #usageMode option{
+ background:#fff!important;color:#182232!important;-webkit-text-fill-color:#182232!important
+}
+html[data-at-theme="dark"] #usageMode,html[data-at-theme="dark"] #modeSection select,
+html[data-at-theme="dark"] #usageMode option{
+ background:#252a33!important;color:#f4f6fa!important;-webkit-text-fill-color:#f4f6fa!important
+}
+html[data-at-theme] #usageMode:disabled{opacity:.95!important}
+/* Show only navigation appropriate to the device; mobile keeps a fixed drawer. */
+@media(max-width:900px),(max-width:1100px) and (pointer:coarse){
+ html.at-workspace-route:not(.autotax-auth-gated) body>main.wrap{
+  width:100%!important;margin:0!important;padding:60px 8px 28px!important;overflow-x:clip
+ }
+ html.at-workspace-route:not(.autotax-auth-gated) #atSidebar.at-premium-sidebar{
+  position:fixed!important;inset:0 auto 0 0!important;width:min(310px,88vw)!important;
+  height:100dvh!important;overflow-y:auto!important;transform:translateX(-105%)!important;
+  z-index:1010!important;visibility:visible!important
+ }
+ html.at-workspace-route[data-at-sidebar="expanded"]:not(.autotax-auth-gated) #atSidebar.at-premium-sidebar{
+  transform:translateX(0)!important
+ }
+ html.at-workspace-route #atSidebarTrigger{display:grid!important;place-items:center!important;position:fixed!important;
+  z-index:1012!important;top:8px!important;left:8px!important;min-width:43px!important;min-height:43px!important}
+ html.at-workspace-route #atSidebarBackdrop:not([hidden]){display:block!important;z-index:1005!important;position:fixed!important}
+ html.at-workspace-route #atSidebar .at-side-nav :is(button,summary){font-size:clamp(16px,4vw,19px)!important;min-height:51px!important}
+ html.at-workspace-route #atSidebar .at-side-nav .at-side-submenu button{font-size:clamp(15px,3.7vw,18px)!important;min-height:46px!important}
+ html.at-workspace-route #atSidebar .at-side-bottom{font-size:clamp(14px,3.4vw,17px)!important}
+ html.at-workspace-route #atSidebar .at-side-copy{font-size:inherit!important}
+ html.at-workspace-route #atSidebar .at-side-head{min-height:68px!important;height:68px!important}
+ html.at-workspace-route:not(.autotax-auth-gated) body>main.wrap>.topbar{
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  min-height:64px!important;width:100%!important;margin:0 auto!important;position:relative
+ }
+ html.at-workspace-route body>main.wrap>.topbar .logo.at-premium-brand{
+  margin:0 auto!important;justify-content:center!important;text-align:center!important
+ }
+ html.at-workspace-route body>main.wrap>.topbar .logo.at-premium-brand img{
+  width:clamp(145px,46vw,205px)!important;max-height:50px!important;height:auto!important
+ }
+ html.at-workspace-route body>main.wrap>header.hero{
+  display:flex!important;flex-direction:column!important;align-items:center!important;
+  justify-content:center!important;text-align:center!important;max-width:100%!important;min-width:0
+ }
+ html.at-workspace-route body>main.wrap>header.hero h1{
+  font-size:clamp(22px,6.5vw,34px)!important;line-height:1.25!important;
+  font-weight:850!important;letter-spacing:-.02em!important;max-width:100%;text-align:center
+ }
+ html.at-workspace-route body>main.wrap>header.hero .at-hero-first,
+ html.at-workspace-route body>main.wrap>header.hero .at-hero-second{
+  display:block!important;white-space:nowrap!important
+ }
+ html.at-workspace-route body>main.wrap>header.hero p{
+  font-size:clamp(7.3px,2.0vw,11px)!important;line-height:1.35!important;
+  white-space:nowrap!important;letter-spacing:-.03em!important;max-width:100%!important;
+  overflow:hidden!important;text-overflow:clip!important;text-align:center!important
+ }
+ html.at-workspace-route .at-account-panel,html.at-workspace-route .at-pricing-panel{inset:0!important;width:100%!important}
+}
+@media(max-width:390px){
+ html.at-workspace-route body>main.wrap>header.hero p{font-size:7.3px!important;letter-spacing:-.065em!important}
+}
+/* Manual scheme for the embedded /user view. Keep existing transaction nodes. */
+html[data-at-ui-theme="light"] body,html[data-at-ui-theme="light"] #dashboard{background-color:#f5f7fa!important;color:#1e2938!important}
+html[data-at-ui-theme="dark"] body,html[data-at-ui-theme="dark"] #dashboard{background-color:#101114!important;color:#f5f6f8!important}
+html[data-at-ui-theme="light"] #autotaxTeamPermissionDialog{
+ color-scheme:light!important;background:#fff!important;color:#192435!important;border-color:#cbd5e1!important
+}
+html[data-at-ui-theme="dark"] #autotaxTeamPermissionDialog{
+ color-scheme:dark!important;background:#1c1d23!important;color:#f5f7fa!important;border-color:#555a64!important
+}
+html[data-at-ui-theme="light"] #autotaxTeamPermissionDialog :is(.autotax-permission-field,.autotax-permission-field *){
+ color:#1d3045!important;-webkit-text-fill-color:#1d3045!important
+}
+html[data-at-ui-theme="light"] #autotaxTeamPermissionDialog .autotax-permission-field{
+ background:#eef4f8!important;border-color:#bacbd9!important
+}
+html[data-at-ui-theme="dark"] #autotaxTeamPermissionDialog .autotax-permission-field{
+ background:#272e36!important;border-color:#596675!important
+}
+html[data-at-ui-theme="dark"] #autotaxTeamPermissionDialog :is(.autotax-permission-field,.autotax-permission-field *){
+ color:#ecf1f5!important;-webkit-text-fill-color:#ecf1f5!important
+}
+html[data-at-ui-theme] #autotaxTeamPermissionDialog input[type="checkbox"]{
+ accent-color:#08a759!important;width:19px!important;height:19px!important
+}
+html[data-at-ui-theme] #autotaxTeamMembersBody .autotax-permission-gear{
+ border:0!important;border-radius:0!important;
+ background:transparent!important;box-shadow:none!important;
+ color:var(--at-accent,#cf1234)!important;-webkit-text-fill-color:var(--at-accent,#cf1234)!important;
+ font-size:26px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ width:38px!important;height:38px!important;min-width:38px!important;padding:0!important
+}
+html[data-at-ui-theme] #autotaxTeamMembersBody td:nth-child(3){text-align:center!important;vertical-align:middle!important}
+html[data-at-ui-theme] #autotaxTeamPermissionDialog :is(h2,h3,strong,small,p,span,div,label){
+ opacity:1!important;text-shadow:none!important
+}
+html[data-at-ui-theme="dark"] #modeSection label{color:#e5e9f0!important}
+html[data-at-ui-theme="light"] #modeSection label{color:#25374c!important}
+html[data-at-ui-theme="dark"] #usageMode,html[data-at-ui-theme="dark"] #usageMode option{
+ background:#242832!important;color:#f7f8fa!important;-webkit-text-fill-color:#f7f8fa!important
+}
+html[data-at-ui-theme="light"] #usageMode,html[data-at-ui-theme="light"] #usageMode option{
+ background:#fff!important;color:#1e2938!important;-webkit-text-fill-color:#1e2938!important
+}
+/* Neon usage borders: active green, inactive/exhausted red, based on existing entitlement data. */
+html[data-at-ui-theme] :is(#invoicePlanCard,#mstPlanCard){
+ position:relative;border:2px solid #d21b33!important;box-shadow:0 0 0 1px #d21b3355,0 0 14px #b20c2733!important;
+ opacity:1!important
+}
+html[data-at-ui-theme] :is(#invoicePlanCard,#mstPlanCard).is-selected-mode:not(.is-exhausted){
+ border-color:#19be6b!important;box-shadow:0 0 0 1px #27c36b99,0 0 16px #15d87377!important
+}
+html[data-at-ui-theme] :is(#invoicePlanCard,#mstPlanCard).is-exhausted{
+ border-color:#d21b33!important;box-shadow:0 0 14px #eb22354a!important
+}
+html[data-at-ui-theme="dark"] :is(#invoicePlanCard,#mstPlanCard){
+ background:#1b1c20!important;color:#f4f7fa!important
+}
+html[data-at-ui-theme="light"] :is(#invoicePlanCard,#mstPlanCard){
+ background:#fff!important;color:#1d2939!important
+}
+/* Keep QR checkout contained without body/modal scrolling in normal viewport sizes. */
+html[data-at-ui-theme] .autotax-payment-modal{
+ box-sizing:border-box!important;width:min(470px,calc(100vw - 16px))!important;
+ max-height:calc(100dvh - 18px)!important;height:auto!important;
+ padding:10px 13px!important;overflow-y:auto!important;overscroll-behavior:contain;
+ margin:auto!important;zoom:1!important
+}
+html[data-at-ui-theme] .autotax-payment-modal .payment-qr{
+ --qr-available-height:clamp(180px,calc(100dvh - 365px),275px);
+ width:min(100%,var(--qr-available-height))!important;
+ max-height:var(--qr-available-height)!important;margin:4px auto!important
+}
+html[data-at-ui-theme] .autotax-payment-modal :is(.payment-info,.autotax-coupon-box,.payment-qr-controls){
+ margin-top:3px!important;margin-bottom:3px!important
+}
+html[data-at-ui-theme="dark"] .autotax-payment-modal{
+ background:#1b1e25!important;color:#f3f5f7!important;border-color:#4d5662!important
+}
+html[data-at-ui-theme="light"] .autotax-payment-modal{
+ background:#fff!important;color:#1b2533!important;border-color:#cbd5e1!important
+}
+
+/* Override legacy prefers-color-scheme portal sheets: selected theme is authoritative. */
+html.at-glass-portal-v12[data-at-ui-theme="light"] body{
+ background-color:#f3f5f8!important;color:#1b2735!important;
+ background-image:radial-gradient(ellipse at 13% 24%,rgba(225,45,67,.10),transparent 40%),
+ radial-gradient(ellipse at 80% 74%,rgba(103,133,167,.11),transparent 45%)!important
+}
+html.at-glass-portal-v12[data-at-ui-theme="dark"] body{
+ background-color:#101114!important;color:#f4f6fa!important;
+ background-image:radial-gradient(ellipse at 18% 24%,rgba(188,17,39,.18),transparent 43%),
+ radial-gradient(ellipse at 84% 64%,rgba(101,111,145,.13),transparent 46%)!important
+}
+html.at-glass-portal-v12[data-at-ui-theme="light"] body :is(.panel,.plan,.card,.stat,.mode-card,.settings-panel,.section-card){
+ background-color:#fff!important;color:#1b2735!important;border-color:#ccd5e0!important
+}
+html.at-glass-portal-v12[data-at-ui-theme="dark"] body :is(.panel,.plan,.card,.stat,.mode-card,.settings-panel,.section-card){
+ background-color:#23252b!important;color:#f3f5f9!important;border-color:#535a66!important
+}
+html.at-glass-portal-v12[data-at-ui-theme="light"] body :is(.muted,.sub,.help-text,.hint,.field-help){
+ color:#4c5b6e!important;-webkit-text-fill-color:#4c5b6e!important
+}
+html.at-glass-portal-v12[data-at-ui-theme="dark"] body :is(.muted,.sub,.help-text,.hint,.field-help){
+ color:#c4ceda!important;-webkit-text-fill-color:#c4ceda!important
+}
+html.at-glass-portal-v12[data-at-ui-theme="light"] body table :is(th,td){
+ color:#1d2a3b!important;background-color:#f9fbfd!important;border-color:#cdd6df!important
+}
+html.at-glass-portal-v12[data-at-ui-theme="dark"] body table :is(th,td){
+ color:#f1f4f7!important;background-color:#242731!important;border-color:#545d69!important
+}
+html.at-glass-portal-v12[data-at-ui-theme="light"] body :is(input,select,textarea){
+ color:#19283c!important;background-color:#fff!important;border-color:#c1ccdb!important;color-scheme:light!important
+}
+html.at-glass-portal-v12[data-at-ui-theme="dark"] body :is(input,select,textarea){
+ color:#f7f8fb!important;background-color:#2b3038!important;border-color:#606875!important;color-scheme:dark!important
+}
+
+/* Green informative/success notices on light surfaces; errors remain red. */
+html[data-at-theme="light"] body #notice:not([hidden]):not(.error):not(.warn):not(.warning),
+html[data-at-theme="light"] body #webAccountNotice:not([hidden]):not(.error):not(.warn):not(.warning){
+ color:#095d36!important;-webkit-text-fill-color:#095d36!important;
+ background:#e2f6e9!important;border:1px solid #6ab88a!important;
+ opacity:1!important
+}
+html[data-at-theme="light"] body :is(#notice,#webAccountNotice).error:not([hidden]){
+ color:#aa122c!important;-webkit-text-fill-color:#aa122c!important;
+ background:#fff0f1!important;border:1px solid #da7885!important
+}
+@media(max-width:900px),(max-width:1100px) and (pointer:coarse){
+ html.at-workspace-route body>main.wrap>.topbar:has(#liteHome){
+  flex-direction:column!important;justify-content:center!important;gap:5px!important;
+  padding-top:5px!important;padding-bottom:5px!important;min-height:85px!important
+ }
+ html.at-workspace-route body>main.wrap>.topbar:has(#liteHome) .logo.at-premium-brand{
+  align-self:center!important;max-width:100%!important
+ }
+ html.at-workspace-route body>main.wrap>.topbar #liteHome{
+  position:relative!important;align-self:flex-end!important;margin:0!important;max-width:45%!important;
+  font-size:12px!important;min-height:31px!important;max-height:37px!important
+ }
+}
+
+/* Collapsed rail: highlight the visible parent icon only for the current view. */
+html.at-workspace-route[data-at-sidebar="collapsed"]:not(.autotax-auth-gated) body #atSidebar
+ .at-side-nav details[data-at-active-section="true"]>summary{
+ background:#c20b2b!important;border-color:#c20b2b!important;
+ color:#fff!important;-webkit-text-fill-color:#fff!important
+}
+html.at-workspace-route[data-at-sidebar="collapsed"]:not(.autotax-auth-gated) body #atSidebar
+ .at-side-nav details[data-at-active-section="true"]>summary :is(.at-side-icon,.at-side-copy){
+ color:#fff!important;-webkit-text-fill-color:#fff!important
+}
+
+/* Ensure the floating-glass layer exists on /signin/ too (not just / and /lite/). */
+html[data-at-theme] body.autotax-web-main{position:relative;isolation:isolate}
+html[data-at-theme] body.autotax-web-main::before{
+ content:""!important;position:fixed!important;inset:-25%!important;
+ z-index:-1!important;pointer-events:none!important
+}
+@keyframes atGlassDrift{
+ 0%{transform:translate3d(-2%,-2%,0) scale(1)}
+ 50%{transform:translate3d(4%,2%,0) scale(1.07)}
+ 100%{transform:translate3d(-2%,4%,0) scale(1.03)}
+}
+@media(prefers-reduced-motion:reduce){
+ html[data-at-theme] body.autotax-web-main::before{animation:none!important}
+}

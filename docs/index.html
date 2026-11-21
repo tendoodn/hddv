@@ -1,23 +1,7 @@
 <!doctype html>
 <html lang="vi" class="autotax-auth-gated at-workspace-route">
 <head>
-<script id="at-theme-init-v12">
-/* Follow OS color-scheme only; legacy manual settings are intentionally ignored. */
-(()=>{
- const root=document.documentElement,q=matchMedia('(prefers-color-scheme:light)');
- const effective=()=>q.matches?'light':'dark';
- const apply=()=>{
-  const theme=effective();root.dataset.atTheme=theme;root.dataset.atThemeChoice='system';
-  const meta=document.querySelector('meta[name="theme-color"]:not([media])');
-  if(meta)meta.content=theme==='light'?'#f3f5f7':'#0e0e11';
- };
- window.AutoTaxTheme={effective,apply,getChoice:()=> 'system',set:()=>apply()};
- try{localStorage.removeItem('autotax-theme-choice')}catch{}
- apply();document.addEventListener('DOMContentLoaded',apply,{once:true});
- const changed=()=>{apply();window.dispatchEvent(new Event('autotax-theme-change'))};
- if(q.addEventListener)q.addEventListener('change',changed);else q.addListener?.(changed);
-})();
-</script>
+<script src="/theme-browser-v13.js?v=20261121-preference-v13"></script>
 <script src="/autotax-contract.js?v=1.2.30.4.12-db20261115"></script>
 <meta name="application-version" content="1.2.30.4.12.TEST19">
 <script src="/mobile-rules-v126.js?v=20261108text121"></script>
@@ -547,8 +531,8 @@ html.at-workspace-route:not(.autotax-auth-gated) #atRouteChecking {display:none!
 <link rel="stylesheet" href="./web/ui-clean-v10.css?v=20261121-mobile12">
 <link rel="stylesheet" href="./web/workspace-tendoo-red-v8.css?v=20261121-sidebar12">
 <link rel="stylesheet" href="./web/workspace-ui-v11.css?v=20261121-pricingtheme12">
-<link rel="stylesheet" href="/web/theme-unified-v12.css?v=20261121-palnative12">
-<script defer src="/brand-original-loader-v11.js?v=20261121-originalassets11"></script>
+<link rel="stylesheet" href="/web/theme-unified-v12.css?v=20261121-browserv13">
+<script defer src="/brand-browser-v13.js?v=20261121-newlogos-v13"></script>
 </head>
 <body class="autotax-web-main">
 <div id="atRouteChecking" role="status" aria-live="polite"><p>Đang kiểm tra phiên đăng nhập AutoTax…<br><a href="/signin/">Đến trang đăng nhập</a></p></div>

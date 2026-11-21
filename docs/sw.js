@@ -1,5 +1,5 @@
-const CACHE='autotax-root-static-v1230412-themepricing12';
-const STATIC=['/favicon.svg?v=12441','/apple-touch-icon.png?v=124g1','/manifest.webmanifest?v=1.2.30.4.12-test19','/icons/pwa-icon-192.png?v=124g1','/icons/pwa-icon-512.png?v=124g1','/icons/pwa-maskable-512.png?v=124g1'];
+const CACHE='autotax-root-static-v1230412-themebrowser13';
+const STATIC=['/assets/autotax-logo-browser-light-v13.png','/assets/autotax-logo-browser-dark-v13.png','/assets/autotax-favicon-browser-light-v13.png','/assets/autotax-favicon-browser-dark-v13.png','/theme-browser-v13.js?v=20261121-preference-v13','/brand-browser-v13.js?v=20261121-newlogos-v13','/favicon.svg?v=12441','/apple-touch-icon.png?v=124g1','/manifest.webmanifest?v=1.2.30.4.12-test19','/icons/pwa-icon-192.png?v=124g1','/icons/pwa-icon-512.png?v=124g1','/icons/pwa-maskable-512.png?v=124g1'];
 self.addEventListener('install',event=>{self.skipWaiting();event.waitUntil(caches.open(CACHE).then(c=>Promise.allSettled(STATIC.map(u=>c.add(u)))))});
 self.addEventListener('activate',event=>event.waitUntil((async()=>{for(const key of await caches.keys())if(key.startsWith('autotax-root-static-')&&key!==CACHE)await caches.delete(key);await self.clients.claim()})()));
 self.addEventListener('fetch',event=>{

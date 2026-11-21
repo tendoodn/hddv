@@ -15,8 +15,7 @@ const catalog=read('web/pricing-native-v12.js');
 const shell=read('web/premium-shell-v2.js');
 test('theme follows operating system and has no manual toggle in Web/Lite',()=>{
  for(const page of [main,lite]){
-  assert.match(page,/id="at-theme-init-v12"/);
-  assert.match(page,/prefers-color-scheme:light/);
+  assert.match(page,/src="\/theme-browser-v13\.js\?v=/);
   assert.doesNotMatch(page,/id="atThemeToggle"|id="atMobileThemeToggle"/);
   assert.match(page,/theme-unified-v12.css/);
  }

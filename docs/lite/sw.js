@@ -5,7 +5,7 @@ const STATIC_CACHE='autotax-lite-static-v1230412-authmobile19';
 const STATIC_ASSETS=[
  '/web/liquid-glass-v17.css?v=20261121-glass-login-v17',
  '/web/auth-glass-contrast-v18.css?v=20261121-cleanuiv19',
- '/auth-start-v19.js?v=20261121-directsignin19',
+ '/auth-start-v19.js?v=20261121-directsignin19b',
  '/lite/manifest.webmanifest?v=20261121-newlogo17',
  '/pwa-install-v120.js?v=20261121-authmobile19',
  '/icons/pwa-icon-192-v17.png',

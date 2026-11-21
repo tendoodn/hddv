@@ -887,7 +887,9 @@ html.at-user-embed[data-at-ui-theme="dark"] table td {color:#efe9ee!important}
 html.at-user-embed #dashboard #autotaxAccountSummary>.portal-account-head{display:none!important}
 html.at-user-embed[data-at-embedded-panel="inbox"] #dashboard>:not(#customerInbox){display:none!important}
 html.at-user-embed[data-at-embedded-panel="inbox"] #customerInbox{display:block!important;margin:0!important;min-height:calc(100dvh - 65px)}
-html.at-user-embed[data-at-embedded-panel="team"] #customerInbox{display:none!important}
+html.at-user-embed[data-at-embedded-panel="team"] #dashboard>:not(#autotaxTeamPanel){display:none!important}
+html.at-user-embed[data-at-embedded-panel="team"] #autotaxTeamPanel{display:block!important;margin:0!important}
+html.at-user-embed[data-at-embedded-panel="account"] #autotaxAccountSummary{padding-top:2px!important}
 html.at-user-embed[data-at-embedded-panel="account"] #customerInbox{display:none!important}
 html.at-user-embed #dashboard{padding-top:0!important}
 html.at-user-embed #dashboard #autotaxAccountSummary{margin-top:0!important}

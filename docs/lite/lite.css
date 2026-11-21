@@ -172,15 +172,7 @@ body.at-lite-page{background:var(--at-liquid-base,var(--at-bg,#f3f5f8))!importan
 
 /* V1.2.3d: hidden CAPTCHA cannot be reopened by inherited Web display rules. */
 #captchaBox[hidden]{display:none!important}
-#searchForm .autotax-kind-row>#searchBtn{
-  flex:0 0 auto!important;width:auto!important;min-width:96px!important;min-height:39px!important;height:39px!important;
-  margin:0 0 0 auto!important;border-radius:9px!important;padding:7px 10px!important;font-size:12px!important;
-  clear:none!important
-}
-@media(max-width:420px){
- #searchForm .autotax-kind-row{gap:5px!important}
- #searchForm .autotax-kind-row>#searchBtn{min-width:78px!important;padding:7px 7px!important;font-size:11px!important}
-}
+@media(max-width:420px){#searchForm .autotax-kind-row{gap:5px!important}}
 
 
 /* V1.2.3d Lite now mirrors the main Web credential/search layout. */

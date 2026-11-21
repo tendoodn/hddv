@@ -110,6 +110,8 @@ if(mode==='staging'){
  for(const route of new Set(routes))headers.push('',route,'  Cache-Control: no-store');
 }
 write('_headers',headers.join('\n')+'\n');
+// Autotax retired landing redirects; keep /web/* static assets alive.
+write('_redirects', "/gioithieu /gioi-thieu/ 301\\n/gioithieu/ /gioi-thieu/ 301\\n/tracuumst /mst 301\\n/tracuumst/ /mst 301\\n/demo / 301\\n/demo/ / 301\\n/web / 301\\n/web/ / 301\\n");
 console.log('AutoTax Pages static build',JSON.stringify({
  mode,source:'tendoodn/hddv/docs',files:stats.files,
  html:stats.html.length,serviceWorkers:stats.workers.length,

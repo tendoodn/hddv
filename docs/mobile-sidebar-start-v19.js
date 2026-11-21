@@ -23,6 +23,19 @@
  window.AutoTaxMobileNav=Object.freeze({setExpanded,mobile});
  if(mobile())setExpanded(false);
  trigger.addEventListener('click',()=>setExpanded(root.dataset.atSidebar!=='expanded'));
+ // Pointer-down closes the mobile drawer when users tap outside its right edge;
+ // it also collapses an expanded Zalo contact dock without stopping the real tap.
+ document.addEventListener('pointerdown',event=>{
+  const target=event.target;
+  if(mobile()&&root.dataset.atSidebar==='expanded'&&
+     !aside.contains(target)&&!trigger.contains(target))setExpanded(false);
+  const zalo=document.getElementById('autotaxZaloDock');
+  if(zalo&&!zalo.classList.contains('collapsed')&&!zalo.contains(target)){
+   zalo.classList.add('collapsed');
+   const slide=document.getElementById('autotaxZaloSlide');
+   if(slide){slide.setAttribute('aria-expanded','false');slide.textContent='Zalo ◀'}
+  }
+ },true);
  backdrop.addEventListener('click',()=>setExpanded(false));
  document.addEventListener('keydown',event=>{if(event.key==='Escape'&&mobile())setExpanded(false)});
  window.addEventListener('resize',()=>{if(mobile())setExpanded(false)});

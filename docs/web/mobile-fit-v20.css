@@ -322,3 +322,109 @@ html[data-at-theme] body #invoicePdfPreviewDialog #invoicePdfPreviewStatus {
   font-size:clamp(9.5px,2.38vw,11.4px)!important;
   line-height:1.2!important;overflow-wrap:anywhere!important;
 }
+
+/* at-pdf-contrast-pinch-v22 — local viewer only; no PDF generation changes.
+   Keep the shell dark and text high-contrast regardless of inherited page theme. */
+html[data-at-theme] body #invoicePdfPreviewDialog[open]{
+  background:#1b1e24!important;color:#f8fafc!important;
+  -webkit-text-fill-color:#f8fafc!important;
+  zoom:1!important;
+}
+html[data-at-theme] body #invoicePdfPreviewDialog[open] .invoice-pdf-toolbar{
+  background:#1b1e24!important;color:#f8fafc!important;
+  border-bottom:1px solid #596273!important;
+}
+html[data-at-theme] body #invoicePdfPreviewDialog[open] #invoicePdfPreviewTitle,
+html[data-at-theme] body #invoicePdfPreviewDialog[open] #invoicePdfPreviewMeta,
+html[data-at-theme] body #invoicePdfPreviewDialog[open] #invoicePdfPreviewStatus,
+html[data-at-theme] body #invoicePdfPreviewDialog[open] #invoicePdfZoomValue{
+  color:#f2f4f8!important;-webkit-text-fill-color:#f2f4f8!important;
+  text-shadow:none!important;opacity:1!important;
+}
+html[data-at-theme] body #invoicePdfPreviewDialog[open] #invoicePdfPreviewMeta .invoice-pdf-rebuilt-warning{
+  color:#ffd166!important;-webkit-text-fill-color:#ffd166!important;
+  opacity:1!important;
+}
+html[data-at-theme] body #invoicePdfPreviewDialog[open] #invoicePdfPreviewMeta .invoice-pdf-seller-mst{
+  color:#e5e7eb!important;-webkit-text-fill-color:#e5e7eb!important;
+  opacity:1!important;
+}
+html[data-at-theme] body #invoicePdfPreviewDialog[open] .invoice-pdf-toolbar button,
+html[data-at-theme] body #invoicePdfPreviewDialog[open] .invoice-pdf-copy-mst{
+  background:#343a46!important;color:#f9fafb!important;
+  -webkit-text-fill-color:#f9fafb!important;
+  border:1px solid #697384!important;box-shadow:none!important;
+  text-shadow:none!important;opacity:1!important;
+}
+html[data-at-theme] body #invoicePdfPreviewDialog[open] .invoice-pdf-toolbar button:disabled{
+  opacity:.52!important;
+}
+html[data-at-theme] body #invoicePdfPreviewDialog[open] .invoice-pdf-toolbar button:focus-visible,
+html[data-at-theme] body #invoicePdfPreviewDialog[open] .invoice-pdf-copy-mst:focus-visible{
+  outline:2px solid #fbbf24!important;outline-offset:1px!important;
+}
+/* Old theme CSS capped the PDF canvas at 100% width, leaving the indicator
+   at 420% while the document remained visually 100%. Allow true overflow. */
+html[data-at-theme] body #invoicePdfPreviewDialog[open] #invoicePdfCanvasPages{
+  width:100%!important;min-width:0!important;max-width:100%!important;
+  overflow-x:auto!important;overflow-y:auto!important;
+  overscroll-behavior:contain!important;
+  touch-action:none!important;
+  -webkit-overflow-scrolling:touch;
+}
+html[data-at-theme] body #invoicePdfPreviewDialog[open] #invoicePdfCanvasPages canvas{
+  display:block!important;
+  max-width:none!important;min-width:0!important;
+  height:auto!important;touch-action:none!important;
+  transform:none!important;object-fit:fill!important;
+}
+/* Desktop reference typography uses an 8px compact control baseline.
+   Handset controls use exactly 110% of that compact desktop reference,
+   with no page-level or PDF-level font zoom. */
+@media(max-width:900px),(max-width:1100px) and (pointer:coarse){
+ html[data-at-theme] body #invoicePdfPreviewDialog[open]{
+  --at-pdf-pc-control-font:8px;
+  --at-pdf-handset-font-factor:1.10;
+ }
+ html[data-at-theme] body #invoicePdfPreviewDialog[open] .invoice-pdf-toolbar button{
+  font-size:calc(var(--at-pdf-pc-control-font)*var(--at-pdf-handset-font-factor))!important;
+  line-height:1.1!important;max-height:28px!important;min-height:28px!important;height:28px!important;
+  padding:2px 3px!important;
+ }
+ html[data-at-theme] body #invoicePdfPreviewDialog[open] #invoicePdfZoomReset{
+  font-size:8.5px!important;
+ }
+ html[data-at-theme] body #invoicePdfPreviewDialog[open] #invoicePdfZoomValue{
+  font-size:9.5px!important;
+ }
+ html[data-at-theme] body #invoicePdfPreviewDialog[open] #invoicePdfPreviewTitle{
+  font-size:11.55px!important;line-height:1.2!important;
+ }
+ html[data-at-theme] body #invoicePdfPreviewDialog[open] :is(#invoicePdfPreviewMeta,#invoicePdfPreviewStatus){
+  font-size:10px!important;
+ }
+ html[data-at-theme] body #invoicePdfPreviewDialog[open] .invoice-pdf-copy-mst{
+  font-size:9.5px!important;min-height:27px!important;
+ }
+ /* Always show all actions at modest PDF toolbar widths, not a clipped strip. */
+ html[data-at-theme] body #invoicePdfPreviewDialog[open] .invoice-pdf-actions{
+  display:grid!important;
+  grid-template-columns:minmax(0,.96fr) minmax(0,1.14fr) minmax(0,.55fr)!important;
+ }
+ html[data-at-theme] body #invoicePdfPreviewDialog[open] .invoice-pdf-zoom{
+  grid-column:1/-1!important;
+ }
+}
+@container at-pdf-toolbar (min-width:750px){
+ html[data-at-theme] body #invoicePdfPreviewDialog[open] .invoice-pdf-actions{
+  grid-template-columns:minmax(0,1.65fr) minmax(0,.82fr) minmax(0,1fr) minmax(0,.55fr)!important;
+ }
+ html[data-at-theme] body #invoicePdfPreviewDialog[open] .invoice-pdf-zoom{
+  grid-column:auto!important;
+ }
+ /* Direct descendants avoid container query specificity limitations. */
+ .invoice-pdf-actions{
+  grid-template-columns:minmax(0,1.65fr) minmax(0,.82fr) minmax(0,1fr) minmax(0,.55fr)!important;
+ }
+ .invoice-pdf-actions .invoice-pdf-zoom{grid-column:auto!important}
+}

@@ -64,7 +64,7 @@ html.at-workspace-route:not(.autotax-auth-gated) body>main.wrap>.hero {
 }
 #searchForm .autotax-slide-calendar .autotax-calendar-day.selected,
 #searchForm .autotax-slide-calendar .autotax-calendar-apply {
- background:#f5003f!important;color:#fff!important;-webkit-text-fill-color:#fff!important;
+ background:#e00024!important;color:#fff!important;-webkit-text-fill-color:#fff!important;
 }
 #searchForm .autotax-slide-calendar .autotax-calendar-day.outside{
  color:var(--at-muted)!important;-webkit-text-fill-color:var(--at-muted)!important;
@@ -90,7 +90,7 @@ html.at-workspace-route:not(.autotax-auth-gated) #atSidebar #atThemeToggle:hover
  border-color:var(--at-accent)!important;background:var(--at-soft)!important;
 }
 html.at-workspace-route:not(.autotax-auth-gated) #atThemeToggle .at-side-icon{
- color:#f5003f!important;-webkit-text-fill-color:#f5003f!important;
+ color:#e00024!important;-webkit-text-fill-color:#e00024!important;
 }
 /* When the whole account/pricing workspace is open, hide the two SEO cards
    and root footer behind it; no accidental "image 1" content bleeding in. */
@@ -126,7 +126,7 @@ html.at-workspace-route[data-at-sidebar="collapsed"]:not(.autotax-auth-gated)
  display:flex!important;visibility:visible!important;pointer-events:auto!important;
  width:32px!important;min-width:0!important;min-height:35px!important;
  padding:5px 2px!important;align-items:center!important;justify-content:center!important;
- background:#f5003f!important;border:1px solid #f5003f!important;
+ background:#e00024!important;border:1px solid #e00024!important;
  color:#fff!important;-webkit-text-fill-color:#fff!important;
  border-radius:8px!important;gap:0!important;
 }

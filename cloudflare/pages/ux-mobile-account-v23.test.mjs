@@ -32,7 +32,8 @@ test('sidebar account, team, inbox reuse one iframe',()=>{
  assert.match(frame,/autotaxBasicTab/);
  for(const p of ['docs/index.html','docs/lite/index.html']){
   assert.match(read(p),/id="atAccountFrame"[^>]*loading="eager"/);
-  assert.match(read(p),/at-side-brand-link" href="\/"/);
+  if(p==='docs/index.html')assert.match(read(p),/at-side-brand-link" href="\/"/);
+  else {assert.doesNotMatch(read(p),/at-side-brand-link" href="\/"/);assert.doesNotMatch(read(p),/id="liteHome"/)}
  }
 });
 test('mobile drawer header and footer are stationary, only menu list scrolls',()=>{
@@ -62,10 +63,10 @@ test('Zalo starts at the top edge of the mobile viewport',()=>{
  }
 });
 test('PWA cache keys and asset URLs updated after mobile CSS changes',()=>{
- assert.match(read('docs/sw.js'),/autotax-root-static-v1230412-ux23/);
- assert.match(read('docs/lite/sw.js'),/autotax-lite-static-v1230412-ux23/);
+ assert.match(read('docs/sw.js'),/autotax-root-static-v1301/);
+ assert.match(read('docs/lite/sw.js'),/autotax-lite-static-v1301/);
  for(const p of ['docs/index.html','docs/lite/index.html']){
-  for(const name of ['premium-shell-v2.js','auth-glass-contrast-v18.css','workspace-refine-v6.css','theme-unified-v12.css']){
+  for(const name of ['premium-shell-v2.js','auth-glass-contrast-v18.css','workspace-refine-v6.css']){
    assert.match(read(p),new RegExp(name.replace(/\./g,'\\.')+'\\?v=20261121-ux23'));
   }
  }

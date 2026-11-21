@@ -1,4 +1,4 @@
-/* AutoTax Android 1.2.4.18: direct native downloads for PDF, ZIP, XLSX, XML and images.
+/* AutoTax Android 1.3.0.1: private and public storage for PDF, ZIP, XLSX, XML, PNG and images.
  * Loaded only by the trusted AutoTax Android WebView. Does not affect Web/PWA.
  * File bytes stay on-device: the bridge streams bounded base64 chunks into the
  * Android app cache and publishes the result through MediaStore or chosen SAF.
@@ -7,10 +7,10 @@
  'use strict';
  if(window.__AutoTaxApkDownloadBridgeReady)return;
  const native=window.AutoTaxAndroid,token=window.__AutoTaxNativeToken;
- if(!native||!token||!/\bAutoTaxApp\/1\.2\.(?:3|4)\b/i.test(navigator.userAgent))return;
+ if(!native||!token||!/\bAutoTaxApp\/(?:1\.3\.0\.1|1\.2\.(?:3|4)(?:\.\d+)?)\b/i.test(navigator.userAgent))return;
  window.__AutoTaxApkDownloadBridgeReady=true;
  const MAX_BYTES=128*1024*1024,CHUNK=48*1024;
- const nativeAck=/\bAutoTaxApp\/1\.2\.4(?:\.\d+)?\b/i.test(navigator.userAgent);
+ const nativeAck=/\bAutoTaxApp\/(?:1\.3\.0\.1|1\.2\.4(?:\.\d+)?)\b/i.test(navigator.userAgent);
  const safeName=name=>String(name||'AutoTax_export').replace(/[\\/:*?"<>|\x00-\x1f]/g,'_').slice(0,150);
  async function saveBlob(name,data,mime='application/octet-stream'){
   const blob=data instanceof Blob?data:new Blob([data],{type:mime});
@@ -129,7 +129,11 @@
  }
  function folderName(){try{return native.folderName(token)}catch{return 'Downloads/AutoTax'}}
  window.AutoTaxNativeDownloads=Object.freeze({
-  isAvailable:true,saveBlob,changeFolder,folderName
+  isAvailable:true,storageScope:'app',saveBlob,
+  saveImage:(name,data,mime='image/png')=>saveBlob(name,data,mime),
+  saveData:(name,data,mime='application/json')=>saveBlob(name,
+   typeof data==='string'?data:JSON.stringify(data),mime),
+  changeFolder,folderName
  });
  window.addEventListener('autotax-apk-folder-changed',()=>{
   document.dispatchEvent(new CustomEvent('autotax-download-folder-changed',{

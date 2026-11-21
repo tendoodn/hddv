@@ -1,0 +1,199 @@
+/* AutoTax mobile viewports v20 — shared Web/Lite, including Android PWA/APK WebView.
+ * Presentation-only: invoice PDF bytes, sources and rebuilt template are untouched. */
+@media (max-width:900px), (max-width:1100px) and (pointer:coarse) {
+  html.at-workspace-route:not(.autotax-auth-gated),
+  html.at-workspace-route:not(.autotax-auth-gated) body {
+    max-width:100%!important;
+    overflow-x:clip!important;
+  }
+  html.at-workspace-route:not(.autotax-auth-gated) body>main.wrap {
+    --at-nav-width:0px!important;
+    box-sizing:border-box!important;
+    width:100%!important;max-width:100%!important;min-width:0!important;
+    margin:0!important;padding-inline:5px!important;
+  }
+  /* Each workspace occupies the visual width, not a desktop sidebar offset.
+     Keep overflow inside the pricing list / account iframe, never on the page. */
+  html.at-workspace-route:not(.autotax-auth-gated) body>main.wrap>
+  :is(#atAccountPanel,#atPricingPanel):not([hidden]) {
+    position:fixed!important;inset:0!important;
+    width:100%!important;max-width:100%!important;min-width:0!important;
+    height:100dvh!important;min-height:0!important;
+    margin:0!important;padding:0!important;
+    box-sizing:border-box!important;
+    overflow:hidden!important;z-index:90!important;
+    display:flex!important;flex-direction:column!important;
+  }
+  html.at-workspace-route:not(.autotax-auth-gated) body
+  :is(#atAccountPanel,#atPricingPanel) :is(.at-account-head,.at-pricing-head) {
+    box-sizing:border-box!important;width:100%!important;min-width:0!important;
+    flex:0 0 62px!important;height:62px!important;
+    display:flex!important;flex-wrap:nowrap!important;
+    align-items:center!important;gap:7px!important;
+    padding:6px 8px 6px 56px!important;
+    overflow:hidden!important;
+  }
+  html.at-workspace-route:not(.autotax-auth-gated) body
+  :is(#atAccountPanel,#atPricingPanel) .at-panel-heading-logo {
+    flex:0 0 auto!important;max-width:72px!important;min-width:0!important;
+  }
+  html.at-workspace-route:not(.autotax-auth-gated) body
+  :is(#atAccountPanel,#atPricingPanel) .at-panel-heading-logo img {
+    max-width:72px!important;max-height:30px!important;object-fit:contain!important;
+  }
+  html.at-workspace-route:not(.autotax-auth-gated) body
+  :is(#atAccountPanel,#atPricingPanel) :is(.at-account-head,.at-pricing-head) h2 {
+    flex:1 1 auto!important;min-width:0!important;max-width:100%!important;
+    margin:0!important;font-size:clamp(13px,3.4vw,17px)!important;
+    line-height:1.2!important;white-space:normal!important;
+    overflow-wrap:break-word!important;
+  }
+  html.at-workspace-route:not(.autotax-auth-gated) body #atAccountPanel #atAccountFrame {
+    display:block!important;flex:1 1 auto!important;
+    width:100%!important;max-width:100%!important;min-width:0!important;
+    height:auto!important;min-height:0!important;
+    border:0!important;box-sizing:border-box!important;
+  }
+  html.at-workspace-route:not(.autotax-auth-gated) body #atPricingPanel .at-pricing-body {
+    box-sizing:border-box!important;flex:1 1 auto!important;
+    width:100%!important;max-width:100%!important;min-width:0!important;
+    min-height:0!important;padding:10px 8px 84px!important;
+    overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain;
+  }
+  html.at-workspace-route:not(.autotax-auth-gated) body #atPricingPanel
+  :is(.at-fee-card,.at-fee-content,.at-fee-fields,.at-pricing-search) {
+    box-sizing:border-box!important;max-width:100%!important;min-width:0!important;
+  }
+  html.at-workspace-route:not(.autotax-auth-gated) body #atPricingPanel .at-fee-fields select{
+    max-width:min(100%,220px)!important;min-width:0!important;
+  }
+  html.at-workspace-route:not(.autotax-auth-gated) body #atPricingPanel .at-pricing-search {
+    display:flex!important;flex-wrap:wrap!important;gap:5px!important;
+  }
+  html.at-workspace-route:not(.autotax-auth-gated) body #atPricingPanel .at-pricing-search input {
+    flex:1 1 170px!important;width:auto!important;min-width:0!important;
+  }
+  html.at-workspace-route:not(.autotax-auth-gated) body #atPricingPanel .at-pricing-search span {
+    white-space:normal!important;font-size:11px!important;
+  }
+  html.at-workspace-route:not(.autotax-auth-gated) body #atPricingPanel .at-pricing-grid {
+    box-sizing:border-box!important;width:100%!important;min-width:0!important;
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;
+  }
+  html.at-workspace-route:not(.autotax-auth-gated) body #atPricingPanel .at-catalog-card {
+    box-sizing:border-box!important;min-width:0!important;max-width:100%!important;
+    padding:10px!important;overflow-wrap:anywhere!important;
+  }
+  html.at-workspace-route:not(.autotax-auth-gated) body #atPricingPanel .at-catalog-add {
+    max-width:100%!important;min-width:0!important;white-space:normal!important;
+  }
+  html.at-workspace-route:not(.autotax-auth-gated) body #atPricingPanel :is(.at-pricing-tabs,.at-pricing-subtabs) {
+    max-width:100%!important;min-width:0!important;gap:5px!important;
+  }
+  html.at-workspace-route:not(.autotax-auth-gated) body #atPricingPanel :is(.at-pricing-tabs,.at-pricing-subtabs) button {
+    min-width:0!important;padding:7px 10px!important;
+    font-size:11px!important;overflow-wrap:anywhere!important;
+  }
+  /* Drawer is above both embedded panels; backdrop catches the right-side tap.
+     Override the obsolete mobile hide rule without changing desktop navigation. */
+  html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar {
+    display:flex!important;visibility:visible!important;pointer-events:auto!important;
+    z-index:105!important;
+  }
+  html.at-workspace-route:not(.autotax-auth-gated) body #atSidebarTrigger {
+    display:flex!important;visibility:visible!important;pointer-events:auto!important;
+    z-index:110!important;
+  }
+  html.at-workspace-route:not(.autotax-auth-gated) body #atSidebarBackdrop:not([hidden]) {
+    display:block!important;visibility:visible!important;pointer-events:auto!important;
+    position:fixed!important;inset:0!important;z-index:100!important;
+  }
+  html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-nav .at-side-submenu {
+    box-sizing:border-box!important;max-width:100%!important;
+    padding-left:clamp(12px,4vw,19px)!important;
+  }
+  html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-nav .at-side-submenu button {
+    min-width:0!important;width:100%!important;max-width:100%!important;
+    text-align:left!important;overflow:hidden!important;text-overflow:ellipsis!important;
+  }
+  /* Compact PDF buttons on handset/PWA; also works in Android desktop-request mode. */
+  html body #invoicePdfPreviewDialog[open] {
+    box-sizing:border-box!important;max-width:calc(100% - 4px)!important;
+    padding:4px!important;overflow:hidden!important;
+  }
+  html body #invoicePdfPreviewDialog .invoice-pdf-toolbar {
+    box-sizing:border-box!important;display:grid!important;
+    grid-template-columns:minmax(0,1fr)!important;gap:3px!important;
+    margin:0 0 3px!important;padding:0 0 3px!important;min-width:0!important;
+  }
+  html body #invoicePdfPreviewDialog .invoice-pdf-toolbar h2 {
+    min-width:0!important;max-width:100%!important;margin:0!important;
+    font-size:clamp(12px,3vw,15px)!important;line-height:1.2!important;
+    overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;
+  }
+  html body #invoicePdfPreviewDialog :is(#invoicePdfPreviewMeta,#invoicePdfPreviewStatus) {
+    max-width:100%!important;min-width:0!important;box-sizing:border-box!important;
+    font-size:clamp(10px,2.5vw,12px)!important;line-height:1.25!important;
+    margin:2px 0 4px!important;padding:1px 0!important;
+    overflow-wrap:anywhere!important;
+  }
+  html body #invoicePdfPreviewDialog .invoice-pdf-actions {
+    box-sizing:border-box!important;display:grid!important;
+    grid-template-columns:minmax(0,1.7fr) minmax(0,.74fr) minmax(0,.95fr) minmax(0,.55fr)!important;
+    width:100%!important;max-width:100%!important;min-width:0!important;
+    align-items:stretch!important;justify-content:stretch!important;
+    gap:3px!important;overflow:hidden!important;
+  }
+  html body #invoicePdfPreviewDialog .invoice-pdf-zoom {
+    box-sizing:border-box!important;display:grid!important;
+    grid-template-columns:minmax(0,.7fr) minmax(0,.8fr) minmax(0,.7fr) minmax(0,1.35fr)!important;
+    align-items:stretch!important;gap:2px!important;
+    width:100%!important;max-width:100%!important;min-width:0!important;
+    margin:0!important;
+  }
+  html body #invoicePdfPreviewDialog .invoice-pdf-actions button,
+  html body #invoicePdfPreviewDialog .invoice-pdf-zoom button {
+    box-sizing:border-box!important;width:100%!important;max-width:100%!important;
+    min-width:0!important;min-height:28px!important;height:28px!important;
+    padding:3px 2px!important;margin:0!important;
+    font-size:clamp(8px,2.1vw,10px)!important;line-height:1!important;
+    border-radius:6px!important;white-space:nowrap!important;
+    overflow:hidden!important;text-overflow:clip!important;
+  }
+  html body #invoicePdfPreviewDialog #invoicePdfZoomReset {
+    font-size:clamp(7px,1.9vw,9px)!important;
+  }
+  html body #invoicePdfPreviewDialog #invoicePdfZoomValue {
+    box-sizing:border-box!important;width:100%!important;min-width:0!important;
+    display:grid!important;place-items:center!important;
+    font-size:clamp(8px,2vw,10px)!important;white-space:nowrap!important;
+  }
+  html body #invoicePdfPreviewDialog #invoicePdfCanvasPages {
+    box-sizing:border-box!important;max-width:100%!important;min-width:0!important;
+    touch-action:pan-x pan-y!important;
+  }
+  /* 30% larger than the previous 24px mobile Zalo launcher. */
+  html body #autotaxZaloDock {
+    gap:4px!important;right:2px!important;
+  }
+  html body #autotaxZaloDock.collapsed {
+    transform:translateX(calc(100% - 31px))!important;
+  }
+  html body #autotaxZaloDock #autotaxZaloSlide {
+    min-width:31px!important;min-height:31px!important;
+    padding:5px!important;font-size:10.4px!important;
+    line-height:1.2!important;border-radius:8px!important;
+  }
+  html body #autotaxZaloDock>a {
+    padding:7px 8px!important;font-size:9px!important;border-radius:8px!important;
+  }
+}
+@media (max-width:330px) {
+  html.at-workspace-route:not(.autotax-auth-gated) body #atPricingPanel .at-pricing-grid {
+    grid-template-columns:minmax(0,1fr)!important;
+  }
+  html body #invoicePdfPreviewDialog .invoice-pdf-actions {
+    grid-template-columns:minmax(0,1.7fr) repeat(3,minmax(0,1fr))!important;
+    gap:2px!important;
+  }
+}

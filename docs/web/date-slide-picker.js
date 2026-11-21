@@ -100,6 +100,10 @@
     // Keep typing support for users entering dates through the keyboard.
     input.setAttribute('aria-haspopup','dialog');
     input.setAttribute('aria-expanded','false');
+    input.addEventListener('pointerdown',event=>{
+      // On touch devices, open calendar without raising the on-screen keyboard.
+      if(event.pointerType==='touch'){event.preventDefault();open(kind)}
+    });
     input.addEventListener('click',()=>open(kind));
     input.addEventListener('keydown',event=>{
       if(event.key==='Escape'){close();return}

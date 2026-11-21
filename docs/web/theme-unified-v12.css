@@ -291,3 +291,20 @@ html[data-at-theme="light"] body .result-card .result-head :is(h2,small){
 html[data-at-theme="dark"] body .invoice-stats>div :is(strong,span){
  color:#f1f1f5!important;-webkit-text-fill-color:#f1f1f5!important;opacity:1!important
 }
+
+/* v13: on desktop, prefer the browser's exposed color scheme; PWA uses device
+   preference. Chromium 'only light' stops automatic dark recoloring of light UI. */
+html.at-workspace-route[data-at-theme="light"]{color-scheme:only light!important}
+html.at-workspace-route[data-at-theme="dark"]{color-scheme:dark!important}
+/* When the sidebar occupies the desktop branding position, only its own logo
+   remains visible. Keep header logo when collapsed and for signed-out screens. */
+html.at-workspace-route:not(.autotax-auth-gated)[data-at-sidebar="expanded"]
+ body>main.wrap>.topbar a.logo.at-premium-brand{
+ display:none!important;visibility:hidden!important
+}
+html.at-workspace-route:not(.autotax-auth-gated)[data-at-sidebar="expanded"]
+ .at-premium-sidebar .at-side-head picture,
+html.at-workspace-route:not(.autotax-auth-gated)[data-at-sidebar="expanded"]
+ .at-premium-sidebar .at-side-head picture img{
+ display:block!important;visibility:visible!important
+}

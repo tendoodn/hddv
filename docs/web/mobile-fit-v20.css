@@ -206,3 +206,119 @@
     gap:2px!important;
   }
 }
+
+/* at-pdf-toolbar-v21: The legacy viewer's zoom:1.25 and the themed
+   display:flex!important forced "Đóng" and "Sao chép" off-screen.
+   Use actual toolbar width, not viewport breakpoint, including desktop-site
+   Android browsers. Only viewer UI is changed, never any PDF contents. */
+html[data-at-theme] body #invoicePdfPreviewDialog[open] {
+  zoom:1!important;
+  min-width:0!important;
+  max-width:calc(100vw - 4px)!important;
+  box-sizing:border-box!important;
+}
+html[data-at-theme] body #invoicePdfPreviewDialog .invoice-pdf-toolbar {
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  align-content:start!important;
+  width:100%!important;max-width:100%!important;min-width:0!important;
+  min-height:0!important;gap:4px!important;
+  padding:3px 2px 7px!important;margin:0 0 4px!important;
+  box-sizing:border-box!important;
+  container-name:at-pdf-toolbar;
+  container-type:inline-size;
+}
+html[data-at-theme] body #invoicePdfPreviewDialog .invoice-pdf-toolbar h2 {
+  min-width:0!important;max-width:100%!important;
+  font-size:clamp(11.4px,2.85vw,14.25px)!important;
+  line-height:1.22!important;white-space:nowrap!important;
+  text-overflow:ellipsis!important;overflow:hidden!important;
+}
+/* Guaranteed no horizontal clipping: on narrow containers, the zoom controls
+   use row one and Download / Capture / Close share row two. */
+html[data-at-theme] body #invoicePdfPreviewDialog .invoice-pdf-actions {
+  display:grid!important;grid-template-columns:minmax(0,.96fr) minmax(0,1.14fr) minmax(0,.55fr)!important;
+  grid-auto-flow:row!important;
+  gap:3px!important;align-items:stretch!important;justify-content:stretch!important;
+  width:100%!important;max-width:100%!important;min-width:0!important;
+  overflow:visible!important;margin:0!important;padding:0!important;
+  box-sizing:border-box!important;
+}
+html[data-at-theme] body #invoicePdfPreviewDialog .invoice-pdf-zoom {
+  display:grid!important;grid-column:1/-1!important;
+  grid-template-columns:minmax(0,.65fr) minmax(0,.8fr) minmax(0,.65fr) minmax(0,1.3fr)!important;
+  gap:3px!important;align-items:stretch!important;
+  width:100%!important;min-width:0!important;max-width:100%!important;
+  margin:0!important;padding:0!important;box-sizing:border-box!important;
+  order:0!important;
+}
+html[data-at-theme] body #invoicePdfPreviewDialog .invoice-pdf-actions > :is(button,.invoice-pdf-zoom),
+html[data-at-theme] body #invoicePdfPreviewDialog .invoice-pdf-zoom > :is(button,output) {
+  min-width:0!important;max-width:100%!important;
+}
+html[data-at-theme] body #invoicePdfPreviewDialog .invoice-pdf-actions button,
+html[data-at-theme] body #invoicePdfPreviewDialog .invoice-pdf-zoom button {
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  box-sizing:border-box!important;
+  min-width:0!important;max-width:100%!important;width:100%!important;
+  height:29px!important;min-height:29px!important;max-height:29px!important;
+  margin:0!important;padding:3px 2px!important;border-radius:6px!important;
+  font-size:clamp(8.55px,2.16vw,9.5px)!important;
+  line-height:1.05!important;letter-spacing:0!important;
+  white-space:nowrap!important;overflow:hidden!important;
+  text-overflow:clip!important;
+}
+html[data-at-theme] body #invoicePdfPreviewDialog #invoicePdfZoomReset {
+  min-width:0!important;max-width:100%!important;
+  font-size:clamp(7.6px,1.94vw,9.03px)!important;
+}
+html[data-at-theme] body #invoicePdfPreviewDialog #invoicePdfZoomValue {
+  display:grid!important;place-items:center!important;
+  box-sizing:border-box!important;width:100%!important;
+  min-width:0!important;max-width:100%!important;
+  font-size:clamp(8.55px,2.04vw,9.5px)!important;
+  line-height:1.05!important;white-space:nowrap!important;
+}
+/* Responsive within the dialog even when the host browser reports a desktop
+   CSS viewport: use one row only when the actual toolbar can contain it. */
+@container at-pdf-toolbar (min-width:410px) {
+  html[data-at-theme] body #invoicePdfPreviewDialog .invoice-pdf-actions {
+    grid-template-columns:minmax(0,1.65fr) minmax(0,.82fr) minmax(0,1fr) minmax(0,.55fr)!important;
+  }
+  html[data-at-theme] body #invoicePdfPreviewDialog .invoice-pdf-zoom {
+    grid-column:auto!important;
+  }
+}
+/* Container rules cannot select non-descendants of the container via ancestors
+   in every engine: these direct descendant selectors provide broad support. */
+@container at-pdf-toolbar (min-width:410px) {
+  .invoice-pdf-actions {
+    grid-template-columns:minmax(0,1.65fr) minmax(0,.82fr) minmax(0,1fr) minmax(0,.55fr)!important;
+  }
+  .invoice-pdf-actions .invoice-pdf-zoom {
+    grid-column:auto!important;
+  }
+}
+/* Meta line wraps without truncating the copy button. */
+html[data-at-theme] body #invoicePdfPreviewDialog #invoicePdfPreviewMeta {
+  display:flex!important;flex-wrap:wrap!important;align-items:center!important;
+  gap:3px 6px!important;max-width:100%!important;min-width:0!important;
+  margin:2px 0 5px!important;padding:0!important;box-sizing:border-box!important;
+  font-size:clamp(9.5px,2.38vw,11.4px)!important;line-height:1.2!important;
+  overflow-wrap:anywhere!important;white-space:normal!important;
+}
+html[data-at-theme] body #invoicePdfPreviewDialog #invoicePdfPreviewMeta .invoice-pdf-seller-mst {
+  min-width:0!important;max-width:100%!important;overflow-wrap:anywhere!important;
+}
+html[data-at-theme] body #invoicePdfPreviewDialog #invoicePdfPreviewMeta .invoice-pdf-copy-mst {
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  flex:0 0 auto!important;box-sizing:border-box!important;
+  width:auto!important;max-width:100%!important;min-width:0!important;
+  min-height:27px!important;margin:0!important;padding:3px 7px!important;
+  font-size:clamp(8.55px,2.14vw,10.45px)!important;
+  white-space:nowrap!important;
+}
+html[data-at-theme] body #invoicePdfPreviewDialog #invoicePdfPreviewStatus {
+  font-size:clamp(9.5px,2.38vw,11.4px)!important;
+  line-height:1.2!important;overflow-wrap:anywhere!important;
+}

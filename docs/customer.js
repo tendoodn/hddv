@@ -300,6 +300,9 @@ async function refresh(){
   const otherCard=$(selected==='invoice'?'mstPlanCard':'invoicePlanCard');
   for(const card of [selectedCard,otherCard])card.classList.remove('is-selected-mode','is-other-mode');
   selectedCard.classList.add('is-selected-mode');otherCard.classList.add('is-other-mode');
+  // Appearance only; entitlement totals remain server-authoritative.
+  $('invoicePlanCard').classList.toggle('is-exhausted',!spendableInvoice);
+  $('mstPlanCard').classList.toggle('is-exhausted',!spendableMst);
   selectedCard.setAttribute('aria-current','true');otherCard.removeAttribute('aria-current');
   $("usageMode").value=selected;
 
@@ -457,7 +460,7 @@ async function loadPackages(userId){
   storageActiveForPlanUi(userId)
  ]);
  const list=$("packageList");list.replaceChildren();
- const defaults=['T100','T200','T500','T1000','T5000','MST1','MST5','MST10','MST20','MST50'];
+ const defaults=['MST1','MST5','MST10','MST20','MST50','T100','T200','T500','T1000','T5000'];
  const sorted=[...defaults.map(code=>(rows||[]).find(p=>p.code===code)).filter(Boolean),
    ...(rows||[]).filter(p=>!defaults.includes(p.code)&&!(p.code==='DATA365'&&storageActive===true))
     .sort((a,b)=>(a.code==='DATA365'?-1:b.code==='DATA365'?1:0))];

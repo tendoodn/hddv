@@ -19,6 +19,8 @@ function dark(rgb){
 }
 function update(){
  for(const img of document.querySelectorAll('img.autotax-wordmark')){
+  // Exact supplied v13 PNG is managed by brand-browser-v13, never replace it.
+  if(/autotax-logo-browser-(light|dark)-v13\.png/.test(img.getAttribute('src')||''))continue;
   img.closest('picture')?.querySelectorAll('source').forEach(s=>s.remove());
   const desired=dark(surface(img))?white:ink;
   if(img.getAttribute('src')!==desired)img.setAttribute('src',desired);
@@ -26,7 +28,7 @@ function update(){
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',update,{once:true});else update();
 window.addEventListener('pageshow',update);
-try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',update)}catch{}
+window.addEventListener('autotax-theme-change',update);
 const watch=new MutationObserver(update);
 watch.observe(document.documentElement,{attributes:true,attributeFilter:['class','style','data-theme']});
 if(document.body)watch.observe(document.body,{attributes:true,attributeFilter:['class','style','data-theme']});

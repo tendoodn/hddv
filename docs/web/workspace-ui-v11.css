@@ -184,3 +184,15 @@ html.at-workspace-route[data-at-sidebar="collapsed"]:not(.autotax-auth-gated)
  }
  html.at-workspace-route:not(.autotax-auth-gated) #atSideDownloadBundle{display:none!important}
 }
+
+/* Prevent scrolling of the underlying workspace when one self-contained view is open. */
+html.at-account-open:not(.autotax-auth-gated) body,
+html.at-pricing-open:not(.autotax-auth-gated) body{
+ overflow:hidden!important;
+}
+html[data-at-theme="dark"] .at-pricing-panel iframe{
+ background:#141316!important;
+}
+html[data-at-theme="light"] .at-pricing-panel iframe{
+ background:#fff!important;
+}

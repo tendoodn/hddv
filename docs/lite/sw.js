@@ -1,12 +1,14 @@
 /* AutoTax Lite PWA static accelerator v1.2.4.
    Cache only public static runtime assets. Never cache invoice/API responses,
    credentials, Supabase requests, GDT requests, or HTML navigation responses. */
-const STATIC_CACHE='autotax-lite-static-v1230412-mobilekind16';
+const STATIC_CACHE='autotax-lite-static-v1230412-glassbrand17';
 const STATIC_ASSETS=[
- '/lite/manifest.webmanifest?v=1.2.30.4.12-test19',
- '/icons/pwa-icon-192.png?v=124g1',
- '/icons/pwa-icon-512.png?v=124g1',
- '/icons/pwa-maskable-512.png?v=124g1',
+ '/web/liquid-glass-v17.css?v=20261121-glass-login-v17',
+ '/lite/manifest.webmanifest?v=20261121-newlogo17',
+ '/pwa-install-v120.js?v=20261121-brand17',
+ '/icons/pwa-icon-192-v17.png',
+ '/icons/pwa-icon-512-v17.png',
+ '/icons/pwa-maskable-512-v17.png',
  '/mobile-rules-v126.js?v=20261108text120',
  '/web/web.css?v=20261108galaxy12452',
  '/lite/lite.css?v=20261108galaxy12452',
@@ -26,7 +28,7 @@ const STATIC_ASSETS=[
  '/mobile-rules-v126.js?v=20261121-mobile-v15',
  '/web/theme-unified-v12.css?v=20261121-browserv13',
  '/theme-browser-v13.js?v=20261121-manual-v15',
- '/brand-browser-v13.js?v=20261121-newlogos-v13',
+ '/brand-browser-v13.js?v=20261121-brand-icon17',
  '/assets/autotax-logo-browser-light-v13.png',
  '/assets/autotax-logo-browser-dark-v13.png',
  '/assets/autotax-favicon-browser-light-v13.png',

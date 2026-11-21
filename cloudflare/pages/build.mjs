@@ -11,6 +11,7 @@ import {extname,join,relative,resolve,sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
+import {generateAutoTaxIcons} from '../../scripts/build-brand-icons-v17.mjs';
 const ROOT=resolve(fileURLToPath(new URL('../../',import.meta.url)));
 const SOURCE=join(ROOT,'docs');
 const OUTPUT=join(ROOT,'.cloudflare-pages-dist');
@@ -66,6 +67,14 @@ for(const [filename,info] of Object.entries(expectedBrand)){
  assert.equal(createHash('sha256').update(bytes).digest('hex'),info.sha256,
    'Original user PNG was altered: '+filename);
 }
+// PWA launcher icons: generated at deploy from the VERIFIED unchanged v13 PNG.
+// Do not modify the source or reuse the retired blue/cyan vector icon.
+const launcherIcons=generateAutoTaxIcons({outputDir:OUTPUT});
+assert.equal(launcherIcons.length,3,'Expected square PWA icon derivatives');
+for(const icon of launcherIcons){
+ assert(existsSync(join(OUTPUT,icon.file)),'Missing PWA icon: '+icon.file);
+ assert(lstatSync(join(OUTPUT,icon.file)).size>1000,'Empty PWA icon: '+icon.file);
+}
 const write=(name,content)=>writeFileSync(join(OUTPUT,name),content,'utf8');
 const headers=['/*','  X-Content-Type-Options: nosniff','  Referrer-Policy: no-referrer'];
 if(mode==='staging'){
@@ -98,7 +107,7 @@ write('_headers',headers.join('\n')+'\n');
 console.log('AutoTax Pages static build',JSON.stringify({
  mode,source:'tendoodn/hddv/docs',files:stats.files,
  html:stats.html.length,serviceWorkers:stats.workers.length,
- bytes:stats.bytes,skipped:stats.skipped.length
+ bytes:stats.bytes,skipped:stats.skipped.length,launcherIcons:launcherIcons.map(x=>x.file)
 }));
 console.log(mode==='staging'
  ? 'STAGING ONLY. Protect with Cloudflare Access; DO NOT attach live domain.'

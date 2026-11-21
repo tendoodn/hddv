@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="vi" class="autotax-auth-gated at-workspace-route at-lite-workspace-theme">
+<html lang="vi" class="at-liquid-glass-v17 autotax-auth-gated at-workspace-route at-lite-workspace-theme">
 <head>
 <script src="/theme-browser-v13.js?v=20261121-manual-v15"></script>
 <script src="/autotax-contract.js?v=1.2.30.4.12-db20261115"></script>
@@ -40,7 +40,7 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="icon" type="image/x-icon" href="../favicon.ico?v=12417">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=20261121logo4">
-<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=12417">
+<link rel="apple-touch-icon" sizes="192x192" href="/icons/pwa-icon-192-v17.png">
 <title>AutoTax Lite – Tra cứu hóa đơn nhanh trên điện thoại, xem PDF</title>
 <link rel="canonical" href="https://tracuuhoadon.top/lite/">
 <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
@@ -203,8 +203,8 @@ html.autotax-lite-no-pinch #autotaxPwaLaunch{position:fixed;inset:0;z-index:2147
 #webModeControls[hidden],#webAccountModeSlot #webModeControls[hidden]{display:none!important;visibility:hidden!important}
 html:not([data-autotax-signed-in="true"]) #webModeControls{display:none!important}
 </style>
-<link rel="manifest" href="/lite/manifest.webmanifest?v=1.2.30.4.12-test19">
-<script defer src="/pwa-install-v120.js?v=20261109contact12412"></script>
+<link rel="manifest" href="/lite/manifest.webmanifest?v=20261121-newlogo17">
+<script defer src="/pwa-install-v120.js?v=20261121-brand17"></script>
 <script defer src="/app-runtime-v123.js?v=12301apkcompat"></script>
 <script defer src="/extension-link-v120.js?v=20261107final120"></script>
 <style id="autotax-v121-auth-gate">
@@ -519,11 +519,13 @@ html.at-workspace-route:not(.autotax-auth-gated) #atRouteChecking {display:none!
 <link rel="stylesheet" href="../web/workspace-ui-v11.css?v=20261121-pricingtheme12">
 <link rel="stylesheet" href="/web/theme-unified-v12.css?v=20261121-browserv13">
 <link rel="stylesheet" href="/web/sidebar-pricing-v14.css?v=20261121-sidebarv14">
-<script defer src="/brand-browser-v13.js?v=20261121-newlogos-v13"></script>
+<script defer src="/brand-browser-v13.js?v=20261121-brand-icon17"></script>
 <link rel="stylesheet" href="/ui-v15.css?v=20261121-v15b-notices">
 <link rel="stylesheet" href="/web/mobile-sidebar-lite-kind-v16.css?v=20261121-mobilekind16">
+<link rel="stylesheet" href="/web/liquid-glass-v17.css?v=20261121-glass-login-v17">
 </head>
 <body class="at-lite-page">
+<div id="atLiquidGlass" aria-hidden="true"></div>
 <div id="atRouteChecking" role="status" aria-live="polite"><p>Đang kiểm tra phiên đăng nhập AutoTax…<br><a href="/signin/">Đến trang đăng nhập</a></p></div>
 <style>
 #autotaxZaloDock{position:fixed;z-index:80;top:78px;right:12px;display:flex;align-items:flex-start;gap:6px;transition:transform .22s ease}

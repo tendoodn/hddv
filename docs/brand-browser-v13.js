@@ -34,7 +34,7 @@
    icon.href=favicon;icon.type='image/png';
   }
   for(const touch of document.querySelectorAll('link[rel="apple-touch-icon"]')){
-   touch.href=favicon;touch.type='image/png';
+   touch.href='/icons/pwa-icon-192-v17.png';touch.type='image/png';touch.sizes='192x192';
   }
   last=t;
  }

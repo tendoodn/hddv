@@ -29,4 +29,40 @@ android {
         }
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    // Android requires square launcher bitmaps. Generate a padded derivative from
+    // the exact v13 supplied favicon; do not change the four source PNG files.
+    sourceSets {
+        main { res.srcDirs += ["$buildDir/generated/autotax-brand/res"] }
+    }
 }
+def brandSource = file("../../docs/assets/autotax-favicon-browser-dark-v13.png")
+def brandOutput = file("$buildDir/generated/autotax-brand/res/drawable-nodpi/autotax_launcher_v17.png")
+tasks.register("generateAutoTaxLauncherIcon") {
+    inputs.file(brandSource)
+    outputs.file(brandOutput)
+    doLast {
+        def image = javax.imageio.ImageIO.read(brandSource)
+        if (image == null || image.width < 192 || image.height < 192) {
+            throw new GradleException("Original AutoTax favicon missing or invalid")
+        }
+        final int side = 512
+        final int glyphW = Math.round(side * 0.82f)
+        final int glyphH = Math.round(glyphW * image.height / (float) image.width)
+        def bitmap = new java.awt.image.BufferedImage(side, side, java.awt.image.BufferedImage.TYPE_INT_ARGB)
+        def graphics = bitmap.createGraphics()
+        try {
+            graphics.setColor(new java.awt.Color(35, 38, 43, 255))
+            graphics.fillRect(0, 0, side, side)
+            graphics.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_BICUBIC)
+            graphics.setRenderingHint(java.awt.RenderingHints.KEY_RENDERING, java.awt.RenderingHints.VALUE_RENDER_QUALITY)
+            graphics.drawImage(image, (side - glyphW).intdiv(2), (side - glyphH).intdiv(2), glyphW, glyphH, null)
+        } finally {
+            graphics.dispose()
+        }
+        brandOutput.parentFile.mkdirs()
+        if (!javax.imageio.ImageIO.write(bitmap, "png", brandOutput)) {
+            throw new GradleException("Could not write AutoTax launcher PNG")
+        }
+    }
+}
+tasks.named("preBuild").configure { dependsOn tasks.named("generateAutoTaxLauncherIcon") }

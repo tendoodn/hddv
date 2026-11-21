@@ -28,17 +28,17 @@ html.at-workspace-route:not(.autotax-auth-gated) body #webUsageMode option{
 html[data-at-theme="light"] body #webUsageMode{
  background:#fff!important;color:#172033!important;-webkit-text-fill-color:#172033!important;
 }
-/* Full Web headline roughly 2.3x the old ~30px desktop baseline. */
+/* Compact headline restored; oversized v11 headline removed. */
 html.at-workspace-route:not(.autotax-auth-gated) body>main.wrap>.hero h1 {
- font-size:clamp(43px,4.4vw,71px)!important;
+ font-size:clamp(29px,2.8vw,42px)!important;
  line-height:1.07!important;letter-spacing:-.05em!important;
  font-weight:850!important;max-width:none!important;
  color:var(--at-ink)!important;-webkit-text-fill-color:var(--at-ink)!important;
  overflow-wrap:normal!important;text-wrap:balance;
 }
 html.at-workspace-route:not(.autotax-auth-gated) body>main.wrap>.hero {
- padding-top:clamp(12px,2vw,25px)!important;
- padding-bottom:clamp(12px,2vw,25px)!important;
+ padding-top:clamp(7px,1vw,12px)!important;
+ padding-bottom:clamp(7px,1vw,12px)!important;
 }
 @media(max-width:600px){
  html.at-workspace-route:not(.autotax-auth-gated) body>main.wrap>.hero h1{

@@ -50,7 +50,7 @@ public final class AutoTaxDownloads {
     private static final String FOLDER = "folder_uri";
     private static final long MAX_BYTES = 128L * 1024L * 1024L;
     private static final int MAX_CHUNK_BASE64 = 350000;
-    private static final String LOCAL_EXPORTS = "AutoTaxDownloads";
+    private static final String LOCAL_EXPORTS = "AutoTaxDownloads"; // filesDir survives reboots and Web cache eviction
     private final Activity activity;
     private final WebView web;
     private final SharedPreferences preferences;
@@ -388,7 +388,7 @@ public final class AutoTaxDownloads {
         }finally{
             if(!queuedForLegacySave)spool.delete();
             show(message);
-            if(!queuedForLegacySave)completed(spool,publicSaved,message);
+            if(!queuedForLegacySave)completed(spool,archived||publicSaved,message);
         }
     }
     /** HTTPS downloads stay in the app instead of opening the system browser.

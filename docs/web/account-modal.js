@@ -251,9 +251,9 @@ function positionAccountMenu(){
  if(!trigger)return;
  const rect=trigger.getBoundingClientRect();
  const width=Math.min(244,Math.max(188,window.innerWidth-16));
- const left=Math.max(8,Math.min(rect.left,window.innerWidth-width-8));
+ const left=Math.max(8,Math.min(rect.left+12,window.innerWidth-width-8));
  menu.style.setProperty('position','fixed','important');
- menu.style.setProperty('top',Math.min(window.innerHeight-50,rect.bottom+7)+'px','important');
+ menu.style.setProperty('top',Math.min(window.innerHeight-50,rect.bottom+14)+'px','important');
  menu.style.setProperty('left',left+'px','important');
  menu.style.setProperty('right','auto','important');
  menu.style.setProperty('width',width+'px','important');

@@ -28,7 +28,7 @@ html.at-signin-framed {
   background:#151416!important;color:#f6f5f6!important;
  }
  html.at-signin-framed #webLoginDialog :is(.at-login-story-copy h2 span,.at-auth-return-note button) {
-  color:#ff5879!important;
+  color:#f5003f!important;
  }
  html.at-signin-framed #webLoginDialog :is(.at-login-field input,.at-auth-panel input) {
   background:#232125!important;color:#f6f5f6!important;
@@ -57,5 +57,5 @@ html.at-signin-framed #webLoginDialog :is(#webLoginSubmit,#webSignupSubmit,#webF
  background:#d90037!important;border-color:#d90037!important;
 }
 html.at-signin-framed #webLoginDialog :is(#webLoginSubmit,#webSignupSubmit,#webForgotSubmit,#webNewPasswordSave):focus-visible {
- outline:2px solid #ff739a!important;outline-offset:3px;
+ outline:2px solid #ff667e!important;outline-offset:3px;
 }

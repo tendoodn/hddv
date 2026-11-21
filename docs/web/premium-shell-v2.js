@@ -16,14 +16,28 @@
   if(frame.contentWindow&&frame.getAttribute('src')!=='about:blank')
    frame.contentWindow.postMessage({type:'autotax:apply-ui-theme',theme:accountTheme()},location.origin);
  };
- colorQuery.addEventListener?.('change',()=>{updateTheme();sendAccountTheme()});
- window.addEventListener('autotax-theme-change',sendAccountTheme);
- $('atThemeToggle')?.addEventListener('click',()=>{
+ const sendPricingTheme=()=>{
+  if(priceFrame.contentWindow&&priceFrame.getAttribute('src')!=='about:blank')
+   priceFrame.contentWindow.postMessage({type:'autotax:apply-ui-theme',theme:accountTheme()},location.origin);
+ };
+ const broadcastTheme=()=>{updateTheme();sendAccountTheme();sendPricingTheme()};
+ colorQuery.addEventListener?.('change',broadcastTheme);
+ window.addEventListener('autotax-theme-change',()=>{sendAccountTheme();sendPricingTheme()});
+ const cycleTheme=()=>{
   const modes=['system','light','dark'];
   const current=window.AutoTaxTheme?.getChoice?.()||'system';
-  window.AutoTaxTheme?.set?.(modes[(modes.indexOf(current)+1)%modes.length]);
- });
+  const next=modes[(modes.indexOf(current)+1)%modes.length];
+  window.AutoTaxTheme?.set?.(next);
+  const mobileButton=$('atMobileThemeToggle');
+  if(mobileButton){
+   mobileButton.title='Giao diện: '+(next==='system'?'theo hệ thống':next==='light'?'sáng':'tối');
+   mobileButton.setAttribute('aria-label','Đổi giao diện, hiện '+(next==='system'?'theo hệ thống':next==='light'?'sáng':'tối'));
+  }
+ };
+ $('atThemeToggle')?.addEventListener('click',cycleTheme);
+ $('atMobileThemeToggle')?.addEventListener('click',cycleTheme);
  frame.addEventListener('load',sendAccountTheme);
+ priceFrame.addEventListener('load',sendPricingTheme);
  const setExpanded=expanded=>{
   root.dataset.atSidebar=expanded?'expanded':'collapsed';
   for(const el of [toggle,trigger])if(el)el.setAttribute('aria-expanded',String(expanded));
@@ -45,8 +59,11 @@
    const src='/user/?embedded=1&ui_theme='+accountTheme()+(panel?'&panel='+encodeURIComponent(panel):'');
    if(frame.getAttribute('src')!==src)frame.src=src;
   }
-  if(next==='pricing'&&priceFrame.getAttribute('src')!=='/hddt/?autotax_panel=hddt&embedded=1')
-   priceFrame.src='/hddt/?autotax_panel=hddt&embedded=1';
+  if(next==='pricing'){
+   const src='/hddt/?autotax_panel=hddt&embedded=1&ui_theme='+accountTheme();
+   if(priceFrame.getAttribute('src')!==src)priceFrame.src=src;
+   else sendPricingTheme();
+  }
   closeMobile();
   window.scrollTo({top:0,behavior:'instant'});
  }

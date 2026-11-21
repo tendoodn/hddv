@@ -546,6 +546,8 @@ html.at-workspace-route:not(.autotax-auth-gated) #atRouteChecking {display:none!
 <link rel="stylesheet" href="../web/workspace-burgundy-v7.css?v=20261121-systemv7">
 <link rel="stylesheet" href="../web/ui-clean-v10.css?v=20261121-mobilefix-v10">
 <link rel="stylesheet" href="../web/workspace-tendoo-red-v8.css?v=20261121-menu-red8">
+<link rel="stylesheet" href="../web/workspace-ui-v11.css?v=20261121-theme-cal-v11">
+<script defer src="/brand-original-loader-v11.js?v=20261121-originalassets11"></script>
 </head>
 <body class="at-lite-page">
 <div id="atRouteChecking" role="status" aria-live="polite"><p>Đang kiểm tra phiên đăng nhập AutoTax…<br><a href="/signin/">Đến trang đăng nhập</a></p></div>
@@ -602,6 +604,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 <button type="button" id="atThemeToggle" class="at-side-theme-switch" aria-label="Chọn giao diện"><span class="at-side-icon" aria-hidden="true">◐</span><span class="at-side-copy">Theo hệ thống</span></button>
   <button type="button" id="atSideLogout" class="at-side-logout" title="Đăng xuất khỏi AutoTax"><span class="at-side-icon" aria-hidden="true">⏻</span><span class="at-side-copy">Đăng xuất</span></button>
   <nav class="at-side-downloads" aria-label="Tải và mở AutoTax">
+   <a class="at-side-download-bundle" id="atSideDownloadBundle" href="https://drive.google.com/drive/u/3/folders/1q8l5pDqb0UzxFF2ma7Nm6KQyGX9UB0WF" target="_blank" rel="noopener noreferrer" title="Tải Extension Chrome và App AutoTax" aria-label="Tải Extension Chrome và App AutoTax từ Google Drive"><span class="at-side-icon" aria-hidden="true">⬇</span><span class="at-side-copy">Tải Extension &amp; App</span></a>
    <a class="at-side-link" id="webLiteHeader" href="/lite/" title="Mở bản rút gọn AutoTax"><span class="at-side-icon" aria-hidden="true">▣</span><span class="at-side-copy">Bản Rút Gọn</span></a>
    <a class="at-side-link web-search-blink autotax-extension-cta" id="extensionHeaderDownloadBtn" aria-disabled="true" title="Extension Chrome đang được ký và cập nhật" target="_blank" rel="noopener noreferrer"><span class="at-side-icon" aria-hidden="true">⬇</span><span class="at-side-copy">Đang cập nhật Extension Chrome</span></a>
    <a class="at-side-link web-search-blink autotax-extension-cta" id="appsHeaderDownloadBtn" href="#" role="button" hidden><span class="at-side-icon" aria-hidden="true">◉</span><span class="at-side-copy">Tải App</span></a>
@@ -619,7 +622,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
  <div class="at-pricing-head"><h2>Dịch vụ HĐĐT &amp; Thiết bị</h2><a href="/hddt/" target="_blank" rel="noopener noreferrer">Mở trang báo giá riêng</a></div>
  <iframe id="atPricingFrame" title="Báo giá Dịch vụ HĐĐT và Thiết bị" loading="lazy" src="about:blank"></iframe>
 </section>
-  <div class="topbar"><a class="logo at-premium-brand" href="/" aria-label="AutoTax LITE"><picture><source media="(prefers-color-scheme: light)" srcset="/assets/autotax-logo-supplied-light-v4.svg?v=20261121v4"><img class="at-premium-wordmark" src="/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4" alt="AutoTax" width="176" height="40"></picture><span class="at-premium-edition">LITE</span></a>
+  <div class="topbar"><a class="logo at-premium-brand" href="/" aria-label="AutoTax LITE"><picture><source media="(prefers-color-scheme: light)" srcset="/assets/autotax-logo-supplied-light-v4.svg?v=20261121v4"><img class="at-premium-wordmark" src="/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4" alt="AutoTax" width="176" height="40"></picture><span class="at-premium-edition">LITE</span></a><button type="button" id="atMobileThemeToggle" aria-label="Chuyển giao diện sáng/tối" title="Chuyển giao diện sáng/tối">◐</button>
     <a id="liteHome" href="/" title="Quay lại trang chủ AutoTax">Về Trang chủ</a>
 </div>
   <header class="hero">
@@ -1029,7 +1032,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 <script src="../web/pdf.js?v=20261120-test19-green-tick-always"></script>
 <script src="../web/invoice-cache-v120.js?v=20261118source12"></script>
 <script src="../member-cache-reset-v122.js?v=1127cache"></script>
-<script src="../web/date-slide-picker.js?v=1122b"></script>
+<script src="../web/date-slide-picker.js?v=20261121-click-v11"></script>
 <script src="../web/pdf-name-v121.js?v=20261120-test23-pngname"></script>
 <script src="../web/lazy-modules-v130.js?v=20261120-pdf16-names-vn"></script>
 <script src="../web/web.js?v=20261120-test28-console"></script>
@@ -1049,5 +1052,5 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 </dialog>
 <script src="/site-footer-v124.js?v=20261121-footerfix-v3"></script>
 <script src="/autotax-brand-contrast-v126.js?v=1.2.30.4.12"></script>
-<script src="../web/premium-shell-v2.js?v=20261121-menu-red8"></script>
+<script src="../web/premium-shell-v2.js?v=20261121-theme-pricing-v11"></script>
 </body></html>

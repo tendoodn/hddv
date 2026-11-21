@@ -1,0 +1,30 @@
+/* AutoTax Admin v11: neutral charcoal/red dark palette without modifying access controls. */
+@media(prefers-color-scheme:dark){
+ :root{color-scheme:dark!important;background:#111012!important;color:#f5f3f5!important}
+ body{background:#111012!important;color:#f5f3f5!important}
+ body :is(header,.panel,.card,.stat,.admin-filter-row,.admin-fold,.package-grid>*,.tabs){
+  background:#211f22!important;color:#f5f3f5!important;border-color:#474147!important;
+ }
+ body :is(h1,h2,h3,h4,strong,small,label,.sub,.muted){color:#d9d2dc!important}
+ body :is(input,select,textarea,.form-control){
+  background:#29272b!important;color:#f5f3f5!important;border-color:#544a53!important;
+  color-scheme:dark!important;
+ }
+ body table{background:#201e22!important;color:#f5f3f5!important}
+ body th{background:#302b31!important;color:#ebe6ed!important;border-color:#474047!important}
+ body td{background:#211f22!important;color:#ebe6ed!important;border-color:#474047!important}
+ body :is(button.secondary,.admin-nav-pill){background:#302b31!important;color:#f5f3f5!important;border-color:#544a53!important}
+ body .notice{background:#30232c!important;color:#f5e1ea!important}
+ body .error{background:#3d1925!important;color:#ffcfda!important}
+ body .history-modal,body .adjust-modal {background:#211f22!important;color:#f5f3f5!important;border-color:#544a53!important}
+}
+body :is(button:not(.secondary):not(.danger):not([disabled]),.btn-primary,.tab.active){
+ --admin-action-red:#f5003f;
+}
+body :is(.btn-primary,#grantNow,#createPackage,#couponCreate,button[type=submit]):not(.secondary){
+ background:#f5003f!important;color:white!important;border-color:#f5003f!important;
+ text-shadow:none!important;box-shadow:none!important;
+}
+body :is(.btn-primary,#grantNow,#createPackage,#couponCreate,button[type=submit]):not(.secondary):hover:not(:disabled){
+ background:#d90037!important;border-color:#d90037!important;
+}

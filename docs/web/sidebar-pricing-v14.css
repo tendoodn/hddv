@@ -26,6 +26,11 @@ html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-nav [d
 html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-nav [data-at-go]:not(.is-active):hover{
  background:var(--at-raised)!important
 }
+/* Reset the old 15px sidebar top inset so its divider aligns with the 62px
+   account/pricing header boundary, not 15px beneath it. */
+html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar.at-premium-sidebar{
+ padding-top:0!important
+}
 /* Sidebar divider shares the exact top edge with the currently displayed workspace. */
 html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-head{
  box-sizing:border-box!important;height:62px!important;min-height:62px!important;max-height:62px!important;

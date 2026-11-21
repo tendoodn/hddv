@@ -416,9 +416,26 @@ html.at-lite-workspace-theme body.at-lite-page{
  html.at-lite-workspace-theme:not(.autotax-auth-gated) body>main.wrap{
   padding-left:6px!important;padding-right:6px!important
  }
+ /* Keep the mobile sign-in viewport stationary. Restore internal scrolling
+    only for extremely short screens or an active software keyboard. */
+ html.at-signin-framed #webLoginDialog .at-login-form-panel{
+  overflow:hidden!important;overscroll-behavior:none!important;
+  justify-content:safe center!important
+ }
+ html.at-signin-framed #webLoginDialog #webLoginForm{
+  flex:0 1 auto!important;min-height:0!important;
+  max-height:100%!important;overflow:hidden!important
+ }
  /* Static light on narrow devices avoids repainting two fixed compositing layers. */
  html.at-workspace-route body>#atLiquidGlass::before,
  html.at-workspace-route body>#atLiquidGlass::after{
   animation:none!important;transform:none!important
+ }
+}
+
+@media(max-height:620px) and (max-width:1100px){
+ html.at-signin-framed #webLoginDialog #webLoginForm,
+ html.at-signin-framed #webLoginDialog .at-auth-panel:not([hidden]){
+  overflow-y:auto!important;overscroll-behavior:contain!important;
  }
 }

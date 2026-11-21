@@ -1,0 +1,63 @@
+/* AutoTax account portal v11 — neutral red / charcoal dark and readable white.
+   Styles only, do not modify purchases, licenses or Supabase calls. */
+:root {--at-portal-red:#f5003f;--at-portal-red-hover:#d90037}
+@media(prefers-color-scheme:dark){
+ html:not(.at-user-embed){
+  color-scheme:dark!important;background:#111012!important;color:#f5f3f5!important;
+ }
+ html:not(.at-user-embed) body{
+  color:#f5f3f5!important;background:#111012!important;
+ }
+ html:not(.at-user-embed) :is(header,#dashboard,.panel,.stat,.plan,.card,.portal-account-head,
+  .autotax-account-tabs,.package-grid>*,.settings-panel,.section-card,.mode-card){
+  background:#211f22!important;color:#f5f3f5!important;border-color:#454147!important;
+ }
+ html:not(.at-user-embed) :is(header,#dashboard,.panel,.stat,.plan,.card) :is(h1,h2,h3,h4,small,strong,p,span,label){
+  color:#ede8ee!important;-webkit-text-fill-color:#ede8ee!important;
+ }
+ html:not(.at-user-embed) :is(input,select,textarea){
+  color:#f5f3f5!important;background:#2a272b!important;border-color:#534b53!important;
+  color-scheme:dark!important;
+ }
+ html:not(.at-user-embed) :is(table th){background:#302c32!important;color:#f5f3f5!important}
+ html:not(.at-user-embed) :is(table td){background:#211f22!important;color:#eee9ee!important}
+}
+html.at-user-embed[data-at-ui-theme="dark"]{
+ color-scheme:dark!important;background:#111012!important;
+}
+html.at-user-embed[data-at-ui-theme="dark"] body{
+ background:#111012!important;color:#f5f3f5!important;
+}
+html.at-user-embed[data-at-ui-theme="dark"] :is(#dashboard,.panel,.plan.stat,.portal-account-head,.package-grid .plan,.package-grid .card,.stat,.portal-account-main){
+ background:#211f22!important;color:#f5f3f5!important;border-color:#49434a!important;
+}
+html.at-user-embed[data-at-ui-theme="dark"] :is(#dashboard,.panel,.plan.stat,.portal-account-head,.package-grid .plan,.package-grid .card)
+ :is(h2,h3,h4,strong,p,small,label,span){
+ color:#ede8ee!important;-webkit-text-fill-color:#ede8ee!important;opacity:1!important;
+}
+html.at-user-embed[data-at-ui-theme="dark"] :is(input,select,textarea){
+ background:#2a272b!important;border-color:#514a51!important;
+ color:#f5f3f5!important;-webkit-text-fill-color:#f5f3f5!important;color-scheme:dark!important;
+}
+html.at-user-embed[data-at-ui-theme="dark"] table th{
+ background:#302c32!important;color:#f5f3f5!important;
+}
+html.at-user-embed[data-at-ui-theme="dark"] table td{
+ background:#211f22!important;color:#eee9ee!important;
+}
+html[data-at-ui-theme="light"].at-user-embed body{
+ background:#f9fafc!important;color:#172033!important;color-scheme:light!important;
+}
+html[data-at-ui-theme="light"].at-user-embed :is(.panel,.stat,.plan,.package-grid>*,.portal-account-head){
+ background:#fff!important;color:#172033!important;border-color:#dfe3eb!important;
+}
+html.at-user-embed :is(.portal-admin-link,.secondary,.autotax-tab,.account-link-btn):hover{
+ border-color:var(--at-portal-red)!important;
+}
+body :is(button[type="submit"],button.primary,.primary-btn,#webRenewNow,.btn-primary){
+ background:#f5003f!important;color:#fff!important;
+ border-color:#f5003f!important;text-shadow:none!important;box-shadow:none!important;
+}
+body :is(button[type="submit"],button.primary,.primary-btn,#webRenewNow,.btn-primary):hover:not(:disabled){
+ background:#d90037!important;border-color:#d90037!important;
+}

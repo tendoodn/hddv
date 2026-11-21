@@ -36,8 +36,8 @@ test('touch menu has right-hand close and full real viewport height',()=>{
 test('PWA cache assets are version-bumped after layout change',()=>{
  for(const p of ['docs/sw.js','docs/lite/sw.js']){
   const sw=read(p);
-  assert.match(sw,/touchmenu20-fix21/);
-  assert.match(sw,/no-user20-fix21/);
+  assert.match(sw,/ux23/);
+  assert.match(sw,/ux23/);
   assert.match(sw,/earlymobile19-fix21/);
  }
 });

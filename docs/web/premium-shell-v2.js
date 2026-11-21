@@ -130,6 +130,8 @@
  document.addEventListener('click',event=>{
   const btn=event.target.closest('[data-at-go]');
   if(btn&&aside.contains(btn)){
+   const parent=btn.closest('.at-side-nav > details');
+   for(const section of sections)if(section!==parent)section.open=false;
    const type=btn.dataset.atGo;
    if(type==='settings'||type==='settings-account')showView('settings','account');
    else if(type==='settings-team')showView('settings','team');

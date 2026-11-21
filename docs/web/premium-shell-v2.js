@@ -85,7 +85,7 @@
    if(title)title.textContent=headings[panel]||'Thông tin tài khoản';
   }
   if(next==='settings'){
-   const src='/user/?embedded=1&ui_theme='+accountTheme()+(panel?'&panel='+encodeURIComponent(panel):'');
+   const src='/web/account-embedded.html?embedded=1&ui_theme='+accountTheme()+(panel?'&panel='+encodeURIComponent(panel):'');
    if(frame.getAttribute('src')!==src)frame.src=src;
   }
   closeMobile();
@@ -175,9 +175,12 @@
   const a=event.target.closest('a[href]');
   if(!a||event.defaultPrevented||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||a.target==='_blank')return;
   let url;try{url=new URL(a.href,location.href)}catch{return}
-  if(url.origin!==location.origin||!/^\/user\/?$/.test(url.pathname)||guest())return;
+  const panelRoute=(url.pathname==='/'||url.pathname==='/lite/')
+    ?url.searchParams.get('panel'):null;
+  if(url.origin!==location.origin||!panelRoute||guest())return;
   event.preventDefault();
-  showView('settings',url.searchParams.get('panel')|| (url.hash==='#planSection'?'plans':''));
+  if(panelRoute==='pricing')showView('pricing');
+  else showView('settings',panelRoute);
  },true);
  window.addEventListener('message',event=>{
   if(event.origin!==location.origin)return;
@@ -193,5 +196,20 @@
  window.addEventListener('resize',()=>setExpanded(!mobile()&&root.dataset.atSidebar!=='collapsed'));
  setExpanded(!mobile());
  setActive('overview');
+ // Direct links now open the relevant account panel within the Web/Lite
+ // workspace. Authentication is still verified before the panels can render.
+ const requestedPanel=new URLSearchParams(location.search).get('panel');
+ const knownPanel=new Set(['account','team','inbox','mst','plans','feedback','pricing']);
+ let initializedDeepLink=false;
+ const openRequestedPanel=()=>{
+   if(initializedDeepLink||guest()||!knownPanel.has(requestedPanel))return;
+   initializedDeepLink=true;
+   if(requestedPanel==='pricing')showView('pricing');
+   else showView('settings',requestedPanel);
+ };
+ document.addEventListener('autotax-web-account-ready',openRequestedPanel);
+ if(!guest())queueMicrotask(openRequestedPanel);
+ const deepLinkObserver=new MutationObserver(openRequestedPanel);
+ deepLinkObserver.observe(root,{attributes:true,attributeFilter:['class']});
  window.AutoTaxPremiumUI={openAccount:panel=>showView('settings',panel),closeAccount:()=>showView('workspace'),openPricing:()=>showView('pricing')};
 })();

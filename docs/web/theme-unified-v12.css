@@ -57,7 +57,23 @@ html[data-at-theme] body :is(.search-card,.result-card,.stock-export) input::pla
 html[data-at-theme] body :is(.search-card,.result-card) .password-wrap{
  background:var(--at-field)!important;border-color:var(--at-border)!important
 }
-html[data-at-theme] body :is(.search-card,.result-card) .password-wrap input{background:transparent!important;border:0!important}
+/* One visible border belongs to the wrapper, never to the nested password input. */
+html[data-at-theme] body #searchForm .password-wrap{
+ box-sizing:border-box!important;border:1px solid var(--at-border)!important;
+ background:var(--at-field)!important;box-shadow:none!important;
+}
+html[data-at-theme] body #searchForm .password-wrap #gdtPassword{
+ box-sizing:border-box!important;background:transparent!important;background-color:transparent!important;
+ border:0!important;outline:0!important;box-shadow:none!important;
+ border-radius:0!important;min-width:0!important;
+}
+html[data-at-theme] body #searchForm .password-wrap:focus-within{
+ border-color:var(--at-accent)!important;
+ box-shadow:0 0 0 2px color-mix(in srgb,var(--at-accent) 18%,transparent)!important;
+}
+html[data-at-theme] body :is(.search-card,.result-card) .password-wrap input{
+ background:transparent!important;border:0!important;box-shadow:none!important
+}
 html[data-at-theme] body .result-card .table-wrap{
  background:var(--at-card)!important;border:1px solid var(--at-border)!important
 }

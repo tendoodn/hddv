@@ -41,6 +41,7 @@
   zoom=Math.max(ZOOM_MIN,Math.min(ZOOM_MAX,Number(next)||1));
   const host=$('invoicePdfCanvasPages');
   host?.querySelectorAll('canvas[data-base-width]').forEach(canvas=>{
+   canvas.style.maxWidth='none';
    canvas.style.width=(Number(canvas.dataset.baseWidth)*zoom)+'px';
   });
   const label=$('invoicePdfZoomValue');if(label)label.textContent=Math.round(zoom*100)+'%';
@@ -48,12 +49,12 @@
  function fitToViewer(){
   const host=$('invoicePdfCanvasPages');
   if(!host)return;
-  const available=Math.max(180,Math.floor(host.clientWidth-8));
+  const available=Math.max(1,Math.floor(host.clientWidth-8));
   zoom=1;
   host.querySelectorAll('canvas[data-pdf-width]').forEach(canvas=>{
-   const natural=Number(canvas.dataset.pdfWidth)||available;
-   const width=Math.max(180,Math.min(available,natural>0?available:available,1100));
+   const width=Math.min(available,1100);
    canvas.dataset.baseWidth=String(width);
+   canvas.style.maxWidth='none';
    canvas.style.width=width+'px';
   });
   host.scrollLeft=0;
@@ -182,7 +183,7 @@
       if(request!==generation||!dialog.open)break;
       const page=await doc.getPage(n);
       const viewport=page.getViewport({scale:1});
-      const width=Math.max(220,Math.min(canvasHost.clientWidth||window.innerWidth-30,1100));
+      const width=Math.max(1,Math.min(canvasHost.clientWidth||window.innerWidth-30,1100));
       const renderScale=width/viewport.width;
       const scaled=page.getViewport({scale:renderScale});
       // V1.2.2: render sharper text while keeping a per-page memory ceiling.
@@ -195,6 +196,7 @@
       canvas.height=Math.ceil(scaled.height*pixelRatio);
       canvas.dataset.pdfWidth=String(viewport.width);
       canvas.dataset.baseWidth=String(scaled.width);
+      canvas.style.maxWidth='none';
       canvas.style.width=(scaled.width*zoom)+'px';canvas.style.height='auto';
       canvas.setAttribute('aria-label','Trang PDF '+n);
       canvasHost.append(canvas);
@@ -295,48 +297,54 @@
    $('invoicePdfZoomIn').addEventListener('click',()=>applyZoom(zoom+.2));
    $('invoicePdfZoomReset').addEventListener('click',fitToViewer);
   }
-  // Web/Lite/PWA: two fingers zoom only the PDF canvas. The dialog stays
-  // fixed to the viewport, while one-finger drag continues to scroll the pages.
+  // PDF-only touch gestures: two fingers zoom; one finger pans its document.
+  // The dialog and the underlying Web/PWA page retain their fixed dimensions.
   if(canvasHost&&!canvasHost.dataset.pinchReady){
    canvasHost.dataset.pinchReady='1';
-   let pinch=null;
-   const distance=touches=>{
-    const [a,b]=touches;return Math.hypot(b.clientX-a.clientX,b.clientY-a.clientY);
+   let pinch=null,pan=null;
+   const distance=t=>Math.hypot(t[1].clientX-t[0].clientX,t[1].clientY-t[0].clientY);
+   const midpoint=t=>({x:(t[0].clientX+t[1].clientX)/2,y:(t[0].clientY+t[1].clientY)/2});
+   const beginPan=t=>{pan={x:t.clientX,y:t.clientY,left:canvasHost.scrollLeft,top:canvasHost.scrollTop}};
+   const beginPinch=t=>{
+    const p=midpoint(t),rect=canvasHost.getBoundingClientRect();
+    pan=null;
+    pinch={dist:Math.max(1,distance(t)),initialZoom:zoom,
+     x:(canvasHost.scrollLeft+p.x-rect.left)/Math.max(.01,zoom),
+     y:(canvasHost.scrollTop+p.y-rect.top)/Math.max(.01,zoom)};
    };
-   const center=touches=>({
-    x:(touches[0].clientX+touches[1].clientX)/2,
-    y:(touches[0].clientY+touches[1].clientY)/2
-   });
    canvasHost.addEventListener('touchstart',event=>{
-    if(event.touches.length!==2)return;
-    const mid=center(event.touches),rect=canvasHost.getBoundingClientRect();
-    pinch={
-     dist:Math.max(1,distance(event.touches)),
-     zoom,
-     localX:mid.x-rect.left,
-     localY:mid.y-rect.top,
-     contentX:(canvasHost.scrollLeft+mid.x-rect.left)/Math.max(.01,zoom),
-     contentY:(canvasHost.scrollTop+mid.y-rect.top)/Math.max(.01,zoom)
-    };
-    event.preventDefault();event.stopPropagation();
-   },{passive:false});
-   canvasHost.addEventListener('touchmove',event=>{
-    if(!pinch||event.touches.length!==2)return;
-    const next=Math.max(ZOOM_MIN,Math.min(ZOOM_MAX,
-      pinch.zoom*distance(event.touches)/pinch.dist));
-    applyZoom(next);
-    canvasHost.scrollLeft=Math.max(0,pinch.contentX*zoom-pinch.localX);
-    canvasHost.scrollTop=Math.max(0,pinch.contentY*zoom-pinch.localY);
-    event.preventDefault();event.stopPropagation();
-   },{passive:false});
-   const endPinch=event=>{
-    if(event.touches?.length>=2)return;
-    pinch=null;
+    if(event.touches.length>=2)beginPinch(event.touches);
+    else if(event.touches.length===1&&!pinch)beginPan(event.touches[0]);
     if(event.cancelable)event.preventDefault();
     event.stopPropagation();
+   },{passive:false});
+   canvasHost.addEventListener('touchmove',event=>{
+    if(event.touches.length>=2){
+     if(!pinch)beginPinch(event.touches);
+     applyZoom(pinch.initialZoom*distance(event.touches)/pinch.dist);
+     const rect=canvasHost.getBoundingClientRect(),p=midpoint(event.touches);
+     canvasHost.scrollLeft=Math.max(0,pinch.x*zoom-(p.x-rect.left));
+     canvasHost.scrollTop=Math.max(0,pinch.y*zoom-(p.y-rect.top));
+    }else if(event.touches.length===1){
+     if(pinch){pinch=null;beginPan(event.touches[0])}
+     if(!pan)beginPan(event.touches[0]);
+     canvasHost.scrollLeft=pan.left+pan.x-event.touches[0].clientX;
+     canvasHost.scrollTop=pan.top+pan.y-event.touches[0].clientY;
+    }
+    if(event.cancelable)event.preventDefault();
+    event.stopPropagation();
+   },{passive:false});
+   const endTouch=event=>{
+    if(event.touches?.length>=2)beginPinch(event.touches);
+    else{
+     pinch=null;
+     if(event.touches?.length===1)beginPan(event.touches[0]);
+     else pan=null;
+    }
+    event.stopPropagation();
    };
-   canvasHost.addEventListener('touchend',endPinch,{passive:false});
-   canvasHost.addEventListener('touchcancel',endPinch,{passive:false});
+   canvasHost.addEventListener('touchend',endTouch,{passive:false});
+   canvasHost.addEventListener('touchcancel',endTouch,{passive:false});
    let gestureStartZoom=1;
    canvasHost.addEventListener('gesturestart',event=>{
     gestureStartZoom=zoom;event.preventDefault();event.stopPropagation();
@@ -354,8 +362,7 @@
     const localX=event.clientX-rect.left,localY=event.clientY-rect.top;
     const contentX=(canvasHost.scrollLeft+localX)/Math.max(.01,zoom);
     const contentY=(canvasHost.scrollTop+localY)/Math.max(.01,zoom);
-    const factor=Math.exp(-Number(event.deltaY||0)*.0022);
-    applyZoom(zoom*factor);
+    applyZoom(zoom*Math.exp(-Number(event.deltaY||0)*.0022));
     canvasHost.scrollLeft=Math.max(0,contentX*zoom-localX);
     canvasHost.scrollTop=Math.max(0,contentY*zoom-localY);
     event.preventDefault();event.stopPropagation();

@@ -16,6 +16,7 @@
  const allowedEmail=v=>/^[^@\s]+@(gmail\.com|hotmail\.com|yahoo\.com|yahoo\.com\.vn)$/i.test(v);
  const redirectTo=location.origin+'/signin/';
  const recovery=location.hash.includes('type=recovery')||new URLSearchParams(location.search).get('type')==='recovery';
+ const manualRecovery=new URLSearchParams(location.search).get('manual')==='1';
  let passwordRecovery=recovery,loginPending=false,signupPending=false,resetTimeout=null;
  let activeScreen='webLoginForm';
  function errorText(err){return authFlow.message(err)}
@@ -55,6 +56,7 @@
  function displaySession(user){
   if(!user?.id)return false;
   if(passwordRecovery){resetView();return true}
+  if(manualRecovery){message('webLoginStatus','Phiên đăng nhập cũ vẫn được lưu. Anh có thể đăng nhập lại hoặc chọn Đăng xuất phiên bị kẹt bên dưới.');return true}
   proceed();return true;
  }
  document.querySelectorAll('[data-auth-back]').forEach(btn=>btn.addEventListener('click',()=>{
@@ -181,7 +183,7 @@
  client.auth.onAuthStateChange((event,session)=>{
   queueMicrotask(()=>{
    if(event==='PASSWORD_RECOVERY'){passwordRecovery=true;resetView();return}
-   if(event==='SIGNED_IN'&&session?.user&&!loginPending&&!signupPending&&!passwordRecovery)proceed();
+   if(event==='SIGNED_IN'&&session?.user&&!loginPending&&!signupPending&&!passwordRecovery&&!manualRecovery)proceed();
   });
  });
  loginView();

@@ -418,7 +418,7 @@ body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-
   margin:5px 0 4px;font-size:12px;line-height:1.25;
 }
 .autotax-payment-modal .payment-qr{
-  --qr-available-height:clamp(160px,calc(100dvh - 270px),510px);
+  --qr-available-height:clamp(160px,min(calc(100dvh - 315px),calc(100vw - 46px)),485px);
   display:block;width:min(100%,var(--qr-available-height));
   height:auto;max-height:var(--qr-available-height);aspect-ratio:1;object-fit:contain;
   margin:4px auto 7px;border:1px solid #e2e8f0;border-radius:12px;

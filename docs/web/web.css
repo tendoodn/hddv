@@ -1412,3 +1412,80 @@ body.autotax-web-main #resultRows td.autotax-partner-cell .autotax-seller-text {
 #progress .autotax-terminal-line.terminal-warn{color:#ffd078!important}
 #progress .autotax-terminal-line.terminal-error{color:#ff8393!important}
 @media(max-width:550px){#progress .autotax-terminal-line{font-size:11px!important;grid-template-columns:23px minmax(0,1fr)!important}}
+
+
+/* AutoTax SKU mapping: shared light/dark dialog palette + 5 balanced actions. */
+#skuMapDialog[open]{
+ box-sizing:border-box!important;width:min(1180px,calc(100vw - 20px))!important;
+ max-width:calc(100vw - 20px)!important;
+ min-height:0!important;max-height:calc(100dvh - 22px)!important;height:auto!important;
+ padding:16px!important;display:flex!important;flex-direction:column!important;overflow:hidden!important;
+ border:1px solid var(--sku-border)!important;border-radius:16px!important;
+ background:var(--sku-card)!important;color:var(--sku-ink)!important;
+ --sku-card:#1b1e24;--sku-surface:#22262e;--sku-field:#292d37;
+ --sku-ink:#f4f6fa;--sku-muted:#b4bdca;--sku-border:#555c68;--sku-accent:#e31341;
+}
+html[data-at-ui-theme="light"] #skuMapDialog{
+ --sku-card:#fff;--sku-surface:#f8f9fb;--sku-field:#f2f4f8;
+ --sku-ink:#182435;--sku-muted:#566579;--sku-border:#cfd7e3;--sku-accent:#d4143c;
+}
+#skuMapDialog .sku-map-sticky-head{
+ position:relative!important;top:auto!important;
+ margin:-16px -16px 12px!important;padding:12px 16px!important;
+ flex:0 0 auto!important;min-height:0!important;
+ background:var(--sku-card)!important;border-bottom:1px solid var(--sku-border)!important;
+ color:var(--sku-ink)!important;
+}
+#skuMapDialog .sku-map-sticky-head h2{color:inherit!important}
+#skuMapDialog > p{color:var(--sku-muted)!important;flex:0 0 auto!important}
+#skuMapDialog #skuMapList{
+ flex:1 1 auto!important;min-height:60px!important;overflow-y:auto!important;
+ overscroll-behavior:contain!important;scrollbar-gutter:stable;
+}
+#skuMapDialog .stock-map-entry{
+ border-color:var(--sku-border)!important;background:var(--sku-surface)!important;
+ color:var(--sku-ink)!important;
+}
+#skuMapDialog .stock-map-entry :is(strong,span,label){color:var(--sku-ink)!important}
+#skuMapDialog .stock-map-entry small{color:var(--sku-muted)!important}
+#skuMapDialog .stock-map-entry input{
+ background:var(--sku-field)!important;color:var(--sku-ink)!important;
+ border-color:var(--sku-border)!important;
+}
+#skuMapDialog .stock-map-options :is(button,[role=option]){
+ background:var(--sku-field)!important;color:var(--sku-ink)!important;
+ border:1px solid var(--sku-border)!important;
+}
+#skuMapDialog #closeSkuMap{
+ background:var(--sku-field)!important;color:var(--sku-ink)!important;
+ border-color:var(--sku-border)!important;
+}
+#skuMapDialog .stock-actions{
+ position:relative!important;bottom:auto!important;
+ display:grid!important;grid-template-columns:1.03fr 1.03fr 1.15fr 1.18fr 1.2fr!important;
+ gap:8px!important;margin-top:12px!important;padding:12px 0 0!important;
+ flex:0 0 auto!important;background:var(--sku-card)!important;
+ border-top:1px solid var(--sku-border)!important;
+}
+#skuMapDialog .stock-actions button{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ width:100%!important;min-width:0!important;min-height:44px!important;
+ padding:7px 9px!important;text-align:center!important;white-space:normal!important;
+ overflow-wrap:anywhere!important;line-height:1.3!important;
+ border:1px solid var(--sku-border)!important;border-radius:9px!important;
+ background:var(--sku-field)!important;color:var(--sku-ink)!important;
+ font-size:clamp(10px,1.05vw,12px)!important;
+}
+#skuMapDialog .stock-actions :is(#saveSkuMap,#stockCatalogUpdate){
+ background:var(--sku-accent)!important;color:#fff!important;border-color:var(--sku-accent)!important;
+}
+#skuMapDialog .stock-actions button:hover:not(:disabled),#skuMapDialog #closeSkuMap:hover{
+ filter:brightness(1.08)!important;
+}
+@media(max-width:850px){
+ #skuMapDialog .stock-actions{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #skuMapDialog .stock-actions button:last-child{grid-column:1/-1!important}
+ #skuMapDialog .stock-actions button{font-size:11px!important;min-height:39px!important}
+ #skuMapDialog[open]{padding:12px!important}
+ #skuMapDialog .sku-map-sticky-head{margin:-12px -12px 9px!important;padding:10px 12px!important}
+}

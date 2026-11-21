@@ -202,21 +202,24 @@ html[data-at-ui-theme="dark"] :is(#invoicePlanCard,#mstPlanCard){
 html[data-at-ui-theme="light"] :is(#invoicePlanCard,#mstPlanCard){
  background:#fff!important;color:#1d2939!important
 }
-/* Keep QR checkout contained without body/modal scrolling in normal viewport sizes. */
+/* Responsive QR payment: natural dialog height; enlarge QR except on short displays. */
 html[data-at-ui-theme] .autotax-payment-modal{
- box-sizing:border-box!important;width:min(470px,calc(100vw - 16px))!important;
- max-height:calc(100dvh - 18px)!important;height:auto!important;
- padding:10px 13px!important;overflow-y:auto!important;overscroll-behavior:contain;
- margin:auto!important;zoom:1!important
+ box-sizing:border-box!important;width:min(548px,calc(100vw - 16px))!important;
+ min-height:0!important;height:fit-content!important;max-height:calc(100dvh - 16px)!important;
+ padding:10px 13px!important;overflow-y:auto!important;overscroll-behavior:contain!important;
+ margin:auto!important;zoom:1!important;
 }
 html[data-at-ui-theme] .autotax-payment-modal .payment-qr{
- --qr-available-height:clamp(180px,calc(100dvh - 365px),275px);
+ --qr-available-height:clamp(160px,min(calc(100dvh - 315px),calc(100vw - 46px)),485px);
+ box-sizing:border-box!important;display:block!important;
  width:min(100%,var(--qr-available-height))!important;
- max-height:var(--qr-available-height)!important;margin:4px auto!important
+ max-width:100%!important;height:auto!important;
+ max-height:var(--qr-available-height)!important;
+ aspect-ratio:1!important;object-fit:contain!important;margin:4px auto 7px!important;
 }
-html[data-at-ui-theme] .autotax-payment-modal :is(.payment-info,.autotax-coupon-box,.payment-qr-controls){
- margin-top:3px!important;margin-bottom:3px!important
-}
+html[data-at-ui-theme] .autotax-payment-modal .payment-qr[hidden]{display:none!important}
+html[data-at-ui-theme] .autotax-payment-modal :is(.payment-info,.autotax-coupon-box,.payment-qr-controls){margin-top:3px!important;margin-bottom:3px!important}
+@media(max-height:610px){html[data-at-ui-theme] .autotax-payment-modal .payment-qr{--qr-available-height:clamp(115px,calc(100dvh - 330px),280px)}}
 html[data-at-ui-theme="dark"] .autotax-payment-modal{
  background:#1b1e25!important;color:#f3f5f7!important;border-color:#4d5662!important
 }

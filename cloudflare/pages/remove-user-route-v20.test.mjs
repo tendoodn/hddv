@@ -51,6 +51,8 @@ test('Cloudflare build forbids shipping retired route',()=>{
  const pack=readFileSync(resolve(root,'cloudflare/pages/build.mjs'),'utf8');
  assert.match(pack,/web\/account-embedded\.html/);
  assert.match(pack,/Retired \/user route must not be published/);
+ for(const route of ['functions/user/index.js','functions/user/[[path]].js'])
+  assert.match(readFileSync(resolve(root,route),'utf8'),/status:404/);
  const required=pack.match(/const REQUIRED=\[([\s\S]*?)\];/)?.[1]||'';
  assert.doesNotMatch(required,/['"]user\/index\.html['"]/);
 });
@@ -67,7 +69,7 @@ test('Web and Lite PWA caches invalidate route and menu JS',()=>{
  for(const sw of ['sw.js','lite/sw.js']){
   const body=read(sw);
   assert.match(body,/account-routes20/);
-  assert.match(body,/no-user20/);
-  assert.match(body,/touchmenu20/);
+  assert.match(body,/ux23/);
+  assert.match(body,/earlymobile19-fix21/);
  }
 });

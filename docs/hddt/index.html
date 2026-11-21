@@ -1,6 +1,27 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
+<script id="at-hddt-theme-v11">
+(()=>{
+ const root=document.documentElement;
+ const q=matchMedia('(prefers-color-scheme: dark)');
+ const args=new URLSearchParams(location.search);
+ const embedded=args.get('embedded')==='1'&&window.parent!==window;
+ const requested=args.get('ui_theme');
+ let manual=(embedded&&(requested==='dark'||requested==='light'))?requested:null;
+ const apply=()=>{root.dataset.atHddtTheme=manual||(q.matches?'dark':'light')};
+ apply();
+ q.addEventListener?.('change',()=>{if(!manual)apply()});
+ if(embedded){
+  window.addEventListener('message',event=>{
+   if(event.origin!==location.origin||event.source!==window.parent)return;
+   if(event.data?.type!=='autotax:apply-ui-theme')return;
+   const theme=event.data.theme;
+   if(theme==='dark'||theme==='light'){manual=theme;apply()}
+  });
+ }
+})();
+</script>
 <script src="/autotax-contract.js?v=1.2.30.4.12"></script>
 <meta name="application-version" content="1.2.30.4.12">
 <script src="/mobile-rules-v126.js?v=130perf1"></script>
@@ -57,6 +78,7 @@ html.at-hddt-embed #tab1,
 html.at-hddt-embed #tab2 {display:none!important}
 html.at-hddt-embed body.autotax-footer-host {display:block!important;min-height:0!important}
 </style>
+<link rel="stylesheet" href="/hddt/hddt-theme-v11.css?v=20261121-themev11">
 </head>
 <body>
 <div class="cherry-blossom-container" id="blossoms"></div>

@@ -188,3 +188,23 @@ html[data-at-sidebar="collapsed"]:not(.autotax-auth-gated) .at-premium-sidebar
     padding:8px 10px!important;justify-content:flex-start!important;gap:10px!important;
   }
 }
+
+/* Supersede legacy ID selectors that positioned download controls in the header. */
+html:not(.autotax-auth-gated) .at-premium-sidebar :is(#webLiteHeader,#extensionHeaderDownloadBtn,#appsHeaderDownloadBtn):not([hidden]) {
+  display:flex!important;position:relative!important;inset:auto!important;
+  margin:0!important;
+  color:var(--at-ink)!important;-webkit-text-fill-color:var(--at-ink)!important;
+  background:var(--at-raised)!important;border:1px solid var(--at-border)!important;
+  box-shadow:none!important;animation:none!important;
+  text-decoration:none!important;opacity:1!important;
+}
+html:not(.autotax-auth-gated) .at-premium-sidebar :is(#webLiteHeader,#extensionHeaderDownloadBtn,#appsHeaderDownloadBtn):not([hidden]):hover {
+  color:var(--at-accent)!important;border-color:var(--at-accent)!important;
+  background:var(--at-soft)!important;
+}
+html:not(.autotax-auth-gated) .at-premium-sidebar #extensionHeaderDownloadBtn[aria-disabled="true"] {
+  opacity:.55!important;pointer-events:none!important;
+}
+html:not(.autotax-auth-gated) .at-premium-sidebar #appsHeaderDownloadBtn[hidden] {
+  display:none!important;
+}

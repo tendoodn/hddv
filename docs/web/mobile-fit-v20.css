@@ -104,6 +104,15 @@
     display:flex!important;visibility:visible!important;pointer-events:auto!important;
     z-index:110!important;
   }
+  /* Android browsers can request desktop layout while still using touch.
+     A legacy rule hid these controls in that mode; mobile drawers remain usable. */
+  html.autotax-desktop-request.at-workspace-route:not(.autotax-auth-gated) body #atSidebar,
+  html.autotax-desktop-request.at-workspace-route:not(.autotax-auth-gated) body #atSidebarTrigger {
+    display:flex!important;visibility:visible!important;pointer-events:auto!important;
+  }
+  html.autotax-desktop-request.at-workspace-route:not(.autotax-auth-gated) body #atSidebarBackdrop:not([hidden]) {
+    display:block!important;visibility:visible!important;pointer-events:auto!important;
+  }
   html.at-workspace-route:not(.autotax-auth-gated) body #atSidebarBackdrop:not([hidden]) {
     display:block!important;visibility:visible!important;pointer-events:auto!important;
     position:fixed!important;inset:0!important;z-index:100!important;

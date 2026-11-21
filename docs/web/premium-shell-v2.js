@@ -99,6 +99,11 @@
   }else void checkCached();
  });
  observer.observe(root,{attributes:true,attributeFilter:['class']});
+ $('atSideLogout')?.addEventListener('click',()=>{
+  // Reuse the existing Supabase signOut logic; never duplicate token handling.
+  const existing=$('webLogout');
+  if(existing&&!guest()){closeMobile();existing.click()}
+ });
  trigger?.addEventListener('click',()=>setExpanded(root.dataset.atSidebar!=='expanded'));
  toggle?.addEventListener('click',()=>setExpanded(root.dataset.atSidebar!=='expanded'));
  $('atSidebarBackdrop')?.addEventListener('click',()=>closeMobile());

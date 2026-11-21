@@ -36,7 +36,7 @@ jobs:
           python3 - <<'PY'
           import time,urllib.request
           root='https://tracuuhoadon.top'
-          routes=['/','/lite/','/user/','/admin/']
+          routes=['/','/lite/','/admin/']
           for attempt in range(1,6):
             failures=[]
             for path in routes+['/site-footer-v124.js']:

@@ -595,9 +595,8 @@ td.audit-info{color:#c6c6db}
 /* AutoTax 1.1.30: both invoice forms are automatic, keep purchase/sales choices on one line. */
 .autotax-kind-row{grid-column:1/-1!important;display:flex!important;align-items:center;column-gap:18px;row-gap:8px;flex-wrap:wrap}
 .autotax-kind-row legend{float:left;min-width:100%;margin-bottom:2px!important}
-.autotax-kind-row>.check{display:inline-flex!important;align-items:center;white-space:nowrap;margin:0!important;gap:7px}
 .autotax-kind-row>.k-hint,.autotax-kind-row>.opening-stock-control{flex-basis:100%;min-width:0}
-@media(max-width:540px){.autotax-kind-row{column-gap:12px}.autotax-kind-row>.check{font-size:13px}.autotax-kind-row>.check input{width:19px;height:19px}}
+@media(max-width:540px){.autotax-kind-row{column-gap:12px}}
 
 .autotax-independence{font-size:12px!important;opacity:.85;line-height:1.6;max-width:760px;width:min(100%,760px);margin:10px auto 0!important;text-align:center!important;display:block;float:none;clear:both;overflow-wrap:break-word}
 
@@ -661,7 +660,13 @@ td.audit-info{color:#c6c6db}
 #invoicePdfZoomValue{min-width:48px;text-align:center;font:700 11px/1.2 system-ui;color:#f8fafc}
 @media(max-width:640px){#invoicePdfCanvasPages{padding:8px}.invoice-pdf-zoom{order:-1;width:100%;justify-content:center}.invoice-pdf-actions{flex-wrap:wrap;justify-content:flex-end}}
 
-/* v21: native viewport sizing, no global body scaling. */
+/* Desktop-only compact density (80% of previous effective CSS size).
+   Never zoom on Android/WebView/mobile where this damages fixed drawer positions. */
+@supports (zoom: .8) {
+ @media (min-width:1101px) and (pointer:fine) {
+  html.at-workspace-route:not(.autotax-auth-gated) body:is(.autotax-web-main,.at-lite-page) {zoom:.8!important;min-height:125dvh!important}
+ }
+}
 .mst-combobox{height:49px;min-height:49px}
 .mst-combobox #mstFree{
   height:49px!important;min-height:49px!important;padding-right:16px!important;
@@ -783,17 +788,7 @@ body.autotax-web-main::after{content:none!important}
 
 /* V1.2.3d: CAPTCHA stays completely invisible until manual fallback is explicitly opened. */
 #captchaBox[hidden],.captcha-row[hidden]{display:none!important}
-/* Search sits on the same invoice-kind row, at the far edge. */
-.autotax-kind-row>#searchBtn.search-btn{
-  margin:0 0 0 auto!important;width:auto!important;min-width:150px!important;min-height:44px!important;
-  height:44px!important;border-radius:12px!important;padding:8px 18px!important;font-size:14px!important;
-  line-height:1!important;gap:0!important;flex:0 0 auto!important
-}
-@media(max-width:700px){
- .autotax-kind-row{column-gap:8px!important}
- .autotax-kind-row>.check{font-size:12px!important}
- .autotax-kind-row>#searchBtn.search-btn{min-width:96px!important;padding:8px 11px!important;font-size:12px!important}
-}
+@media(max-width:700px){.autotax-kind-row{column-gap:8px!important}}
 
 
 /* V1.2.3d layout refinement: exact two-column alignment with MST/password row. */
@@ -817,8 +812,9 @@ body.autotax-web-main::after{content:none!important}
 .autotax-kind-options>.check{
   display:flex!important;align-items:center!important;justify-content:flex-start!important;
   gap:9px!important;width:100%!important;min-width:0!important;height:49px!important;min-height:49px!important;
-  margin:0!important;padding:0 13px!important;border:1px solid #33343b!important;border-radius:16px!important;
-  background:#1b1b20!important;white-space:nowrap!important;box-sizing:border-box!important;
+  margin:0!important;padding:0 13px!important;border-radius:16px!important;
+  white-space:nowrap!important;box-sizing:border-box!important;
+  /* Colors are controlled by the active theme in auth-glass-contrast-v18.css. */
 }
 .autotax-kind-options>.check input{flex:0 0 auto!important}
 .autotax-kind-search{grid-column:2!important;display:flex!important;align-items:end!important;min-width:0!important;width:100%!important}

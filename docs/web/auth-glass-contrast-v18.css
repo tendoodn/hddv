@@ -63,23 +63,6 @@ html.at-workspace-route.autotax-auth-gated body>#atLiquidGlass::after{
   }
 }
 
-/* Shared Web/Lite tile surfaces. Text and spacing use the unified rules below. */
-html.at-workspace-route:not(.autotax-auth-gated)[data-at-theme="light"] body
- #searchForm .autotax-kind-options>label.check{
- background:#f0f3f7!important;border:1px solid #cbd5df!important
-}
-html.at-workspace-route:not(.autotax-auth-gated)[data-at-theme="light"] body
- #searchForm .autotax-kind-options>label.check:has(input:checked){
- background:#fff0f2!important;border-color:#cc1334!important
-}
-html.at-workspace-route:not(.autotax-auth-gated)[data-at-theme="dark"] body
- #searchForm .autotax-kind-options>label.check{
- background:#292c32!important;border:1px solid #5f6773!important
-}
-html.at-workspace-route:not(.autotax-auth-gated)[data-at-theme="dark"] body
- #searchForm .autotax-kind-options>label.check:has(input:checked){
- background:#3b2028!important;border-color:#f04457!important
-}
 /* Sign-in: contrast for both light and dark including :hover on link support. */
 html.at-signin-framed[data-at-theme="light"] #webLoginDialog .at-login-tag{
   background:#fff!important;color:#8c1129!important;-webkit-text-fill-color:#8c1129!important;
@@ -184,41 +167,48 @@ html.at-signin-framed #webLoginDialog .at-login-legal-row>[data-at-theme-toggle]
  }
 }
 
-/* Purchase/Sales: harden text color against old theme/media CSS using actual
- * user theme; these identical values apply to both full Web and Lite. */
-html.at-workspace-route:not(.autotax-auth-gated)[data-at-theme="light"]
- body #searchForm .autotax-kind-options>label.check,
-html.at-workspace-route:not(.autotax-auth-gated)[data-at-theme="light"]
- body #searchForm .autotax-kind-options>label.check>span{
- color:#152238!important;-webkit-text-fill-color:#152238!important;
- text-shadow:none!important;opacity:1!important;filter:none!important;
-}
-html.at-workspace-route:not(.autotax-auth-gated)[data-at-theme="dark"]
- body #searchForm .autotax-kind-options>label.check,
-html.at-workspace-route:not(.autotax-auth-gated)[data-at-theme="dark"]
- body #searchForm .autotax-kind-options>label.check>span{
- color:#fff!important;-webkit-text-fill-color:#fff!important;
- text-shadow:none!important;opacity:1!important;filter:none!important;
+/* SINGLE AUTHORITATIVE Web/Lite purchase/sales selection style.
+   Layout is shared; actual palette is selected from the user's theme. */
+html.at-workspace-route:not(.autotax-auth-gated) body #searchForm .autotax-kind-options{
+ display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+ gap:8px!important;min-width:0!important
 }
 html.at-workspace-route:not(.autotax-auth-gated) body #searchForm .autotax-kind-options>label.check{
- display:flex!important;align-items:center!important;justify-content:flex-start!important;
- gap:9px!important;min-width:0!important;width:100%!important;
- border-radius:13px!important;white-space:nowrap!important;
- background-clip:padding-box!important;
+ box-sizing:border-box!important;display:flex!important;align-items:center!important;justify-content:flex-start!important;
+ width:100%!important;min-width:0!important;min-height:49px!important;height:49px!important;
+ gap:9px!important;margin:0!important;padding:0 13px!important;
+ border-radius:13px!important;border:1px solid var(--at-border,#cbd5df)!important;
+ background:var(--at-raised,#f0f3f7)!important;
+ color:var(--at-ink,#152238)!important;-webkit-text-fill-color:var(--at-ink,#152238)!important;
+ font-weight:750!important;text-shadow:none!important;opacity:1!important;filter:none!important
+}
+html.at-workspace-route:not(.autotax-auth-gated) body #searchForm .autotax-kind-options>label.check:has(input:checked){
+ background:var(--at-soft,#fff0f2)!important;
+ border-color:var(--at-accent,#bd0a2b)!important
 }
 html.at-workspace-route:not(.autotax-auth-gated) body #searchForm .autotax-kind-options>label.check>span{
  display:block!important;min-width:0!important;white-space:nowrap!important;
  font-size:clamp(12px,3.4vw,16px)!important;font-weight:750!important;
+ color:inherit!important;-webkit-text-fill-color:currentColor!important;opacity:1!important
 }
 html.at-workspace-route:not(.autotax-auth-gated) body #searchForm .autotax-kind-options>label.check>input{
  width:19px!important;height:19px!important;flex:0 0 19px!important;
- accent-color:#d9002d!important;
+ accent-color:#bd0a2b!important
 }
-html.at-workspace-route:not(.autotax-auth-gated) body #searchForm .autotax-kind-options{
- display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
- gap:8px!important;
+html.at-workspace-route:not(.autotax-auth-gated)[data-at-theme="light"] body #searchForm .autotax-kind-options>label.check{
+ background:#eef1f5!important;border-color:#c9d3df!important;
+ color:#172033!important;-webkit-text-fill-color:#172033!important
 }
-/* Narrow phones retain two full labels without horizontal overflow. */
+html.at-workspace-route:not(.autotax-auth-gated)[data-at-theme="light"] body #searchForm .autotax-kind-options>label.check:has(input:checked){
+ background:#fff0f2!important;border-color:#bd0a2b!important
+}
+html.at-workspace-route:not(.autotax-auth-gated)[data-at-theme="dark"] body #searchForm .autotax-kind-options>label.check{
+ background:#2c3038!important;border-color:#4d515a!important;
+ color:#f6f7f9!important;-webkit-text-fill-color:#f6f7f9!important
+}
+html.at-workspace-route:not(.autotax-auth-gated)[data-at-theme="dark"] body #searchForm .autotax-kind-options>label.check:has(input:checked){
+ background:#3b1b25!important;border-color:#fb2b44!important
+}
 @media(max-width:380px){
  html.at-workspace-route:not(.autotax-auth-gated) body #searchForm .autotax-kind-options>label.check{
   gap:5px!important;padding:0 6px!important
@@ -374,19 +364,8 @@ html.at-lite-workspace-theme,html.at-lite-workspace-theme body.at-lite-page{
  min-width:0!important;max-width:100%!important
 }
 html.at-lite-workspace-theme body.at-lite-page{
- min-height:100dvh!important;zoom:1!important;transform:none!important;
+ min-height:100dvh!important;transform:none!important;
  background:var(--at-liquid-base,var(--at-bg,#f3f5f8))!important
-}
-/* Lite uses the same legible purchase/sales controls as the full workspace. */
-html.at-lite-workspace-theme:not(.autotax-auth-gated) body #searchForm .autotax-kind-options>label.check{
- background:var(--at-raised,#f1f3f7)!important;border:1px solid var(--at-border,#cbd5e1)!important;
- color:var(--at-ink,#172033)!important;-webkit-text-fill-color:var(--at-ink,#172033)!important
-}
-html.at-lite-workspace-theme:not(.autotax-auth-gated) body #searchForm .autotax-kind-options>label.check:has(input:checked){
- background:var(--at-soft,#fce8ec)!important;border-color:var(--at-accent,#a8082b)!important
-}
-html.at-lite-workspace-theme:not(.autotax-auth-gated) body #searchForm .autotax-kind-options>label.check>span{
- color:var(--at-ink,#172033)!important;-webkit-text-fill-color:var(--at-ink,#172033)!important;opacity:1!important
 }
 /* Android WebView/PWA: full-height independent drawer and corner close button. */
 @media(max-width:900px),(max-width:1100px) and (pointer:coarse){

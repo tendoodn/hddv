@@ -172,15 +172,7 @@ body.at-lite-page{background:var(--at-liquid-base,var(--at-bg,#f3f5f8))!importan
 
 /* V1.2.3d: hidden CAPTCHA cannot be reopened by inherited Web display rules. */
 #captchaBox[hidden]{display:none!important}
-#searchForm .autotax-kind-row>#searchBtn{
-  flex:0 0 auto!important;width:auto!important;min-width:96px!important;min-height:39px!important;height:39px!important;
-  margin:0 0 0 auto!important;border-radius:9px!important;padding:7px 10px!important;font-size:12px!important;
-  clear:none!important
-}
-@media(max-width:420px){
- #searchForm .autotax-kind-row{gap:5px!important}
- #searchForm .autotax-kind-row>#searchBtn{min-width:78px!important;padding:7px 7px!important;font-size:11px!important}
-}
+@media(max-width:420px){#searchForm .autotax-kind-row{gap:5px!important}}
 
 
 /* V1.2.3d Lite now mirrors the main Web credential/search layout. */
@@ -227,9 +219,7 @@ body.at-lite-page{background:var(--at-liquid-base,var(--at-bg,#f3f5f8))!importan
 /* Keep the shared date hint visible in Lite at the same note size. */
 #searchForm .field:nth-child(3)>.date-help{display:block!important;grid-column:1/-1!important;font-size:12px!important;line-height:1.5!important;color:#bcbcc5!important;margin-top:1px!important}
 
-/* V1.2.4.2: same dense galaxy field as Web, tuned for narrow/mobile viewports. */
-body{background:#02040a url('../assets/autotax-galaxy-dark.svg?v=1242') center/cover fixed no-repeat!important;position:relative;isolation:isolate}
-body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.06),rgba(0,0,0,.28))}
+/* Removed obsolete fixed dark Galaxy background and gradient overlay. */
 
 
 /* Compact quota text for Lite/mobile/PWA/APK; keep hidden semantics. */

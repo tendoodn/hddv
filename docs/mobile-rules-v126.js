@@ -33,13 +33,12 @@
   document.addEventListener('DOMContentLoaded',lockViewport,{once:true});
  const style=document.createElement('style');
  style.id='autotax-mobile-lock-style';
- style.textContent='html.autotax-mobile-lock,html.autotax-mobile-lock body{touch-action:pan-x pan-y;-webkit-text-size-adjust:120%!important;text-size-adjust:120%!important}html.autotax-mobile-lock.autotax-lite-no-pinch,html.autotax-mobile-lock.autotax-lite-no-pinch body{-webkit-text-size-adjust:138%!important;text-size-adjust:138%!important}';
+ style.textContent='html.autotax-mobile-lock,html.autotax-mobile-lock body{touch-action:pan-x pan-y;-webkit-text-size-adjust:130%!important;text-size-adjust:130%!important}html.autotax-mobile-lock.autotax-lite-no-pinch,html.autotax-mobile-lock.autotax-lite-no-pinch body{-webkit-text-size-adjust:130%!important;text-size-adjust:130%!important}';
  (document.head||root).append(style);
  const block=e=>{
   const multi=!!e.touches&&e.touches.length>1;
   const gesture=e.type.startsWith('gesture');
   if(!multi&&!gesture)return;
-  if(e.target?.closest?.('#invoicePdfCanvasPages'))return;
   if(e.cancelable)e.preventDefault();
  };
  document.addEventListener('touchmove',block,{passive:false,capture:true});

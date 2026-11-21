@@ -129,7 +129,7 @@
 #invoicePdfPreviewFrame{display:block;width:100%;height:min(78dvh,850px);border:0;background:#fff}
 #invoicePdfCanvasPages[hidden],#invoicePdfPreviewFrame[hidden]{display:none!important}
 @media(max-width:640px){#invoicePdfPreviewDialog{width:calc(100vw - 6px);max-height:99dvh;padding:8px;border-radius:9px}#invoicePdfCanvasPages{height:calc(99dvh - 119px);max-height:calc(99dvh - 119px);padding:2px}#invoicePdfPreviewDialog .invoice-pdf-toolbar{gap:5px}#invoicePdfPreviewDialog .invoice-pdf-toolbar button{font-size:12px;padding:6px 8px}}
-#invoicePdfPreviewDialog[open]{display:flex!important;flex-direction:column!important;position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;max-width:none!important;max-height:none!important;margin:0!important;padding:max(6px,env(safe-area-inset-top,0px)) max(6px,env(safe-area-inset-right,0px)) max(6px,env(safe-area-inset-bottom,0px)) max(6px,env(safe-area-inset-left,0px))!important;border:0!important;border-radius:0!important;box-sizing:border-box!important;zoom:1.25!important;transform:none!important}
+#invoicePdfPreviewDialog[open]{display:flex!important;flex-direction:column!important;position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;max-width:none!important;max-height:none!important;margin:0!important;padding:max(6px,env(safe-area-inset-top,0px)) max(6px,env(safe-area-inset-right,0px)) max(6px,env(safe-area-inset-bottom,0px)) max(6px,env(safe-area-inset-left,0px))!important;border:0!important;border-radius:0!important;box-sizing:border-box!important;zoom:1!important;transform:none!important}
 #invoicePdfPreviewDialog .invoice-pdf-toolbar,#invoicePdfPreviewMeta,#invoicePdfPreviewStatus{flex:0 0 auto!important}
 #invoicePdfCanvasPages,#invoicePdfPreviewFrame{flex:1 1 auto!important;min-height:0!important;height:auto!important;max-height:none!important;border-radius:0!important}
 #invoicePdfCanvasPages{overflow:auto!important;touch-action:pan-x pan-y!important;overscroll-behavior:contain!important}
@@ -530,7 +530,7 @@ body .export-toolbar .exports>#exportPdf{
 <link rel="stylesheet" href="/ui-v15.css?v=20261121-v1301">
 <link rel="stylesheet" href="/web/liquid-glass-v17.css?v=20261121-glass-login-v17">
 <link rel="stylesheet" href="/web/auth-glass-contrast-v18.css?v=20261121-ux23">
-<link rel="stylesheet" href="/web/mobile-fit-v20.css?v=20261121-mobile-fit20">
+<link rel="stylesheet" href="/web/mobile-fit-v20.css?v=20261121-pdf-toolbar21">
 </head>
 <body class="autotax-web-main">
 <div id="atLiquidGlass" aria-hidden="true"></div>

@@ -35,7 +35,8 @@ body.at-lite-page{background:var(--at-liquid-base,var(--at-bg,#f3f5f8))!importan
 #searchForm .password-wrap button{font-size:16px;padding:4px}
 #searchForm .field:nth-child(3){grid-column:1/-1;display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px;align-items:center;margin-top:2px}
 #searchForm .field:nth-child(3)>label{margin:0;white-space:nowrap}
-#searchForm .field:nth-child(3)>.date-pair{display:grid;grid-template-columns:minmax(0,46fr) minmax(0,54fr);gap:7px;min-width:0}
+#searchForm .field:nth-child(3)>.date-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;min-width:0}
+@media(min-width:901px) and (pointer:fine){#searchForm .field:nth-child(3)>.date-pair{grid-template-columns:minmax(0,46fr) minmax(0,54fr)}}
 #searchForm .field:nth-child(3)>small{display:none!important}
 #searchForm .field:nth-child(3) .vn-date-field{min-width:0}
 #searchForm .field:nth-child(3) .vn-date-field>input:not([type=date]){min-width:0;width:100%;font-size:clamp(11px,2.8vw,14px);padding:8px 4px}

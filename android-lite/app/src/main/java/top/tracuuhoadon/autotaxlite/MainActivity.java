@@ -255,7 +255,7 @@ public final class MainActivity extends Activity {
         launch.setGravity(Gravity.CENTER);
         launch.setBackgroundColor(Color.rgb(7,18,29));
         ImageView logo=new ImageView(this);
-        logo.setImageResource(R.drawable.autotax_icon);
+        logo.setImageResource(R.drawable.autotax_launcher_v17);
         LinearLayout.LayoutParams logoParams=new LinearLayout.LayoutParams(dp(116),dp(116));
         logoParams.bottomMargin=dp(22);
         launch.addView(logo,logoParams);

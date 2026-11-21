@@ -311,3 +311,18 @@ html.at-workspace-route[data-at-sidebar="collapsed"]:not(.autotax-auth-gated) bo
  .at-side-nav details[data-at-active-section="true"]>summary :is(.at-side-icon,.at-side-copy){
  color:#fff!important;-webkit-text-fill-color:#fff!important
 }
+
+/* Ensure the floating-glass layer exists on /signin/ too (not just / and /lite/). */
+html[data-at-theme] body.autotax-web-main{position:relative;isolation:isolate}
+html[data-at-theme] body.autotax-web-main::before{
+ content:""!important;position:fixed!important;inset:-25%!important;
+ z-index:-1!important;pointer-events:none!important
+}
+@keyframes atGlassDrift{
+ 0%{transform:translate3d(-2%,-2%,0) scale(1)}
+ 50%{transform:translate3d(4%,2%,0) scale(1.07)}
+ 100%{transform:translate3d(-2%,4%,0) scale(1.03)}
+}
+@media(prefers-reduced-motion:reduce){
+ html[data-at-theme] body.autotax-web-main::before{animation:none!important}
+}

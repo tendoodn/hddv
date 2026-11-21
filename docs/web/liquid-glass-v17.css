@@ -3,6 +3,13 @@
  * No canvas, intervals, background video or paid Worker runtime. */
 html.at-liquid-glass-v17[data-at-theme="light"]{--at-light-red:rgba(203,24,48,.26);--at-light-gray:rgba(95,112,139,.21);--at-light-halo:rgba(211,47,70,.15);--at-liquid-base:#f3f5f8}
 html.at-liquid-glass-v17[data-at-theme="dark"]{--at-light-red:rgba(199,20,45,.32);--at-light-gray:rgba(118,132,155,.18);--at-light-halo:rgba(164,39,55,.17);--at-liquid-base:#111317}
+/* Some administrator routes have no manual-theme bootstrap; retain their light base. */
+html.at-liquid-glass-v17:not([data-at-theme]){
+ --at-light-red:rgba(203,24,48,.26);
+ --at-light-gray:rgba(95,112,139,.21);
+ --at-light-halo:rgba(211,47,70,.15);
+ --at-liquid-base:#f3f5f8
+}
 html.at-liquid-glass-v17 body{
  background:var(--at-liquid-base,#111317)!important;
  position:relative!important;isolation:isolate!important;

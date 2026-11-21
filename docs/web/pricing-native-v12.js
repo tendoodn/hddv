@@ -7,7 +7,7 @@ const $=id=>document.getElementById(id);
 const panel=$('atPricingPanel'),grid=$('atPricingCards'),tabs=$('atPricingTabs'),search=$('atPricingSearch');
 const cartBtn=$('atCartDock'),cartDialog=$('atCartDialog'),cartList=$('atCartItems'),cartCount=$('atCartCount'),cartTotal=$('atCartTotal');
 if(!panel||!grid||!tabs||!search||!cartBtn||!cartDialog)return;
-let filter='all';
+let filter='sub_hoadon',invoiceGroup='hkd';
 const key='autotax-pricing-cart-v1';
 const currency=n=>new Intl.NumberFormat('vi-VN').format(n)+' đ';
 let cart={};
@@ -15,6 +15,35 @@ try{const saved=JSON.parse(localStorage.getItem(key)||'{}');if(saved&&typeof sav
 const persist=()=>{try{localStorage.setItem(key,JSON.stringify(cart))}catch{}};
 function create(tag,cls,text){const el=document.createElement(tag);if(cls)el.className=cls;if(text!=null)el.textContent=String(text);return el}
 const categoryNames=['all','sub_hoadon','sub_hardware','sub_software','sub_vcontract','tab4'];
+const fees={hkd:catalog.findIndex(x=>x.name==='Phí khởi tạo HKD'&&x.category==='sub_hoadon'),
+ cty:catalog.findIndex(x=>x.name==='Phí khởi tạo CTY'&&x.category==='sub_hoadon')};
+const feeKind=$('atFeeKind'),feePrice=$('atFeePrice'),feeAdd=$('atFeeAdd'),invoiceSubtabs=$('atInvoicePricingSubtabs');
+function isFee(x){return x.name==='Phí khởi tạo HKD'||x.name==='Phí khởi tạo CTY'}
+function invoiceType(x){
+ if(x.name.toLocaleLowerCase('vi').includes('đầu vào'))return 'input';
+ return /\bCTY\b/i.test(x.name)?'cty':'hkd';
+}
+function drawInvoiceSubtabs(){
+ if(!invoiceSubtabs)return;
+ invoiceSubtabs.hidden=filter!=='sub_hoadon';
+ invoiceSubtabs.replaceChildren();
+ if(filter!=='sub_hoadon')return;
+ for(const [key,description] of [['hkd','HĐ HKD'],['cty','HĐ CTY'],['input','HĐ Đầu Vào']]){
+  const b=create('button',key===invoiceGroup?'is-active':'',description);
+  b.type='button';b.dataset.invoiceKind=key;b.setAttribute('aria-pressed',String(key===invoiceGroup));
+  b.addEventListener('click',()=>{invoiceGroup=key;drawInvoiceSubtabs();drawCatalog()});
+  invoiceSubtabs.append(b);
+ }
+}
+function syncFee(){
+ if(!feeKind||!feePrice)return;
+ const item=catalog[fees[feeKind.value]];
+ feePrice.textContent=item?(item.price?currency(item.price):'Liên hệ'):'Chưa có báo giá';
+ if(feeAdd)feeAdd.disabled=!item;
+}
+feeKind?.addEventListener('change',syncFee);
+feeAdd?.addEventListener('click',()=>{const id=fees[feeKind?.value||'hkd'];if(id>=0)add(id)});
+
 const names={all:'Tất cả',...labels};
 function drawTabs(){
 tabs.replaceChildren();
@@ -22,14 +51,18 @@ for(const cat of categoryNames){
  const count=catalog.filter(x=>cat==='all'||x.category===cat).length;
  const b=create('button',cat===filter?'is-active':'',names[cat]+' ('+count+')');
  b.type='button';b.dataset.cat=cat;b.setAttribute('aria-pressed',String(cat===filter));
- b.addEventListener('click',()=>{filter=cat;drawTabs();drawCatalog()});tabs.append(b);
+ b.addEventListener('click',()=>{filter=cat;if(cat==='sub_hoadon')invoiceGroup='hkd';drawTabs();drawInvoiceSubtabs();drawCatalog()});tabs.append(b);
 }}
 const itemId=i=>String(i);
 function add(i){const id=itemId(i);cart[id]=Math.max(0,Math.min(999,Number(cart[id])||0))+1;persist();drawCart();cartBtn.classList.add('at-cart-pulse');setTimeout(()=>cartBtn.classList.remove('at-cart-pulse'),360)}
 function drawCatalog(){
  grid.replaceChildren();
  const term=search.value.trim().toLocaleLowerCase('vi');
- const shown=catalog.map((x,i)=>({...x,id:i})).filter(x=>(filter==='all'||x.category===filter)&&(!term||(x.name+' '+(x.specs||'')+' '+(labels[x.category]||'')).toLocaleLowerCase('vi').includes(term)));
+ const shown=catalog.map((x,i)=>({...x,id:i})).filter(x=>
+  !isFee(x)&&(filter==='all'||x.category===filter)&&
+  (filter!=='sub_hoadon'||invoiceType(x)===invoiceGroup)&&
+  (!term||(x.name+' '+(x.specs||'')+' '+(labels[x.category]||'')).toLocaleLowerCase('vi').includes(term))
+ );
  $('atPricingCount').textContent=shown.length+' sản phẩm / dịch vụ';
  for(const x of shown){
   const card=create('article','at-catalog-card');
@@ -92,6 +125,6 @@ $('atCartZalo')?.addEventListener('click',event=>{
  void copyQuote(); // Paste the copied quotation in Zalo chat.
 });
 search.addEventListener('input',drawCatalog);
-drawTabs();drawCatalog();drawCart();
+drawTabs();drawInvoiceSubtabs();drawCatalog();drawCart();syncFee();
 window.AutoTaxPricingCatalog={getCount:()=>catalog.length,openCart:open};
 })();

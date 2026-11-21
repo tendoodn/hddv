@@ -3,7 +3,7 @@
 <head>
 <script src="/auth-start-v19.js?v=20261121-account-routes20"></script>
 <script src="/theme-browser-v13.js?v=20261121-manual-v15"></script>
-<script src="/mobile-rules-v126.js?v=20261121-mobile-v15"></script>
+<script src="/mobile-rules-v126.js?v=20261121-ux23"></script>
 <script id="at-auth-private-destination-v8">
 (()=>{const url=new URL(location.href);
  if(/^\/admin\/?$/.test(url.searchParams.get('next')||'')){
@@ -28,23 +28,23 @@
 <link rel="stylesheet" href="/web/visual-hotfix-v4.css?v=20261121-loginroute">
 <link rel="stylesheet" href="/signin/signin-route-v2.css?v=20261121-fullbleed-v2">
 <link rel="stylesheet" href="/signin/signin-panels-v2.css?v=20261121-fullbleed-v2">
-<link rel="stylesheet" href="/signin/signin-framed-v3.css?v=20261121-framed3">
+<link rel="stylesheet" href="/signin/signin-framed-v3.css?v=20261121-ux23">
 <link rel="stylesheet" href="/signin/signin-final-v4.css?v=20261121-formv4">
-<link rel="stylesheet" href="/signin/signin-left-reference-v4.css?v=20261121-leftv4">
+<link rel="stylesheet" href="/signin/signin-left-reference-v4.css?v=20261121-ux23">
 <link rel="stylesheet" href="/signin/signin-tendoo-red-v8.css?v=20261121-red12">
 <link rel="stylesheet" href="/signin/signin-browser-theme-v13.css?v=20261121-browser-v13">
 <link rel="stylesheet" href="/signin/signin-contrast-v12.css?v=20261121-redglass12">
 <script defer src="/brand-browser-v13.js?v=20261121-brand-icon17"></script>
-<link rel="stylesheet" href="/ui-v15.css?v=20261121-cssclean19">
+<link rel="stylesheet" href="/ui-v15.css?v=20261121-ux23">
 <link rel="stylesheet" href="/web/liquid-glass-v17.css?v=20261121-glass-login-v17">
-<link rel="stylesheet" href="/web/auth-glass-contrast-v18.css?v=20261121-css22">
+<link rel="stylesheet" href="/web/auth-glass-contrast-v18.css?v=20261121-ux23">
 <link rel="apple-touch-icon" sizes="192x192" href="/icons/pwa-icon-192-v17.png">
 </head>
 <body class="autotax-web-main">
 <div id="atLiquidGlass" aria-hidden="true"></div>
 <main class="wrap">
 <header class="at-signin-header" aria-label="AutoTax">
- <a class="at-signin-header-brand" href="/signin/" aria-label="Đăng nhập AutoTax">
+ <a class="at-signin-header-brand" href="/" aria-label="Về trang chủ AutoTax">
   <picture><source media="(prefers-color-scheme: light)" srcset="/assets/autotax-logo-supplied-light-v4.svg?v=20261121v4">
    <img src="/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4" alt="AutoTax" width="167" height="40"></picture><span>WEB</span>
  </a>
@@ -56,7 +56,7 @@
 <dialog id="webLoginDialog" class="web-account-dialog" aria-labelledby="webLoginTitle">
  <div class="at-login-shell">
   <aside class="at-login-story" aria-label="Giới thiệu AutoTax">
-   <div class="at-login-brand"><picture><source media="(prefers-color-scheme: light)" srcset="/assets/autotax-logo-supplied-light-v4.svg?v=20261121v4"><img src="/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4" width="180" height="42" alt="AutoTax"></picture><span class="at-login-tag">Nền tảng hóa đơn</span></div>
+   <div class="at-login-brand"><a href="/" class="at-login-story-home" aria-label="Về trang chủ AutoTax"><picture><source media="(prefers-color-scheme: light)" srcset="/assets/autotax-logo-supplied-light-v4.svg?v=20261121v4"><img src="/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4" width="180" height="42" alt="AutoTax"></picture></a><span class="at-login-tag">Nền tảng hóa đơn</span></div>
    <div class="at-login-story-copy">
     <p class="at-login-story-eyebrow">Tối ưu công việc kế toán</p>
     <h2>Mọi hóa đơn,<br><span>trong một nơi.</span></h2>
@@ -76,7 +76,7 @@
 
   </aside>
   <section class="at-login-form-panel" aria-label="Thông tin đăng nhập">
-   <div class="at-login-mobile-brand"><picture><source media="(prefers-color-scheme: light)" srcset="/assets/autotax-logo-supplied-light-v4.svg?v=20261121v4"><img src="/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4" alt="AutoTax" width="144" height="34"></picture><span>Tra cứu HĐĐT</span></div>
+   <div class="at-login-mobile-brand"><a href="/" class="at-login-mobile-home" aria-label="Về trang chủ AutoTax"><picture><source media="(prefers-color-scheme: light)" srcset="/assets/autotax-logo-supplied-light-v4.svg?v=20261121v4"><img src="/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4" alt="AutoTax" width="144" height="34"></picture></a><span>Tra cứu HĐĐT</span></div>
    <form id="webLoginForm">
     <p class="at-login-kicker">Tài khoản AutoTax</p>
     <div class="web-dialog-head"><h2 id="webLoginTitle">Chào mừng quay lại!</h2><button type="button" data-web-close="webLoginDialog" aria-label="Đóng">✕</button></div>

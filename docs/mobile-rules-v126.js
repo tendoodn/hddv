@@ -33,7 +33,7 @@
   document.addEventListener('DOMContentLoaded',lockViewport,{once:true});
  const style=document.createElement('style');
  style.id='autotax-mobile-lock-style';
- style.textContent='html.autotax-mobile-lock,html.autotax-mobile-lock body{touch-action:pan-x pan-y;-webkit-text-size-adjust:130%!important;text-size-adjust:130%!important}html.autotax-mobile-lock.autotax-lite-no-pinch,html.autotax-mobile-lock.autotax-lite-no-pinch body{-webkit-text-size-adjust:130%!important;text-size-adjust:130%!important}';
+ style.textContent='html.autotax-mobile-lock,html.autotax-mobile-lock body{touch-action:pan-x pan-y;-webkit-text-size-adjust:110%!important;text-size-adjust:110%!important}html.autotax-mobile-lock.autotax-lite-no-pinch,html.autotax-mobile-lock.autotax-lite-no-pinch body{-webkit-text-size-adjust:110%!important;text-size-adjust:110%!important}';
  (document.head||root).append(style);
  const block=e=>{
   const multi=!!e.touches&&e.touches.length>1;

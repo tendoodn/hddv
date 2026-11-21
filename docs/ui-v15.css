@@ -105,9 +105,9 @@ html[data-at-theme] #usageMode:disabled{opacity:.95!important}
  html.at-workspace-route #atSidebarTrigger{display:grid!important;place-items:center!important;position:fixed!important;
   z-index:1012!important;top:8px!important;left:8px!important;min-width:43px!important;min-height:43px!important}
  html.at-workspace-route #atSidebarBackdrop:not([hidden]){display:block!important;z-index:1005!important;position:fixed!important}
- html.at-workspace-route #atSidebar .at-side-nav :is(button,summary){font-size:clamp(16px,4vw,19px)!important;min-height:51px!important}
- html.at-workspace-route #atSidebar .at-side-nav .at-side-submenu button{font-size:clamp(15px,3.7vw,18px)!important;min-height:46px!important}
- html.at-workspace-route #atSidebar .at-side-bottom{font-size:clamp(14px,3.4vw,17px)!important}
+ html.at-workspace-route #atSidebar .at-side-nav :is(button,summary){font-size:clamp(14px,3.4vw,16px)!important;min-height:48px!important}
+ html.at-workspace-route #atSidebar .at-side-nav .at-side-submenu button{font-size:clamp(13px,3.15vw,15px)!important;min-height:43px!important}
+ html.at-workspace-route #atSidebar .at-side-bottom{font-size:clamp(12px,2.9vw,14px)!important}
  html.at-workspace-route #atSidebar .at-side-copy{font-size:inherit!important}
  html.at-workspace-route #atSidebar .at-side-head{min-height:68px!important;height:68px!important}
  html.at-workspace-route:not(.autotax-auth-gated) body>main.wrap>.topbar{

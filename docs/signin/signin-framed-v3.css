@@ -193,16 +193,22 @@ html.at-signin-framed #webLoginDialog .at-auth-panel:not([hidden]) {max-height:1
  html.at-signin-framed #webLoginDialog #webLoginForm input {background:#fff!important;color:#172033!important}
 }
 @media(max-width:760px), (max-width:1100px) and (pointer:coarse) {
+ html.at-signin-framed,html.at-signin-framed body{
+  height:100svh!important;min-height:0!important;max-height:100svh!important;
+  overflow:hidden!important;overscroll-behavior:none!important;
+ }
  html.at-signin-framed body>main.wrap {
-  padding:clamp(8px,2vw,15px)!important;gap:0!important;
+  padding:clamp(6px,1.4vh,12px)!important;gap:0!important;
   width:100%!important;max-width:100%!important;
+  height:100svh!important;min-height:0!important;max-height:100svh!important;
+  overflow:hidden!important;
  }
  html.at-signin-framed .at-signin-header {display:none!important}
  html.at-signin-framed #webLoginDialog {
   flex:0 1 auto!important;width:min(450px,100%)!important;
   max-width:450px!important;
-  height:min(620px,calc(100dvh - 20px))!important;
-  max-height:calc(100dvh - 16px)!important;
+  height:calc(100svh - 12px)!important;
+  max-height:calc(100svh - 12px)!important;
   margin:auto!important;border-radius:18px!important;
  }
  html.at-signin-framed #webLoginDialog .at-login-shell {
@@ -216,7 +222,12 @@ html.at-signin-framed #webLoginDialog .at-auth-panel:not([hidden]) {max-height:1
   min-height:0!important;overflow:hidden!important;
  }
  html.at-signin-framed #webLoginDialog .at-login-mobile-brand {
-  display:flex!important;margin:0 0 clamp(8px,2vh,16px)!important;
+  display:flex!important;position:relative!important;top:auto!important;left:auto!important;
+  align-items:center!important;flex:0 0 auto!important;min-height:32px!important;
+  margin:0 0 clamp(6px,1.4vh,12px)!important;
+ }
+ html.at-signin-framed #webLoginDialog .at-login-mobile-home{
+  display:inline-flex!important;align-items:center!important;max-width:65%!important;
  }
  html.at-signin-framed #webLoginDialog .at-login-mobile-brand img {
   width:clamp(120px,34vw,155px)!important;max-width:60%!important;

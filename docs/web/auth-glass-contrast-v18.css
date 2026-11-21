@@ -373,12 +373,15 @@ html.at-lite-workspace-theme body.at-lite-page{
   display:flex!important;flex-direction:column!important;width:min(310px,88vw)!important;min-width:0!important;
   height:100vh!important;height:100dvh!important;min-height:100dvh!important;max-height:100dvh!important;
   padding:max(8px,env(safe-area-inset-top)) 10px max(12px,env(safe-area-inset-bottom))!important;
-  overflow-x:hidden!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch!important;
-  overscroll-behavior:contain!important;touch-action:pan-y!important
+  overflow:hidden!important;overscroll-behavior:contain!important;touch-action:auto!important
  }
  html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-head{
   display:flex!important;position:relative!important;align-items:center!important;flex:0 0 auto!important;
   min-height:60px!important;height:auto!important;padding:7px 49px 11px 4px!important
+ }
+ html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-head .at-side-brand-link{
+  display:flex!important;align-items:center!important;flex:1 1 auto!important;min-width:0!important;
+  text-decoration:none!important;overflow:hidden!important
  }
  html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-head picture{
   display:block!important;flex:1 1 auto!important;min-width:0!important
@@ -393,12 +396,14 @@ html.at-lite-workspace-theme body.at-lite-page{
   display:none!important;pointer-events:none!important
  }
  html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-nav{
-  display:flex!important;flex:0 0 auto!important;width:100%!important;
+  display:flex!important;flex:1 1 auto!important;width:100%!important;min-height:0!important;
+  overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;
+  -webkit-overflow-scrolling:touch!important;touch-action:pan-y!important;
   position:relative!important;pointer-events:auto!important
  }
  html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-bottom{
   display:flex!important;flex:0 0 auto!important;width:100%!important;
-  margin-top:auto!important;position:relative!important
+  margin-top:0!important;position:relative!important
  }
  html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-nav :is(button,summary){
   pointer-events:auto!important;touch-action:manipulation!important;
@@ -411,9 +416,26 @@ html.at-lite-workspace-theme body.at-lite-page{
  html.at-lite-workspace-theme:not(.autotax-auth-gated) body>main.wrap{
   padding-left:6px!important;padding-right:6px!important
  }
+ /* Keep the mobile sign-in viewport stationary. Restore internal scrolling
+    only for extremely short screens or an active software keyboard. */
+ html.at-signin-framed #webLoginDialog .at-login-form-panel{
+  overflow:hidden!important;overscroll-behavior:none!important;
+  justify-content:safe center!important
+ }
+ html.at-signin-framed #webLoginDialog #webLoginForm{
+  flex:0 1 auto!important;min-height:0!important;
+  max-height:100%!important;overflow:hidden!important
+ }
  /* Static light on narrow devices avoids repainting two fixed compositing layers. */
  html.at-workspace-route body>#atLiquidGlass::before,
  html.at-workspace-route body>#atLiquidGlass::after{
   animation:none!important;transform:none!important
+ }
+}
+
+@media(max-height:620px) and (max-width:1100px){
+ html.at-signin-framed #webLoginDialog #webLoginForm,
+ html.at-signin-framed #webLoginDialog .at-auth-panel:not([hidden]){
+  overflow-y:auto!important;overscroll-behavior:contain!important;
  }
 }

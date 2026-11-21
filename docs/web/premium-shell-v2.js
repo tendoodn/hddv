@@ -23,11 +23,19 @@
  const broadcastTheme=()=>{updateTheme();sendAccountTheme();sendPricingTheme()};
  colorQuery.addEventListener?.('change',broadcastTheme);
  window.addEventListener('autotax-theme-change',()=>{sendAccountTheme();sendPricingTheme()});
- $('atThemeToggle')?.addEventListener('click',()=>{
+ const cycleTheme=()=>{
   const modes=['system','light','dark'];
   const current=window.AutoTaxTheme?.getChoice?.()||'system';
-  window.AutoTaxTheme?.set?.(modes[(modes.indexOf(current)+1)%modes.length]);
- });
+  const next=modes[(modes.indexOf(current)+1)%modes.length];
+  window.AutoTaxTheme?.set?.(next);
+  const mobileButton=$('atMobileThemeToggle');
+  if(mobileButton){
+   mobileButton.title='Giao diện: '+(next==='system'?'theo hệ thống':next==='light'?'sáng':'tối');
+   mobileButton.setAttribute('aria-label','Đổi giao diện, hiện '+(next==='system'?'theo hệ thống':next==='light'?'sáng':'tối'));
+  }
+ };
+ $('atThemeToggle')?.addEventListener('click',cycleTheme);
+ $('atMobileThemeToggle')?.addEventListener('click',cycleTheme);
  frame.addEventListener('load',sendAccountTheme);
  priceFrame.addEventListener('load',sendPricingTheme);
  const setExpanded=expanded=>{

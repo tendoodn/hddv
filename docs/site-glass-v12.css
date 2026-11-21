@@ -1,0 +1,61 @@
+/* AutoTax v12 — shared moving liquid-glass background for portals and public service pages.
+   Scoped to explicit route classes, never PDF canvases or invoice renderers.
+   Colors use muted neutral gray and true red, no legacy rose/purple palette. */
+html.at-glass-portal-v12,html.at-glass-info-v12{
+ --at-glass-red-light:rgba(201,17,44,.09);
+ --at-glass-gray-light:rgba(114,123,137,.10);
+ --at-glass-red-dark:rgba(200,18,44,.13);
+ --at-glass-gray-dark:rgba(120,126,138,.10);
+}
+html.at-glass-portal-v12 body,
+html.at-glass-info-v12 body{
+ background-image:radial-gradient(ellipse at 16% 22%,var(--at-glass-red-light),transparent 39%),
+ radial-gradient(ellipse at 87% 65%,var(--at-glass-gray-light),transparent 43%)!important;
+ background-size:145% 145%,160% 160%!important;
+ animation:atPortalGlassDrift 27s ease-in-out infinite alternate;
+}
+@media(prefers-color-scheme:dark){
+ html.at-glass-portal-v12 body,
+ html.at-glass-info-v12 body{
+  background-image:radial-gradient(ellipse at 16% 22%,var(--at-glass-red-dark),transparent 39%),
+  radial-gradient(ellipse at 87% 65%,var(--at-glass-gray-dark),transparent 43%)!important;
+ }
+}
+@keyframes atPortalGlassDrift{
+ 0%{background-position:0% 0%,100% 100%}
+ 50%{background-position:35% 45%,50% 30%}
+ 100%{background-position:85% 95%,15% 0%}
+}
+@media(prefers-reduced-motion:reduce){
+ html.at-glass-portal-v12 body,html.at-glass-info-v12 body{animation:none!important}
+}
+/* Account and admin: preserve table separation and readable informational copy. */
+@media(prefers-color-scheme:light){
+ html.at-glass-portal-v12{color-scheme:light!important}
+ html.at-glass-portal-v12 body{background-color:#f3f5f7!important;color:#18212e!important}
+ html.at-glass-portal-v12 body :is(.panel,.card,.stat,.plan,.mode-card,.settings-panel,.section-card,.admin-fold){
+  background-color:#fff!important;color:#18212e!important;border-color:#d0d8e2!important
+ }
+ html.at-glass-portal-v12 body :is(.muted,.sub,.help-text,.hint,.field-help){
+  color:#465364!important;-webkit-text-fill-color:#465364!important;opacity:1!important
+ }
+ html.at-glass-portal-v12 body table thead th{background:#e8edf2!important;color:#17202e!important}
+ html.at-glass-portal-v12 body table tbody tr:nth-child(even):not(.selected)>td{
+  background-color:#f1f4f7!important;color:#17202e!important
+ }
+ html.at-glass-portal-v12 body table tbody tr:nth-child(odd):not(.selected)>td{
+  background-color:#fff!important;color:#17202e!important
+ }
+}
+@media(prefers-color-scheme:dark){
+ html.at-glass-portal-v12 body :is(.muted,.sub,.help-text,.hint,.field-help){
+  color:#c9c9d0!important;-webkit-text-fill-color:#c9c9d0!important;opacity:1!important
+ }
+ html.at-glass-portal-v12 body table tbody tr:nth-child(even):not(.selected)>td{
+  background-color:#29292f!important;color:#f1f1f5!important
+ }
+ html.at-glass-portal-v12 body table tbody tr:nth-child(odd):not(.selected)>td{
+  background-color:#202025!important;color:#f1f1f5!important
+ }
+}
+/* No global button or brand rules: the checkout, logo PNG and invoice PDF remain untouched. */

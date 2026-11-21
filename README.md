@@ -18,7 +18,7 @@ Dự án AutoTax bản phát hành **1.2.3**. Repository private này là nguồ
 - Đồng bộ logo AutoTax trên Web, Lite, Add-on, PWA và Android.
 - Lite dùng trình xem hóa đơn tối ưu cho màn hình điện thoại và bảng danh sách có trạng thái “Đã nhập” lưu cục bộ.
 - APK không có native header, có thanh điều hướng 4 mục: Tra cứu HĐĐT, Tra cứu MST, Báo giá HĐĐT, Tài khoản.
-- Trang `/user/` khi chưa đăng nhập chuyển về trang chủ, không chuyển sang 404.
+- Đã loại bỏ hoàn toàn đường dẫn `/user/`. Thông tin tài khoản, nhóm và tin nhắn được hiển thị trong sidebar của Web/Lite; trang thành phần nội bộ `web/account-embedded.html` không có chế độ truy cập độc lập.
 - Web/Lite/Add-on giữ chung logic đăng nhập, CAPTCHA, quyền MST và cache hóa đơn.
 - Luồng PDF nguồn do AutoTax phụ trách ưu tiên **nhà phát hành → cổng hoadondientu/CQT**. Không thay đổi renderer PDF riêng.
 

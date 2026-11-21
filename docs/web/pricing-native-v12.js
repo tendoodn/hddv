@@ -74,7 +74,7 @@ function buildQuote(){
   count+=qty;lines.push('- '+x.name+' × '+qty+': '+currency(x.price*qty));total+=x.price*qty;
  }
  if(!count)return '';
- lines.push('Tổng tham khảo: '+currency(total));return lines.join('\\n');
+ lines.push('Tổng tham khảo: '+currency(total));return lines.join('\n');
 }
 async function copyQuote(){
  const quote=buildQuote();if(!quote)return false;

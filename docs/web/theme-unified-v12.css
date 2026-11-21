@@ -1,13 +1,13 @@
 /* AutoTax palette v12: one authoritative cross-route red / charcoal / neutral palette.
  * Replaces obsolete burgundy-v7 and duplicated theme blocks of tendoo-red-v8 and ui-clean-v10.
  * Interface-only: do not override printable invoices, PDF viewer canvases or document branding. */
-:root{--at-red:#ef0039;--at-red-hover:#c90032;--at-green:#067540;--at-glass-blur:18px}
+:root{--at-red:#e00024;--at-red-hover:#ad1023;--at-green:#067540;--at-glass-blur:18px}
 html[data-at-theme="light"]{
  color-scheme:light!important;
  --at-bg:#f3f5f7;--at-surface:#fff;--at-card:rgba(255,255,255,.94);
  --at-nav:#fff;--at-raised:#eef1f5;--at-field:#fff;
  --at-ink:#17202e;--at-muted:#4b5565;--at-border:#cdd6e1;
- --at-accent:#d90035;--at-accent-hover:#ae0029;--at-soft:#fff0f1;
+ --at-accent:#b40d27;--at-accent-hover:#901324;--at-soft:#fff0f1;
  --at-shadow:0 8px 28px #1d273211;
 }
 html[data-at-theme="dark"]{
@@ -15,7 +15,7 @@ html[data-at-theme="dark"]{
  --at-bg:#0e0e11;--at-surface:#19191d;--at-card:#202024;
  --at-nav:#151518;--at-raised:#2b2b31;--at-field:#242428;
  --at-ink:#f5f5f6;--at-muted:#c3c3cc;--at-border:#48484f;
- --at-accent:#ff1744;--at-accent-hover:#e00033;--at-soft:rgba(255,23,68,.14);
+ --at-accent:#ff4a51;--at-accent-hover:#e00024;--at-soft:rgba(255,23,68,.14);
  --at-shadow:0 15px 38px #0006;
 }
 html[data-at-theme] body:is(.autotax-web-main,.at-lite-page){

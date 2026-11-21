@@ -1,0 +1,145 @@
+/* AutoTax login v13: single browser-reported theme for BOTH halves.
+   This stylesheet is loaded after all legacy login skins; never change auth JS. */
+html.at-signin-framed[data-at-theme="light"]{
+ color-scheme:light!important;--at-bg:#f2f4f7;--at-surface:#fff;--at-card:#fff;
+ --at-raised:#eef1f5;--at-field:#f2f5fa;--at-ink:#182232;--at-muted:#485768;
+ --at-border:#cdd6e1;--at-soft:rgba(203,21,44,.07);--at-accent:#c3112b;
+ --at-accent-hover:#a00e25;--at-shadow:0 24px 54px rgba(28,36,46,.12)
+}
+html.at-signin-framed[data-at-theme="dark"]{
+ color-scheme:dark!important;--at-bg:#101114;--at-surface:#191b20;--at-card:#191b20;
+ --at-raised:#292c34;--at-field:#2a3040;--at-ink:#f5f6f8;--at-muted:#c6ccd7;
+ --at-border:#434952;--at-soft:rgba(223,18,42,.14);--at-accent:#ff424d;
+ --at-accent-hover:#e00024;--at-shadow:0 25px 65px rgba(0,0,0,.38)
+}
+html.at-signin-framed[data-at-theme="light"] body{
+ background:radial-gradient(ellipse 70% 60% at 14% 18%,rgba(202,21,44,.085),transparent 70%),#f3f5f8!important;
+ color:#182232!important
+}
+html.at-signin-framed[data-at-theme="dark"] body{
+ background:radial-gradient(ellipse 75% 60% at 20% 10%,rgba(165,19,43,.17),transparent 75%),#101114!important;
+ color:#f5f6f8!important
+}
+html.at-signin-framed[data-at-theme] #webLoginDialog{
+ background:var(--at-surface)!important;border-color:var(--at-border)!important;
+ box-shadow:var(--at-shadow)!important
+}
+/* The story panel is deliberately light when the form is light, and dark when dark.
+   More specific than the old pointer:fine and dark storyboard styles. */
+html.at-signin-framed[data-at-theme="light"] #webLoginDialog .at-login-story{
+ background:radial-gradient(ellipse 85% 60% at 90% 8%,rgba(195,25,48,.09),transparent 72%),
+ linear-gradient(138deg,#fff,#edf1f5 55%,#f8f9fb)!important;
+ color:#182232!important
+}
+html.at-signin-framed[data-at-theme="dark"] #webLoginDialog .at-login-story{
+ background:radial-gradient(ellipse 75% 60% at 90% 8%,rgba(173,15,38,.20),transparent 75%),
+ linear-gradient(145deg,#202026,#17191e 65%,#111318)!important;
+ color:#f5f6f8!important
+}
+html.at-signin-framed[data-at-theme="light"] #webLoginDialog .at-login-story::before,
+html.at-signin-framed[data-at-theme="light"] #webLoginDialog .at-login-story::after{
+ border-color:rgba(164,43,60,.13)!important;
+ background:linear-gradient(160deg,rgba(174,45,62,.045),transparent 75%)!important;
+ box-shadow:none!important
+}
+html.at-signin-framed[data-at-theme="dark"] #webLoginDialog .at-login-story::before,
+html.at-signin-framed[data-at-theme="dark"] #webLoginDialog .at-login-story::after{
+ border-color:rgba(226,80,93,.13)!important;
+ background:linear-gradient(160deg,rgba(130,20,35,.13),transparent 75%)!important;
+ box-shadow:none!important
+}
+html.at-signin-framed[data-at-theme="light"] #webLoginDialog .at-login-story-eyebrow{
+ color:#a60c26!important;-webkit-text-fill-color:#a60c26!important
+}
+html.at-signin-framed[data-at-theme="dark"] #webLoginDialog .at-login-story-eyebrow{
+ color:#ff9197!important;-webkit-text-fill-color:#ff9197!important
+}
+html.at-signin-framed[data-at-theme="light"] #webLoginDialog .at-login-story-copy h2{
+ color:#162033!important;-webkit-text-fill-color:#162033!important
+}
+html.at-signin-framed[data-at-theme="dark"] #webLoginDialog .at-login-story-copy h2{
+ color:#f7f7fa!important;-webkit-text-fill-color:#f7f7fa!important
+}
+html.at-signin-framed[data-at-theme] #webLoginDialog .at-login-story-copy h2 span{
+ color:var(--at-accent)!important;-webkit-text-fill-color:var(--at-accent)!important
+}
+html.at-signin-framed[data-at-theme="light"] #webLoginDialog .at-login-story-copy p:last-child{
+ color:#435065!important;-webkit-text-fill-color:#435065!important
+}
+html.at-signin-framed[data-at-theme="dark"] #webLoginDialog .at-login-story-copy p:last-child{
+ color:#c7cbd2!important;-webkit-text-fill-color:#c7cbd2!important
+}
+html.at-signin-framed[data-at-theme="light"] #webLoginDialog .at-login-tag{
+ color:#7d1628!important;background:#fff!important;border-color:#c5cbd5!important
+}
+html.at-signin-framed[data-at-theme="dark"] #webLoginDialog .at-login-tag{
+ color:#f3f4f6!important;background:#303038!important;border-color:#5b4248!important
+}
+html.at-signin-framed[data-at-theme="light"] #webLoginDialog .at-login-showcase{
+ background:rgba(255,255,255,.91)!important;border-color:#cbd5df!important;
+ color:#182232!important;box-shadow:0 8px 22px rgba(24,32,46,.10)!important
+}
+html.at-signin-framed[data-at-theme="dark"] #webLoginDialog .at-login-showcase{
+ background:rgba(29,31,37,.93)!important;border-color:#4d535e!important;
+ color:#f3f5f8!important;box-shadow:0 10px 25px rgba(0,0,0,.19)!important
+}
+html.at-signin-framed[data-at-theme="light"] #webLoginDialog :is(.at-login-showcase-title strong,.at-login-feature){
+ color:#1c283a!important;-webkit-text-fill-color:#1c283a!important
+}
+html.at-signin-framed[data-at-theme="light"] #webLoginDialog :is(.at-login-showcase-title small,.at-login-story-foot){
+ color:#4c5c6e!important;-webkit-text-fill-color:#4c5c6e!important
+}
+html.at-signin-framed[data-at-theme="dark"] #webLoginDialog :is(.at-login-showcase-title strong,.at-login-feature){
+ color:#f1f4f7!important;-webkit-text-fill-color:#f1f4f7!important
+}
+html.at-signin-framed[data-at-theme="dark"] #webLoginDialog :is(.at-login-showcase-title small,.at-login-story-foot){
+ color:#bec5cf!important;-webkit-text-fill-color:#bec5cf!important
+}
+html.at-signin-framed[data-at-theme] #webLoginDialog .at-login-feature>span:first-child{
+ background:var(--at-raised)!important;color:var(--at-accent)!important
+}
+html.at-signin-framed[data-at-theme] #webLoginDialog .at-login-feature>span:last-child{
+ color:var(--at-theme-green,#087744)!important;-webkit-text-fill-color:var(--at-theme-green,#087744)!important
+}
+html.at-signin-framed[data-at-theme="dark"]{--at-theme-green:#6df0a5}
+html.at-signin-framed[data-at-theme] #webLoginDialog .at-login-showcase-mark{
+ background:linear-gradient(145deg,#e00024,#ad1023)!important;color:#fff!important
+}
+html.at-signin-framed[data-at-theme] #webLoginDialog .at-login-showcase-head{
+ border-bottom-color:var(--at-border)!important
+}
+html.at-signin-framed[data-at-theme="light"] #webLoginDialog .at-login-form-panel{
+ background:#fff!important;color:#182232!important
+}
+html.at-signin-framed[data-at-theme="dark"] #webLoginDialog .at-login-form-panel{
+ background:#191b20!important;color:#f3f5f8!important
+}
+html.at-signin-framed[data-at-theme] #webLoginDialog :is(.at-login-form-panel h1,.at-login-form-panel h2,.at-login-form-panel label,.at-auth-panel label){
+ color:var(--at-ink)!important;-webkit-text-fill-color:var(--at-ink)!important;opacity:1!important
+}
+html.at-signin-framed[data-at-theme] #webLoginDialog :is(.at-login-subtitle,.at-login-helper,.autotax-identity-hint){
+ color:var(--at-muted)!important;-webkit-text-fill-color:var(--at-muted)!important;opacity:1!important
+}
+html.at-signin-framed[data-at-theme] #webLoginDialog :is(.at-login-field input,.at-auth-panel input){
+ color:var(--at-ink)!important;-webkit-text-fill-color:var(--at-ink)!important;
+ background:var(--at-field)!important;border-color:var(--at-border)!important;
+ color-scheme:inherit!important
+}
+html.at-signin-framed[data-at-theme] #webLoginDialog :is(.at-login-field input,.at-auth-panel input)::placeholder{
+ color:var(--at-muted)!important;-webkit-text-fill-color:var(--at-muted)!important
+}
+html.at-signin-framed[data-at-theme] #webLoginDialog :is(#webLoginSubmit,#webSignupSubmit,#webForgotSubmit,#webNewPasswordSave){
+ background:#e00024!important;color:#fff!important;-webkit-text-fill-color:#fff!important;
+ border-color:#e00024!important
+}
+html.at-signin-framed[data-at-theme] #webLoginDialog :is(#webLoginSubmit,#webSignupSubmit,#webForgotSubmit,#webNewPasswordSave):hover{
+ background:#ad1023!important;border-color:#ad1023!important
+}
+html.at-signin-framed[data-at-theme] #webLoginDialog :is(.at-login-support,.at-login-support a,.autotax-identity-hint a){
+ color:var(--at-accent)!important;-webkit-text-fill-color:var(--at-accent)!important;opacity:1!important
+}
+/* Desktop browser colors may be overridden by proprietary force-dark extensions:
+   browser preference is readable only if exposed via prefers-color-scheme. */
+@media (prefers-reduced-motion:reduce){
+ html.at-signin-framed[data-at-theme] body{animation:none!important}
+}

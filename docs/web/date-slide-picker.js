@@ -24,7 +24,7 @@
    return b;
   };
   const shift=delta=>{shown=new Date(shown.getFullYear(),shown.getMonth()+delta,1);draw()};
-  const close=()=>{popup.hidden=true;fromButton.setAttribute('aria-expanded','false');toButton.setAttribute('aria-expanded','false')};
+  const close=()=>{popup.hidden=true;fromButton.setAttribute('aria-expanded','false');toButton.setAttribute('aria-expanded','false');from.setAttribute('aria-expanded','false');to.setAttribute('aria-expanded','false')};
   function pick(date){
    const iso=dayISO(date);
    onSelect(field==='from'?'fromDate':'toDate',iso);
@@ -38,6 +38,8 @@
    popup.hidden=false;
    fromButton.setAttribute('aria-expanded',String(which==='from'));
    toButton.setAttribute('aria-expanded',String(which==='to'));
+   from.setAttribute('aria-expanded',String(which==='from'));
+   to.setAttribute('aria-expanded',String(which==='to'));
    draw();
   }
   function draw(){
@@ -91,8 +93,18 @@
   [[from,fromButton,'from'],[to,toButton,'to']].forEach(([input,trigger,kind])=>{
     trigger.setAttribute('aria-haspopup','dialog');
     trigger.setAttribute('aria-expanded','false');
-    trigger.addEventListener('click',event=>{event.preventDefault();popup.hidden||kind!==field?open(kind):close()});
-    input.addEventListener('keydown',event=>{if(event.key==='Escape')close()});
+    trigger.addEventListener('click',event=>{
+      event.preventDefault();popup.hidden||kind!==field?open(kind):close();
+    });
+    // Tapping the DD/MM/YYYY field itself must open the same custom calendar.
+    // Keep typing support for users entering dates through the keyboard.
+    input.setAttribute('aria-haspopup','dialog');
+    input.setAttribute('aria-expanded','false');
+    input.addEventListener('click',()=>open(kind));
+    input.addEventListener('keydown',event=>{
+      if(event.key==='Escape'){close();return}
+      if(event.key==='ArrowDown'&&event.altKey){event.preventDefault();open(kind)}
+    });
   });
   popup.addEventListener('touchstart',event=>{touchX=event.touches[0]?.clientX??null},{passive:true});
   popup.addEventListener('touchend',event=>{

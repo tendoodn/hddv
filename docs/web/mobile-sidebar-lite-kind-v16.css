@@ -119,7 +119,7 @@ html.at-lite-workspace-theme[data-at-theme] body #searchForm .autotax-kind-optio
  }
  html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-nav,
  html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-bottom {
-  display:flex!important;
+  display:flex!important;flex-direction:column!important;
  }
  html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-copy,
  html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-foot,

@@ -13,7 +13,7 @@ const get=p=>readFileSync(join(root,p),'utf8');
 const read=p=>readFileSync(join(root,p));
 test('Visible, accessible animated glass layer under content on Web, Lite and signin',()=>{
  const css=get('docs/web/liquid-glass-v17.css');
- for(const p of ['docs/index.html','docs/lite/index.html','docs/signin/index.html','docs/user/index.html','docs/admin/index.html']){
+ for(const p of ['docs/index.html','docs/lite/index.html','docs/signin/index.html','docs/web/account-embedded.html','docs/admin/index.html']){
   const page=get(p);
   assert.match(page,/id="atLiquidGlass"/,p);
   assert.match(page,/at-liquid-glass-v17/,p);
@@ -37,12 +37,12 @@ test('Sign-in privacy and manual theme switch share a single row',()=>{
 });
 test('PWA manifests list precisely square new favicon-derived icons',()=>{
  const required=['/icons/pwa-icon-192-v17.png','/icons/pwa-icon-512-v17.png','/icons/pwa-maskable-512-v17.png'];
- for(const p of ['docs/manifest.webmanifest','docs/lite/manifest.webmanifest','docs/user/manifest.webmanifest','docs/admin/manifest.webmanifest','docs/baogia/manifest.webmanifest','docs/pdf/manifest.webmanifest']){
+ for(const p of ['docs/manifest.webmanifest','docs/lite/manifest.webmanifest','docs/admin/manifest.webmanifest','docs/baogia/manifest.webmanifest','docs/pdf/manifest.webmanifest']){
   const data=JSON.parse(get(p));
   assert.deepEqual(data.icons.map(x=>x.src),required,p);
   assert.deepEqual(data.icons.map(x=>x.sizes),['192x192','512x512','512x512'],p);
  }
- for(const p of ['docs/index.html','docs/lite/index.html','docs/user/index.html','docs/admin/index.html','docs/baogia/index.html','docs/pdf/index.html'])
+ for(const p of ['docs/index.html','docs/lite/index.html','docs/web/account-embedded.html','docs/admin/index.html','docs/baogia/index.html','docs/pdf/index.html'])
   assert.match(get(p),/manifest\.webmanifest\?v=20261121-newlogo17/);
 });
 test('Square icons are generated from verified original PNG with valid PNG headers',()=>{
@@ -79,6 +79,6 @@ test('Cloudflare Pages build publishes generated icons and preserves the origina
  assert.match(build,/Original user PNG was altered/);
  assert.match(build,/assert\.equal\(launcherIcons\.length,3/);
  for(const p of ['docs/sw.js','docs/lite/sw.js']){
-  const sw=get(p);assert.match(sw,/pwa-icon-512-v17\.png/);assert.match(sw,/glassbrand17/);
+  const sw=get(p);assert.match(sw,/pwa-icon-512-v17\.png/);assert.match(sw,/account-routes20/);
  }
 });

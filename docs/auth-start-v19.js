@@ -25,9 +25,14 @@
   // A stale cached token is not proof of authentication. Existing Supabase
   // session listeners alone grant access. Fallback to a usable sign-in form
   // when a network/script failure leaves the root's auth gate unresolved.
+  // A successful sign-in can be followed by a cold 40+ script reload. Give
+  // that first navigation time to initialize instead of bouncing back to login.
+  let freshLogin=false;
+  try{freshLogin=Date.now()-Number(sessionStorage.getItem('autotax_auth_login_grace_v19')||0)<20000}catch{}
+  const hardLimit=freshLogin?16000:7000;
   setTimeout(()=>{
    if(document.documentElement.classList.contains('autotax-auth-gated'))signIn(true);
-  },2600);
+  },hardLimit);
  }
  function resetLocalSession(){
   for(const store of [localStorage,sessionStorage]){

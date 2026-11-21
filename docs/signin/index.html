@@ -1,6 +1,14 @@
 <!doctype html>
 <html lang="vi" class="autotax-auth-gated at-login-route at-signin-framed">
 <head>
+<script id="at-auth-private-destination-v8">
+(()=>{const url=new URL(location.href);
+ if(/^\/admin\/?$/.test(url.searchParams.get('next')||'')){
+  url.searchParams.delete('next');
+  history.replaceState(null,'',url.pathname+url.search+url.hash);
+ }
+})();
+</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fff8fa">
@@ -118,7 +126,7 @@
 <script id="autotax-supabase-cdn-fallback">if(!window.supabase){document.write('<scr'+'ipt src="https://unpkg.com/@supabase/supabase-js@2.76.1/dist/umd/supabase.js"></scr'+'ipt>')}</script>
 <script src="/account-flow.js?v=20261107pass8"></script>
 <script src="/auth-extension-bridge.js?v=1.2.30.4.12"></script>
-<script src="/signin/signin-auth-v1.js?v=20261121-fullbleed-v2"></script>
+<script src="/signin/signin-auth-v1.js?v=20261121-private-route8"></script>
 <script src="/password-toggle.js?v=116"></script>
 </body>
 </html>

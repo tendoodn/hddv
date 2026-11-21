@@ -258,3 +258,19 @@ html[data-at-theme="light"] body #stockStatus:not(.is-error){color:#08713e!impor
 html[data-at-theme="dark"] body #stockStatus:not(.is-error){color:#60eaa3!important;-webkit-text-fill-color:#60eaa3!important;opacity:1!important}
 html[data-at-theme="light"] body #stockStatus.is-error{color:#a91729!important;-webkit-text-fill-color:#a91729!important}
 html[data-at-theme="dark"] body #stockStatus.is-error{color:#ff8795!important;-webkit-text-fill-color:#ff8795!important}
+
+/* The old Zalo widget became nearly invisible when hovered while collapsed.
+   Keep it legible and reveal the full contact target on pointer/focus. */
+#autotaxZaloDock.collapsed:hover,
+#autotaxZaloDock.collapsed:focus-within{transform:translateX(0)!important}
+#autotaxZaloDock #autotaxZaloSlide{
+ background:#0658be!important;color:#fff!important;-webkit-text-fill-color:#fff!important;
+ border:1px solid #fff7!important;font-weight:850!important;opacity:1!important;
+ box-shadow:0 4px 18px rgba(0,24,70,.3)!important
+}
+#autotaxZaloDock:hover #autotaxZaloSlide,
+#autotaxZaloDock:focus-within #autotaxZaloSlide{
+ background:#034394!important;color:#fff!important;-webkit-text-fill-color:#fff!important;
+ opacity:1!important;filter:none!important
+}
+#autotaxZaloDock>a{color:#fff!important;-webkit-text-fill-color:#fff!important;opacity:1!important}

@@ -226,7 +226,7 @@ html[data-at-ui-theme] .autotax-payment-modal{
  margin:auto!important;zoom:1!important
 }
 html[data-at-ui-theme] .autotax-payment-modal .payment-qr{
- --qr-available-height:min(310px,calc(100dvh - 315px));
+ --qr-available-height:clamp(180px,calc(100dvh - 365px),275px);
  width:min(100%,var(--qr-available-height))!important;
  max-height:var(--qr-available-height)!important;margin:4px auto!important
 }

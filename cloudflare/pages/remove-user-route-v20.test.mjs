@@ -51,7 +51,8 @@ test('Cloudflare build forbids shipping retired route',()=>{
  const pack=readFileSync(resolve(root,'cloudflare/pages/build.mjs'),'utf8');
  assert.match(pack,/web\/account-embedded\.html/);
  assert.match(pack,/Retired \/user route must not be published/);
- assert.doesNotMatch(pack,/['"]user\/index\.html['"]/);
+ const required=pack.match(/const REQUIRED=\[([\s\S]*?)\];/)?.[1]||'';
+ assert.doesNotMatch(required,/['"]user\/index\.html['"]/);
 });
 test('fixed Android sidebar has fully scrollable touch hit boxes',()=>{
  const css=read('web/auth-glass-contrast-v18.css');

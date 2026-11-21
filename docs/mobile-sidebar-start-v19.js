@@ -1,0 +1,29 @@
+/* AutoTax v19: mobile navigation starts before heavy account/PDF modules.
+ * The premium shell remains the single owner of view navigation. */
+(()=>{'use strict';
+ const root=document.documentElement;
+ const mobile=()=>matchMedia('(max-width:900px), (max-width:1100px) and (pointer:coarse)').matches;
+ const isGuest=()=>root.classList.contains('autotax-auth-gated');
+ const aside=document.getElementById('atSidebar');
+ const trigger=document.getElementById('atSidebarTrigger');
+ const backdrop=document.getElementById('atSidebarBackdrop');
+ if(!aside||!trigger||!backdrop)return;
+ for(const el of [aside,backdrop,trigger])if(el.parentElement!==document.body)document.body.appendChild(el);
+ function setExpanded(expanded){
+  const open=Boolean(expanded);
+  root.dataset.atSidebar=open?'expanded':'collapsed';
+  trigger.setAttribute('aria-expanded',String(open));
+  trigger.setAttribute('aria-label',open?'Đóng menu AutoTax':'Mở menu AutoTax');
+  trigger.textContent=open?'×':'☰';
+  const inner=document.getElementById('atSidebarToggle');
+  if(inner)inner.setAttribute('aria-expanded',String(open));
+  backdrop.hidden=!mobile()||!open;
+  document.body.classList.toggle('at-mobile-drawer-open',mobile()&&open&&!isGuest());
+ }
+ window.AutoTaxMobileNav=Object.freeze({setExpanded,mobile});
+ if(mobile())setExpanded(false);
+ trigger.addEventListener('click',()=>setExpanded(root.dataset.atSidebar!=='expanded'));
+ backdrop.addEventListener('click',()=>setExpanded(false));
+ document.addEventListener('keydown',event=>{if(event.key==='Escape'&&mobile())setExpanded(false)});
+ window.addEventListener('resize',()=>{if(mobile())setExpanded(false)});
+})();

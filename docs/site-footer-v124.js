@@ -5,7 +5,6 @@
   {label:'Cổng Thuế',url:'https://hoadondientu.gdt.gov.vn/'},
   {label:'Tra cứu MST',url:'https://tracuuhoadon.top/mst'},
   {label:'Thiết bị & HĐĐT Viettel',url:'https://tracuuhoadon.top/hddt'},
-  {label:'Gói AutoTax – Mua và Gia hạn',url:'https://tracuuhoadon.top/?panel=plans'},
   {label:'Motel Nam Mỹ',url:'https://nammy.tendoo.net/vi/home'},
   {label:'Công cụ PDF',url:'https://tracuuhoadon.top/pdf/'},
   {label:'Trang tính K',url:'https://tracuuhoadon.top/k'},

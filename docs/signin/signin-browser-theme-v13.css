@@ -1,7 +1,7 @@
 /* AutoTax login v13: single browser-reported theme for BOTH halves.
    This stylesheet is loaded after all legacy login skins; never change auth JS. */
 html.at-signin-framed[data-at-theme="light"]{
- color-scheme:light!important;--at-bg:#f2f4f7;--at-surface:#fff;--at-card:#fff;
+ color-scheme:only light!important;--at-bg:#f2f4f7;--at-surface:#fff;--at-card:#fff;
  --at-raised:#eef1f5;--at-field:#f2f5fa;--at-ink:#182232;--at-muted:#485768;
  --at-border:#cdd6e1;--at-soft:rgba(203,21,44,.07);--at-accent:#c3112b;
  --at-accent-hover:#a00e25;--at-shadow:0 24px 54px rgba(28,36,46,.12)

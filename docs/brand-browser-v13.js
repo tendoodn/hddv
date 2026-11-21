@@ -40,7 +40,11 @@
  }
  const ready=async()=>{
   const states=await Promise.all(Object.values(files).map(async url=>{
-   try{const res=await fetch(url,{method:'HEAD',cache:'no-cache'});
+   try{
+    // HEAD is efficient online; GET can be served from the PWA cache offline.
+    let res;
+    try{res=await fetch(url,{method:'HEAD',cache:'no-cache'})}catch{}
+    if(!res?.ok)res=await fetch(url,{method:'GET',cache:'force-cache'});
     return res.ok&&/^image\/png(?:;|$)/i.test(res.headers.get('content-type')||'');
    }catch{return false}
   }));

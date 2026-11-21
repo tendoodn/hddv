@@ -900,26 +900,37 @@ html.at-user-embed #dashboard{padding-top:0!important}
 html.at-user-embed #dashboard #autotaxAccountSummary{margin-top:0!important}
 </style>
 <script id="at-user-embedded-sections-v14">
+/* Switch account/team/inbox inside the existing authenticated iframe.
+   Do not reload Supabase, team and inbox scripts on every parent menu click. */
 (()=>{
  if(!document.documentElement.classList.contains('at-user-embed'))return;
  const root=document.documentElement;
- const requested=new URLSearchParams(location.search).get('panel');
- const section=requested==='team'?'team':requested==='inbox'?'inbox':'account';
- root.dataset.atEmbeddedPanel=section;
  const dash=document.getElementById('dashboard');
  if(!dash)return;
- let didApply=false;
+ const allowed=new Set(['account','team','inbox']);
+ const initial=new URLSearchParams(location.search).get('panel');
+ let selected=allowed.has(initial)?initial:'account';
+ let applied='';
  const apply=()=>{
-  if(dash.hidden||didApply)return;
-  didApply=true;
-  if(section==='team')document.getElementById('autotaxTeamTab')?.click();
-  else if(section==='account')document.getElementById('autotaxBasicTab')?.click();
-  if(section==='inbox'){
-   document.getElementById('customerInbox')?.scrollIntoView({block:'start',behavior:'instant'});
-  }
+  root.dataset.atEmbeddedPanel=selected;
+  if(dash.hidden||applied===selected)return;
+  applied=selected;
+  if(selected==='team')document.getElementById('autotaxTeamTab')?.click();
+  else document.getElementById('autotaxBasicTab')?.click();
+  if(selected==='inbox')requestAnimationFrame(()=>{
+   const inbox=document.getElementById('customerInbox');
+   if(inbox)inbox.scrollTop=0;
+  });
  };
- const observer=new MutationObserver(apply);
- observer.observe(dash,{attributes:true,attributeFilter:['hidden']});
+ window.addEventListener('message',event=>{
+  if(event.source!==window.parent||event.origin!==location.origin)return;
+  if(event.data?.type!=='autotax:show-account-panel')return;
+  const requested=event.data.panel;
+  if(!allowed.has(requested))return;
+  selected=requested;
+  apply();
+ });
+ new MutationObserver(apply).observe(dash,{attributes:true,attributeFilter:['hidden']});
  document.addEventListener('autotax-web-account-ready',apply);
  apply();
 })();

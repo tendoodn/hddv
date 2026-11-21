@@ -539,7 +539,7 @@ body .export-toolbar .exports>#exportPdf{
 #autotaxZaloDock.collapsed{transform:translateX(calc(100% - 47px))}
 #autotaxZaloDock>a{background:#0564dc;border:1px solid #c0e7ff;color:white;text-decoration:none;padding:10px 12px;border-radius:12px;font-size:13px;font-weight:700;box-shadow:0 2px 14px #0002}
 #autotaxZaloSlide{background:#0564dc;color:#fff;border:1px solid #fff6;border-radius:12px;padding:9px;cursor:pointer;min-width:47px}
-@media(max-width:600px){#autotaxZaloDock{top:calc(env(safe-area-inset-top,0px) + 112px);right:4px}}
+@media(max-width:600px){#autotaxZaloDock{top:max(4px,env(safe-area-inset-top,0px));right:2px}}
 </style>
 <div id="autotaxZaloDock" class="collapsed">
  <button type="button" id="autotaxZaloSlide" aria-expanded="false" aria-label="Trượt mở liên hệ Zalo">Zalo ◀</button>
@@ -604,7 +604,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 </style>
 <main class="wrap">
 <aside id="atSidebar" class="at-premium-sidebar" aria-label="Thanh menu AutoTax">
- <div class="at-side-head"><picture><source media="(prefers-color-scheme: light)" srcset="/assets/autotax-logo-supplied-light-v4.svg?v=20261121v4"><img src="/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4" alt="AutoTax" width="135" height="30"></picture><button type="button" class="at-side-toggle" id="atSidebarToggle" aria-label="Thu gọn hoặc mở rộng thanh menu" aria-expanded="true" title="Thu gọn">☰</button></div>
+ <div class="at-side-head"><a class="at-side-brand-link" href="/" aria-label="AutoTax - Trang chủ"><picture><source media="(prefers-color-scheme: light)" srcset="/assets/autotax-logo-supplied-light-v4.svg?v=20261121v4"><img src="/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4" alt="AutoTax" width="135" height="30"></picture></a><button type="button" class="at-side-toggle" id="atSidebarToggle" aria-label="Thu gọn hoặc mở rộng thanh menu" aria-expanded="true" title="Thu gọn">☰</button></div>
  <nav class="at-side-nav" aria-label="Điều hướng công việc">
   <button type="button" data-at-go="overview" title="Tổng quan"><span class="at-side-icon" aria-hidden="true">⌂</span><span class="at-side-copy">Tổng quan</span></button>
   <details id="atInvoiceSection" open hidden><summary title="Hóa đơn"><span class="at-side-icon" aria-hidden="true">▤</span><span class="at-side-copy">Hóa đơn</span></summary><div class="at-side-submenu">
@@ -639,7 +639,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
  <script src="/mobile-sidebar-start-v19.js?v=20261121-earlymobile19-fix21"></script>
 <section id="atAccountPanel" class="at-account-panel" hidden aria-label="Thiết lập tài khoản">
  <div class="at-account-head"><span class="at-panel-heading-logo" aria-hidden="true"><img class="at-brand-for-light" src="/assets/autotax-logo-browser-light-v13.png" alt=""><img class="at-brand-for-dark" src="/assets/autotax-logo-browser-dark-v13.png" alt=""></span><h2 id="atAccountPanelTitle">Thông tin tài khoản</h2></div>
- <iframe id="atAccountFrame" title="Thiết lập tài khoản AutoTax" src="about:blank" loading="lazy" referrerpolicy="same-origin"></iframe>
+ <iframe id="atAccountFrame" title="Thiết lập tài khoản AutoTax" src="about:blank" loading="eager" referrerpolicy="same-origin"></iframe>
 </section>
 <section id="atPricingPanel" class="at-pricing-panel" hidden aria-label="Báo giá dịch vụ, thiết bị và hóa đơn điện tử">
  <div class="at-pricing-head"><span class="at-panel-heading-logo" aria-hidden="true"><img class="at-brand-for-light" src="/assets/autotax-logo-browser-light-v13.png" alt=""><img class="at-brand-for-dark" src="/assets/autotax-logo-browser-dark-v13.png" alt=""></span><h2>Báo giá dịch vụ &amp; thiết bị</h2></div>

@@ -10,6 +10,7 @@ import {existsSync,mkdirSync,readdirSync,rmSync,lstatSync,readFileSync,writeFile
 import {extname,join,relative,resolve,sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 const ROOT=resolve(fileURLToPath(new URL('../../',import.meta.url)));
 const SOURCE=join(ROOT,'docs');
 const OUTPUT=join(ROOT,'.cloudflare-pages-dist');
@@ -51,8 +52,20 @@ const REQUIRED=['index.html','lite/index.html','user/index.html','admin/index.ht
  'baogia/index.html','pdf/index.html','hddt/index.html','404.html',
  'assets/autotax-logo-original-light-v11.png','assets/autotax-logo-original-dark-v11.png',
  'assets/autotax-favicon-original-light-v11.png','assets/autotax-favicon-original-dark-v11.png',
+ 'assets/autotax-logo-browser-light-v13.png','assets/autotax-logo-browser-dark-v13.png',
+ 'assets/autotax-favicon-browser-light-v13.png','assets/autotax-favicon-browser-dark-v13.png',
+ 'assets/autotax-browser-v13.SHA256.json','brand-browser-v13.js','theme-browser-v13.js',
+ 'signin/signin-browser-theme-v13.css',
  'manifest.webmanifest','sw.js','auth-extension-bridge.js','web/web.js','web/hddt-api.js'];
 for(const file of REQUIRED)assert(existsSync(join(OUTPUT,file)),'Missing critical website file: '+file);
+// Publication gate: verify the four user-supplied PNGs are byte-for-byte identical.
+const expectedBrand=JSON.parse(readFileSync(join(OUTPUT,'assets/autotax-browser-v13.SHA256.json'),'utf8'));
+for(const [filename,info] of Object.entries(expectedBrand)){
+ const bytes=readFileSync(join(OUTPUT,'assets',filename));
+ assert.equal(bytes.byteLength,info.bytes,'Incorrect original PNG byte count: '+filename);
+ assert.equal(createHash('sha256').update(bytes).digest('hex'),info.sha256,
+   'Original user PNG was altered: '+filename);
+}
 const write=(name,content)=>writeFileSync(join(OUTPUT,name),content,'utf8');
 const headers=['/*','  X-Content-Type-Options: nosniff','  Referrer-Policy: no-referrer'];
 if(mode==='staging'){

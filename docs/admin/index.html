@@ -9,6 +9,8 @@ html[data-at-access="verified"] body {visibility:visible!important;pointer-event
  const conceal=()=>document.documentElement.dataset.atAccess='locked';
  window.addEventListener('pagehide',conceal);
  window.addEventListener('beforeunload',conceal);
+ // Never strand an unauthorized or network-failed visitor on a blank Admin page.
+ setTimeout(()=>{if(document.documentElement.dataset.atAccess!=='verified'&&!document.hidden)location.replace('/404.html')},18000);
  document.addEventListener('click',event=>{
   const a=event.target.closest?.('a[href]');if(!a)return;
   try{const url=new URL(a.href,location.href);
@@ -1243,6 +1245,14 @@ client.auth.onAuthStateChange((event,session)=>{
    }
   });
  }
+});
+// BFCache restores must verify the Admin role again before showing any pixel.
+window.addEventListener('pageshow',event=>{
+ if(!event.persisted)return;
+ document.documentElement.dataset.atAccess='locked';
+ adminVerifiedUserId=null;
+ $("app").classList.add("hidden");
+ void bootOnce();
 });
 void bootOnce();
 </script>

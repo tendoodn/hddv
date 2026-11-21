@@ -172,7 +172,7 @@
    else if(type==='purchase'){goResults('purchase');setActive('purchase')}
    else if(type==='sold'){goResults('sold');setActive('sold')}
    else if(type==='search'){goResults('all');setActive('search')}
-   else if(type==='overview'){showView('workspace');$('searchForm')?.scrollIntoView({behavior:'smooth',block:'start'})}
+   else if(type==='overview'){showView('workspace');window.scrollTo({top:0,behavior:'instant'})}
    else if(type==='utils'){showView('workspace');setActive('utils');$('stockExport')?.scrollIntoView({behavior:'smooth',block:'start'})}
    return;
   }

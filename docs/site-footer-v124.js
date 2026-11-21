@@ -49,9 +49,6 @@ body.autotax-footer-host>main,body.autotax-footer-host>.wrap{flex-grow:1;flex-sh
 /* Web and Lite: 10% opaque background; other pages: fully opaque. */
 body.autotax-footer-host.autotax-footer-web>.autotax-public-footer,
 body.autotax-footer-host.autotax-footer-lite>.autotax-public-footer{background:rgba(20,35,50,.10)}
-/* Compensate Lite's 80% body zoom to reach the physical bottom of viewport. */
-body.autotax-footer-host.autotax-footer-lite{min-height:125vh;min-height:125dvh}
-body.autotax-footer-host.autotax-footer-lite>main.wrap{flex:1 0 auto}
 .autotax-public-footer[hidden]{display:none!important}.autotax-public-footer *{box-sizing:border-box}.autotax-footer-title{font-size:15px;color:#fff}.autotax-public-footer a{color:#a9d9ff;text-decoration:none}.autotax-public-footer a:hover{text-decoration:underline;text-underline-offset:2px}
 .autotax-footer-desktop-links-inner{display:flex;align-items:center;gap:0;flex-wrap:wrap}.autotax-footer-dot{margin:0 8px;color:#8298a9}.autotax-footer-mobile-links,.autotax-footer-mobile-support{display:none}
 .autotax-footer-bottom{border-top:1px solid #536e80;padding-top:9px;margin-top:2px;display:flex;align-items:flex-start;justify-content:space-between;gap:20px}.autotax-footer-copy{font-size:11px;color:#bbc9d6;white-space:nowrap}.autotax-footer-independence{margin-left:auto;max-width:720px;text-align:right;font-size:11px;line-height:1.55;color:#f1f5f9}

@@ -661,13 +661,7 @@ td.audit-info{color:#c6c6db}
 #invoicePdfZoomValue{min-width:48px;text-align:center;font:700 11px/1.2 system-ui;color:#f8fafc}
 @media(max-width:640px){#invoicePdfCanvasPages{padding:8px}.invoice-pdf-zoom{order:-1;width:100%;justify-content:center}.invoice-pdf-actions{flex-wrap:wrap;justify-content:flex-end}}
 
-/* AutoTax V1.2.2 true 80% page scale */
-@supports (zoom:.8){
-  body{zoom:.8}
-}
-@supports not (zoom:.8){
-  body{transform:scale(.8);transform-origin:top left;width:125%}
-}
+/* v21: native viewport sizing, no global body scaling. */
 .mst-combobox{height:49px;min-height:49px}
 .mst-combobox #mstFree{
   height:49px!important;min-height:49px!important;padding-right:16px!important;

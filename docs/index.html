@@ -35,7 +35,7 @@
 <meta property="og:image:alt" content="Biểu tượng AutoTax - công cụ tra cứu hóa đơn điện tử độc lập">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"AutoTax","applicationCategory":"BusinessApplication","operatingSystem":"Web, Chrome","url":"https://tracuuhoadon.top/","description":"Công cụ độc lập hỗ trợ tra cứu hóa đơn điện tử, quản lý MST, xem PDF, lưu cục bộ và xuất Excel, XML, HTML, PDF.","inLanguage":"vi","offers":{"@type":"Offer","url":"https://tracuuhoadon.top/?panel=plans"}}</script>
 <meta name="description" content="Tra cứu hóa đơn điện tử mua vào, bán ra theo MST và khoảng ngày. Xem PDF hóa đơn, tổng hợp thuế, xuất Excel/XML và dùng AutoTax Lite trên điện thoại.">
-<link rel="stylesheet" href="./web/web.css?v=20261120-test28-console">
+<link rel="stylesheet" href="./web/web.css?v=20261121-layout21">
 <link rel="preconnect" href="https://img.vietqr.io">
 <link rel="dns-prefetch" href="//img.vietqr.io">
 <style>
@@ -183,10 +183,7 @@ html.autotax-auth-gated #webLoginDialog #webLoginForm{width:100%!important;max-w
 html.autotax-auth-gated #webLoginDialog .autotax-login-actions-grid{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px}
 html.autotax-auth-gated #webLoginDialog .autotax-login-actions-grid>button,html.autotax-auth-gated #webLoginDialog .autotax-login-actions-grid>a{min-width:0!important;width:100%!important;box-sizing:border-box!important;display:flex;align-items:center;justify-content:center;text-align:center}
 @media(max-width:650px){html.autotax-auth-gated #webLoginDialog .autotax-login-actions-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-</style><style id="autotax-login-admin-button-v121">
-html.autotax-auth-gated #webLoginDialog .autotax-login-actions-grid>a.web-dialog-button{appearance:none!important;display:flex!important;align-items:center!important;justify-content:center!important;min-height:44px!important;padding:10px 12px!important;border:1px solid #565764!important;border-radius:10px!important;background:#30313a!important;color:#fff!important;text-decoration:none!important;font:inherit!important;font-weight:700!important;line-height:1.3!important;white-space:normal!important;text-align:center!important;box-sizing:border-box!important}
-html.autotax-auth-gated #webLoginDialog .autotax-login-actions-grid>a.web-dialog-button:hover{background:#41424e!important}
-</style><style id="autotax-export-five-left-v20261119">
+</style><!-- Retired framed support-button styles removed in layout21. --><style id="autotax-export-five-left-v20261119">
 /* Web exports are five distinct compact controls, ALWAYS one left-aligned row. */
 body .export-toolbar .exports{
  display:flex!important;flex-flow:row nowrap!important;
@@ -532,7 +529,7 @@ body .export-toolbar .exports>#exportPdf{
 <script defer src="/brand-browser-v13.js?v=20261121-brand-icon17"></script>
 <link rel="stylesheet" href="/ui-v15.css?v=20261121-cssclean19">
 <link rel="stylesheet" href="/web/liquid-glass-v17.css?v=20261121-glass-login-v17">
-<link rel="stylesheet" href="/web/auth-glass-contrast-v18.css?v=20261121-touchmenu20">
+<link rel="stylesheet" href="/web/auth-glass-contrast-v18.css?v=20261121-touchmenu20-fix21">
 </head>
 <body class="autotax-web-main">
 <div id="atLiquidGlass" aria-hidden="true"></div>
@@ -613,7 +610,6 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
   <details id="atInvoiceSection" open hidden><summary title="Hóa đơn"><span class="at-side-icon" aria-hidden="true">▤</span><span class="at-side-copy">Hóa đơn</span></summary><div class="at-side-submenu">
    <button type="button" data-at-go="purchase" title="Mua vào">↳ <span class="at-side-copy">Mua vào</span></button>
    <button type="button" data-at-go="sold" title="Bán ra">↳ <span class="at-side-copy">Bán ra</span></button>
-   <button type="button" data-at-go="search" title="Tra cứu">↳ <span class="at-side-copy">Tra cứu</span></button>
   </div></details>
   <details id="atCatalogSection"><summary title="Danh mục"><span class="at-side-icon" aria-hidden="true">▦</span><span class="at-side-copy">Danh mục</span></summary><div class="at-side-submenu">
    <button type="button" data-at-go="utils" title="Tiện ích">↳ <span class="at-side-copy">Tiện ích</span></button>
@@ -640,7 +636,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 </aside>
 <div id="atSidebarBackdrop" class="at-sidebar-backdrop" hidden></div>
 <button id="atSidebarTrigger" type="button" class="at-sidebar-trigger" aria-controls="atSidebar" aria-label="Mở menu AutoTax" aria-expanded="false">☰</button>
- <script src="/mobile-sidebar-start-v19.js?v=20261121-earlymobile19"></script>
+ <script src="/mobile-sidebar-start-v19.js?v=20261121-earlymobile19-fix21"></script>
 <section id="atAccountPanel" class="at-account-panel" hidden aria-label="Thiết lập tài khoản">
  <div class="at-account-head"><span class="at-panel-heading-logo" aria-hidden="true"><img class="at-brand-for-light" src="/assets/autotax-logo-browser-light-v13.png" alt=""><img class="at-brand-for-dark" src="/assets/autotax-logo-browser-dark-v13.png" alt=""></span><h2 id="atAccountPanelTitle">Thông tin tài khoản</h2></div>
  <iframe id="atAccountFrame" title="Thiết lập tài khoản AutoTax" src="about:blank" loading="lazy" referrerpolicy="same-origin"></iframe>
@@ -702,7 +698,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
     <div class="at-login-field at-login-field-password"><label for="webLoginPassword">Mật khẩu AutoTax</label><input id="webLoginPassword" type="password" autocomplete="current-password" placeholder="Nhập mật khẩu của bạn" required></div>
     <p class="at-login-helper">Sử dụng mật khẩu riêng của AutoTax, không phải mật khẩu Gmail hay cổng Thuế.</p>
     <p id="webLoginStatus" class="web-dialog-status" hidden role="status" aria-live="polite"></p>
-    <div class="autotax-login-actions-grid"><button id="webLoginSubmit" type="submit">Đăng nhập</button><button id="webLoginToSignup" type="button" class="outline">Tạo tài khoản</button><button id="webLoginToForgot" type="button" class="outline">Quên mật khẩu</button><a href="https://zalo.me/0393906086" target="_blank" rel="noopener noreferrer" class="web-dialog-button">Liên hệ hỗ trợ đặt lại mật khẩu</a></div>
+    <div class="autotax-login-actions-grid"><button id="webLoginSubmit" type="submit">Đăng nhập</button><button id="webLoginToSignup" type="button" class="outline">Tạo tài khoản</button><button id="webLoginToForgot" type="button" class="outline">Quên mật khẩu</button><a href="https://zalo.me/0393906086" target="_blank" rel="noopener noreferrer" class="at-login-support-link">Liên hệ hỗ trợ đặt lại mật khẩu</a></div>
     <button id="webLoginResend" type="button" class="outline" hidden style="margin-top:8px;width:100%">Gửi lại email xác minh</button>
     <p class="autotax-identity-hint" role="note">Tài khoản của <strong>AutoTax · tracuuhoadon.top</strong>. Xem <a href="/chinh-sach-bao-mat/">chính sách bảo mật</a>.</p>
    </form>
@@ -1134,7 +1130,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 <script src="./web/audit.js?v=20261108audit1"></script>
 <script src="./dialog-lock-v122.js?v=1220"></script>
 <script src="./password-toggle.js?v=116"></script>
-<script src="/site-footer-v124.js?v=20261121-account-routes20"></script>
+<script src="/site-footer-v124.js?v=20261121-account-routes20-fix21"></script>
 <script src="./release-notice-v128.js?v=20261111cost1"></script><dialog id="invoicePdfPreviewDialog" aria-labelledby="invoicePdfPreviewTitle">
  <div class="invoice-pdf-toolbar"><h2 id="invoicePdfPreviewTitle">Xem PDF hóa đơn</h2><div class="invoice-pdf-actions"><button id="downloadInvoicePdfPreview" type="button" disabled>Tải PDF</button><button id="closeInvoicePdfPreview" type="button">Đóng</button></div></div>
  <p id="invoicePdfPreviewMeta">Đây là bản dựng</p>
@@ -1143,6 +1139,6 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
  <iframe id="invoicePdfPreviewFrame" title="Bản xem PDF hóa đơn" hidden></iframe>
 </dialog>
 <script src="/autotax-brand-contrast-v126.js?v=20261121-originalkeep-v15"></script>
-<script src="./web/premium-shell-v2.js?v=20261121-no-user20"></script>
+<script src="./web/premium-shell-v2.js?v=20261121-no-user20-fix21"></script>
 <script src="./web/pricing-native-v12.js?v=20261121-detailsmodal-v15"></script>
 </body></html>

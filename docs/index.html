@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="vi" class="at-liquid-glass-v17 autotax-auth-gated at-workspace-route">
 <head>
+<script src="/auth-gate-recovery-v18.js?v=20261121-authrescue18"></script>
 <script src="/theme-browser-v13.js?v=20261121-manual-v15"></script>
 <script src="/autotax-contract.js?v=1.2.30.4.12-db20261115"></script>
 <meta name="application-version" content="1.2.30.4.12.TEST19">
@@ -537,10 +538,11 @@ html.at-workspace-route:not(.autotax-auth-gated) #atRouteChecking {display:none!
 <link rel="stylesheet" href="/ui-v15.css?v=20261121-v15b-notices">
 <link rel="stylesheet" href="/web/mobile-sidebar-lite-kind-v16.css?v=20261121-mobilekind16">
 <link rel="stylesheet" href="/web/liquid-glass-v17.css?v=20261121-glass-login-v17">
+<link rel="stylesheet" href="/web/auth-glass-contrast-v18.css?v=20261121-hotfix18">
 </head>
 <body class="autotax-web-main">
 <div id="atLiquidGlass" aria-hidden="true"></div>
-<div id="atRouteChecking" role="status" aria-live="polite"><p>Đang kiểm tra phiên đăng nhập AutoTax…<br><a href="/signin/">Đến trang đăng nhập</a></p></div>
+<div id="atRouteChecking" role="status" aria-live="polite"><p><span id="atAuthGateStatus">Đang kiểm tra phiên đăng nhập AutoTax…</span><br><a class="at-auth-recovery-link" href="/signin/?manual=1&amp;next=%2F">Mở trang đăng nhập</a><span id="atAuthGateRecovery" class="at-auth-recovery-help" hidden>Phiên chưa phản hồi. Anh có thể chủ động đăng xuất phiên lỗi trên thiết bị này.<br><button type="button" class="at-auth-recovery-action" data-at-reset-local-auth>Đăng xuất phiên bị kẹt</button></span></p></div>
 <style>
 #autotaxZaloDock{position:fixed;z-index:80;top:78px;right:12px;display:flex;align-items:flex-start;gap:6px;transition:transform .22s ease}
 #autotaxZaloDock.collapsed{transform:translateX(calc(100% - 47px))}

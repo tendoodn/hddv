@@ -150,3 +150,16 @@ html.at-workspace-route #atRouteChecking .at-auth-recovery-help[hidden]{display:
 @media(max-width:450px){
   html.at-workspace-route #atRouteChecking{padding:18px!important}
 }
+
+html.at-signin-framed #atSigninRecoverSession{
+ display:block;width:100%;margin:12px 0 4px;padding:10px 14px;
+ border:1px solid var(--at-border,#9eacbd);border-radius:9px;
+ background:var(--at-raised,#eef1f5);color:var(--at-ink,#1a2433);
+ -webkit-text-fill-color:var(--at-ink,#1a2433);
+ font:750 13px/1.35 Inter,system-ui,sans-serif;cursor:pointer;
+}
+html.at-signin-framed #atSigninRecoverSession[hidden]{display:none!important}
+html.at-signin-framed #atSigninRecoverSession:hover,
+html.at-signin-framed #atSigninRecoverSession:focus-visible{
+ border-color:#c40c30!important;outline:2px solid #c40c3040;outline-offset:2px
+}

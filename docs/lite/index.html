@@ -5,7 +5,7 @@
 <script src="/theme-browser-v13.js?v=20261121-manual-v15"></script>
 <script src="/autotax-contract.js?v=1.2.30.4.12-db20261115"></script>
 <meta name="application-version" content="1.2.30.4.12.TEST19">
-<script src="/mobile-rules-v126.js?v=20261121-mobile-v15"></script>
+<script src="/mobile-rules-v126.js?v=20261121-ux23"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <script id="autotax-lite-standalone-zoom-lock">
@@ -113,7 +113,7 @@ html.autotax-lite-no-pinch #autotaxPwaLaunch{position:fixed;inset:0;z-index:2147
  #webAccountModeSlot #webModeControls label{display:none!important}
 }
 </style><style>.topbar .logo{font-size:18px!important;font-weight:900;letter-spacing:.04em}.topbar .logo span{font-size:15px!important;font-weight:900}@media(max-width:600px){.topbar .logo{font-size:16px!important}.topbar .logo span{font-size:12px!important}.topbar .logo img{width:36px;height:36px}}</style><script>window.AutoTaxLite=true;</script>
-<link rel="stylesheet" href="../lite/lite.css?v=20261121-css22">
+<link rel="stylesheet" href="../lite/lite.css?v=20261121-ux23">
 <style id="autotax-mobile-layout-fix-120">
 /* Keep the settings menu above the other cards, even inside Lite layouts. */
 #webAccountModeSlot,#webAccountTools,#webUserBlock,.account-line{overflow:visible!important}
@@ -506,16 +506,16 @@ body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-
  html.at-workspace-route.autotax-auth-gated body>main.wrap{display:none!important}
  html.at-workspace-route.autotax-auth-gated body>.autotax-public-footer{display:none!important}
  </style>
-<link rel="stylesheet" href="../web/workspace-refine-v6.css?v=20261121-sidebarv6">
+<link rel="stylesheet" href="../web/workspace-refine-v6.css?v=20261121-ux23">
 <link rel="stylesheet" href="../web/ui-clean-v10.css?v=20261121-mobile12">
 <link rel="stylesheet" href="../web/workspace-tendoo-red-v8.css?v=20261121-sidebar12">
 <link rel="stylesheet" href="../web/workspace-ui-v11.css?v=20261121-css22">
-<link rel="stylesheet" href="/web/theme-unified-v12.css?v=20261121-browserv13">
+<link rel="stylesheet" href="/web/theme-unified-v12.css?v=20261121-ux23">
 <link rel="stylesheet" href="/web/sidebar-pricing-v14.css?v=20261121-sidebarv14">
 <script defer src="/brand-browser-v13.js?v=20261121-brand-icon17"></script>
-<link rel="stylesheet" href="/ui-v15.css?v=20261121-cssclean19">
+<link rel="stylesheet" href="/ui-v15.css?v=20261121-ux23">
 <link rel="stylesheet" href="/web/liquid-glass-v17.css?v=20261121-glass-login-v17">
-<link rel="stylesheet" href="/web/auth-glass-contrast-v18.css?v=20261121-css22">
+<link rel="stylesheet" href="/web/auth-glass-contrast-v18.css?v=20261121-ux23">
 </head>
 <body class="at-lite-page">
 <div id="atLiquidGlass" aria-hidden="true"></div>
@@ -589,11 +589,11 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 <button id="atSidebarTrigger" type="button" class="at-sidebar-trigger" aria-controls="atSidebar" aria-label="Mở menu AutoTax" aria-expanded="false">☰</button>
  <script src="/mobile-sidebar-start-v19.js?v=20261121-earlymobile19-fix21"></script>
 <section id="atAccountPanel" class="at-account-panel" hidden aria-label="Thiết lập tài khoản">
- <div class="at-account-head"><span class="at-panel-heading-logo" aria-hidden="true"><img class="at-brand-for-light" src="/assets/autotax-logo-browser-light-v13.png" alt=""><img class="at-brand-for-dark" src="/assets/autotax-logo-browser-dark-v13.png" alt=""></span><h2 id="atAccountPanelTitle">Thông tin tài khoản</h2></div>
+ <div class="at-account-head"><a class="at-panel-heading-logo" href="/" aria-label="Về trang chủ AutoTax"><img class="at-brand-for-light" src="/assets/autotax-logo-browser-light-v13.png" alt=""><img class="at-brand-for-dark" src="/assets/autotax-logo-browser-dark-v13.png" alt=""></a><h2 id="atAccountPanelTitle">Thông tin tài khoản</h2></div>
  <iframe id="atAccountFrame" title="Thiết lập tài khoản AutoTax" src="about:blank" loading="eager" referrerpolicy="same-origin"></iframe>
 </section>
 <section id="atPricingPanel" class="at-pricing-panel" hidden aria-label="Báo giá dịch vụ, thiết bị và hóa đơn điện tử">
- <div class="at-pricing-head"><span class="at-panel-heading-logo" aria-hidden="true"><img class="at-brand-for-light" src="/assets/autotax-logo-browser-light-v13.png" alt=""><img class="at-brand-for-dark" src="/assets/autotax-logo-browser-dark-v13.png" alt=""></span><h2>Báo giá dịch vụ &amp; thiết bị</h2></div>
+ <div class="at-pricing-head"><a class="at-panel-heading-logo" href="/" aria-label="Về trang chủ AutoTax"><img class="at-brand-for-light" src="/assets/autotax-logo-browser-light-v13.png" alt=""><img class="at-brand-for-dark" src="/assets/autotax-logo-browser-dark-v13.png" alt=""></a><h2>Báo giá dịch vụ &amp; thiết bị</h2></div>
  <div class="at-pricing-body">
    <section class="at-fee-card" aria-labelledby="atFeeTitle">
     <div class="at-fee-content"><h3 id="atFeeTitle">Phí khởi tạo hồ sơ HĐĐT</h3><div class="at-fee-fields"><label for="atFeeKind">Đối tượng</label><select id="atFeeKind"><option value="hkd">Hộ kinh doanh (HKD)</option><option value="cty">Doanh nghiệp (CTY)</option></select><strong id="atFeePrice"></strong></div></div>
@@ -1040,8 +1040,8 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
  <div id="invoicePdfCanvasPages" aria-label="Các trang PDF được hiển thị dưới dạng ảnh" hidden></div>
  <iframe id="invoicePdfPreviewFrame" title="Bản xem PDF hóa đơn" hidden></iframe>
 </dialog>
-<script src="/site-footer-v124.js?v=20261121-account-routes20-fix21"></script>
+<script src="/site-footer-v124.js?v=20261121-ux23"></script>
 <script src="/autotax-brand-contrast-v126.js?v=20261121-originalkeep-v15"></script>
-<script src="/web/premium-shell-v2.js?v=20261121-no-user20-fix21"></script>
+<script src="/web/premium-shell-v2.js?v=20261121-ux23"></script>
 <script src="/web/pricing-native-v12.js?v=20261121-detailsmodal-v15"></script>
 </body></html>

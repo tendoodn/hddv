@@ -209,3 +209,23 @@ html.at-pricing-open:not(.autotax-auth-gated) body>main.wrap>.at-pricing-panel:n
  .at-pricing-panel .at-pricing-search{flex-wrap:wrap}
  #atCartDock{right:10px;bottom:14px}
 }
+
+/* Calendar anchored individually to the from/to date input. */
+#searchForm .date-pair.autotax-vn-dates,
+#searchForm .date-pair.autotax-vn-dates .vn-date-field{overflow:visible!important}
+#searchForm .date-pair.autotax-vn-dates .vn-date-field{position:relative!important;z-index:auto}
+#searchForm .date-pair.autotax-vn-dates .vn-date-field:has(.autotax-slide-calendar:not([hidden])){z-index:1220!important}
+#searchForm .vn-date-field>.autotax-slide-calendar{
+ position:absolute!important;left:0!important;right:auto!important;top:calc(100% + 7px)!important;
+ width:min(326px,calc(100vw - 28px))!important;max-width:none!important;
+ transform:none!important;opacity:1!important;z-index:1221!important
+}
+#searchForm .vn-date-field>.autotax-slide-calendar[data-at-date-anchor="to"]{
+ left:auto!important;right:0!important
+}
+html[data-at-theme="light"] #searchForm .autotax-slide-calendar .autotax-calendar-day:disabled{
+ color:#667181!important;-webkit-text-fill-color:#667181!important;opacity:.45!important
+}
+html[data-at-theme="dark"] #searchForm .autotax-slide-calendar .autotax-calendar-day:disabled{
+ color:#8e9198!important;-webkit-text-fill-color:#8e9198!important;opacity:.5!important
+}

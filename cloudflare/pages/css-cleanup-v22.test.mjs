@@ -44,10 +44,10 @@ test('all entry pages and PWA caches reference changed CSS revisions',()=>{
   assert.match(html,/web\.css\?v=20261121-css22/);
   assert.match(html,/autotax-ui-v1249\.css\?v=20261121-css22/);
   assert.match(html,/workspace-ui-v11\.css\?v=20261121-css22/);
-  assert.match(html,/auth-glass-contrast-v18\.css\?v=20261121-css22/);
+  assert.match(html,/auth-glass-contrast-v18\.css\?v=20261121-ux23/);
  }
  const lite=read('docs/lite/index.html');
- assert.match(lite,/lite\.css\?v=20261121-css22/);
+ assert.match(lite,/lite\.css\?v=20261121-ux23/);
  assert.match(read('docs/sw.js'),/autotax-root-static-v1230412-ux23/);
  assert.match(read('docs/lite/sw.js'),/autotax-lite-static-v1230412-ux23/);
  assert.match(read('docs/lite/sw.js'),/web\.css\?v=20261121-css22/);

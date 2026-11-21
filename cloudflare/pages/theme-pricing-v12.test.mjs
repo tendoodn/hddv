@@ -3,6 +3,7 @@
  * This does not gate Cloudflare production. */
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {readFileSync,existsSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {resolve,dirname} from 'node:path';
@@ -51,4 +52,18 @@ test('legacy burgundy CSS removed, control-only CSS retained',()=>{
 test('SKU feedback no longer hardcodes pale mint inline',()=>{
  assert.match(read('web/web-results.js'),/classList\.toggle\('is-error',!!error\)/);
  assert.match(read('web/theme-unified-v12.css'),/#stockStatus:not\(\.is-error\)/);
+});
+
+// Intentionally fails until all FOUR exact original PNGs are committed to GitHub.
+// This gate prevents falsely declaring the logo / favicon task complete.
+test('original user PNG assets exist and have exact SHA-256 (never transform)',()=>{
+ const expected=JSON.parse(read('assets/autotax-original-v11.SHA256.json'));
+ for(const [name,info] of Object.entries(expected)){
+  const file=resolve(dir,'assets',name);
+  assert.ok(existsSync(file),'Missing original PNG '+name);
+  const bytes=readFileSync(file);
+  assert.equal(bytes.length,info.bytes,'Byte length changed for '+name);
+  assert.equal(createHash('sha256').update(bytes).digest('hex'),info.sha256,
+    'Source image changed during upload for '+name);
+ }
 });

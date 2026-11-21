@@ -252,3 +252,9 @@ html[data-at-theme] body #webSaveProfile{
  border-color:var(--at-red)!important
 }
 html[data-at-theme] body #webSaveProfile:hover{background:var(--at-red-hover)!important}
+
+/* The SKU note was historically hard-coded to pastel green in JS. */
+html[data-at-theme="light"] body #stockStatus:not(.is-error){color:#08713e!important;-webkit-text-fill-color:#08713e!important;opacity:1!important}
+html[data-at-theme="dark"] body #stockStatus:not(.is-error){color:#60eaa3!important;-webkit-text-fill-color:#60eaa3!important;opacity:1!important}
+html[data-at-theme="light"] body #stockStatus.is-error{color:#a91729!important;-webkit-text-fill-color:#a91729!important}
+html[data-at-theme="dark"] body #stockStatus.is-error{color:#ff8795!important;-webkit-text-fill-color:#ff8795!important}

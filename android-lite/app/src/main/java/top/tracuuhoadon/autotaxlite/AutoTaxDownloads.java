@@ -2,6 +2,8 @@ package top.tracuuhoadon.autotaxlite;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Context;
@@ -17,6 +19,8 @@ import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.URLUtil;
 import android.webkit.WebView;
+import android.widget.ImageView;
+import android.widget.ScrollView;
 import android.widget.Toast;
 import org.json.JSONObject;
 
@@ -509,11 +513,16 @@ public final class AutoTaxDownloads {
     }
     private void showSavedFileActions(File file){
         if(file==null||!file.isFile())return;
-        final String[] options={"Xuất lại ra Downloads/Ảnh","Xóa bản lưu trong AutoTax"};
+        final boolean previewImage=inferredMime(file.getName(),null).startsWith("image/") &&
+            !file.getName().toLowerCase(Locale.ROOT).endsWith(".svg");
+        final String[] options=previewImage?
+            new String[]{"Xem ảnh đã lưu","Xuất lại ra Downloads/Ảnh","Xóa bản lưu trong AutoTax"}:
+            new String[]{"Xuất lại ra Downloads/Ảnh","Xóa bản lưu trong AutoTax"};
         new AlertDialog.Builder(activity)
             .setTitle(file.getName())
             .setItems(options,(dialog,index)->{
-                if(index==0){
+                if(previewImage && index==0){showSavedImage(file);return;}
+                if(index==(previewImage?1:0)){
                     new Thread(()->exportSavedFile(file),"AutoTax-ExportStored").start();
                 }else{
                     new AlertDialog.Builder(activity)
@@ -528,6 +537,42 @@ public final class AutoTaxDownloads {
                 }
             })
             .setNeutralButton("Trở lại",(dialog,which)->showSavedDownloads()).show();
+    }
+    /** Preview app-private photos offline, without requesting broad storage permissions.
+     * Sampling limits decode size to avoid OOM on long invoice screenshots. */
+    private void showSavedImage(File original){
+        if(original==null||!original.isFile())return;
+        Bitmap bitmap=null;
+        try{
+            File root=new File(activity.getFilesDir(),LOCAL_EXPORTS).getCanonicalFile();
+            if(!original.getCanonicalFile().getParentFile().equals(root))
+                throw new SecurityException("Ảnh không thuộc bộ nhớ AutoTax.");
+            BitmapFactory.Options probe=new BitmapFactory.Options();
+            probe.inJustDecodeBounds=true;BitmapFactory.decodeFile(original.getAbsolutePath(),probe);
+            if(probe.outWidth<=0||probe.outHeight<=0)
+                throw new IllegalStateException("Định dạng ảnh không hỗ trợ xem trước.");
+            int sample=1;
+            while(probe.outWidth/sample>2048||probe.outHeight/sample>2048)sample*=2;
+            BitmapFactory.Options options=new BitmapFactory.Options();options.inSampleSize=sample;
+            bitmap=BitmapFactory.decodeFile(original.getAbsolutePath(),options);
+            if(bitmap==null)throw new IllegalStateException("Không giải mã được ảnh.");
+            final Bitmap imageBitmap=bitmap;
+            ImageView image=new ImageView(activity);
+            image.setImageBitmap(imageBitmap);image.setAdjustViewBounds(true);
+            image.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            ScrollView holder=new ScrollView(activity);
+            holder.setFillViewport(true);
+            holder.addView(image);
+            AlertDialog dialog=new AlertDialog.Builder(activity)
+                .setTitle(original.getName()).setView(holder)
+                .setPositiveButton("Đóng",null)
+                .setNeutralButton("Tệp đã lưu",(d,w)->showSavedDownloads()).create();
+            dialog.setOnDismissListener(d->{image.setImageDrawable(null);imageBitmap.recycle();});
+            dialog.show();
+        }catch(Exception error){
+            if(bitmap!=null&&!bitmap.isRecycled())bitmap.recycle();
+            show("Không mở được ảnh đã lưu: "+error.getMessage());
+        }
     }
     private void exportSavedFile(File original){
         Spool copy=null;boolean queued=false;

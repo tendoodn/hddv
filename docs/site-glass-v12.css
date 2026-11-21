@@ -59,3 +59,19 @@ html.at-glass-info-v12 body{
  }
 }
 /* No global button or brand rules: the checkout, logo PNG and invoice PDF remain untouched. */
+
+/* Original PNG branding in secondary page headers. Image pixels are not modified. */
+.at-original-brand{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle}
+.at-original-brand img{display:block;width:clamp(120px,14vw,178px);height:46px;max-width:100%;object-fit:contain}
+.at-glass-info-v12 :is(.bar .brand,.mst-head a:first-child){display:inline-flex;align-items:center;gap:10px}
+.at-glass-info-v12 :is(.bar .brand,.mst-head a:first-child) .at-original-brand img{height:40px}
+.at-service-brand{display:flex;align-items:center;justify-content:center;padding:9px 16px 3px;position:relative;z-index:1}
+.at-service-brand>a{display:inline-flex;align-items:center;text-decoration:none}
+.at-service-brand .at-original-brand img{width:clamp(130px,18vw,190px);height:45px}
+.at-confirm-brand{display:inline-flex;align-items:center;margin:0 0 12px}
+.at-confirm-brand .at-original-brand img{height:56px}
+@media(max-width:600px){
+ .at-service-brand{padding:6px 8px 2px}
+ .at-service-brand .at-original-brand img{width:128px;height:38px}
+ .at-glass-info-v12 :is(.bar .brand,.mst-head a:first-child) .at-original-brand img{width:112px;height:35px}
+}

@@ -349,10 +349,34 @@ public final class AutoTaxDownloads {
             }catch(Exception ignored){}
         });
     }
+    /** Prevent an HTML/401/404 response disguised as a PDF or archive from being stored.
+     * The raw PDF/ZIP is not edited, reconstructed or converted. */
+    private void validateBinaryPayload(Spool spool)throws Exception{
+        String lower=spool.name.toLowerCase(Locale.ROOT);
+        boolean pdf=lower.endsWith(".pdf")||"application/pdf".equals(spool.mime);
+        boolean zip=lower.endsWith(".zip")||"application/zip".equals(spool.mime);
+        boolean xlsx=lower.endsWith(".xlsx")||
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet".equals(spool.mime);
+        if(!pdf&&!zip&&!xlsx)return;
+        byte[] signature=new byte[5];int read=0;
+        try(InputStream source=new FileInputStream(spool.file)){
+            while(read<signature.length){
+                int got=source.read(signature,read,signature.length-read);
+                if(got<0)break;read+=got;
+            }
+        }
+        if(pdf && (read<5||signature[0]!='%'||signature[1]!='P'||
+            signature[2]!='D'||signature[3]!='F'||signature[4]!='-'))
+            throw new IllegalStateException("Máy chủ trả về nội dung không phải PDF (%PDF-).");
+        if((zip||xlsx)&&(read<4||signature[0]!='P'||signature[1]!='K'||
+            !(signature[2]==3&&signature[3]==4)))
+            throw new IllegalStateException("Tệp tải về không phải ZIP/XLSX hợp lệ.");
+    }
     private void saveSpool(Spool spool){
         boolean archived=false,queuedForLegacySave=false,publicSaved=false;
         String message="";
         try{
+            validateBinaryPayload(spool);
             String localName=archiveInApp(spool);
             archived=true;message="Đã lưu trong bộ nhớ AutoTax: "+localName;
             if(preferences.contains(FOLDER)){

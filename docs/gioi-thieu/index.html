@@ -1,111 +1,49 @@
 <!doctype html>
-<html lang="vi" class="at-glass-info-v12"><head>
-<script src="/autotax-contract.js?v=1.2.30.4.12"></script>
-<meta name="application-version" content="1.2.30.4.12">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<script src="/mobile-rules-v126.js?v=130perf1"></script>
-<title>AutoTax – Tra cứu HĐĐT, quản lý MST, xem PDF, xuất Excel/XML</title>
-<meta name="description" content="AutoTax hỗ trợ tra cứu hóa đơn điện tử mua vào, bán ra và máy tính tiền; quản lý MST, xem PDF toàn màn hình, Chụp Nhanh, xuất Excel/XML/HTML/PDF, dùng trên Web, Lite/PWA và Chrome Add-on.">
-<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
+<html lang="vi"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="application-version" content="1.3.0.1">
+<title>Giới thiệu AutoTax 1.3.0.1 – Tra cứu và quản lý hóa đơn điện tử</title>
+<meta name="description" content="AutoTax hỗ trợ tra cứu hóa đơn điện tử mua vào, bán ra, xuất Excel, XML, HTML, PDF; quản lý MST và làm việc nhóm trên Web, Lite và Chrome Add-on.">
 <link rel="canonical" href="https://tracuuhoadon.top/gioi-thieu/">
-<link rel="icon" href="../favicon.svg?v=20261121logo4">
-<link rel="apple-touch-icon" href="../apple-touch-icon.png">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="AutoTax">
-<meta property="og:locale" content="vi_VN">
-<meta property="og:title" content="AutoTax – Công cụ tra cứu và quản lý hóa đơn điện tử">
-<meta property="og:description" content="Tra cứu HĐĐT mua vào/bán ra, quản lý MST, xem PDF, lưu cục bộ và xuất dữ liệu trên Web, Lite/PWA hoặc Chrome Add-on.">
-<meta property="og:url" content="https://tracuuhoadon.top/gioi-thieu/">
-<meta property="og:image" content="https://tracuuhoadon.top/apple-touch-icon.png">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="AutoTax – Tra cứu HĐĐT và quản lý MST">
-<meta name="twitter:description" content="Web, Lite/PWA và Chrome Add-on cho tra cứu HĐĐT, xem PDF, xuất Excel/XML/HTML/PDF và lưu lịch sử cục bộ.">
-<link rel="preconnect" href="https://lggtdlxztweyyzdcjkbg.supabase.co" crossorigin>
+<link rel="icon" href="/favicon.svg">
 <style>
-:root{font:16px/1.65 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#1f2937;background:#f8fafc}
-*{box-sizing:border-box}body{margin:0}a{color:#a80d25}a:hover{text-decoration:underline}.wrap{max-width:1080px;margin:0 auto;padding:24px 20px 60px}
-.bar{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}.brand{font-weight:900;font-size:23px;letter-spacing:-.03em;color:#991b1b;text-decoration:none}.nav{display:flex;gap:13px;flex-wrap:wrap}.nav a{text-decoration:none;font-weight:700}
-.hero{margin:36px 0;padding:40px 32px;background:linear-gradient(130deg,#fff,#ffeff1);border:1px solid #f1d1d6;border-radius:23px}
-h1{font-size:clamp(28px,4vw,44px);line-height:1.16;margin:10px 0 18px}h2{font-size:22px;margin:0 0 14px}h3{font-size:18px;margin:0 0 8px}.lead{font-size:18px;color:#475569;max-width:800px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:16px}.card{border:1px solid #e5e7eb;border-radius:15px;padding:21px;background:#fff}.card p{margin-bottom:0}
-.btn{display:inline-flex;align-items:center;justify-content:center;background:#a80d25;color:#fff!important;font-weight:800;border-radius:10px;text-decoration:none;padding:11px 18px;margin:6px 8px 6px 0}.btn.secondary{background:#fff;color:#9f1239!important;border:1px solid #e7acb6}
-.note{color:#64748b;font-size:13px}.tag{display:inline-flex;background:#fff1f2;color:#9f1239;font-weight:800;font-size:12px;padding:5px 12px;border-radius:99px}.section{margin:32px 0}.section li{margin:8px 0}.feature-list{columns:2;column-gap:30px}.feature-list li{break-inside:avoid}
-@media(max-width:700px){.hero{padding:28px 20px;margin-top:24px}.wrap{padding:18px 14px 50px}.feature-list{columns:1}.nav{font-size:13px}}
-</style>
-<script type="application/ld+json">
-{"@context":"https://schema.org","@graph":[
-{"@type":"SoftwareApplication","name":"AutoTax","applicationCategory":"BusinessApplication","operatingSystem":"Web, Android, iOS/iPadOS PWA, Chrome","url":"https://tracuuhoadon.top/","image":"https://tracuuhoadon.top/apple-touch-icon.png","description":"Công cụ độc lập hỗ trợ tra cứu hóa đơn điện tử, quản lý MST, xem PDF và xuất dữ liệu.","inLanguage":"vi"},
-{"@type":"BreadcrumbList","itemListElement":[
-{"@type":"ListItem","position":1,"name":"AutoTax","item":"https://tracuuhoadon.top/"},
-{"@type":"ListItem","position":2,"name":"Giới thiệu","item":"https://tracuuhoadon.top/gioi-thieu/"}
-]},
-{"@type":"WebSite","name":"AutoTax","url":"https://tracuuhoadon.top/","inLanguage":"vi","publisher":{"@type":"Organization","name":"AutoTax - Phương Thảo Florist"}},
-{"@type":"FAQPage","mainEntity":[
-{"@type":"Question","name":"AutoTax có phải website chính thức của cơ quan Thuế không?","acceptedAnswer":{"@type":"Answer","text":"Không. AutoTax là công cụ độc lập hỗ trợ tra cứu và xử lý dữ liệu hóa đơn điện tử từ tài khoản mà người dùng có quyền truy cập."}},
-{"@type":"Question","name":"AutoTax có lưu lại hóa đơn đã tra cứu không?","acceptedAnswer":{"@type":"Answer","text":"Danh sách hóa đơn và chi tiết đã đọc có thể được lưu cục bộ theo tài khoản và MST trên thiết bị để lần mở hoặc tra lại nhanh hơn. Người dùng có thể xóa lịch sử cục bộ khi cần."}},
-{"@type":"Question","name":"Có thể xem PDF hóa đơn trên điện thoại không?","acceptedAnswer":{"@type":"Answer","text":"Có. Web và Lite/PWA có trình xem PDF toàn màn hình, hỗ trợ vừa trang, phóng to thu nhỏ, pinch hai ngón trong vùng PDF và Chụp Nhanh toàn bộ hóa đơn thành một ảnh dài."}}
-]}
-]}
-</script>
-<link rel="stylesheet" href="/site-glass-v12.css?v=20261121-v12">
-<script defer src="/brand-browser-v13.js?v=20261121-newlogos-v13"></script>
-</head><body><main class="wrap">
-<header class="bar"><a class="brand" href="/" aria-label="AutoTax - Trang chủ"><picture class="at-original-brand"><source media="(prefers-color-scheme: light)" srcset="/assets/autotax-logo-supplied-light-v4.svg?v=20261121v4"><img src="/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4" alt="AutoTax" decoding="async"></picture></a><nav class="nav" aria-label="Điều hướng">
-<a href="/">Tra cứu Web</a><a href="/lite/">Lite/PWA</a><a href="/mst">Tra cứu MST</a><a href="/hddt">Thiết bị &amp; HĐĐT</a><a href="/?panel=plans">Gói AutoTax</a>
-</nav></header>
-
-<section class="hero">
-<span class="tag">AutoTax · Tra cứu HĐĐT</span>
-<h1>Tra cứu hóa đơn điện tử nhanh trên Web, Lite/PWA và Chrome Add-on</h1>
-<p class="lead">AutoTax tập trung hóa đơn mua vào, bán ra và hóa đơn khởi tạo từ máy tính tiền từ tài khoản cổng Thuế mà người dùng có quyền truy cập; hỗ trợ xem, đối chiếu, lưu cục bộ và xuất dữ liệu phục vụ công việc kế toán.</p>
-<a class="btn" href="/">Mở Tra cứu Web</a>
-<a class="btn secondary" href="/lite/">Mở Lite/PWA</a>
-<a class="btn secondary" href="/?panel=plans">Xem gói AutoTax</a>
-<p class="note">AutoTax là công cụ hỗ trợ độc lập, không phải website hay ứng dụng chính thức của cơ quan Thuế.</p>
+:root{color-scheme:light;font:16px/1.65 system-ui,-apple-system,"Segoe UI",sans-serif;color:#172033;background:#f3f5f8}
+*{box-sizing:border-box}body{margin:0}
+a{color:#ae0b29}a:hover{text-decoration-thickness:2px}
+.wrap{max-width:1080px;margin:auto;padding:18px clamp(16px,3.3vw,38px) 70px}
+.bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;border-bottom:1px solid #d4dce7;padding:8px 0 18px}
+.bar img{display:block;width:clamp(125px,24vw,185px);height:auto;max-height:49px;object-fit:contain}
+.nav{display:flex;gap:12px;flex-wrap:wrap}.nav a{font-size:13px;font-weight:750;text-decoration:none}
+.hero{background:radial-gradient(circle at 90% 10%,#fee2e6,transparent 45%),#fff;border:1px solid #dce3ed;border-radius:22px;margin:28px 0;padding:clamp(22px,5vw,48px);box-shadow:0 8px 25px #1e293b0c}
+.eyebrow{color:#b40f30;font-size:12px;letter-spacing:.12em;text-transform:uppercase;font-weight:850}
+h1{font-size:clamp(30px,5vw,50px);line-height:1.1;letter-spacing:-.04em;max-width:770px;margin:10px 0 17px}
+.lead{font-size:clamp(15px,2vw,19px);color:#405066;max-width:760px;margin:0}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0 0}
+.btn{display:inline-flex;align-items:center;justify-content:center;padding:11px 18px;border-radius:11px;background:#c0002a;color:#fff;text-decoration:none;font-weight:750}
+.btn.secondary{background:#222b3d}
+h2{font-size:clamp(23px,3vw,30px);letter-spacing:-.025em;margin:36px 0 14px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.card{background:#fff;border:1px solid #dce3ed;border-radius:15px;padding:20px;box-shadow:0 3px 13px #1e293b08}
+.card h3{font-size:18px;margin:0 0 9px}.card p{margin:0;color:#4e5c70}
+.steps{padding-left:23px}.steps li{margin:8px 0}
+.note{background:#f8e9ed;border-left:4px solid #b80e2f;border-radius:7px;padding:13px 16px;color:#55232e}
+.footer{border-top:1px solid #d2dae6;margin-top:30px;padding-top:18px;font-size:13px;color:#526077}
+@media(max-width:680px){.grid{grid-template-columns:1fr}.bar{align-items:flex-start}.hero{margin-top:18px}.nav{gap:8px}}
+</style></head><body><main class="wrap">
+<header class="bar"><a href="/" aria-label="Trang chủ AutoTax"><picture><source media="(prefers-color-scheme:light)" srcset="/assets/autotax-logo-supplied-light-v4.svg"><img src="/assets/autotax-logo-supplied-dark-v4.svg" alt="AutoTax"></picture></a><nav class="nav"><a href="/">Web</a><a href="/lite/">Lite / PWA</a><a href="/mst">Tra cứu MST</a><a href="/chinh-sach-bao-mat/">Bảo mật</a></nav></header>
+<section class="hero"><div class="eyebrow">AutoTax · Phiên bản nguồn 1.3.0.1</div><h1>Một không gian làm việc cho hóa đơn điện tử</h1><p class="lead">AutoTax hỗ trợ kế toán và hộ kinh doanh tra cứu dữ liệu hóa đơn mua vào, bán ra; kiểm tra, quản lý theo mã số thuế và xuất chứng từ theo định dạng phù hợp. Có phiên bản Web đầy đủ, Lite cho điện thoại và Chrome Add-on cho các tác vụ trên máy tính.</p><div class="actions"><a class="btn" href="/">Mở AutoTax Web</a><a class="btn secondary" href="/lite/">Mở bản Lite</a></div></section>
+<h2>Tính năng chính</h2>
+<section class="grid">
+<article class="card"><h3>Tra cứu mua vào và bán ra</h3><p>Chọn hồ sơ MST, khoảng ngày và loại hóa đơn; lọc, xem danh sách, phân trang và kiểm tra thông tin nhận được từ Cổng Thuế.</p></article>
+<article class="card"><h3>Xuất Excel, XML, HTML và PDF</h3><p>Xuất dữ liệu phục vụ kế toán. PDF ưu tiên tệp gốc do nhà phát hành cung cấp; khi không có PDF gốc hợp lệ, dùng bản dựng AutoTax. Mỗi hóa đơn chỉ một PDF trong PDF.zip; không dùng PDF Cổng Thuế làm bản thay thế.</p></article>
+<article class="card"><h3>Bộ nhớ cục bộ theo tài khoản, MST</h3><p>Lưu danh sách và những chi tiết hóa đơn đã lấy thành công trên thiết bị. Có thể xem lại PDF khi cache chứa đủ chi tiết/XML, không cần quét lại; danh sách tóm tắt đơn thuần chưa đủ để dựng đầy đủ PDF.</p></article>
+<article class="card"><h3>Web, Lite và PWA</h3><p>Giao diện phù hợp máy tính hoặc điện thoại, có chế độ sáng/tối, xem PDF trực tiếp, chọn ngày, trạng thái hóa đơn và các tiện ích sử dụng hàng ngày.</p></article>
+<article class="card"><h3>Chrome Add-on</h3><p>Làm việc trên trình duyệt máy tính, hỗ trợ tải chứng từ, kết nối phiên tài khoản Web và sử dụng các chức năng PDF nguồn theo quyền truy cập và phiên nhà phát hành.</p></article>
+<article class="card"><h3>Tài khoản, hạn mức và nhóm</h3><p>Quản lý quyền sử dụng theo MST hoặc số tờ, gia hạn gói; thiết lập nhóm và phân quyền MST theo điều kiện gói đang có. Chức năng yêu cầu đăng nhập AutoTax.</p></article>
+<article class="card"><h3>Kết nối nghiệp vụ kho</h3><p>Các công cụ đối chiếu SKU/mã hàng và hỗ trợ tạo chứng từ nhập hàng trên những hệ thống được tích hợp như Tendoo365/MISA, tùy trạng thái kết nối.</p></article>
+<article class="card"><h3>Kiểm tra và hỗ trợ</h3><p>Tác vụ xác minh thông tin, báo trạng thái tra cứu, kiểm tra chi tiết hóa đơn, hỗ trợ qua Zalo và chính sách bảo mật công khai.</p></article>
 </section>
-
-<section class="section" id="tinh-nang"><h2>Tính năng hiện có</h2><div class="grid">
-<article class="card"><h3>Tra cứu mua vào, bán ra và MTT</h3><p>Tra cứu theo MST và khoảng ngày, đọc hóa đơn điện tử thông thường và hóa đơn máy tính tiền, theo dõi tổng thanh toán, tiền thuế, đối tác và trạng thái hóa đơn.</p></article>
-<article class="card"><h3>Web, Lite/PWA và Chrome Add-on</h3><p>Web dùng đầy đủ chức năng; Lite/PWA tối ưu cho điện thoại và máy tính bảng; Chrome Add-on chạy trong Side Panel để tra cứu và tải dữ liệu trên máy tính.</p></article>
-<article class="card"><h3>Bộ nhớ hóa đơn cục bộ</h3><p>Danh sách hóa đơn đã tra và chi tiết/XML đã đọc được lưu theo tài khoản và MST trên thiết bị để lần mở hoặc tra lại nhanh hơn. Người dùng có thể xóa lịch sử cục bộ khi cần.</p></article>
-<article class="card"><h3>Xem PDF toàn màn hình</h3><p>PDF dựng từ dữ liệu Thuế được ghi rõ không phải PDF gốc. Trình xem hỗ trợ vừa trang, +/−, pinch 2 ngón và Ctrl + lăn chuột; Chụp Nhanh ghép toàn bộ các trang thành một ảnh dài.</p></article>
-<article class="card"><h3>Xuất Excel, XML, HTML và PDF</h3><p>Web và Add-on hỗ trợ xuất theo lựa chọn, bảng kê và chi tiết hàng hóa. Excel-only có thể tải thẳng một tệp; nhiều định dạng có thể đóng gói theo quy trình tải.</p></article>
-<article class="card"><h3>PDF gốc và nguồn nhà phát hành</h3><p>AutoTax phân biệt PDF gốc với bản dựng. Khi dữ liệu nguồn có liên kết hoặc mã tra cứu, hệ thống hỗ trợ nhận diện; một số nhà phát hành vẫn yêu cầu CAPTCHA, đăng nhập hoặc xác minh riêng.</p></article>
-<article class="card"><h3>Quản lý hồ sơ MST</h3><p>Lưu tên hồ sơ, MST, quyền sử dụng và thông tin hỗ trợ đăng nhập theo thiết bị. Gói MST và gói số tờ có cơ chế hạn mức riêng; MST được cấp phép được quản lý tại tài khoản AutoTax.</p></article>
-<article class="card"><h3>Gói MST, số tờ và Combo</h3><p>Gói MST quản lý số hồ sơ theo thời hạn; gói số tờ theo số hóa đơn mới; Combo kết hợp hai loại quyền. Các lượt đọc lại được nhận diện theo định danh hóa đơn để tránh trừ trùng theo logic máy chủ.</p></article>
-<article class="card"><h3>Làm việc nhóm</h3><p>Trưởng nhóm có thể tạo nhóm, mời thành viên và phân quyền nguồn MST/số tờ. Một số phần thống kê và chia sẻ nhóm vẫn được đánh dấu đang kiểm thử trong quá trình hoàn thiện.</p></article>
-<article class="card"><h3>Đối chiếu SKU MISA/Tendoo</h3><p>Đọc mã hàng trong hóa đơn, đối chiếu danh mục sản phẩm, đánh dấu thiếu SKU/mã hàng và hỗ trợ chuẩn bị dữ liệu nhập kho theo quy trình MISA hoặc Tendoo.</p></article>
-<article class="card"><h3>Thanh toán và gia hạn</h3><p>Tài khoản người dùng có thể xem gói, tạo QR thanh toán, gia hạn, dùng mã quà tặng/unlock và theo dõi quyền sử dụng theo trạng thái được ghi nhận trên hệ thống.</p></article>
-<article class="card"><h3>Tra cứu MST và công cụ PDF</h3><p><a href="/mst">Tra cứu MST</a> dùng cho kiểm tra thông tin mã số thuế; <a href="/pdf/">công cụ PDF</a> hỗ trợ xử lý tài liệu và đối chiếu theo nhu cầu riêng.</p></article>
-</div></section>
-
-<section class="section"><h2>Trải nghiệm trên điện thoại và máy tính bảng</h2>
-<ul class="feature-list">
-<li>PWA có màn hình khởi động AutoTax và giao diện Lite tối ưu cho cảm ứng.</li>
-<li>Pinch-zoom toàn trang bị khóa ở chế độ mobile/tablet để tránh giao diện lệch; khi bật “Trang web cho máy tính” trong trình duyệt, trang trở lại hành vi desktop.</li>
-<li>Vùng PDF là ngoại lệ: người dùng vẫn có thể zoom tài liệu bằng 2 ngón.</li>
-<li>Popup xem PDF tự bám theo vùng hiển thị thực tế của trình duyệt và safe-area.</li>
-<li>Danh sách MST xổ xuống tối đa ba hồ sơ trước khi cuộn để xem thêm.</li>
-<li>PWA cache tài nguyên tĩnh; dữ liệu hóa đơn/API không được cache bởi Service Worker.</li>
-</ul></section>
-
-<section class="section" id="faq"><h2>Câu hỏi thường gặp về AutoTax</h2><div class="grid">
-<article class="card"><h3>AutoTax có phải website của cơ quan Thuế?</h3><p>Không. AutoTax là công cụ độc lập hỗ trợ tra cứu và xử lý dữ liệu hóa đơn điện tử; không phải website hay ứng dụng chính thức của cơ quan Thuế.</p></article>
-<article class="card"><h3>Dữ liệu đã tra cứu có tải lại nhanh hơn không?</h3><p>Có. Danh sách hóa đơn và chi tiết/XML đã đọc được lưu cục bộ theo tài khoản và MST trên thiết bị. Khi quay lại, AutoTax có thể khôi phục dữ liệu cũ nhanh rồi làm mới khi bạn bấm Tra Cứu.</p></article>
-<article class="card"><h3>PDF trên điện thoại có phóng to được không?</h3><p>Có. Khung xem PDF giữ cố định toàn màn hình; nội dung PDF có thể zoom bằng hai ngón, nút +/− hoặc Ctrl + lăn chuột trên máy tính. Chụp Nhanh tạo một ảnh dài từ trang đầu đến trang cuối.</p></article>
-</div></section>
-
-<section class="section"><h2>Bảo mật và dữ liệu</h2>
-<p>AutoTax tách tài khoản AutoTax khỏi tài khoản cổng Thuế. Dữ liệu hóa đơn cục bộ phục vụ tăng tốc được lưu trên thiết bị và có thể bị xóa khi người dùng xóa dữ liệu trình duyệt hoặc dùng nút xóa lịch sử. Quyền gói/lượt vẫn được kiểm tra trên máy chủ trước các thao tác cần xác thực.</p>
-<p class="note">Chỉ sử dụng tài khoản cổng Thuế mà bạn có quyền truy cập. Kết quả tra cứu phụ thuộc dữ liệu thực tế do cổng Thuế và nhà phát hành cung cấp; không thay thế kiểm tra chứng từ hoặc tư vấn thuế chuyên môn.</p>
-</section>
-
-<section class="section"><h2>Liên kết chính</h2><div class="grid">
-<div class="card"><h3>Cổng Thuế</h3><p>Mở hệ thống hóa đơn điện tử của cơ quan Thuế.</p><a href="https://hoadondientu.gdt.gov.vn/" target="_blank" rel="noopener noreferrer">Mở cổng Thuế</a></div>
-<div class="card"><h3>Tra cứu MST</h3><p>Tra cứu nhanh mã số thuế trên AutoTax.</p><a href="/mst">Mở Tra cứu MST</a></div>
-<div class="card"><h3>Thiết bị &amp; HĐĐT Viettel</h3><p>Xem thiết bị và dịch vụ hóa đơn điện tử.</p><a href="/hddt">Mở trang HĐĐT</a></div>
-</div></section>
-
-<p class="note">Hỗ trợ/Zalo: <a href="https://zalo.me/0393906086" target="_blank" rel="noopener noreferrer">0393906086</a> · <a href="/chinh-sach-bao-mat/">Chính sách bảo mật</a></p>
-</main><script src="../site-footer-v124.js?v=20261111staticfooter1"></script></body></html>
+<h2>Quy trình sử dụng</h2><ol class="steps"><li>Đăng ký hoặc đăng nhập tài khoản AutoTax và chọn hồ sơ MST được phép sử dụng.</li><li>Nhập thông tin Cổng Thuế nếu cần lấy dữ liệu mới; chọn khoảng ngày và Mua vào/Bán ra.</li><li>Xem danh sách, mở chi tiết/PDF và chọn hóa đơn cần xuất. Dữ liệu đã lưu cục bộ có thể được khôi phục nếu còn đầy đủ và chưa bị xóa.</li><li>Xuất đúng định dạng; kiểm tra trạng thái PDF gốc hay PDF dựng. Không coi bản dựng AutoTax là tệp PDF gốc của nhà phát hành.</li></ol>
+<p class="note"><strong>Lưu ý:</strong> AutoTax là sản phẩm độc lập, không phải website hay ứng dụng chính thức của cơ quan Thuế. Kết quả phụ thuộc quyền truy cập, dữ liệu nguồn, phiên đăng nhập và nhà phát hành. Tên phiên bản nguồn không đồng nghĩa APK/CRX đã phát hành hoặc website production đã được nghiệm thu.</p>
+<footer class="footer">AutoTax · <a href="/chinh-sach-bao-mat/">Chính sách bảo mật</a> · Hỗ trợ <a href="https://zalo.me/0393906086">Zalo 0393906086</a> · Email <a href="mailto:lienhe@tracuuhoadon.top">lienhe@tracuuhoadon.top</a></footer>
+</main></body></html>

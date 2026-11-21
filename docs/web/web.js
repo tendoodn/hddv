@@ -78,12 +78,12 @@ const localSearchQuery=(start,end)=>({
  from:String(start||''),to:String(end||''),kinds:selected('kind'),forms:selected('form'),
  filters:{},mode:selectedMode,engine:'local-v029'
 });
-async function restoreLatestLocalResults(){
- if(busy||rows.length||!account?.id||!window.AutoTaxInvoiceCache?.getLatestSearch)return false;
+async function restoreLatestLocalResults(force=false){
+ if(busy||(!force&&rows.length)||!account?.id||!window.AutoTaxInvoiceCache?.getLatestSearch)return false;
  const mst=normalizedMst(currentSearchMst?.()||'');
  if(!/^(?:\d{10}|\d{12}|\d{13})$/.test(mst))return false;
  const record=await window.AutoTaxInvoiceCache.getLatestSearch(localSearchScope(mst));
- if(!record?.rows?.length||busy||rows.length)return false;
+ if(!record?.rows?.length||busy||(!force&&rows.length)||mst!==normalizedMst(currentSearchMst()))return false;
  const query=record.query||{};
  if(/^\d{4}-\d{2}-\d{2}$/.test(query.from||''))setVnDate('fromDate',query.from);
  if(/^\d{4}-\d{2}-\d{2}$/.test(query.to||''))setVnDate('toDate',query.to);
@@ -950,7 +950,7 @@ async function loadDetails(scopeRows=rows,{quiet=false,retryIncomplete=false,inc
    try{
     if(!pendingDetails.has(id)){
      const cache=window.AutoTaxInvoiceCache;
-     const scope={userId:String(account?.id||''),mst:String(govtMst||currentSearchMst())};
+     const scope=localSearchScope(currentSearchMst()||govtMst);
      const request=(async()=>{
       const cached=await cache?.get(scope,row);
       if(cached&&!(retryIncomplete&&Number(row.tgtcthue||0)>0&&!cached.lines?.length))return cached;
@@ -1129,12 +1129,14 @@ window.WebInvoiceApp={
  async fetchDetail(row){
   if(!row)throw Error('Không tìm thấy hóa đơn.');
   const started=timingNow();
+  const cachedDetail=await window.AutoTaxInvoiceCache?.get?.(localSearchScope(currentSearchMst()||govtMst),row);
+  if(cachedDetail&&!cachedDetail.error){details.set(idOf(row),cachedDetail);return cachedDetail}
   const existing=details.get(idOf(row));
   if(existing?.error)details.delete(idOf(row));
   try{
    const m=await loadDetails([row]);
    const out=m.get(row.key);
-   if(!out)throw Error(details.get(idOf(row))?.error||'Cổng Thuế chưa trả chi tiết hóa đơn.');
+   if(!out)throw Error('Chưa lưu chi tiết/XML đầy đủ cho hóa đơn này trên thiết bị. Danh sách tóm tắt không đủ để dựng PDF. '+(details.get(idOf(row))?.error||'Cổng Thuế chưa trả chi tiết hóa đơn.'));
    return out;
   }finally{
    timingState.details.push({elapsedMs:Math.round(timingNow()-started),
@@ -1148,6 +1150,22 @@ function init(){
  const today=new Date();configureVnDates();setVnDate('toDate',dateOnly(today));
  setVnDate('fromDate',dateOnly(new Date(today.getFullYear(),today.getMonth(),1)));
  $('searchForm').addEventListener('submit',search);
+ // MST change restores the same account's latest IndexedDB listing without a new GDT scan.
+ let mstChangeSeq=0;
+ for(const input of [$('mstFree'),$('mst')].filter(Boolean)){
+  input.addEventListener('change',async()=>{
+   if(busy||!account?.id)return;
+   const wanted=currentSearchMst(),seq=++mstChangeSeq;
+   if(!/^(?:\d{10}|\d{12}|\d{13})$/.test(wanted))return;
+   const restored=await restoreLatestLocalResults(true);
+   if(seq!==mstChangeSeq||currentSearchMst()!==wanted)return;
+   if(!restored){
+    rows=[];details.clear();
+    window.WebResults?.resetForSearch?.();
+    show('MST '+wanted+' chưa có danh sách hóa đơn lưu cục bộ. Có thể tra cứu khi có phiên Thuế.',false);
+   }
+  });
+ }
  $('clearLocalInvoiceHistory')?.addEventListener('click',async()=>{
   if(busy)return show('Đang quét hoặc tải hóa đơn. Hãy hoàn tất trước khi xóa dữ liệu cục bộ.');
   const mst=currentSearchMst();

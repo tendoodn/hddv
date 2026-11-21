@@ -324,3 +324,79 @@ html.at-workspace-route:not(.autotax-auth-gated)[data-at-sidebar="expanded"]
  .at-premium-sidebar .at-side-head picture img{
  display:block!important;visibility:visible!important
 }
+
+
+/* AutoTax 1.3.0.1: one PDF viewer surface, 2px viewport margin.
+   This changes the viewing shell only; original and reconstructed PDF bytes
+   and the AutoTax renderer remain untouched. */
+html[data-at-theme] body #invoicePdfPreviewDialog[open]{
+ position:fixed!important;inset:2px!important;
+ width:calc(100vw - 4px)!important;height:calc(100dvh - 4px)!important;
+ max-width:none!important;max-height:none!important;min-width:0!important;
+ margin:0!important;padding:8px!important;
+ display:flex!important;flex-direction:column!important;overflow:hidden!important;
+ border-radius:8px!important;box-sizing:border-box!important;
+ background:var(--at-card)!important;color:var(--at-ink)!important;
+ border:1px solid var(--at-border)!important;
+ box-shadow:0 16px 60px rgba(0,0,0,.28)!important;
+}
+html[data-at-theme] #invoicePdfPreviewDialog::backdrop{background:rgba(10,12,18,.66)!important}
+html[data-at-theme] #invoicePdfPreviewDialog .invoice-pdf-toolbar{
+ flex:0 0 auto!important;display:flex!important;align-items:center!important;
+ border-bottom:1px solid var(--at-border)!important;
+ margin:0 0 5px!important;padding:3px 3px 8px!important;min-height:42px!important;
+}
+html[data-at-theme] #invoicePdfPreviewDialog .invoice-pdf-toolbar h2{
+ color:var(--at-ink)!important;-webkit-text-fill-color:var(--at-ink)!important;
+}
+html[data-at-theme] #invoicePdfPreviewDialog .invoice-pdf-toolbar button,
+html[data-at-theme] #invoicePdfPreviewDialog .invoice-pdf-copy-mst{
+ color:var(--at-ink)!important;-webkit-text-fill-color:var(--at-ink)!important;
+ background:var(--at-raised)!important;border:1px solid var(--at-border)!important;
+ border-radius:8px!important;box-shadow:none!important;min-height:30px!important;
+}
+html[data-at-theme] #invoicePdfPreviewDialog .invoice-pdf-toolbar button:hover,
+html[data-at-theme] #invoicePdfPreviewDialog .invoice-pdf-copy-mst:hover{
+ background:var(--at-soft)!important;border-color:var(--at-accent)!important;
+}
+html[data-at-theme] #invoicePdfPreviewMeta,
+html[data-at-theme] #invoicePdfPreviewStatus{
+ flex:0 0 auto!important;color:var(--at-muted)!important;
+ -webkit-text-fill-color:var(--at-muted)!important;
+}
+html[data-at-theme] #invoicePdfCanvasPages,
+html[data-at-theme] #invoicePdfPreviewFrame{
+ flex:1 1 auto!important;min-height:0!important;max-height:none!important;
+ height:auto!important;width:100%!important;
+ background:var(--at-bg)!important;border:1px solid var(--at-border)!important;
+ border-radius:6px!important;overflow:auto!important;
+}
+html[data-at-theme="light"] #invoicePdfCanvasPages{background:#e7ebf1!important}
+html[data-at-theme="dark"] #invoicePdfCanvasPages{background:#202329!important}
+html[data-at-theme] #invoicePdfCanvasPages canvas{
+ max-width:100%!important;margin:0 auto 6px!important;
+ background:#fff!important;border:0!important;
+}
+/* The theme button is now the final full-width action below downloads. */
+html.at-workspace-route #atSidebar .at-side-theme-bottom{
+ width:100%!important;margin:5px 0 0!important;padding:0!important;
+ flex:0 0 auto!important;display:flex!important;
+}
+html.at-workspace-route #atSidebar .at-side-theme-bottom > button{
+ box-sizing:border-box!important;width:100%!important;min-height:40px!important;
+ padding:9px 13px!important;border-radius:10px!important;
+ background:var(--at-raised)!important;
+ border:1px solid var(--at-border)!important;
+ color:var(--at-ink)!important;-webkit-text-fill-color:var(--at-ink)!important;
+ font:700 13px/1.3 system-ui,sans-serif!important;
+ cursor:pointer!important;
+}
+@media(max-width:900px),(max-width:1100px) and (pointer:coarse){
+ html.at-workspace-route #atSidebar .at-side-theme-bottom > button{
+  font-size:12px!important;min-height:42px!important
+ }
+ html[data-at-theme] body #invoicePdfPreviewDialog[open]{
+  inset:2px!important;width:calc(100vw - 4px)!important;height:calc(100dvh - 4px)!important;
+  padding:4px!important;border-radius:6px!important
+ }
+}

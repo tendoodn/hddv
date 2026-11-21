@@ -1,0 +1,152 @@
+/* AutoTax v18 emergency UI recovery: explicit readable choices + lightweight drifting light.
+ * This file deliberately contains only new overrides, not an older full stylesheet.
+ * Scoped to AutoTax DOM; no invoice PDF, account RPC or business logic affected. */
+
+/* The v17 layer painted two 156%-sized blurred compositing surfaces; on mobile
+ * that creates unnecessary GPU pressure. Keep just two radial-gradient ellipses
+ * with transform-only motion. These are visible over the solid page background. */
+html.at-liquid-glass-v17 body>#atLiquidGlass{
+  position:fixed!important;inset:0!important;
+  pointer-events:none!important;z-index:0!important;
+  overflow:hidden!important;contain:layout paint!important;
+}
+html.at-liquid-glass-v17 body>#atLiquidGlass::before,
+html.at-liquid-glass-v17 body>#atLiquidGlass::after{
+  content:""!important;position:absolute!important;inset:auto!important;
+  display:block!important;filter:none!important;opacity:1!important;
+  background-size:100% 100%!important;background-repeat:no-repeat!important;
+  border-radius:50%!important;pointer-events:none!important;
+  will-change:auto!important;
+}
+html.at-liquid-glass-v17[data-at-theme="light"] body>#atLiquidGlass{
+  --glass-red:rgba(209,22,48,.32);--glass-slate:rgba(91,108,133,.24);
+}
+html.at-liquid-glass-v17[data-at-theme="dark"] body>#atLiquidGlass{
+  --glass-red:rgba(210,20,45,.37);--glass-slate:rgba(114,129,152,.24);
+}
+html.at-liquid-glass-v17 body>#atLiquidGlass::before{
+  width:min(78vw,860px)!important;height:min(84vh,790px)!important;
+  top:-14%!important;left:-17%!important;
+  background-image:radial-gradient(ellipse at 49% 46%,var(--glass-red,rgba(209,22,48,.32)) 0%,rgba(197,24,51,.12) 42%,transparent 75%)!important;
+  animation:atGlassV18DriftA 42s ease-in-out infinite alternate!important;
+}
+html.at-liquid-glass-v17 body>#atLiquidGlass::after{
+  width:min(88vw,920px)!important;height:min(92vh,820px)!important;
+  right:-20%!important;bottom:-18%!important;
+  background-image:radial-gradient(ellipse at 50% 52%,var(--glass-slate,rgba(91,108,133,.24)) 0%,rgba(107,127,153,.10) 44%,transparent 78%)!important;
+  animation:atGlassV18DriftB 48s ease-in-out infinite alternate!important;
+}
+@keyframes atGlassV18DriftA{
+  from{transform:translate3d(-2%,-3%,0) scale(1)}
+  to{transform:translate3d(24%,18%,0) scale(1.13)}
+}
+@keyframes atGlassV18DriftB{
+  from{transform:translate3d(4%,6%,0) scale(1.07)}
+  to{transform:translate3d(-22%,-15%,0) scale(.98)}
+}
+/* Authentication takes priority. Don't run GPU animations underneath a full
+ * viewport session gate, which previously made a slow auth request look frozen. */
+html.at-workspace-route.autotax-auth-gated body>#atLiquidGlass::before,
+html.at-workspace-route.autotax-auth-gated body>#atLiquidGlass::after{
+  animation:none!important;transform:none!important
+}
+@media(max-width:700px){
+  html.at-liquid-glass-v17 body>#atLiquidGlass::before,
+  html.at-liquid-glass-v17 body>#atLiquidGlass::after{
+    width:78vw!important;height:56vh!important
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  html.at-liquid-glass-v17 body>#atLiquidGlass::before,
+  html.at-liquid-glass-v17 body>#atLiquidGlass::after{
+    animation:none!important;transform:none!important
+  }
+}
+
+/* Two exact invoice-type controls, same style on Web and Lite.  Previous Lite
+ * colors were dark blue while the text was forced dark by visual-hotfix-v4. */
+html.at-workspace-route:not(.autotax-auth-gated)[data-at-theme="light"]
+ body:is(.autotax-web-main,.at-lite-page) #searchForm .autotax-kind-options>label.check{
+  background:#f0f3f7!important;border:1px solid #cbd5df!important;
+  color:#1e2938!important;-webkit-text-fill-color:#1e2938!important;
+  opacity:1!important;filter:none!important
+}
+html.at-workspace-route:not(.autotax-auth-gated)[data-at-theme="light"]
+ body:is(.autotax-web-main,.at-lite-page) #searchForm .autotax-kind-options>label.check:has(input:checked){
+  background:#fff0f2!important;border-color:#cc1334!important;
+}
+html.at-workspace-route:not(.autotax-auth-gated)[data-at-theme="dark"]
+ body:is(.autotax-web-main,.at-lite-page) #searchForm .autotax-kind-options>label.check{
+  background:#292c32!important;border:1px solid #5f6773!important;
+  color:#f6f7f9!important;-webkit-text-fill-color:#f6f7f9!important;
+  opacity:1!important;filter:none!important
+}
+html.at-workspace-route:not(.autotax-auth-gated)[data-at-theme="dark"]
+ body:is(.autotax-web-main,.at-lite-page) #searchForm .autotax-kind-options>label.check:has(input:checked){
+  background:#3b2028!important;border-color:#f04457!important
+}
+html.at-workspace-route:not(.autotax-auth-gated)[data-at-theme="light"]
+ body:is(.autotax-web-main,.at-lite-page) #searchForm .autotax-kind-options>label.check>span{
+  color:#1e2938!important;-webkit-text-fill-color:#1e2938!important;
+  opacity:1!important;text-shadow:none!important;filter:none!important
+}
+html.at-workspace-route:not(.autotax-auth-gated)[data-at-theme="dark"]
+ body:is(.autotax-web-main,.at-lite-page) #searchForm .autotax-kind-options>label.check>span{
+  color:#f6f7f9!important;-webkit-text-fill-color:#f6f7f9!important;
+  opacity:1!important;text-shadow:none!important;filter:none!important
+}
+html.at-workspace-route:not(.autotax-auth-gated)
+ body:is(.autotax-web-main,.at-lite-page) #searchForm .autotax-kind-options>label.check>input[type="checkbox"]{
+  appearance:auto!important;accent-color:#d7193f!important;
+  opacity:1!important;filter:none!important;flex-shrink:0!important
+}
+
+/* Sign-in: contrast for both light and dark including :hover on link support. */
+html.at-signin-framed[data-at-theme="light"] #webLoginDialog .at-login-tag{
+  background:#fff!important;color:#8c1129!important;-webkit-text-fill-color:#8c1129!important;
+  border:1px solid #bdc6d1!important;opacity:1!important
+}
+html.at-signin-framed[data-at-theme="dark"] #webLoginDialog .at-login-tag{
+  background:#292c34!important;color:#fff!important;-webkit-text-fill-color:#fff!important;
+  border:1px solid #717581!important;opacity:1!important
+}
+html.at-signin-framed[data-at-theme="light"] #webLoginDialog
+ .autotax-login-actions-grid>a.web-dialog-button,
+html.at-signin-framed[data-at-theme="light"] #webLoginDialog
+ .autotax-login-actions-grid>a.web-dialog-button:hover,
+html.at-signin-framed[data-at-theme="light"] #webLoginDialog
+ .autotax-login-actions-grid>a.web-dialog-button:focus-visible{
+  background:#f2f5f9!important;color:#9a1230!important;-webkit-text-fill-color:#9a1230!important;
+  border:1px solid #bac7d6!important;text-decoration:underline!important;
+  text-underline-offset:3px!important;opacity:1!important;filter:none!important
+}
+html.at-signin-framed[data-at-theme="dark"] #webLoginDialog
+ .autotax-login-actions-grid>a.web-dialog-button,
+html.at-signin-framed[data-at-theme="dark"] #webLoginDialog
+ .autotax-login-actions-grid>a.web-dialog-button:hover,
+html.at-signin-framed[data-at-theme="dark"] #webLoginDialog
+ .autotax-login-actions-grid>a.web-dialog-button:focus-visible{
+  background:#2a2d35!important;color:#fff!important;-webkit-text-fill-color:#fff!important;
+  border:1px solid #626b79!important;text-decoration:underline!important;
+  text-underline-offset:3px!important;opacity:1!important;filter:none!important
+}
+/* Recovery stays accessible while the protected workspace remains hidden. */
+html.at-workspace-route #atRouteChecking .at-auth-recovery-action{
+  display:inline-flex;align-items:center;justify-content:center;max-width:95%;
+  margin:10px auto 0;padding:10px 16px;border:1px solid #db8b9c;
+  border-radius:10px;background:#c40c30;color:white;
+  font:700 13px/1.4 Inter,system-ui,sans-serif;cursor:pointer;
+}
+html.at-workspace-route #atRouteChecking .at-auth-recovery-action[hidden]{display:none!important}
+html.at-workspace-route #atRouteChecking .at-auth-recovery-link{
+  display:inline-block;color:#ed4b71!important;text-decoration:underline;
+  font-weight:750
+}
+html.at-workspace-route #atRouteChecking .at-auth-recovery-help{
+  display:block;max-width:440px;padding:6px 14px;margin:8px auto 0;
+  font-size:13px;line-height:1.55;color:inherit;opacity:1
+}
+html.at-workspace-route #atRouteChecking .at-auth-recovery-help[hidden]{display:none!important}
+@media(max-width:450px){
+  html.at-workspace-route #atRouteChecking{padding:18px!important}
+}

@@ -1,5 +1,5 @@
 /* AutoTax v10: Web/Lite UI corrections only. PDF and download logic unchanged. */
-.at-premium-sidebar #atThemeToggle {
+html.at-workspace-route:not(.autotax-auth-gated) .at-premium-sidebar #atThemeToggle {
  display:flex!important;gap:9px;align-items:center;min-height:38px!important;width:100%!important;
  border:1px solid var(--at-border)!important;background:var(--at-raised)!important;
  color:var(--at-ink)!important;border-radius:9px!important;padding:8px 10px!important;

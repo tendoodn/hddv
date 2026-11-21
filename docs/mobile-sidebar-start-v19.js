@@ -23,9 +23,9 @@
  window.AutoTaxMobileNav=Object.freeze({setExpanded,mobile});
  if(mobile())setExpanded(false);
  trigger.addEventListener('click',()=>setExpanded(root.dataset.atSidebar!=='expanded'));
- // Pointer-down closes the mobile drawer when users tap outside its right edge;
+ // Click-away closes the drawer only after the outside tap is delivered,
  // it also collapses an expanded Zalo contact dock without stopping the real tap.
- document.addEventListener('pointerdown',event=>{
+ document.addEventListener('click',event=>{
   const target=event.target;
   if(mobile()&&root.dataset.atSidebar==='expanded'&&
      !aside.contains(target)&&!trigger.contains(target))setExpanded(false);

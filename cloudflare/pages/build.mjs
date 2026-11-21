@@ -111,7 +111,16 @@ if(mode==='staging'){
 }
 write('_headers',headers.join('\n')+'\n');
 // Autotax retired landing redirects; keep /web/* static assets alive.
-write('_redirects', "/gioithieu /gioi-thieu/ 301\\n/gioithieu/ /gioi-thieu/ 301\\n/tracuumst /mst 301\\n/tracuumst/ /mst 301\\n/demo / 301\\n/demo/ / 301\\n/web / 301\\n/web/ / 301\\n");
+write('_redirects', [
+ '/gioithieu /gioi-thieu/ 301',
+ '/gioithieu/ /gioi-thieu/ 301',
+ '/tracuumst /mst 301',
+ '/tracuumst/ /mst 301',
+ '/demo / 301',
+ '/demo/ / 301',
+ '/web / 301',
+ '/web/ / 301'
+].join('\n')+'\n');
 console.log('AutoTax Pages static build',JSON.stringify({
  mode,source:'tendoodn/hddv/docs',files:stats.files,
  html:stats.html.length,serviceWorkers:stats.workers.length,

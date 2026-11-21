@@ -39,6 +39,9 @@
   const multi=!!e.touches&&e.touches.length>1;
   const gesture=e.type.startsWith('gesture');
   if(!multi&&!gesture)return;
+  // The PDF viewer owns its own touch gestures; never intercept inside it.
+  // Its canvas has touch-action:none and prevents browser page zoom locally.
+  if(e.target?.closest?.('#invoicePdfCanvasPages'))return;
   if(e.cancelable)e.preventDefault();
  };
  document.addEventListener('touchmove',block,{passive:false,capture:true});

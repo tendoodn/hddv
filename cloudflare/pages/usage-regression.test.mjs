@@ -95,7 +95,7 @@ const announcementSource=readFileSync(new URL('../../docs/release-notice-v128.js
 const extensionSource=readFileSync(new URL('../../docs/extension-link-v118.js',import.meta.url),'utf8');
 const customerSource=readFileSync(new URL('../../docs/customer.js',import.meta.url),'utf8');
 const webHtml=readFileSync(new URL('../../docs/index.html',import.meta.url),'utf8');
-const userHtml=readFileSync(new URL('../../docs/user/index.html',import.meta.url),'utf8');
+const userHtml=readFileSync(new URL('../../docs/web/account-embedded.html',import.meta.url),'utf8');
 const liteHtml=readFileSync(new URL('../../docs/lite/index.html',import.meta.url),'utf8');
 
 test('Official Extension folder uses static links without redundant polling or duplicate loaders',()=>{

@@ -5,6 +5,7 @@ const STATIC_CACHE='autotax-lite-static-v1230412-glassbrand17';
 const STATIC_ASSETS=[
  '/web/liquid-glass-v17.css?v=20261121-glass-login-v17',
  '/lite/manifest.webmanifest?v=20261121-newlogo17',
+ '/pwa-install-v120.js?v=20261121-brand17',
  '/icons/pwa-icon-192-v17.png',
  '/icons/pwa-icon-512-v17.png',
  '/icons/pwa-maskable-512-v17.png',
@@ -27,7 +28,7 @@ const STATIC_ASSETS=[
  '/mobile-rules-v126.js?v=20261121-mobile-v15',
  '/web/theme-unified-v12.css?v=20261121-browserv13',
  '/theme-browser-v13.js?v=20261121-manual-v15',
- '/brand-browser-v13.js?v=20261121-newlogos-v13',
+ '/brand-browser-v13.js?v=20261121-brand-icon17',
  '/assets/autotax-logo-browser-light-v13.png',
  '/assets/autotax-logo-browser-dark-v13.png',
  '/assets/autotax-favicon-browser-light-v13.png',

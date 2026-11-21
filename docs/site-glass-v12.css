@@ -75,3 +75,7 @@ html.at-glass-info-v12 body{
  .at-service-brand .at-original-brand img{width:128px;height:38px}
  .at-glass-info-v12 :is(.bar .brand,.mst-head a:first-child) .at-original-brand img{width:112px;height:35px}
 }
+
+/* Retire decorative pink petals from the standalone pricing/service pages. */
+html.at-glass-info-v12 .cherry-blossom-container,
+html.at-glass-info-v12 #blossoms{display:none!important}

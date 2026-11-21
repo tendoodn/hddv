@@ -8,8 +8,15 @@
  if(!workspace&&!signin)return;
  const tokenKey='sb-lggtdlxztweyyzdcjkbg-auth-token';
  const bridgeFence='autotax_web_logout_fence_v12415';
- const next=pathname.startsWith('/lite/')?'/lite/':'/';
+ const base=pathname.startsWith('/lite/')?'/lite/':'/';
  const params=new URLSearchParams(location.search);
+ const allowedPanels=new Set(['account','team','inbox','plans','mst','feedback','pricing','profile']);
+ const panel=allowedPanels.has(params.get('panel'))?params.get('panel'):'';
+ const nextParams=new URLSearchParams();
+ if(panel)nextParams.set('panel',panel);
+ const requestedMst=params.get('mst');
+ if(panel==='mst'&&/^(?:[0-9]{10}|[0-9]{12}|[0-9]{13})$/.test(requestedMst||''))nextParams.set('mst',requestedMst);
+ const next=base+(nextParams.toString()?'?'+nextParams:'');
  const manual=params.get('manual')==='1';
  const signIn=(manualMode=false)=>{
   const target=new URL('/signin/',location.origin);
@@ -40,7 +47,7 @@
   }
   try{localStorage.setItem(bridgeFence,'1')}catch{}
   const requested=params.get('next');
-  const destination=requested==='/lite/'||next==='/lite/'?'/lite/':'/';
+  const destination=requested&&(requested==='/'||requested==='/lite/'||requested.startsWith('/?panel=')||requested.startsWith('/lite/?panel='))?requested:next;
   location.replace('/signin/?manual=1&reset=done&next='+encodeURIComponent(destination));
  }
  document.addEventListener('click',event=>{

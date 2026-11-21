@@ -45,8 +45,23 @@
  function proceed(){
   try{sessionStorage.setItem('autotax_auth_login_grace_v19',String(Date.now()))}catch{}
   const requested=new URLSearchParams(location.search).get('next')||'/';
-  const next=/^\/(?:lite|user)\/?$/.test(requested)?(requested.endsWith('/')?requested:requested+'/'):'/';
-  location.replace(next);
+  let destination='/';
+  // Only the main Web/Lite pages are destinations; never redirect to arbitrary
+  // URLs or resurrect the retired /user route.
+  try{
+   const parsed=new URL(requested,location.origin);
+   if(parsed.origin===location.origin&&['/','/lite/','/lite'].includes(parsed.pathname)){
+    const root=parsed.pathname.startsWith('/lite')?'/lite/':'/';
+    const qs=new URLSearchParams();
+    const p=parsed.searchParams.get('panel');
+    if(['account','team','inbox','plans','mst','feedback','pricing','profile'].includes(p))
+     qs.set('panel',p);
+    const mst=parsed.searchParams.get('mst');
+    if(p==='mst'&&/^(?:[0-9]{10}|[0-9]{12}|[0-9]{13})$/.test(mst||''))qs.set('mst',mst);
+    destination=root+(qs.toString()?'?'+qs:'');
+   }
+  }catch{}
+  location.replace(destination);
  }
  function saveEmail(email){try{localStorage.setItem('autotax_recent_email',email)}catch{}}
  function recentEmail(){try{return localStorage.getItem('autotax_recent_email')||''}catch{return ''}}

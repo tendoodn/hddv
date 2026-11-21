@@ -22,7 +22,7 @@ test('three embedded settings routes exist without welcome strip',()=>{
   assert.doesNotMatch(html,/id="atSettingsMenu"/);
   assert.match(html,/id="atAccountPanelTitle"/);
  }
- const user=read('user/index.html');
+ const user=read('web/account-embedded.html');
  assert.match(user,/at-user-embedded-sections-v14/);
  assert.match(user,/#autotaxAccountSummary>\.portal-account-head/);
  for(const section of ['team','inbox','account'])assert.ok(user.includes('data-at-embedded-panel="'+section+'"'));

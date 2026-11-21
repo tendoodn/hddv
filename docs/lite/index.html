@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="vi" class="at-liquid-glass-v17 autotax-auth-gated at-workspace-route at-lite-workspace-theme">
 <head>
-<script src="/auth-start-v19.js?v=20261121-directsignin19b"></script>
+<script src="/auth-start-v19.js?v=20261121-account-routes20"></script>
 <script src="/theme-browser-v13.js?v=20261121-manual-v15"></script>
 <script src="/autotax-contract.js?v=1.2.30.4.12-db20261115"></script>
 <meta name="application-version" content="1.2.30.4.12.TEST19">
@@ -58,12 +58,12 @@
 <meta property="og:url" content="https://tracuuhoadon.top/lite/">
 <meta property="og:image" content="https://tracuuhoadon.top/apple-touch-icon.png">
 <meta property="og:image:alt" content="Biểu tượng AutoTax - công cụ tra cứu hóa đơn điện tử độc lập">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"AutoTax Lite","applicationCategory":"BusinessApplication","operatingSystem":"Web","url":"https://tracuuhoadon.top/lite/","description":"Tra cứu hóa đơn mua vào, bán ra và xem PDF nhanh trên điện thoại; không xuất file.","inLanguage":"vi","offers":{"@type":"Offer","url":"https://tracuuhoadon.top/user/#planSection"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"AutoTax Lite","applicationCategory":"BusinessApplication","operatingSystem":"Web","url":"https://tracuuhoadon.top/lite/","description":"Tra cứu hóa đơn mua vào, bán ra và xem PDF nhanh trên điện thoại; không xuất file.","inLanguage":"vi","offers":{"@type":"Offer","url":"https://tracuuhoadon.top/lite/?panel=plans"}}</script>
 <meta name="description" content="AutoTax Lite: tra cứu hóa đơn điện tử mua vào, bán ra trên điện thoại. Xem PDF, ngày ký, tên đối tác, tổng thanh toán; phân trang 10–30 hóa đơn.">
 <link rel="preload" href="../web/hddt-api.js?v=20261120-test25-local029" as="script">
 <link rel="preload" href="../web/vault.js?v=20261119-p40-fresh-password" as="script">
 <link rel="preload" href="../web/invoice-cache-v120.js?v=20261118source12" as="script">
-<link rel="preload" href="../web/web.js?v=20261120-test28-console" as="script">
+<link rel="preload" href="../web/web.js?v=20261121-account-routes20" as="script">
 <link rel="preload" href="../lite/lite.js?v=20261109clamp1249" as="script">
 <link rel="stylesheet" href="../web/web.css?v=20261120-test28-console">
 <link rel="preconnect" href="https://img.vietqr.io">
@@ -518,7 +518,7 @@ body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-
 <script defer src="/brand-browser-v13.js?v=20261121-brand-icon17"></script>
 <link rel="stylesheet" href="/ui-v15.css?v=20261121-cssclean19">
 <link rel="stylesheet" href="/web/liquid-glass-v17.css?v=20261121-glass-login-v17">
-<link rel="stylesheet" href="/web/auth-glass-contrast-v18.css?v=20261121-cleanuiv19">
+<link rel="stylesheet" href="/web/auth-glass-contrast-v18.css?v=20261121-touchmenu20">
 </head>
 <body class="at-lite-page">
 <div id="atLiquidGlass" aria-hidden="true"></div>
@@ -670,15 +670,15 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
             <button id="webSettingsToggle" type="button" aria-label="Cài đặt tài khoản" aria-expanded="false" aria-controls="webSettingsMenu" title="Cài đặt tài khoản"><svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.4 2.6h3.2l.6 2.3c.6.2 1.1.4 1.6.7l2.1-1.2 2.3 2.3-1.2 2.1c.3.5.5 1 .7 1.6l2.3.6v3.2l-2.3.6c-.2.6-.4 1.1-.7 1.6l1.2 2.1-2.3 2.3-2.1-1.2c-.5.3-1 .5-1.6.7l-.6 2.3h-3.2l-.6-2.3c-.6-.2-1.1-.4-1.6-.7l-2.1 1.2-2.3-2.3 1.2-2.1c-.3-.5-.5-1-.7-1.6L2 13.6v-3.2l2.3-.6c.2-.6.4-1.1.7-1.6L3.8 6.1l2.3-2.3 2.1 1.2c.5-.3 1-.5 1.6-.7z"/><circle cx="12" cy="12" r="3"/></svg></button>
             <nav id="webSettingsMenu" class="web-settings-menu" hidden aria-label="Cài đặt tài khoản">
              <button type="button" id="webEditProfile">Cập nhật thông tin</button>
-             <a href="/user">Quản lý tài khoản</a>
-             <a href="/user?panel=feedback">Phản hồi</a>
+             <a href="/lite/?panel=account">Quản lý tài khoản</a>
+             <a href="/lite/?panel=feedback">Phản hồi</a>
              <button type="button" id="webLogout">Đăng xuất</button>
             </nav>
            </div>
            <img id="webAvatar" role="button" tabindex="0" aria-haspopup="true" aria-controls="webSettingsMenu" aria-label="Mở cài đặt tài khoản" title="Mở cài đặt tài khoản" src="/favicon.svg?v=20261121logo4" alt="" width="30" height="30">
            <strong id="webGreeting"><span class="web-greeting-text">Xin chào bạn</span></strong>
-           <a id="webMstGrantNow" href="/user/?panel=mst" title="Mở cấu hình danh sách MST được phép sử dụng">Cấp phép cho MST</a>
-           <a id="webRenewNow" href="/user/#planSection" title="Gia hạn hoặc mua thêm gói AutoTax">Gia hạn gói</a>
+           <a id="webMstGrantNow" href="/lite/?panel=mst" title="Mở cấu hình danh sách MST được phép sử dụng">Cấp phép cho MST</a>
+           <a id="webRenewNow" href="/lite/?panel=plans" title="Gia hạn hoặc mua thêm gói AutoTax">Gia hạn gói</a>
           </div>
           <span id="authStatus" hidden>Đang xác minh đăng nhập…</span>
         </div>
@@ -703,7 +703,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
   <p id="mstPermissionRequiredText">Hồ sơ MST này chưa được cấp quyền sử dụng gói MST.</p>
   <p class="muted">Bạn có thể thiết lập lại danh sách MST được phép sử dụng trong tài khoản AutoTax, nếu còn hạn mức MST hợp lệ.</p>
   <div class="web-consent-actions">
-   <a id="mstPermissionManageLink" class="web-grant-cta" href="/user/?panel=mst" target="_blank" rel="noopener noreferrer" title="Mở Thông tin tài khoản trong tab mới để cấp quyền MST, không mất phiên tra cứu">Cấp quyền MST</a>
+   <a id="mstPermissionManageLink" class="web-grant-cta" href="/lite/?panel=mst" target="_blank" rel="noopener noreferrer" title="Mở Thông tin tài khoản trong tab mới để cấp quyền MST, không mất phiên tra cứu">Cấp quyền MST</a>
    <button id="mstPermissionRequiredClose" type="button" class="outline">Đóng</button>
   </div>
  </dialog>
@@ -726,7 +726,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
             placeholder="Nhập MST hoặc tìm theo tên hồ sơ…" aria-label="Nhập hoặc tìm kiếm MST" aria-controls="mstPickerMenu">
           </div>
           <div id="mstPickerMenu" class="mst-picker-menu" hidden aria-label="Danh sách hồ sơ MST"></div>
-          <div class="vault-inline"><a href="/user" target="_blank" rel="noopener noreferrer">Quản lý / đổi tên hồ sơ MST</a><span id="mstProfileCount"></span></div>
+          <div class="vault-inline"><a href="/lite/?panel=account" target="_blank" rel="noopener noreferrer">Quản lý / đổi tên hồ sơ MST</a><span id="mstProfileCount"></span></div>
           <p id="mstPickerNotice" class="mst-picker-notice" role="status" aria-live="polite"></p>
         </div>
         <div class="field">
@@ -921,7 +921,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
   <h2 id="invoiceQuotaTitle">Hạn mức tài khoản</h2>
   <p>Hạn mức tài khoản đạt giới hạn. Vui lòng gia hạn thêm</p>
   <div class="autotax-quota-actions">
-   <a href="/user/" class="autotax-quota-renew" target="_blank" rel="noopener noreferrer">Gia hạn gói</a>
+   <a href="/lite/?panel=account" class="autotax-quota-renew" target="_blank" rel="noopener noreferrer">Gia hạn gói</a>
    <button type="button" id="invoiceQuotaClose" class="autotax-quota-close">Đóng</button>
   </div>
  </dialog>
@@ -929,7 +929,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
   <h2 id="mstLimitTitle">Hạn mức tài khoản</h2>
   <p>Hạn mức tài khoản đạt giới hạn. Vui lòng gia hạn thêm</p>
   <div class="autotax-quota-actions">
-   <a href="/user/" class="autotax-quota-renew" target="_blank" rel="noopener noreferrer">Gia hạn gói</a>
+   <a href="/lite/?panel=account" class="autotax-quota-renew" target="_blank" rel="noopener noreferrer">Gia hạn gói</a>
    <button type="button" id="mstLimitClose" class="autotax-quota-close">Đóng</button>
   </div>
  </dialog>
@@ -949,7 +949,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
   <section class="autotax-guide" aria-labelledby="autotaxGuideTitle">
     <h2 id="autotaxGuideTitle">Tra cứu hóa đơn điện tử mua vào và bán ra trên AutoTax</h2>
     <p>AutoTax hỗ trợ tra cứu theo mã số thuế và khoảng thời gian, tổng hợp mua vào, bán ra, tiền thuế và xuất dữ liệu hóa đơn ra Excel, XML, HTML hoặc PDF dựng lại. Việc tải PDF gốc phụ thuộc dữ liệu và phương thức xác thực của nhà phát hành.</p>
-    <p>Chỉ sử dụng tài khoản cổng Thuế mà bạn có quyền truy cập. Gói MST yêu cầu hồ sơ được cấp quyền; gói số tờ áp dụng hạn mức riêng. <a href="/gioi-thieu/">Tìm hiểu AutoTax</a> và <a href="/user/#planSection">xem các gói sử dụng</a>.</p>
+    <p>Chỉ sử dụng tài khoản cổng Thuế mà bạn có quyền truy cập. Gói MST yêu cầu hồ sơ được cấp quyền; gói số tờ áp dụng hạn mức riêng. <a href="/gioi-thieu/">Tìm hiểu AutoTax</a> và <a href="/lite/?panel=plans">xem các gói sử dụng</a>.</p>
   </section>
 </main>
 <script>window.__autotaxRecoveryFromUrl=/type=recovery/.test(location.hash+location.search);</script>
@@ -1029,7 +1029,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 <script src="../web/date-slide-picker.js?v=20261121-anchor-v12"></script>
 <script src="../web/pdf-name-v121.js?v=20261120-test23-pngname"></script>
 <script src="../web/lazy-modules-v130.js?v=20261120-pdf16-names-vn"></script>
-<script src="../web/web.js?v=20261120-test28-console"></script>
+<script src="../web/web.js?v=20261121-account-routes20"></script>
 
 <script src="../web/web-results.js?v=20261121-skureadable12"></script>
 <script src="../web/pdf-source.js?v=20261120-web-standalone"></script>
@@ -1044,8 +1044,8 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
  <div id="invoicePdfCanvasPages" aria-label="Các trang PDF được hiển thị dưới dạng ảnh" hidden></div>
  <iframe id="invoicePdfPreviewFrame" title="Bản xem PDF hóa đơn" hidden></iframe>
 </dialog>
-<script src="/site-footer-v124.js?v=20261121-footerfix-v3"></script>
+<script src="/site-footer-v124.js?v=20261121-account-routes20"></script>
 <script src="/autotax-brand-contrast-v126.js?v=20261121-originalkeep-v15"></script>
-<script src="/web/premium-shell-v2.js?v=20261121-earlymobile19"></script>
+<script src="/web/premium-shell-v2.js?v=20261121-no-user20"></script>
 <script src="/web/pricing-native-v12.js?v=20261121-detailsmodal-v15"></script>
 </body></html>

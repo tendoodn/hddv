@@ -295,8 +295,7 @@ html:not(.autotax-auth-gated) .at-premium-sidebar [hidden] {display:none!importa
     opacity:1!important;
   }
   html:not(.autotax-auth-gated) body:is(.autotax-web-main,.at-lite-page)
-    #searchForm :is(.autotax-kind-options .check,.autotax-kind-options .check span,
-                    .web-mode-controls label,.web-mode-controls small,
+    #searchForm :is(.web-mode-controls label,.web-mode-controls small,
                     .search-status-box small) {
     color:#35465e!important;
     -webkit-text-fill-color:#35465e!important;

@@ -49,7 +49,7 @@ function visit(folder){
  }
 }
 visit(SOURCE);
-const REQUIRED=['index.html','lite/index.html','user/index.html','admin/index.html',
+const REQUIRED=['index.html','lite/index.html','web/account-embedded.html','admin/index.html',
  'baogia/index.html','pdf/index.html','hddt/index.html','404.html',
  'assets/autotax-logo-original-light-v11.png','assets/autotax-logo-original-dark-v11.png',
  'assets/autotax-favicon-original-light-v11.png','assets/autotax-favicon-original-dark-v11.png',
@@ -59,6 +59,10 @@ const REQUIRED=['index.html','lite/index.html','user/index.html','admin/index.ht
  'signin/signin-browser-theme-v13.css',
  'manifest.webmanifest','sw.js','auth-extension-bridge.js','web/web.js','web/hddt-api.js'];
 for(const file of REQUIRED)assert(existsSync(join(OUTPUT,file)),'Missing critical website file: '+file);
+// /user was retired: account management is only embedded in the signed-in
+// Web/Lite workspace. Never ship its former route, manifest or service worker.
+assert(!existsSync(join(OUTPUT,'user')),'Retired /user route must not be published');
+assert(!existsSync(join(OUTPUT,'user/index.html')),'Retired /user page unexpectedly exists');
 // Publication gate: verify the four user-supplied PNGs are byte-for-byte identical.
 const expectedBrand=JSON.parse(readFileSync(join(OUTPUT,'assets/autotax-browser-v13.SHA256.json'),'utf8'));
 for(const [filename,info] of Object.entries(expectedBrand)){

@@ -706,7 +706,7 @@ function openMissingMstPermission(mst){
  $('mstPermissionRequiredText').textContent='MST '+number+
   ' chưa được cấp quyền sử dụng gói MST. Mở Thông tin tài khoản để cấp quyền nếu còn hạn mức.';
  const link=$('mstPermissionManageLink');
- link.href='/user/?panel=mst&mst='+encodeURIComponent(number);
+ link.href=(location.pathname.startsWith('/lite')?'/lite/':'/')+'?panel=mst&mst='+encodeURIComponent(number);
  link.setAttribute('aria-label','Mở danh sách MST và cấp quyền cho '+number);
  link.onclick=()=>{mstGrantReturnPending=true;};
  $('mstPermissionRequiredClose').onclick=()=>dialog.close();

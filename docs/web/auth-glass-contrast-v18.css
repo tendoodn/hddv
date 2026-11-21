@@ -245,9 +245,11 @@ html.at-workspace-route:not(.autotax-auth-gated) body #searchForm .autotax-kind-
   display:flex!important;visibility:visible!important;
   position:fixed!important;top:0!important;left:0!important;
   bottom:0!important;width:min(310px,88vw)!important;min-width:0!important;
-  height:100dvh!important;z-index:2147479998!important;
-  overflow-x:hidden!important;overflow-y:auto!important;
-  border-right:1px solid var(--at-border)!important;
+  height:100dvh!important;min-height:100dvh!important;max-height:100dvh!important;
+box-sizing:border-box!important;z-index:2147479998!important;
+overflow-x:hidden!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch!important;
+touch-action:pan-y!important;overscroll-behavior-y:contain!important;pointer-events:auto!important;
+padding-bottom:max(18px,env(safe-area-inset-bottom))!important;border-right:1px solid var(--at-border)!important;
  }
  html.at-workspace-route[data-at-sidebar="expanded"]:not(.autotax-auth-gated) body #atSidebar.at-premium-sidebar{
   transform:translate3d(0,0,0)!important
@@ -255,10 +257,7 @@ html.at-workspace-route:not(.autotax-auth-gated) body #searchForm .autotax-kind-
  html.at-workspace-route[data-at-sidebar="collapsed"]:not(.autotax-auth-gated) body #atSidebar.at-premium-sidebar{
   transform:translate3d(-105%,0,0)!important
  }
- html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-copy,
- html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-submenu{
-  display:initial!important
- }
+ html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-copy{display:initial!important}
  html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-head picture{
   display:block!important
  }
@@ -268,13 +267,14 @@ html.at-workspace-route:not(.autotax-auth-gated) body #searchForm .autotax-kind-
  html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-nav details:not([hidden]){
   display:block!important
  }
- html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-nav .at-side-submenu{
-  display:flex!important;flex-direction:column!important
- }
+ /* Closed details must not cover the following menu buttons on touch screens. */
+html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-nav details:not([open])>.at-side-submenu{display:none!important;visibility:hidden!important;pointer-events:none!important}
+html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-nav details[open]>.at-side-submenu{display:flex!important;flex-direction:column!important;visibility:visible!important;pointer-events:auto!important}
  html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-nav :is(summary,button){
-  width:100%!important;justify-content:flex-start!important;
-  padding:10px 14px!important;min-height:42px!important
- }
+position:relative!important;display:flex!important;pointer-events:auto!important;touch-action:manipulation!important;
+box-sizing:border-box!important;width:100%!important;justify-content:flex-start!important;
+padding:10px 14px!important;min-height:46px!important
+}
  html.at-workspace-route:not(.autotax-auth-gated) body #atSidebarBackdrop:not([hidden]){
   z-index:2147479997!important;display:block!important;
   position:fixed!important;inset:0!important

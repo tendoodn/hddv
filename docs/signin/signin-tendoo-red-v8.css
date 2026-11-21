@@ -1,8 +1,8 @@
 /* AutoTax sign-in v8, Tendoo-inspired charcoal / deep red / vivid CTA.
    Only colors and affordances; approved two-panel layout and exact illustration remain. */
 html.at-signin-framed {
- --at-accent:#f5003f;
- --at-accent-hover:#d90037;
+ --at-accent:#e00024;
+ --at-accent-hover:#ad1023;
 }
 @media(prefers-color-scheme:dark){
  html.at-signin-framed {
@@ -28,7 +28,7 @@ html.at-signin-framed {
   background:#151416!important;color:#f6f5f6!important;
  }
  html.at-signin-framed #webLoginDialog :is(.at-login-story-copy h2 span,.at-auth-return-note button) {
-  color:#f5003f!important;
+  color:#e00024!important;
  }
  html.at-signin-framed #webLoginDialog :is(.at-login-field input,.at-auth-panel input) {
   background:#232125!important;color:#f6f5f6!important;
@@ -46,15 +46,15 @@ html.at-signin-framed {
  }
 }
 html.at-signin-framed #webLoginDialog :is(#webLoginSubmit,#webSignupSubmit,#webForgotSubmit,#webNewPasswordSave) {
- background:#f5003f!important;color:#fff!important;-webkit-text-fill-color:#fff!important;
- border-color:#f5003f!important;
+ background:#e00024!important;color:#fff!important;-webkit-text-fill-color:#fff!important;
+ border-color:#e00024!important;
  box-shadow:none!important;
  text-shadow:none!important;
  opacity:1!important;
  font-weight:800!important;
 }
 html.at-signin-framed #webLoginDialog :is(#webLoginSubmit,#webSignupSubmit,#webForgotSubmit,#webNewPasswordSave):hover:not(:disabled) {
- background:#d90037!important;border-color:#d90037!important;
+ background:#ad1023!important;border-color:#ad1023!important;
 }
 html.at-signin-framed #webLoginDialog :is(#webLoginSubmit,#webSignupSubmit,#webForgotSubmit,#webNewPasswordSave):focus-visible {
  outline:2px solid #ff667e!important;outline-offset:3px;

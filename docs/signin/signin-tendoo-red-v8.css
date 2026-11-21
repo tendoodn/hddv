@@ -1,0 +1,61 @@
+/* AutoTax sign-in v8, Tendoo-inspired charcoal / deep red / vivid CTA.
+   Only colors and affordances; approved two-panel layout and exact illustration remain. */
+html.at-signin-framed {
+ --at-accent:#f5003f;
+ --at-accent-hover:#d90037;
+}
+@media(prefers-color-scheme:dark){
+ html.at-signin-framed {
+  color-scheme:dark!important;
+  --at-bg:#100f11;--at-surface:#151416;--at-card:#1b191c;
+  --at-raised:#282428;--at-field:#232125;
+  --at-ink:#f6f5f6;--at-muted:#bfb9c1;
+  --at-border:#453d45;--at-soft:rgba(245,0,63,.14);
+ }
+ html.at-signin-framed body {
+  background:radial-gradient(ellipse at 85% 5%,rgba(110,16,39,.24),transparent 45%),
+   linear-gradient(160deg,#141214,#0c0c0e)!important;
+ }
+ html.at-signin-framed #webLoginDialog {
+  background:#19171b!important;border-color:#514047!important;
+  box-shadow:0 24px 60px rgba(0,0,0,.35)!important;
+ }
+ html.at-signin-framed #webLoginDialog .at-login-story {
+  background:radial-gradient(ellipse 85% 52% at 92% 12%,rgba(169,38,69,.27),transparent 70%),
+   linear-gradient(143deg,#2e1720 0%,#421b29 45%,#21131b 78%,#141115 100%)!important;
+ }
+ html.at-signin-framed #webLoginDialog .at-login-form-panel {
+  background:#151416!important;color:#f6f5f6!important;
+ }
+ html.at-signin-framed #webLoginDialog :is(.at-login-story-copy h2 span,.at-auth-return-note button) {
+  color:#ff5879!important;
+ }
+ html.at-signin-framed #webLoginDialog :is(.at-login-field input,.at-auth-panel input) {
+  background:#232125!important;color:#f6f5f6!important;
+  border-color:#4c414a!important;
+ }
+ html.at-signin-framed #webLoginDialog :is(.at-login-field input,.at-auth-panel input)::placeholder {
+  color:#aaa3ac!important;opacity:1!important;
+ }
+ html.at-signin-framed #webLoginDialog .at-login-field label,
+ html.at-signin-framed #webLoginDialog .at-auth-panel label {
+  color:#eee9ee!important;
+ }
+ html.at-signin-framed .at-signin-header-links a {
+  background:#201c21!important;border-color:#4c4148!important;color:#f6f5f6!important;
+ }
+}
+html.at-signin-framed #webLoginDialog :is(#webLoginSubmit,#webSignupSubmit,#webForgotSubmit,#webNewPasswordSave) {
+ background:#f5003f!important;color:#fff!important;-webkit-text-fill-color:#fff!important;
+ border-color:#f5003f!important;
+ box-shadow:none!important;
+ text-shadow:none!important;
+ opacity:1!important;
+ font-weight:800!important;
+}
+html.at-signin-framed #webLoginDialog :is(#webLoginSubmit,#webSignupSubmit,#webForgotSubmit,#webNewPasswordSave):hover:not(:disabled) {
+ background:#d90037!important;border-color:#d90037!important;
+}
+html.at-signin-framed #webLoginDialog :is(#webLoginSubmit,#webSignupSubmit,#webForgotSubmit,#webNewPasswordSave):focus-visible {
+ outline:2px solid #ff739a!important;outline-offset:3px;
+}

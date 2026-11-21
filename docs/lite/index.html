@@ -523,6 +523,7 @@ html.at-workspace-route:not(.autotax-auth-gated) #atRouteChecking {display:none!
 </style>
 <link rel="stylesheet" href="../web/workspace-refine-v6.css?v=20261121-sidebarv6">
 <link rel="stylesheet" href="../web/workspace-burgundy-v7.css?v=20261121-systemv7">
+<link rel="stylesheet" href="../web/workspace-tendoo-red-v8.css?v=20261121-menu-red8">
 </head>
 <body class="at-lite-page">
 <div id="atRouteChecking" role="status" aria-live="polite"><p>Đang kiểm tra phiên đăng nhập AutoTax…<br><a href="/signin/">Đến trang đăng nhập</a></p></div>
@@ -575,7 +576,15 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
   </div></details>
   <button type="button" data-at-go="settings" id="atSettingsMenu" title="Thiết lập"><span class="at-side-icon" aria-hidden="true">⚙</span><span class="at-side-copy">Thiết lập · Tài khoản</span></button>
  </nav>
- <div class="at-side-foot">AutoTax · Không gian làm việc</div>
+ <div class="at-side-bottom" aria-label="Ứng dụng và tài khoản">
+  <button type="button" id="atSideLogout" class="at-side-logout" title="Đăng xuất khỏi AutoTax"><span class="at-side-icon" aria-hidden="true">⏻</span><span class="at-side-copy">Đăng xuất</span></button>
+  <nav class="at-side-downloads" aria-label="Tải và mở AutoTax">
+   <a class="at-side-link" id="webLiteHeader" href="/lite/" title="Mở bản rút gọn AutoTax"><span class="at-side-icon" aria-hidden="true">▣</span><span class="at-side-copy">Bản Rút Gọn</span></a>
+   <a class="at-side-link web-search-blink autotax-extension-cta" id="extensionHeaderDownloadBtn" aria-disabled="true" title="Extension Chrome đang được ký và cập nhật" target="_blank" rel="noopener noreferrer"><span class="at-side-icon" aria-hidden="true">⬇</span><span class="at-side-copy">Đang cập nhật Extension Chrome</span></a>
+   <a class="at-side-link web-search-blink autotax-extension-cta" id="appsHeaderDownloadBtn" href="#" role="button" hidden><span class="at-side-icon" aria-hidden="true">◉</span><span class="at-side-copy">Tải App</span></a>
+  </nav>
+  <div class="at-side-foot">AutoTax · Không gian làm việc</div>
+ </div>
 </aside>
 <div id="atSidebarBackdrop" class="at-sidebar-backdrop" hidden></div>
 <button id="atSidebarTrigger" type="button" class="at-sidebar-trigger" aria-controls="atSidebar" aria-label="Mở menu AutoTax" aria-expanded="false">☰</button>
@@ -589,7 +598,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 </section>
   <div class="topbar"><a class="logo at-premium-brand" href="/" aria-label="AutoTax LITE"><picture><source media="(prefers-color-scheme: light)" srcset="/assets/autotax-logo-supplied-light-v4.svg?v=20261121v4"><img class="at-premium-wordmark" src="/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4" alt="AutoTax" width="176" height="40"></picture><span class="at-premium-edition">LITE</span></a>
     <a id="liteHome" href="/" title="Quay lại trang chủ AutoTax">Về Trang chủ</a>
-    <nav class="toplinks" aria-label="Tải ứng dụng AutoTax"><a id="extensionHeaderDownloadBtn" class="web-search-blink autotax-extension-cta" aria-disabled="true" title="Extension Chrome đang được ký và cập nhật" target="_blank" rel="noopener noreferrer">Đang cập nhật Extension Chrome</a><a id="appsHeaderDownloadBtn" class="web-search-blink autotax-extension-cta" href="#" role="button" hidden>Tải App</a></nav></div>
+</div>
   <header class="hero">
     <h1>Tải Hóa Đơn Điện Tử Hàng Loạt</h1>
     <p>Tra cứu hóa đơn → Chọn hồ sơ → Xuất Excel, XML và PDF nhà phát hành</p>
@@ -1017,5 +1026,5 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 </dialog>
 <script src="/site-footer-v124.js?v=20261121-footerfix-v3"></script>
 <script src="/autotax-brand-contrast-v126.js?v=1.2.30.4.12"></script>
-<script src="../web/premium-shell-v2.js?v=20261121-systemv7"></script>
+<script src="../web/premium-shell-v2.js?v=20261121-menu-red8"></script>
 </body></html>

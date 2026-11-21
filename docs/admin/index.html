@@ -1,5 +1,24 @@
 <!doctype html>
-<html lang="vi"><head>
+<html lang="vi" data-at-access="locked"><head>
+<style id="at-admin-first-paint-gate">
+html:not([data-at-access="verified"]) body {visibility:hidden!important;pointer-events:none!important}
+html[data-at-access="verified"] body {visibility:visible!important;pointer-events:auto!important}
+</style>
+<script id="at-admin-transition-conceal">
+(()=>{
+ const conceal=()=>document.documentElement.dataset.atAccess='locked';
+ window.addEventListener('pagehide',conceal);
+ window.addEventListener('beforeunload',conceal);
+ // Never strand an unauthorized or network-failed visitor on a blank Admin page.
+ setTimeout(()=>{if(document.documentElement.dataset.atAccess!=='verified'&&!document.hidden)location.replace('/404.html')},18000);
+ document.addEventListener('click',event=>{
+  const a=event.target.closest?.('a[href]');if(!a)return;
+  try{const url=new URL(a.href,location.href);
+   if(url.origin===location.origin&&url.pathname!==location.pathname&&!url.pathname.startsWith('/admin/'))conceal();
+  }catch{}
+ },true);
+})();
+</script>
 <script src="/autotax-contract.js?v=1.2.30.4.12-db20261115"></script>
 <meta name="application-version" content="1.2.30.4.12.TEST19">
 <script src="/mobile-rules-v126.js?v=130perf1"></script><meta name="robots" content="noindex,nofollow"><base href="/">
@@ -418,13 +437,13 @@ async function boot(){
  const {data,error:sessionError}=await client.auth.getSession();
  const session=data?.session||null;
  // Do not blank a verified Admin workspace for a token refresh / same-user event.
- if(adminVerifiedUserId&&session?.user?.id===adminVerifiedUserId)return;
+ if(adminVerifiedUserId&&session?.user?.id===adminVerifiedUserId){document.documentElement.dataset.atAccess='verified';return;}
  if(!adminVerifiedUserId)$("app").classList.add("hidden");
  if(sessionError){
   showAdminSessionMessage("Không đọc được phiên đăng nhập: "+sessionError.message+" · Kiểm tra kết nối và thử lại.");
   return;
  }
- if(!session){location.replace('/signin/?next=%2Fadmin%2F');return;}
+ if(!session){location.replace('/404.html');return;}
  // Identity and Admin role verification are independent network requests:
  // run concurrently, but never expose protected data before BOTH succeed.
  const [identityResult,roleResult]=await Promise.all([
@@ -445,10 +464,11 @@ async function boot(){
   return;
  }
  if(ok!==true){
-  window.location.replace("/user");
+  window.location.replace("/404.html");
   return;
  }
  adminVerifiedUserId=identity.user.id;
+ document.documentElement.dataset.atAccess='verified';
  clearTimeout(adminPendingTimer);
  $("adminSessionPending").hidden=true;
  $("app").classList.remove("hidden");
@@ -1052,7 +1072,7 @@ function renderUsers(){
  $("count").textContent=filtered.length+" tài khoản";
 }
 async function loadLogs(){const {data,error}=await client.rpc("addon_admin_list_logs",{p_limit:50});if(error)return msg("msg","Không tải được nhật ký: "+error.message,true);$("logs").innerHTML=(data||[]).map(l=>'<tr><td>'+fmt(l.created_at)+'</td><td>'+esc(l.actor_email)+'</td><td>'+esc(l.target_email)+'</td><td>'+esc(l.action)+'</td><td><code>'+esc(JSON.stringify(l.details||{}))+'</code></td></tr>').join("")||'<tr><td colspan="5">Chưa có nhật ký.</td></tr>'}
-$("logout").onclick=async()=>{await client.auth.signOut();location.replace('/signin/')};
+$("logout").onclick=async()=>{document.documentElement.dataset.atAccess='locked';await client.auth.signOut();location.replace('/signin/')};
 $("reload").onclick=loadUsers;
 // Debounce remote queries and prevent stale keystrokes from issuing hundreds of RPCs.
 let emailSearchTimer=null;
@@ -1209,6 +1229,7 @@ client.auth.onAuthStateChange((event,session)=>{
  if(event==='SIGNED_IN'&&adminVerifiedUserId&&nextUserId&&nextUserId!==adminVerifiedUserId){
   // An actual account switch must require fresh server-side Admin verification.
   adminVerifiedUserId=null;
+  document.documentElement.dataset.atAccess='locked';
   $("app").classList.add("hidden");
   void bootOnce();
  }else if(event==='SIGNED_OUT'){
@@ -1218,11 +1239,20 @@ client.auth.onAuthStateChange((event,session)=>{
    const {data,error}=await client.auth.getSession().catch(e=>({error:e,data:null}));
    if(!error&&!data?.session){
     adminVerifiedUserId=null;
+    document.documentElement.dataset.atAccess='locked';
     $("app").classList.add("hidden");
-    location.replace('/signin/?next=%2Fadmin%2F');
+    location.replace('/404.html');
    }
   });
  }
+});
+// BFCache restores must verify the Admin role again before showing any pixel.
+window.addEventListener('pageshow',event=>{
+ if(!event.persisted)return;
+ document.documentElement.dataset.atAccess='locked';
+ adminVerifiedUserId=null;
+ $("app").classList.add("hidden");
+ void bootOnce();
 });
 void bootOnce();
 </script>

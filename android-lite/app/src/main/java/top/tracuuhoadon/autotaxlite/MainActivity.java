@@ -134,7 +134,7 @@ public final class MainActivity extends Activity {
         settings.setLoadWithOverviewMode(true);
         settings.setCacheMode(WebSettings.LOAD_DEFAULT);
         settings.setUserAgentString(settings.getUserAgentString() +
-            " AutoTaxApp/1.2.30.4.12 " + (fullEdition ? "Full" : "Lite"));
+            " AutoTaxApp/1.3.0.1 " + (fullEdition ? "Full" : "Lite"));
 
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, false);
@@ -230,7 +230,7 @@ public final class MainActivity extends Activity {
         nav.addView(action("Tra cứu HĐĐT", fullEdition ? "/" : "/lite/"));
         nav.addView(action("Tra cứu MST", "/mst"));
         nav.addView(action("Báo giá HĐĐT", "/hddt/?autotax_panel=hddt"));
-        nav.addView(action("Tài khoản", "/user/"));
+        nav.addView(action("Tài khoản", "/?panel=account"));
 
         // Native offline file shelf; remains available without loading the website.
         TextView savedFiles=text("Tệp đã lưu",12,Color.WHITE);

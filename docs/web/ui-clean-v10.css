@@ -94,3 +94,9 @@ html.autotax-desktop-request.at-workspace-route[data-at-sidebar="expanded"]:not(
 html.autotax-desktop-request.at-workspace-route:not(.autotax-auth-gated) #webSettingsToggle{
  display:inline-flex!important;visibility:visible!important;pointer-events:auto!important;
 }
+
+/* Remove native select/date overlays completely; all data and JS IDs remain. */
+#searchForm .mst-combobox select#mst,
+#searchForm .vn-date-field input[type="date"]{
+ display:none!important;visibility:hidden!important;pointer-events:none!important;
+}

@@ -194,8 +194,8 @@ button#atAuthPinnedBack:focus-visible{
    sticky three-scene theatre; it naturally disappears after scene 03.
    Keep the footer progress/scene label and all other scene positions. */
 @media(min-width:820px){
-  html.at-signin-page #story-reel .at-story-scroll-hint{
-    position:absolute;top:8px;right:16px;z-index:7;
+  html.at-signin-page .at-story-scroll-hint{
+    position:fixed;top:calc(66px + 9px);right:19px;z-index:40;
     display:inline-flex;align-items:center;justify-content:flex-end;
     gap:4px;max-width:185px;width:max-content;
     padding:2px 1px;margin:0;
@@ -204,11 +204,11 @@ button#atAuthPinnedBack:focus-visible{
     white-space:nowrap;line-height:1.2;
     pointer-events:none;
   }
-  html.at-signin-page #story-reel .at-story-scroll-hint b{
+  html.at-signin-page .at-story-scroll-hint b{
     font-size:13px;color:var(--brand-strong);
     font-weight:900;line-height:1;
   }
 }
 @media(max-width:819px){
-  html.at-signin-page #story-reel .at-story-scroll-hint{display:none!important}
+  html.at-signin-page .at-story-scroll-hint{display:none!important}
 }

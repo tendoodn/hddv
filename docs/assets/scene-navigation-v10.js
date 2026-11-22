@@ -22,7 +22,10 @@
     const idx=panels.indexOf(node);
     const offset=headerHeight();
     if(idx>=0 && desktop.matches && sticky) {
-      const travel=Math.max(1,reel.offsetHeight-sticky.offsetHeight);
+      // Use the same rendered coordinate space as window.scrollY after
+      // /signin body zoom .95. offsetHeight is unzoomed and causes drift.
+      const travel=Math.max(1,
+        reel.getBoundingClientRect().height-sticky.getBoundingClientRect().height);
       return Math.max(0,docTop(reel)+travel*idx/Math.max(1,panels.length-1)-offset);
     }
     // Do not use scrollIntoView: native scroll-margin and proximity snap can

@@ -1,0 +1,52 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {Script} from 'node:vm';
+const root=resolve(fileURLToPath(new URL('../',import.meta.url)));
+const load=p=>readFileSync(resolve(root,p),'utf8');
+const html=load('docs/signin/index.html');
+const css=load('docs/assets/signin-swipe-nav-r17.css');
+const motionCss=load('docs/assets/desktop-cinematic-scenes-v5.css');
+const motionJs=load('docs/assets/desktop-cinematic-scenes-v5.js');
+const nav=load('docs/assets/scene-navigation-v10.js');
+const auth=load('docs/signin/v4-auth-fixed-height-v10.js');
+const build=load('cloudflare/pages/build.mjs');
+for(const code of [motionJs,nav,auth])new Script(code);
+assert.equal((html.match(/class="at-r25-first-shards"/g)||[]).length,1);
+assert.equal((html.match(/--r25-x:/g)||[]).length,28,
+ 'Original scene 01 must break into 28 particle fragments on forward 01→02');
+assert(motionCss.includes('--at-r25-first-dust'));
+assert(motionCss.includes('at-r25-reverse-23'));
+assert(motionCss.includes('at-r25-door23-active'));
+assert(motionCss.includes('var(--at-r25-page-zoom,1)'));
+assert(motionCss.includes('--at-r22-right-offset'));
+assert(motionJs.includes('reverseDoor23'));
+assert(motionJs.includes('smooth(1-t)'));
+assert(motionJs.includes('smooth(t)'));
+assert(motionJs.includes('--at-r25-three-right'));
+assert(motionJs.includes('--at-r25-first-scatter'));
+assert(motionJs.includes('reelRect.height-sticky.getBoundingClientRect().height'));
+assert(nav.includes('reel.getBoundingClientRect().height-sticky.getBoundingClientRect().height'));
+assert(auth.includes('active.getBoundingClientRect().height/bodyZoom'));
+assert(auth.includes('headerRect.width/bodyZoom'));
+assert(css.includes('html.at-signin-page body{'));
+assert(css.includes('zoom:.95;'));
+assert(css.includes('width:100%;'));
+assert(css.includes('347.368421svh - 66px'));
+assert(css.includes('105.263158svh - 66px'));
+assert(css.includes('#goi .plan-card.plan-featured .plan-ribbon'));
+assert(css.includes('width:clamp(186px,17.8vw,230px)'));
+assert(css.includes('#pdf-source .pdf-demo'));
+assert(css.includes('overflow-wrap:anywhere'));
+assert(html.includes('signin-scene2-active-motion-r16.js?v=20261122-gentle17'));
+assert(html.includes('signin-auth-v1.js?v=20261122-authswipe17-r19'));
+for(const asset of [
+ 'desktop-cinematic-scenes-v5.js?v=20261122-bidoors25',
+ 'desktop-cinematic-scenes-v5.css?v=20261122-bidoors25',
+ 'scene-navigation-v10.js?v=20261122-bidoors25',
+ 'signin-swipe-nav-r17.css?v=20261122-bidoors25',
+ 'v4-auth-fixed-height-v10.js?v=20261122-bidoors25'
+])assert(html.includes(asset),'Missing R25 version: '+asset);
+assert(build.includes('20261122-bidoors25'));
+console.log('PASS: R25 first-screen shards, both-way doors, 95% layout, scene05 PDF and scene09 ribbon responsive guards');

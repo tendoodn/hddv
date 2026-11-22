@@ -132,12 +132,15 @@
     viewport.classList.add('at-auth-measuring');
     viewport.style.removeProperty('--at-auth-stage-height');
     const hidden=screens.map(screen=>screen.hidden);
+    // getBoundingClientRect returns VISUAL pixels after global body zoom;
+    // custom property widths/heights below still use unzoomed CSS pixels.
+    const bodyZoom=parseFloat(getComputedStyle(document.body||paper).zoom)||1;
     let maxHeight=0;
     try {
       for(const active of screens){
         screens.forEach(screen=>{screen.hidden=screen!==active;});
         const style=getComputedStyle(active);
-        const h=active.getBoundingClientRect().height+
+        const h=active.getBoundingClientRect().height/bodyZoom+
           (parseFloat(style.marginTop)||0)+(parseFloat(style.marginBottom)||0);
         maxHeight=Math.max(maxHeight,h);
         if(active.id==='webSignupDialog'&&registrationHeader&&
@@ -146,10 +149,10 @@
           const headerRect=registrationHeader.getBoundingClientRect();
           // The measuring form temporarily has top:0, while R17 renders
           // every screen at top:13px within the same fixed viewport.
-          pinned.style.left=Math.max(0,headerRect.left-screenRect.left)+'px';
-          pinned.style.top=(13+Math.max(0,headerRect.top-screenRect.top))+'px';
-          pinned.style.width=headerRect.width+'px';
-          pinned.style.minHeight=headerRect.height+'px';
+          pinned.style.left=Math.max(0,(headerRect.left-screenRect.left)/bodyZoom)+'px';
+          pinned.style.top=(13+Math.max(0,(headerRect.top-screenRect.top)/bodyZoom))+'px';
+          pinned.style.width=(headerRect.width/bodyZoom)+'px';
+          pinned.style.minHeight=(headerRect.height/bodyZoom)+'px';
         }
       }
     } finally {

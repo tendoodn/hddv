@@ -17,12 +17,12 @@ assert(html.indexOf('class="at-story-scroll-hint"')<html.indexOf('<main id="noi-
  'The single scroll hint must be outside the sticky three-scene reel');
 assert(authCss.includes('position:fixed;top:calc(66px + 9px);right:19px'));
 for(const asset of [
- 'desktop-cinematic-scenes-v5.js?v=20261122-rightdust24',
- 'desktop-cinematic-scenes-v5.css?v=20261122-rightdust24',
- 'scene-navigation-v10.js?v=20261122-door21',
- 'signin-swipe-nav-r17.css?v=20261122-door21'
+ 'desktop-cinematic-scenes-v5.js?v=20261122-bidoors25',
+ 'desktop-cinematic-scenes-v5.css?v=20261122-bidoors25',
+ 'scene-navigation-v10.js?v=20261122-bidoors25',
+ 'signin-swipe-nav-r17.css?v=20261122-bidoors25'
 ])assert(html.includes(asset),'Missing scoped R21 asset: '+asset);
-assert(build.includes("20261122-rightdust24"));
+assert(build.includes("20261122-bidoors25"));
 assert(css.includes('at-cinema-door-r21'));
 assert(css.includes('transform:translate3d(var(--at-door-x,100%),var(--at-door-y,0vh),0)!important'));
 assert(css.includes('clip-path:none!important'));
@@ -32,7 +32,7 @@ assert(css.includes('--at-r24-right-zoom'));
 assert(css.includes('at-r24-fragment-layer'));
 assert(css.includes('scale:var(--at-r24-right-zoom,1)'));
 assert.equal((html.match(/--at-r24-x:/g)||[]).length,24,'24 independent, lightweight shards');
-assert(!cinema.includes("panel.style.setProperty('--at-r22-right-offset'"),'Do not keep unused horizontal RHS writes');
+assert(cinema.includes("panel.style.setProperty('--at-r22-right-offset'"),'R25 opening right leaf must be driven by scene progress');
 assert(cinema.includes('const half=clamp(position)'));
 assert(nav.includes("doorIds=['dang-nhap','trang-chu','ai-tendoo','tinh-nang']"));
 assert(nav.includes("Math.cos(Math.PI*t)"));
@@ -57,9 +57,9 @@ const panels=Array.from({length:3},(_,i)=>({
  style:vars(),inert:false,classList:{toggle(){},remove(){}},
  setAttribute(){},removeAttribute(){}
 }));
-const sticky={offsetHeight:750};
+const sticky={offsetHeight:750,getBoundingClientRect:()=>({height:750})};
 const reel={offsetHeight:2500,
- getBoundingClientRect(){return {top:-scrollY,bottom:2500-scrollY}},
+ getBoundingClientRect(){return {top:-scrollY,bottom:2500-scrollY,height:2500}},
  querySelector:()=>sticky,querySelectorAll:()=>panels,appendChild(){}};
 const sections=Array.from({length:7},(_,i)=>({
  id:i===0?'tinh-nang':'other-'+i,style:vars(),querySelectorAll:()=>[],
@@ -99,20 +99,34 @@ assert(Number(panels[1].style.values['--at-r24-right-zoom'])<1,'Right content ex
 assert.deepEqual(move(809),['0.000%','0.000%','0.000%']);
 assert.equal(panels[1].style.values['--at-r22-left-offset'],'0.000vw');
 assert.equal(panels[1].style.values['--at-r24-right-zoom'],'1.0000');
+assert(Number(panels[0].style.values['--at-r25-first-dust'])===0);
 assert.equal(panels[1].style.values['--at-r24-right-visible'],'1.0000');
 assert.equal(panels[1].style.values['--at-r24-dust-opacity'],'0.0000');
-assert.deepEqual(move(1246.5),['0.000%','50.000%','0.000%'],
- '02 exits RIGHT; scene 03 stays horizontally aligned');
-assert.equal(panels[2].style.values['--at-door-y'],'50.000vh',
- '03 rises from BELOW rather than entering from the left');
-assert.deepEqual(move(1684),['0.000%','100.000%','0.000%']);
-assert.equal(panels[2].style.values['--at-door-y'],'0.000vh',
- '03 finishes flush with its original vertical position');
+assert.deepEqual(move(1246.5),['0.000%','0.000%','0.000%'],
+ '02→03 opens two content halves without moving parent panel');
+assert.equal(panels[1].style.values['--at-r22-left-offset'],'-55.000vw');
+assert.equal(panels[1].style.values['--at-r22-right-offset'],'55.000vw');
+assert.equal(panels[2].style.values['--at-r25-page-zoom'],'0.8900');
+assert.equal(panels[2].style.values['--at-r25-page-opacity'],'0.5000');
+assert.equal(panels[2].style.values['--at-door-y'],'0vh',
+ '03 must zoom from centre, not rise from below');
+assert.deepEqual(move(1684),['0.000%','0.000%','0.000%']);
+assert.equal(panels[1].style.values['--at-r22-left-offset'],'-110.000vw');
+assert.equal(panels[1].style.values['--at-r22-right-offset'],'110.000vw');
+assert.equal(panels[2].style.values['--at-r25-page-zoom'],'1');
 const transition=move(2058);
-assert(Math.abs(parseFloat(transition[2])+50)<.001,'03 exits left during transition to 04');
+assert(Math.abs(parseFloat(transition[2])+50)<.001,
+ '03→04 must retain the approved leftward exit');
 move(2432);
-assert.equal(sections[0].style.values['--at-door-four-x'],'0.000vw',
- 'Scene 04 must finish exactly under the site header');
-assert.equal(animations,0,'No legacy curtain wipe on scenes 01-04');
+assert.equal(sections[0].style.values['--at-door-four-x'],'0.000vw');
+move(1684);move(1246.5);
+assert(classes.has('at-r25-reverse-23'),'Reverse traversal uses opposite door leaves');
+assert.equal(panels[2].style.values['--at-r25-three-left'],'-55.000vw');
+assert.equal(panels[2].style.values['--at-r25-three-right'],'55.000vw');
+assert.equal(panels[1].style.values['--at-r25-page-zoom'],'0.8900');
+assert.equal(panels[1].style.values['--at-r25-page-opacity'],'0.5000');
+move(809);
+assert.equal(panels[1].style.values['--at-r25-page-zoom'],'1.0000');
+assert.equal(animations,0,'No competing legacy curtain across scenes 01–04');
 assert(classes.has('at-cinema-door-r21'));
-console.log('PASS: R24 left split unchanged, right fractures and zooms; 02-to-03 rises; 03-to-04 preserved');
+console.log('PASS: R25 first-screen dust, opening leaves both ways, centered next-scene zoom, scene04 preserved');

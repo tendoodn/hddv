@@ -212,3 +212,100 @@ button#atAuthPinnedBack:focus-visible{
 @media(max-width:819px){
   html.at-signin-page .at-story-scroll-hint{display:none!important}
 }
+
+/* R25 /signin-only global presentation at 95% of R24.
+   Chromium/Cốc Cốc body zoom preserves full viewport width automatically:
+   no compensating 105.26% width (that would create horizontal overflow). */
+@supports (zoom:.95){
+  html.at-signin-page body{
+    zoom:.95;
+    width:100%;
+  }
+  /* Rebalance viewport-height units after zoom so the sticky theatre still
+     fills the actual visible screen instead of leaving a blank 5% band. */
+  html.at-signin-page #story-reel{
+    height:calc(347.368421svh - 66px);
+  }
+  html.at-signin-page #story-reel .story-sticky{
+    height:calc(105.263158svh - 66px);
+  }
+}
+/* Scene 09: keep the red diagonal ribbon wholly aligned to its own card.
+   All offsets track the CARD rather than viewport/zoom; no rotated label
+   can leak above the rounded top at 90%, 95%, or 110% user zoom. */
+html.at-signin-page #goi .plan-card.plan-featured{
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+}
+html.at-signin-page #goi .plan-card.plan-featured .plan-ribbon{
+  position:absolute;
+  top:clamp(63px,5.6vw,79px);
+  right:clamp(-48px,-3.2vw,-28px);
+  width:clamp(186px,17.8vw,230px);
+  min-width:0;
+  box-sizing:border-box;
+  padding:7px 5px!important;
+  transform:rotate(37deg)!important;
+  transform-origin:center center!important;
+  text-align:center;
+  white-space:nowrap;
+  font-size:clamp(7.4px,.62vw,9.6px)!important;
+  line-height:1.25!important;
+  letter-spacing:0!important;
+  max-width:none;
+  z-index:2;
+}
+/* Scene 05 /pdf-source: let its real PDF demonstration determine card
+   height, even at narrow desktop widths and when browser zoom changes.
+   This prevents the filename row from visually escaping its rounded panel. */
+html.at-signin-page #pdf-source .pdf-panel{
+  box-sizing:border-box;
+  height:auto;
+  min-height:0;
+  align-items:start;
+  grid-auto-rows:auto;
+  overflow:visible;
+}
+html.at-signin-page #pdf-source .pdf-demo{
+  box-sizing:border-box;
+  width:100%;
+  height:auto;
+  min-height:0;
+  max-height:none;
+  min-width:0;
+  align-self:stretch;
+  overflow:visible;
+  display:flex;
+  flex-direction:column;
+}
+html.at-signin-page #pdf-source .pdf-demo .filename-preview{
+  min-width:0;
+  max-width:100%;
+  overflow-wrap:anywhere;
+  word-break:break-word;
+}
+html.at-signin-page #pdf-source .pdf-demo .flow-node{
+  min-width:0;
+  max-width:100%;
+  box-sizing:border-box;
+}
+@media (min-width:820px) and (max-width:1190px){
+  html.at-signin-page #pdf-source .pdf-panel{
+    grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);
+    gap:clamp(14px,2.2vw,32px)!important;
+  }
+  html.at-signin-page #pdf-source .pdf-demo{
+    padding:clamp(12px,1.4vw,19px);
+  }
+}
+@media(max-width:819px){
+  html.at-signin-page #pdf-source .pdf-panel{
+    grid-template-columns:minmax(0,1fr);
+  }
+  html.at-signin-page #goi .plan-card.plan-featured .plan-ribbon{
+    top:clamp(59px,13vw,71px);
+    right:-34px;
+    width:clamp(180px,52vw,215px);
+  }
+}

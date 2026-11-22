@@ -15,6 +15,7 @@
   const enabled = () => desktop.matches && motionPreference !== 'off';
   const reel = document.getElementById('story-reel');
   const sticky = reel?.querySelector('.story-sticky');
+  const header = document.getElementById('site-header');
   const panels = Array.from(reel?.querySelectorAll('[data-story-panel]') || []);
   const sections = Array.from(document.querySelectorAll('#noi-dung > section.scene-section'));
   const curtain = document.getElementById('scene-curtain');
@@ -40,6 +41,7 @@
 
   let frame = 0, activeKey = '', lastSnapTravel = -1, lastActivePanel = -1;
   let wipeAnimation = null, sectionMode = '';
+  let lastDoorScrollY = null, reverseDoor23 = false;
   function wipeTo(key) {
     if (activeKey === key) return;
     const first = !activeKey;
@@ -83,6 +85,8 @@
     activeKey = '';
     wipeAnimation?.cancel();wipeAnimation=null;
     lastSnapTravel=-1;lastActivePanel=-1;sectionMode='';
+    lastDoorScrollY=null;reverseDoor23=false;
+    root.classList.remove('at-r25-reverse-23','at-r25-door23-active');
     for(const panel of panels){
       panel.style.removeProperty('--at-door-x');
       panel.style.removeProperty('--at-door-y');
@@ -93,7 +97,12 @@
       panel.style.removeProperty('--at-r24-right-visible');
       panel.style.removeProperty('--at-r24-dust-opacity');
       panel.style.removeProperty('--at-r24-shatter');
+      for(const key of ['--at-r25-first-opacity','--at-r25-first-dust','--at-r25-first-scatter',
+        '--at-r25-page-zoom','--at-r25-page-opacity',
+        '--at-r25-three-left','--at-r25-three-right'])panel.style.removeProperty(key);
       delete panel.dataset.atR24;
+      delete panel.dataset.atR25;
+      delete panel.dataset.atDoorMode;
       delete panel.dataset.atDoorVisible;
       delete panel.dataset.atDoorX;
       delete panel.dataset.atDoorY;
@@ -126,11 +135,14 @@
       root.classList.toggle('at-cinema-door-r21',doors);
     const height = Math.max(320,window.innerHeight||800);
     const reelRect = reel.getBoundingClientRect();
-    const reelVisible = reelRect.bottom > (doors?66:70) && reelRect.top < height * .83;
+    const headerHeight = header?.getBoundingClientRect().height || 66;
+    const reelVisible = reelRect.bottom > (doors?headerHeight:headerHeight+4) && reelRect.top < height * .83;
     if(doors && reelVisible)root.classList.add('at-r21-door-early');
     // The existing desktop three-panel theatre remains sticky and uses native scroll.
     if (desktop.matches && window.innerHeight >= 580) {
-      const travel=Math.max(1,reel.offsetHeight-sticky.offsetHeight);
+      // Both rect heights are zoom-adjusted visual pixels; offsetHeight
+      // is NOT, and mixing them skips/overshoots scenes at 95% page zoom.
+      const travel=Math.max(1,reelRect.height-sticky.getBoundingClientRect().height);
       if(travel!==lastSnapTravel){
         snapMarkers.forEach((marker,index)=>{
           marker.style.top=(travel*index/Math.max(1,panels.length-1)).toFixed(1)+'px';
@@ -143,18 +155,31 @@
       const reelTop=reelRect.top+absoluteY;
       const firstAnchor=Math.max(0,reelTop);
       const middleAnchor=Math.max(firstAnchor+1,
-        reelTop+travel/Math.max(1,panels.length-1)-66);
-      const lastAnchor=Math.max(middleAnchor+1,reelTop+travel-66);
+        reelTop+travel/Math.max(1,panels.length-1)-headerHeight);
+      const lastAnchor=Math.max(middleAnchor+1,reelTop+travel-headerHeight);
       const doorPosition=absoluteY<=middleAnchor
         ?clamp((absoluteY-firstAnchor)/Math.max(1,middleAnchor-firstAnchor))
         :1+clamp((absoluteY-middleAnchor)/Math.max(1,lastAnchor-middleAnchor));
       const progress=doors?doorPosition/Math.max(1,panels.length-1)
-        :clamp((66-reelRect.top)/travel);
+        :clamp((headerHeight-reelRect.top)/travel);
       const position=progress*(panels.length-1);
       const current=Math.max(0,Math.min(panels.length-1,Math.round(position)));
       const activeNow=reelVisible ? current : -1;
       const fourth=doors?clamp((absoluteY-lastAnchor)/
         Math.max(1,sticky.offsetHeight-2)):0;
+      // Direction is read only from native scroll delta; no new RAF, layout
+      // measurement, scroll hijack or event listener is introduced.
+      if(doors){
+        if(lastDoorScrollY!==null && Math.abs(absoluteY-lastDoorScrollY)>.2)
+          reverseDoor23=absoluteY<lastDoorScrollY;
+        lastDoorScrollY=absoluteY;
+        const between=position>=1 && position<=2;
+        const reverse=reverseDoor23 && between;
+        if(root.classList.contains('at-r25-reverse-23')!==reverse)
+          root.classList.toggle('at-r25-reverse-23',reverse);
+        if(root.classList.contains('at-r25-door23-active')!==between)
+          root.classList.toggle('at-r25-door23-active',between);
+      }
       if(reelVisible)panels.forEach((panel,index) => {
         const delta=index-position, distance=Math.abs(delta);
         if(doors){
@@ -167,8 +192,20 @@
           // Scene 03->04 retains the existing horizontal exit / entry.
           let x,shown;
           if(index===0){
-            x=0;                             // Scene 01 remains behind both halves
-            shown=position<.999;             // until Scene 02 is fully assembled
+            x=0;
+            shown=position<.999;
+            // 01→02 (and reverse): the outgoing first screen breaks into
+            // the same lightweight animated fragments as scene 02's visual.
+            const scatter=smooth(clamp(position));
+            const dust=Math.sin(Math.PI*scatter)*.92;
+            const firstOpacity=1-smooth(clamp((position-.60)/.40));
+            const key=scatter.toFixed(4)+'|'+dust.toFixed(4)+'|'+firstOpacity.toFixed(4);
+            if(panel.dataset.atR25!==key){
+              panel.dataset.atR25=key;
+              panel.style.setProperty('--at-r25-first-scatter',scatter.toFixed(4));
+              panel.style.setProperty('--at-r25-first-dust',dust.toFixed(4));
+              panel.style.setProperty('--at-r25-first-opacity',firstOpacity.toFixed(4));
+            }
           }else if(index===1){
             x=position<=1?0:(position-1)*100;
             shown=position>.001 && position<2.001;
@@ -197,15 +234,50 @@
               panel.style.setProperty('--at-r24-right-visible',appear.toFixed(4));
               panel.style.setProperty('--at-r24-right-zoom',zoom);
             }
+            if(position>=1){
+              // 02→03: open Scene 02 like two sliding doors. 03→02:
+              // the outgoing 03 opens and the incoming 02 zooms from centre.
+              const t=clamp(position-1);
+              const opening=reverseDoor23?0:t;
+              const left=(-110*opening).toFixed(3)+'vw';
+              const right=(110*opening).toFixed(3)+'vw';
+              const mode=reverseDoor23?'zoom':'open';
+              if(panel.dataset.atDoorMode!==mode)panel.dataset.atDoorMode=mode;
+              const pair=left+'|'+right;
+              if(panel.dataset.atDoorHalf!==pair){
+                panel.dataset.atDoorHalf=pair;
+                panel.style.setProperty('--at-r22-left-offset',left);
+                panel.style.setProperty('--at-r22-right-offset',right);
+              }
+              x=0;
+              const incoming=reverseDoor23?smooth(1-t):1;
+              panel.style.setProperty('--at-r25-page-zoom',(.78+.22*incoming).toFixed(4));
+              panel.style.setProperty('--at-r25-page-opacity',incoming.toFixed(4));
+            }else{
+              if(panel.dataset.atDoorMode!=='close')panel.dataset.atDoorMode='close';
+              panel.style.setProperty('--at-r25-page-zoom','1');
+              panel.style.setProperty('--at-r25-page-opacity','1');
+            }
           }else{
-            // Scene 03 enters vertically, not horizontally. The next
-            // transition (03->04) still moves Scene 03 to the left.
+            // 02→03: the next page zooms from the centre, without a
+            // vertical rise. On reverse, this SAME page opens into two
+            // horizontal door leaves to reveal the incoming Scene 02.
             x=fourth>0?-fourth*100:0;
-            const rise=position<=1?100:position<2?(2-position)*100:0;
-            const nextY=rise.toFixed(3)+'vh';
-            if(panel.dataset.atDoorY!==nextY){
-              panel.dataset.atDoorY=nextY;
-              panel.style.setProperty('--at-door-y',nextY);
+            const t=clamp(position-1);
+            const isBetween=position>1&&position<2;
+            const opening=isBetween&&reverseDoor23?(1-t):0;
+            const left=(-110*opening).toFixed(3)+'vw';
+            const right=(110*opening).toFixed(3)+'vw';
+            panel.style.setProperty('--at-r25-three-left',left);
+            panel.style.setProperty('--at-r25-three-right',right);
+            const appearing=isBetween&&!reverseDoor23?smooth(t):1;
+            panel.style.setProperty('--at-r25-page-zoom',
+              isBetween&&!reverseDoor23?(.78+.22*appearing).toFixed(4):'1');
+            panel.style.setProperty('--at-r25-page-opacity',
+              isBetween&&!reverseDoor23?appearing.toFixed(4):'1');
+            if(panel.dataset.atDoorY!=='0vh'){
+              panel.dataset.atDoorY='0vh';
+              panel.style.setProperty('--at-door-y','0vh');
             }
             shown=position>1.001||fourth>0;
           }
@@ -291,14 +363,14 @@
       // already-running section observer, not a second forced layout read.
       const fourth=sections.find(section=>section.id==='tinh-nang');
       if(fourth && fourthRect){
-        const header=68;
-        const total=Math.max(1,height*.90-header);
+        const offset=headerHeight+2;
+        const total=Math.max(1,height*.90-offset);
         const entering=clamp((height*.90-fourthRect.top)/total);
         fourth.style.setProperty('--at-door-four-x',
           ((1-entering)*100).toFixed(3)+'vw');
       }
       const early=reelVisible||!!(fourthRect &&
-        fourthRect.top<height*.9 && fourthRect.bottom>66);
+        fourthRect.top<height*.9 && fourthRect.bottom>headerHeight);
       if(root.classList.contains('at-r21-door-early')!==early)
         root.classList.toggle('at-r21-door-early',early);
     }

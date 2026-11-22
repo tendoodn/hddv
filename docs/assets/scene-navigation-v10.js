@@ -250,6 +250,8 @@
     if(tourHold){clearTimeout(tourHold);tourHold=0;}
     tourButton?.setAttribute('aria-pressed','false');
     tourButton?.removeAttribute('data-touring');
+    tourButton?.setAttribute('aria-label','Tự động trình diễn chậm các cảnh từ đầu đến cuối trang');
+    if(tourButton)tourButton.title='Bấm để xem trình diễn tự động; bấm lần nữa hoặc thao tác thủ công để dừng';
     cancelDirected();
   }
   function endTour(){
@@ -257,6 +259,8 @@
     if(tourHold){clearTimeout(tourHold);tourHold=0;}
     tourButton?.setAttribute('aria-pressed','false');
     tourButton?.removeAttribute('data-touring');
+    tourButton?.setAttribute('aria-label','Tự động trình diễn chậm các cảnh từ đầu đến cuối trang');
+    if(tourButton)tourButton.title='Bấm để xem trình diễn tự động; bấm lần nữa hoặc thao tác thủ công để dừng';
   }
   function tourStep(index,token){
     if(!tourActive||token!==tourToken)return;
@@ -294,22 +298,24 @@
   function startTour(){
     if(tourActive){stopTour();return;}
     if(!tourButton)return;
-    // An explicit ?motion=off or reduced-motion preference is respected.
-    if(new URLSearchParams(location.search).get('motion')==='off' ||
-       matchMedia('(prefers-reduced-motion:reduce)').matches){
-      tourButton.title='Hãy bật hiệu ứng chuyển cảnh để xem trình diễn tự động';
-      return;
-    }
+    // This mode is explicitly OPTED INTO by a real click. Previously Cốc Cốc
+    // silently rejected it when Windows/browser preferred reduced motion.
+    // No automatic tour starts on page load or from a scroll event.
     tourActive=true;
     const token=++tourToken;
     tourButton.setAttribute('aria-pressed','true');
     tourButton.setAttribute('data-touring','true');
+    tourButton.setAttribute('aria-label','Đang trình diễn tự động. Bấm lần nữa để dừng');
+    tourButton.title='Đang trình chiếu — bấm lần nữa để dừng';
     tourStep(0,token);
   }
   tourButton?.addEventListener('click',event=>{
+    // Handle the actual caption/button at capture phase to avoid unrelated
+    // inline navigation handlers from swallowing the click.
     event.preventDefault();
+    event.stopPropagation();
     if(tourActive)stopTour();else startTour();
-  });
+  },{capture:true});
   // Respect real user intent. Programmatic scroll events from the tour are
   // deliberately NOT cancel events; wheel/touch/click/keyboard actions are.
   window.addEventListener('wheel',()=>{if(tourActive)stopTour();},

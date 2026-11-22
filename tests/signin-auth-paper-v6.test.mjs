@@ -13,7 +13,7 @@ const auth=read('docs/signin/signin-auth-v1.js');
 assert(html.includes('/signin/auth-paper-v6.css?v=20261122-paper-v6'));
 assert(html.includes('/signin/auth-paper-v6.js?v=20261122-paper-v6'));
 assert(!html.includes('/signin/auth-crisp-type-v1.css'));
-assert(css.includes('height:var(--auth-paper-height,600px)'));
+assert(css.includes('height:var(--auth-paper-height,auto)'));
 assert(css.includes('width:min(100%,433px)'));
 assert(css.includes('filter:none!important'));
 assert(css.includes('font-size:11.55px') && css.includes('font-size:12.6px'));

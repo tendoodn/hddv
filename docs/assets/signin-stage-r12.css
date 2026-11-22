@@ -169,3 +169,20 @@ html.at-signin-page.at-directed-scroll { scroll-behavior:auto!important; scroll-
     animation:none!important;
   }
 }
+
+/* R12.1: suppress duplicate headline enter animations in the first 3 stages.
+   Continuous scroll-linked opacity in V5 now provides the transition. */
+html.at-signin-page.at-cinema-v5 #story-reel .story-panel.at-cinema-current .story-copy :is(h1,h2),
+html.at-signin-page.at-cinema-v5 #story-reel .story-panel.at-cinema-current .story-copy > p,
+html.at-signin-page.at-cinema-v5 #story-reel .story-panel.at-cinema-current .story-actions {
+  animation:none!important;
+}
+html.at-directed-scroll{scroll-snap-type:none!important;scroll-behavior:auto!important}
+html.at-signin-page #trang-chu.is-active-panel .phone-mock{animation:at-r12-phone 3.3s ease-in-out -.8s infinite alternate!important}
+@media (max-height:620px) {
+  .at-pricing-modal .at-price-inner {padding:9px}
+  .at-pricing-modal .at-price-list {gap:4px;margin:7px 0}
+  .at-pricing-modal .at-price-row {min-height:39px;padding:5px 8px}
+  .at-pricing-modal .at-price-note {font-size:.64rem}
+  .at-pricing-modal .at-price-actions {margin-top:7px}
+}

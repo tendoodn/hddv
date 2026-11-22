@@ -43,14 +43,17 @@ assert(nav.includes("document.addEventListener('visibilitychange'"));
 assert(nav.includes('if(token===tourToken)tourStep(index+1,token)'),
   'An interrupted tour must not restart from stale completion callbacks');
 assert(nav.includes('onDone:()=>{if(token===tourToken)endTour();}'));
-assert(nav.includes("matchMedia('(prefers-reduced-motion:reduce)').matches"));
-assert(nav.includes("new URLSearchParams(location.search).get('motion')==='off'"));
-assert(html.includes('scene-navigation-v10.js?v=20261122-easter26'));
-assert(html.includes('signin-swipe-nav-r17.css?v=20261122-motion26'));
-assert(build.includes("scene-navigation-v10.js',page.startsWith('signin/')?'20261122-easter26'"));
-assert(build.includes("signin-swipe-nav-r17.css?v=20261122-motion26"));
-assert(html.includes('desktop-cinematic-scenes-v5.js?v=20261122-motion26'),
+assert(nav.includes('This mode is explicitly OPTED INTO by a real click'));
+assert(!nav.includes("if(new URLSearchParams(location.search).get('motion')==='off' ||"),
+ 'Explicit click must never silently refuse a user-initiated tour');
+assert(nav.includes("tourButton.setAttribute('data-touring','true')"));
+assert(nav.includes('event.stopPropagation();'));
+assert(html.includes('scene-navigation-v10.js?v=20261122-clean28'));
+assert(html.includes('signin-swipe-nav-r17.css?v=20261123-fit0506footer'));
+assert(build.includes("scene-navigation-v10.js',page.startsWith('signin/')?'20261122-clean28'"));
+assert(build.includes("signin-swipe-nav-r17.css?v=20261123-fit0506footer"));
+assert(html.includes('desktop-cinematic-scenes-v5.js?v=20261122-clean28'),
  'Do not touch R25 cinematic transitions');
 assert(html.includes('signin-auth-v1.js?v=20261122-authswipe17-r19'),
  'Do not touch R19 internal form motions');
-console.log('PASS: R26 rail-highlight ownership, accessible slow cinematic tour, manual cancellation, unchanged R25 motion');
+console.log('PASS: R28 explicit click starts tour regardless of OS reduced-motion; cancel and scene rail preserved');

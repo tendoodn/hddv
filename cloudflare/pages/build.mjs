@@ -74,9 +74,9 @@ for(const file of REQUIRED)assert(existsSync(join(OUTPUT,file)),'Missing critica
 for(const page of ['signin/index.html','gioi-thieu/index.html']){
  const html=readFileSync(join(OUTPUT,page),'utf8');
  for(const [asset,version] of [
-  ['desktop-cinematic-scenes-v5.js',page.startsWith('signin/')?'20261122-motion26':'20261122-sharp-scenes-v5'],
-  ['desktop-cinematic-scenes-v5.css',page.startsWith('signin/')?'20261122-restore26':'20261122-sharp-scenes-v5'],
-  ['scene-navigation-v10.js',page.startsWith('signin/')?'20261122-easter26':'20261122-anchor13'],
+  ['desktop-cinematic-scenes-v5.js',page.startsWith('signin/')?'20261122-clean28':'20261122-sharp-scenes-v5'],
+  ['desktop-cinematic-scenes-v5.css',page.startsWith('signin/')?'20261122-clean28':'20261122-sharp-scenes-v5'],
+  ['scene-navigation-v10.js',page.startsWith('signin/')?'20261122-clean28':'20261122-anchor13'],
   ['scene-navigation-v10.css','20261122-anchor10'],
   ['scene2-idle-only-v9.css','20261122-scene2only9']
  ]){
@@ -106,7 +106,8 @@ assert(
  r26SceneJs.includes("const r26Cache=panels.map") &&
  r26SceneJs.includes("set('--at-r26-right-x'") &&
  r26SceneCss.includes('R26 approved spec') &&
- r26SceneCss.includes('--at-r26-dust-opacity') &&
+ !r26SceneCss.includes('.at-r24-fragment-layer') &&
+ !r26SceneCss.includes('.at-r25-first-shards') &&
  r26SceneCss.includes('var(--at-r26-left-x,0vw)'),
  'R26 directional two-half scene motion missing or replaced by R25'
 );
@@ -125,8 +126,25 @@ for(const selector of [
  assert(r26VisibleRules.includes(selector),
   'R26 scene half CSS has lower specificity than legacy R25: '+selector);
 }
-assert(signinHtml.includes('desktop-cinematic-scenes-v5.css?v=20261122-restore26'),
+assert(signinHtml.includes('desktop-cinematic-scenes-v5.css?v=20261122-clean28'),
  'Missing fresh R26 CSS cache bust for restored scene02 copy');
+// R28: actual right-half auth-title-style blur/fade stays, but the 52
+// redundant R24/R25 particles and their cascading CSS/JS are removed.
+assert(
+ r26SceneJs.includes('R28 cleanup: retain the auth-title timing') &&
+ r26SceneJs.includes("setRight('--at-r27-right-opacity'") &&
+ !r26SceneJs.includes('--at-r27-mote-opacity') &&
+ !r26SceneJs.includes('--at-r26-dust-opacity') &&
+ r26SceneCss.includes('R28: keep auth-title-style blur/opacity') &&
+ r26SceneCss.includes('var(--at-r27-right-blur,0px)') &&
+ !r26SceneCss.includes('.at-r24-fragment-layer') &&
+ !r26SceneCss.includes('.at-r25-first-shards') &&
+ !signinHtml.includes('class="at-r25-first-shards"') &&
+ !signinHtml.includes('class="at-r24-fragment-layer"') &&
+ signinHtml.includes('desktop-cinematic-scenes-v5.js?v=20261122-clean28') &&
+ signinHtml.includes('desktop-cinematic-scenes-v5.css?v=20261122-clean28'),
+ 'R28 stale particles, old CSS/JS or mismatched cinematic assets'
+);
 assert(r26SigninCss.includes('R26 MST sash:') &&
  r26SigninCss.includes('top:calc(21.15cqw - 12px)!important') &&
  r26SigninCss.includes('width:72%!important') &&
@@ -135,8 +153,37 @@ assert(r26SigninCss.includes('R26 MST sash:') &&
 );
 assert(signinHtml.includes('/signin/v4-auth-fixed-height-v10.js?v=20261122-bidoors25'),
  'R25 zoom-safe fixed four auth anchors must be loaded');
-assert(signinHtml.includes('/assets/signin-swipe-nav-r17.css?v=20261122-motion26'),
+assert(signinHtml.includes('/assets/signin-swipe-nav-r17.css?v=20261123-fit0506footer'),
  'Missing R17 full-height auth swipe and link-scroll style');
+assert(
+ signinHtml.includes('/assets/scene-navigation-v10.js?v=20261122-clean28') &&
+ r26SigninCss.includes('.at-story-scroll-hint[data-touring="true"]') &&
+ readFileSync(join(OUTPUT,'assets/scene-navigation-v10.js'),'utf8')
+  .includes('This mode is explicitly OPTED INTO by a real click'),
+ 'Auto-tour must visibly start on explicit click, including reduced-motion settings'
+);
+// Scenes 09/10 fit in the same desktop viewport without changing card
+// content or any other scene's scale/geometry.
+assert(
+ r26SigninCss.includes('R28 scene 09/10 targeted typography fit') &&
+ r26SigninCss.includes('#goi .section-intro h2') &&
+ r26SigninCss.includes('#goi .section-intro p') &&
+ r26SigninCss.includes('#lien-he .cta-panel h2 > .gradient-text') &&
+ r26SigninCss.includes('white-space:nowrap;') &&
+ signinHtml.includes('/assets/signin-swipe-nav-r17.css?v=20261123-fit0506footer'),
+ 'Scene09 compact intro or Scene10 single-line heading is missing'
+);
+assert(
+ r26SigninCss.includes('R28 viewport-fit follow-up') &&
+ r26SigninCss.includes('#pdf-source .pdf-demo .flow-node') &&
+ r26SigninCss.includes('#pdf-source .pdf-demo h3') &&
+ r26SigninCss.includes('#he-sinh-thai .section-intro h2') &&
+ r26SigninCss.includes('#he-sinh-thai .section-intro p') &&
+ r26SigninCss.includes('#he-sinh-thai.scene-section') &&
+ r26SigninCss.includes('footer > .site-container') &&
+ signinHtml.includes('/assets/signin-swipe-nav-r17.css?v=20261123-fit0506footer'),
+ 'Missing 05 PDF demo, 06 ecosystem or footer vertical-fit CSS'
+);
 assert(signinHtml.includes('/assets/signin-scene2-active-motion-r16.js?v=20261122-gentle17'),
  'Missing live motion controller for PDF / Team / phone');
 assert(signinHtml.includes('/signin/signin-auth-v1.js?v=20261122-authswipe17'),

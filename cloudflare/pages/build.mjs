@@ -153,7 +153,7 @@ assert(r26SigninCss.includes('R26 MST sash:') &&
 );
 assert(signinHtml.includes('/signin/v4-auth-fixed-height-v10.js?v=20261122-bidoors25'),
  'R25 zoom-safe fixed four auth anchors must be loaded');
-assert(signinHtml.includes('/assets/signin-swipe-nav-r17.css?v=20261122-compact09-10'),
+assert(signinHtml.includes('/assets/signin-swipe-nav-r17.css?v=20261123-fit0506footer'),
  'Missing R17 full-height auth swipe and link-scroll style');
 assert(
  signinHtml.includes('/assets/scene-navigation-v10.js?v=20261122-clean28') &&
@@ -170,8 +170,19 @@ assert(
  r26SigninCss.includes('#goi .section-intro p') &&
  r26SigninCss.includes('#lien-he .cta-panel h2 > .gradient-text') &&
  r26SigninCss.includes('white-space:nowrap;') &&
- signinHtml.includes('/assets/signin-swipe-nav-r17.css?v=20261122-compact09-10'),
+ signinHtml.includes('/assets/signin-swipe-nav-r17.css?v=20261123-fit0506footer'),
  'Scene09 compact intro or Scene10 single-line heading is missing'
+);
+assert(
+ r26SigninCss.includes('R28 viewport-fit follow-up') &&
+ r26SigninCss.includes('#pdf-source .pdf-demo .flow-node') &&
+ r26SigninCss.includes('#pdf-source .pdf-demo h3') &&
+ r26SigninCss.includes('#he-sinh-thai .section-intro h2') &&
+ r26SigninCss.includes('#he-sinh-thai .section-intro p') &&
+ r26SigninCss.includes('#he-sinh-thai.scene-section') &&
+ r26SigninCss.includes('footer > .site-container') &&
+ signinHtml.includes('/assets/signin-swipe-nav-r17.css?v=20261123-fit0506footer'),
+ 'Missing 05 PDF demo, 06 ecosystem or footer vertical-fit CSS'
 );
 assert(signinHtml.includes('/assets/signin-scene2-active-motion-r16.js?v=20261122-gentle17'),
  'Missing live motion controller for PDF / Team / phone');

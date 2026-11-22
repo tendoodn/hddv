@@ -471,6 +471,10 @@
      assembled scene 02 to the RIGHT while scene 03 rises from below. */
 }
 
+/* The static decorative layer must not affect mobile, reduced motion,
+   or the scene-02 layout before the desktop director activates. */
+html.at-signin-page #trang-chu .at-r24-fragment-layer{display:none}
+
 /* R24: ONLY scene 02 right side during 01->02. Left split-close from R22
    stays unchanged; R23 02->03 (right exit + vertical rise) stays unchanged.
    Real desktop/phone/Team/PDF DOM stays live, with its original tilt and
@@ -495,6 +499,7 @@
   }
   html.at-signin-page.at-cinema-door-r21 #story-reel
   #trang-chu.story-panel .at-r24-fragment-layer{
+    display:block;
     position:absolute;
     inset:7% 4% 8% 4%;
     z-index:3;

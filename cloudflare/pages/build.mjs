@@ -153,7 +153,7 @@ assert(r26SigninCss.includes('R26 MST sash:') &&
 );
 assert(signinHtml.includes('/signin/v4-auth-fixed-height-v10.js?v=20261122-bidoors25'),
  'R25 zoom-safe fixed four auth anchors must be loaded');
-assert(signinHtml.includes('/assets/signin-swipe-nav-r17.css?v=20261122-clean28'),
+assert(signinHtml.includes('/assets/signin-swipe-nav-r17.css?v=20261122-compact09-10'),
  'Missing R17 full-height auth swipe and link-scroll style');
 assert(
  signinHtml.includes('/assets/scene-navigation-v10.js?v=20261122-clean28') &&
@@ -161,6 +161,17 @@ assert(
  readFileSync(join(OUTPUT,'assets/scene-navigation-v10.js'),'utf8')
   .includes('This mode is explicitly OPTED INTO by a real click'),
  'Auto-tour must visibly start on explicit click, including reduced-motion settings'
+);
+// Scenes 09/10 fit in the same desktop viewport without changing card
+// content or any other scene's scale/geometry.
+assert(
+ r26SigninCss.includes('R28 scene 09/10 targeted typography fit') &&
+ r26SigninCss.includes('#goi .section-intro h2') &&
+ r26SigninCss.includes('#goi .section-intro p') &&
+ r26SigninCss.includes('#lien-he .cta-panel h2 > .gradient-text') &&
+ r26SigninCss.includes('white-space:nowrap;') &&
+ signinHtml.includes('/assets/signin-swipe-nav-r17.css?v=20261122-compact09-10'),
+ 'Scene09 compact intro or Scene10 single-line heading is missing'
 );
 assert(signinHtml.includes('/assets/signin-scene2-active-motion-r16.js?v=20261122-gentle17'),
  'Missing live motion controller for PDF / Team / phone');

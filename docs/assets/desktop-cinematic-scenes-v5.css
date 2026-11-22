@@ -613,3 +613,92 @@ html.at-signin-page #dang-nhap .at-r25-first-shards{display:none}
   html.at-signin-page.at-cinema-door-r21.at-r25-door23-active.at-r25-reverse-23
     #ai-tendoo{z-index:4}
 }
+
+/* R26 approved spec — replaces the R25 01↔02 / 02↔03 presentation
+   without changing their actual content, responsive layout, form motion,
+   scene 02 float, or 03→04. Only CSS transform/opacity/scale is animated. */
+@media (min-width:820px) and (min-height:580px) {
+  html.at-signin-page.at-cinema-door-r21 #story-reel .story-panel {
+    opacity:calc(var(--at-door-opacity,0) * var(--at-r26-root-opacity,1))!important;
+    scale:var(--at-r26-root-scale,1)!important;
+  }
+  /* Both left halves are their real text/UI nodes; never cloned. */
+  html.at-signin-page.at-cinema-door-r21 #story-reel
+  #dang-nhap .story-layout > .story-copy,
+  html.at-signin-page.at-cinema-door-r21 #story-reel
+  #trang-chu .story-layout > .story-copy,
+  html.at-signin-page.at-cinema-door-r21 #story-reel
+  #ai-tendoo .story-layout > .story-copy {
+    transform:translate3d(var(--at-r26-left-x,0vw),0,0)
+      scale(var(--at-r26-left-scale,1))!important;
+    opacity:var(--at-r26-left-opacity,1)!important;
+    transform-origin:50% 50%;
+    transition:none!important;
+  }
+  /* 02/03 right leaves go LEFT as their left leaves go RIGHT. The
+     translucent entry on 01↔02 never zooms the incoming right side. */
+  html.at-signin-page.at-cinema-door-r21 #story-reel
+  #trang-chu .story-layout > .story-visual,
+  html.at-signin-page.at-cinema-door-r21 #story-reel
+  #ai-tendoo .story-layout > .ai-console {
+    transform:translate3d(var(--at-r26-right-x,0vw),0,0)!important;
+    transition:none!important;
+  }
+  html.at-signin-page.at-cinema-door-r21 #story-reel
+  #dang-nhap .story-layout > .signin-preview-wrap {
+    opacity:var(--at-r26-right-opacity,1)!important;
+    transition:none!important;
+  }
+  html.at-signin-page.at-cinema-door-r21 #story-reel
+  #trang-chu .story-layout > .story-visual > .hero-visual {
+    opacity:var(--at-r26-right-opacity,1)!important;
+    scale:1!important;
+    transition:none!important;
+  }
+  /* Fine particles are limited to the departing RIGHT HALF. Scales are
+     smaller than R25, and existing accessible content is never duplicated. */
+  html.at-signin-page.at-cinema-door-r21 #story-reel
+  #dang-nhap .at-r25-first-shards{
+    left:50%;
+    right:0;
+    width:50%;
+    opacity:var(--at-r26-dust-opacity,0)!important;
+    overflow:hidden;
+  }
+  html.at-signin-page.at-cinema-door-r21 #story-reel
+  #dang-nhap .at-r25-first-shards i{
+    width:clamp(2px,calc(var(--r25-size,13px) * .30),6px)!important;
+    height:clamp(2px,calc(var(--r25-size,13px) * .30),6px)!important;
+    box-shadow:none!important;
+    transform:translate3d(
+      calc(var(--at-r26-dust-scatter,0) * var(--r25-dx,0px)),
+      calc(var(--at-r26-dust-scatter,0) * var(--r25-dy,0px)),0)
+      rotate(calc(var(--at-r26-dust-scatter,0) * var(--r25-rot,0deg)))
+      scale(calc(1 - .7 * var(--at-r26-dust-scatter,0)))!important;
+  }
+  html.at-signin-page.at-cinema-door-r21 #story-reel
+  #trang-chu .at-r24-fragment-layer {
+    opacity:var(--at-r26-dust-opacity,0)!important;
+    pointer-events:none;
+    box-shadow:none;
+  }
+  html.at-signin-page.at-cinema-door-r21 #story-reel
+  #trang-chu .at-r24-fragment-layer i{
+    width:clamp(2px,calc(var(--at-r24-size,14px) * .30),6px)!important;
+    height:clamp(2px,calc(var(--at-r24-size,14px) * .30),6px)!important;
+    box-shadow:none!important;
+    transform:translate3d(
+      calc(var(--at-r26-dust-scatter,0) * var(--at-r24-dx,0px)),
+      calc(var(--at-r26-dust-scatter,0) * var(--at-r24-dy,0px)),0)
+      rotate(calc(var(--at-r26-dust-scatter,0) * var(--at-r24-rotation,0deg)))
+      scale(calc(1 - .7 * var(--at-r26-dust-scatter,0)))!important;
+  }
+  html.at-signin-page.at-cinema-door-r21.at-r26-split-active:not(.at-r26-reverse-12)
+  #dang-nhap {z-index:4}
+  html.at-signin-page.at-cinema-door-r21.at-r26-split-active:not(.at-r26-reverse-12)
+  #trang-chu {z-index:3}
+  html.at-signin-page.at-cinema-door-r21.at-r26-split-active.at-r26-reverse-12
+  #dang-nhap {z-index:3}
+  html.at-signin-page.at-cinema-door-r21.at-r26-split-active.at-r26-reverse-12
+  #trang-chu {z-index:4}
+}

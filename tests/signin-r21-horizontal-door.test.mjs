@@ -17,10 +17,10 @@ assert(html.indexOf('class="at-story-scroll-hint"')<html.indexOf('<main id="noi-
  'The single scroll hint must be outside the sticky three-scene reel');
 assert(authCss.includes('position:fixed;top:calc(66px + 9px);right:19px'));
 for(const asset of [
- 'desktop-cinematic-scenes-v5.js?v=20261122-bidoors25',
- 'desktop-cinematic-scenes-v5.css?v=20261122-bidoors25',
+ 'desktop-cinematic-scenes-v5.js?v=20261122-motion26',
+ 'desktop-cinematic-scenes-v5.css?v=20261122-motion26',
  'scene-navigation-v10.js?v=20261122-easter26',
- 'signin-swipe-nav-r17.css?v=20261122-easter26'
+ 'signin-swipe-nav-r17.css?v=20261122-motion26'
 ])assert(html.includes(asset),'Missing scoped R21 asset: '+asset);
 assert(build.includes("20261122-bidoors25"));
 assert(css.includes('at-cinema-door-r21'));

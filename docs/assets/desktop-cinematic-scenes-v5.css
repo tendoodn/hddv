@@ -470,3 +470,77 @@
      sides while scene 01 stays intact underneath. 02->03 slides the
      assembled scene 02 to the RIGHT while scene 03 rises from below. */
 }
+
+/* The static decorative layer must not affect mobile, reduced motion,
+   or the scene-02 layout before the desktop director activates. */
+html.at-signin-page #trang-chu .at-r24-fragment-layer{display:none}
+
+/* R24: ONLY scene 02 right side during 01->02. Left split-close from R22
+   stays unchanged; R23 02->03 (right exit + vertical rise) stays unchanged.
+   Real desktop/phone/Team/PDF DOM stays live, with its original tilt and
+   R17 slow floating motion. No canvas, cloned IDs or blurred full panels. */
+@media (min-width:820px) and (min-height:580px) {
+  html.at-signin-page.at-cinema-door-r21 #story-reel
+  #trang-chu.story-panel .story-layout > .story-visual{
+    position:relative;
+    transform:none!important;
+    translate:none!important;
+    opacity:1!important;
+  }
+  html.at-signin-page.at-cinema-door-r21 #story-reel
+  #trang-chu.story-panel .story-layout > .story-visual > .hero-visual{
+    /* Individual scale composes with the old responsive transform, so
+       final R23 geometry stays exactly the same at every desktop width. */
+    scale:var(--at-r24-right-zoom,1);
+    opacity:var(--at-r24-right-visible,1)!important;
+    transform-origin:50% 50%;
+    transition:none!important;
+    will-change:scale,opacity;
+  }
+  html.at-signin-page.at-cinema-door-r21 #story-reel
+  #trang-chu.story-panel .at-r24-fragment-layer{
+    display:block;
+    position:absolute;
+    inset:7% 4% 8% 4%;
+    z-index:3;
+    pointer-events:none;
+    overflow:visible;
+    opacity:var(--at-r24-dust-opacity,0);
+    transition:none!important;
+    contain:layout style;
+    will-change:opacity;
+  }
+  html.at-signin-page.at-cinema-door-r21 #story-reel
+  #trang-chu.story-panel .at-r24-fragment-layer i{
+    position:absolute;
+    left:var(--at-r24-x,50%);
+    top:var(--at-r24-y,50%);
+    display:block;
+    width:var(--at-r24-size,14px);
+    height:var(--at-r24-size,14px);
+    pointer-events:none;
+    border-radius:1px 4px 2px 0;
+    clip-path:polygon(0% 0%,90% 12%,100% 67%,48% 100%,8% 75%);
+    background:linear-gradient(133deg,#a7c7e6e0 0%,#2e526fdd 28%,#f02d5ca6 67%,#141e39c9 100%);
+    box-shadow:0 0 7px #d6396255;
+    transform:translate3d(
+      calc(var(--at-r24-shatter,0) * var(--at-r24-dx,0px)),
+      calc(var(--at-r24-shatter,0) * var(--at-r24-dy,0px)),
+      0
+    ) rotate(calc(var(--at-r24-shatter,0) * var(--at-r24-rotation,0deg)))
+      scale(calc(1 - var(--at-r24-shatter,0) * .68));
+    will-change:transform;
+  }
+  html.at-signin-page.at-cinema-door-r21 #story-reel
+  #trang-chu.story-panel .at-r24-fragment-layer i:nth-child(3n+1){
+    width:calc(var(--at-r24-size,14px) * .55);
+    height:calc(var(--at-r24-size,14px) * .55);
+    background:linear-gradient(130deg,#d1e4f9,#db245a);
+    box-shadow:none;
+  }
+  html.at-signin-page.at-cinema-door-r21 #story-reel
+  #trang-chu.story-panel .at-r24-fragment-layer i:nth-child(4n+2){
+    clip-path:polygon(12% 0%,100% 24%,65% 100%,0% 78%);
+    background:linear-gradient(75deg,#5e8abbe0,#ef3a59cc);
+  }
+}

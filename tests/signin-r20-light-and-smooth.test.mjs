@@ -16,9 +16,9 @@ assert.equal(html.split('CUỘN ĐỂ CHUYỂN CẢNH').length-1,1,
  'One hint only: the footer progress stays, the caption moves to the top');
 assert(html.includes('class="at-story-scroll-hint"'));
 assert(html.includes('<span id="story-step-label">'));
-assert(html.includes('signin-swipe-nav-r17.css?v=20261122-compact09-10'));
+assert(html.includes('signin-swipe-nav-r17.css?v=20261123-fit0506footer'));
 assert(html.includes('desktop-cinematic-scenes-v5.js?v=20261122-clean28'));
-assert(build.includes("signin-swipe-nav-r17.css?v=20261122-compact09-10"));
+assert(build.includes("signin-swipe-nav-r17.css?v=20261123-fit0506footer"));
 assert(css.includes('[data-at-theme="light"]'));
 assert(css.includes('[data-at-theme="dark"]'));
 assert(css.includes('button#atAuthPinnedBack'));

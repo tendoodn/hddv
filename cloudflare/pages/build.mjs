@@ -64,6 +64,7 @@ const REQUIRED=['index.html','lite/index.html','web/account-embedded.html','admi
  'signin/v8-motion-v4-auth-v10.css','signin/v4-auth-fixed-height-v10.js',
  'assets/scene2-idle-only-v9.css',
  'assets/scene-navigation-v10.js','assets/scene-navigation-v10.css',
+ 'assets/scene06-four-cards-v1.css',
  'manifest.webmanifest','sw.js','auth-extension-bridge.js','web/web.js','web/hddt-api.js'];
 for(const file of REQUIRED)assert(existsSync(join(OUTPUT,file)),'Missing critical website file: '+file);
 // /signin keeps the native V4 auth markup/card while both marketing routes
@@ -80,6 +81,8 @@ for(const page of ['signin/index.html','gioi-thieu/index.html']){
   assert(html.includes('/assets/'+asset+'?v='+version),
    'Missing V8 motion/shared scene navigation asset '+asset+' on '+page);
  }
+ assert(html.includes('/assets/scene06-four-cards-v1.css?v=20261122-eco4'),
+  'Scene 06 four-column CSS missing on '+page);
  assert(!html.includes('KHÁM PHÁ AUTOTAX') && !html.includes('scene-rail-caption">'),
   'Remove unwanted vertical KHÁM PHÁ AUTOTAX caption from '+page);
  assert(!html.includes('cinematic-rail-scene2-v7'),

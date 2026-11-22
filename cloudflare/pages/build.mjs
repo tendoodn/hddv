@@ -64,6 +64,7 @@ const REQUIRED=['index.html','lite/index.html','web/account-embedded.html','admi
  'signin/v8-motion-v4-auth-v10.css','signin/v4-auth-fixed-height-v10.js',
  'assets/signin-scene2-active-motion-r16.js',
  'assets/signin-swipe-nav-r17.css',
+ 'assets/signin-fixed-overlay-r18.css',
  'assets/scene2-idle-only-v9.css',
  'assets/scene-navigation-v10.js','assets/scene-navigation-v10.css',
  'assets/scene06-four-cards-v1.css',
@@ -97,9 +98,13 @@ for(const page of ['signin/index.html','gioi-thieu/index.html']){
 const signinHtml=readFileSync(join(OUTPUT,'signin/index.html'),'utf8');
 assert(signinHtml.includes('/assets/signin-swipe-nav-r17.css?v=20261122-r17'),
  'Missing R17 full-height auth swipe and link-scroll style');
+assert(signinHtml.includes('/assets/signin-fixed-overlay-r18.css?v=20261122-r18clean'),
+ 'R18 fixed controls CSS not loaded');
+assert(signinHtml.includes('/signin/signin-fixed-overlay-r18.js?v=20261122-r18clean'),
+ 'R18 fixed controls script not loaded');
 assert(signinHtml.includes('/assets/signin-scene2-active-motion-r16.js?v=20261122-gentle17'),
  'Missing live motion controller for PDF / Team / phone');
-assert(signinHtml.includes('/signin/signin-auth-v1.js?v=20261122-authswipe17'),
+assert(signinHtml.includes('/signin/signin-auth-v1.js?v=20261122-authswipe18clean'),
  'Missing slide animation controller for auth forms');
 for(const [asset,version] of [
  ['v8-motion-v4-auth-v10.css','20261122-v8-auth10'],

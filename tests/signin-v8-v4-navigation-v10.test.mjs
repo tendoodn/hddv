@@ -16,8 +16,8 @@ for(const page of [html,intro]){
  assert(page.includes('scene-navigation-v10.js?v=20261122-anchor10'));
  assert(!page.includes('cinematic-rail-scene2-v7'));
 }
-assert.equal((html.match(/class="scene-dot"/g)||[]).length,10);
-assert.equal((intro.match(/class="scene-dot"/g)||[]).length,9);
+assert.equal((html.match(/class="scene-dot/g)||[]).length,10);
+assert.equal((intro.match(/class="scene-dot/g)||[]).length,9);
 assert(auth.includes('translateX(24px) rotate(1.1deg)!important'));
 assert(auth.includes('width:min(100%,433px)'));
 assert(auth.includes('padding:24px'));

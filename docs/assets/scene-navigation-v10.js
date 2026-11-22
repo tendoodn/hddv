@@ -36,6 +36,23 @@
   let lastUserJump=-Infinity,navRelease=0,firstSceneFrame=0;
   let firstSceneToken=0;
   const firstSceneIds=new Set(['dang-nhap','trang-chu','ai-tendoo']);
+  const sceneRail=document.querySelector('.scene-rail');
+  const sceneRailLinks=Array.from(sceneRail?.querySelectorAll('.scene-dot')||[]);
+  // An explicit click must highlight the requested scene immediately.
+  // The R19 inline painter also calls this same function when scrolling.
+  function markScene(id){
+    const fallback=id==='giai-phap'?'tinh-nang':id==='faq'?'goi':id;
+    if(typeof window.AutoTaxMarkSceneActive==='function'){
+      window.AutoTaxMarkSceneActive(fallback);
+      return;
+    }
+    sceneRailLinks.forEach(link=>{
+      const active=link.getAttribute('href')==='#'+fallback;
+      link.classList.toggle('is-active',active);
+      if(active)link.setAttribute('aria-current','location');
+      else link.removeAttribute('aria-current');
+    });
+  }
   function syncSnapMode() {
     const after=reel.getBoundingClientRect().bottom<=headerHeight()+4;
     root.classList.toggle('at-outside-intro-stages',after||navigatingOutsideStory);
@@ -103,7 +120,7 @@
     navigatingOutsideStory=false;
     syncSnapMode();
   }
-  function guidedGo(id,node,updateUrl,customTargetY){
+  function guidedGo(id,node,updateUrl,customTargetY,options){
     cancelDirected();
     cancelFirstSceneScroll();
     if(navRelease&&typeof clearTimeout==='function')clearTimeout(navRelease);
@@ -130,6 +147,7 @@
         doorWheelDriving=false;
         doorWheelLockedUntil=clock()+260;
       }
+      if(typeof options?.onDone==='function')options.onDone();
     };
     if(Math.abs(distance)<2){
       window.scrollTo({top:destination,behavior:'instant'});end();return true;
@@ -139,9 +157,10 @@
     }
     // Scene doors deliberately take longer than the old ~700ms scroll.
     // A cosine curve reduces the start/end jerk without opacity flashes.
-    const duration=slowDoor
-      ?Math.max(1140,Math.min(1690,1140+Math.sqrt(Math.abs(distance))*7))
-      :Math.max(680,Math.min(1350,510+Math.sqrt(Math.abs(distance))*9));
+    const duration=Number.isFinite(options?.duration)?options.duration:
+      slowDoor
+        ?Math.max(1140,Math.min(1690,1140+Math.sqrt(Math.abs(distance))*7))
+        :Math.max(680,Math.min(1350,510+Math.sqrt(Math.abs(distance))*9));
     const ease=slowDoor
       ?t=>(1-Math.cos(Math.PI*t))/2
       :t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
@@ -164,6 +183,7 @@
   function go(id,behavior,updateUrl) {
     const node=valid(id);
     if(!node)return false;
+    markScene(id);
     if(root.classList.contains('at-signin-page') && behavior!=='instant')
       return guidedGo(id,node,updateUrl);
     if(navRelease && typeof clearTimeout==='function')clearTimeout(navRelease);
@@ -202,6 +222,8 @@
     if(!anchor)return;
     const id=anchor.getAttribute('href')?.slice(1);
     if(!valid(id))return;
+    if(tourActive)stopTour();
+    markScene(id);
     event.preventDefault();
     // Original inline controller binds bubble listeners that use scrollIntoView.
     // Run once in capture phase to avoid two competing scroll destinations.
@@ -212,6 +234,99 @@
       : matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth';
     go(id,chosen,true);
   },true);
+  // Hidden easter egg: click the EXISTING "CUỘN ĐỂ CHUYỂN CẢNH"
+  // caption to watch the entire site from the opening scene to its footer.
+  // Reuse guidedGo's single RAF; do not create a second scroll animator.
+  const tourButton=document.getElementById('at-story-auto-tour');
+  const tourStops=[
+    'dang-nhap','trang-chu','ai-tendoo','tinh-nang','giai-phap',
+    'pdf-source','he-sinh-thai','quy-trinh','tinh-huong','goi',
+    'faq','lien-he'
+  ];
+  let tourActive=false,tourToken=0,tourHold=0;
+  function stopTour(){
+    if(!tourActive)return;
+    tourActive=false;++tourToken;
+    if(tourHold){clearTimeout(tourHold);tourHold=0;}
+    tourButton?.setAttribute('aria-pressed','false');
+    tourButton?.removeAttribute('data-touring');
+    cancelDirected();
+  }
+  function endTour(){
+    tourActive=false;++tourToken;
+    if(tourHold){clearTimeout(tourHold);tourHold=0;}
+    tourButton?.setAttribute('aria-pressed','false');
+    tourButton?.removeAttribute('data-touring');
+  }
+  function tourStep(index,token){
+    if(!tourActive||token!==tourToken)return;
+    if(index>=tourStops.length){
+      // Finish BELOW the last scene, so the footer is revealed as well.
+      const bottom=Math.max(0,
+        document.documentElement.getBoundingClientRect().bottom+
+        window.scrollY-window.innerHeight);
+      const node=valid('lien-he');
+      if(!node){endTour();return;}
+      guidedGo('lien-he',node,false,bottom,{
+        duration:Math.max(1900,Math.min(3000,1600+Math.abs(bottom-window.scrollY)*1.1)),
+        onDone:()=>{if(token===tourToken)endTour();}
+      });
+      return;
+    }
+    const id=tourStops[index],node=valid(id);
+    if(!node){tourStep(index+1,token);return;}
+    markScene(id);
+    const distance=Math.abs(getTargetY(node)-window.scrollY);
+    // Cinematic, deliberate pace. Hold every scene to show its animation;
+    // the page's existing motion driver uses this scroll progress directly.
+    const duration=Math.max(2000,Math.min(3400,1750+distance*.62));
+    guidedGo(id,node,false,undefined,{
+      duration,
+      onDone:()=>{
+        if(!tourActive||token!==tourToken)return;
+        tourHold=setTimeout(()=>{
+          tourHold=0;
+          if(token===tourToken)tourStep(index+1,token);
+        },id==='dang-nhap'?450:700);
+      }
+    });
+  }
+  function startTour(){
+    if(tourActive){stopTour();return;}
+    if(!tourButton)return;
+    // An explicit ?motion=off or reduced-motion preference is respected.
+    if(new URLSearchParams(location.search).get('motion')==='off' ||
+       matchMedia('(prefers-reduced-motion:reduce)').matches){
+      tourButton.title='Hãy bật hiệu ứng chuyển cảnh để xem trình diễn tự động';
+      return;
+    }
+    tourActive=true;
+    const token=++tourToken;
+    tourButton.setAttribute('aria-pressed','true');
+    tourButton.setAttribute('data-touring','true');
+    tourStep(0,token);
+  }
+  tourButton?.addEventListener('click',event=>{
+    event.preventDefault();
+    if(tourActive)stopTour();else startTour();
+  });
+  // Respect real user intent. Programmatic scroll events from the tour are
+  // deliberately NOT cancel events; wheel/touch/click/keyboard actions are.
+  window.addEventListener('wheel',()=>{if(tourActive)stopTour();},
+    {capture:true,passive:true});
+  window.addEventListener('touchstart',()=>{if(tourActive)stopTour();},
+    {capture:true,passive:true});
+  document.addEventListener('pointerdown',event=>{
+    if(tourActive&&!event.target?.closest?.('#at-story-auto-tour'))stopTour();
+  },true);
+  document.addEventListener('keydown',event=>{
+    if(tourActive&&['Escape','ArrowDown','ArrowUp','PageDown','PageUp',
+      'Home','End',' ','Tab'].includes(event.key))stopTour();
+  },true);
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden&&tourActive)stopTour();
+  });
+
   function alignInitialHash(){
     const id=decodeURIComponent(location.hash.slice(1));
     if(valid(id)) requestAnimationFrame(()=>go(id,'instant',false));

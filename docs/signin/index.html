@@ -5513,14 +5513,15 @@ html[data-at-theme="dark"] #goi .text-amber-300 {
 }
 </style>
 <link rel="stylesheet" href="/assets/desktop-cinematic-scenes-v5.css?v=20261122-sharp-scenes-v5">
-<script defer src="/assets/desktop-cinematic-scenes-v5.js?v=20261122-sharp-scenes-v5"></script>
+<script defer src="/assets/desktop-cinematic-scenes-v5.js?v=20261122-stage-r12"></script>
 <link rel="stylesheet" href="/signin/v8-motion-v4-auth-v10.css?v=20261122-v8-auth10">
 <link rel="stylesheet" href="/assets/scene2-idle-only-v9.css?v=20261122-scene2only9">
 <script defer src="/signin/v4-auth-fixed-height-v10.js?v=20261122-v8-auth10"></script>
 <link rel="stylesheet" href="/assets/scene-navigation-v10.css?v=20261122-anchor10">
-<script defer src="/assets/scene-navigation-v10.js?v=20261122-anchor10"></script>
+<script defer src="/assets/scene-navigation-v10.js?v=20261122-anchor12"></script>
 <link rel="stylesheet" href="/assets/scene06-four-cards-v1.css?v=20261122-eco4">
 <link rel="stylesheet" href="/assets/signin-scene-repair-r11.css?v=20261122-r11">
+<link rel="stylesheet" href="/assets/signin-stage-r12.css?v=20261122-r12">
 <script defer src="/assets/landing-pricing-dialog-r11.js?v=20261122-r11"></script>
 </head>
 <body class="overflow-x-clip antialiased">
@@ -6163,6 +6164,9 @@ html[data-at-theme="dark"] #goi .text-amber-300 {
   }
   function renderStory() {
     storyTicking = false;
+    // R12: the V5 director exclusively owns desktop pinned chapters 01-03.
+    // Avoid a second per-scroll layout/CSS controller writing the same state.
+    if (desktopQuery.matches && root.classList.contains("at-cinema-v5")) return;
     const {docTop,travel} = storyGeometry();
     const progress = Math.max(0, Math.min(1, (window.scrollY - docTop + 66) / travel));
     const stagePosition = progress * (storyPanels.length - 1);
@@ -6356,6 +6360,6 @@ html[data-at-theme="dark"] #goi .text-amber-300 {
 <script>if(!window.supabase){document.write('<scr'+'ipt src="https://unpkg.com/@supabase/supabase-js@2.76.1/dist/umd/supabase.js"></scr'+'ipt>')}</script>
 <script src="/account-flow.js?v=20261107pass8"></script>
 <script src="/auth-extension-bridge.js?v=1.2.30.4.12"></script>
-<script src="/signin/signin-auth-v1.js?v=20261121-account-routes20"></script>
+<script src="/signin/signin-auth-v1.js?v=20261122-stage-r12"></script>
 </body>
 </html>

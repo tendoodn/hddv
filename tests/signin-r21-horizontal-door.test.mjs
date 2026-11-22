@@ -17,12 +17,12 @@ assert(html.indexOf('class="at-story-scroll-hint"')<html.indexOf('<main id="noi-
  'The single scroll hint must be outside the sticky three-scene reel');
 assert(authCss.includes('position:fixed;top:calc(66px + 9px);right:19px'));
 for(const asset of [
- 'desktop-cinematic-scenes-v5.js?v=20261122-rightdust24',
- 'desktop-cinematic-scenes-v5.css?v=20261122-rightdust24',
- 'scene-navigation-v10.js?v=20261122-door21',
- 'signin-swipe-nav-r17.css?v=20261122-door21'
+ 'desktop-cinematic-scenes-v5.js?v=20261122-bidoors25',
+ 'desktop-cinematic-scenes-v5.css?v=20261122-bidoors25',
+ 'scene-navigation-v10.js?v=20261122-bidoors25',
+ 'signin-swipe-nav-r17.css?v=20261122-bidoors25'
 ])assert(html.includes(asset),'Missing scoped R21 asset: '+asset);
-assert(build.includes("20261122-rightdust24"));
+assert(build.includes("20261122-bidoors25"));
 assert(css.includes('at-cinema-door-r21'));
 assert(css.includes('transform:translate3d(var(--at-door-x,100%),var(--at-door-y,0vh),0)!important'));
 assert(css.includes('clip-path:none!important'));
@@ -57,9 +57,9 @@ const panels=Array.from({length:3},(_,i)=>({
  style:vars(),inert:false,classList:{toggle(){},remove(){}},
  setAttribute(){},removeAttribute(){}
 }));
-const sticky={offsetHeight:750};
+const sticky={offsetHeight:750,getBoundingClientRect:()=>({height:750})};
 const reel={offsetHeight:2500,
- getBoundingClientRect(){return {top:-scrollY,bottom:2500-scrollY}},
+ getBoundingClientRect(){return {top:-scrollY,bottom:2500-scrollY,height:2500}},
  querySelector:()=>sticky,querySelectorAll:()=>panels,appendChild(){}};
 const sections=Array.from({length:7},(_,i)=>({
  id:i===0?'tinh-nang':'other-'+i,style:vars(),querySelectorAll:()=>[],

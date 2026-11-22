@@ -31,6 +31,42 @@ window.AutoTaxTier=window.AutoTaxTier||Object.freeze({free_only:false,free_activ
 const isTracuuOnly=()=>window.AutoTaxTier?.free_only===true;
 const isLiteSurface=()=>/^\/lite(?:\/|$)/.test(location.pathname);
 const boundTracuuMst=()=>isTracuuOnly()?String(window.AutoTaxTier?.bound_mst||''):'';
+
+// On mobile, display the requested 15-second warning before redirecting home
+// to Lite. This is a presentation restriction; server checks remain mandatory.
+const isMobileRuntime=()=>Boolean(navigator.userAgentData?.mobile)||
+ /Android|iPhone|iPad|iPod|Mobile|AutoTaxApp/i.test(navigator.userAgent);
+function warnTracuuHome(){
+ if(document.getElementById('autotaxTracuuHomeNotice'))return;
+ const modal=document.createElement('dialog');
+ modal.id='autotaxTracuuHomeNotice';
+ modal.setAttribute('aria-label','Thông báo gói TRACUU');
+ modal.style.cssText='max-width:min(450px,calc(100vw - 32px));border:1px solid #de4b60;border-radius:18px;background:#161922;color:white;padding:22px;box-shadow:0 24px 75px #0009;text-align:left;line-height:1.65';
+ const title=document.createElement('strong');
+ title.textContent='Giới hạn quyền sử dụng';
+ title.style.cssText='font-size:18px;display:block;margin-bottom:10px';
+ const notice=document.createElement('p');
+ notice.textContent='Người dùng chưa có gói sử dụng, chỉ có thể xem trước hoá đơn. Vui lòng mua gói để sử dụng đầy đủ dịch vụ.';
+ const count=document.createElement('p');
+ count.setAttribute('aria-live','polite');
+ count.style.cssText='margin:12px 0;color:#f0b3bf;font-size:13px';
+ const leave=document.createElement('button');
+ leave.type='button';leave.textContent='Quay về bản Lite';
+ leave.style.cssText='background:#c92943;color:white;border:0;border-radius:10px;padding:9px 13px;margin-top:5px;cursor:pointer';
+ leave.addEventListener('click',()=>location.replace('/lite/'));
+ modal.append(title,notice,count,leave);
+ document.body.append(modal);
+ modal.showModal();
+ let remaining=15;count.textContent='Tự chuyển về bản Lite sau '+remaining+' giây.';
+ const timer=setInterval(()=>{
+  if(!isTracuuOnly()){clearInterval(timer);modal.close();modal.remove();return;}
+  remaining--;
+  count.textContent='Tự chuyển về bản Lite sau '+remaining+' giây.';
+  if(remaining<=0){clearInterval(timer);location.replace('/lite/')}
+ },1000);
+ window.addEventListener('pagehide',()=>clearInterval(timer),{once:true});
+}
+
 const syncTierUi=tier=>{
  const free=tier?.free_only===true;
  document.documentElement.classList.toggle('at-tracuu-free-only',free);
@@ -520,7 +556,9 @@ async function refreshAccountCore(epoch){
    if(tier?.error)console.warn('Chưa nhận được quyền TRACUU:',tier.error.message);
    syncTierUi(tier?.data||{free_only:false,free_active:false});
    if(isTracuuOnly()&&!isLiteSurface()&&location.pathname==='/'){
-    location.replace('/lite/');return;
+    if(isMobileRuntime())warnTracuuHome();
+    else location.replace('/lite/');
+    return;
    }
    const fullLink=$('webLiteHeader');
    if(fullLink&&isLiteSurface()&&isTracuuOnly()){

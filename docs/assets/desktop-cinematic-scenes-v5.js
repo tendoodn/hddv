@@ -85,11 +85,13 @@
     lastSnapTravel=-1;lastActivePanel=-1;sectionMode='';
     for(const panel of panels){
       panel.style.removeProperty('--at-door-x');
+      panel.style.removeProperty('--at-door-y');
       panel.style.removeProperty('--at-door-opacity');
       panel.style.removeProperty('--at-r22-left-offset');
       panel.style.removeProperty('--at-r22-right-offset');
       delete panel.dataset.atDoorVisible;
       delete panel.dataset.atDoorX;
+      delete panel.dataset.atDoorY;
       delete panel.dataset.atDoorHalf;
     }
     sections.find(section=>section.id==='tinh-nang')?.style.removeProperty('--at-door-four-x');
@@ -154,8 +156,10 @@
           // R22: 01->02 closes as two independent halves of the actual
           // Scene 02 DOM (left story-copy, right story-visual). No clones,
           // duplicate IDs or image snapshots: the floating actors remain live.
-          // 02->03 is the reverse direction of 03->04:
-          // outgoing 02 moves RIGHT, incoming 03 moves LEFT to the centre.
+          // 02->03 combines TWO DIFFERENT AXES, as requested:
+          // Scene 02 slides from LEFT to RIGHT (outgoing), while Scene 03
+          // rises from BELOW to its original position (incoming).
+          // Scene 03->04 retains the existing horizontal exit / entry.
           let x,shown;
           if(index===0){
             x=0;                             // Scene 01 remains behind both halves
@@ -175,7 +179,15 @@
               panel.style.setProperty('--at-r22-right-offset',right);
             }
           }else{
-            x=fourth>0?-fourth*100:-Math.min(100,Math.max(0,(2-position)*100));
+            // Scene 03 enters vertically, not horizontally. The next
+            // transition (03->04) still moves Scene 03 to the left.
+            x=fourth>0?-fourth*100:0;
+            const rise=position<=1?100:position<2?(2-position)*100:0;
+            const nextY=rise.toFixed(3)+'vh';
+            if(panel.dataset.atDoorY!==nextY){
+              panel.dataset.atDoorY=nextY;
+              panel.style.setProperty('--at-door-y',nextY);
+            }
             shown=position>1.001||fourth>0;
           }
           const nextX=x.toFixed(3)+'%';

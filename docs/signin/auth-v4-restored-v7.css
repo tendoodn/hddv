@@ -79,6 +79,16 @@
     transform:none!important;
   }
 
+  #story-reel #dang-nhap .story-layout,
+  #story-reel #dang-nhap .signin-layout,
+  #story-reel #dang-nhap .signin-preview-wrap {
+    transform:none!important;
+    filter:none!important;
+    translate:none!important;
+    perspective:none!important;
+    will-change:auto!important;
+  }
+
   /* Exact V4 card box model. Do not use flex/grid on the paper itself. */
   #dang-nhap #webLoginDialog.signin-preview {
     display:block!important;

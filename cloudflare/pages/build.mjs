@@ -75,7 +75,7 @@ for(const page of ['signin/index.html','gioi-thieu/index.html']){
  const html=readFileSync(join(OUTPUT,page),'utf8');
  for(const [asset,version] of [
   ['desktop-cinematic-scenes-v5.js',page.startsWith('signin/')?'20261122-motion26':'20261122-sharp-scenes-v5'],
-  ['desktop-cinematic-scenes-v5.css',page.startsWith('signin/')?'20261122-motion26':'20261122-sharp-scenes-v5'],
+  ['desktop-cinematic-scenes-v5.css',page.startsWith('signin/')?'20261122-restore26':'20261122-sharp-scenes-v5'],
   ['scene-navigation-v10.js',page.startsWith('signin/')?'20261122-easter26':'20261122-anchor13'],
   ['scene-navigation-v10.css','20261122-anchor10'],
   ['scene2-idle-only-v9.css','20261122-scene2only9']
@@ -110,6 +110,23 @@ assert(
  r26SceneCss.includes('var(--at-r26-left-x,0vw)'),
  'R26 directional two-half scene motion missing or replaced by R25'
 );
+// Prevent the exact R26 regression seen in Cốc Cốc: the R22/R24/R25
+// selectors include .story-panel, so a weaker R26 override silently loses
+// the cascade and leaves the entire scene 02 left panel at -110vw.
+const r26VisibleRules=r26SceneCss.slice(r26SceneCss.indexOf('/* R26 approved spec'));
+for(const selector of [
+ '#dang-nhap.story-panel .story-layout > .story-copy',
+ '#trang-chu.story-panel .story-layout > .story-copy',
+ '#ai-tendoo.story-panel .story-layout > .story-copy',
+ '#trang-chu.story-panel .story-layout > .story-visual',
+ '#ai-tendoo.story-panel .story-layout > .ai-console',
+ '#trang-chu.story-panel .story-layout > .story-visual > .hero-visual'
+]){
+ assert(r26VisibleRules.includes(selector),
+  'R26 scene half CSS has lower specificity than legacy R25: '+selector);
+}
+assert(signinHtml.includes('desktop-cinematic-scenes-v5.css?v=20261122-restore26'),
+ 'Missing fresh R26 CSS cache bust for restored scene02 copy');
 assert(r26SigninCss.includes('R26 MST sash:') &&
  r26SigninCss.includes('top:calc(21.15cqw - 12px)!important') &&
  r26SigninCss.includes('width:72%!important') &&

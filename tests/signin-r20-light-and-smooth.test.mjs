@@ -16,9 +16,9 @@ assert.equal(html.split('CUỘN ĐỂ CHUYỂN CẢNH').length-1,1,
  'One hint only: the footer progress stays, the caption moves to the top');
 assert(html.includes('class="at-story-scroll-hint"'));
 assert(html.includes('<span id="story-step-label">'));
-assert(html.includes('signin-swipe-nav-r17.css?v=20261122-door21'));
-assert(html.includes('desktop-cinematic-scenes-v5.js?v=20261122-rightdust24'));
-assert(build.includes("signin-swipe-nav-r17.css?v=20261122-door21"));
+assert(html.includes('signin-swipe-nav-r17.css?v=20261122-bidoors25'));
+assert(html.includes('desktop-cinematic-scenes-v5.js?v=20261122-bidoors25'));
+assert(build.includes("signin-swipe-nav-r17.css?v=20261122-bidoors25"));
 assert(css.includes('[data-at-theme="light"]'));
 assert(css.includes('[data-at-theme="dark"]'));
 assert(css.includes('button#atAuthPinnedBack'));
@@ -54,9 +54,9 @@ const makePanel=i=>({
  setAttribute(){attrWrites++},removeAttribute(){}
 });
 const panels=[0,1,2].map(makePanel);
-const sticky={offsetHeight:800};
+const sticky={offsetHeight:800,getBoundingClientRect:()=>({height:800})};
 const reel={
- offsetHeight:3000,getBoundingClientRect:()=>rect,querySelector:()=>sticky,
+ offsetHeight:3000,getBoundingClientRect:()=>({...rect,height:rect.bottom-rect.top}),querySelector:()=>sticky,
  querySelectorAll:()=>panels,appendChild(){}
 };
 const sections=Array.from({length:7},(_,i)=>({

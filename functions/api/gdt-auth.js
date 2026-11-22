@@ -71,7 +71,17 @@ export async function onRequestPost({request}){
    });
    if(!check.ok)return reply({error:'autotax_entitlement_unavailable'},403);
    const permitted=await check.json().catch(()=>null);
-   if(permitted?.allowed!==true)return reply({error:permitted?.reason||'mst_not_authorized'},403);
+   if(permitted?.allowed!==true){
+    if(input?.appSurface!=='lite')return reply({error:permitted?.reason||'mst_not_authorized'},403);
+    const free=await fetch(SUPABASE+'/rest/v1/rpc/autotax_tracuu_verify_v1',{
+      method:'POST',headers:{authorization,apikey:APIKEY,'content-type':'application/json'},
+      body:JSON.stringify({p_mst:mst}),redirect:'manual',signal:AbortSignal.timeout(9000)
+    }).catch(()=>null);
+    if(!free?.ok)return reply({error:'tracuu_entitlement_required'},403);
+    const tier=await free.json().catch(()=>null);
+    if(tier?.allowed!==true||tier?.can_export!==false)
+      return reply({error:'tracuu_entitlement_required'},403);
+   }
    const extra=input.headers&&typeof input.headers==='object'&&!Array.isArray(input.headers)?input.headers:{};
    const h=upstreamHeaders('/tra-cuu/tra-cuu-hoa-don');
    h.authorization='Bearer '+taxToken;

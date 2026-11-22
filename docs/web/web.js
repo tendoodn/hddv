@@ -896,8 +896,10 @@ async function search(e){
  const start=readVnDate('fromDate'),end=readVnDate('toDate');
  if(!account)return show('Bấm Đăng nhập tại ô Chế độ sử dụng để bắt đầu.');
   if(isTracuuOnly()&&!isLiteSurface()){
-    location.replace('/lite/');return show('Gói TRACUU 0Đ chỉ tra cứu tại bản Lite.');
-  }
+    if(isMobileRuntime())warnTracuuHome();
+    else location.replace('/lite/');
+    return show('Gói TRACUU 0Đ chỉ tra cứu tại bản Lite.');
+   }
  if(account.app_metadata?.autotax_force_password_change)return show('Bạn cần đổi mật khẩu do Admin cấp lại trước khi tra cứu.');
  if(!/^(?:\d{10}|\d{12}|\d{13})$/.test(mst))
   return show('MST phải có 10, 12 hoặc 13 chữ số hợp lệ.');

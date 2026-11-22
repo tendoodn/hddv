@@ -29,15 +29,17 @@
     // leave 03's sticky footer showing above sections 04–10.
     return Math.max(0,docTop(node)-offset-2);
   }
+  let navigatingOutsideStory=false;
   function syncSnapMode() {
     const after=reel.getBoundingClientRect().bottom<=headerHeight()+4;
-    root.classList.toggle('at-outside-intro-stages',after);
+    root.classList.toggle('at-outside-intro-stages',after||navigatingOutsideStory);
+    if(after)navigatingOutsideStory=false;
   }
   function go(id,behavior,updateUrl) {
     const node=valid(id);
     if(!node)return false;
-    if(!panels.includes(node))root.classList.add('at-outside-intro-stages');
-    else root.classList.remove('at-outside-intro-stages');
+    navigatingOutsideStory=!panels.includes(node);
+    root.classList.toggle('at-outside-intro-stages',navigatingOutsideStory);
     window.scrollTo({top:getTargetY(node),behavior});
     if(updateUrl&&location.hash!==('#'+id)) history.pushState(null,'','#'+id);
     return true;

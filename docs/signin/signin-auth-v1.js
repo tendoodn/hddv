@@ -44,6 +44,9 @@
   };
   if(paper&&!paper.open)paper.show();
   activeScreen=id;
+  // Only fixed title/back change; R17 still owns the original 570ms swipe.
+  window.AutoTaxAuthFixedHeader?.setScreen(id,changed&&
+    new URLSearchParams(location.search).get('motion')!=='off');
   const animate=changed&&outgoing&&incoming&&stage&&
    typeof outgoing.animate==='function'&&typeof incoming.animate==='function'&&
    new URLSearchParams(location.search).get('motion')!=='off';

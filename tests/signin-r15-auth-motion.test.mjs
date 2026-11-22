@@ -9,7 +9,7 @@ const html=read('docs/signin/index.html');
 const source=read('docs/signin/signin-auth-v1.js');
 const stageCss=read('docs/assets/signin-swipe-nav-r17.css');
 new Script(source);
-assert(html.includes('signin-auth-v1.js?v=20261122-authswipe17'));
+assert(html.includes('signin-auth-v1.js?v=20261122-authswipe18clean'));
 assert(html.includes('signin-oval-copy-v14.css?v=20261122-v14'));
 assert(stageCss.includes('at-auth-swipe-viewport'));
 assert(stageCss.includes('overflow:hidden'));
@@ -32,9 +32,9 @@ const paper={open:true,show(){this.open=true}};
 const panel={dataset:{}};
 const $=id=>id==='webLoginDialog'?paper:id==='atAuthSwipeViewport'?stage:elements[id];
 const document={querySelector:()=>panel};
-const factory=new Function('screens','$','document','requestAnimationFrame','location','URLSearchParams',
+const factory=new Function('screens','$','document','requestAnimationFrame','location','URLSearchParams','window',
  `let resetTimeout=null,activeScreen='webLoginForm';${source.slice(from,to)};return {showScreen,getActive:()=>activeScreen}`);
-const app=factory(screens,$,document,fn=>fn(),{search:'?motion=on'},URLSearchParams);
+const app=factory(screens,$,document,fn=>fn(),{search:'?motion=on'},URLSearchParams,{AutoTaxAuthFixedHeader:{setScreen(){}}});
 app.showScreen('webSignupDialog');
 assert.equal(elements.webLoginForm.hidden,false);
 assert.equal(elements.webSignupDialog.hidden,false);

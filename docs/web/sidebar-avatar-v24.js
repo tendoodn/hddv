@@ -14,6 +14,7 @@
   matchMedia('(max-width:900px), (max-width:1100px) and (pointer:coarse)').matches;
  const syncNavState=()=>{
   const expanded=root.dataset.atSidebar!=='collapsed';
+  if(expanded&&settings&&!settings.open)settings.open=true;
   edge.setAttribute('aria-expanded',String(expanded));
   edge.setAttribute('aria-label',expanded?'Thu gọn sidebar AutoTax':'Mở rộng sidebar AutoTax');
   edge.title=expanded?'Thu gọn':'Mở rộng';

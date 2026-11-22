@@ -82,3 +82,9 @@ html.at-r25-compact-type body{-webkit-text-size-adjust:98%!important;text-size-a
 /* The hidden entitlement actions must not reappear through earlier layout rules. */
 #invoicePdfPreviewDialog :is(#downloadInvoicePdfPreview,#quickCaptureInvoicePdf)[hidden],
 html.at-tracuu-free-only :is(#exportAllZip,#exportExcel,#exportXml,#exportHtml,#exportPdf){display:none!important}
+
+/* TRACUU has no print/export entitlement. Paid users print normally. */
+@media print{
+ html.at-tracuu-free-only body{visibility:hidden!important}
+ html.at-tracuu-free-only body::after{content:"Gói TRACUU 0Đ chỉ cho phép xem trên AutoTax Lite.";visibility:visible!important;display:block!important;position:fixed;top:20px;left:20px;color:#111}
+}

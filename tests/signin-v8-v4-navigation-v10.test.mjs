@@ -81,7 +81,8 @@ function checkNav(desktop){
  const events={},moves=[],classes=new Set();
  const doc={readyState:'complete',
   documentElement:{classList:{add:x=>classes.add(x),remove:x=>classes.delete(x),
-   toggle:(x,yes)=>yes?classes.add(x):classes.delete(x)}},
+   toggle:(x,yes)=>yes?classes.add(x):classes.delete(x),
+   contains:x=>classes.has(x)}},
   getElementById:id=>id==='story-reel'?reel:id==='site-header'?header:nodes[id],
   addEventListener:(ev,fn)=>events['doc'+ev]=fn};
  const win={scrollY:0,scrollTo:arg=>moves.push(arg),

@@ -706,3 +706,57 @@ html.at-signin-page #dang-nhap .at-r25-first-shards{display:none}
   html.at-signin-page.at-cinema-door-r21.at-r26-split-active.at-r26-reverse-12
   #trang-chu {z-index:4}
 }
+
+/* R27 PREVIEW ONLY: right 01↔02 copies the actual auth-title motion:
+   outgoing content becomes soft 3px-blurred dust (±8px / −12px motes);
+   incoming content reappears from 4px blur and +5px below. The original
+   responsive transforms, 95% page scale, scene02 float and LEFT choreography
+   remain untouched. The particles are the pre-existing aria-hidden spans. */
+@media (min-width:820px) and (min-height:580px) {
+  html.at-signin-page.at-cinema-door-r21 #story-reel
+  #dang-nhap.story-panel .story-layout > .signin-preview-wrap {
+    opacity:var(--at-r27-right-opacity,1)!important;
+    filter:blur(var(--at-r27-right-blur,0px))!important;
+    translate:0 var(--at-r27-right-y,0px)!important;
+    transition:none!important;
+  }
+  html.at-signin-page.at-cinema-door-r21 #story-reel
+  #trang-chu.story-panel .story-layout > .story-visual > .hero-visual {
+    opacity:var(--at-r27-right-opacity,1)!important;
+    filter:blur(var(--at-r27-right-blur,0px))!important;
+    translate:0 var(--at-r27-right-y,0px)!important;
+    transition:none!important;
+  }
+  html.at-signin-page.at-cinema-door-r21 #story-reel
+  #dang-nhap.story-panel .at-r25-first-shards,
+  html.at-signin-page.at-cinema-door-r21 #story-reel
+  #trang-chu.story-panel .at-r24-fragment-layer {
+    opacity:var(--at-r27-mote-opacity,0)!important;
+    pointer-events:none!important;
+    filter:none!important;
+  }
+  html.at-signin-page.at-cinema-door-r21 #story-reel
+  #dang-nhap.story-panel .at-r25-first-shards i:nth-child(n),
+  html.at-signin-page.at-cinema-door-r21 #story-reel
+  #trang-chu.story-panel .at-r24-fragment-layer i:nth-child(n) {
+    --at-r27-mote-dx:-8px;
+    width:3px!important;
+    height:3px!important;
+    border-radius:50%!important;
+    clip-path:none!important;
+    box-shadow:none!important;
+    background:linear-gradient(130deg,#f5b4c7,#6d8cae)!important;
+    opacity:1!important;
+    filter:none!important;
+    transform:translate3d(
+      calc(var(--at-r27-mote-scatter,0) * var(--at-r27-mote-dx)),
+      calc(var(--at-r27-mote-scatter,0) * -12px),0)
+      scale(calc(1 - var(--at-r27-mote-scatter,0) * .8))!important;
+  }
+  html.at-signin-page.at-cinema-door-r21 #story-reel
+  #dang-nhap.story-panel .at-r25-first-shards i:nth-child(even),
+  html.at-signin-page.at-cinema-door-r21 #story-reel
+  #trang-chu.story-panel .at-r24-fragment-layer i:nth-child(even) {
+    --at-r27-mote-dx:8px;
+  }
+}

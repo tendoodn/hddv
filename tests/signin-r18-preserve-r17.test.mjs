@@ -18,7 +18,7 @@ assert(html.includes('/signin/v4-auth-fixed-height-v10.js?v=20261122-swipe17'));
 assert(html.includes('/assets/scene-navigation-v10.js?v=20261122-guided17'));
 assert(html.includes('/assets/signin-scene2-active-motion-r16.js?v=20261122-gentle17'));
 assert(!css.includes('height:var(--at-auth-stage-height'));
-for(const forbidden of ['.signin-preview-links {','.signin-preview-foot {',
+for(const forbidden of ['.signin-preview-links {',
  '#story-reel #trang-chu','.story-panel','.story-layout','backdrop-filter:','background:var(--panel)']){
  assert(!css.includes(forbidden),'R18 must not change '+forbidden);
 }

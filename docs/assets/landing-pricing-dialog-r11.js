@@ -16,7 +16,6 @@
     mst: {
       title: 'Bảng giá gói theo MST',
       rows: [
-        ['TRACUU','TRACUU (Lite miễn phí)',0,'Chỉ xem/tra cứu trên Lite; không tải file, Chụp Nhanh hoặc Add-on'],
         ['MST1','1 MST',99000,'365 ngày'],
         ['MST5','5 MST',199000,'365 ngày'],
         ['MST10','10 MST',299000,'365 ngày'],

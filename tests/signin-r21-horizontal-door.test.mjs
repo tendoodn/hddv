@@ -17,16 +17,19 @@ assert(html.indexOf('class="at-story-scroll-hint"')<html.indexOf('<main id="noi-
  'The single scroll hint must be outside the sticky three-scene reel');
 assert(authCss.includes('position:fixed;top:calc(66px + 9px);right:19px'));
 for(const asset of [
- 'desktop-cinematic-scenes-v5.js?v=20261122-door21',
- 'desktop-cinematic-scenes-v5.css?v=20261122-door21',
+ 'desktop-cinematic-scenes-v5.js?v=20261122-split22',
+ 'desktop-cinematic-scenes-v5.css?v=20261122-split22',
  'scene-navigation-v10.js?v=20261122-door21',
  'signin-swipe-nav-r17.css?v=20261122-door21'
 ])assert(html.includes(asset),'Missing scoped R21 asset: '+asset);
-assert(build.includes("20261122-door21"));
+assert(build.includes("20261122-split22"));
 assert(css.includes('at-cinema-door-r21'));
 assert(css.includes('transform:translate3d(var(--at-door-x,100%),0,0)!important'));
 assert(css.includes('clip-path:none!important'));
 assert(css.includes('--at-door-four-x'));
+assert(css.includes('--at-r22-left-offset'));
+assert(css.includes('--at-r22-right-offset'));
+assert(cinema.includes('const half=clamp(position)'));
 assert(nav.includes("doorIds=['dang-nhap','trang-chu','ai-tendoo','tinh-nang']"));
 assert(nav.includes("Math.cos(Math.PI*t)"));
 assert(nav.includes("passive:false"));
@@ -80,10 +83,18 @@ const move=y=>{
  while(pending.length)pending.shift()();
  return panels.map(p=>p.style.values['--at-door-x']);
 };
-assert.deepEqual(move(0),['0.000%','100.000%','100.000%']);
-assert.deepEqual(move(404.5),['-50.000%','50.000%','100.000%']);
-assert.deepEqual(move(809),['-100.000%','0.000%','100.000%']);
-assert.deepEqual(move(1684),['-100.000%','-100.000%','0.000%']);
+assert.deepEqual(move(0),['0.000%','0.000%','-100.000%']);
+assert.equal(panels[1].style.values['--at-r22-left-offset'],'-110.000vw');
+assert.equal(panels[1].style.values['--at-r22-right-offset'],'110.000vw');
+assert.deepEqual(move(404.5),['0.000%','0.000%','-100.000%']);
+assert.equal(panels[1].style.values['--at-r22-left-offset'],'-55.000vw');
+assert.equal(panels[1].style.values['--at-r22-right-offset'],'55.000vw');
+assert.deepEqual(move(809),['0.000%','0.000%','-100.000%']);
+assert.equal(panels[1].style.values['--at-r22-left-offset'],'0.000vw');
+assert.equal(panels[1].style.values['--at-r22-right-offset'],'0.000vw');
+assert.deepEqual(move(1246.5),['0.000%','50.000%','-50.000%'],
+ '02 exits RIGHT while 03 enters LEFT: reverse direction of 03-to-04');
+assert.deepEqual(move(1684),['0.000%','100.000%','0.000%']);
 const transition=move(2058);
 assert(Math.abs(parseFloat(transition[2])+50)<.001,'03 exits left during transition to 04');
 move(2432);
@@ -91,4 +102,4 @@ assert.equal(sections[0].style.values['--at-door-four-x'],'0.000vw',
  'Scene 04 must finish exactly under the site header');
 assert.equal(animations,0,'No legacy curtain wipe on scenes 01-04');
 assert(classes.has('at-cinema-door-r21'));
-console.log('PASS: R21 all-scene hint, R19 auth retained, horizontal door anchors 01-04 and no curtain competition');
+console.log('PASS: R22 01-to-02 split-close, 02-to-03 reversed horizontal slide, R21 03-to-04 retained');

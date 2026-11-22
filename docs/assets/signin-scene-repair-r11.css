@@ -175,3 +175,22 @@ html.at-intro-page #case-modal::backdrop {background:rgba(4,4,10,.75)}
   html.at-signin-page::view-transition-old(at-auth-form),
   html.at-signin-page::view-transition-new(at-auth-form){animation:none!important}
 }
+
+/* Avoid the 125px parent drop that leaves a blank strip while a scene opens.
+   Cards retain their individual cinematic entrance motions. */
+@media (min-width:1100px) and (min-height:640px) {
+  html.at-signin-page.at-cinema-v5 #noi-dung > :is(#tinh-nang,#pdf-source,#he-sinh-thai,#goi,#lien-he).at-cinema-visible > .site-container {
+    animation:at-r11-compact-scene-in .48s ease-out both!important;
+  }
+}
+@keyframes at-r11-compact-scene-in {
+  from {opacity:.68;translate:0 14px}
+  to {opacity:1;translate:0 0}
+}
+/* Under rapid rail clicks the wipe animation is suppressed only in transit. */
+html.at-navigation-jump .scene-curtain {animation:none!important;opacity:0!important}
+@media (prefers-reduced-motion:reduce) {
+  html.at-signin-page.at-cinema-v5 #trang-chu.at-cinema-current :is(.float-card-one,.float-card-two,.phone-mock,.phone-graph) {
+    animation:none!important;
+  }
+}

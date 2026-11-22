@@ -8,6 +8,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.view.WindowManager;
 import android.os.SystemClock;
 import android.view.Gravity;
 import android.view.View;
@@ -77,6 +78,10 @@ public final class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
+        // Android blocks screenshots, MediaProjection screen-recording and
+        // insecure task previews for this Activity and its embedded WebView.
+        // Browser/PWA pages cannot enforce this flag themselves.
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         // The debug ".test" suffix must not make the Full edition render as Lite.
         fullEdition = getPackageName().endsWith(".full") || getPackageName().contains(".full.test") || getPackageName().endsWith(".full.r2");
         getWindow().setStatusBarColor(Color.rgb(6, 16, 25));

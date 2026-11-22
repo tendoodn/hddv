@@ -67,7 +67,8 @@ const REQUIRED=['index.html','lite/index.html','web/account-embedded.html','admi
  'assets/scene2-idle-only-v9.css',
  'assets/scene-navigation-v10.js','assets/scene-navigation-v10.css',
  'assets/scene06-four-cards-v1.css',
- 'manifest.webmanifest','sw.js','auth-extension-bridge.js','web/web.js','web/hddt-api.js'];
+ 'manifest.webmanifest','sw.js','auth-extension-bridge.js','web/web.js','web/hddt-api.js',
+  'web/sidebar-avatar-v24.css','web/sidebar-avatar-v24.js'];
 for(const file of REQUIRED)assert(existsSync(join(OUTPUT,file)),'Missing critical website file: '+file);
 // /signin keeps the native V4 auth markup/card while both marketing routes
 // run the V8 scene director and the shared 01–10 anchor controller.
@@ -94,6 +95,41 @@ for(const page of ['signin/index.html','gioi-thieu/index.html']){
  assert(!html.includes('desktop-cinematic-scenes-v4'),
   'V4 scene director accidentally regressed V8 motion on '+page);
 }
+// Sidebar V24 is intentionally shared by the Web and Lite workspaces.
+// Check that neither a PWA/mobile refactor nor a future packaging change can
+// silently restore the old four-button account bar or route inbox to a page.
+for(const file of ['index.html','lite/index.html']){
+ const workspace=readFileSync(join(OUTPUT,file),'utf8');
+ const label=file==='index.html'?'Web':'Lite';
+ for(const required of [
+  'id="atSideToggleAvatar"','id="atSideGreeting"',
+  'id="atSidebarEdgeToggle"','id="atSettingsSection"',
+  'Mua gói &amp; cấp quyền','id="atInboxDialog"',
+  'id="atInboxFrame"','id="atInboxClose"',
+  '/web/sidebar-avatar-v24.css?v=20261123-sidebar-v24',
+  '/web/sidebar-avatar-v24.js?v=20261123-sidebar-v24',
+  '/web/premium-shell-v2.js?v=20261123-inbox-v24',
+  '/mobile-sidebar-start-v19.js?v=20261123-avatar-v24'
+ ])assert(workspace.includes(required),label+' sidebar V24 missing: '+required);
+ assert(workspace.includes('class="at-side-section--settings" open') ||
+  workspace.includes('id="atSettingsSection" class="at-side-section--settings" open'),
+  label+' Settings menu must be expanded initially');
+ assert(workspace.includes('class="at-side-quick-actions"'),
+  label+' light/dark and Lite/Full controls must share a compact row');
+}
+const sideCss=readFileSync(join(OUTPUT,'web/sidebar-avatar-v24.css'),'utf8');
+const sideJs=readFileSync(join(OUTPUT,'web/sidebar-avatar-v24.js'),'utf8');
+const shellJs=readFileSync(join(OUTPUT,'web/premium-shell-v2.js'),'utf8');
+const mobileJs=readFileSync(join(OUTPUT,'mobile-sidebar-start-v19.js'),'utf8');
+assert(sideCss.includes('body.autotax-web-main #webUserBlock') &&
+ sideCss.includes('body.at-lite-page :is(#webMstGrantNow,#webRenewNow)') &&
+ sideCss.includes('#atSidebar .at-side-quick-actions') &&
+ sideCss.includes('.at-inbox-dialog[open]') &&
+ sideJs.includes('new MutationObserver(syncName)') &&
+ shellJs.includes("if(next==='settings'&&panel==='inbox'){openInbox();return;}") &&
+ shellJs.includes('inboxDialog.showModal()') &&
+ mobileJs.includes("inner.querySelector('.at-side-mobile-toggle-glyph')"),
+ 'Sidebar V24 account/Lite exceptions, popup message routing, or avatar preservation missing');
 const signinHtml=readFileSync(join(OUTPUT,'signin/index.html'),'utf8');
 // R26 is the actually approved four-way motion, NOT the previously merged
 // R25 choreography under an R26 release label. Fail closed if either the

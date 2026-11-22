@@ -1,0 +1,55 @@
+/* R15 /signin ONLY: keep the login sheet and top border stationary.
+   Cancel competing V8 fade and give login / register / recovery content a
+   consistent inset. The auth JS animates the old/new contents simultaneously. */
+@media (min-width:820px) {
+  html.at-signin-page #story-reel #webLoginDialog .at-login-form-panel {
+    position:relative!important;
+    padding:16px 2px 0!important;
+    overflow:hidden!important;
+    isolation:isolate;
+  }
+  html.at-signin-page #story-reel #webLoginDialog .at-login-form-panel >
+  :is(#webLoginForm,#webSignupDialog,#webForgotDialog,#webResetSentDialog,#webNewPasswordDialog):not([hidden]) {
+    animation:none!important;
+    margin-top:0!important;
+    max-width:100%;
+    box-sizing:border-box;
+  }
+  html.at-signin-page #story-reel #webLoginDialog .at-login-form-panel >
+  :is(#webSignupDialog,#webForgotDialog,#webResetSentDialog,#webNewPasswordDialog) {
+    padding-top:0!important;
+  }
+}
+/* More visible independent motion on the requested PDF, Team and phone
+   elements. No transform on the enclosing dashboard/tablet or story layout. */
+@media (min-width:820px) and (prefers-reduced-motion:no-preference) {
+  html.at-signin-page.at-cinema-v5 #story-reel #trang-chu.at-cinema-current .float-card-one {
+    animation:at-r15-pdf-bob 1.9s ease-in-out -.35s infinite alternate!important;
+    will-change:translate,rotate;
+  }
+  html.at-signin-page.at-cinema-v5 #story-reel #trang-chu.at-cinema-current .float-card-two {
+    animation:at-r15-team-bob 2.2s ease-in-out -.8s infinite alternate!important;
+    will-change:translate,rotate;
+  }
+  html.at-signin-page.at-cinema-v5 #story-reel #trang-chu.at-cinema-current .phone-mock {
+    animation:at-r15-phone-bob 2.05s ease-in-out -.7s infinite alternate!important;
+    will-change:translate,rotate;
+  }
+}
+@keyframes at-r15-pdf-bob {
+  from {translate:-6px -19px;rotate:-2.6deg}
+  to {translate:7px 19px;rotate:2.6deg}
+}
+@keyframes at-r15-team-bob {
+  from {translate:-8px 17px;rotate:2.3deg}
+  to {translate:8px -19px;rotate:-2.3deg}
+}
+@keyframes at-r15-phone-bob {
+  from {translate:-8px -20px;rotate:-3deg}
+  to {translate:8px 20px;rotate:3deg}
+}
+@media (prefers-reduced-motion:reduce) {
+  html.at-signin-page #trang-chu :is(.float-card-one,.float-card-two,.phone-mock) {
+    animation:none!important;
+  }
+}

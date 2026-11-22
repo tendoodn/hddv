@@ -6121,6 +6121,10 @@ html[data-at-theme="dark"] #goi .text-amber-300 {
     }
     const h=window.innerHeight||800;
     for(const [index,section] of chapterSections.entries()){
+      // Scene 04 is now animated by the horizontal-door controller.
+      // Do not apply the old vertical 3D animation variables to it.
+      if(section.id==='tinh-nang' &&
+         document.documentElement.classList.contains('at-cinema-door-r21'))continue;
       const rect=section.getBoundingClientRect();
       const near=rect.bottom > -h*.3 && rect.top < h*1.3;
       section.classList.toggle('is-chapter-near',near);
@@ -6195,11 +6199,14 @@ html[data-at-theme="dark"] #goi .text-amber-300 {
       storyFit=fit;
       storySticky.style.setProperty('--stage-fit',fit);
     }
-    storySticky.style.setProperty('--scene-shift',String(progress));
-    storySticky.style.setProperty('--at-scene-pulse',Math.sin(Math.PI*(stagePosition%1)).toFixed(3));
-    const phase = stagePosition % 1;
-    storySticky.style.setProperty('--wipe-position', `${(1 - phase) * 100}%`);
-    storySticky.style.setProperty('--wipe-opacity', (Math.sin(phase * Math.PI) * .8).toFixed(3));
+    const door=document.documentElement.classList.contains('at-cinema-door-r21');
+    if(!door){
+      storySticky.style.setProperty('--scene-shift',String(progress));
+      storySticky.style.setProperty('--at-scene-pulse',Math.sin(Math.PI*(stagePosition%1)).toFixed(3));
+      const phase=stagePosition%1;
+      storySticky.style.setProperty('--wipe-position', `${(1-phase)*100}%`);
+      storySticky.style.setProperty('--wipe-opacity',(Math.sin(phase*Math.PI)*.8).toFixed(3));
+    }
     document.getElementById('story-progress-line').style.transform = `scaleX(${progress})`;
     if(storyLabelIndex!==current){
       document.getElementById('story-step-label').textContent =
@@ -6224,11 +6231,13 @@ html[data-at-theme="dark"] #goi .text-amber-300 {
         panel.style.setProperty('--story-scale',desktop ? Math.max(.90,1-distance*.09).toFixed(4) : '1');
         panel.style.setProperty('--story-blur',desktop ? Math.min(2,distance*1.9).toFixed(2) : '0');
       }
-      panel.style.setProperty('--at-story-depth',desktop ? (-120*distance).toFixed(1) : '0');
-      panel.style.setProperty('--at-story-tilt',desktop ? (delta*4).toFixed(2) : '0');
-      panel.style.setProperty('--at-content-drift',desktop ? (delta*24).toFixed(2) : '0');
-      panel.style.setProperty('--at-scene-sheen',desktop ? (Math.sin(Math.PI*(stagePosition%1))*.55).toFixed(3) : '0');
-      panel.style.setProperty('--at-scene-sweep',desktop ? (Math.round((stagePosition%1)*260-130)+'%') : '-130%');
+      if(!door){
+        panel.style.setProperty('--at-story-depth',desktop ? (-120*distance).toFixed(1) : '0');
+        panel.style.setProperty('--at-story-tilt',desktop ? (delta*4).toFixed(2) : '0');
+        panel.style.setProperty('--at-content-drift',desktop ? (delta*24).toFixed(2) : '0');
+        panel.style.setProperty('--at-scene-sheen',desktop ? (Math.sin(Math.PI*(stagePosition%1))*.55).toFixed(3) : '0');
+        panel.style.setProperty('--at-scene-sweep',desktop ? (Math.round((stagePosition%1)*260-130)+'%') : '-130%');
+      }
       if(!cinema){
         panel.style.setProperty('--story-clip-left',desktop && delta > 0 ? `${Math.min(100,distance*100)}%` : '0%');
         panel.style.setProperty('--story-clip-right',desktop && delta < 0 ? `${Math.min(100,distance*100)}%` : '0%');

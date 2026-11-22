@@ -77,9 +77,71 @@
     };
     firstSceneFrame=window.requestAnimationFrame(tick);
   }
+  // R17: visible frame-by-frame scroll only for explicit /signin navigation.
+  let directedFrame=0,directedToken=0,directedActive=false;
+  function cancelDirected(){
+    ++directedToken;
+    if(directedFrame&&typeof window.cancelAnimationFrame==='function')
+      window.cancelAnimationFrame(directedFrame);
+    directedFrame=0;
+    if(!directedActive)return;
+    directedActive=false;
+    root.classList.remove('at-r17-link-scrolling');
+    root.classList.remove('at-navigation-jump');
+    navigatingOutsideStory=false;
+    syncSnapMode();
+  }
+  function guidedGo(id,node,updateUrl){
+    cancelDirected();
+    cancelFirstSceneScroll();
+    if(navRelease&&typeof clearTimeout==='function')clearTimeout(navRelease);
+    const token=directedToken,from=window.scrollY||0;
+    const destination=id==='dang-nhap'?0:getTargetY(node);
+    const distance=destination-from;
+    directedActive=true;navigatingOutsideStory=true;
+    root.classList.add('at-outside-intro-stages');
+    root.classList.add('at-r17-link-scrolling');
+    root.classList.add('at-navigation-jump');
+    root.classList.remove('scene-transitioning');
+    document.getElementById('scene-curtain')?.classList.remove('at-cinema-sweep');
+    if(updateUrl&&location.hash!==('#'+id))
+      history.pushState(null,'','#'+id);
+    const end=()=>{
+      if(token!==directedToken)return;
+      directedFrame=0;directedActive=false;
+      root.classList.remove('at-r17-link-scrolling');
+      root.classList.remove('at-navigation-jump');
+      navigatingOutsideStory=false;syncSnapMode();
+    };
+    if(Math.abs(distance)<2){
+      window.scrollTo({top:destination,behavior:'instant'});end();return true;
+    }
+    if(typeof window.requestAnimationFrame!=='function'){
+      window.scrollTo({top:destination,behavior:'smooth'});end();return true;
+    }
+    // A fast deliberate phone-like swipe: intermediate sections stay visible.
+    const duration=Math.max(680,Math.min(1350,510+Math.sqrt(Math.abs(distance))*9));
+    const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+    let started=null;
+    const frame=timestamp=>{
+      if(token!==directedToken)return;
+      if(started===null)started=timestamp;
+      const t=Math.min(1,(timestamp-started)/duration);
+      window.scrollTo({top:from+distance*ease(t),behavior:'instant'});
+      if(t<1)directedFrame=window.requestAnimationFrame(frame);
+      else{
+        window.scrollTo({top:id==='dang-nhap'?0:getTargetY(node),behavior:'instant'});
+        end();
+      }
+    };
+    directedFrame=window.requestAnimationFrame(frame);
+    return true;
+  }
   function go(id,behavior,updateUrl) {
     const node=valid(id);
     if(!node)return false;
+    if(root.classList.contains('at-signin-page') && behavior!=='instant')
+      return guidedGo(id,node,updateUrl);
     if(navRelease && typeof clearTimeout==='function')clearTimeout(navRelease);
     const now=typeof performance!=='undefined' && typeof performance.now==='function'
       ? performance.now() : Date.now();
@@ -120,12 +182,25 @@
     // Original inline controller binds bubble listeners that use scrollIntoView.
     // Run once in capture phase to avoid two competing scroll destinations.
     event.stopPropagation();
-    go(id,matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth',true);
+    const chosen=root.classList.contains('at-signin-page') &&
+      new URLSearchParams(location.search).get('motion')!=='off'
+      ? 'smooth'
+      : matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth';
+    go(id,chosen,true);
   },true);
   function alignInitialHash(){
     const id=decodeURIComponent(location.hash.slice(1));
     if(valid(id)) requestAnimationFrame(()=>go(id,'instant',false));
   }
+  // Let manual scrolling immediately cancel automated movement.
+  window.addEventListener('wheel',()=>{if(directedActive)cancelDirected()},{passive:true});
+  window.addEventListener('touchstart',()=>{if(directedActive)cancelDirected()},{passive:true});
+  document.getElementById('back-to-top')?.addEventListener('click',event=>{
+    if(!root.classList.contains('at-signin-page'))return;
+    event.preventDefault();event.stopImmediatePropagation();
+    const node=valid('dang-nhap');
+    if(node)guidedGo('dang-nhap',node,true);
+  },true);
   window.addEventListener('hashchange',alignInitialHash);
   window.addEventListener('pageshow',alignInitialHash);
   window.addEventListener('scroll',syncSnapMode,{passive:true});

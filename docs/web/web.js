@@ -29,6 +29,7 @@ let busy=false,stopped=false,selectedMode='mst',profileMsts=[],profileAllowedMst
 let mstGrantReturnPending=false;
 window.AutoTaxTier=window.AutoTaxTier||Object.freeze({free_only:false,free_active:false});
 const isTracuuOnly=()=>window.AutoTaxTier?.free_only===true;
+const isLiteSurface=()=>/^\/lite(?:\/|$)/.test(location.pathname);
 const syncTierUi=tier=>{
  const free=tier?.free_only===true;
  window.AutoTaxTier=Object.freeze({...tier,free_only:free});
@@ -201,12 +202,12 @@ async function authedRequest(op,data={},signal){
  const request=beta=>fetch(beta?CF_BETA_ENDPOINT:gatewayUrl(),{
   method:'POST',signal,headers:{'Content-Type':'application/json',
    apikey:PUBLIC_KEY,Authorization:'Bearer '+token},
-  body:JSON.stringify({op:beta?'beta_'+op:op,...data,appSurface:window.AutoTaxLite===true?'lite':'full'})
+  body:JSON.stringify({op:beta?'beta_'+op:op,...data,appSurface:isLiteSurface()?'lite':'full'})
  });
  const pagesRequest=()=>fetch(CF_GDT_AUTH,{
   method:'POST',signal,cache:'no-store',
   headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
-  body:JSON.stringify({op,...data,appSurface:window.AutoTaxLite===true?'lite':'full'})
+  body:JSON.stringify({op,...data,appSurface:isLiteSurface()?'lite':'full'})
  });
  if(op==='authenticate'&&captchaGateway==='cloudflare')return pagesRequest();
  if(op==='get'&&!useBeta){
@@ -502,11 +503,11 @@ async function refreshAccountCore(epoch){
   if(epoch!==accountRefreshEpoch||account?.id!==requestedUserId)return;
    if(tier?.error)console.warn('Chưa nhận được quyền TRACUU:',tier.error.message);
    syncTierUi(tier?.data||{free_only:false,free_active:false});
-   if(isTracuuOnly()&&window.AutoTaxLite!==true&&location.pathname==='/'){
+   if(isTracuuOnly()&&!isLiteSurface()&&location.pathname==='/'){
     location.replace('/lite/');return;
    }
    const fullLink=$('webLiteHeader');
-   if(fullLink&&window.AutoTaxLite===true&&isTracuuOnly()){
+   if(fullLink&&isLiteSurface()&&isTracuuOnly()){
     fullLink.setAttribute('aria-disabled','true');
     fullLink.title='Gói TRACUU 0Đ chỉ dùng bản Lite';
    }else fullLink?.removeAttribute('aria-disabled');
@@ -736,7 +737,7 @@ function openMissingMstPermission(mst){
  return true;
 }
 async function ensurePermission(mst){
-  if(isTracuuOnly()&&window.AutoTaxLite===true)return;
+  if(isTracuuOnly()&&isLiteSurface())return;
  const {data,error}=await client.rpc('autotax_verify_session_mst_v118',{p_mst:mst});
  if(error)throw Error(error.message);
  if(!data?.allowed){
@@ -754,7 +755,7 @@ async function claimRows(all,mst){
  if(!all.length)return all;
   // Free-only Lite never consumes a paid invoice quota.
   // Each GDT GET is still checked at the server using the taxpayer token.
-  if(isTracuuOnly()&&window.AutoTaxLite===true)return all;
+  if(isTracuuOnly()&&isLiteSurface())return all;
  const accepted=[],max=250;
  // Stable canonical key: authenticated account + queried MST + invoice form,
  // template/series and invoice number. Display name is mutable; using it
@@ -831,7 +832,7 @@ async function search(e){
  const mst=currentSearchMst();
  const start=readVnDate('fromDate'),end=readVnDate('toDate');
  if(!account)return show('Bấm Đăng nhập tại ô Chế độ sử dụng để bắt đầu.');
-  if(isTracuuOnly()&&window.AutoTaxLite!==true){
+  if(isTracuuOnly()&&!isLiteSurface()){
     location.replace('/lite/');return show('Gói TRACUU 0Đ chỉ tra cứu tại bản Lite.');
   }
  if(account.app_metadata?.autotax_force_password_change)return show('Bạn cần đổi mật khẩu do Admin cấp lại trước khi tra cứu.');
@@ -853,7 +854,7 @@ async function search(e){
  try{
   if(govtMst!==mst||!govtToken)await signIntoTax(mst);
   // Consent must precede the first MST-package lookup. No = no whitelist slot.
-  const mstGranted=isTracuuOnly()&&window.AutoTaxLite===true
+  const mstGranted=isTracuuOnly()&&isLiteSurface()
      ?true:await ensureFirstTimeMstConsent(mst);
    if(!isTracuuOnly()&&selectedMode==='mst'&&!mstGranted&&!teamAllowedMsts.includes(mst)){
    openMissingMstPermission(mst);
@@ -1299,7 +1300,7 @@ window.addEventListener('message',event=>{
 });
 document.addEventListener('click',event=>{
  const full=event.target instanceof Element?event.target.closest('#webLiteHeader'):null;
- if(full&&window.AutoTaxLite===true&&isTracuuOnly()){
+ if(full&&isLiteSurface()&&isTracuuOnly()){
   event.preventDefault();
   show('Gói TRACUU 0Đ chỉ được sử dụng bản Lite. Vui lòng nâng cấp để mở bản đầy đủ.');
  }

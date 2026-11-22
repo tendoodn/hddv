@@ -1,0 +1,164 @@
+/* AutoTax Sidebar V24 – scoped to Web/Lite authenticated workspaces.
+   Desktop avatar + two-way edge chevron; mobile keeps the original hamburger.
+   All color and size choices respect the existing theme tokens. */
+html.at-workspace-route:not(.autotax-auth-gated) #atSidebar .at-side-head {
+  gap:7px!important;
+}
+html.at-workspace-route #atSidebar .at-side-head .at-side-toggle {
+  display:grid;place-items:center;
+  flex:0 0 38px;width:38px;height:38px;
+  margin-left:auto;padding:3px;
+  background:var(--at-soft);
+  border:1px solid var(--at-border);
+  border-radius:12px;cursor:pointer;
+}
+html.at-workspace-route #atSidebar #atSideToggleAvatar {
+  display:block!important;
+  width:29px!important;height:29px!important;max-height:29px!important;
+  border-radius:50%;object-fit:cover;object-position:center;
+  background:var(--at-raised);border:1px solid var(--at-border);
+}
+html.at-workspace-route #atSidebar .at-side-mobile-toggle-glyph {display:none}
+html.at-workspace-route #atSidebar .at-side-greeting{
+  display:block;min-width:0;width:100%;height:33px;
+  overflow:hidden;white-space:nowrap;position:relative;
+  padding:8px 7px 7px;border-bottom:1px solid var(--at-border);
+  color:var(--at-ink);font:700 11.5px/1.4 Inter,Arial,sans-serif;
+}
+html.at-workspace-route #atSidebar .at-side-greeting span {
+  display:inline-block;white-space:nowrap;max-width:none;
+}
+html.at-workspace-route #atSidebar .at-side-greeting.is-long span{
+  animation:atSideGreetingMarquee 11s linear infinite alternate;
+}
+@keyframes atSideGreetingMarquee{
+  0%,12%{transform:translate3d(0,0,0)}
+  88%,100%{transform:translate3d(calc(-1 * var(--at-side-greet-overflow,0px)),0,0)}
+}
+@media(prefers-reduced-motion:reduce){
+  html.at-workspace-route #atSidebar .at-side-greeting.is-long span{animation:none}
+}
+html.at-workspace-route body > #atSidebarEdgeToggle {
+  display:flex;align-items:center;justify-content:center;
+  position:fixed;left:207px;top:72px;
+  width:30px;height:30px;z-index:115;
+  padding:0;border-radius:50%;border:1px solid var(--at-border);
+  background:var(--at-nav);color:var(--at-ink);
+  box-shadow:0 4px 14px #0003;cursor:pointer;
+  font:800 17px/1 Inter,Arial,sans-serif;
+  transition:left .18s ease,background-color .15s;
+}
+html.at-workspace-route body > #atSidebarEdgeToggle:hover,
+html.at-workspace-route #atSidebar .at-side-toggle:hover {
+  background:var(--at-soft);border-color:var(--at-accent);
+}
+html.at-workspace-route body > #atSidebarEdgeToggle:focus-visible,
+html.at-workspace-route #atSidebar .at-side-toggle:focus-visible,
+html.at-workspace-route #atSidebar .at-side-quick-actions :is(a,button):focus-visible{
+  outline:2px solid var(--at-accent);outline-offset:2px;
+}
+html[data-at-sidebar="collapsed"].at-workspace-route body > #atSidebarEdgeToggle {
+  left:53px;
+}
+html.autotax-auth-gated body > #atSidebarEdgeToggle {display:none!important}
+/* The Settings list is expanded by default. On rail collapse only the parent
+   target remains visible: nested menu actions must not become orphan icons. */
+html[data-at-sidebar="collapsed"].at-workspace-route #atSidebar .at-side-greeting{
+  display:none!important;
+}
+html[data-at-sidebar="collapsed"].at-workspace-route #atSidebar .at-side-head img#atSideToggleAvatar{
+  display:block!important;
+}
+html[data-at-sidebar="collapsed"].at-workspace-route #atSidebar .at-side-head .at-side-toggle{
+  margin:0!important;flex:0 0 39px;width:39px;height:39px;padding:3px!important;
+}
+html[data-at-sidebar="collapsed"].at-workspace-route #atSidebar .at-side-nav details>.at-side-submenu{
+  display:none!important;
+}
+/* Lite/full and light/dark form one two-button row at the bottom. */
+html.at-workspace-route #atSidebar .at-side-quick-actions{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  gap:6px;align-items:stretch;min-width:0;width:100%;
+}
+html.at-workspace-route #atSidebar .at-side-quick-actions #webLiteHeader,
+html.at-workspace-route #atSidebar .at-side-quick-actions #atSidebarThemeToggle{
+  display:flex!important;position:relative!important;inset:auto!important;
+  justify-content:center!important;align-items:center!important;gap:5px!important;
+  width:100%!important;height:36px!important;min-width:0!important;min-height:36px!important;
+  margin:0!important;padding:6px 4px!important;border-radius:9px!important;
+  border:1px solid var(--at-border)!important;
+  background:var(--at-raised)!important;color:var(--at-ink)!important;
+  font:700 10px/1.15 Inter,Arial,sans-serif!important;text-align:center;
+  text-decoration:none!important;box-shadow:none!important;
+  white-space:nowrap!important;cursor:pointer;
+}
+html.at-workspace-route #atSidebar .at-side-quick-actions .at-side-theme-control{
+  margin:0!important;padding:0!important;min-width:0;width:100%;
+  border:0!important;background:transparent!important;
+}
+html.at-workspace-route #atSidebar .at-side-quick-actions #webLiteHeader .at-side-icon{
+  flex:0 0 16px!important;width:16px!important;min-width:16px!important;font-size:14px!important;
+}
+html[data-at-sidebar="collapsed"].at-workspace-route #atSidebar .at-side-quick-actions{
+  gap:2px;
+}
+html[data-at-sidebar="collapsed"].at-workspace-route #atSidebar .at-side-quick-actions #webLiteHeader,
+html[data-at-sidebar="collapsed"].at-workspace-route #atSidebar .at-side-quick-actions #atSidebarThemeToggle{
+  font-size:0!important;padding:0!important;width:23px!important;min-height:33px!important;height:33px!important;
+}
+html[data-at-sidebar="collapsed"].at-workspace-route #atSidebar .at-side-quick-actions #atSidebarThemeToggle:before{
+  content:"◐";font-size:16px;line-height:1;
+}
+html[data-at-sidebar="collapsed"].at-workspace-route #atSidebar .at-side-quick-actions #webLiteHeader .at-side-icon{
+  display:grid!important;font-size:15px!important;
+}
+/* Remove the account greeting/renew/permission cluster only from the full Web
+   workspace. The original DOM remains for Supabase session/profile logic. */
+body.autotax-web-main #webUserBlock {display:none!important}
+body.autotax-web-main #webAccountModeSlot #webModeControls:not([hidden]){
+  margin-left:auto!important;
+}
+body.at-lite-page #webUserBlock #webMstGrantNow,
+body.at-lite-page #webUserBlock #webRenewNow {display:none!important}
+/* An inbox dialog stays over the currently displayed invoice, account, team
+   or pricing view, rather than replacing that view. */
+.at-inbox-dialog{
+  width:min(760px,calc(100vw - 30px));height:min(76dvh,750px);
+  max-width:calc(100vw - 20px);max-height:calc(100dvh - 24px);
+  padding:0;border:1px solid var(--at-border);border-radius:16px;
+  background:var(--at-surface);color:var(--at-ink);box-shadow:0 22px 70px #0009;
+  overflow:hidden;flex-direction:column;
+}
+.at-inbox-dialog[open]{display:flex!important}
+.at-inbox-dialog::backdrop{background:rgba(5,7,14,.65);backdrop-filter:blur(3px)}
+.at-inbox-dialog-head{
+  flex:0 0 52px;display:flex;align-items:center;justify-content:space-between;
+  gap:10px;padding:8px 14px;border-bottom:1px solid var(--at-border);
+}
+.at-inbox-dialog-head h2{font-size:16px;margin:0;color:var(--at-ink)}
+.at-inbox-dialog-head button{
+  width:35px;height:35px;flex:0 0 35px;border:1px solid var(--at-border);
+  border-radius:9px;background:var(--at-raised);color:var(--at-ink);cursor:pointer;
+}
+.at-inbox-dialog iframe{
+  display:block;flex:1 1 auto;width:100%;min-height:0;border:0;
+  background:var(--at-surface);
+}
+/* Mobile/Web drawers retain the hamburger and full-width submenu buttons.
+   Lite/PWA also retains its original avatar and greeting in the account row. */
+@media (max-width:900px),(max-width:1100px) and (pointer:coarse) {
+ html.at-workspace-route #atSidebar .at-side-mobile-toggle-glyph{
+   display:block!important;font-size:19px;font-weight:800;
+ }
+ html.at-workspace-route #atSidebar #atSideToggleAvatar {display:none!important}
+ html.at-workspace-route body > #atSidebarEdgeToggle{display:none!important}
+ html.at-workspace-route #atSidebar .at-side-nav details[open]>.at-side-submenu{display:grid!important}
+ html.at-workspace-route #atSidebar .at-side-greeting{display:block!important}
+ html.at-workspace-route #atSidebar .at-side-quick-actions{
+   grid-template-columns:repeat(2,minmax(0,1fr));
+ }
+ .at-inbox-dialog{width:calc(100vw - 12px);height:min(88dvh,850px);border-radius:12px}
+}
+@media(max-width:900px) {
+ body.at-lite-page #atSidebar .at-side-greeting{display:none!important}
+}

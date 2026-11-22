@@ -607,7 +607,9 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 </style>
 <main class="wrap">
 <aside id="atSidebar" class="at-premium-sidebar" aria-label="Thanh menu AutoTax">
- <div class="at-side-head"><a class="at-side-brand-link" href="/" aria-label="AutoTax - Trang chủ"><picture><source media="(prefers-color-scheme: light)" srcset="/assets/autotax-logo-supplied-light-v4.svg?v=20261121v4"><img src="/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4" alt="AutoTax" width="135" height="30"></picture></a><button type="button" class="at-side-toggle" id="atSidebarToggle" aria-label="Thu gọn hoặc mở rộng thanh menu" aria-expanded="true" title="Thu gọn">☰</button></div>
+ <div class="at-side-head"><a class="at-side-brand-link" href="/" aria-label="AutoTax - Trang chủ"><picture><source media="(prefers-color-scheme: light)" srcset="/assets/autotax-logo-supplied-light-v4.svg?v=20261121v4"><img src="/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4" alt="AutoTax" width="135" height="30"></picture></a><button type="button" class="at-side-toggle" id="atSidebarToggle" aria-label="Thu gọn menu AutoTax" aria-controls="atSidebar" aria-expanded="true" title="Thu gọn menu"><img id="atSideToggleAvatar" src="/assets/autotax-avatar-fill-v1.svg?v=20261116a" width="28" height="28" alt=""><span class="at-side-mobile-toggle-glyph" aria-hidden="true">☰</span></button></div>
+ <div id="atSideGreeting" class="at-side-greeting" aria-live="polite"><span id="atSideGreetingText">Xin chào bạn</span></div>
+ <button type="button" id="atSidebarEdgeToggle" class="at-side-edge-toggle" aria-label="Thu gọn sidebar AutoTax" title="Thu gọn"><span aria-hidden="true">«</span></button>
  <nav class="at-side-nav" aria-label="Điều hướng công việc">
   <button type="button" data-at-go="overview" title="Tổng quan"><span class="at-side-icon" aria-hidden="true">⌂</span><span class="at-side-copy">Tổng quan</span></button>
   <details id="atInvoiceSection" open hidden><summary title="Hóa đơn"><span class="at-side-icon" aria-hidden="true">▤</span><span class="at-side-copy">Hóa đơn</span></summary><div class="at-side-submenu">
@@ -618,8 +620,8 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
    <button type="button" data-at-go="utils" title="Tiện ích">↳ <span class="at-side-copy">Tiện ích</span></button>
    <button type="button" data-at-go="pricing" title="Báo giá">↳ <span class="at-side-copy">Báo giá</span></button>
   </div></details>
-  <details id="atSettingsSection" class="at-side-section--settings"><summary title="Thiết lập"><span class="at-side-icon" aria-hidden="true">⚙</span><span class="at-side-copy">Thiết lập</span></summary><div class="at-side-submenu">
-    <button type="button" data-at-go="settings-account" title="Thông tin tài khoản">↳ <span class="at-side-copy">Thông tin tài khoản</span></button>
+  <details id="atSettingsSection" class="at-side-section--settings" open><summary title="Thiết lập"><span class="at-side-icon" aria-hidden="true">⚙</span><span class="at-side-copy">Thiết lập</span></summary><div class="at-side-submenu">
+    <button type="button" data-at-go="settings-account" title="Mua gói &amp; cấp quyền">↳ <span class="at-side-copy">Mua gói &amp; cấp quyền</span></button>
     <button type="button" data-at-go="settings-team" title="Chế độ nhóm">↳ <span class="at-side-copy">Chế độ nhóm</span></button>
     <button type="button" data-at-go="settings-inbox" title="Tin nhắn">↳ <span class="at-side-copy">Tin nhắn</span></button>
    </div></details>
@@ -629,19 +631,25 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
   <button type="button" id="atSideLogout" class="at-side-logout" title="Đăng xuất khỏi AutoTax"><span class="at-side-icon" aria-hidden="true">⏻</span><span class="at-side-copy">Đăng xuất</span></button>
   <nav class="at-side-downloads" aria-label="Tải và mở AutoTax">
    <a class="at-side-download-bundle" id="atSideDownloadBundle" href="https://drive.google.com/drive/u/3/folders/1q8l5pDqb0UzxFF2ma7Nm6KQyGX9UB0WF" target="_blank" rel="noopener noreferrer" title="Tải Extension Chrome và App AutoTax" aria-label="Tải Extension Chrome và App AutoTax từ Google Drive"><span class="at-side-icon" aria-hidden="true">⬇</span><span class="at-side-copy">Tải Extension &amp; App</span></a>
-   <a class="at-side-link" id="webLiteHeader" href="/lite/" title="Mở bản rút gọn AutoTax"><span class="at-side-icon" aria-hidden="true">▣</span><span class="at-side-copy">Bản Rút Gọn</span></a>
    <a class="at-side-link web-search-blink autotax-extension-cta" id="extensionHeaderDownloadBtn" href="https://drive.google.com/drive/folders/1q8l5pDqb0UzxFF2ma7Nm6KQyGX9UB0WF" title="Tải Extension Chrome từ Google Drive AutoTax" target="_blank" rel="noopener noreferrer"><span class="at-side-icon" aria-hidden="true">⬇</span><span class="at-side-copy">Tải Extension Chrome</span></a>
    <a class="at-side-link web-search-blink autotax-extension-cta" id="appsHeaderDownloadBtn" href="#" role="button" hidden><span class="at-side-icon" aria-hidden="true">◉</span><span class="at-side-copy">Tải App</span></a>
   </nav>
-  <div class="at-side-theme-control at-side-theme-bottom"><button type="button" data-at-theme-toggle id="atSidebarThemeToggle">Chế độ tối</button></div>
+  <div class="at-side-quick-actions" aria-label="Giao diện và phiên bản">
+    <a class="at-side-link" id="webLiteHeader" href="/lite/" title="Mở bản rút gọn AutoTax"><span class="at-side-icon" aria-hidden="true">▣</span><span class="at-side-copy">Bản Rút Gọn</span></a>
+    <div class="at-side-theme-control at-side-theme-bottom"><button type="button" data-at-theme-toggle id="atSidebarThemeToggle">Chế độ tối</button></div>
+  </div>
   <div class="at-side-foot">AutoTax · Không gian làm việc</div>
  </div>
 </aside>
 <div id="atSidebarBackdrop" class="at-sidebar-backdrop" hidden></div>
 <button id="atSidebarTrigger" type="button" class="at-sidebar-trigger" aria-controls="atSidebar" aria-label="Mở menu AutoTax" aria-expanded="false">☰</button>
- <script src="/mobile-sidebar-start-v19.js?v=20261121-clickaway20"></script>
-<section id="atAccountPanel" class="at-account-panel" hidden aria-label="Thiết lập tài khoản">
- <div class="at-account-head"><a class="at-panel-heading-logo" href="/" aria-label="Về trang chủ AutoTax"><img class="at-brand-for-light" src="/assets/autotax-logo-browser-light-v13.png" alt=""><img class="at-brand-for-dark" src="/assets/autotax-logo-browser-dark-v13.png" alt=""></a><h2 id="atAccountPanelTitle">Thông tin tài khoản</h2></div>
+ <script src="/mobile-sidebar-start-v19.js?v=20261123-avatar-v24"></script>
+<dialog id="atInboxDialog" class="at-inbox-dialog" aria-labelledby="atInboxDialogTitle">
+  <div class="at-inbox-dialog-head"><h2 id="atInboxDialogTitle">Tin nhắn AutoTax</h2><button id="atInboxClose" type="button" aria-label="Đóng tin nhắn" title="Đóng">✕</button></div>
+  <iframe id="atInboxFrame" title="Tin nhắn AutoTax" src="about:blank" loading="lazy" referrerpolicy="same-origin"></iframe>
+ </dialog>
+ <section id="atAccountPanel" class="at-account-panel" hidden aria-label="Thiết lập tài khoản">
+ <div class="at-account-head"><a class="at-panel-heading-logo" href="/" aria-label="Về trang chủ AutoTax"><img class="at-brand-for-light" src="/assets/autotax-logo-browser-light-v13.png" alt=""><img class="at-brand-for-dark" src="/assets/autotax-logo-browser-dark-v13.png" alt=""></a><h2 id="atAccountPanelTitle">Mua gói &amp; cấp quyền</h2></div>
  <iframe id="atAccountFrame" title="Thiết lập tài khoản AutoTax" src="about:blank" loading="eager" referrerpolicy="same-origin"></iframe>
 </section>
 <section id="atPricingPanel" class="at-pricing-panel" hidden aria-label="Báo giá dịch vụ, thiết bị và hóa đơn điện tử">
@@ -1141,7 +1149,9 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
  <iframe id="invoicePdfPreviewFrame" title="Bản xem PDF hóa đơn" hidden></iframe>
 </dialog>
 <script src="/autotax-brand-contrast-v126.js?v=20261121-originalkeep-v15"></script>
-<script src="./web/premium-shell-v2.js?v=20261121-ux23"></script>
+<script src="./web/premium-shell-v2.js?v=20261123-inbox-v24"></script>
 <script src="./web/pricing-native-v12.js?v=20261121-detailsmodal-v15"></script>
 <link rel="stylesheet" href="/web/ux-fixes-v132.css?v=20261121-ux132">
+ <link rel="stylesheet" href="/web/sidebar-avatar-v24.css?v=20261123-sidebar-v24">
+ <script src="/web/sidebar-avatar-v24.js?v=20261123-sidebar-v24"></script>
 </body></html>

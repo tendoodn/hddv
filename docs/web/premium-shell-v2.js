@@ -5,6 +5,37 @@
  const aside=$('atSidebar'),account=$('atAccountPanel'),frame=$('atAccountFrame');
  const pricing=$('atPricingPanel');
  const toggle=$('atSidebarToggle'),trigger=$('atSidebarTrigger'),invoice=$('atInvoiceSection');
+ const inboxDialog=$('atInboxDialog'),inboxFrame=$('atInboxFrame');
+ let returnFocus=null;
+ const closeInbox=()=>{
+  if(!inboxDialog?.open)return;
+  inboxDialog.close();
+ };
+ function openInbox(){
+  if(guest()||!inboxDialog||!inboxFrame)return;
+  returnFocus=document.activeElement;
+  closeMobile();
+  const src='/web/account-embedded.html?embedded=1&panel=inbox&ui_theme='+accountTheme();
+  if(inboxFrame.getAttribute('src')==='about:blank')inboxFrame.src=src;
+  else inboxFrame.contentWindow?.postMessage(
+   {type:'autotax:show-account-panel',panel:'inbox'},location.origin);
+  if(!inboxDialog.open)inboxDialog.showModal();
+  $('atInboxClose')?.focus();
+ }
+ inboxFrame?.addEventListener('load',()=>{
+  if(inboxFrame.getAttribute('src')==='about:blank')return;
+  inboxFrame.contentWindow?.postMessage(
+   {type:'autotax:apply-ui-theme',theme:accountTheme()},location.origin);
+ });
+ $('atInboxClose')?.addEventListener('click',closeInbox);
+ inboxDialog?.addEventListener('click',event=>{
+  if(event.target===inboxDialog)closeInbox();
+ });
+ inboxDialog?.addEventListener('close',()=>{
+  const el=returnFocus;returnFocus=null;
+  if(el?.isConnected&&el.getClientRects().length)el.focus();
+ });
+
  if(!aside||!account||!frame||!pricing)return;
  // Keep the same complete navigation tree on desktop, phone, installed PWA and
  // APK. Hosting it at body level prevents transformed ancestors from scrolling
@@ -23,7 +54,12 @@
   if(frame.contentWindow&&frame.getAttribute('src')!=='about:blank')
    frame.contentWindow.postMessage({type:'autotax:apply-ui-theme',theme:accountTheme()},location.origin);
  };
- const broadcastTheme=()=>{updateTheme();sendAccountTheme()};
+ const broadcastTheme=()=>{
+  updateTheme();sendAccountTheme();
+  if(inboxFrame?.contentWindow&&inboxFrame.getAttribute('src')!=='about:blank')
+   inboxFrame.contentWindow.postMessage(
+    {type:'autotax:apply-ui-theme',theme:accountTheme()},location.origin);
+ };
  colorQuery.addEventListener?.('change',broadcastTheme);
  window.addEventListener('autotax-theme-change',sendAccountTheme);
  // Reuse one authenticated iframe for all three sidebar account views.
@@ -80,6 +116,8 @@
  let view='workspace';
  function showView(next='workspace',panel=''){
   if(guest()&&next!=='workspace')return;
+  if(next==='settings'&&panel==='inbox'){openInbox();return;}
+  if(inboxDialog?.open)closeInbox();
   view=next;
   root.dataset.atView=next;
   root.classList.toggle('at-account-open',next==='settings');
@@ -91,15 +129,15 @@
    :'overview';
   setActive(active);
   if(next==='settings'){
-   const headings={team:'Chế độ nhóm',inbox:'Tin nhắn',account:'Thông tin tài khoản'};
+   const headings={team:'Chế độ nhóm',account:'Mua gói & cấp quyền'};
    const title=$('atAccountPanelTitle');
-   if(title)title.textContent=headings[panel]||'Thông tin tài khoản';
+   if(title)title.textContent=headings[panel]||'Mua gói & cấp quyền';
   }
   if(next==='settings'){
    const mst=new URLSearchParams(location.search).get('mst');
    const safeMst=panel==='mst'&&/^(?:[0-9]{10}|[0-9]{12}|[0-9]{13})$/.test(mst||'')?mst:'';
-   selectedAccountPanel=['account','team','inbox'].includes(panel)?panel:'account';
-   const special=panel&&!['account','team','inbox'].includes(panel);
+   selectedAccountPanel=['account','team'].includes(panel)?panel:'account';
+   const special=panel&&!['account','team'].includes(panel);
    const src='/web/account-embedded.html?embedded=1&ui_theme='+accountTheme()
     +(panel?'&panel='+encodeURIComponent(panel):'')
     +(safeMst?'&mst='+encodeURIComponent(safeMst):'');
@@ -204,6 +242,11 @@
  },true);
  window.addEventListener('message',event=>{
   if(event.origin!==location.origin)return;
+  if(event.source===inboxFrame?.contentWindow){
+   if(event.data?.type==='autotax:close-account-panel')closeInbox();
+   if(event.data?.type==='autotax:account-signed-out')location.replace('/');
+   return;
+  }
   if(event.source===frame.contentWindow){
    if(event.data?.type==='autotax:close-account-panel')showView('workspace');
    if(event.data?.type==='autotax:account-signed-out')location.replace('/');
@@ -211,6 +254,7 @@
  });
  window.addEventListener('keydown',event=>{
   if(event.key!=='Escape')return;
+  if(inboxDialog?.open){closeInbox();event.preventDefault();return;}
   if(mobile()&&root.dataset.atSidebar==='expanded'){closeMobile();event.preventDefault()}
  });
  window.addEventListener('resize',()=>setExpanded(!mobile()&&root.dataset.atSidebar!=='collapsed'));
@@ -231,5 +275,10 @@
  if(!guest())queueMicrotask(openRequestedPanel);
  const deepLinkObserver=new MutationObserver(openRequestedPanel);
  deepLinkObserver.observe(root,{attributes:true,attributeFilter:['class']});
- window.AutoTaxPremiumUI={openAccount:panel=>showView('settings',panel),closeAccount:()=>showView('workspace'),openPricing:()=>showView('pricing')};
+ window.AutoTaxPremiumUI={
+  openAccount:panel=>showView('settings',panel),
+  closeAccount:()=>{if(inboxDialog?.open)closeInbox();else showView('workspace')},
+  openPricing:()=>showView('pricing'),
+  openInbox
+ };
 })();

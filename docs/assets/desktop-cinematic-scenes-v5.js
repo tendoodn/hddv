@@ -15,6 +15,7 @@
   const enabled = () => desktop.matches && motionPreference !== 'off';
   const reel = document.getElementById('story-reel');
   const sticky = reel?.querySelector('.story-sticky');
+  const header = document.getElementById('site-header');
   const panels = Array.from(reel?.querySelectorAll('[data-story-panel]') || []);
   const sections = Array.from(document.querySelectorAll('#noi-dung > section.scene-section'));
   const curtain = document.getElementById('scene-curtain');
@@ -134,11 +135,14 @@
       root.classList.toggle('at-cinema-door-r21',doors);
     const height = Math.max(320,window.innerHeight||800);
     const reelRect = reel.getBoundingClientRect();
-    const reelVisible = reelRect.bottom > (doors?66:70) && reelRect.top < height * .83;
+    const headerHeight = header?.getBoundingClientRect().height || 66;
+    const reelVisible = reelRect.bottom > (doors?headerHeight:headerHeight+4) && reelRect.top < height * .83;
     if(doors && reelVisible)root.classList.add('at-r21-door-early');
     // The existing desktop three-panel theatre remains sticky and uses native scroll.
     if (desktop.matches && window.innerHeight >= 580) {
-      const travel=Math.max(1,reel.offsetHeight-sticky.offsetHeight);
+      // Both rect heights are zoom-adjusted visual pixels; offsetHeight
+      // is NOT, and mixing them skips/overshoots scenes at 95% page zoom.
+      const travel=Math.max(1,reelRect.height-sticky.getBoundingClientRect().height);
       if(travel!==lastSnapTravel){
         snapMarkers.forEach((marker,index)=>{
           marker.style.top=(travel*index/Math.max(1,panels.length-1)).toFixed(1)+'px';
@@ -151,13 +155,13 @@
       const reelTop=reelRect.top+absoluteY;
       const firstAnchor=Math.max(0,reelTop);
       const middleAnchor=Math.max(firstAnchor+1,
-        reelTop+travel/Math.max(1,panels.length-1)-66);
-      const lastAnchor=Math.max(middleAnchor+1,reelTop+travel-66);
+        reelTop+travel/Math.max(1,panels.length-1)-headerHeight);
+      const lastAnchor=Math.max(middleAnchor+1,reelTop+travel-headerHeight);
       const doorPosition=absoluteY<=middleAnchor
         ?clamp((absoluteY-firstAnchor)/Math.max(1,middleAnchor-firstAnchor))
         :1+clamp((absoluteY-middleAnchor)/Math.max(1,lastAnchor-middleAnchor));
       const progress=doors?doorPosition/Math.max(1,panels.length-1)
-        :clamp((66-reelRect.top)/travel);
+        :clamp((headerHeight-reelRect.top)/travel);
       const position=progress*(panels.length-1);
       const current=Math.max(0,Math.min(panels.length-1,Math.round(position)));
       const activeNow=reelVisible ? current : -1;
@@ -359,14 +363,14 @@
       // already-running section observer, not a second forced layout read.
       const fourth=sections.find(section=>section.id==='tinh-nang');
       if(fourth && fourthRect){
-        const header=68;
-        const total=Math.max(1,height*.90-header);
+        const offset=headerHeight+2;
+        const total=Math.max(1,height*.90-offset);
         const entering=clamp((height*.90-fourthRect.top)/total);
         fourth.style.setProperty('--at-door-four-x',
           ((1-entering)*100).toFixed(3)+'vw');
       }
       const early=reelVisible||!!(fourthRect &&
-        fourthRect.top<height*.9 && fourthRect.bottom>66);
+        fourthRect.top<height*.9 && fourthRect.bottom>headerHeight);
       if(root.classList.contains('at-r21-door-early')!==early)
         root.classList.toggle('at-r21-door-early',early);
     }

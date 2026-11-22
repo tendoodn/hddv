@@ -31,7 +31,20 @@ const sheet={open:true,show(){this.open=true}};
 const panel={dataset:{},getBoundingClientRect:()=>({top:10,left:10})};
 const $=id=>id==='webLoginDialog'?sheet:elements[id];
 const document={querySelector:()=>panel};
-const factory=new Function('screens','$','document','matchMedia','requestAnimationFrame','location',
+const factory=new Function('screens','
+ `let resetTimeout=null,activeScreen='webLoginForm';${source.slice(from,to)};return {showScreen,getActive:()=>activeScreen}`);
+const instance=factory(screens,$,document,()=>({matches:false}),f=>f(),{search:'?motion=on'},URLSearchParams);
+instance.showScreen('webSignupDialog');
+assert.equal(elements.webLoginForm.hidden,false,'Old screen must remain visible to slide out');
+assert.equal(elements.webSignupDialog.hidden,false,'New screen must slide in');
+assert.equal(elements.webLoginForm.style.position,'absolute','Old form must not resize the card');
+assert.equal(animations,2,'Both old and new forms animate');
+instance.showScreen('webForgotDialog');
+assert.equal(instance.getActive(),'webForgotDialog','Rapid tap selects last requested form');
+assert.equal(elements.webSignupDialog.hidden,false,'New outgoing form remains during slide');
+assert.equal(animations,4);
+console.log('PASS: R15 auth dual slide, rapid taps, card geometry scope, three floating overlays');
+,'document','matchMedia','requestAnimationFrame','location','URLSearchParams',
  `let resetTimeout=null,activeScreen='webLoginForm';${source.slice(from,to)};return {showScreen,getActive:()=>activeScreen}`);
 const instance=factory(screens,$,document,()=>({matches:false}),f=>f(),{search:'?motion=on'});
 instance.showScreen('webSignupDialog');

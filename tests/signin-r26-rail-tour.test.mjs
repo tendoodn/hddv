@@ -49,9 +49,9 @@ assert(!nav.includes("if(new URLSearchParams(location.search).get('motion')==='o
 assert(nav.includes("tourButton.setAttribute('data-touring','true')"));
 assert(nav.includes('event.stopPropagation();'));
 assert(html.includes('scene-navigation-v10.js?v=20261122-clean28'));
-assert(html.includes('signin-swipe-nav-r17.css?v=20261122-compact09-10'));
+assert(html.includes('signin-swipe-nav-r17.css?v=20261123-fit0506footer'));
 assert(build.includes("scene-navigation-v10.js',page.startsWith('signin/')?'20261122-clean28'"));
-assert(build.includes("signin-swipe-nav-r17.css?v=20261122-compact09-10"));
+assert(build.includes("signin-swipe-nav-r17.css?v=20261123-fit0506footer"));
 assert(html.includes('desktop-cinematic-scenes-v5.js?v=20261122-clean28'),
  'Do not touch R25 cinematic transitions');
 assert(html.includes('signin-auth-v1.js?v=20261122-authswipe17-r19'),

@@ -4,10 +4,11 @@
 (()=>{'use strict';
  const root=document.documentElement;
  const sync=()=>{
-   const coarse=window.matchMedia?.('(pointer:coarse)').matches===true;
+   const handheld=Boolean(navigator.userAgentData?.mobile)||
+     /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
    const available=Math.max(1,Number(screen?.availWidth||window.innerWidth));
-   const narrowDesktop=!coarse&&window.innerWidth/available<.5;
-   root.classList.toggle('at-r25-compact-type',coarse||narrowDesktop);
+   const narrowDesktop=!handheld&&window.innerWidth/available<.5;
+   root.classList.toggle('at-r25-compact-type',handheld||narrowDesktop);
  };
  sync();
  window.addEventListener('resize',sync,{passive:true});

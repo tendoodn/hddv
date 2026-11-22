@@ -1,0 +1,10 @@
+/* Scene navigation V10: do not override the 01–10 rail or any preview card.
+   While browsing sections 04–10, disable the V8 root snap that used to pull
+   the old pinned 03 scene back beneath the fixed header. */
+@media (min-width:820px) and (min-height:580px) {
+  html.at-cinema-v5.at-outside-intro-stages {
+    scroll-snap-type:none!important;
+  }
+}
+/* Smooth anchor navigation uses measured header height in scene-navigation-v10.js.
+   Keep the document free-scrolling on touchscreen/mobile. */

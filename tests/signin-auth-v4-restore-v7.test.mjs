@@ -8,13 +8,19 @@ const read=path=>readFileSync(resolve(root,path),'utf8');
 const html=read('docs/signin/index.html');
 const css=read('docs/signin/auth-v4-restored-v7.css');
 const js=read('docs/signin/auth-v4-paper-v7.js');
-assert(html.includes('/signin/auth-v4-restored-v7.css?v=20261122-v4-restore7'));
-assert(html.includes('/signin/auth-v4-paper-v7.js?v=20261122-v4-restore7'));
+assert(html.includes('/signin/auth-v4-restored-v7.css?v=20261122-v4-tilt8'));
+assert(html.includes('/signin/auth-v4-paper-v7.js?v=20261122-v4-tilt8'));
 assert(!html.includes('/signin/auth-paper-v6.css'),'Old flex override must not load');
 assert(!html.includes('/signin/auth-crisp-type-v1.css'),'Old cramped override must not load');
 assert(css.includes('#dang-nhap #webLoginDialog.signin-preview {\n    display:block!important'));
 assert(css.includes('width:min(100%,433px)'));
 assert(css.includes('padding:24px'));
+assert(css.includes('transform:translateX(24px) rotate(1.1deg)!important'));
+assert(css.includes('transform:translateX(6px) rotate(1deg)!important'));
+assert(css.includes('backdrop-filter:none!important'));
+assert(css.includes('background:var(--panel)!important'));
+assert(js.includes('const height=sheet.offsetHeight'));
+assert(!css.includes('transform:scale(.9)'), 'Do not shrink the V4 form');
 assert(css.includes('height:var(--auth-v4-paper-height,auto)'));
 assert(css.includes('filter:none!important'));
 assert(css.includes('html.at-cinema-v5 #story-reel .story-panel'));
@@ -40,12 +46,12 @@ function simulate(desktop) {
     querySelector:s=>s==='.at-login-form-panel'?panel:s==='.signin-preview-links'?links:s==='.signin-preview-foot'?footer:null,
     style:{setProperty:(k,v)=>styles[k]=v,removeProperty:k=>delete styles[k]},
     insertBefore(child){ assert.equal(child.className,'auth-v4-paper-spacer') },
-    getBoundingClientRect(){
+    get offsetHeight(){
       const idx=Math.max(0,screens.findIndex(el=>!el.hidden));
       let height=sizes[idx]+Number.parseInt(spacerStyles['--auth-v4-spacer-height']||0);
       if(!classes.has('auth-v4-measuring')&&styles['--auth-v4-paper-height'])
         height=Math.max(height,parseInt(styles['--auth-v4-paper-height']));
-      return {height};
+      return height;
     },
     setAttribute:(key,value)=>{styles[key]=value},
     removeAttribute:key=>{delete styles[key]}

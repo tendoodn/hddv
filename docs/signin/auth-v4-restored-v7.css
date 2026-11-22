@@ -91,6 +91,7 @@
 
   /* Exact V4 card box model. Do not use flex/grid on the paper itself. */
   #dang-nhap #webLoginDialog.signin-preview {
+    /* Exact V4 inclination: preserve the tilted invoice appearance. */
     display:block!important;
     position:relative;
     inset:auto;
@@ -103,12 +104,16 @@
     max-height:none;
     overflow:visible!important;
     box-sizing:border-box;
-    transform:none!important;
+    transform:translateX(24px) rotate(1.1deg)!important;
+    transform-origin:50% 50%!important;
     translate:none!important;
     rotate:none!important;
     scale:1!important;
     filter:none!important;
     perspective:none!important;
+    backdrop-filter:none!important;
+    -webkit-backdrop-filter:none!important;
+    background:var(--panel)!important;
     will-change:auto!important;
     -webkit-font-smoothing:auto;
     text-rendering:optimizeLegibility;
@@ -211,5 +216,12 @@
 @media (prefers-reduced-motion:reduce) {
   #dang-nhap #webLoginDialog .at-login-form-panel > * {
     animation:none!important;
+  }
+}
+
+/* The V4 compact-desktop variant keeps a 1deg tilt and smaller X offset. */
+@media (min-width:820px) and (max-width:1023px) {
+  #dang-nhap #webLoginDialog.signin-preview {
+    transform:translateX(6px) rotate(1deg)!important;
   }
 }

@@ -73,7 +73,7 @@ for(const page of ['signin/index.html','gioi-thieu/index.html']){
  }
  if(page==='signin/index.html'){
   for(const file of ['auth-v4-restored-v7.css','auth-v4-paper-v7.js']){
-   assert(html.includes('/signin/'+file+'?v=20261122-v4-restore7'),
+   assert(html.includes('/signin/'+file+'?v=20261122-v4-tilt8'),
     'Sign-in fixed-paper asset missing: '+file);
   }
  }

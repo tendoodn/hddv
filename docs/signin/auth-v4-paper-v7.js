@@ -28,7 +28,9 @@
   function measureNatural(){
     sheet.classList.add('auth-v4-measuring');
     spacer.style.setProperty('--auth-v4-spacer-height','0px');
-    const height=sheet.getBoundingClientRect().height;
+    // offsetHeight measures the native V4 box, excluding 1.1deg rotation
+    // (getBoundingClientRect().height grows with tilt and changes card height).
+    const height=sheet.offsetHeight;
     sheet.classList.remove('auth-v4-measuring');
     return height;
   }

@@ -76,7 +76,7 @@
         heading.style.fontWeight=titleStyle.fontWeight;
         heading.style.lineHeight=titleStyle.lineHeight;
         heading.style.letterSpacing=titleStyle.letterSpacing;
-        heading.style.fontSize=(parseFloat(titleStyle.fontSize)*1.05)+'px';
+        heading.style.setProperty('font-size',(parseFloat(titleStyle.fontSize)*1.05)+'px','important');
         heading.style.color=titleStyle.color;
         back.style.border=backStyle.border;
         back.style.borderRadius=backStyle.borderRadius;

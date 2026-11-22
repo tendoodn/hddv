@@ -85,7 +85,7 @@
     wipeAnimation?.cancel();wipeAnimation=null;
     lastSnapTravel=-1;lastActivePanel=-1;sectionMode='';
     lastDoorScrollY=null;reverseDoor23=false;
-    root.classList.remove('at-r25-reverse-23');
+    root.classList.remove('at-r25-reverse-23','at-r25-door23-active');
     for(const panel of panels){
       panel.style.removeProperty('--at-door-x');
       panel.style.removeProperty('--at-door-y');
@@ -101,6 +101,7 @@
         '--at-r25-three-left','--at-r25-three-right'])panel.style.removeProperty(key);
       delete panel.dataset.atR24;
       delete panel.dataset.atR25;
+      delete panel.dataset.atDoorMode;
       delete panel.dataset.atDoorVisible;
       delete panel.dataset.atDoorX;
       delete panel.dataset.atDoorY;
@@ -168,9 +169,12 @@
         if(lastDoorScrollY!==null && Math.abs(absoluteY-lastDoorScrollY)>.2)
           reverseDoor23=absoluteY<lastDoorScrollY;
         lastDoorScrollY=absoluteY;
-        const reverse=reverseDoor23 && position>.999 && position<2.001;
+        const between=position>=1 && position<=2;
+        const reverse=reverseDoor23 && between;
         if(root.classList.contains('at-r25-reverse-23')!==reverse)
           root.classList.toggle('at-r25-reverse-23',reverse);
+        if(root.classList.contains('at-r25-door23-active')!==between)
+          root.classList.toggle('at-r25-door23-active',between);
       }
       if(reelVisible)panels.forEach((panel,index) => {
         const delta=index-position, distance=Math.abs(delta);
@@ -233,6 +237,8 @@
               const opening=reverseDoor23?0:t;
               const left=(-110*opening).toFixed(3)+'vw';
               const right=(110*opening).toFixed(3)+'vw';
+              const mode=reverseDoor23?'zoom':'open';
+              if(panel.dataset.atDoorMode!==mode)panel.dataset.atDoorMode=mode;
               const pair=left+'|'+right;
               if(panel.dataset.atDoorHalf!==pair){
                 panel.dataset.atDoorHalf=pair;
@@ -244,6 +250,7 @@
               panel.style.setProperty('--at-r25-page-zoom',(.78+.22*incoming).toFixed(4));
               panel.style.setProperty('--at-r25-page-opacity',incoming.toFixed(4));
             }else{
+              if(panel.dataset.atDoorMode!=='close')panel.dataset.atDoorMode='close';
               panel.style.setProperty('--at-r25-page-zoom','1');
               panel.style.setProperty('--at-r25-page-opacity','1');
             }

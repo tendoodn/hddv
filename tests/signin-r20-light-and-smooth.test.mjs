@@ -56,7 +56,7 @@ const makePanel=i=>({
 const panels=[0,1,2].map(makePanel);
 const sticky={offsetHeight:800};
 const reel={
- offsetHeight:3000,querySelector:()=>sticky,
+ offsetHeight:3000,getBoundingClientRect:()=>rect,querySelector:()=>sticky,
  querySelectorAll:()=>panels,appendChild(){}
 };
 const sections=Array.from({length:7},(_,i)=>({

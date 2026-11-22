@@ -44,9 +44,13 @@
   };
   if(paper&&!paper.open)paper.show();
   activeScreen=id;
+  // Title/back controls are permanently outside the swiping form viewport.
+  // Only the shared title uses the light dust-dissolve transition.
+  const motionEnabled=new URLSearchParams(location.search).get('motion')!=='off';
+  window.AutoTaxAuthFixedHeader?.setScreen(id,changed&&motionEnabled);
   const animate=changed&&outgoing&&incoming&&stage&&
    typeof outgoing.animate==='function'&&typeof incoming.animate==='function'&&
-   new URLSearchParams(location.search).get('motion')!=='off';
+   motionEnabled;
   for(const key of screens){
    const element=$(key);
    if(element)element.hidden=key!==id&&!(animate&&key===previous);

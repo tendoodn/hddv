@@ -11,9 +11,9 @@ const authJs=read('docs/signin/v4-auth-fixed-height-v10.js');
 const navJs=read('docs/assets/scene-navigation-v10.js');
 const navCss=read('docs/assets/scene-navigation-v10.css');
 for(const page of [html,intro]){
- assert(page.includes('desktop-cinematic-scenes-v5.js?v=20261122-stage-r12'));
+ assert(page.includes('desktop-cinematic-scenes-v5.js?v=20261122-sharp-scenes-v5'));
  assert(page.includes('desktop-cinematic-scenes-v5.css?v=20261122-sharp-scenes-v5'));
- assert(page.includes('scene-navigation-v10.js?v=20261122-anchor12'));
+ assert(page.includes('scene-navigation-v10.js?v=20261122-anchor10'));
  assert(!page.includes('cinematic-rail-scene2-v7'));
 }
 assert.equal((html.match(/class="scene-dot/g)||[]).length,10);
@@ -104,7 +104,7 @@ function checkNav(desktop){
  assert.equal(click('tinh-nang'),2432);
  assert.equal(click('goi'),5032);
  assert.equal(loc.hash,'#goi');
- assert(!classes.has('at-directed-scroll'));
+ assert(classes.has('at-outside-intro-stages'));
 }
 checkNav(true);checkNav(false);
 console.log('PASS: V8 animations, V4 auth fixed size, scene links on desktop/mobile');

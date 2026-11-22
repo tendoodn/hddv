@@ -30,57 +30,30 @@
     return Math.max(0,docTop(node)-offset-2);
   }
   let navigatingOutsideStory=false;
-  let frame=0, navigationToken=0;
+  let lastUserJump=-Infinity,navRelease=0;
   function syncSnapMode() {
     const after=reel.getBoundingClientRect().bottom<=headerHeight()+4;
     root.classList.toggle('at-outside-intro-stages',after||navigatingOutsideStory);
   }
-  // A single cancelable scroll director owns anchor movement.
-  // It is intentionally limited to explicit clicks/hash targets, not the
-  // user's wheel, touch scrolling, or the already-working scenes 04-10.
   function go(id,behavior,updateUrl) {
     const node=valid(id);
     if(!node)return false;
-    const destination=getTargetY(node);
-    const token=++navigationToken;
-    const raf=window.requestAnimationFrame?.bind(window);
-    if(frame&&typeof window.cancelAnimationFrame==='function')
-      window.cancelAnimationFrame(frame);
-    frame=0;
+    // Release native snap while a click-driven journey is in flight. Keeping
+    // it enabled makes rapid 02 -> 09 -> 04 taps snap back to old sections.
+    if(navRelease && typeof clearTimeout==='function')clearTimeout(navRelease);
+    const now=typeof performance!=='undefined' && typeof performance.now==='function' ? performance.now() : Date.now();
+    const rapidlyRepeated=updateUrl && now-lastUserJump<750;
+    if(updateUrl)lastUserJump=now;
     navigatingOutsideStory=true;
-    root.classList.add('at-directed-scroll','at-outside-intro-stages');
-    const finish=()=>{
-      if(token!==navigationToken)return;
-      frame=0;
+    root.classList.add('at-outside-intro-stages');
+    root.classList.toggle('at-navigation-jump',rapidlyRepeated);
+    window.scrollTo({top:getTargetY(node),behavior:rapidlyRepeated?'instant':behavior});
+    if(updateUrl&&location.hash!==('#'+id))history.pushState(null,'','#'+id);
+    if(typeof setTimeout==='function')navRelease=setTimeout(()=>{
       navigatingOutsideStory=false;
-      root.classList.remove('at-directed-scroll');
+      root.classList.remove('at-navigation-jump');
       syncSnapMode();
-    };
-    const instant=behavior==='instant'||matchMedia('(prefers-reduced-motion:reduce)').matches;
-    const origin=window.scrollY||0;
-    const distance=destination-origin;
-    if(instant||Math.abs(distance)<2){
-      window.scrollTo({top:destination,behavior:'instant'});
-      finish();
-    }else if(!raf){
-      window.scrollTo({top:destination,behavior:'smooth'});
-      finish();
-    }else{
-      const duration=Math.min(1100,Math.max(460,Math.abs(distance)*.19+340));
-      let started=null;
-      const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
-      const tick=timestamp=>{
-        if(token!==navigationToken)return;
-        if(started===null)started=timestamp;
-        const ratio=Math.min(1,(timestamp-started)/duration);
-        window.scrollTo({top:origin+distance*ease(ratio),behavior:'instant'});
-        if(ratio<1)frame=raf(tick);
-        else finish();
-      };
-      frame=raf(tick);
-    }
-    if(updateUrl&&location.hash!==('#'+id))
-      history.pushState(null,'','#'+id);
+    },rapidlyRepeated||behavior==='instant'?140:900);
     return true;
   }
   document.addEventListener('click',event=>{

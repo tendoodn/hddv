@@ -72,20 +72,15 @@ for(const file of REQUIRED)assert(existsSync(join(OUTPUT,file)),'Missing critica
 for(const page of ['signin/index.html','gioi-thieu/index.html']){
  const html=readFileSync(join(OUTPUT,page),'utf8');
  for(const [asset,version] of [
-  ['desktop-cinematic-scenes-v5.js','20261122-stage-r12'],
+  ['desktop-cinematic-scenes-v5.js','20261122-sharp-scenes-v5'],
   ['desktop-cinematic-scenes-v5.css','20261122-sharp-scenes-v5'],
-  ['scene-navigation-v10.js','20261122-anchor12'],
+  ['scene-navigation-v10.js','20261122-anchor10'],
   ['scene-navigation-v10.css','20261122-anchor10'],
   ['scene2-idle-only-v9.css','20261122-scene2only9']
  ]){
   assert(html.includes('/assets/'+asset+'?v='+version),
    'Missing V8 motion/shared scene navigation asset '+asset+' on '+page);
  }
- // R12 assets are required on both marketing routes (desktop and mobile).
- assert(html.includes('/assets/signin-stage-r12.css?v=20261122-r12'),
-  'Missing R12 scene, form and pricing repair CSS on '+page);
- assert(html.includes('/assets/landing-pricing-dialog-r11.js?v=20261122-r11'),
-  'Missing pricing dialog implementation on '+page);
  assert(html.includes('/assets/scene06-four-cards-v1.css?v=20261122-eco4'),
   'Scene 06 four-column CSS missing on '+page);
  assert(!html.includes('KHÁM PHÁ AUTOTAX') && !html.includes('scene-rail-caption">'),

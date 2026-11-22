@@ -1,0 +1,32 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {Script} from 'node:vm';
+const root=resolve(fileURLToPath(new URL('../',import.meta.url)));
+const read=p=>readFileSync(resolve(root,p),'utf8');
+const sign=read('docs/signin/index.html'),intro=read('docs/gioi-thieu/index.html');
+const css=read('docs/assets/signin-scene-repair-r11.css'),pricing=read('docs/assets/landing-pricing-dialog-r11.js');
+const nav=read('docs/assets/scene-navigation-v10.js'),motion=read('docs/assets/desktop-cinematic-scenes-v5.js'),auth=read('docs/signin/signin-auth-v1.js');
+for(const code of [pricing,nav,motion,auth])new Script(code);
+for(const html of [sign,intro]){
+ assert(html.includes('038176028758')&&!html.includes('038176028844'));
+ assert(!html.includes('Các chức năng nhóm, SKU và nhập kho đã hoàn thiện chưa?'));
+ assert(!html.includes('Tính năng vẫn đang kiểm thử thực tế.'));
+ assert(html.includes('Nhập hàng nhanh với AI tự nhận dạng và liên kết/tạo sản phẩm.'));
+ for(const f of ['invoice','mst','tendoo'])assert.equal(html.split('data-price-family="'+f+'"').length-1,1);
+ assert(html.includes('/assets/signin-scene-repair-r11.css'));
+ assert(html.includes('/assets/landing-pricing-dialog-r11.js'));
+}
+assert(sign.includes('href="#dang-nhap" class="btn btn-primary">Mở tra cứu'));
+assert(sign.includes('href="#ai-tendoo" class="btn btn-secondary">Khám phá AI Tendoo'));
+assert(sign.includes('href="#dang-nhap">Vào AutoTax Web'));
+assert(sign.includes('href="#dang-nhap">Trải nghiệm AutoTax'));
+assert(sign.includes('href="https://zalo.me/0393906086" target="_blank" rel="noopener noreferrer">Liên hệ &amp; dịch vụ'));
+assert(css.includes('grid-template-columns:repeat(4,minmax(0,1fr))'));
+assert(css.includes('at-auth-fade-shrink')&&css.includes('at-auth-grow-reveal'));
+assert(css.includes('at-v9-pdf-float')&&css.includes('at-v9-team-float')&&css.includes('at-v9-phone-float'));
+assert(nav.includes('rapidlyRepeated')&&motion.includes('at-navigation-jump'));
+assert(auth.includes('document.startViewTransition(apply)'));
+for(const name of ['T100','T200','T500','T1000','T5000','MST1','MST5','MST10','MST20','MST50','TENDOO365'])assert(pricing.includes("['"+name+"',"));
+console.log('PASS: landing R11 structure, prices, motion and navigation');

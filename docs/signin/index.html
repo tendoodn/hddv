@@ -6158,64 +6158,93 @@ html[data-at-theme="dark"] #goi .text-amber-300 {
   const chapterNames = storyPanels.map(panel => panel.dataset.storyName || panel.getAttribute('aria-label') || `CẢNH ${Number(panel.dataset.storyPanel||0)+1}`);
   const desktopQuery = matchMedia('(min-width:820px) and (min-height:580px)');
   let storyTicking = false;
-  let storyActive = -1;
+  let storyActive = -1, storyLabelIndex = -1, storyGeometryCache = null, storyFit = '';
   function storyGeometry() {
-    const docTop = storyReel.getBoundingClientRect().top + window.scrollY;
-    const travel = Math.max(1, storyReel.offsetHeight - storySticky.offsetHeight);
-    return { docTop, travel };
+    // The story's document offset, height and scroll travel change with the
+    // viewport, not on each scroll pixel. Cache to avoid forced layout reads.
+    if(!storyGeometryCache){
+      const docTop=storyReel.getBoundingClientRect().top+window.scrollY;
+      const reelHeight=storyReel.offsetHeight;
+      storyGeometryCache={
+        docTop,reelHeight,
+        travel:Math.max(1,reelHeight-storySticky.offsetHeight)
+      };
+    }
+    return storyGeometryCache;
   }
   function storyIndexAt(position) {
     return Math.max(0, Math.min(storyPanels.length - 1, Math.round(position)));
   }
   function renderStory() {
     storyTicking = false;
-    const {docTop,travel} = storyGeometry();
+    const {docTop,travel,reelHeight} = storyGeometry();
+    // Outside the sticky 3-scene theatre, the dedicated sections controller
+    // owns scenes 04-10. Do not repaint invisible forms behind those scenes.
+    const vh=window.innerHeight||800;
+    if(window.scrollY>docTop+reelHeight-65||window.scrollY+vh<docTop)return;
     const progress = Math.max(0, Math.min(1, (window.scrollY - docTop + 66) / travel));
     const stagePosition = progress * (storyPanels.length - 1);
     const current = storyIndexAt(stagePosition);
     const desktop = desktopQuery.matches;
     // Keep visual mockups inside shorter laptop windows without clipping forms.
-    const vh=window.innerHeight||800, vw=window.innerWidth||1200;
+    const vw=window.innerWidth||1200;
     const heightFit=between((vh-112)/630,.68,1);
     const widthFit=between(vw/1090,.80,1);
-    storySticky.style.setProperty('--stage-fit',Math.max(.70,heightFit*widthFit).toFixed(3));
+    const fit=Math.max(.70,heightFit*widthFit).toFixed(3);
+    if(fit!==storyFit){
+      storyFit=fit;
+      storySticky.style.setProperty('--stage-fit',fit);
+    }
     storySticky.style.setProperty('--scene-shift',String(progress));
     storySticky.style.setProperty('--at-scene-pulse',Math.sin(Math.PI*(stagePosition%1)).toFixed(3));
     const phase = stagePosition % 1;
     storySticky.style.setProperty('--wipe-position', `${(1 - phase) * 100}%`);
     storySticky.style.setProperty('--wipe-opacity', (Math.sin(phase * Math.PI) * .8).toFixed(3));
     document.getElementById('story-progress-line').style.transform = `scaleX(${progress})`;
-    document.getElementById('story-step-label').textContent = `${String(current+1).padStart(2,'0')} / ${String(storyPanels.length).padStart(2,'0')} · ${chapterNames[current]}`;
+    if(storyLabelIndex!==current){
+      document.getElementById('story-step-label').textContent =
+        `${String(current+1).padStart(2,'0')} / ${String(storyPanels.length).padStart(2,'0')} · ${chapterNames[current]}`;
+      storyLabelIndex=current;
+    }
+    const cinema=desktop && document.documentElement.classList.contains('at-cinema-v5');
     storyPanels.forEach((panel, i) => {
       const delta = i - stagePosition;
       const distance = Math.abs(delta);
       const alpha = Math.pow(Math.max(0, 1-distance),.68);
       const interactive = desktop ? current === i : true;
-      panel.classList.toggle('is-active-panel', interactive);
-      panel.style.setProperty('--story-alpha', desktop ? alpha.toFixed(4) : '1');
-      panel.style.setProperty('--story-translate',desktop ? (delta * 14).toFixed(2) : '0');
-      panel.style.setProperty('--story-lift', desktop ? String(Math.round(distance*21)) : '0');
-      panel.style.setProperty('--story-yaw',desktop ? (delta * -10).toFixed(2) : '0');
-      panel.style.setProperty('--story-scale',desktop ? Math.max(.90,1-distance*.09).toFixed(4) : '1');
-      panel.style.setProperty('--story-blur',desktop ? Math.min(2,distance*1.9).toFixed(2) : '0');
+      // V5 is the actual renderer on desktop and owns these same
+      // transform/opacity/clip rules with higher specificity. Keep the R17
+      // legacy values only when V5 is disabled, including on mobile.
+      if(!cinema){
+        panel.classList.toggle('is-active-panel',interactive);
+        panel.style.setProperty('--story-alpha', desktop ? alpha.toFixed(4) : '1');
+        panel.style.setProperty('--story-translate',desktop ? (delta * 14).toFixed(2) : '0');
+        panel.style.setProperty('--story-lift', desktop ? String(Math.round(distance*21)) : '0');
+        panel.style.setProperty('--story-yaw',desktop ? (delta * -10).toFixed(2) : '0');
+        panel.style.setProperty('--story-scale',desktop ? Math.max(.90,1-distance*.09).toFixed(4) : '1');
+        panel.style.setProperty('--story-blur',desktop ? Math.min(2,distance*1.9).toFixed(2) : '0');
+      }
       panel.style.setProperty('--at-story-depth',desktop ? (-120*distance).toFixed(1) : '0');
       panel.style.setProperty('--at-story-tilt',desktop ? (delta*4).toFixed(2) : '0');
       panel.style.setProperty('--at-content-drift',desktop ? (delta*24).toFixed(2) : '0');
       panel.style.setProperty('--at-scene-sheen',desktop ? (Math.sin(Math.PI*(stagePosition%1))*.55).toFixed(3) : '0');
       panel.style.setProperty('--at-scene-sweep',desktop ? (Math.round((stagePosition%1)*260-130)+'%') : '-130%');
-      panel.style.setProperty('--story-clip-left',desktop && delta > 0 ? `${Math.min(100,distance*100)}%` : '0%');
-      panel.style.setProperty('--story-clip-right',desktop && delta < 0 ? `${Math.min(100,distance*100)}%` : '0%');
-      if (desktop) {
-        panel.inert = !interactive;
-        panel.setAttribute('aria-hidden',String(!interactive));
-      } else {
-        panel.inert = false;
-        panel.removeAttribute('aria-hidden');
+      if(!cinema){
+        panel.style.setProperty('--story-clip-left',desktop && delta > 0 ? `${Math.min(100,distance*100)}%` : '0%');
+        panel.style.setProperty('--story-clip-right',desktop && delta < 0 ? `${Math.min(100,distance*100)}%` : '0%');
+        if(desktop){
+          if(panel.inert===interactive)panel.inert=!interactive;
+          panel.setAttribute('aria-hidden',String(!interactive));
+        }else{
+          panel.inert=false;
+          panel.removeAttribute('aria-hidden');
+        }
       }
     });
     // Only own the active-nav state while the theatre is within the viewport.
-    const rect = storyReel.getBoundingClientRect();
-    if (desktop && rect.bottom > 66 && rect.top < window.innerHeight * .6) {
+    const top=docTop-window.scrollY;
+    const bottom=top+reelHeight;
+    if (desktop && bottom > 66 && top < vh * .6) {
       if (storyActive !== current) setActiveScene(storyPanels[current].id);
     }
     storyActive=current;
@@ -6226,8 +6255,15 @@ html[data-at-theme="dark"] #goi .text-amber-300 {
     requestAnimationFrame(renderStory);
   }
   window.addEventListener('scroll',requestStoryRender,{passive:true});
-  window.addEventListener('resize',requestStoryRender,{passive:true});
-  desktopQuery.addEventListener?.('change',requestStoryRender);
+  window.addEventListener('resize',()=>{
+    storyGeometryCache=null;storyFit='';requestStoryRender();
+  },{passive:true});
+  desktopQuery.addEventListener?.('change',()=>{
+    storyGeometryCache=null;requestStoryRender();
+  });
+  window.addEventListener('pageshow',()=>{
+    storyGeometryCache=null;requestStoryRender();
+  });
   for (const link of document.querySelectorAll('a[href^="#"], [data-story-target]')) {
     const id = link.dataset.storyTargetId || (link.dataset.storyTarget != null ? storyPanels[Number(link.dataset.storyTarget)]?.id : link.getAttribute('href')?.slice(1));
     if (!id || !storyPanels.some(p => p.id === id)) continue;

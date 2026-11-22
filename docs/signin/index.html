@@ -5532,6 +5532,8 @@ html[data-at-theme="dark"] #goi .text-amber-300 {
 <link rel="stylesheet" href="/web/cta-led-mobile-r25.css?v=20261123-r25">
 <script defer src="/web/mobile-display-r25.js?v=20261123-r25"></script>
 <script defer src="/assets/content-protection-v1.js?v=20261123-r25"></script>
+<link rel="stylesheet" href="/assets/pdf-demo-anonymous-r26.css?v=20261123-pdfdemo26">
+<script defer src="/assets/pdf-demo-anonymous-r26.js?v=20261123-pdfdemo26"></script>
 </head>
 <body class="overflow-x-clip antialiased">
   <a class="skip-link" href="#noi-dung">Chuyển đến nội dung</a>
@@ -5880,7 +5882,7 @@ html[data-at-theme="dark"] #goi .text-amber-300 {
               <button class="pdf-mode" data-pdf-mode="fallback" aria-pressed="false" type="button">Không có PDF gốc</button>
             </div>
             <div class="pdf-flow mt-6"><div class="flow-node"><span class="text-cyan-300"><svg class="icon"><use href="#i-file"/></svg></span><div><strong>Hóa đơn điện tử</strong><small>Thông tin MST, ký hiệu, số hóa đơn</small></div></div><div class="flow-line"></div><div class="flow-node primary-flow" id="pdf-source-stage"><span class="text-cyan-300"><svg class="icon"><use href="#i-download"/></svg></span><div><strong id="pdf-stage-title">PDF gốc nhà phát hành</strong><small id="pdf-stage-description">Truy xuất bản PDF chính thức</small></div><span class="flow-check"><svg class="icon"><use href="#i-check"/></svg></span></div><div class="flow-line"></div><div class="flow-node"><span class="text-violet-300"><svg class="icon"><use href="#i-box"/></svg></span><div><strong>PDF.zip</strong><small id="pdf-output-label">Chứa PDF gốc · không kèm PDF dựng</small></div></div></div>
-            <div class="filename-preview mt-5"><span class="file-dot"></span><span id="pdf-filename">PDF_Goc_5801458577_1C26TTK1985.pdf</span></div>
+            <div class="filename-preview mt-5"><span class="file-dot"></span><span id="pdf-filename">PDF_Goc_MST_MAU_DEMO000.pdf</span></div>
             <p class="mt-4 text-center text-[11px] text-slate-500">Đây là mô phỏng quy tắc, không tải hóa đơn thực.</p>
           </div>
         </div>
@@ -6097,13 +6099,13 @@ html[data-at-theme="dark"] #goi .text-amber-300 {
       title: 'PDF gốc nhà phát hành',
       description: 'Truy xuất bản PDF chính thức',
       output: 'Chứa PDF gốc · không kèm PDF dựng',
-      name: 'PDF_Goc_5801458577_1C26TTK1985.pdf'
+      name: 'PDF_Goc_MST_MAU_DEMO000.pdf'
     },
     fallback: {
       title: 'PDF dựng AutoTax',
       description: 'Dùng khi không lấy được bản gốc',
       output: 'Chứa PDF dựng · không có PDF CQT',
-      name: 'PDF_Dung_Lai_5801458577_1C26TTK1985.pdf'
+      name: 'PDF_Dung_Lai_MST_MAU_DEMO000.pdf'
     }
   };
   const pdfButtons = [...document.querySelectorAll('[data-pdf-mode]')];

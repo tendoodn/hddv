@@ -80,7 +80,7 @@ assert(css.includes('visibility:hidden!important'),'Original headings must keep 
 assert(css.includes('font-size:13.23px!important'),'R17 form typography increased 5%');
 assert(css.includes('font-size:12.13px!important'),'R17 link typography increased 5%');
 assert(auth.includes('AutoTaxAuthPinnedHeader?.setScreen'));
-for(const asset of ['signin-swipe-nav-r17.css?v=20261122-r17-r19',
+for(const asset of ['signin-swipe-nav-r17.css?v=20261122-r20',
  'v4-auth-fixed-height-v10.js?v=20261122-swipe17-r19',
  'signin-auth-v1.js?v=20261122-authswipe17-r19'])
  assert(html.includes(asset),'Cache bust missing: '+asset);

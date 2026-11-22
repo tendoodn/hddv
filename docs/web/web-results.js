@@ -3,6 +3,11 @@
    Does not alter server entitlements, quota charging, or raw invoice files. */
 (()=>{
 'use strict';
+// Explicitly opt-in to the isolated Rust core; the production path stays JS.
+if(new URLSearchParams(location.search).get('autotax_rust')==='1'){
+ void import('/web/rust-invoice-core.mjs').then(core=>core.init())
+  .catch(error=>console.warn('[AutoTax Rust experiment] JS fallback:',error.message));
+}
 const $=id=>document.getElementById(id);
 const money=n=>Number(n||0).toLocaleString('vi-VN')+' ₫';
 const num=v=>{const n=Number(v);return Number.isFinite(n)?n:0};
@@ -113,7 +118,9 @@ function updateDateSortHeader(){
 }
 function filterRows(){
  const kind=$('visibleKind').value;
- return sortInvoiceRows(dataset.filter(row=>kind==='all'||row.kind===kind));
+ const filtered=dataset.filter(row=>kind==='all'||row.kind===kind);
+ // Preserve exactly the original index order when WASM is unavailable or not proven.
+ return window.AutoTaxRustCore?.sortRows(filtered,'all',dateSortAsc,issueTime)||sortInvoiceRows(filtered);
 }
 function pickedRows(){
  const shown=filterRows();

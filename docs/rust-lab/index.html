@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>AutoTax Rust/WASM — Lab riêng biệt</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{font:15px/1.5 system-ui,sans-serif;max-width:850px;margin:40px auto;padding:0 20px;background:#111216;color:#f2f2f3}
+h1{font-size:1.7rem}p{color:#cbd1d9}button,select{font:inherit;border-radius:8px;border:1px solid #6b7280;padding:10px 16px;background:#252831;color:#fff;cursor:pointer}
+button:hover{background:#343844}main{display:grid;gap:16px}
+section{background:#1c1e24;border:1px solid #343740;padding:20px;border-radius:12px}
+output{display:block;margin:18px 0;padding:12px;background:#090b10;border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere}
+small{color:#9fa7b3}
+</style>
+</head>
+<body>
+<main>
+<h1>AutoTax Rust/WASM — thử nghiệm độc lập</h1>
+<p>Đây không phải trang tra cứu production. Chỉ sử dụng dữ liệu hóa đơn giả lập trên thiết bị, không cần đăng nhập, mật khẩu hoặc Supabase. Không kiểm thử xuất PDF tại đây.</p>
+<section>
+<p id="wasmState">Đang kiểm tra mô-đun Rust…</p>
+<label for="size">Số hóa đơn giả lập: </label>
+<select id="size"><option value="1000">1.000</option><option value="10000" selected>10.000</option><option value="50000">50.000</option></select>
+<button id="test" type="button">Chạy đối chiếu và đo tốc độ</button>
+<output id="result" role="status">Chưa chạy.</output>
+<small>Đối chiếu chính xác thứ tự hóa đơn trước khi so thời gian. Số đo bao gồm tạo typed array và sao chép kết quả giữa JavaScript và WASM, không phải cam kết tăng tốc.</small>
+</section>
+</main>
+<script type="module">
+import {init,isReady,sortRows} from '/web/rust-invoice-core.mjs';
+const state=document.getElementById('wasmState'),output=document.getElementById('result');
+const loaded=await init();
+state.textContent=loaded?'WASM Rust: đã nạp và kiểm tra parity thành công.':'WASM Rust: chưa có bản build hoặc tự kiểm tra lỗi; Web vẫn dùng JavaScript cũ.';
+const noDate=Number.MAX_SAFE_INTEGER;
+function legacy(rows,ascending) {
+ return rows.map((row,index)=>({row,index,time:row.time}))
+   .sort((a,b)=>(+(a.time===noDate)-+(b.time===noDate)) ||
+    (ascending?(a.time-b.time||a.index-b.index):(b.time-a.time||a.index-b.index)))
+   .map(x=>x.row);
+}
+function records(n) {
+ let seed=20261122;
+ const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed;};
+ return Array.from({length:n},(_,i)=>({
+  key:'TEST-'+i,kind:rand()%2?'purchase':'sold',
+  time:i%23===0?noDate:(Math.floor(rand()%2500)*86400000+rand()%86400000)
+ }));
+}
+function median(values) {
+ const sorted=values.slice().sort((a,b)=>a-b);return sorted[Math.floor(sorted.length/2)].toFixed(2);
+}
+document.getElementById('test').addEventListener('click',()=>{
+ const button=document.getElementById('test');
+ button.disabled=true;
+ requestAnimationFrame(()=>setTimeout(()=>{
+  try {
+   const rows=records(Number(document.getElementById('size').value));
+   const run=fn=>{
+    const samples=[];let value;
+    for(let i=0;i<12;i++){
+     const start=performance.now();value=fn();samples.push(performance.now()-start);
+    }
+    return {value,ms:median(samples)};
+   };
+   const js=run(()=>legacy(rows,false));
+   const rust=isReady()?run(()=>sortRows(rows,'all',false,r=>r.time)):null;
+   const pass=rust&&rust.value&&rust.value.length===js.value.length&&
+     rust.value.every((row,index)=>row.key===js.value[index].key);
+   output.textContent='Số hóa đơn: '+rows.length+
+    '\nJavaScript (trung vị 12 lượt): '+js.ms+' ms'+
+    (rust?'\nRust/WASM (trung vị 12 lượt): '+rust.ms+' ms\nThứ tự khớp: '+(pass?'CÓ':'KHÔNG'):
+      '\nRust/WASM: chưa build; chưa có kết quả benchmark Rust')+
+    '\nKết luận: '+(rust?(pass?'Đạt đối chiếu thứ tự trong bộ dữ liệu giả lập.':'KHÔNG ĐẠT, không dùng thay JS.'):'Chưa thể kết luận về hiệu năng Rust.');
+  }catch(error){output.textContent='Lỗi thử nghiệm: '+error.message}
+  finally{button.disabled=false}
+ },0));
+});
+</script>
+</body>
+</html>

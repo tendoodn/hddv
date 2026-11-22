@@ -5,6 +5,10 @@
  * Keep inputs, clipboard copy/paste, native PDF pinch zoom working. */
 (function(){
   'use strict';
+  // Only Home (/) and Lite (/lite) are in scope for browser deterrents.
+  // Other AutoTax routes, account/pricing/admin and Add-on remain untouched.
+  const path=location.pathname.replace(/\/+$/,'')||'/';
+  if(path!=='/'&&path!=='/lite')return;
   if(window.__autotaxContextMenuGuardV1)return;
   window.__autotaxContextMenuGuardV1=true;
   let lastTouch=Number.NEGATIVE_INFINITY;

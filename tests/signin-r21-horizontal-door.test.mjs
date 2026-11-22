@@ -14,7 +14,7 @@ const build=read('cloudflare/pages/build.mjs');
 for(const source of [cinema,nav])new Script(source);
 for(const asset of [
  'desktop-cinematic-scenes-v5.js?v=20261122-motion26',
- 'desktop-cinematic-scenes-v5.css?v=20261122-motion26',
+ 'desktop-cinematic-scenes-v5.css?v=20261122-restore26',
  'scene-navigation-v10.js?v=20261122-easter26',
  'signin-swipe-nav-r17.css?v=20261122-motion26'
 ])assert(html.includes(asset),'Missing scoped R26 asset: '+asset);

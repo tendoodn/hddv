@@ -1291,6 +1291,19 @@ function init(){
  window.addEventListener('pagehide',()=>{govtToken='';govtMst='';$('gdtPassword').value='';window.GdtVault?.lock()});
  refreshAccount();
 }
+// A TRACUU activation from the same-origin embedded account panel
+// must recheck full/Lite rights before the user can continue.
+window.addEventListener('message',event=>{
+ if(event.origin!==location.origin||event.data?.type!=='autotax-tracuu-activated')return;
+ void refreshAccount();
+});
+document.addEventListener('click',event=>{
+ const full=event.target instanceof Element?event.target.closest('#webLiteHeader'):null;
+ if(full&&window.AutoTaxLite===true&&isTracuuOnly()){
+  event.preventDefault();
+  show('Gói TRACUU 0Đ chỉ được sử dụng bản Lite. Vui lòng nâng cấp để mở bản đầy đủ.');
+ }
+},true);
 window.AutoTaxRefreshWebAccount=refreshAccount;
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();

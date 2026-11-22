@@ -1,0 +1,126 @@
+/* AutoTax R13 — only the explicitly requested defects on R11.
+   No changes to scene 04–10, dashboard geometry, PDF implementation or Add-on. */
+
+/* A real animated scroll may not coexist with V5 proximity snapping.
+   Disable snapping only while a link to scene 01/02/03 is moving. */
+html.at-signin-page.at-r13-animated-scroll {
+  scroll-snap-type:none!important;
+  scroll-behavior:auto!important;
+}
+
+/* Existing V8 rule had a more specific overflow:visible!important than
+   R11's sheet clipping. Keep its size and tilted position unchanged, but
+   prevent transitioning login/signup/forgot content from crossing the rim. */
+@media (min-width:820px) {
+  html.at-signin-page.at-cinema-v5 #story-reel #dang-nhap #webLoginDialog.signin-preview {
+    overflow:hidden!important;
+    isolation:isolate;
+  }
+  html.at-signin-page #story-reel #webLoginDialog .at-login-form-panel {
+    min-width:0;
+    position:relative;
+  }
+  html.at-signin-page #story-reel #webLoginDialog .at-login-form-panel >
+  :is(#webLoginForm,#webSignupDialog,#webForgotDialog,#webResetSentDialog,#webNewPasswordDialog) {
+    view-transition-name:none!important;
+    transform-origin:center top;
+    max-width:100%;
+  }
+  /* The registration and recovery headings get breathing room above them
+     inside the same paper. No size/transform applied to the paper itself. */
+  html.at-signin-page #story-reel #webLoginDialog
+  :is(#webSignupDialog,#webForgotDialog,#webResetSentDialog,#webNewPasswordDialog) {
+    padding-top:10px;
+    box-sizing:border-box;
+  }
+}
+
+/* Independent, visible idle motion. These 3 illustrations are the only
+   moving targets — never transform their parent dashboard or tablet. */
+@media (min-width:820px) and (prefers-reduced-motion:no-preference) {
+  html.at-signin-page.at-cinema-v5 #story-reel #trang-chu.at-cinema-current .float-card-one {
+    animation:at-r13-pdf-float 2.9s ease-in-out -.6s infinite alternate!important;
+    will-change:translate;
+  }
+  html.at-signin-page.at-cinema-v5 #story-reel #trang-chu.at-cinema-current .float-card-two {
+    animation:at-r13-team-float 3.3s ease-in-out -1s infinite alternate!important;
+    will-change:translate;
+  }
+  html.at-signin-page.at-cinema-v5 #story-reel #trang-chu.at-cinema-current .phone-mock {
+    animation:at-r13-phone-float 3.15s ease-in-out -.8s infinite alternate!important;
+    will-change:translate;
+  }
+  html.at-signin-page.at-cinema-v5 #story-reel #trang-chu.at-cinema-current .phone-graph {
+    animation:at-r13-graph-pulse 2.1s ease-in-out infinite alternate!important;
+  }
+}
+@keyframes at-r13-pdf-float {
+  from {translate:0 -15px}
+  to {translate:5px 17px}
+}
+@keyframes at-r13-team-float {
+  from {translate:-4px 13px}
+  to {translate:4px -17px}
+}
+@keyframes at-r13-phone-float {
+  from {translate:-2px -16px}
+  to {translate:5px 17px}
+}
+@keyframes at-r13-graph-pulse {
+  from {scale:1 .86}
+  to {scale:1 1}
+}
+
+/* 5 active invoice/MST prices in a compact, non-scrolling dialog.
+   Mobile shows 5 short horizontal rows; desktop shows 2 columns. */
+.at-pricing-modal {
+  width:min(660px,calc(100vw - 22px));
+  max-height:calc(100dvh - 20px);
+  overflow:hidden!important;
+}
+.at-pricing-modal .at-price-inner {
+  padding:clamp(12px,2vw,19px);
+}
+.at-pricing-modal .at-price-header h2 {
+  font-size:clamp(1.12rem,2vw,1.42rem);
+  line-height:1.16;
+}
+.at-pricing-modal .at-price-list {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:7px;
+  margin:12px 0;
+}
+.at-pricing-modal .at-price-row {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  gap:8px;
+  min-height:51px;
+  padding:7px 9px;
+  border-radius:10px;
+}
+.at-pricing-modal .at-price-row strong {font-size:.81rem;line-height:1.25}
+.at-pricing-modal .at-price-row small {font-size:.67rem;margin-top:1px;line-height:1.28}
+.at-pricing-modal .at-price-row b {font-size:.82rem}
+.at-pricing-modal .at-price-note {font-size:.7rem;line-height:1.35}
+.at-pricing-modal .at-price-actions {margin-top:11px}
+.at-pricing-modal .at-price-actions .btn {min-height:33px;padding:7px 10px;font-size:.76rem}
+@media (max-width:620px) {
+  .at-pricing-modal {width:calc(100vw - 16px)}
+  .at-pricing-modal .at-price-inner {padding:11px}
+  .at-pricing-modal .at-price-list {grid-template-columns:1fr;gap:5px;margin:9px 0}
+  .at-pricing-modal .at-price-row {min-height:39px;padding:5px 8px}
+  .at-pricing-modal .at-price-row strong {font-size:.77rem}
+  .at-pricing-modal .at-price-row small {font-size:.65rem}
+  .at-pricing-modal .at-price-row b {font-size:.81rem}
+  .at-pricing-modal .at-price-note {font-size:.66rem}
+  .at-pricing-modal .at-price-actions {margin-top:8px}
+}
+@media (max-height:520px) {
+  .at-pricing-modal .at-price-inner {padding:7px 10px}
+  .at-pricing-modal .at-price-list {gap:3px;margin:5px 0}
+  .at-pricing-modal .at-price-row {min-height:33px;padding:3px 7px}
+  .at-pricing-modal .at-price-header h2 {font-size:1.05rem}
+  .at-pricing-modal .at-price-note {font-size:.6rem}
+  .at-pricing-modal .at-price-actions {margin-top:5px}
+}

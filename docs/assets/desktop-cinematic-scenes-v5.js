@@ -146,6 +146,8 @@
       const position=progress*(panels.length-1);
       const current=Math.max(0,Math.min(panels.length-1,Math.round(position)));
       const activeNow=reelVisible ? current : -1;
+      const fourth=doors?clamp((absoluteY-lastAnchor)/
+        Math.max(1,sticky.offsetHeight-2)):0;
       if(reelVisible)panels.forEach((panel,index) => {
         const delta=index-position, distance=Math.abs(delta);
         if(doors){
@@ -154,8 +156,6 @@
           // duplicate IDs or image snapshots: the floating actors remain live.
           // 02->03 is the reverse direction of 03->04:
           // outgoing 02 moves RIGHT, incoming 03 moves LEFT to the centre.
-          const fourth=clamp((absoluteY-lastAnchor)/
-            Math.max(1,sticky.offsetHeight-2));
           let x,shown;
           if(index===0){
             x=0;                             // Scene 01 remains behind both halves
@@ -175,7 +175,7 @@
               panel.style.setProperty('--at-r22-right-offset',right);
             }
           }else{
-            x=fourth>0?-fourth*100:(2-position)*-100;
+            x=fourth>0?-fourth*100:-Math.min(100,Math.max(0,(2-position)*100));
             shown=position>1.001||fourth>0;
           }
           const nextX=x.toFixed(3)+'%';

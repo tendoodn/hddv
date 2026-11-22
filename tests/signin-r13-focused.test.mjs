@@ -27,8 +27,8 @@ assert(sign.includes('href="#dang-nhap">Vào AutoTax Web'));
 assert(sign.includes('href="#dang-nhap">Trải nghiệm AutoTax'));
 assert(sign.includes('https://zalo.me/0393906086'));
 assert(!auth.includes('startViewTransition'));
-assert(auth.includes('translate3d(0,38px,0)'));
-assert(auth.includes('translate3d(0,-34px,0)'));
+assert(auth.includes('stage.getBoundingClientRect().height'));
+assert(auth.includes('outgoing.animate(['));
 assert(auth.includes('outgoing.animate('));
 assert(styles.includes('at-r13-pdf-float')&&styles.includes('at-r13-team-float')&&styles.includes('at-r13-phone-float'));
 assert(styles.includes('grid-template-columns:repeat(2,minmax(0,1fr))'));
@@ -60,11 +60,11 @@ function verifyNavigation(){
   requestAnimationFrame:fn=>{const id=++sequence;frames.push({id,fn});return id},
   cancelAnimationFrame:id=>canceled.add(id),
   addEventListener:()=>{}};
- const location={get hash(){return hash}};
+ const location={get hash(){return hash},search:'?motion=on'};
  const history={pushState:(_,__,v)=>hash=v};
  runInNewContext(nav,{document,window,location,history,
   matchMedia:q=>({matches:q.includes('min-width')}),performance:{now:()=>1000},
-  requestAnimationFrame:fn=>fn(),decodeURIComponent,setTimeout:()=>1,clearTimeout:()=>{}});
+  requestAnimationFrame:fn=>fn(),decodeURIComponent,setTimeout:()=>1,clearTimeout:()=>{},URLSearchParams});
  const click=id=>{
   const e={button:0,defaultPrevented:false,target:{closest:()=>({getAttribute:()=> '#'+id})},
    preventDefault(){this.prevented=true},stopPropagation(){this.stopped=true}};
@@ -76,7 +76,7 @@ function verifyNavigation(){
  click('trang-chu');flush(0);
  assert.equal(Math.round(y),744);
  assert(positionsVisited.length>20,'Scene 02 transition must be a real series of frames');
- click('goi');assert.equal(Math.round(y),5032);
+ click('goi');flush(1300);assert.equal(Math.round(y),5032);
  click('dang-nhap');flush(2100);assert.equal(Math.round(y),0);
  click('trang-chu');for(let i=0;i<9&&frames.length;i++){const {id,fn}=frames.shift();if(!canceled.has(id))fn(4000+i*16)}
  click('ai-tendoo');flush(4200);

@@ -2,52 +2,51 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {runInNewContext, Script} from 'node:vm';
-
+import {runInNewContext,Script} from 'node:vm';
 const root=resolve(fileURLToPath(new URL('../',import.meta.url)));
 const read=p=>readFileSync(resolve(root,p),'utf8');
 const html=read('docs/signin/index.html');
 const motion=read('docs/assets/signin-scene2-active-motion-r16.js');
 const auth=read('docs/signin/signin-auth-v1.js');
-const fixed=read('docs/signin/v4-auth-fixed-height-v10.js');
-new Script(motion);new Script(auth);new Script(fixed);
-for(const name of ['signin-scene2-active-motion-r16.js?v=20261122-r16',
-  'signin-auth-v1.js?v=20261122-authslide16',
-  'v4-auth-fixed-height-v10.js?v=20261122-noflash16']) assert(html.includes(name),name);
-assert(!auth.includes("matchMedia('(prefers-reduced-motion:no-preference)').matches"));
-assert(fixed.includes('naturalHeights.get(active)'));
-const measureFunction=fixed.slice(fixed.indexOf('function adjustSpacer()'),fixed.indexOf('function measure()'));
-assert(measureFunction.includes('const normal=naturalHeights.get(active)||target'),'No live measurement/hide during form switches');
-
+const swipe=read('docs/signin/v4-auth-fixed-height-v10.js');
+for(const file of [motion,auth,swipe])new Script(file);
+for(const query of ['signin-scene2-active-motion-r16.js?v=20261122-gentle17',
+ 'signin-auth-v1.js?v=20261122-authswipe17',
+ 'v4-auth-fixed-height-v10.js?v=20261122-bidoors25'])assert(html.includes(query));
+assert(swipe.includes("viewport.id='atAuthSwipeViewport'"));
+assert(!swipe.includes('at-v4-measure'));
+assert(auth.includes('stage.getBoundingClientRect().height'));
 function runMotion(search,desktop=true){
- const selectors=['#story-reel #trang-chu .float-card-one',
-  '#story-reel #trang-chu .float-card-two',
-  '#story-reel #trang-chu .phone-mock'];
- const animated=[];
- const items=Object.fromEntries(selectors.map(selector=>[selector,{
-  style:{setProperty:(property,value,priority)=>{
-   if(property==='animation')assert.equal(priority,'important');
-  },removeProperty(){}},
+ const selectors=['.float-card-one','.float-card-two','.phone-mock','.device-monitor']
+   .map(s=>'#story-reel #trang-chu '+s);
+ const entries=[];
+ const elements=Object.fromEntries(selectors.map(selector=>[selector,{
+  style:{
+   getPropertyValue:()=>'',getPropertyPriority:()=>'',setProperty(){},
+   removeProperty(){}
+  },
   animate:(frames,opts)=>{
    const animation={frames,opts,play(){},pause(){},cancel(){}};
-   animated.push({selector,animation});
-   return animation;
+   entries.push({selector,animation});return animation;
   }
  }]));
- const root={classList:{contains:cls=>cls==='at-signin-page'},dataset:{}};
- const document={documentElement:root,querySelector:q=>items[q]||null,hidden:false,addEventListener(){}};
- const matchMedia=()=>({matches:desktop,addEventListener(){}});
- runInNewContext(motion,{document,matchMedia,location:{search},URLSearchParams});
- return {animated,root};
+ const document={documentElement:{classList:{contains:v=>v==='at-signin-page'},dataset:{}},
+  querySelector:s=>elements[s]||null,hidden:false,addEventListener(){}};
+ runInNewContext(motion,{document,matchMedia:()=>({matches:desktop,addEventListener(){}}),
+  location:{search},URLSearchParams});
+ return {entries,document};
 }
-const enabled=runMotion('?motion=on');
-assert.equal(enabled.animated.length,3);
-for(const {animation} of enabled.animated){
+const good=runMotion('?motion=on');
+assert.equal(good.entries.length,4,'PDF, Team, phone, tablet all move');
+for(const {animation} of good.entries){
  assert.equal(animation.opts.iterations,Infinity);
- assert(animation.frames.length>=5);
+ assert(animation.opts.duration>=5000);
+ assert.equal(animation.frames.length,3);
  assert(animation.frames.some(f=>f.translate!=='0px 0px'));
+ assert(animation.frames.every(f=>!Object.hasOwn(f,'rotate')&&!Object.hasOwn(f,'transform')),
+  'Original phone and tablet tilt remains intact');
 }
-assert.equal(enabled.root.dataset.atStory2Motion,'3');
-assert.equal(runMotion('?motion=off').animated.length,0);
-assert.equal(runMotion('',false).animated.length,0);
-console.log('PASS: 3 independent compositor animations, cache keys, reduced-motion auth and no-flash form geometry');
+assert.equal(good.document.documentElement.dataset.atStory2Motion,'4');
+assert.equal(runMotion('?motion=off').entries.length,0);
+assert.equal(runMotion('',false).entries.length,0);
+console.log('PASS: gentle 5–7s mobile-parity motion on all four stage-02 objects');

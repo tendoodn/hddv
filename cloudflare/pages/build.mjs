@@ -63,6 +63,7 @@ const REQUIRED=['index.html','lite/index.html','web/account-embedded.html','admi
  'assets/desktop-cinematic-scenes-v5.js','assets/desktop-cinematic-scenes-v5.css',
  'signin/v8-motion-v4-auth-v10.css','signin/v4-auth-fixed-height-v10.js',
  'assets/signin-scene2-active-motion-r16.js',
+ 'assets/signin-swipe-nav-r17.css',
  'assets/scene2-idle-only-v9.css',
  'assets/scene-navigation-v10.js','assets/scene-navigation-v10.css',
  'assets/scene06-four-cards-v1.css',
@@ -73,9 +74,9 @@ for(const file of REQUIRED)assert(existsSync(join(OUTPUT,file)),'Missing critica
 for(const page of ['signin/index.html','gioi-thieu/index.html']){
  const html=readFileSync(join(OUTPUT,page),'utf8');
  for(const [asset,version] of [
-  ['desktop-cinematic-scenes-v5.js','20261122-sharp-scenes-v5'],
-  ['desktop-cinematic-scenes-v5.css','20261122-sharp-scenes-v5'],
-  ['scene-navigation-v10.js','20261122-anchor13'],
+  ['desktop-cinematic-scenes-v5.js',page.startsWith('signin/')?'20261122-bidoors25':'20261122-sharp-scenes-v5'],
+  ['desktop-cinematic-scenes-v5.css',page.startsWith('signin/')?'20261122-bidoors25':'20261122-sharp-scenes-v5'],
+  ['scene-navigation-v10.js',page.startsWith('signin/')?'20261122-easter26':'20261122-anchor13'],
   ['scene-navigation-v10.css','20261122-anchor10'],
   ['scene2-idle-only-v9.css','20261122-scene2only9']
  ]){
@@ -94,13 +95,17 @@ for(const page of ['signin/index.html','gioi-thieu/index.html']){
   'V4 scene director accidentally regressed V8 motion on '+page);
 }
 const signinHtml=readFileSync(join(OUTPUT,'signin/index.html'),'utf8');
-assert(signinHtml.includes('/assets/signin-scene2-active-motion-r16.js?v=20261122-r16'),
+assert(signinHtml.includes('/signin/v4-auth-fixed-height-v10.js?v=20261122-bidoors25'),
+ 'R25 zoom-safe fixed four auth anchors must be loaded');
+assert(signinHtml.includes('/assets/signin-swipe-nav-r17.css?v=20261122-easter26'),
+ 'Missing R17 full-height auth swipe and link-scroll style');
+assert(signinHtml.includes('/assets/signin-scene2-active-motion-r16.js?v=20261122-gentle17'),
  'Missing live motion controller for PDF / Team / phone');
-assert(signinHtml.includes('/signin/signin-auth-v1.js?v=20261122-authslide16'),
+assert(signinHtml.includes('/signin/signin-auth-v1.js?v=20261122-authswipe17'),
  'Missing slide animation controller for auth forms');
 for(const [asset,version] of [
  ['v8-motion-v4-auth-v10.css','20261122-v8-auth10'],
- ['v4-auth-fixed-height-v10.js','20261122-noflash16']
+ ['v4-auth-fixed-height-v10.js','20261122-bidoors25']
 ]){
  assert(signinHtml.includes('/signin/'+asset+'?v='+version),
   'Missing correctly sized original V4 auth card asset '+asset);

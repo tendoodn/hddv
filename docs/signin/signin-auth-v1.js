@@ -28,71 +28,66 @@
  function showScreen(id,focus=true){
   if(!screens.includes(id))return;
   if(resetTimeout){clearTimeout(resetTimeout);resetTimeout=null}
-  // Cancel and fully clean up the previous pair if a user taps rapidly.
+  // Finish any older swipe synchronously, preventing stale forms after rapid taps.
   finishScreenTransition?.();
   finishScreenTransition=null;
-  const previous=activeScreen;
-  const outgoing=$(previous);
-  const incoming=$(id);
+  const previous=activeScreen, outgoing=$(previous), incoming=$(id);
+  const stage=$('atAuthSwipeViewport');
   const panel=document.querySelector('#webLoginDialog .at-login-form-panel');
-  const login=$('webLoginDialog');
-  const changed=previous!==id;
-  const token=++screenChangeId;
-  if(login&&!login.open)login.show();
-  const animate=changed&&outgoing&&incoming&&panel&&
-    typeof outgoing.animate==='function'&&typeof incoming.animate==='function'&&
-    new URLSearchParams(location.search).get('motion')!=='off';
-  const before=animate?outgoing.getBoundingClientRect():null;
-  const panelBounds=animate?panel.getBoundingClientRect():null;
+  const paper=$('webLoginDialog');
+  const changed=previous!==id,token=++screenChangeId;
+  const focusNew=()=>{
+    if(!focus||id==='webLoginForm'||token!==screenChangeId)return;
+    const target=incoming?.querySelector('input:not([type=hidden])')||
+                 incoming?.querySelector('h2');
+    target?.focus?.({preventScroll:true});
+  };
+  if(paper&&!paper.open)paper.show();
   activeScreen=id;
+  // The shared title dissolves independently; paper and all four anchors stay still.
+  window.AutoTaxAuthPinnedHeader?.setScreen(id,changed&&
+   new URLSearchParams(location.search).get('motion')!=='off');
+  const animate=changed&&outgoing&&incoming&&stage&&
+   typeof outgoing.animate==='function'&&typeof incoming.animate==='function'&&
+   new URLSearchParams(location.search).get('motion')!=='off';
   for(const key of screens){
-    const el=$(key);
-    if(el)el.hidden=key!==id && !(animate&&key===previous);
+   const element=$(key);
+   if(element)element.hidden=key!==id&&!(animate&&key===previous);
   }
   if(panel)panel.dataset.authScreen=id;
-  if(animate){
-   const style=outgoing.style;
-   const saved={
-    position:style.position,top:style.top,left:style.left,width:style.width,
-    zIndex:style.zIndex,pointerEvents:style.pointerEvents
-   };
-   // Outgoing content remains visible in an overlay; incoming content slides
-   // from below. The card and its border never move or change animation.
-   style.position='absolute';
-   style.top=Math.max(0,before.top-panelBounds.top)+'px';
-   style.left=(before.left-panelBounds.left)+'px';
-   style.width=before.width+'px';
-   style.zIndex='2';
-   style.pointerEvents='none';
-   const out=outgoing.animate([
-    {opacity:1,transform:'translate3d(0,0,0)'},
-    {opacity:0,transform:'translate3d(0,-34px,0)'}
-   ],{duration:260,easing:'ease-in',fill:'both'});
-   const inside=incoming.animate([
-    {opacity:0,transform:'translate3d(0,38px,0)'},
-    {opacity:1,transform:'translate3d(0,0,0)'}
-   ],{duration:380,easing:'cubic-bezier(.16,.83,.24,1)',fill:'both'});
-   let cleaned=false;
-   const cleanup=()=>{
-    if(cleaned)return;
-    cleaned=true;
-    outgoing.hidden=true;
-    Object.assign(style,saved);
-    out.cancel();
-    inside.cancel();
-    if(finishScreenTransition===cleanup)finishScreenTransition=null;
-   };
-   finishScreenTransition=cleanup;
-   inside.finished.then(()=>{
-    if(token===screenChangeId)cleanup();
-   }).catch(()=>{});
+  if(!animate){
+   requestAnimationFrame(focusNew);
+   return;
   }
-  if(focus&&id!=='webLoginForm')requestAnimationFrame(()=>{
+  // A real vertical screen swap: the old form moves completely beyond the
+  // viewport's top edge while the next form travels up from below its bottom.
+  // No opacity fade and no transform on the border/background of the paper.
+  const distance=Math.max(240,Math.ceil(stage.getBoundingClientRect().height));
+  stage.dataset.atAuthSwiping='true';
+  const options={duration:570,easing:'cubic-bezier(.32,.04,.22,1)',fill:'both'};
+  const leaving=outgoing.animate([
+   {transform:'translate3d(0,0,0)'},
+   {transform:'translate3d(0,-'+distance+'px,0)'}
+  ],options);
+  const entering=incoming.animate([
+   {transform:'translate3d(0,'+distance+'px,0)'},
+   {transform:'translate3d(0,0,0)'}
+  ],options);
+  let cleaned=false;
+  const cleanup=()=>{
+   if(cleaned)return;
+   cleaned=true;
+   outgoing.hidden=true;
+   leaving.cancel();entering.cancel();
+   delete stage.dataset.atAuthSwiping;
+   if(finishScreenTransition===cleanup)finishScreenTransition=null;
+  };
+  finishScreenTransition=cleanup;
+  entering.finished.then(()=>{
    if(token!==screenChangeId)return;
-   const heading=$(id)?.querySelector('h2'),
-    input=$(id)?.querySelector('input:not([type=hidden])');
-   (input||heading)?.focus?.({preventScroll:true});
-  });
+   cleanup();
+   requestAnimationFrame(focusNew);
+  }).catch(()=>{});
  }
  function loginView(){showScreen('webLoginForm',false)}
  function showModal(id){showScreen(id)}

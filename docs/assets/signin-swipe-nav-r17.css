@@ -398,3 +398,107 @@ html.at-signin-page #goi .plan-card.plan-featured .plan-ribbon{
     letter-spacing:-.045em;
   }
 }
+
+/* R28 viewport-fit follow-up: ONLY scenes 05/06 and the footer below
+   the final CTA. No font changes to PDF source outside /signin, no changes
+   to the PDF export logic, scene direction, 95% zoom, or the pricing cards. */
+@media (min-width:820px) {
+  /* 05: fit the full official-PDF-vs-built-PDF demonstration in one view. */
+  html.at-signin-page #pdf-source.scene-section{
+    padding-top:clamp(10px,1.7vh,20px);
+    padding-bottom:clamp(12px,2vh,22px);
+  }
+  html.at-signin-page #pdf-source .pdf-panel{
+    padding:clamp(18px,2.7vh,28px)!important;
+    gap:clamp(18px,2vw,30px)!important;
+    align-items:center;
+  }
+  html.at-signin-page #pdf-source .pdf-panel .section-heading{
+    font-size:clamp(1.95rem,2.9vw,2.65rem);
+    line-height:1.09;
+    margin-top:.6rem!important;
+  }
+  html.at-signin-page #pdf-source .pdf-panel .section-description{
+    margin-top:.75rem;
+    font-size:clamp(.78rem,.92vw,.9rem);
+    line-height:1.55;
+  }
+  html.at-signin-page #pdf-source .pdf-panel .mt-7{
+    margin-top:1rem!important;
+  }
+  html.at-signin-page #pdf-source .pdf-panel .mt-6{
+    margin-top:.8rem!important;
+  }
+  html.at-signin-page #pdf-source .pdf-panel .space-y-3 > :not([hidden]) ~ :not([hidden]){
+    margin-top:.5rem;
+  }
+  html.at-signin-page #pdf-source .pdf-demo{
+    padding:clamp(11px,1.7vh,17px)!important;
+    border-radius:18px;
+  }
+  html.at-signin-page #pdf-source .pdf-demo h3{
+    margin-top:.2rem!important;
+    font-size:clamp(.95rem,1.18vw,1.1rem);
+    line-height:1.25;
+  }
+  html.at-signin-page #pdf-source .pdf-demo .mini-tag{
+    padding:4px 7px;
+    font-size:9px;
+  }
+  html.at-signin-page #pdf-source .pdf-demo .pdf-mode{
+    padding:7px 6px;
+    line-height:1.3;
+  }
+  html.at-signin-page #pdf-source .pdf-demo .flow-node{
+    padding:8px 10px;
+    min-height:0;
+    gap:10px;
+    border-radius:9px;
+  }
+  html.at-signin-page #pdf-source .pdf-demo .flow-node small{
+    margin-top:2px;
+    line-height:1.25;
+  }
+  html.at-signin-page #pdf-source .pdf-demo .flow-line{
+    height:11px;
+  }
+  html.at-signin-page #pdf-source .pdf-demo .filename-preview{
+    margin-top:.65rem!important;
+    padding:7px 9px;
+  }
+  html.at-signin-page #pdf-source .pdf-demo > p:last-child{
+    margin-top:.45rem!important;
+    line-height:1.35;
+  }
+
+  /* 06: a single heading line on wide desktop, cards drawn higher. */
+  html.at-signin-page #he-sinh-thai.scene-section{
+    padding-top:clamp(14px,2.25vh,26px);
+    padding-bottom:clamp(18px,2.8vh,30px);
+  }
+  html.at-signin-page #he-sinh-thai .section-intro{
+    max-width:min(100%,1060px);
+    margin-bottom:clamp(12px,1.9vh,20px);
+  }
+  html.at-signin-page #he-sinh-thai .section-intro h2{
+    margin-top:.4rem;
+    font-size:clamp(1.75rem,2.48vw,2.55rem);
+    line-height:1.12;
+  }
+  html.at-signin-page #he-sinh-thai .section-intro p{
+    max-width:900px;
+    margin-top:.55rem;
+    font-size:clamp(.8rem,.96vw,.92rem);
+    line-height:1.45;
+  }
+  /* Raise the footer contents (logo, Khám phá, Truy cập & hỗ trợ)
+     ~28px without moving the CTA or clipping/cropping its footer. */
+  html.at-signin-page footer > .site-container{
+    padding-top:2.2rem;
+  }
+}
+@media (min-width:1100px) {
+  html.at-signin-page #he-sinh-thai .section-intro h2{
+    white-space:nowrap;
+  }
+}

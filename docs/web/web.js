@@ -32,6 +32,7 @@ const isTracuuOnly=()=>window.AutoTaxTier?.free_only===true;
 const isLiteSurface=()=>/^\/lite(?:\/|$)/.test(location.pathname);
 const syncTierUi=tier=>{
  const free=tier?.free_only===true;
+ document.documentElement.classList.toggle('at-tracuu-free-only',free);
  window.AutoTaxTier=Object.freeze({...tier,free_only:free});
  for(const id of ['exportAllZip','exportExcel','exportXml','exportHtml','exportPdf']){
   const el=$(id);if(!el)continue;el.hidden=free;el.disabled=free||busy;
@@ -634,7 +635,9 @@ async function refreshAccountCore(epoch){
   document.dispatchEvent(new CustomEvent('autotax-web-user-ready',{detail:{userId:account.id}}));
   if(!rows.length)void restoreLatestLocalResults().catch(error=>
    console.warn('Chưa khôi phục được lịch sử hóa đơn cục bộ:',error.message));
-  if(selectedMode==='invoice')
+  if(isTracuuOnly())
+   setPlanStatusLine('TRACUU 0Đ: chỉ xem/tra cứu trên bản Lite; không tải tệp, Chụp Nhanh hoặc dùng Add-on.');
+  else if(selectedMode==='invoice')
    setPlanStatusLine('Chế độ số tờ: nhập MST bất kỳ; hệ thống chỉ trừ lượt hóa đơn mới.');
   else if(!profileAllowedMsts.length)
    setPlanStatusLine('Gói MST: chưa có MST được cấp quyền. Khi tra cứu MST đầu tiên, AutoTax sẽ hỏi cấp phép.');

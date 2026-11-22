@@ -13,10 +13,10 @@ const nav=load('docs/assets/scene-navigation-v10.js');
 const auth=load('docs/signin/v4-auth-fixed-height-v10.js');
 const build=load('cloudflare/pages/build.mjs');
 for(const code of [motionJs,nav,auth])new Script(code);
-assert.equal((html.match(/class="at-r25-first-shards"/g)||[]).length,1);
-assert.equal((html.match(/--r25-x:/g)||[]).length,28,
- 'Original scene 01 must break into 28 particle fragments on forward 01→02');
-assert(motionCss.includes('--at-r26-dust-opacity'));
+assert.equal((html.match(/class="at-r25-first-shards"/g)||[]).length,0);
+assert.equal((html.match(/class="at-r24-fragment-layer"/g)||[]).length,0,
+ 'Unused R24/R25 decor must not be restored');
+assert(!motionCss.includes('.at-r24-fragment-layer'));
 assert(motionCss.includes('at-r25-reverse-23'));
 assert(motionCss.includes('at-r25-door23-active'));
 assert(motionCss.includes('var(--at-r26-root-scale,1)'));
@@ -25,7 +25,7 @@ assert(motionJs.includes('reverseDoor23'));
 assert(motionJs.includes('const reverse=reverseDoor23;'));
 assert(motionJs.includes('const opening=ease(t)'));
 assert(motionJs.includes('--at-r26-right-x'));
-assert(motionJs.includes('--at-r26-dust-scatter'));
+assert(!motionJs.includes('--at-r26-dust-scatter'));
 assert(motionJs.includes('reelRect.height-sticky.getBoundingClientRect().height'));
 assert(nav.includes('reel.getBoundingClientRect().height-sticky.getBoundingClientRect().height'));
 assert(auth.includes('active.getBoundingClientRect().height/bodyZoom'));
@@ -60,11 +60,11 @@ assert(css.includes('overflow-wrap:anywhere'));
 assert(html.includes('signin-scene2-active-motion-r16.js?v=20261122-gentle17'));
 assert(html.includes('signin-auth-v1.js?v=20261122-authswipe17-r19'));
 for(const asset of [
- 'desktop-cinematic-scenes-v5.js?v=20261122-title-dust27',
- 'desktop-cinematic-scenes-v5.css?v=20261122-title-dust27',
- 'scene-navigation-v10.js?v=20261122-easter26',
- 'signin-swipe-nav-r17.css?v=20261122-motion26',
+ 'desktop-cinematic-scenes-v5.js?v=20261122-clean28',
+ 'desktop-cinematic-scenes-v5.css?v=20261122-clean28',
+ 'scene-navigation-v10.js?v=20261122-clean28',
+ 'signin-swipe-nav-r17.css?v=20261122-clean28',
  'v4-auth-fixed-height-v10.js?v=20261122-bidoors25'
 ])assert(html.includes(asset),'Missing R25 version: '+asset);
-assert(build.includes('20261122-motion26'));
-console.log('PASS: R26 fine scene-right dust, bidirectional halves, 95% layout, scene05 PDF and card-width ribbon geometry');
+assert(build.includes('20261122-clean28'));
+console.log('PASS: R28 unused particle cleanup; 95% layout, PDF demo and proportional MST ribbon preserved');

@@ -151,3 +151,64 @@ html.at-signin-page #webLoginDialog[data-at-auth-pinned="true"] .web-dialog-stat
     font-size:9.45px!important;
   }
 }
+
+/* R20: ONLY the approved R19 title/back in the /signin auth card.
+   Avoid transparent text fills and UA-dark buttons on the light theme.
+   No card geometry, animation timing, opacity of scenes or layout changes. */
+html.at-signin-page[data-at-theme="light"] #webLoginDialog[data-at-auth-pinned="true"]
+.at-auth-pinned-head > h2{
+  color:#18202b!important;
+  -webkit-text-fill-color:#18202b!important;
+  opacity:1!important;
+  filter:none!important;
+}
+html.at-signin-page[data-at-theme="dark"] #webLoginDialog[data-at-auth-pinned="true"]
+.at-auth-pinned-head > h2{
+  color:#f4f4f5!important;
+  -webkit-text-fill-color:#f4f4f5!important;
+  opacity:1!important;
+  filter:none!important;
+}
+html.at-signin-page[data-at-theme="light"] #webLoginDialog
+.at-auth-pinned-head > button#atAuthPinnedBack{
+  background:#fff!important;
+  color:#18202b!important;
+  border:1px solid #cbd5df!important;
+  box-shadow:none!important;
+  -webkit-text-fill-color:#18202b!important;
+}
+html.at-signin-page[data-at-theme="dark"] #webLoginDialog
+.at-auth-pinned-head > button#atAuthPinnedBack{
+  background:#202229!important;
+  color:#f4f4f5!important;
+  border:1px solid #50545e!important;
+  box-shadow:none!important;
+  -webkit-text-fill-color:#f4f4f5!important;
+}
+html.at-signin-page #webLoginDialog .at-auth-pinned-head >
+button#atAuthPinnedBack:focus-visible{
+  outline:2px solid var(--brand-strong);
+  outline-offset:2px;
+}
+/* Move the existing scroll caption to unused TOP-RIGHT space of the
+   sticky three-scene theatre; it naturally disappears after scene 03.
+   Keep the footer progress/scene label and all other scene positions. */
+@media(min-width:820px){
+  html.at-signin-page #story-reel .at-story-scroll-hint{
+    position:absolute;top:8px;right:16px;z-index:7;
+    display:inline-flex;align-items:center;justify-content:flex-end;
+    gap:4px;max-width:185px;width:max-content;
+    padding:2px 1px;margin:0;
+    color:var(--ink-faint);font-size:9px;
+    font-weight:800;letter-spacing:.055em;
+    white-space:nowrap;line-height:1.2;
+    pointer-events:none;
+  }
+  html.at-signin-page #story-reel .at-story-scroll-hint b{
+    font-size:13px;color:var(--brand-strong);
+    font-weight:900;line-height:1;
+  }
+}
+@media(max-width:819px){
+  html.at-signin-page #story-reel .at-story-scroll-hint{display:none!important}
+}

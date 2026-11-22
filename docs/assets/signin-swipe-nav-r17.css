@@ -202,7 +202,14 @@ button#atAuthPinnedBack:focus-visible{
     color:var(--ink-faint);font-size:9px;
     font-weight:800;letter-spacing:.055em;
     white-space:nowrap;line-height:1.2;
-    pointer-events:none;
+    pointer-events:auto;cursor:pointer;
+    appearance:none;border:0;background:transparent;
+    font-family:inherit;text-decoration:none;
+    -webkit-tap-highlight-color:transparent;
+  }
+  html.at-signin-page .at-story-scroll-hint:focus-visible{
+    outline:2px solid var(--brand-strong);outline-offset:3px;
+    border-radius:3px;
   }
   html.at-signin-page .at-story-scroll-hint b{
     font-size:13px;color:var(--brand-strong);

@@ -1,21 +1,28 @@
-/* AutoTax interface context-menu guard v1.
- * This guards the browser's right-click menu. It is NOT screenshot/DRM
- * protection: OS screenshot keys, external cameras and DevTools remain
- * outside the control of normal Web, Lite and PWA pages.
- * Allow touch long-press selection to preserve mobile copy/paste and
- * invoice data entry. No changes to downloads, PDF viewers or clipboard. */
+/* AutoTax R25: best-effort browser/PWA interaction deterrents.
+ * Context-menu suppression and PrintScreen key-event cancellation are NOT
+ * screenshot protection: OS shortcuts, system recording, other devices,
+ * developer tools, or direct network calls cannot be blocked by page JS.
+ * Keep inputs, clipboard copy/paste, native PDF pinch zoom working. */
 (function(){
   'use strict';
   if(window.__autotaxContextMenuGuardV1)return;
   window.__autotaxContextMenuGuardV1=true;
   let lastTouch=Number.NEGATIVE_INFINITY;
-  document.addEventListener('touchstart',function(){
-    lastTouch=Date.now();
-  },{capture:true,passive:true});
+  document.addEventListener('touchstart',function(){lastTouch=Date.now()},{
+    capture:true,passive:true
+  });
   document.addEventListener('contextmenu',function(event){
-    // Browser touch selection is not a desktop right-click. Leave native
-    // edit/copy handles usable on Android even in standalone PWA mode.
-    if(Date.now()-lastTouch<1700)return;
+    const node=event.target instanceof Element?event.target:null;
+    const editable=node?.closest('input,textarea,select,[contenteditable="true"],[role="textbox"]');
+    // Keep native selection and accessibility tools in editable fields.
+    if(editable && Date.now()-lastTouch<1700)return;
     event.preventDefault();
+  },{capture:true});
+  document.addEventListener('keydown',function(event){
+    // Some desktop browsers deliver this key event; others/systems do not.
+    if(event.key==='PrintScreen'||event.code==='PrintScreen'){
+      event.preventDefault();
+      event.stopPropagation();
+    }
   },{capture:true});
 })();

@@ -16,6 +16,15 @@
   const progressBar = document.getElementById('story-progress-line');
   const stepLabel = document.getElementById('story-step-label');
   if (!reel || !sticky || !panels.length || !sections.length) return;
+  // Native proximity snap points: discrete scroll destinations for the first
+  // three chapters without trapping the wheel or short/long content sections.
+  const snapMarkers = panels.map(() => {
+    const marker=document.createElement('span');
+    marker.className='at-cinema-snap-marker';
+    marker.setAttribute('aria-hidden','true');
+    reel.appendChild(marker);
+    return marker;
+  });
   const clamp = n => Math.max(0, Math.min(1, n));
   const smooth = n => { const t=clamp(n); return t*t*(3-2*t); };
   const names = panels.map((p,i) => p.dataset.storyName || 'CẢNH '+(i+1));
@@ -65,6 +74,9 @@
     // The existing desktop three-panel theatre remains sticky and uses native scroll.
     if (desktop.matches && window.innerHeight >= 580) {
       const travel=Math.max(1,reel.offsetHeight-sticky.offsetHeight);
+      snapMarkers.forEach((marker,index) => {
+        marker.style.top=(travel*index/Math.max(1,panels.length-1)).toFixed(1)+'px';
+      });
       const progress=clamp((66-reelRect.top)/travel);
       const position=progress*(panels.length-1);
       const current=Math.max(0,Math.min(panels.length-1,Math.round(position)));

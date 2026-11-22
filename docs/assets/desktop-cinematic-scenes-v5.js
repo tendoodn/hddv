@@ -50,6 +50,12 @@
       return;
     }
     if (first || !curtain) return;
+    if(isSignin && doorViewport.matches &&
+       (key.startsWith('story-')||key==='section-tinh-nang')){
+      wipeAnimation?.cancel();
+      curtain.classList.remove('at-cinema-sweep');
+      return;
+    }
     // /signin: animate on the compositor, without forced layout at a
     // chapter boundary. Other routes and older engines keep the CSS wipe.
     if(root.classList.contains('at-signin-page')&&typeof curtain.animate==='function'){
@@ -72,7 +78,7 @@
     if (event.animationName === 'at-cinema-wipe') curtain.classList.remove('at-cinema-sweep');
   });
   function clearMotion() {
-    root.classList.remove('at-cinema-v5','at-cinema-forced','at-cinema-door-r21');
+    root.classList.remove('at-cinema-v5','at-cinema-forced','at-cinema-door-r21','at-r21-door-early');
     root.dataset.atCinema = 'off';
     activeKey = '';
     wipeAnimation?.cancel();wipeAnimation=null;
@@ -105,10 +111,12 @@
     // R21 replaces only /signin chapters 01-04 with flat sliding doors.
     // The intro route and mobile retain the exact R20 scene renderer.
     const doors=isSignin&&doorViewport.matches;
-    root.classList.toggle('at-cinema-door-r21',doors);
+    if(root.classList.contains('at-cinema-door-r21')!==doors)
+      root.classList.toggle('at-cinema-door-r21',doors);
     const height = Math.max(320,window.innerHeight||800);
     const reelRect = reel.getBoundingClientRect();
     const reelVisible = reelRect.bottom > 70 && reelRect.top < height * .83;
+    if(doors && reelVisible)root.classList.add('at-r21-door-early');
     // The existing desktop three-panel theatre remains sticky and uses native scroll.
     if (desktop.matches && window.innerHeight >= 580) {
       const travel=Math.max(1,reel.offsetHeight-sticky.offsetHeight);
@@ -182,7 +190,7 @@
 
     // Non-sticky sections open like independent scenes. Their cards stagger in,
     // and the dashboard illustrations animate while they are in view.
-    let dominant=null, best=Infinity;
+    let dominant=null, best=Infinity, fourthRect=null;
     // The remaining 7 sections cannot be visible while scenes 01-02
     // occupy the viewport; omit their rect reads and style invalidations.
     const deepIntro=root.classList.contains('at-signin-page')&&reelVisible&&reelRect.bottom>height*1.15;
@@ -195,6 +203,7 @@
       sectionMode='sections';
     for (const section of sections) {
       const rect=section.getBoundingClientRect();
+      if(section.id==='tinh-nang')fourthRect=rect;
       const visible=rect.top < height*.86 && rect.bottom > height*.08;
       const near=rect.top < height*1.20 && rect.bottom > -height*.24;
       section.classList.toggle('at-cinema-near',near);
@@ -206,17 +215,20 @@
     }
     }
     if(doors){
-      // Scene 04 is a regular document section: move its CONTENT in from the
-      // right while scene 03 exits left, without changing any section geometry.
+      // Scene 04 is a regular document section. Reuse its rect from the
+      // already-running section observer, not a second forced layout read.
       const fourth=sections.find(section=>section.id==='tinh-nang');
-      if(fourth){
-        const rect=fourth.getBoundingClientRect();
+      if(fourth && fourthRect){
         const header=66;
         const total=Math.max(1,height*.90-header);
-        const entering=clamp((height*.90-rect.top)/total);
+        const entering=clamp((height*.90-fourthRect.top)/total);
         fourth.style.setProperty('--at-door-four-x',
           ((1-entering)*100).toFixed(3)+'vw');
       }
+      const early=reelVisible||!!(fourthRect &&
+        fourthRect.top<height*.9 && fourthRect.bottom>66);
+      if(root.classList.contains('at-r21-door-early')!==early)
+        root.classList.toggle('at-r21-door-early',early);
     }
     if (!reelVisible && dominant) wipeTo('section-'+dominant.id);
   }

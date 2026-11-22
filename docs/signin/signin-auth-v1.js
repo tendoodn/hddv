@@ -41,7 +41,7 @@
   if(login&&!login.open)login.show();
   const animate=changed&&outgoing&&incoming&&panel&&
     typeof outgoing.animate==='function'&&typeof incoming.animate==='function'&&
-    matchMedia('(prefers-reduced-motion:no-preference)').matches;
+    new URLSearchParams(location.search).get('motion')!=='off';
   const before=animate?outgoing.getBoundingClientRect():null;
   const panelBounds=animate?panel.getBoundingClientRect():null;
   activeScreen=id;

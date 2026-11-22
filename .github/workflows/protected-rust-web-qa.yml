@@ -19,10 +19,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: wasm32-unknown-unknown
+      - uses: actions/checkout@v5
+      - name: Enable WASM Rust target
+        run: rustup target add wasm32-unknown-unknown
       - name: Gateway authorization static preflight
         run: node --test cloudflare/pages/protected-rust-auth-boundary.test.mjs
       - name: Rust native tests
@@ -34,7 +33,7 @@ jobs:
       - name: Build isolated staging ZIP
         run: node scripts/build-protected-web-preview.mjs
       - name: Upload isolated preview
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: autotax-web-protected-rust-preview
           path: dist/protected-rust-web/*

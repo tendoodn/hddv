@@ -18,6 +18,7 @@
   // Inserting relative to a non-child throws NotFoundError and stops sizing.
   panel.insertBefore(spacer,footer);
   let raf=0,measuring=false,target=0;
+  const naturalHeights=new Map();
 
   function naturalHeight(){
     sheet.classList.add('at-v4-measure');
@@ -28,7 +29,11 @@
   }
   function adjustSpacer(){
     if(!desktop.matches||!target)return;
-    const normal=naturalHeight();
+    // Never hide/show the complete sheet while switching between forms.
+    // Previous naturalHeight() here toggled visibility:hidden on the card,
+    // producing a visible flash on each auth-screen mutation.
+    const active=panel.dataset.authScreen||screens.find(s=>!s.hidden)?.id||ids[0];
+    const normal=naturalHeights.get(active)||target;
     spacer.style.setProperty('--at-v4-paper-spacer',
       Math.max(0,Math.ceil(target-normal))+'px');
   }
@@ -46,7 +51,9 @@
     try{
       for(const active of screens){
         screens.forEach(s=>{s.hidden=s!==active});
-        largest=Math.max(largest,naturalHeight());
+        const height=naturalHeight();
+        naturalHeights.set(active.id,height);
+        largest=Math.max(largest,height);
       }
     }finally{
       screens.forEach((s,i)=>{s.hidden=original[i]});

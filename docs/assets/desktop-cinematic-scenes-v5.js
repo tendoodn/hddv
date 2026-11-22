@@ -102,26 +102,17 @@
       panel.style.removeProperty('--at-door-opacity');
       panel.style.removeProperty('--at-r22-left-offset');
       panel.style.removeProperty('--at-r22-right-offset');
-      panel.style.removeProperty('--at-r24-right-zoom');
-      panel.style.removeProperty('--at-r24-right-visible');
-      panel.style.removeProperty('--at-r24-dust-opacity');
-      panel.style.removeProperty('--at-r24-shatter');
       for(const key of ['--at-r26-root-opacity','--at-r26-root-scale',
         '--at-r26-left-x','--at-r26-left-opacity','--at-r26-left-scale',
-        '--at-r26-right-x','--at-r26-right-opacity','--at-r26-dust-opacity',
-        '--at-r26-dust-scatter','--at-r27-right-opacity','--at-r27-right-blur',
-        '--at-r27-right-y','--at-r27-mote-opacity',
-        '--at-r27-mote-scatter'])panel.style.removeProperty(key);
+        '--at-r26-right-x','--at-r26-right-opacity',
+        '--at-r27-right-opacity','--at-r27-right-blur',
+        '--at-r27-right-y'])panel.style.removeProperty(key);
       for(const key of ['--at-r25-first-opacity','--at-r25-first-dust','--at-r25-first-scatter',
         '--at-r25-page-zoom','--at-r25-page-opacity',
         '--at-r25-three-left','--at-r25-three-right'])panel.style.removeProperty(key);
-      delete panel.dataset.atR24;
-      delete panel.dataset.atR25;
-      delete panel.dataset.atDoorMode;
       delete panel.dataset.atDoorVisible;
       delete panel.dataset.atDoorX;
       delete panel.dataset.atDoorY;
-      delete panel.dataset.atDoorHalf;
     }
     sections.find(section=>section.id==='tinh-nang')?.style.removeProperty('--at-door-four-x');
     r26Cache.forEach(cache=>{for(const k of Object.keys(cache))delete cache[k]});
@@ -224,8 +215,6 @@
             set('--at-r26-left-opacity','1');
             set('--at-r26-left-scale','1');
             set('--at-r26-right-opacity','1');
-            set('--at-r26-dust-opacity','0');
-            set('--at-r26-dust-scatter','0');
           };
           let x=0,shown=true;
           // The old R25 whole-panel dust/zoom is superseded by per-half R26.
@@ -241,9 +230,6 @@
               set('--at-r26-left-opacity',reverse?'1':(1-exit).toFixed(4));
               set('--at-r26-left-scale',reverse?'1':(1-.14*exit).toFixed(4));
               set('--at-r26-right-opacity',(1-ease(p)).toFixed(4));
-              set('--at-r26-dust-opacity',
-                reverse?'0':(.90*Math.sin(Math.PI*p)).toFixed(4));
-              set('--at-r26-dust-scatter',reverse?'0':ease(p).toFixed(4));
             }else{
               resetSide();
             }
@@ -266,10 +252,6 @@
                 (.86+.14*fade).toFixed(4):'1');
               set('--at-r26-right-x','0vw');
               set('--at-r26-right-opacity',fade.toFixed(4));
-              set('--at-r26-dust-opacity',outgoing?
-                (.90*Math.sin(Math.PI*p)).toFixed(4):'0');
-              set('--at-r26-dust-scatter',outgoing?
-                ease(1-p).toFixed(4):'0');
             }else if(!reverse){
               const opening=ease(t);
               set('--at-r26-left-x',pct(110*opening));
@@ -277,8 +259,6 @@
               set('--at-r26-left-opacity','1');
               set('--at-r26-left-scale','1');
               set('--at-r26-right-opacity','1');
-              set('--at-r26-dust-opacity','0');
-              set('--at-r26-dust-scatter','0');
             }else{
               resetSide();
             }
@@ -296,8 +276,6 @@
               set('--at-r26-left-opacity','1');
               set('--at-r26-left-scale','1');
               set('--at-r26-right-opacity','1');
-              set('--at-r26-dust-opacity','0');
-              set('--at-r26-dust-scatter','0');
             }else{
               resetSide();
             }
@@ -306,11 +284,9 @@
               panel.style.setProperty('--at-door-y','0vh');
             }
           }
-          // R27 preview: match the approved auth-title dissolve on the
-          // RIGHT halves of 01↔02. Exit = tiny motes rising ±8px / 12px,
-          // 225ms-equivalent ease-in; entry = 4px blur / 5px rise with a
-          // 300ms-equivalent ease-out. This is scroll-progress driven,
-          // reversible and does not introduce timers, WAAPI or extra RAFs.
+          // R28 cleanup: retain the auth-title timing and real right-half
+          // blur/opacity, without leftover R24/R25/R26 decorative particles.
+          // The reversal remains scroll-progress driven and compositor-based.
           if(index<=1){
             const setRight=(name,value)=>r26Set(index,name,value);
             if(!segment23){
@@ -322,18 +298,13 @@
               const opacity=outgoing?1-eased:eased;
               const blur=outgoing?3*eased:4*(1-eased);
               const travel=outgoing?-9*eased:5*(1-eased);
-              const motes=outgoing?.70*Math.sin(Math.PI*phase):0;
               setRight('--at-r27-right-opacity',opacity.toFixed(4));
               setRight('--at-r27-right-blur',blur.toFixed(3)+'px');
               setRight('--at-r27-right-y',travel.toFixed(3)+'px');
-              setRight('--at-r27-mote-opacity',motes.toFixed(4));
-              setRight('--at-r27-mote-scatter',outgoing?eased.toFixed(4):'0');
             }else{
               setRight('--at-r27-right-opacity','1');
               setRight('--at-r27-right-blur','0px');
               setRight('--at-r27-right-y','0px');
-              setRight('--at-r27-mote-opacity','0');
-              setRight('--at-r27-mote-scatter','0');
             }
           }
           const nextX=x.toFixed(3)+'%';

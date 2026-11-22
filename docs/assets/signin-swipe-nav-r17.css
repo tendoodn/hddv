@@ -228,13 +228,36 @@ button#atAuthPinnedBack:focus-visible{
     zoom:.95;
     width:100%;
   }
-  /* Rebalance viewport-height units after zoom so the sticky theatre still
-     fills the actual visible screen instead of leaving a blank 5% band. */
-  html.at-signin-page #story-reel{
-    height:calc(347.368421svh - 66px);
+}
+/* Critical mobile overlap fix: ONLY desktop has the 3-scene pinned reel.
+   On phones the three story panels MUST grow naturally; the previous
+   unguarded fixed 347svh reel clipped scene 03 and let scene 04 overlap. */
+@media (min-width:820px) and (min-height:580px) {
+  @supports (zoom:.95) {
+    html.at-signin-page #story-reel{
+      height:calc(347.368421svh - 66px);
+    }
+    html.at-signin-page #story-reel .story-sticky{
+      height:calc(105.263158svh - 66px);
+    }
+  }
+}
+@media (max-width:819px), (max-height:579px) {
+  html.at-signin-page #story-reel,
+  html.at-signin-page #story-reel .story-sticky{
+    height:auto!important;
+    max-height:none!important;
   }
   html.at-signin-page #story-reel .story-sticky{
-    height:calc(105.263158svh - 66px);
+    position:relative!important;
+    top:auto!important;
+    overflow:visible!important;
+  }
+  html.at-signin-page #story-reel .story-panel{
+    position:relative!important;
+    min-height:0!important;
+    height:auto!important;
+    transform:none!important;
   }
 }
 /* Scene 09: keep the red diagonal ribbon wholly aligned to its own card.

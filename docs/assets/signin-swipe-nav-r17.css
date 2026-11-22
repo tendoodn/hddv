@@ -358,3 +358,43 @@ html.at-signin-page #goi .plan-card.plan-featured .plan-ribbon{
   text-align:center!important;
   z-index:2;
 }
+
+/* R28 scene 09/10 targeted typography fit: keep cards and page effects intact.
+   Scene 09 intro uses less vertical space so pricing cards remain in view;
+   Scene 10's SECOND heading line stays on a single row on desktop. */
+@media (min-width:820px) {
+  html.at-signin-page #goi.scene-section {
+    padding-top:clamp(12px,1.65vh,20px);
+    padding-bottom:clamp(18px,3vh,32px);
+  }
+  html.at-signin-page #goi .section-intro {
+    max-width:770px;
+    margin-bottom:clamp(12px,1.8vh,18px);
+  }
+  html.at-signin-page #goi .section-kicker {
+    font-size:.60rem;
+    line-height:1.3;
+  }
+  html.at-signin-page #goi .section-intro h2 {
+    font-size:clamp(1.55rem,2.4vw,2.15rem);
+    line-height:1.08;
+    margin-top:.35rem;
+    letter-spacing:-.035em;
+  }
+  html.at-signin-page #goi .section-intro p {
+    max-width:720px;
+    font-size:clamp(.75rem,.83vw,.85rem);
+    line-height:1.43;
+    margin-top:.45rem;
+  }
+  html.at-signin-page #lien-he .cta-panel > .relative {
+    max-width:min(100%,1050px);
+  }
+  html.at-signin-page #lien-he .cta-panel h2 > .gradient-text {
+    display:block;
+    white-space:nowrap;
+    font-size:clamp(1.55rem,2.7vw,2.85rem);
+    line-height:1.13;
+    letter-spacing:-.045em;
+  }
+}

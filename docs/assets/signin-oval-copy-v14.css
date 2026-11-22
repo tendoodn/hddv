@@ -1,0 +1,80 @@
+/* AutoTax /signin: ONLY fit the text of scenes 01 and 02 into
+   their existing red oval. The oval, illustrations, cards, animation
+   and every other scene are intentionally untouched. */
+@media (min-width:1100px) and (min-height:640px) {
+  html.at-signin-page #story-reel #dang-nhap .story-copy,
+  html.at-signin-page #story-reel #trang-chu .story-copy {
+    position:relative;
+    left:clamp(38px,4.1vw,68px);
+    top:clamp(28px,4.8vh,44px);
+    width:min(465px,100%);
+    max-width:465px;
+    min-width:0;
+    box-sizing:border-box;
+  }
+  html.at-signin-page #story-reel #dang-nhap .signin-product {
+    margin-bottom:14px;
+  }
+  html.at-signin-page #story-reel #dang-nhap .signin-headline h1 {
+    font-size:clamp(2.35rem,3.15vw,3.1rem);
+    line-height:1.11;
+    max-width:440px;
+  }
+  html.at-signin-page #story-reel #dang-nhap .signin-copy-detail > p {
+    max-width:440px;
+    line-height:1.55;
+    margin-top:12px;
+    font-size:clamp(.82rem,.94vw,.92rem);
+  }
+  html.at-signin-page #story-reel #dang-nhap .signin-benefits {
+    margin-top:12px;
+    gap:8px;
+  }
+  html.at-signin-page #story-reel #trang-chu .story-copy h2 {
+    font-size:clamp(2.24rem,3vw,3.02rem);
+    line-height:1.13;
+    max-width:450px;
+  }
+  html.at-signin-page #story-reel #trang-chu .story-copy > p:not(.tiny-disclaimer) {
+    margin-top:13px;
+    max-width:445px;
+    line-height:1.52;
+    font-size:clamp(.82rem,.94vw,.92rem);
+  }
+  html.at-signin-page #story-reel #trang-chu .story-feature-pills {
+    margin-top:12px;
+    gap:6px;
+  }
+  html.at-signin-page #story-reel #trang-chu .story-actions {
+    margin-top:15px;
+    gap:9px;
+  }
+  html.at-signin-page #story-reel #trang-chu .tiny-disclaimer {
+    margin-top:9px!important;
+    max-width:430px;
+  }
+}
+/* Compact desktop: the red ellipse is smaller, so constrain text more.
+   No changes to the mobile stacked layout, which has no oval backdrop. */
+@media (min-width:820px) and (max-width:1099px) and (min-height:580px) {
+  html.at-signin-page #story-reel #dang-nhap .story-copy,
+  html.at-signin-page #story-reel #trang-chu .story-copy {
+    position:relative;
+    left:clamp(8px,1.8vw,23px);
+    top:clamp(8px,2vh,20px);
+    max-width:min(100%,420px);
+  }
+  html.at-signin-page #story-reel #dang-nhap .signin-headline h1,
+  html.at-signin-page #story-reel #trang-chu .story-copy h2 {
+    font-size:clamp(1.8rem,3vw,2.35rem);
+    line-height:1.13;
+  }
+  html.at-signin-page #story-reel #dang-nhap .signin-product {margin-bottom:9px}
+  html.at-signin-page #story-reel #dang-nhap .signin-benefits {gap:6px;margin-top:10px}
+  html.at-signin-page #story-reel #trang-chu .story-actions {margin-top:12px}
+  html.at-signin-page #story-reel #trang-chu .story-feature-pills {margin-top:9px}
+  html.at-signin-page #story-reel #trang-chu .story-copy > p:not(.tiny-disclaimer) {
+    margin-top:10px;
+    line-height:1.42;
+  }
+}

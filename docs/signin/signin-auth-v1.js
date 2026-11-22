@@ -44,6 +44,9 @@
   };
   if(paper&&!paper.open)paper.show();
   activeScreen=id;
+  // The shared title dissolves independently; paper and all four anchors stay still.
+  window.AutoTaxAuthPinnedHeader?.setScreen(id,changed&&
+   new URLSearchParams(location.search).get('motion')!=='off');
   const animate=changed&&outgoing&&incoming&&stage&&
    typeof outgoing.animate==='function'&&typeof incoming.animate==='function'&&
    new URLSearchParams(location.search).get('motion')!=='off';

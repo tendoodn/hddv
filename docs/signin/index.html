@@ -5599,7 +5599,7 @@ html[data-at-theme="dark"] #goi .text-amber-300 {
     <a href="#goi" class="scene-dot" aria-label="Gói sử dụng"><span>09</span></a>
     <a href="#lien-he" class="scene-dot" aria-label="Bắt đầu"><span>10</span></a>
   </nav>
-  <span class="at-story-scroll-hint" aria-hidden="true">CUỘN ĐỂ CHUYỂN CẢNH <b>↓</b></span>
+  <button class="at-story-scroll-hint" id="at-story-auto-tour" type="button" aria-pressed="false" aria-label="Tự động trình diễn chậm các cảnh từ đầu đến cuối trang" title="Bấm để xem trình diễn tự động; bấm lần nữa hoặc thao tác thủ công để dừng">CUỘN ĐỂ CHUYỂN CẢNH <b>↓</b></button>
 
   <main id="noi-dung">
     <div id="story-reel" class="story-reel" aria-label="Khám phá hai trụ cột AutoTax">
@@ -6029,6 +6029,8 @@ html[data-at-theme="dark"] #goi .text-amber-300 {
       else link.removeAttribute('aria-current');
     }
   };
+  // A single shared state writer for rail, header and the scroll director.
+  window.AutoTaxMarkSceneActive=setActiveScene;
   setActiveScene((document.querySelector('[data-story-panel]')||sceneSections[0]||{id:'dang-nhap'}).id);
   let curtainTimeout;
   for (const link of document.querySelectorAll('a[href^="#"]')) {
@@ -6067,6 +6069,13 @@ html[data-at-theme="dark"] #goi .text-amber-300 {
     [...sceneSections, ...document.querySelectorAll('.story-panel')].forEach(scene => sceneObserver.observe(scene));
 
     const activeObserver = new IntersectionObserver((entries) => {
+      // Scenes 01–03 are sticky. A section 04 intersection can begin while
+      // 03 is still visible; it must NEVER steal the red rail highlight.
+      const intro=document.getElementById('story-reel')?.getBoundingClientRect();
+      const headerHeight=document.getElementById('site-header')?.getBoundingClientRect().height||66;
+      if(intro && intro.bottom>headerHeight+4 &&
+         intro.top<window.innerHeight*.85 &&
+         matchMedia('(min-width:820px) and (min-height:580px)').matches)return;
       const visible = entries.filter(entry => entry.isIntersecting).sort((a,b) => b.intersectionRatio-a.intersectionRatio);
       if (!visible.length) return;
       setActiveScene(visible[0].target.id);
@@ -6317,7 +6326,11 @@ html[data-at-theme="dark"] #goi .text-amber-300 {
     const top=docTop-window.scrollY;
     const bottom=top+reelHeight;
     if (desktop && bottom > 66 && top < vh * .6) {
-      if (storyActive !== current) setActiveScene(storyPanels[current].id);
+      // Repair any stale active rail state, including direct #ai-tendoo clicks.
+      const activeId=storyPanels[current].id;
+      if(storyActive!==current ||
+         !document.querySelector('.scene-dot[href="#'+activeId+'"].is-active'))
+        setActiveScene(activeId);
     }
     storyActive=current;
   }

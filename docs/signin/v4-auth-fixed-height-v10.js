@@ -22,7 +22,7 @@
   let raf=0,measuring=false;
   const measure=()=>{
     raf=0;
-    if(measuring)return;
+    if(measuring||viewport.dataset.atAuthSwiping==='true')return;
     measuring=true;
     viewport.classList.add('at-auth-measuring');
     viewport.style.removeProperty('--at-auth-stage-height');

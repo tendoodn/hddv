@@ -215,3 +215,23 @@
     opacity:1 !important;
   }
 }
+
+/* Scroll proximity gives the pinned chapter stages real scene destinations.
+   Unlike mandatory snapping, long content sections remain freely scrollable. */
+@media (min-width:820px) and (min-height:580px) {
+  html.at-cinema-v4 {scroll-snap-type:y proximity}
+  html.at-cinema-v4 #story-reel .at-cinema-snap-marker {
+    position:absolute;
+    left:0;
+    width:1px;
+    height:1px;
+    opacity:0;
+    pointer-events:none;
+    scroll-snap-align:start;
+    scroll-margin-top:66px;
+  }
+  html.at-cinema-v4 #noi-dung > section.scene-section {
+    scroll-snap-align:start;
+    scroll-margin-top:66px;
+  }
+}

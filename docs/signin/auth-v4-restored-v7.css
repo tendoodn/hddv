@@ -1,0 +1,215 @@
+/*
+ * AutoTax /signin V4 visual restoration (V7).
+ * Keep the V4 block-flow card and its original dimensions, spacing,
+ * field grid, padding, input heights, and authentication logic.
+ * No 3D transformations, opacity filtering or motion layers on readable text.
+ */
+@media (min-width:820px) {
+  /* Legacy inline controller applies filter:blur(var(--story-blur)) to
+     ALL story panels, including scene 02. Keep all desktop copy rasterized
+     at normal resolution, not through a filtered/composited parent. */
+  html.at-cinema-v5 #story-reel .story-panel {
+    filter:none!important;
+    will-change:auto!important;
+  }
+  html.at-cinema-v5 #story-reel .story-panel .story-copy {
+    transform:none!important;
+    translate:none!important;
+    filter:none!important;
+  }
+  html.at-cinema-v5 #story-reel .story-panel .story-copy > * {
+    filter:none!important;
+  }
+  html.at-cinema-v5 #story-reel .story-sticky:has(#dang-nhap.at-cinema-current)::after {
+    opacity:0!important;
+    filter:none!important;
+  }
+  html.at-cinema-v5 #story-reel #dang-nhap.story-panel {
+    transform:none!important;
+    filter:none!important;
+    backdrop-filter:none!important;
+    perspective:none!important;
+    rotate:none!important;
+    scale:1!important;
+    will-change:auto!important;
+    backface-visibility:visible!important;
+  }
+  html.at-cinema-v5 #story-reel #dang-nhap.story-panel.at-cinema-current {
+    opacity:1!important;
+  }
+  html.at-cinema-v5 #story-reel #dang-nhap.story-panel::after {
+    display:none!important;
+    content:none!important;
+  }
+  html.at-cinema-v5 #story-reel #dang-nhap .story-layout,
+  html.at-cinema-v5 #story-reel #dang-nhap .signin-layout,
+  html.at-cinema-v5 #story-reel #dang-nhap .signin-preview-wrap,
+  html.at-cinema-v5 #story-reel #dang-nhap .story-copy {
+    transform:none!important;
+    filter:none!important;
+    translate:none!important;
+    rotate:none!important;
+    scale:1!important;
+    perspective:none!important;
+    will-change:auto!important;
+  }
+  html.at-cinema-v5 #story-reel #dang-nhap .story-copy h1,
+  html.at-cinema-v5 #story-reel #dang-nhap .story-copy h2,
+  html.at-cinema-v5 #story-reel #dang-nhap .story-copy > p {
+    animation:none!important;
+    filter:none!important;
+    transform:none!important;
+    translate:none!important;
+    opacity:1!important;
+  }
+
+  /* Even with ?motion=off, the legacy renderer may still assign
+     --story-blur and --at-content-drift. Keep desktop copy crisp. */
+  #story-reel .story-panel {
+    filter:none!important;
+    will-change:auto!important;
+  }
+  #story-reel .story-panel .story-copy {
+    filter:none!important;
+    transform:none!important;
+    translate:none!important;
+  }
+  #story-reel #dang-nhap.story-panel {
+    filter:none!important;
+    transform:none!important;
+  }
+
+  #story-reel #dang-nhap .story-layout,
+  #story-reel #dang-nhap .signin-layout,
+  #story-reel #dang-nhap .signin-preview-wrap {
+    transform:none!important;
+    filter:none!important;
+    translate:none!important;
+    perspective:none!important;
+    will-change:auto!important;
+  }
+
+  /* Exact V4 card box model. Do not use flex/grid on the paper itself. */
+  #dang-nhap #webLoginDialog.signin-preview {
+    display:block!important;
+    position:relative;
+    inset:auto;
+    margin:0;
+    padding:24px;
+    width:min(100%,433px);
+    max-width:100%;
+    min-height:0;
+    height:var(--auth-v4-paper-height,auto);
+    max-height:none;
+    overflow:visible!important;
+    box-sizing:border-box;
+    transform:none!important;
+    translate:none!important;
+    rotate:none!important;
+    scale:1!important;
+    filter:none!important;
+    perspective:none!important;
+    will-change:auto!important;
+    -webkit-font-smoothing:auto;
+    text-rendering:optimizeLegibility;
+  }
+  #dang-nhap #webLoginDialog .at-login-form-panel {
+    display:block;
+    width:100%;
+    min-width:0;
+    height:auto;
+    max-height:none!important;
+    overflow:visible!important;
+  }
+  #dang-nhap #webLoginDialog .signin-preview-links {
+    /* Preserve the original V4 normal-flow links and spacing. */
+    display:flex;
+    margin-top:13px;
+  }
+  #dang-nhap #webLoginDialog .signin-preview-foot {
+    margin-top:20px;
+    padding-top:14px;
+  }
+  #dang-nhap #webLoginDialog .auth-v4-paper-spacer {
+    display:block;
+    block-size:var(--auth-v4-spacer-height,0px);
+    pointer-events:none;
+    min-height:0;
+    max-height:none;
+  }
+  #dang-nhap #webLoginDialog.auth-v4-measuring {
+    height:auto!important;
+    min-height:0!important;
+    max-height:none!important;
+    transition:none!important;
+    animation:none!important;
+    visibility:hidden!important;
+  }
+  #dang-nhap #webLoginDialog.auth-v4-measuring .auth-v4-paper-spacer {
+    block-size:0!important;
+  }
+  #dang-nhap #webLoginDialog.auth-v4-measuring .at-login-form-panel > * {
+    animation:none!important;
+    transition:none!important;
+  }
+
+  /* Only font sizes increase, exactly 5% from the V4 values.
+     Input height, border, padding and 2-column registration grid unchanged. */
+  #dang-nhap #webLoginDialog .signin-preview-top {font-size:9.45px}
+  #dang-nhap #webLoginDialog #webLoginTitle {
+    font-size:clamp(1.4175rem,2.1vw,1.8375rem);
+  }
+  #dang-nhap #webLoginDialog .at-login-subtitle {font-size:12.6px}
+  #dang-nhap #webLoginDialog label {font-size:11.55px}
+  #dang-nhap #webLoginDialog input {font-size:12.6px}
+  #dang-nhap #webLoginDialog .signin-help {font-size:10.5px}
+  #dang-nhap #webLoginDialog .signin-submit {font-size:12.6px}
+  #dang-nhap #webLoginDialog .signin-preview-links button {font-size:11.55px}
+  #dang-nhap #webLoginDialog .signin-preview-foot,
+  #dang-nhap #webLoginDialog .signin-support-link {font-size:10.5px}
+  #dang-nhap #webLoginDialog #webSignupDialog h2 {
+    font-size:clamp(1.29045rem,1.929375vw,1.65375rem);
+  }
+  #dang-nhap #webLoginDialog #webSignupForm label {font-size:11.025px}
+  #dang-nhap #webLoginDialog #webSignupForm .at-signup-field input {
+    font-size:11.55px;
+  }
+  #dang-nhap #webLoginDialog .web-dialog-head h2,
+  #dang-nhap #webLoginDialog #webForgotDialog h2 {
+    font-size:clamp(1.2075rem,2.1vw,1.68rem);
+  }
+  #dang-nhap #webLoginDialog .web-dialog-actions button {font-size:11.55px}
+  #dang-nhap #webLoginDialog .autotax-identity-hint,
+  #dang-nhap #webLoginDialog .at-auth-return-note {font-size:10.5px}
+  #dang-nhap #webLoginDialog .web-dialog-status {font-size:10.5px}
+  #dang-nhap #webLoginDialog .at-auth-panel>p {font-size:12.6px}
+
+  /* The inner form changes through opacity/clip, never a transform that
+     would resample and blur glyphs or move the outer invoice-like paper. */
+  #dang-nhap #webLoginDialog .at-login-form-panel[data-auth-screen="webLoginForm"] > #webLoginForm:not([hidden]) {
+    animation:auth-v4-login-open .32s ease-out both;
+  }
+  #dang-nhap #webLoginDialog .at-login-form-panel[data-auth-screen="webSignupDialog"] > #webSignupDialog:not([hidden]) {
+    animation:auth-v4-signup-open .36s ease-out both;
+  }
+  #dang-nhap #webLoginDialog .at-login-form-panel[data-auth-screen="webForgotDialog"] > #webForgotDialog:not([hidden]) {
+    animation:auth-v4-forgot-open .33s ease-out both;
+  }
+}
+@keyframes auth-v4-login-open {
+  from {opacity:.25;clip-path:inset(0 0 0 13%)}
+  to {opacity:1;clip-path:inset(0)}
+}
+@keyframes auth-v4-signup-open {
+  from {opacity:.22;clip-path:inset(0 13% 0 0)}
+  to {opacity:1;clip-path:inset(0)}
+}
+@keyframes auth-v4-forgot-open {
+  from {opacity:.25;clip-path:inset(16% 0 0)}
+  to {opacity:1;clip-path:inset(0)}
+}
+@media (prefers-reduced-motion:reduce) {
+  #dang-nhap #webLoginDialog .at-login-form-panel > * {
+    animation:none!important;
+  }
+}

@@ -9,6 +9,9 @@
  const webAvatar=$('webAvatar'),webGreeting=$('webGreeting');
  const settings=$('atSettingsSection');
  if(!toggle||!edge||!avatar||!greet||!text)return;
+ // The edge control must paint over the account/pricing view (z-index 90).
+ // A child of the fixed sidebar cannot escape its lower stacking context.
+ if(edge.parentElement!==document.body)document.body.appendChild(edge);
 
  const compact=()=>window.AutoTaxMobileNav?.mobile?.()||
   matchMedia('(max-width:900px), (max-width:1100px) and (pointer:coarse)').matches;

@@ -61,7 +61,7 @@ const REQUIRED=['index.html','lite/index.html','web/account-embedded.html','admi
  'signin/signin-browser-theme-v13.css',
  'signin/index.html','gioi-thieu/index.html',
  'assets/desktop-cinematic-scenes-v5.js','assets/desktop-cinematic-scenes-v5.css',
- 'signin/auth-crisp-type-v1.css',
+ 'signin/auth-paper-v6.css','signin/auth-paper-v6.js',
  'manifest.webmanifest','sw.js','auth-extension-bridge.js','web/web.js','web/hddt-api.js'];
 for(const file of REQUIRED)assert(existsSync(join(OUTPUT,file)),'Missing critical website file: '+file);
 // Both landing pages must load the same standalone cinematic asset pair.
@@ -72,8 +72,10 @@ for(const page of ['signin/index.html','gioi-thieu/index.html']){
     'Missing cinematic scene asset '+asset+' in '+page);
  }
  if(page==='signin/index.html'){
-  assert(html.includes('/signin/auth-crisp-type-v1.css?v=20261122-crisp-v1'),
-   'Sign-in typography override missing');
+  for(const file of ['auth-paper-v6.css','auth-paper-v6.js']){
+   assert(html.includes('/signin/'+file+'?v=20261122-paper-v6'),
+    'Sign-in fixed-paper asset missing: '+file);
+  }
  }
 }
 

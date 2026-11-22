@@ -16,7 +16,13 @@
   trigger.setAttribute('aria-label',open?'Đóng menu AutoTax':'Mở menu AutoTax');
   trigger.textContent=open?'×':'☰';
   const inner=document.getElementById('atSidebarToggle');
-  if(inner){inner.setAttribute('aria-expanded',String(open));inner.textContent=mobile()&&open?'×':'☰';inner.title=mobile()&&open?'Đóng menu AutoTax':(open?'Thu gọn menu':'Mở menu AutoTax')}
+  if(inner){
+   inner.setAttribute('aria-expanded',String(open));
+   const glyph=inner.querySelector('.at-side-mobile-toggle-glyph');
+   if(glyph)glyph.textContent=mobile()&&open?'×':'☰';
+   else inner.textContent=mobile()&&open?'×':'☰';
+   inner.title=mobile()&&open?'Đóng menu AutoTax':(open?'Thu gọn menu':'Mở menu AutoTax');
+  }
   backdrop.hidden=!mobile()||!open;
   document.body.classList.toggle('at-mobile-drawer-open',mobile()&&open&&!isGuest());
  }

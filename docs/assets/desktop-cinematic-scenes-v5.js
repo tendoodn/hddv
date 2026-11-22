@@ -41,6 +41,10 @@
     if (activeKey === key) return;
     const first = !activeKey;
     activeKey = key;
+    if (root.classList.contains('at-navigation-jump')) {
+      curtain?.classList.remove('at-cinema-sweep');
+      return;
+    }
     if (first || !curtain) return;
     curtain.classList.remove('at-cinema-sweep');
     // Re-trigger a single CSS keyframe only on chapter changes, never per scroll frame.

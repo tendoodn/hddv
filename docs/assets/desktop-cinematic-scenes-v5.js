@@ -6,6 +6,8 @@
   const root = document.documentElement;
   const desktop = matchMedia('(min-width: 820px)');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const doorViewport = matchMedia('(min-width: 820px) and (min-height: 580px)');
+  const isSignin = root.classList.contains('at-signin-page');
   const motionPreference = new URLSearchParams(location.search).get('motion');
   // Desktop scene motion is on by default. ?motion=off is the explicit
   // accessibility/performance opt-out; ?motion=on remains a testing alias.
@@ -48,6 +50,12 @@
       return;
     }
     if (first || !curtain) return;
+    if(isSignin && doorViewport.matches &&
+       (key.startsWith('story-')||key==='section-tinh-nang')){
+      wipeAnimation?.cancel();
+      curtain.classList.remove('at-cinema-sweep');
+      return;
+    }
     // /signin: animate on the compositor, without forced layout at a
     // chapter boundary. Other routes and older engines keep the CSS wipe.
     if(root.classList.contains('at-signin-page')&&typeof curtain.animate==='function'){
@@ -70,11 +78,17 @@
     if (event.animationName === 'at-cinema-wipe') curtain.classList.remove('at-cinema-sweep');
   });
   function clearMotion() {
-    root.classList.remove('at-cinema-v5','at-cinema-forced');
+    root.classList.remove('at-cinema-v5','at-cinema-forced','at-cinema-door-r21','at-r21-door-early');
     root.dataset.atCinema = 'off';
     activeKey = '';
     wipeAnimation?.cancel();wipeAnimation=null;
     lastSnapTravel=-1;lastActivePanel=-1;sectionMode='';
+    for(const panel of panels){
+      panel.style.removeProperty('--at-door-x');
+      panel.style.removeProperty('--at-door-opacity');
+      delete panel.dataset.atDoorVisible;
+    }
+    sections.find(section=>section.id==='tinh-nang')?.style.removeProperty('--at-door-four-x');
     for (const panel of panels) {
       panel.classList.remove('at-cinema-current');
       if (!desktop.matches) { panel.inert=false; panel.removeAttribute('aria-hidden'); }
@@ -94,9 +108,15 @@
       root.classList.toggle('at-cinema-forced',enabled());
       root.dataset.atCinema='running-v5';
     }
+    // R21 replaces only /signin chapters 01-04 with flat sliding doors.
+    // The intro route and mobile retain the exact R20 scene renderer.
+    const doors=isSignin&&doorViewport.matches;
+    if(root.classList.contains('at-cinema-door-r21')!==doors)
+      root.classList.toggle('at-cinema-door-r21',doors);
     const height = Math.max(320,window.innerHeight||800);
     const reelRect = reel.getBoundingClientRect();
-    const reelVisible = reelRect.bottom > 70 && reelRect.top < height * .83;
+    const reelVisible = reelRect.bottom > (doors?66:70) && reelRect.top < height * .83;
+    if(doors && reelVisible)root.classList.add('at-r21-door-early');
     // The existing desktop three-panel theatre remains sticky and uses native scroll.
     if (desktop.matches && window.innerHeight >= 580) {
       const travel=Math.max(1,reel.offsetHeight-sticky.offsetHeight);
@@ -106,23 +126,56 @@
         });
         lastSnapTravel=travel;
       }
-      const progress=clamp((66-reelRect.top)/travel);
+      // Align exact door endpoints to native /signin anchors, including the
+      // fixed 66px header. The old 66px offset left a visible gap at scene 01.
+      const absoluteY=window.scrollY||0;
+      const reelTop=reelRect.top+absoluteY;
+      const firstAnchor=Math.max(0,reelTop);
+      const middleAnchor=Math.max(firstAnchor+1,
+        reelTop+travel/Math.max(1,panels.length-1)-66);
+      const lastAnchor=Math.max(middleAnchor+1,reelTop+travel-66);
+      const doorPosition=absoluteY<=middleAnchor
+        ?clamp((absoluteY-firstAnchor)/Math.max(1,middleAnchor-firstAnchor))
+        :1+clamp((absoluteY-middleAnchor)/Math.max(1,lastAnchor-middleAnchor));
+      const progress=doors?doorPosition/Math.max(1,panels.length-1)
+        :clamp((66-reelRect.top)/travel);
       const position=progress*(panels.length-1);
       const current=Math.max(0,Math.min(panels.length-1,Math.round(position)));
       const activeNow=reelVisible ? current : -1;
       if(reelVisible)panels.forEach((panel,index) => {
         const delta=index-position, distance=Math.abs(delta);
-        const alpha=Math.pow(clamp(1-distance),.67);
-        panel.style.setProperty('--cinema-alpha',alpha.toFixed(4));
-        panel.style.setProperty('--cinema-x',(delta*205).toFixed(1)+'px');
-        panel.style.setProperty('--cinema-z',(-Math.min(1,distance)*210).toFixed(1)+'px');
-        panel.style.setProperty('--cinema-yaw',(-delta*17).toFixed(2)+'deg');
-        panel.style.setProperty('--cinema-scale',(1-Math.min(1,distance)*.115).toFixed(4));
-        panel.style.setProperty('--cinema-copy-x',(-delta*105).toFixed(1)+'px');
-        panel.style.setProperty('--cinema-visual-x',(delta*125).toFixed(1)+'px');
-        panel.style.setProperty('--cinema-inner-opacity',clamp(1-distance*.8).toFixed(3));
-        panel.style.setProperty('--cinema-clip-left',delta>0?(Math.min(distance*52,100)).toFixed(1)+'%':'0%');
-        panel.style.setProperty('--cinema-clip-right',delta<0?(Math.min(distance*52,100)).toFixed(1)+'%':'0%');
+        if(doors){
+          // Keep outgoing and incoming pages fully opaque: slide both
+          // horizontally like two door leaves. No animated blur, 3D perspective,
+          // scale or clip-path: only compositor-friendly translateX.
+          const reelTop=reelRect.top+(window.scrollY||0);
+          const lastAnchor=reelTop+travel-66;
+          const fourth=clamp(((window.scrollY||0)-lastAnchor)/
+            Math.max(1,sticky.offsetHeight-2));
+          const x=index===panels.length-1&&fourth>0
+            ?-fourth*100:Math.max(-100,Math.min(100,delta*100));
+          panel.style.setProperty('--at-door-x',x.toFixed(3)+'%');
+          const shown=distance<1.001||index===panels.length-1&&fourth>0;
+          // Opacity is an on/off visibility gate only while the pane is
+          // completely offscreen; no fading during a door transition.
+          const visible=shown?'1':'0';
+          if(panel.dataset.atDoorVisible!==visible){
+            panel.dataset.atDoorVisible=visible;
+            panel.style.setProperty('--at-door-opacity',visible);
+          }
+        }else{
+          const alpha=Math.pow(clamp(1-distance),.67);
+          panel.style.setProperty('--cinema-alpha',alpha.toFixed(4));
+          panel.style.setProperty('--cinema-x',(delta*205).toFixed(1)+'px');
+          panel.style.setProperty('--cinema-z',(-Math.min(1,distance)*210).toFixed(1)+'px');
+          panel.style.setProperty('--cinema-yaw',(-delta*17).toFixed(2)+'deg');
+          panel.style.setProperty('--cinema-scale',(1-Math.min(1,distance)*.115).toFixed(4));
+          panel.style.setProperty('--cinema-copy-x',(-delta*105).toFixed(1)+'px');
+          panel.style.setProperty('--cinema-visual-x',(delta*125).toFixed(1)+'px');
+          panel.style.setProperty('--cinema-inner-opacity',clamp(1-distance*.8).toFixed(3));
+          panel.style.setProperty('--cinema-clip-left',delta>0?(Math.min(distance*52,100)).toFixed(1)+'%':'0%');
+          panel.style.setProperty('--cinema-clip-right',delta<0?(Math.min(distance*52,100)).toFixed(1)+'%':'0%');
+        }
         // Commit class/ARIA changes only when crossing a scene boundary,
         // not on every scroll pixel. Continuous CSS variables still animate.
         if(current!==lastActivePanel){
@@ -149,7 +202,7 @@
 
     // Non-sticky sections open like independent scenes. Their cards stagger in,
     // and the dashboard illustrations animate while they are in view.
-    let dominant=null, best=Infinity;
+    let dominant=null, best=Infinity, fourthRect=null;
     // The remaining 7 sections cannot be visible while scenes 01-02
     // occupy the viewport; omit their rect reads and style invalidations.
     const deepIntro=root.classList.contains('at-signin-page')&&reelVisible&&reelRect.bottom>height*1.15;
@@ -162,6 +215,7 @@
       sectionMode='sections';
     for (const section of sections) {
       const rect=section.getBoundingClientRect();
+      if(section.id==='tinh-nang')fourthRect=rect;
       const visible=rect.top < height*.86 && rect.bottom > height*.08;
       const near=rect.top < height*1.20 && rect.bottom > -height*.24;
       section.classList.toggle('at-cinema-near',near);
@@ -172,6 +226,22 @@
       }
     }
     }
+    if(doors){
+      // Scene 04 is a regular document section. Reuse its rect from the
+      // already-running section observer, not a second forced layout read.
+      const fourth=sections.find(section=>section.id==='tinh-nang');
+      if(fourth && fourthRect){
+        const header=68;
+        const total=Math.max(1,height*.90-header);
+        const entering=clamp((height*.90-fourthRect.top)/total);
+        fourth.style.setProperty('--at-door-four-x',
+          ((1-entering)*100).toFixed(3)+'vw');
+      }
+      const early=reelVisible||!!(fourthRect &&
+        fourthRect.top<height*.9 && fourthRect.bottom>66);
+      if(root.classList.contains('at-r21-door-early')!==early)
+        root.classList.toggle('at-r21-door-early',early);
+    }
     if (!reelVisible && dominant) wipeTo('section-'+dominant.id);
   }
   function requestPaint() {
@@ -181,6 +251,7 @@
   window.addEventListener('resize',requestPaint,{passive:true});
   window.addEventListener('pageshow',requestPaint);
   desktop.addEventListener?.('change',requestPaint);
+  doorViewport.addEventListener?.('change',requestPaint);
   reduced.addEventListener?.('change',requestPaint);
   document.addEventListener('visibilitychange',() => {
     root.classList.toggle('at-cinema-paused',document.hidden);

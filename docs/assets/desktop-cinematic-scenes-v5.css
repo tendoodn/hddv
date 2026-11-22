@@ -373,3 +373,73 @@
   from {opacity:.3;scale:.91;filter:brightness(.60)}
   to {opacity:1;scale:1;filter:brightness(1)}
 }
+
+/* R21 /signin desktop: real, sharp sliding-door motion for scene 01-04.
+   Do NOT change R19 auth card sizing, header positions, scene 02 float actors,
+   other sections 05-10, /gioi-thieu, or mobile/tablet stacked layouts. */
+@media (min-width:820px) and (min-height:580px) {
+  html.at-signin-page.at-cinema-door-r21 {
+    scroll-snap-type:none!important;
+  }
+  html.at-signin-page.at-cinema-door-r21 #story-reel .story-panel {
+    transform:translate3d(var(--at-door-x,100%),0,0)!important;
+    opacity:var(--at-door-opacity,0)!important;
+    filter:none!important;
+    clip-path:none!important;
+    backface-visibility:visible;
+    transition:none!important;
+    will-change:transform;
+  }
+  html.at-signin-page.at-cinema-door-r21 #story-reel .story-panel .story-copy,
+  html.at-signin-page.at-cinema-door-r21 #story-reel .story-panel .story-visual,
+  html.at-signin-page.at-cinema-door-r21 #story-reel .story-panel .ai-console {
+    translate:none!important;
+    opacity:1!important;
+  }
+  /* All textual content rides with its containing page, without flashing
+     or dissolving. Scene 02's four FLOAT objects keep their R17 motion. */
+  html.at-signin-page.at-cinema-door-r21 #story-reel .story-panel .story-copy h1,
+  html.at-signin-page.at-cinema-door-r21 #story-reel .story-panel .story-copy h2,
+  html.at-signin-page.at-cinema-door-r21 #story-reel .story-panel .story-copy > p,
+  html.at-signin-page.at-cinema-door-r21 #story-reel .story-panel .story-actions,
+  html.at-signin-page.at-cinema-door-r21 #trang-chu .dash-stat,
+  html.at-signin-page.at-cinema-door-r21 #trang-chu .dash-row,
+  html.at-signin-page.at-cinema-door-r21 #ai-tendoo .ai-console,
+  html.at-signin-page.at-cinema-door-r21 #ai-tendoo .ai-table-row {
+    animation:none!important;
+    filter:none!important;
+  }
+  html.at-signin-page.at-cinema-door-r21 #trang-chu :is(.dash-stat,.dash-row),
+  html.at-signin-page.at-cinema-door-r21 #ai-tendoo :is(.ai-console,.ai-table-row) {
+    opacity:1!important;
+    translate:none!important;
+    scale:1!important;
+  }
+  /* Scene 04 enters horizontally as ONE coherent page instead of dozens
+     of cards animating separately; content stays fully visible throughout. */
+  html.at-signin-page.at-cinema-door-r21 #noi-dung >
+  section#tinh-nang.scene-section > .site-container {
+    animation:none!important;
+    transition:none!important;
+    transform:translate3d(var(--at-door-four-x,100vw),0,0)!important;
+    opacity:1!important;
+    filter:none!important;
+    perspective:none!important;
+    will-change:transform;
+  }
+  html.at-signin-page.at-cinema-door-r21 #tinh-nang .feature-card {
+    animation:none!important;
+    opacity:1!important;
+    translate:none!important;
+    scale:1!important;
+    rotate:none!important;
+  }
+  /* Replace the conflicting legacy vertical wipe only for scenes 01–04. */
+  html.at-signin-page.at-r21-door-early .scene-curtain {
+    opacity:0!important;
+    animation:none!important;
+  }
+  html.at-signin-page.at-cinema-door-r21 #story-reel .story-sticky::after {
+    display:none!important;
+  }
+}

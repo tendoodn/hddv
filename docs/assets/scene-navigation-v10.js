@@ -79,11 +79,20 @@
   }
   // R17: visible frame-by-frame scroll only for explicit /signin navigation.
   let directedFrame=0,directedToken=0,directedActive=false;
+  // R21 controlled wheel steps only for desktop scenes 01-04.
+  const doorIds=['dang-nhap','trang-chu','ai-tendoo','tinh-nang'];
+  let doorWheelSum=0,doorWheelDriving=false,doorWheelLockedUntil=0;
+  const clock=()=>typeof performance!=='undefined'&&performance.now
+    ?performance.now():Date.now();
+  const doorMode=()=>desktop.matches &&
+    root.classList.contains('at-cinema-door-r21') &&
+    new URLSearchParams(location.search).get('motion')!=='off';
   function cancelDirected(){
     ++directedToken;
     if(directedFrame&&typeof window.cancelAnimationFrame==='function')
       window.cancelAnimationFrame(directedFrame);
     directedFrame=0;
+    doorWheelDriving=false;doorWheelSum=0;
     if(!directedActive)return;
     directedActive=false;
     root.classList.remove('at-r17-link-scrolling');
@@ -99,6 +108,7 @@
     const destination=Number.isFinite(customTargetY)?Math.max(0,customTargetY):
       (id==='dang-nhap'?0:getTargetY(node));
     const distance=destination-from;
+    const slowDoor=doorMode()&&doorIds.includes(id);
     directedActive=true;navigatingOutsideStory=true;
     root.classList.add('at-outside-intro-stages');
     root.classList.add('at-r17-link-scrolling');
@@ -113,6 +123,10 @@
       root.classList.remove('at-r17-link-scrolling');
       root.classList.remove('at-navigation-jump');
       navigatingOutsideStory=false;syncSnapMode();
+      if(doorWheelDriving){
+        doorWheelDriving=false;
+        doorWheelLockedUntil=clock()+260;
+      }
     };
     if(Math.abs(distance)<2){
       window.scrollTo({top:destination,behavior:'instant'});end();return true;
@@ -120,9 +134,14 @@
     if(typeof window.requestAnimationFrame!=='function'){
       window.scrollTo({top:destination,behavior:'smooth'});end();return true;
     }
-    // A fast deliberate phone-like swipe: intermediate sections stay visible.
-    const duration=Math.max(680,Math.min(1350,510+Math.sqrt(Math.abs(distance))*9));
-    const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+    // Scene doors deliberately take longer than the old ~700ms scroll.
+    // A cosine curve reduces the start/end jerk without opacity flashes.
+    const duration=slowDoor
+      ?Math.max(1140,Math.min(1690,1140+Math.sqrt(Math.abs(distance))*7))
+      :Math.max(680,Math.min(1350,510+Math.sqrt(Math.abs(distance))*9));
+    const ease=slowDoor
+      ?t=>(1-Math.cos(Math.PI*t))/2
+      :t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
     let started=null;
     const frame=timestamp=>{
       if(token!==directedToken)return;
@@ -194,8 +213,47 @@
     const id=decodeURIComponent(location.hash.slice(1));
     if(valid(id)) requestAnimationFrame(()=>go(id,'instant',false));
   }
-  // Let manual scrolling immediately cancel automated movement.
-  window.addEventListener('wheel',()=>{if(directedActive)cancelDirected()},{passive:true});
+  // Desktop scene 01-04 use one deliberate wheel movement per scene.
+  // Let content scroll naturally on mobile, for motion=off, outside this area,
+  // or when interacting with native scrollable editors.
+  document.addEventListener('wheel',event=>{
+    if(!doorMode()||event.ctrlKey||event.defaultPrevented ||
+       event.target?.closest?.('textarea,select,[contenteditable="true"]'))
+      return;
+    const nodes=doorIds.map(valid);
+    if(nodes.some(node=>!node))return;
+    const targets=nodes.map((node,i)=>i===0?0:getTargetY(node));
+    const y=window.scrollY||0;
+    if(y>targets[3]+70||y<targets[0]-35)return;
+    const nearest=targets.reduce((best,target,i)=>
+      Math.abs(target-y)<Math.abs(targets[best]-y)?i:best,0);
+    const dy=(event.deltaY||0)*(event.deltaMode===1?18:
+      event.deltaMode===2?Math.max(400,window.innerHeight):1);
+    const sign=Math.sign(dy);
+    if(!sign)return;
+    if((nearest===0&&sign<0)||(nearest===3&&sign>0))return;
+    // Do not steal a wheel gesture from a nested scrollable area.
+    for(let el=event.target;el&&el!==document.body;el=el.parentElement){
+      if(el.scrollHeight>el.clientHeight+3 &&
+         /^(auto|scroll)$/.test(getComputedStyle(el).overflowY||''))return;
+    }
+    event.preventDefault();
+    if(directedActive||doorWheelDriving||clock()<doorWheelLockedUntil)return;
+    doorWheelSum+=dy;
+    if(Math.abs(doorWheelSum)<48)return;
+    const move=Math.sign(doorWheelSum);
+    doorWheelSum=0;
+    const next=nearest+move;
+    if(next<0||next>=doorIds.length)return;
+    const node=nodes[next];
+    if(guidedGo(doorIds[next],node,true)){
+      doorWheelDriving=true;
+    }
+  },{capture:true,passive:false});
+  // Preserve R17 cancellation for free-scrolling sections 05-10.
+  window.addEventListener('wheel',()=>{
+    if(directedActive&&!doorWheelDriving)cancelDirected();
+  },{passive:true});
   window.addEventListener('touchstart',()=>{if(directedActive)cancelDirected()},{passive:true});
   document.getElementById('back-to-top')?.addEventListener('click',event=>{
     if(!root.classList.contains('at-signin-page'))return;

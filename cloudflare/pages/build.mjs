@@ -74,8 +74,8 @@ for(const file of REQUIRED)assert(existsSync(join(OUTPUT,file)),'Missing critica
 for(const page of ['signin/index.html','gioi-thieu/index.html']){
  const html=readFileSync(join(OUTPUT,page),'utf8');
  for(const [asset,version] of [
-  ['desktop-cinematic-scenes-v5.js',page.startsWith('signin/')?'20261122-bidoors25':'20261122-sharp-scenes-v5'],
-  ['desktop-cinematic-scenes-v5.css',page.startsWith('signin/')?'20261122-bidoors25':'20261122-sharp-scenes-v5'],
+  ['desktop-cinematic-scenes-v5.js',page.startsWith('signin/')?'20261122-motion26':'20261122-sharp-scenes-v5'],
+  ['desktop-cinematic-scenes-v5.css',page.startsWith('signin/')?'20261122-motion26':'20261122-sharp-scenes-v5'],
   ['scene-navigation-v10.js',page.startsWith('signin/')?'20261122-easter26':'20261122-anchor13'],
   ['scene-navigation-v10.css','20261122-anchor10'],
   ['scene2-idle-only-v9.css','20261122-scene2only9']
@@ -97,7 +97,7 @@ for(const page of ['signin/index.html','gioi-thieu/index.html']){
 const signinHtml=readFileSync(join(OUTPUT,'signin/index.html'),'utf8');
 assert(signinHtml.includes('/signin/v4-auth-fixed-height-v10.js?v=20261122-bidoors25'),
  'R25 zoom-safe fixed four auth anchors must be loaded');
-assert(signinHtml.includes('/assets/signin-swipe-nav-r17.css?v=20261122-easter26'),
+assert(signinHtml.includes('/assets/signin-swipe-nav-r17.css?v=20261122-motion26'),
  'Missing R17 full-height auth swipe and link-scroll style');
 assert(signinHtml.includes('/assets/signin-scene2-active-motion-r16.js?v=20261122-gentle17'),
  'Missing live motion controller for PDF / Team / phone');

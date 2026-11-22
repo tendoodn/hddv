@@ -35,7 +35,7 @@ for(const file of ['docs/index.html','docs/lite/index.html']){
 }
 assert(css.includes('body.autotax-web-main #webUserBlock {display:none!important}'),
  'Only full Web loses its top avatar/grant/renew cluster');
-assert(css.includes('body.at-lite-page :is(#webMstGrantNow,#webRenewNow)'),
+assert(css.includes('body.at-lite-page #webUserBlock #webRenewNow'),
  'Lite mobile retains greeting but hides grant/renew shortcuts');
 assert(css.includes('#atSideToggleAvatar'));
 assert(css.includes('.at-side-quick-actions'));

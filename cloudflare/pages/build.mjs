@@ -51,6 +51,22 @@ function visit(folder){
  }
 }
 visit(SOURCE);
+// Apply one site-owned protection script across all served HTML routes,
+// including embedded account pages and offline PDF pages. Email templates
+// are not browser UI and must remain unchanged.
+const protectionScript='/assets/content-protection-v1.js?v=20261123-secure1';
+const protectionTag='<script defer src="'+protectionScript+'"></script>';
+let protectedPages=0;
+for(const file of stats.html){
+ if(file.startsWith('auth-email-templates/'))continue;
+ const filePath=join(OUTPUT,file);
+ const html=readFileSync(filePath,'utf8');
+ assert(/<\/head>/i.test(html),'Cannot protect HTML without </head>: '+file);
+ assert(!html.includes(protectionScript),'Duplicate protection script: '+file);
+ writeFileSync(filePath,html.replace(/<\/head>/i,protectionTag+'\n</head>'),'utf8');
+ protectedPages++;
+}
+assert(protectedPages>10,'Expected all AutoTax Web/Lite/Admin/PDF/Signin pages protected');
 const REQUIRED=['index.html','lite/index.html','web/account-embedded.html','admin/index.html',
  'baogia/index.html','pdf/index.html','hddt/index.html','404.html',
  'assets/autotax-logo-original-light-v11.png','assets/autotax-logo-original-dark-v11.png',
@@ -68,8 +84,16 @@ const REQUIRED=['index.html','lite/index.html','web/account-embedded.html','admi
  'assets/scene-navigation-v10.js','assets/scene-navigation-v10.css',
  'assets/scene06-four-cards-v1.css',
  'manifest.webmanifest','sw.js','auth-extension-bridge.js','web/web.js','web/hddt-api.js',
-  'web/sidebar-avatar-v24.css','web/sidebar-avatar-v24.js'];
+  'web/sidebar-avatar-v24.css','web/sidebar-avatar-v24.js',
+ 'assets/content-protection-v1.js'];
 for(const file of REQUIRED)assert(existsSync(join(OUTPUT,file)),'Missing critical website file: '+file);
+// The right-click guard must load for every rendered AutoTax route. It
+// cannot block OS screenshots; Android native FLAG_SECURE is handled by APK.
+for(const page of stats.html){
+ if(page.startsWith('auth-email-templates/'))continue;
+ const html=readFileSync(join(OUTPUT,page),'utf8');
+ assert(html.includes(protectionTag),'Missing context-menu guard on '+page);
+}
 // /signin keeps the native V4 auth markup/card while both marketing routes
 // run the V8 scene director and the shared 01–10 anchor controller.
 for(const page of ['signin/index.html','gioi-thieu/index.html']){

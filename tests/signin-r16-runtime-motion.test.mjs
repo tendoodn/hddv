@@ -12,7 +12,7 @@ const swipe=read('docs/signin/v4-auth-fixed-height-v10.js');
 for(const file of [motion,auth,swipe])new Script(file);
 for(const query of ['signin-scene2-active-motion-r16.js?v=20261122-gentle17',
  'signin-auth-v1.js?v=20261122-authswipe17',
- 'v4-auth-fixed-height-v10.js?v=20261122-swipe17'])assert(html.includes(query));
+ 'v4-auth-fixed-height-v10.js?v=20261122-bidoors25'])assert(html.includes(query));
 assert(swipe.includes("viewport.id='atAuthSwipeViewport'"));
 assert(!swipe.includes('at-v4-measure'));
 assert(auth.includes('stage.getBoundingClientRect().height'));

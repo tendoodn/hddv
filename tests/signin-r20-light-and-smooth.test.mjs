@@ -17,7 +17,7 @@ assert.equal(html.split('CUỘN ĐỂ CHUYỂN CẢNH').length-1,1,
 assert(html.includes('class="at-story-scroll-hint"'));
 assert(html.includes('<span id="story-step-label">'));
 assert(html.includes('signin-swipe-nav-r17.css?v=20261122-door21'));
-assert(html.includes('desktop-cinematic-scenes-v5.js?v=20261122-split22'));
+assert(html.includes('desktop-cinematic-scenes-v5.js?v=20261122-rise23'));
 assert(build.includes("signin-swipe-nav-r17.css?v=20261122-door21"));
 assert(css.includes('[data-at-theme="light"]'));
 assert(css.includes('[data-at-theme="dark"]'));

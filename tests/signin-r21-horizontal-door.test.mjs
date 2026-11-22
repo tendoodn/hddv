@@ -20,6 +20,21 @@ for(const asset of [
 ])assert(html.includes(asset),'Missing scoped R26 asset: '+asset);
 assert(build.includes('20261122-motion26'));
 assert(css.includes('R26 approved spec'));
+const override=css.slice(css.indexOf('/* R26 approved spec'));
+for(const selector of [
+  '#dang-nhap.story-panel .story-layout > .story-copy',
+  '#trang-chu.story-panel .story-layout > .story-copy',
+  '#ai-tendoo.story-panel .story-layout > .story-copy',
+  '#trang-chu.story-panel .story-layout > .story-visual',
+  '#ai-tendoo.story-panel .story-layout > .ai-console',
+  '#trang-chu.story-panel .story-layout > .story-visual > .hero-visual'
+]){
+ assert(override.includes(selector),'R26 must outrank old R22/R25 selector: '+selector);
+}
+assert(!override.includes('#trang-chu .story-layout > .story-copy'),
+ 'Do not drop .story-panel specificity; this hides the whole scene02 copy');
+assert(html.includes('desktop-cinematic-scenes-v5.css?v=20261122-restore26'),
+ 'Direct #trang-chu route must load the fixed CSS, not cached R26');
 assert(css.includes('var(--at-r26-root-opacity,1)'));
 assert(css.includes('var(--at-r26-left-x,0vw)'));
 assert(css.includes('var(--at-r26-right-x,0vw)'));
@@ -102,6 +117,14 @@ assert.equal(v[1]['--at-r26-right-opacity'],'0.5000');
 assert.equal(v[1]['--at-r26-dust-opacity'],'0');
 v=move(809);
 assert.equal(v[1]['--at-r26-left-x'],'0.000vw');
+assert.equal(v[1]['--at-r26-left-opacity'],'1',
+ 'Scene02 copy must be fully opaque at #trang-chu, including direct navigation');
+assert.equal(v[1]['--at-r26-left-scale'],'1',
+ 'Scene02 copy must be full-size when settled');
+assert.equal(v[1]['--at-door-opacity'],'1',
+ 'The whole Scene02 panel must be visible at its anchor');
+assert.equal(v[1]['--at-door-x'],'0.000%',
+ 'Scene02 must not inherit an offscreen translation');
 assert.equal(v[1]['--at-r26-right-opacity'],'1.0000');
 v=move(1246.5);
 assert.equal(v[1]['--at-r26-left-x'],'55.000vw',

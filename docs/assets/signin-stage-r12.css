@@ -1,0 +1,188 @@
+/* AutoTax R12 — targeted desktop theatre/auth, and compact pricing.
+   Keep chapter 04–10 styles and choreography from R11 unchanged. */
+html.at-signin-page.at-directed-scroll { scroll-behavior:auto!important; scroll-snap-type:none!important; }
+@media(min-width:820px) and (min-height:580px){
+  html.at-signin-page.at-cinema-v5:not(.at-outside-intro-stages) { scroll-snap-type:none!important; }
+  html.at-signin-page.at-cinema-v5 #story-reel .at-cinema-snap-marker {scroll-snap-align:none!important}
+  html.at-signin-page #story-reel .story-panel {clip-path:none!important; filter:none!important}
+  /* Fit scene 01/02 content within their oval-colored stage rather than edge-to-edge. */
+  html.at-signin-page #story-reel :is(#dang-nhap,#trang-chu) .story-layout{
+    box-sizing:border-box;
+    width:min(1160px,calc(100% - 150px))!important;
+    height:min(710px,calc(100dvh - 110px));
+    max-height:100%;
+    gap:clamp(22px,3vw,45px);
+    align-items:center;
+    margin-inline:auto;
+    transform:none!important;
+  }
+  html.at-signin-page #story-reel #dang-nhap .story-copy {max-width:500px}
+  html.at-signin-page #story-reel #dang-nhap .signin-preview-wrap {
+    min-height:0!important;
+    height:100%;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    overflow:visible;
+  }
+  html.at-signin-page.at-cinema-v5 #story-reel #dang-nhap #webLoginDialog.signin-preview {
+    height:min(615px,calc(100dvh - 148px))!important;
+    min-height:0!important;
+    max-height:calc(100dvh - 130px)!important;
+    box-sizing:border-box!important;
+    padding:18px 22px!important;
+    overflow:hidden!important;
+    transform:translateX(8px)!important;
+    rotate:none!important;
+    transition:none!important;
+    contain:layout paint;
+  }
+  html.at-signin-page #webLoginDialog .signin-preview-top{
+    position:relative;z-index:2;height:26px;margin-bottom:6px!important;
+  }
+  html.at-signin-page #webLoginDialog .at-login-form-panel{
+    position:relative!important;
+    height:calc(100% - 32px)!important;
+    width:100%;
+    min-height:0!important;
+    overflow:hidden!important;
+    display:block!important;
+    padding:0!important;
+    margin:0!important;
+  }
+  html.at-signin-page #webLoginDialog .at-login-form-panel > :is(#webLoginForm,#webSignupDialog,#webForgotDialog,#webResetSentDialog,#webNewPasswordDialog) {
+    position:absolute!important;
+    inset-inline:0!important;
+    top:clamp(12px,8%,43px)!important;
+    width:100%!important;
+    min-width:0!important;
+    max-width:100%!important;
+    margin:0!important;
+    transform:none;
+    overflow:visible;
+  }
+  html.at-signin-page #webLoginDialog .at-login-form-panel > #webSignupDialog{
+    top:6px!important;
+  }
+  html.at-signin-page #webLoginDialog .at-login-form-panel > #webLoginForm{
+    top:clamp(28px,14%,72px)!important;
+  }
+  html.at-signin-page #webLoginDialog .at-login-form-panel > :is(#webForgotDialog,#webResetSentDialog,#webNewPasswordDialog){
+    top:clamp(35px,19%,105px)!important;
+  }
+  html.at-signin-page #webLoginDialog #webSignupForm {gap:5px!important;margin:0!important}
+  html.at-signin-page #webLoginDialog #webSignupForm .at-signup-field {gap:3px!important}
+  html.at-signin-page #webLoginDialog #webSignupForm .at-signup-field input {height:32px!important}
+  html.at-signin-page #webLoginDialog #webSignupForm .web-dialog-head {margin-bottom:2px}
+  html.at-signin-page #webLoginDialog #webSignupForm .at-auth-return-note {margin-top:2px}
+  html.at-signin-page #webLoginDialog .signin-preview-links {
+    position:absolute!important;
+    bottom:58px!important;left:0;right:0;
+    z-index:3;margin:0!important;
+  }
+  html.at-signin-page #webLoginDialog .signin-preview-foot {
+    position:absolute!important;
+    bottom:0!important;left:0;right:0;
+    min-height:45px;
+    z-index:3;margin:0!important;
+    padding-top:10px!important;
+  }
+  /* Native view-transition styling is not used: animate real form nodes. */
+  html.at-signin-page::view-transition-old(at-auth-form),
+  html.at-signin-page::view-transition-new(at-auth-form){animation:none!important}
+  /* Scene 02: make copy/dashboard balanced, and keep the phone within the oval. */
+  html.at-signin-page #story-reel #trang-chu .story-copy {max-width:495px}
+  html.at-signin-page #story-reel #trang-chu .story-copy h2 {
+    font-size:clamp(2.15rem,3.65vw,3.15rem)!important;
+    line-height:1.12!important;
+  }
+  html.at-signin-page #story-reel #trang-chu .dashboard-stage{
+    display:grid;place-items:center;
+    min-width:0;max-width:100%;
+    height:min(580px,67dvh);
+    overflow:visible;
+  }
+  html.at-signin-page #story-reel #trang-chu .dashboard-stage .hero-visual{
+    height:540px!important;min-height:540px!important;
+    width:min(640px,100%)!important;
+    transform:scale(.83)!important;
+    transform-origin:center center!important;
+    translate:0 -12px!important;
+  }
+  /* Independent transform-based animated motion avoids conflicting keyframes. */
+  html.at-signin-page #trang-chu.is-active-panel .float-card-one {
+    animation:at-r12-pdf 3.1s ease-in-out infinite alternate!important;
+    will-change:translate;z-index:9;
+  }
+  html.at-signin-page #trang-chu.is-active-panel .float-card-two {
+    animation:at-r12-team 3.6s ease-in-out -.45s infinite alternate!important;
+    will-change:translate;z-index:9;
+  }
+  html.at-signin-page #trang-chu.is-active-panel .phone-mock{
+    animation:at-r12-phone 3.3s ease-in-out -.8s infinite alternate!important;
+    will-change:translate;z-index:9;
+  }
+  html.at-signin-page #trang-chu.is-active-panel .phone-graph{
+    animation:at-r12-graph 1.8s ease-in-out infinite alternate!important;
+  }
+}
+@keyframes at-r12-pdf {from{translate:0 -13px}to{translate:4px 12px}}
+@keyframes at-r12-team {from{translate:-5px 10px}to{translate:5px -15px}}
+@keyframes at-r12-phone {from{translate:-4px -12px}to{translate:5px 13px}}
+@keyframes at-r12-graph {from{scale:1 .86}to{scale:1 1}}
+/* Compact pricing tables; five rows fit without scrolling at common desktop heights. */
+.at-pricing-modal {width:min(640px,calc(100vw - 28px));max-height:min(90dvh,700px);overflow-y:auto}
+.at-pricing-modal .at-price-inner{padding:clamp(13px,2.1vw,20px)}
+.at-pricing-modal .at-price-header h2{font-size:clamp(1.1rem,2vw,1.4rem)}
+.at-pricing-modal .at-price-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:11px 0}
+.at-pricing-modal .at-price-row{
+  display:flex;justify-content:space-between;align-items:center;
+  gap:8px;padding:9px 10px;border-radius:10px;min-height:55px;
+}
+.at-pricing-modal .at-price-row strong{font-size:.78rem}
+.at-pricing-modal .at-price-row small{font-size:.68rem;margin-top:1px}
+.at-pricing-modal .at-price-row b{font-size:.84rem}
+.at-pricing-modal .at-price-note {font-size:.72rem;line-height:1.35}
+.at-pricing-modal .at-price-actions{margin-top:10px}
+.at-pricing-modal .at-price-actions .btn{min-height:34px;padding:7px 11px;font-size:.78rem}
+@media(max-width:500px){
+  .at-pricing-modal .at-price-list{grid-template-columns:1fr;gap:4px}
+  .at-pricing-modal .at-price-row {min-height:42px;padding:6px 9px}
+  .at-pricing-modal .at-price-row small{display:inline;margin-left:5px}
+  .at-pricing-modal .at-price-inner{padding:12px}
+  .at-pricing-modal .at-price-note{font-size:.67rem}
+}
+@media(min-width:820px) and (max-width:1160px){
+  html.at-signin-page #story-reel :is(#dang-nhap,#trang-chu) .story-layout{width:calc(100% - 85px)!important}
+  html.at-signin-page #story-reel #trang-chu .dashboard-stage .hero-visual {transform:scale(.75)!important}
+}
+@media(min-width:820px) and (max-height:730px){
+  html.at-signin-page.at-cinema-v5 #story-reel #dang-nhap #webLoginDialog.signin-preview{
+    padding:11px 16px!important;height:calc(100dvh - 122px)!important;
+  }
+  html.at-signin-page #webLoginDialog .at-login-form-panel>#webLoginForm {top:22px!important}
+  html.at-signin-page #webLoginDialog .at-login-form-panel>#webForgotDialog{top:22px!important}
+  html.at-signin-page #webLoginDialog #webSignupForm{gap:3px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  html.at-signin-page #trang-chu.is-active-panel :is(.float-card-one,.float-card-two,.phone-mock,.phone-graph){
+    animation:none!important;
+  }
+}
+
+/* R12.1: suppress duplicate headline enter animations in the first 3 stages.
+   Continuous scroll-linked opacity in V5 now provides the transition. */
+html.at-signin-page.at-cinema-v5 #story-reel .story-panel.at-cinema-current .story-copy :is(h1,h2),
+html.at-signin-page.at-cinema-v5 #story-reel .story-panel.at-cinema-current .story-copy > p,
+html.at-signin-page.at-cinema-v5 #story-reel .story-panel.at-cinema-current .story-actions {
+  animation:none!important;
+}
+html.at-directed-scroll{scroll-snap-type:none!important;scroll-behavior:auto!important}
+html.at-signin-page #trang-chu.is-active-panel .phone-mock{animation:at-r12-phone 3.3s ease-in-out -.8s infinite alternate!important}
+@media (max-height:620px) {
+  .at-pricing-modal .at-price-inner {padding:9px}
+  .at-pricing-modal .at-price-list {gap:4px;margin:7px 0}
+  .at-pricing-modal .at-price-row {min-height:39px;padding:5px 8px}
+  .at-pricing-modal .at-price-note {font-size:.64rem}
+  .at-pricing-modal .at-price-actions {margin-top:7px}
+}

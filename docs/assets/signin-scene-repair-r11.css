@@ -1,0 +1,196 @@
+/* AutoTax landing R11 — scoped repair for desktop /signin.
+   The main panel geometry is never transformed; no wheel interception. */
+html.at-signin-page #case-modal,
+html.at-intro-page #case-modal {
+  position:fixed!important;
+  inset:0!important;
+  margin:auto!important;
+  transform:none!important;
+  max-height:min(85dvh,720px);
+  overscroll-behavior:contain;
+}
+html.at-signin-page #case-modal::backdrop,
+html.at-intro-page #case-modal::backdrop {background:rgba(4,4,10,.75)}
+.at-pricing-modal {
+  position:fixed;
+  inset:0;
+  margin:auto;
+  border:1px solid var(--line,#713042);
+  border-radius:20px;
+  width:min(590px,calc(100vw - 28px));
+  max-height:min(85dvh,760px);
+  overflow:auto;
+  padding:0;
+  color:var(--ink,#f3f4f6);
+  background:var(--panel,#17191f);
+  box-shadow:0 24px 80px #0009;
+}
+.at-pricing-modal::backdrop {background:#030305c9;backdrop-filter:blur(5px)}
+.at-price-inner {padding:clamp(16px,3vw,28px)}
+.at-price-header {display:flex;align-items:start;justify-content:space-between;gap:16px}
+.at-price-header h2 {font-size:clamp(1.25rem,2.5vw,1.65rem);font-weight:800;margin:0;color:var(--ink,#fafafa)}
+.at-price-close {display:grid;place-items:center;width:34px;height:34px;min-width:34px;border:1px solid var(--line,#753345);border-radius:10px;background:var(--panel,#19191f);color:inherit;font-size:24px;cursor:pointer}
+.at-price-list {display:grid;gap:8px;margin:18px 0}
+.at-price-row {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:13px 15px;border:1px solid var(--line,#623040);border-radius:12px;background:color-mix(in srgb,var(--panel,#23202a),var(--brand-halo,#df244f) 7%)}
+.at-price-row strong {display:block;font-size:.95rem;font-weight:800}
+.at-price-row small {display:block;font-size:.76rem;line-height:1.4;color:var(--ink-soft,#bbb);margin-top:3px}
+.at-price-row b {font-size:1rem;color:var(--brand-strong,#fa3358);white-space:nowrap;font-variant-numeric:tabular-nums}
+.at-price-note {font-size:.78rem;line-height:1.5;color:var(--ink-soft,#aaa)}
+.at-price-actions {display:flex;justify-content:end;gap:9px;margin-top:16px}
+.at-price-actions a {text-decoration:none}
+#goi button[data-price-family]{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+@media (min-width:820px) {
+  html.at-signin-page #webLoginDialog.signin-preview {
+    box-sizing:border-box!important;
+    overflow:hidden!important;
+    contain:layout paint;
+  }
+  html.at-signin-page #webLoginDialog .at-login-form-panel {
+    position:relative;
+    min-width:0;
+    padding:1px 2px;
+  }
+  html.at-signin-page #webLoginDialog :is(
+    #webLoginForm,#webSignupDialog,#webForgotDialog,
+    #webResetSentDialog,#webNewPasswordDialog
+  ):not([hidden]) {view-transition-name:at-auth-form}
+  html.at-signin-page::view-transition-old(root),
+  html.at-signin-page::view-transition-new(root){animation:none!important}
+  html.at-signin-page::view-transition-group(at-auth-form){overflow:clip}
+  html.at-signin-page::view-transition-old(at-auth-form){
+    animation:at-auth-fade-shrink .18s ease-in both
+  }
+  html.at-signin-page::view-transition-new(at-auth-form){
+    animation:at-auth-grow-reveal .26s cubic-bezier(.18,.78,.22,1) both
+  }
+  /* Keep the sheet fixed; animate only the inner forms. */
+  @keyframes at-auth-fade-shrink {
+    from {opacity:1;transform:scale(1)}
+    to {opacity:0;transform:scale(.93)}
+  }
+  @keyframes at-auth-grow-reveal {
+    from {opacity:0;transform:scale(.92)}
+    to {opacity:1;transform:scale(1)}
+  }
+  html.at-signin-page.at-cinema-v5 #trang-chu .dashboard-stage .hero-visual {
+    translate:0 -31px;
+  }
+  html.at-signin-page.at-cinema-v5 #trang-chu.at-cinema-current .float-card-one {
+    animation:at-v9-pdf-float 3.6s ease-in-out -.8s infinite alternate!important;
+    z-index:8;
+  }
+  html.at-signin-page.at-cinema-v5 #trang-chu.at-cinema-current .float-card-two {
+    animation:at-v9-team-float 4.5s ease-in-out -1.4s infinite alternate!important;
+    z-index:8;
+  }
+  html.at-signin-page.at-cinema-v5 #trang-chu.at-cinema-current .phone-mock {
+    animation:at-v9-phone-float 4.2s ease-in-out -1.2s infinite alternate!important;
+    z-index:8;
+  }
+  html.at-signin-page.at-cinema-v5 #trang-chu.at-cinema-current .phone-graph {
+    animation:at-v9-graph-float 2.7s ease-in-out infinite alternate!important;
+  }
+}
+@media (min-width:1100px) and (min-height:640px) {
+  html.at-signin-page #noi-dung > :is(#tinh-nang,#pdf-source,#he-sinh-thai,#goi,#lien-he) {
+    display:flex;
+    align-items:flex-start;
+    min-height:calc(100svh - 78px);
+    box-sizing:border-box;
+    padding-block:clamp(15px,2.2vh,25px)!important;
+    scroll-margin-top:78px;
+  }
+  html.at-signin-page #noi-dung > :is(#tinh-nang,#pdf-source,#he-sinh-thai,#goi,#lien-he) > .site-container {
+    width:100%;
+    flex:none;
+  }
+  html.at-signin-page #noi-dung :is(#tinh-nang,#he-sinh-thai,#goi) .section-intro {
+    margin-bottom:clamp(14px,2vh,22px)!important;
+  }
+  html.at-signin-page #noi-dung :is(#tinh-nang,#he-sinh-thai,#goi) .section-intro h2 {
+    font-size:clamp(1.85rem,2.85vw,2.6rem);
+    line-height:1.13;
+    margin-top:.55rem;
+  }
+  html.at-signin-page #noi-dung :is(#tinh-nang,#he-sinh-thai,#goi) .section-intro p {
+    margin-top:.5rem;line-height:1.45;font-size:.83rem
+  }
+  html.at-signin-page #tinh-nang .feature-card {
+    min-height:0!important;
+    padding:clamp(15px,1.55vw,22px)!important;
+    border-radius:16px;
+  }
+  html.at-signin-page #tinh-nang .feature-card h3 {font-size:clamp(.98rem,1.22vw,1.14rem);margin-top:10px}
+  html.at-signin-page #tinh-nang .feature-card p {font-size:.78rem;line-height:1.5;min-height:0;margin-top:9px}
+  html.at-signin-page #tinh-nang .feature-card .text-link {font-size:.8rem;margin-top:9px}
+  html.at-signin-page #pdf-source .pdf-panel {
+    padding:clamp(20px,2.5vw,36px)!important;
+    gap:clamp(22px,2.5vw,38px)!important;
+  }
+  html.at-signin-page #pdf-source .section-heading {font-size:clamp(1.85rem,3vw,2.65rem);margin-top:12px}
+  html.at-signin-page #pdf-source .section-description {margin-top:10px;line-height:1.48}
+  html.at-signin-page #pdf-source .pdf-demo {max-height:390px}
+  html.at-signin-page #he-sinh-thai .ecosystem-grid {
+    grid-template-columns:repeat(4,minmax(0,1fr));
+    gap:11px;
+  }
+  html.at-signin-page #he-sinh-thai .ecosystem-card {
+    min-height:0!important;
+    padding:15px!important;
+  }
+  html.at-signin-page #he-sinh-thai .ecosystem-card p {font-size:.72rem;line-height:1.42}
+  html.at-signin-page #he-sinh-thai .ecosystem-card h3 {font-size:1.03rem;line-height:1.18}
+  html.at-signin-page #he-sinh-thai .mini-browser {height:88px}
+  html.at-signin-page #he-sinh-thai .eco-phone {height:134px}
+  html.at-signin-page #he-sinh-thai .team-visual {height:96px;margin-top:8px}
+  html.at-signin-page #goi .grid {gap:13px}
+  html.at-signin-page #goi .plan-card {
+    min-height:0!important;
+    padding:17px!important;
+    border-radius:17px;
+  }
+  html.at-signin-page #goi .plan-card .plan-ribbon {font-size:8px;top:10px;right:10px;padding:4px 6px}
+  html.at-signin-page #goi .plan-icon {width:34px;height:34px;margin-bottom:9px}
+  html.at-signin-page #goi .plan-card h3 {font-size:1.07rem;line-height:1.22;margin-bottom:6px}
+  html.at-signin-page #goi .plan-card p {font-size:.76rem;line-height:1.4;min-height:0}
+  html.at-signin-page #goi .plan-card ul {margin-block:10px;gap:4px;font-size:.74rem;line-height:1.35}
+  html.at-signin-page #goi .plan-card .btn {min-height:37px;padding:8px}
+  html.at-signin-page #lien-he .cta-panel {padding:clamp(27px,4vh,44px) 22px}
+  html.at-signin-page #lien-he .cta-panel h2 {font-size:clamp(2rem,3.4vw,3rem);margin-top:14px}
+  html.at-signin-page #lien-he .cta-panel p {margin-top:12px;line-height:1.55}
+  html.at-signin-page #lien-he .cta-panel .mt-9 {margin-top:20px}
+}
+@media (min-width:820px) and (max-height:639px) {
+  html.at-signin-page #noi-dung > :is(#tinh-nang,#pdf-source,#he-sinh-thai,#goi,#lien-he) {
+    padding-block:16px!important;
+  }
+  html.at-signin-page .section-intro{margin-bottom:14px}
+}
+@media (max-width:819px) {
+  .at-pricing-modal{width:calc(100vw - 20px)}
+  .at-price-row{padding:10px 11px;gap:8px}
+  .at-price-row b{font-size:.91rem}
+}
+@media (prefers-reduced-motion:reduce){
+  html.at-signin-page::view-transition-old(at-auth-form),
+  html.at-signin-page::view-transition-new(at-auth-form){animation:none!important}
+}
+
+/* Avoid the 125px parent drop that leaves a blank strip while a scene opens.
+   Cards retain their individual cinematic entrance motions. */
+@media (min-width:1100px) and (min-height:640px) {
+  html.at-signin-page.at-cinema-v5 #noi-dung > :is(#tinh-nang,#pdf-source,#he-sinh-thai,#goi,#lien-he).at-cinema-visible > .site-container {
+    animation:at-r11-compact-scene-in .48s ease-out both!important;
+  }
+}
+@keyframes at-r11-compact-scene-in {
+  from {opacity:.68;translate:0 14px}
+  to {opacity:1;translate:0 0}
+}
+/* Under rapid rail clicks the wipe animation is suppressed only in transit. */
+html.at-navigation-jump .scene-curtain {animation:none!important;opacity:0!important}
+@media (prefers-reduced-motion:reduce) {
+  html.at-signin-page.at-cinema-v5 #trang-chu.at-cinema-current :is(.float-card-one,.float-card-two,.phone-mock,.phone-graph) {
+    animation:none!important;
+  }
+}

@@ -17,6 +17,7 @@ for(const html of [sign,intro]){
  for(const f of ['invoice','mst','tendoo'])assert.equal(html.split('data-price-family="'+f+'"').length-1,1);
  assert(html.includes('/assets/signin-scene-repair-r11.css'));
  assert(html.includes('/assets/landing-pricing-dialog-r11.js'));
+ assert(html.includes('/assets/signin-targeted-r13.css?v=20261122-r13'));
 }
 assert(sign.includes('href="#dang-nhap" class="btn btn-primary">Mở tra cứu'));
 assert(sign.includes('href="#ai-tendoo" class="btn btn-secondary">Khám phá AI Tendoo'));
@@ -27,6 +28,6 @@ assert(css.includes('grid-template-columns:repeat(4,minmax(0,1fr))'));
 assert(css.includes('at-auth-fade-shrink')&&css.includes('at-auth-grow-reveal'));
 assert(css.includes('at-v9-pdf-float')&&css.includes('at-v9-team-float')&&css.includes('at-v9-phone-float'));
 assert(nav.includes('rapidlyRepeated')&&motion.includes('at-navigation-jump'));
-assert(auth.includes('document.startViewTransition(apply)'));
+assert(auth.includes('incoming.animate('));
 for(const name of ['T100','T200','T500','T1000','T5000','MST1','MST5','MST10','MST20','MST50','TENDOO365'])assert(pricing.includes("['"+name+"',"));
 console.log('PASS: landing R11 structure, prices, motion and navigation');

@@ -29,8 +29,8 @@ function run(desktop=true){
   getBoundingClientRect:()=>({top:top-y})});
  const nodes=Object.fromEntries(ids.map((id,i)=>[id,node(id,base[i])]));
  const reel={offsetHeight:2360,
-  getBoundingClientRect:()=>({top:-y,bottom:2360-y}),
-  querySelector:()=>({offsetHeight:740}),
+  getBoundingClientRect:()=>({top:-y,bottom:2360-y,height:2360}),
+  querySelector:()=>({offsetHeight:740,getBoundingClientRect:()=>({height:740})}),
   querySelectorAll:()=>ids.slice(0,3).map(id=>nodes[id])};
  const header={getBoundingClientRect:()=>({height:66})};
  const curtain={classList:{remove(){}}};

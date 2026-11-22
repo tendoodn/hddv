@@ -56,6 +56,8 @@ visit(SOURCE);
 // are not browser UI and must remain unchanged.
 const protectionScript='/assets/content-protection-v1.js?v=20261123-secure1';
 const protectionTag='<script defer src="'+protectionScript+'"></script>';
+const typeCssTag='<link rel="stylesheet" href="/assets/responsive-type-v1.css?v=20261123-type98">';
+const typeJsTag='<script defer src="/assets/responsive-type-v1.js?v=20261123-type98"></script>';
 let protectedPages=0;
 for(const file of stats.html){
  if(file.startsWith('auth-email-templates/'))continue;
@@ -63,7 +65,8 @@ for(const file of stats.html){
  const html=readFileSync(filePath,'utf8');
  assert(/<\/head>/i.test(html),'Cannot protect HTML without </head>: '+file);
  assert(!html.includes(protectionScript),'Duplicate protection script: '+file);
- writeFileSync(filePath,html.replace(/<\/head>/i,protectionTag+'\n</head>'),'utf8');
+ assert(!html.includes('responsive-type-v1.js'),'Duplicate font adjustment script: '+file);
+ writeFileSync(filePath,html.replace(/<\/head>/i,protectionTag+'\n'+typeCssTag+'\n'+typeJsTag+'\n</head>'),'utf8');
  protectedPages++;
 }
 assert(protectedPages>10,'Expected all AutoTax Web/Lite/Admin/PDF/Signin pages protected');
@@ -85,7 +88,7 @@ const REQUIRED=['index.html','lite/index.html','web/account-embedded.html','admi
  'assets/scene06-four-cards-v1.css',
  'manifest.webmanifest','sw.js','auth-extension-bridge.js','web/web.js','web/hddt-api.js',
   'web/sidebar-avatar-v24.css','web/sidebar-avatar-v24.js',
- 'assets/content-protection-v1.js'];
+ 'assets/content-protection-v1.js','assets/responsive-type-v1.js','assets/responsive-type-v1.css'];
 for(const file of REQUIRED)assert(existsSync(join(OUTPUT,file)),'Missing critical website file: '+file);
 // The right-click guard must load for every rendered AutoTax route. It
 // cannot block OS screenshots; Android native FLAG_SECURE is handled by APK.
@@ -93,6 +96,7 @@ for(const page of stats.html){
  if(page.startsWith('auth-email-templates/'))continue;
  const html=readFileSync(join(OUTPUT,page),'utf8');
  assert(html.includes(protectionTag),'Missing context-menu guard on '+page);
+ assert(html.includes(typeCssTag)&&html.includes(typeJsTag),'Missing responsive typography assets on '+page);
 }
 // Full and Lite PWA app shells pre-cache the protection script, not any
 // private invoices, sessions or PDF content.

@@ -1,0 +1,237 @@
+/* AutoTax V4 — real desktop scene transitions and animated illustration boards.
+   CSS targets only /signin and /gioi-thieu where this file is imported.
+   No wheel hijacking; mobile keeps its existing natural layout. */
+@media (min-width: 820px) {
+  html.at-cinema-v4 #story-reel .story-panel {
+    opacity: var(--cinema-alpha,0) !important;
+    transform: perspective(1380px)
+      translate3d(var(--cinema-x,0px),0,var(--cinema-z,0px))
+      rotateY(var(--cinema-yaw,0deg)) scale(var(--cinema-scale,1)) !important;
+    clip-path: inset(0 var(--cinema-clip-right,0%) 0 var(--cinema-clip-left,0%));
+    transition:none !important;
+    backface-visibility: hidden;
+  }
+  html.at-cinema-v4 #story-reel .story-panel .story-copy {
+    translate: var(--cinema-copy-x,0px) 0;
+    opacity:var(--cinema-inner-opacity,1);
+    transition:none;
+  }
+  html.at-cinema-v4 #story-reel .story-panel .story-visual,
+  html.at-cinema-v4 #story-reel .story-panel .ai-console {
+    translate:var(--cinema-visual-x,0px) 0;
+    opacity:var(--cinema-inner-opacity,1);
+  }
+  html.at-cinema-v4 #story-reel .story-panel.at-cinema-current .story-copy h1,
+  html.at-cinema-v4 #story-reel .story-panel.at-cinema-current .story-copy h2 {
+    animation:at-cinema-headline .8s cubic-bezier(.13,.84,.23,1) both;
+  }
+  html.at-cinema-v4 #story-reel .story-panel.at-cinema-current .story-copy > p,
+  html.at-cinema-v4 #story-reel .story-panel.at-cinema-current .story-actions {
+    animation:at-cinema-description .78s cubic-bezier(.16,.82,.23,1) .12s both;
+  }
+
+  html.at-cinema-v4 .scene-curtain.at-cinema-sweep {
+    pointer-events:none;
+    background:linear-gradient(105deg,transparent 0%,var(--brand-halo) 18%,#bb14368c 42%,#ee315e80 53%,var(--brand-halo) 78%,transparent 100%);
+    animation:at-cinema-wipe .80s cubic-bezier(.15,.78,.15,1) both !important;
+    z-index:80;
+  }
+  html.at-cinema-v4 #noi-dung > section.scene-section > .site-container {
+    transform:none !important;
+    perspective:1350px;
+  }
+  html.at-cinema-v4 #noi-dung > section.scene-section.at-cinema-visible > .site-container {
+    animation:at-cinema-section .85s cubic-bezier(.14,.76,.22,1) both;
+  }
+
+  /* Scene 04: make the four feature tables open successively, not appear static. */
+  html.at-cinema-v4 #tinh-nang .feature-card,
+  html.at-cinema-v4 #he-sinh-thai .ecosystem-card,
+  html.at-cinema-v4 #quy-trinh .process-card,
+  html.at-cinema-v4 #tinh-huong .case-card,
+  html.at-cinema-v4 #goi .plan-card {
+    opacity:0; translate:0 84px; scale:.93;
+  }
+  html.at-cinema-v4 #tinh-nang.at-cinema-visible .feature-card,
+  html.at-cinema-v4 #he-sinh-thai.at-cinema-visible .ecosystem-card,
+  html.at-cinema-v4 #quy-trinh.at-cinema-visible .process-card,
+  html.at-cinema-v4 #tinh-huong.at-cinema-visible .case-card,
+  html.at-cinema-v4 #goi.at-cinema-visible .plan-card {
+    animation:at-cinema-card .90s cubic-bezier(.13,.82,.20,1) var(--cinema-delay,0ms) both;
+  }
+  html.at-cinema-v4 #tinh-nang.at-cinema-visible .feature-icon {
+    animation:at-cinema-icon 2.7s ease-in-out infinite alternate;
+    animation-delay:var(--cinema-delay,0ms);
+  }
+  html.at-cinema-v4 #tinh-nang.at-cinema-visible .feature-card:nth-child(even) .feature-icon {
+    animation-direction:alternate-reverse;
+  }
+
+  /* Scene 05: dashboard panels and a staggered processing pipeline. */
+  html.at-cinema-v4 #giai-phap.at-cinema-visible .showcase-panel-back {
+    animation:at-cinema-board-left 3.7s ease-in-out infinite alternate;
+  }
+  html.at-cinema-v4 #giai-phap.at-cinema-visible .showcase-panel-front {
+    animation:at-cinema-board-right 4.1s ease-in-out infinite alternate;
+  }
+  html.at-cinema-v4 #giai-phap.at-cinema-visible .showcase-graph i,
+  html.at-cinema-v4 #trang-chu.at-cinema-current .bar-chart i {
+    animation:at-cinema-live-bar 1.5s ease-in-out infinite alternate;
+    transform-origin:bottom center;
+    animation-delay:var(--cinema-delay,0ms);
+  }
+  html.at-cinema-v4 #giai-phap.at-cinema-visible .pipeline {
+    animation:at-cinema-row .75s cubic-bezier(.16,.85,.25,1) var(--cinema-delay,0ms) both;
+  }
+
+  /* Story 02: animated sample chart, stat cards and invoice rows. */
+  html.at-cinema-v4 #trang-chu.at-cinema-current .dash-stat {
+    animation:at-cinema-small-card .72s cubic-bezier(.18,.85,.23,1) both;
+  }
+  html.at-cinema-v4 #trang-chu.at-cinema-current .dash-stat:nth-child(2){animation-delay:.10s}
+  html.at-cinema-v4 #trang-chu.at-cinema-current .dash-stat:nth-child(3){animation-delay:.20s}
+  html.at-cinema-v4 #trang-chu.at-cinema-current .dash-row {
+    animation:at-cinema-row 1s ease both;
+  }
+  html.at-cinema-v4 #trang-chu.at-cinema-current .dash-row:nth-child(2){animation-delay:.16s}
+  html.at-cinema-v4 #trang-chu.at-cinema-current .dash-row:nth-child(3){animation-delay:.32s}
+  html.at-cinema-v4 #trang-chu.at-cinema-current .dash-meter span {
+    animation:at-cinema-meter 2.3s ease-in-out infinite alternate;
+    transform-origin:left center;
+  }
+  html.at-cinema-v4 #ai-tendoo.at-cinema-current .ai-console {
+    animation:at-cinema-console .85s cubic-bezier(.17,.85,.28,1) both;
+  }
+  html.at-cinema-v4 #ai-tendoo.at-cinema-current .ai-table-row {
+    animation:at-cinema-row .75s ease both;
+    animation-delay:var(--cinema-delay,0ms);
+  }
+
+  /* Other scenes: the PDF mockup and device illustrations are alive too. */
+  html.at-cinema-v4 #pdf-source.at-cinema-visible .pdf-demo .flow-node {
+    animation:at-cinema-flow 2.6s ease-in-out infinite alternate;
+    animation-delay:var(--cinema-delay,0ms);
+  }
+  html.at-cinema-v4 #he-sinh-thai.at-cinema-visible .mini-browser,
+  html.at-cinema-v4 #he-sinh-thai.at-cinema-visible .mini-phone {
+    animation:at-cinema-device 3.6s ease-in-out infinite alternate;
+  }
+  html.at-cinema-v4 #faq.at-cinema-visible .faq-list details {
+    animation:at-cinema-row .65s ease var(--cinema-delay,0ms) both;
+  }
+  html.at-cinema-v4.at-cinema-paused #noi-dung *,
+  html.at-cinema-v4.at-cinema-paused .scene-curtain {
+    animation-play-state:paused !important;
+  }
+}
+
+@keyframes at-cinema-wipe {
+  0% {opacity:0;transform:translateX(-110%) skewX(-11deg)}
+  28% {opacity:.75}
+  51% {opacity:.97;transform:translateX(-2%) skewX(-11deg)}
+  78% {opacity:.70}
+  100% {opacity:0;transform:translateX(110%) skewX(-11deg)}
+}
+@keyframes at-cinema-headline {
+  from {opacity:0;translate:-115px 34px;filter:blur(7px)}
+  to {opacity:1;translate:0 0;filter:blur(0)}
+}
+@keyframes at-cinema-description {
+  from {opacity:0;translate:-70px 33px}
+  to {opacity:1;translate:0 0}
+}
+@keyframes at-cinema-section {
+  from {opacity:.52;translate:0 125px;scale:.90;rotate:x 8deg}
+  to {opacity:1;translate:0 0;scale:1;rotate:x 0deg}
+}
+@keyframes at-cinema-card {
+  from {opacity:0;translate:0 100px;scale:.88;rotate:x 11deg}
+  75% {opacity:1;translate:0 -10px;scale:1.015;rotate:x -1deg}
+  to {opacity:1;translate:0 0;scale:1;rotate:x 0deg}
+}
+@keyframes at-cinema-icon {
+  from {translate:0 -4px;filter:brightness(1)}
+  to {translate:0 7px;filter:brightness(1.25)}
+}
+@keyframes at-cinema-board-left {
+  from {translate:-5px 7px;rotate:-1deg}
+  to {translate:7px -11px;rotate:1deg}
+}
+@keyframes at-cinema-board-right {
+  from {translate:6px -7px;rotate:1deg}
+  to {translate:-7px 10px;rotate:-1deg}
+}
+@keyframes at-cinema-live-bar {
+  0% {transform:scaleY(.55);filter:saturate(1)}
+  100% {transform:scaleY(1);filter:saturate(1.45)}
+}
+@keyframes at-cinema-row {
+  from {opacity:0;translate:48px 18px}
+  to {opacity:1;translate:0 0}
+}
+@keyframes at-cinema-small-card {
+  from {opacity:0;translate:0 25px;scale:.91}
+  to {opacity:1;translate:0 0;scale:1}
+}
+@keyframes at-cinema-meter {
+  from {transform:scaleX(.54)}
+  to {transform:scaleX(1)}
+}
+@keyframes at-cinema-console {
+  from {opacity:0;translate:100px 0;scale:.91}
+  to {opacity:1;translate:0 0;scale:1}
+}
+@keyframes at-cinema-flow {
+  from {translate:0 -3px;filter:brightness(.98)}
+  to {translate:0 6px;filter:brightness(1.15)}
+}
+@keyframes at-cinema-device {
+  from {translate:0 -6px}
+  to {translate:0 8px}
+}
+/* Default respects reduced-motion preferences. A deliberate ?motion=on
+   testing override enables only these specific effects, not global motion. */
+@media (prefers-reduced-motion:reduce) {
+  html:not(.at-cinema-forced) .at-cinema-sweep{display:none!important}
+  html.at-cinema-forced .scene-curtain.at-cinema-sweep{animation-duration:.8s!important}
+  html.at-cinema-forced #noi-dung .scene-section.at-cinema-visible > .site-container{animation-duration:.85s!important}
+  html.at-cinema-forced #noi-dung .scene-section.at-cinema-visible .feature-card,
+  html.at-cinema-forced #noi-dung .scene-section.at-cinema-visible .ecosystem-card,
+  html.at-cinema-forced #noi-dung .scene-section.at-cinema-visible .process-card{animation-duration:.9s!important}
+}
+
+/* At short desktop heights the original layout intentionally switches to
+   stacked panels. Never apply pinned theatre opacity to these panels. */
+@media (min-width:820px) and (max-height:579px) {
+  html.at-cinema-v4 #story-reel .story-panel {
+    opacity:1 !important;
+    transform:none !important;
+    clip-path:none !important;
+  }
+  html.at-cinema-v4 #story-reel .story-panel .story-copy,
+  html.at-cinema-v4 #story-reel .story-panel .story-visual,
+  html.at-cinema-v4 #story-reel .story-panel .ai-console {
+    translate:none !important;
+    opacity:1 !important;
+  }
+}
+
+/* Scroll proximity gives the pinned chapter stages real scene destinations.
+   Unlike mandatory snapping, long content sections remain freely scrollable. */
+@media (min-width:820px) and (min-height:580px) {
+  html.at-cinema-v4 {scroll-snap-type:y proximity}
+  html.at-cinema-v4 #story-reel .at-cinema-snap-marker {
+    position:absolute;
+    left:0;
+    width:1px;
+    height:1px;
+    opacity:0;
+    pointer-events:none;
+    scroll-snap-align:start;
+    scroll-margin-top:66px;
+  }
+  html.at-cinema-v4 #noi-dung > section.scene-section {
+    scroll-snap-align:start;
+    scroll-margin-top:66px;
+  }
+}

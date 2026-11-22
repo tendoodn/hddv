@@ -59,8 +59,19 @@ const REQUIRED=['index.html','lite/index.html','web/account-embedded.html','admi
  'assets/autotax-favicon-browser-light-v13.png','assets/autotax-favicon-browser-dark-v13.png',
  'assets/autotax-browser-v13.SHA256.json','brand-browser-v13.js','theme-browser-v13.js',
  'signin/signin-browser-theme-v13.css',
+ 'signin/index.html','gioi-thieu/index.html',
+ 'assets/desktop-cinematic-scenes-v4.js','assets/desktop-cinematic-scenes-v4.css',
  'manifest.webmanifest','sw.js','auth-extension-bridge.js','web/web.js','web/hddt-api.js'];
 for(const file of REQUIRED)assert(existsSync(join(OUTPUT,file)),'Missing critical website file: '+file);
+// Both landing pages must load the same standalone cinematic asset pair.
+for(const page of ['signin/index.html','gioi-thieu/index.html']){
+ const html=readFileSync(join(OUTPUT,page),'utf8');
+ for(const asset of ['desktop-cinematic-scenes-v4.js','desktop-cinematic-scenes-v4.css']){
+  assert(html.includes('/assets/'+asset+'?v=20261122-real-scenes-v4'),
+    'Missing cinematic scene asset '+asset+' in '+page);
+ }
+}
+
 // /user was retired: account management is only embedded in the signed-in
 // Web/Lite workspace. Never ship its former route, manifest or service worker.
 assert(!existsSync(join(OUTPUT,'user')),'Retired /user route must not be published');

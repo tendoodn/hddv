@@ -34,9 +34,13 @@ function run(desktop=true){
   querySelectorAll:()=>ids.slice(0,3).map(id=>nodes[id])};
  const header={getBoundingClientRect:()=>({height:66})};
  const curtain={classList:{remove(){}}};
+ const aiCTA={addEventListener:(name,cb)=>handlers.aiFlow=cb};
+ const aiSteps={getBoundingClientRect:()=>({top:2150-y})};
  const topButton={addEventListener:(name,cb)=>handlers.top=cb};
  const doc={
   readyState:'complete',
+  querySelector:q=>q==='#ai-tendoo .story-actions [data-ai-step]'?aiCTA:
+    q==='#ai-tendoo .ai-flow-steps'?aiSteps:null,
   documentElement:{classList:{
    add:k=>classes.add(k),remove:k=>classes.delete(k),
    contains:k=>classes.has(k),toggle:(k,v)=>v?classes.add(k):classes.delete(k)}},
@@ -99,4 +103,6 @@ mobile.click('trang-chu');mobile.advance(0);
 assert.equal(Math.round(mobile.y),682);
 mobile.click('lien-he');mobile.advance(1800);
 assert.equal(Math.round(mobile.y),6732);
+mobile.handlers.aiFlow();mobile.advance(3400);
+assert.equal(Math.round(mobile.y),2072,'AI flow CTA glides to its on-page demo on mobile');
 console.log('PASS: 01–10 anchors visibly traverse intermediate scenes on desktop/mobile; rapid clicks and manual interruption');

@@ -63,7 +63,7 @@ for(const asset of [
  'desktop-cinematic-scenes-v5.js?v=20261122-clean28',
  'desktop-cinematic-scenes-v5.css?v=20261122-clean28',
  'scene-navigation-v10.js?v=20261122-clean28',
- 'signin-swipe-nav-r17.css?v=20261122-clean28',
+ 'signin-swipe-nav-r17.css?v=20261122-compact09-10',
  'v4-auth-fixed-height-v10.js?v=20261122-bidoors25'
 ])assert(html.includes(asset),'Missing R25 version: '+asset);
 assert(build.includes('20261122-clean28'));

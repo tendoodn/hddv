@@ -695,7 +695,8 @@ async function signIntoTax(mst){
     // A first-time grant decision is shared across Web and Chrome Add-on.
     // Do not automatically grant an MST simply because login succeeded.
     await refreshAccount();
-    await ensureFirstTimeMstConsent(mst);
+    // TRACUU Lite does not consume a paid MST slot or ask for one.
+    if(!isTracuuOnly())await ensureFirstTimeMstConsent(mst);
     return;
    }
    const message=await messageOf(res);

@@ -17,18 +17,22 @@ assert(html.indexOf('class="at-story-scroll-hint"')<html.indexOf('<main id="noi-
  'The single scroll hint must be outside the sticky three-scene reel');
 assert(authCss.includes('position:fixed;top:calc(66px + 9px);right:19px'));
 for(const asset of [
- 'desktop-cinematic-scenes-v5.js?v=20261122-rise23',
- 'desktop-cinematic-scenes-v5.css?v=20261122-rise23',
+ 'desktop-cinematic-scenes-v5.js?v=20261122-rightdust24',
+ 'desktop-cinematic-scenes-v5.css?v=20261122-rightdust24',
  'scene-navigation-v10.js?v=20261122-door21',
  'signin-swipe-nav-r17.css?v=20261122-door21'
 ])assert(html.includes(asset),'Missing scoped R21 asset: '+asset);
-assert(build.includes("20261122-rise23"));
+assert(build.includes("20261122-rightdust24"));
 assert(css.includes('at-cinema-door-r21'));
 assert(css.includes('transform:translate3d(var(--at-door-x,100%),var(--at-door-y,0vh),0)!important'));
 assert(css.includes('clip-path:none!important'));
 assert(css.includes('--at-door-four-x'));
 assert(css.includes('--at-r22-left-offset'));
-assert(css.includes('--at-r22-right-offset'));
+assert(css.includes('--at-r24-right-zoom'));
+assert(css.includes('at-r24-fragment-layer'));
+assert(css.includes('scale:var(--at-r24-right-zoom,1)'));
+assert.equal((html.match(/--at-r24-x:/g)||[]).length,24,'24 independent, lightweight shards');
+assert(!cinema.includes("panel.style.setProperty('--at-r22-right-offset'"),'Do not keep unused horizontal RHS writes');
 assert(cinema.includes('const half=clamp(position)'));
 assert(nav.includes("doorIds=['dang-nhap','trang-chu','ai-tendoo','tinh-nang']"));
 assert(nav.includes("Math.cos(Math.PI*t)"));
@@ -85,13 +89,18 @@ const move=y=>{
 };
 assert.deepEqual(move(0),['0.000%','0.000%','0.000%']);
 assert.equal(panels[1].style.values['--at-r22-left-offset'],'-110.000vw');
-assert.equal(panels[1].style.values['--at-r22-right-offset'],'110.000vw');
+assert.equal(panels[1].style.values['--at-r24-right-visible'],'0.0000');
+assert.equal(panels[1].style.values['--at-r24-right-zoom'],'0.7600');
 assert.deepEqual(move(404.5),['0.000%','0.000%','0.000%']);
 assert.equal(panels[1].style.values['--at-r22-left-offset'],'-55.000vw');
-assert.equal(panels[1].style.values['--at-r22-right-offset'],'55.000vw');
+assert(Number(panels[1].style.values['--at-r24-dust-opacity'])>.5,'Fracture fragments appear during transition');
+assert(Number(panels[1].style.values['--at-r24-right-visible'])>0,'Zoom reveal begins before panels meet');
+assert(Number(panels[1].style.values['--at-r24-right-zoom'])<1,'Right content expands from center');
 assert.deepEqual(move(809),['0.000%','0.000%','0.000%']);
 assert.equal(panels[1].style.values['--at-r22-left-offset'],'0.000vw');
-assert.equal(panels[1].style.values['--at-r22-right-offset'],'0.000vw');
+assert.equal(panels[1].style.values['--at-r24-right-zoom'],'1.0000');
+assert.equal(panels[1].style.values['--at-r24-right-visible'],'1.0000');
+assert.equal(panels[1].style.values['--at-r24-dust-opacity'],'0.0000');
 assert.deepEqual(move(1246.5),['0.000%','50.000%','0.000%'],
  '02 exits RIGHT; scene 03 stays horizontally aligned');
 assert.equal(panels[2].style.values['--at-door-y'],'50.000vh',
@@ -106,4 +115,4 @@ assert.equal(sections[0].style.values['--at-door-four-x'],'0.000vw',
  'Scene 04 must finish exactly under the site header');
 assert.equal(animations,0,'No legacy curtain wipe on scenes 01-04');
 assert(classes.has('at-cinema-door-r21'));
-console.log('PASS: R23 01-to-02 split-close; 02 moves right, 03 rises from below; 03-to-04 preserved');
+console.log('PASS: R24 left split unchanged, right fractures and zooms; 02-to-03 rises; 03-to-04 preserved');

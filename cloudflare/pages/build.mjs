@@ -105,7 +105,7 @@ assert(signinHtml.includes('/signin/signin-auth-v1.js?v=20261122-authswipe17'),
  'Missing slide animation controller for auth forms');
 for(const [asset,version] of [
  ['v8-motion-v4-auth-v10.css','20261122-v8-auth10'],
- ['v4-auth-fixed-height-v10.js','20261122-swipe17']
+ ['v4-auth-fixed-height-v10.js','20261122-bidoors25']
 ]){
  assert(signinHtml.includes('/signin/'+asset+'?v='+version),
   'Missing correctly sized original V4 auth card asset '+asset);

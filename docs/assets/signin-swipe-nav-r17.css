@@ -391,7 +391,7 @@ html.at-signin-page #goi .plan-card.plan-featured .plan-ribbon{
     max-width:min(100%,1050px);
   }
   html.at-signin-page #lien-he .cta-panel h2 > .gradient-text {
-    display:block;
+    display:inline-block;
     white-space:nowrap;
     font-size:clamp(1.55rem,2.7vw,2.85rem);
     line-height:1.13;

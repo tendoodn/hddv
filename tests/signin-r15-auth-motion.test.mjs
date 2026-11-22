@@ -9,7 +9,7 @@ const html=read('docs/signin/index.html');
 const source=read('docs/signin/signin-auth-v1.js');
 const stageCss=read('docs/assets/signin-swipe-nav-r17.css');
 new Script(source);
-assert(html.includes('signin-auth-v1.js?v=20261122-authswipe17'));
+assert(html.includes('signin-auth-v1.js?v=20261122-authswipe18'));
 assert(html.includes('signin-oval-copy-v14.css?v=20261122-v14'));
 assert(stageCss.includes('at-auth-swipe-viewport'));
 assert(stageCss.includes('overflow:hidden'));

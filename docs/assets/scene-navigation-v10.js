@@ -46,10 +46,12 @@
     if(updateUrl)lastUserJump=now;
     navigatingOutsideStory=true;
     root.classList.add('at-outside-intro-stages');
+    root.classList.toggle('at-navigation-jump',rapidlyRepeated);
     window.scrollTo({top:getTargetY(node),behavior:rapidlyRepeated?'instant':behavior});
     if(updateUrl&&location.hash!==('#'+id))history.pushState(null,'','#'+id);
     navRelease=setTimeout(()=>{
       navigatingOutsideStory=false;
+      root.classList.remove('at-navigation-jump');
       syncSnapMode();
     },rapidlyRepeated||behavior==='instant'?140:900);
     return true;

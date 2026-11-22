@@ -1,0 +1,59 @@
+/* AutoTax auth desktop typography v1: text +8%, same card size, no inner scroller.
+   Do not touch mobile/PWA form dimensions or authentication logic. */
+@media (min-width:820px) {
+  #dang-nhap #webLoginDialog.signin-preview {
+    width:min(100%,433px);
+    max-width:433px;
+    box-sizing:border-box;
+    padding:20px 22px;
+    transform:none !important;
+    rotate:none !important;
+    filter:none !important;
+    overflow:visible;
+    -webkit-font-smoothing:auto;
+    text-rendering:optimizeLegibility;
+  }
+  #dang-nhap #webLoginDialog .signin-preview-top {font-size:10px;letter-spacing:.075em}
+  #dang-nhap #webLoginDialog #webLoginTitle {font-size:clamp(1.45rem,2.5vw,2rem);line-height:1.12}
+  #dang-nhap #webLoginDialog .at-login-subtitle {font-size:13px;line-height:1.4}
+  #dang-nhap #webLoginDialog label {font-size:12px;line-height:1.3}
+  #dang-nhap #webLoginDialog input {font-size:13px;line-height:1.35}
+  #dang-nhap #webLoginDialog .signin-help,
+  #dang-nhap #webLoginDialog .autotax-identity-hint {font-size:11px;line-height:1.35}
+  #dang-nhap #webLoginDialog .signin-submit {font-size:13.5px}
+  #dang-nhap #webLoginDialog .signin-preview-links button {font-size:12px}
+  #dang-nhap #webLoginDialog .signin-preview-foot,
+  #dang-nhap #webLoginDialog .signin-support-link {font-size:10.8px}
+  #dang-nhap #webLoginDialog #webSignupDialog h2,
+  #dang-nhap #webLoginDialog #webForgotDialog h2 {font-size:clamp(1.30rem,2.1vw,1.76rem);line-height:1.15}
+  #dang-nhap #webLoginDialog #webSignupForm {gap:4px; margin-top:4px}
+  #dang-nhap #webLoginDialog #webSignupForm .at-signup-field {gap:3px}
+  #dang-nhap #webLoginDialog #webSignupForm label {font-size:11.3px;margin:0}
+  #dang-nhap #webLoginDialog #webSignupForm .at-signup-field input {
+    font-size:13.1px;
+    height:33px;
+    padding:5px 8px;
+  }
+  #dang-nhap #webLoginDialog #webSignupForm .autotax-identity-hint,
+  #dang-nhap #webLoginDialog #webSignupForm .at-auth-return-note {font-size:10.8px;line-height:1.35}
+  #dang-nhap #webLoginDialog .web-dialog-actions {gap:6px}
+  #dang-nhap #webLoginDialog .web-dialog-actions button {font-size:12px;padding:7px 9px}
+  #dang-nhap #webLoginDialog #webForgotForm {gap:6px;margin-top:8px}
+  #dang-nhap #webLoginDialog #webForgotEmail {height:38px}
+  #dang-nhap #webLoginDialog .at-auth-panel > p,
+  #dang-nhap #webLoginDialog .web-dialog-status {font-size:11.3px;line-height:1.4}
+  #dang-nhap #webLoginDialog form,
+  #dang-nhap #webLoginDialog .at-auth-panel,
+  #dang-nhap #webLoginDialog .at-login-form-panel {
+    overflow:visible;
+    max-height:none;
+  }
+}
+@media (min-width:820px) and (max-height:740px) {
+  #dang-nhap #webLoginDialog.signin-preview {padding:14px 18px}
+  #dang-nhap #webLoginDialog .signin-preview-top {margin-bottom:6px}
+  #dang-nhap #webLoginDialog form {gap:4px;margin-top:8px}
+  #dang-nhap #webLoginDialog #webSignupForm {gap:3px;margin-top:3px}
+  #dang-nhap #webLoginDialog .signin-preview-links {margin-top:5px}
+  #dang-nhap #webLoginDialog #webSignupForm .at-signup-field input {height:30px}
+}

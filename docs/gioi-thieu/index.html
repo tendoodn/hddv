@@ -5441,6 +5441,37 @@ html[data-at-theme="dark"] #goi .text-amber-300 {
  #tinh-huong .case-card,#goi .plan-card{transition:none!important}
 }
 </style>
+
+<style id="autotax-desktop-scroll-parity-20261122">
+/* Desktop scroll transitions match the mobile sense of entering a new scene.
+   Scroll remains native; only transform/opacity are updated per animation frame. */
+@media (min-width: 820px) and (prefers-reduced-motion: no-preference) {
+  main .scene-section > .site-container {
+    transform: perspective(1350px)
+      translate3d(var(--chapter-slide, 0px), var(--chapter-rise, 0px), 0)
+      rotateX(var(--chapter-tilt, 0deg)) scale(var(--chapter-scale, 1));
+    opacity: var(--chapter-opacity, 1);
+    backface-visibility: hidden;
+  }
+  main .scene-section.is-chapter-near > .site-container {
+    will-change: transform, opacity;
+  }
+  main .scene-section > .chapter-wipe {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+    opacity: var(--chapter-flash, 0);
+    transform: translate3d(var(--chapter-sweep, -115%), 0, 0);
+    background: linear-gradient(105deg, transparent 19%, var(--brand-halo) 44%, var(--scene-glow) 53%, transparent 82%);
+    filter: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  main .scene-section > .site-container { transform: none !important; opacity: 1 !important; }
+  main .scene-section > .chapter-wipe { display: none !important; }
+}
+</style>
 </head>
 <body class="overflow-x-clip antialiased">
   <a class="skip-link" href="#noi-dung">Chuyển đến nội dung</a>
@@ -5940,7 +5971,7 @@ html[data-at-theme="dark"] #goi .text-amber-300 {
 
   // Cinematic chapter movement for desktop, including mid-sized windows and browser zoom.
   // Mobile and reduced-motion flows keep the original accessible layout.
-  const chapterQuery=window.matchMedia('(min-width:820px) and (min-height:580px) and (prefers-reduced-motion: no-preference)');
+  const chapterQuery=window.matchMedia('(min-width:820px) and (prefers-reduced-motion: no-preference)');
   const chapterSections=[...document.querySelectorAll('main .scene-section')];
   chapterSections.forEach(section=>{
     if(!section.querySelector(':scope > .chapter-wipe')){
@@ -5956,26 +5987,31 @@ html[data-at-theme="dark"] #goi .text-amber-300 {
     chapterFrame=0;
     if(!chapterQuery.matches){
       chapterSections.forEach(section=>{
-        for(const key of ['--chapter-rise','--chapter-tilt','--chapter-scale','--chapter-opacity','--chapter-flash','--chapter-sweep','--chapter-ambient'])
+        section.classList.remove('is-chapter-near');
+        for(const key of ['--chapter-slide','--chapter-rise','--chapter-tilt','--chapter-scale','--chapter-opacity','--chapter-flash','--chapter-sweep','--chapter-ambient'])
           section.style.removeProperty(key);
       });
       return;
     }
     const h=window.innerHeight||800;
-    for(const section of chapterSections){
+    for(const [index,section] of chapterSections.entries()){
       const rect=section.getBoundingClientRect();
-      if(rect.bottom < -h*.4 || rect.top > h*1.45)continue;
-      const entering=between((h*.96-rect.top)/(h*.62),0,1);
-      const leaving=between((rect.bottom-h*.12)/(h*.52),0,1);
-      const reveal=Math.min(entering,leaving);
-      const offset=1-reveal;
-      section.style.setProperty('--chapter-rise',Math.round(offset*42)+'px');
-      section.style.setProperty('--chapter-tilt',(offset*2.6).toFixed(2)+'deg');
-      section.style.setProperty('--chapter-scale',(1-offset*.055).toFixed(4));
-      section.style.setProperty('--chapter-opacity',(.88+reveal*.12).toFixed(3));
-      section.style.setProperty('--chapter-sweep',(-112+224*entering).toFixed(2)+'%');
-      section.style.setProperty('--chapter-flash',(Math.sin(Math.PI*entering)*.48).toFixed(3));
-      section.style.setProperty('--chapter-ambient',(.35+.65*reveal).toFixed(3));
+      const near=rect.bottom > -h*.3 && rect.top < h*1.3;
+      section.classList.toggle('is-chapter-near',near);
+      if(!near)continue;
+      // Enter from below, then gently exit upwards. No scroll-wheel interception.
+      const entering=between((h-rect.top)/(h*.80),0,1);
+      const exiting=between((h*.38-rect.bottom)/(h*.66),0,1);
+      const signed=(1-entering)-exiting;
+      const distance=Math.min(1,Math.abs(signed));
+      section.style.setProperty('--chapter-slide',(signed*(index%2===0?-48:48)).toFixed(1)+'px');
+      section.style.setProperty('--chapter-rise',(signed*85).toFixed(1)+'px');
+      section.style.setProperty('--chapter-tilt',(signed*4.2).toFixed(2)+'deg');
+      section.style.setProperty('--chapter-scale',(1-distance*.065).toFixed(4));
+      section.style.setProperty('--chapter-opacity',(1-distance*.22).toFixed(3));
+      section.style.setProperty('--chapter-sweep',(-120+240*entering).toFixed(1)+'%');
+      section.style.setProperty('--chapter-flash',(Math.sin(Math.PI*entering)*.34*(1-exiting)).toFixed(3));
+      section.style.setProperty('--chapter-ambient',(.45+.55*(1-distance)).toFixed(3));
     }
   }
   function requestCinematicChapters(){

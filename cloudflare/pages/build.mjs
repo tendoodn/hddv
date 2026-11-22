@@ -74,8 +74,8 @@ for(const file of REQUIRED)assert(existsSync(join(OUTPUT,file)),'Missing critica
 for(const page of ['signin/index.html','gioi-thieu/index.html']){
  const html=readFileSync(join(OUTPUT,page),'utf8');
  for(const [asset,version] of [
-  ['desktop-cinematic-scenes-v5.js',page.startsWith('signin/')?'20261122-motion26':'20261122-sharp-scenes-v5'],
-  ['desktop-cinematic-scenes-v5.css',page.startsWith('signin/')?'20261122-restore26':'20261122-sharp-scenes-v5'],
+  ['desktop-cinematic-scenes-v5.js',page.startsWith('signin/')?'20261122-title-dust27':'20261122-sharp-scenes-v5'],
+  ['desktop-cinematic-scenes-v5.css',page.startsWith('signin/')?'20261122-title-dust27':'20261122-sharp-scenes-v5'],
   ['scene-navigation-v10.js',page.startsWith('signin/')?'20261122-easter26':'20261122-anchor13'],
   ['scene-navigation-v10.css','20261122-anchor10'],
   ['scene2-idle-only-v9.css','20261122-scene2only9']
@@ -125,8 +125,21 @@ for(const selector of [
  assert(r26VisibleRules.includes(selector),
   'R26 scene half CSS has lower specificity than legacy R25: '+selector);
 }
-assert(signinHtml.includes('desktop-cinematic-scenes-v5.css?v=20261122-restore26'),
+assert(signinHtml.includes('desktop-cinematic-scenes-v5.css?v=20261122-title-dust27'),
  'Missing fresh R26 CSS cache bust for restored scene02 copy');
+// R27 trial only: preserve the accepted R26 half choreography while
+// borrowing exact small-particle / exit-and-entry rhythm from auth titles.
+assert(
+ r26SceneJs.includes('R27 preview: match the approved auth-title dissolve') &&
+ r26SceneJs.includes("setRight('--at-r27-right-opacity'") &&
+ r26SceneJs.includes("setRight('--at-r27-mote-opacity'") &&
+ r26SceneCss.includes('R27 PREVIEW ONLY') &&
+ r26SceneCss.includes('var(--at-r27-right-blur,0px)') &&
+ r26SceneCss.includes('var(--at-r27-mote-scatter,0)') &&
+ signinHtml.includes('desktop-cinematic-scenes-v5.js?v=20261122-title-dust27') &&
+ signinHtml.includes('desktop-cinematic-scenes-v5.css?v=20261122-title-dust27'),
+ 'R27 preview has lost its reversible auth-title-style RIGHT-half dissolve'
+);
 assert(r26SigninCss.includes('R26 MST sash:') &&
  r26SigninCss.includes('top:calc(21.15cqw - 12px)!important') &&
  r26SigninCss.includes('width:72%!important') &&

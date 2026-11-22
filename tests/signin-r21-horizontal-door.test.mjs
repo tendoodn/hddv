@@ -13,13 +13,22 @@ const nav=read('docs/assets/scene-navigation-v10.js');
 const build=read('cloudflare/pages/build.mjs');
 for(const source of [cinema,nav])new Script(source);
 for(const asset of [
- 'desktop-cinematic-scenes-v5.js?v=20261122-motion26',
- 'desktop-cinematic-scenes-v5.css?v=20261122-restore26',
+ 'desktop-cinematic-scenes-v5.js?v=20261122-title-dust27',
+ 'desktop-cinematic-scenes-v5.css?v=20261122-title-dust27',
  'scene-navigation-v10.js?v=20261122-easter26',
  'signin-swipe-nav-r17.css?v=20261122-motion26'
 ])assert(html.includes(asset),'Missing scoped R26 asset: '+asset);
 assert(build.includes('20261122-motion26'));
 assert(css.includes('R26 approved spec'));
+assert(css.includes('R27 PREVIEW ONLY'));
+assert(css.includes('width:3px!important'));
+assert(css.includes('height:3px!important'));
+assert(css.includes('var(--at-r27-right-opacity,1)'));
+assert(css.includes('var(--at-r27-right-blur,0px)'));
+assert(css.includes('var(--at-r27-mote-scatter,0)'));
+assert(cinema.includes('R27 preview: match the approved auth-title dissolve'));
+assert(cinema.includes('const phase=outgoing'));
+assert(cinema.includes('outgoing?phase*phase:1-Math.pow(1-phase,3)'));
 const override=css.slice(css.indexOf('/* R26 approved spec'));
 for(const selector of [
   '#dang-nhap.story-panel .story-layout > .story-copy',
@@ -33,7 +42,7 @@ for(const selector of [
 }
 assert(!override.includes('#trang-chu .story-layout > .story-copy'),
  'Do not drop .story-panel specificity; this hides the whole scene02 copy');
-assert(html.includes('desktop-cinematic-scenes-v5.css?v=20261122-restore26'),
+assert(html.includes('desktop-cinematic-scenes-v5.css?v=20261122-title-dust27'),
  'Direct #trang-chu route must load the fixed CSS, not cached R26');
 assert(css.includes('var(--at-r26-root-opacity,1)'));
 assert(css.includes('var(--at-r26-left-x,0vw)'));
@@ -105,6 +114,11 @@ assert.equal(v[0]['--at-r26-left-x'],'0.000vw');
 assert.equal(v[0]['--at-r26-left-opacity'],'1.0000');
 assert.equal(v[1]['--at-r26-left-x'],'-110.000vw');
 assert.equal(v[1]['--at-r26-right-opacity'],'0.0000');
+v=move(177.98);
+assert.equal(v[0]['--at-r27-right-opacity'],'0.7500',
+ '01 RIGHT exits with the same ease-in dissolve rhythm as auth titles');
+assert.equal(v[0]['--at-r27-mote-opacity'],'0.7000');
+assert.equal(v[1]['--at-r27-right-opacity'],'0.0000');
 v=move(404.5);
 assert.equal(v[0]['--at-r26-left-x'],'-55.000vw');
 assert.equal(v[0]['--at-r26-left-opacity'],'0.5000');
@@ -115,6 +129,10 @@ assert.equal(v[1]['--at-r26-left-x'],'-55.000vw');
 assert.equal(v[1]['--at-r26-left-scale'],'1');
 assert.equal(v[1]['--at-r26-right-opacity'],'0.5000');
 assert.equal(v[1]['--at-r26-dust-opacity'],'0');
+v=move(582.48);
+assert.equal(v[1]['--at-r27-right-opacity'],'0.8750',
+ '02 RIGHT reappears with the auth-title ease-out rhythm');
+assert.equal(v[1]['--at-r27-right-blur'],'0.500px');
 v=move(809);
 assert.equal(v[1]['--at-r26-left-x'],'0.000vw');
 assert.equal(v[1]['--at-r26-left-opacity'],'1',
@@ -155,6 +173,10 @@ assert.equal(v[1]['--at-r26-root-scale'],'0.8900',
  '02 must zoom from center on reverse 03→02');
 assert.equal(v[1]['--at-r26-root-opacity'],'0.5000');
 move(809);
+v=move(631.02);
+assert.equal(v[1]['--at-r27-right-opacity'],'0.7500',
+ '02 RIGHT must dissolve on 02→01');
+assert.equal(v[1]['--at-r27-mote-opacity'],'0.7000');
 v=move(404.5);
 assert(classes.has('at-r26-reverse-12'));
 assert.equal(v[1]['--at-r26-left-x'],'-55.000vw');
@@ -164,12 +186,16 @@ assert.equal(v[1]['--at-r26-dust-opacity'],'0.9000',
  '02 outgoing RIGHT dissolves only on reverse');
 assert.equal(v[0]['--at-r26-right-opacity'],'0.5000',
  '01 incoming RIGHT only fades to clear');
+v=move(226.52);
+assert.equal(v[0]['--at-r27-right-opacity'],'0.8750',
+ '01 RIGHT must reappear on 02→01');
 v=move(0);
 assert.equal(v[0]['--at-r26-right-opacity'],'1.0000');
+assert.equal(v[0]['--at-r27-right-opacity'],'1.0000');
 assert.equal(v[1]['--at-r26-dust-opacity'],'0.0000');
 assert.equal(animations,0,'No competing curtain animation on scenes 01–04');
 // Cheap performance guard: a second paint at the same scroll position should
 // make no additional R26 property writes.
 const before=styleWrites;move(0);
 assert.equal(styleWrites,before,'Static scroll frame must not repeat style writes');
-console.log('PASS: R26 all four directional 01↔02 / 02↔03 transitions, fine dust, 03→04 parity and no repeated writes');
+console.log('PASS: R27 reversible auth-title right dissolve; R26 left halves, 02↔03, 03→04 and frame caching preserved');

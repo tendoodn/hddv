@@ -60,8 +60,8 @@ assert(css.includes('overflow-wrap:anywhere'));
 assert(html.includes('signin-scene2-active-motion-r16.js?v=20261122-gentle17'));
 assert(html.includes('signin-auth-v1.js?v=20261122-authswipe17-r19'));
 for(const asset of [
- 'desktop-cinematic-scenes-v5.js?v=20261122-motion26',
- 'desktop-cinematic-scenes-v5.css?v=20261122-restore26',
+ 'desktop-cinematic-scenes-v5.js?v=20261122-title-dust27',
+ 'desktop-cinematic-scenes-v5.css?v=20261122-title-dust27',
  'scene-navigation-v10.js?v=20261122-easter26',
  'signin-swipe-nav-r17.css?v=20261122-motion26',
  'v4-auth-fixed-height-v10.js?v=20261122-bidoors25'

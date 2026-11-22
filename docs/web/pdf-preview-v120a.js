@@ -2,6 +2,17 @@
 (()=>{
  'use strict';
  const $=id=>document.getElementById(id);
+ const freeOnly=()=>window.AutoTaxTier?.free_only===true;
+ const syncViewPermissions=()=>{
+   const free=freeOnly();
+   for(const id of ['downloadInvoicePdfPreview','quickCaptureInvoicePdf']){
+     const button=$(id);if(!button)continue;
+     button.hidden=free;
+     button.setAttribute('aria-hidden',String(free));
+     if(free)button.disabled=true;
+   }
+ };
+ document.addEventListener('autotax-tier-change',syncViewPermissions);
  let generation=0,url='',bytes=null,filename='',captureFilename='',zoom=1,sourceBytes=null;
  const pdfByteAudit={source:'',previewBytes:0,previewMatchesSource:null,
   downloadBytes:0,downloadMatchesPreview:null,sha256:'',verificationBoundary:'before-browser-download'};
@@ -226,8 +237,9 @@
       'Bộ xem PDF trực tiếp chưa tải được; đang thử bộ xem tích hợp hoặc tải PDF phía trên.';
     console.warn('PDF.js preview unavailable:',pdfError);
    }
-   download.disabled=false;
-   if(!sourceMode)renderMeta(meta,row,detail);
+   download.disabled=freeOnly();
+    syncViewPermissions();
+    if(!sourceMode)renderMeta(meta,row,detail);
   }catch(error){
    if(request===generation&&dialog.open){
     status.textContent='Không xem được PDF: '+(error.message||String(error));
@@ -248,7 +260,9 @@
    capture.id='quickCaptureInvoicePdf';capture.type='button';capture.textContent='Chụp Nhanh';
    capture.setAttribute('aria-label','Chụp toàn bộ hóa đơn thành một ảnh dài');
    actions.insertBefore(capture,close);
-   capture.addEventListener('click',async()=>{
+    syncViewPermissions();
+    capture.addEventListener('click',async()=>{
+     if(freeOnly())return;
     const pages=[...canvasHost?.querySelectorAll('canvas[data-base-width]')||[]];
     if(!pages.length)return;
     capture.disabled=true;
@@ -371,7 +385,8 @@
   close.addEventListener('click',()=>dialog.close());
   dialog.addEventListener('close',clear);
   download.addEventListener('click',async()=>{
-   if(!bytes||!url)return;
+    if(freeOnly())return;
+    if(!bytes||!url)return;
    if(sourceBytes){
     pdfByteAudit.downloadBytes=bytes.byteLength;
     pdfByteAudit.downloadMatchesPreview=sameBytes(sourceBytes,bytes);

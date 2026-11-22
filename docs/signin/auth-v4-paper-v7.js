@@ -8,7 +8,8 @@
   const sheet = document.getElementById('webLoginDialog');
   const panel = sheet?.querySelector('.at-login-form-panel');
   const links = sheet?.querySelector('.signin-preview-links');
-  if (!sheet || !panel || !links) return;
+  const footer = sheet?.querySelector('.signin-preview-foot');
+  if (!sheet || !panel || !links || !footer) return;
   const ids = [
     'webLoginForm','webSignupDialog','webForgotDialog',
     'webResetSentDialog','webNewPasswordDialog'
@@ -20,7 +21,8 @@
   const spacer = document.createElement('div');
   spacer.className = 'auth-v4-paper-spacer';
   spacer.setAttribute('aria-hidden','true');
-  sheet.insertBefore(spacer,links);
+  // Preserve V4 form and action-link positions; only push the footer down.
+  sheet.insertBefore(spacer,footer);
 
   let measuring=false, frame=0, targetHeight=0;
   function measureNatural(){

@@ -44,8 +44,8 @@ assert(html.includes('signin-auth-v1.js?v=20261122-authswipe17-r19'));
 for(const asset of [
  'desktop-cinematic-scenes-v5.js?v=20261122-bidoors25',
  'desktop-cinematic-scenes-v5.css?v=20261122-bidoors25',
- 'scene-navigation-v10.js?v=20261122-bidoors25',
- 'signin-swipe-nav-r17.css?v=20261122-bidoors25',
+ 'scene-navigation-v10.js?v=20261122-easter26',
+ 'signin-swipe-nav-r17.css?v=20261122-easter26',
  'v4-auth-fixed-height-v10.js?v=20261122-bidoors25'
 ])assert(html.includes(asset),'Missing R25 version: '+asset);
 assert(build.includes('20261122-bidoors25'));

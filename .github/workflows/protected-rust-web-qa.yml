@@ -1,0 +1,42 @@
+name: AutoTax Protected Rust Web - isolated staging ZIP
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/autotax-protected-rust-v1
+    paths:
+      - 'rust/protected-core/**'
+      - 'scripts/build-protected-web-preview.mjs'
+      - 'scripts/protected-web-bridge.mjs'
+      - '.github/workflows/protected-rust-web-qa.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build-staging:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - name: Gateway authorization static preflight
+        run: node --test cloudflare/pages/protected-rust-auth-boundary.test.mjs
+      - name: Rust native tests
+        run: cargo test --manifest-path rust/protected-core/Cargo.toml
+      - name: Install wasm-pack
+        run: cargo install wasm-pack --locked
+      - name: Build WebAssembly
+        run: wasm-pack build rust/protected-core --target web --release --out-dir pkg
+      - name: Build isolated staging ZIP
+        run: node scripts/build-protected-web-preview.mjs
+      - name: Upload isolated preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: autotax-web-protected-rust-preview
+          path: dist/protected-rust-web/*
+          if-no-files-found: error
+          retention-days: 7

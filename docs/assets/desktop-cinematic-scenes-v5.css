@@ -443,3 +443,28 @@
     display:none!important;
   }
 }
+
+/* R22 /signin only: split the EXISTING scene-02 layout into two travelling
+   halves. Preserve the original grid sizing, layout, content, backgrounds,
+   phone/tablet angles and four scene-02 floating actors from R17-R21.
+   Two compositor-friendly transforms; no DOM clones, clip-path, blur,
+   opacity tweens, or layout reads during the transition. */
+@media (min-width:820px) and (min-height:580px) {
+  html.at-signin-page.at-cinema-door-r21 #story-reel
+  #trang-chu.story-panel .story-layout > .story-copy{
+    transform:translate3d(var(--at-r22-left-offset,-110vw),0,0)!important;
+    translate:none!important;
+    backface-visibility:hidden;
+    will-change:transform;
+  }
+  html.at-signin-page.at-cinema-door-r21 #story-reel
+  #trang-chu.story-panel .story-layout > .story-visual{
+    transform:translate3d(var(--at-r22-right-offset,110vw),0,0)!important;
+    translate:none!important;
+    backface-visibility:hidden;
+    will-change:transform;
+  }
+  /* The panel remains full-width, so the halves can close from opposite
+     sides while scene 01 stays intact underneath. 02->03 slides the
+     assembled scene 02 to the RIGHT while scene 03 enters from the LEFT. */
+}

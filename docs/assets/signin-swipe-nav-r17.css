@@ -195,10 +195,11 @@ button#atAuthPinnedBack:focus-visible{
    Keep the footer progress/scene label and all other scene positions. */
 @media(min-width:820px){
   html.at-signin-page .at-story-scroll-hint{
-    position:fixed;top:calc(66px + 9px);right:19px;z-index:40;
+    /* Keep caption text at the same visual Y while enlarging its hit area. */
+    position:fixed;top:calc(66px + 2px);right:12px;z-index:90;
     display:inline-flex;align-items:center;justify-content:flex-end;
     gap:4px;max-width:185px;width:max-content;
-    padding:2px 1px;margin:0;
+    min-height:32px;padding:9px 8px 6px;margin:0;
     color:var(--ink-faint);font-size:9px;
     font-weight:800;letter-spacing:.055em;
     white-space:nowrap;line-height:1.2;
@@ -206,6 +207,11 @@ button#atAuthPinnedBack:focus-visible{
     appearance:none;border:0;background:transparent;
     font-family:inherit;text-decoration:none;
     -webkit-tap-highlight-color:transparent;
+  }
+  html.at-signin-page .at-story-scroll-hint[data-touring="true"]{
+    color:var(--brand-strong);
+    text-decoration:underline;
+    text-underline-offset:3px;
   }
   html.at-signin-page .at-story-scroll-hint:focus-visible{
     outline:2px solid var(--brand-strong);outline-offset:3px;

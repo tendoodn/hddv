@@ -454,43 +454,15 @@ async function packageCatalogForUi(){
  return pending;
 }
 const mstPackageMeta=new Map();
-async function claimTracuu(button){
- const old=button.textContent;button.disabled=true;
- try{
-  const response=await rpc('autotax_claim_tracuu_v1');
-  if(response?.success!==true)throw Error('Máy chủ chưa xác nhận gói TRACUU.');
-  showMessage('Đã kích hoạt TRACUU 0Đ. Nếu không còn gói khác, tài khoản chỉ sử dụng bản Lite để xem hóa đơn, không tải file.');
-  button.textContent='Đã kích hoạt';
-  window.parent?.postMessage({type:'autotax-tracuu-activated'},location.origin);
-  await refresh();
- }catch(error){
-  button.textContent=old;
-  showMessage('Không kích hoạt được TRACUU: '+prettyError(error),true);
- }finally{button.disabled=false}
-}
-function renderTracuuCard(container,access){
- const card=document.createElement('div');card.className='plan autotax-tracuu-plan';
- addText(card,'h3','TRACUU');
- addText(card,'p','Gói 0Đ · chỉ tra cứu và xem hóa đơn trên AutoTax Lite; không tải file, chụp nhanh, dùng Add-on hoặc bản đầy đủ.','muted');
- addText(card,'strong','0 đ','price');
- const button=addText(card,'button',access?.free_active?'Đã kích hoạt':'Dùng miễn phí');
- button.type='button';
- button.disabled=access?.free_active===true;
- button.addEventListener('click',()=>claimTracuu(button));
- container.append(card);
-}
-
 async function loadPackages(userId){
- const [rows,storageActive,freeAccess]=await Promise.all([
+ const [rows,storageActive]=await Promise.all([
    packageCatalogForUi(),
-   storageActiveForPlanUi(userId),
-   rpc('autotax_tracuu_access_v1').catch(()=>null)
+   storageActiveForPlanUi(userId)
   ]);
  const list=$("packageList");list.replaceChildren();
-  renderTracuuCard(list,freeAccess);
  const defaults=['MST1','MST5','MST10','MST20','MST50','T100','T200','T500','T1000','T5000'];
  const sorted=[...defaults.map(code=>(rows||[]).find(p=>p.code===code)).filter(Boolean),
-   ...(rows||[]).filter(p=>!defaults.includes(p.code)&&!(p.code==='DATA365'&&storageActive===true))
+   ...(rows||[]).filter(p=>p.code!=='TRACUU'&&!defaults.includes(p.code)&&!(p.code==='DATA365'&&storageActive===true))
     .sort((a,b)=>(a.code==='DATA365'?-1:b.code==='DATA365'?1:0))];
  let customHeadingAdded=false;
  for(const item of sorted){

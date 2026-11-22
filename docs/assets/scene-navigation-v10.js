@@ -91,12 +91,13 @@
     navigatingOutsideStory=false;
     syncSnapMode();
   }
-  function guidedGo(id,node,updateUrl){
+  function guidedGo(id,node,updateUrl,customTargetY){
     cancelDirected();
     cancelFirstSceneScroll();
     if(navRelease&&typeof clearTimeout==='function')clearTimeout(navRelease);
     const token=directedToken,from=window.scrollY||0;
-    const destination=id==='dang-nhap'?0:getTargetY(node);
+    const destination=Number.isFinite(customTargetY)?Math.max(0,customTargetY):
+      (id==='dang-nhap'?0:getTargetY(node));
     const distance=destination-from;
     directedActive=true;navigatingOutsideStory=true;
     root.classList.add('at-outside-intro-stages');
@@ -130,7 +131,8 @@
       window.scrollTo({top:from+distance*ease(t),behavior:'instant'});
       if(t<1)directedFrame=window.requestAnimationFrame(frame);
       else{
-        window.scrollTo({top:id==='dang-nhap'?0:getTargetY(node),behavior:'instant'});
+        window.scrollTo({top:Number.isFinite(customTargetY)?Math.max(0,customTargetY):
+          (id==='dang-nhap'?0:getTargetY(node)),behavior:'instant'});
         end();
       }
     };
@@ -200,6 +202,16 @@
     event.preventDefault();event.stopImmediatePropagation();
     const node=valid('dang-nhap');
     if(node)guidedGo('dang-nhap',node,true);
+  },true);
+  // "Xem luồng AI đồng bộ" keeps its step-02 demo action. On phones,
+  // guide the user down to the actual step viewer instead of flashing the page.
+  // Desktop already shows the viewer beside this button.
+  document.querySelector?.('#ai-tendoo .story-actions [data-ai-step]')?.addEventListener('click',()=>{
+    if(!root.classList.contains('at-signin-page')||desktop.matches)return;
+    const panel=valid('ai-tendoo');
+    const steps=document.querySelector?.('#ai-tendoo .ai-flow-steps');
+    if(panel&&steps)guidedGo('ai-tendoo',panel,false,
+      Math.max(0,docTop(steps)-headerHeight()-12));
   },true);
   window.addEventListener('hashchange',alignInitialHash);
   window.addEventListener('pageshow',alignInitialHash);

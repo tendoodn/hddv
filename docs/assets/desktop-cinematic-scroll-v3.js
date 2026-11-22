@@ -2,7 +2,12 @@
    Independent of the landing page's original inline animation script. */
 (() => {
   'use strict';
-  const media = window.matchMedia('(min-width: 820px) and (prefers-reduced-motion: no-preference)');
+  const desktopMedia = window.matchMedia('(min-width: 820px)');
+  const reducedMedia = window.matchMedia('(prefers-reduced-motion: reduce)');
+  // Explicit ?motion=on lets the site owner test Coc Coc even if Windows
+  // reports reduced motion. Without the opt-in, respect the OS preference.
+  const forced = new URLSearchParams(window.location.search).get('motion') === 'on';
+  const motionEnabled = () => desktopMedia.matches && (!reducedMedia.matches || forced);
   const stageMedia = window.matchMedia('(min-width: 820px) and (min-height: 580px)');
   const root = document.documentElement;
   // Cốc Cốc/Chromium on touchscreen Windows may report pointer:coarse and hover:none.
@@ -41,9 +46,9 @@
   }
   function paint() {
     frame = 0;
-    if (!media.matches) { reset(); return; }
+    if (!motionEnabled()) { reset(); return; }
     root.classList.add('at-desktop-scroll-v3');
-    root.dataset.atDesktopMotion = 'active-v3';
+    root.dataset.atDesktopMotion = forced ? 'forced-v3' : 'active-v3';
     const h = Math.max(320, window.innerHeight || 800);
     for (let i = 0; i < chapters.length; i++) {
       const chapter = chapters[i];
@@ -95,7 +100,8 @@
   window.addEventListener('scroll', schedule, { passive: true });
   window.addEventListener('resize', schedule, { passive: true });
   window.addEventListener('pageshow', schedule);
-  media.addEventListener?.('change', schedule);
+  desktopMedia.addEventListener?.('change', schedule);
+  reducedMedia.addEventListener?.('change', schedule);
   stageMedia.addEventListener?.('change', schedule);
   // Independent reveal fallback for browsers where the older inline observer
   // did not run. Keep observing only until an element first becomes visible.

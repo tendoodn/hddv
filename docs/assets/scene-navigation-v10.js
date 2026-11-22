@@ -30,18 +30,28 @@
     return Math.max(0,docTop(node)-offset-2);
   }
   let navigatingOutsideStory=false;
+  let lastUserJump=-Infinity,navRelease=0;
   function syncSnapMode() {
     const after=reel.getBoundingClientRect().bottom<=headerHeight()+4;
     root.classList.toggle('at-outside-intro-stages',after||navigatingOutsideStory);
-    if(after)navigatingOutsideStory=false;
   }
   function go(id,behavior,updateUrl) {
     const node=valid(id);
     if(!node)return false;
-    navigatingOutsideStory=!panels.includes(node);
-    root.classList.toggle('at-outside-intro-stages',navigatingOutsideStory);
-    window.scrollTo({top:getTargetY(node),behavior});
-    if(updateUrl&&location.hash!==('#'+id)) history.pushState(null,'','#'+id);
+    // Release native snap while a click-driven journey is in flight. Keeping
+    // it enabled makes rapid 02 -> 09 -> 04 taps snap back to old sections.
+    clearTimeout(navRelease);
+    const now=performance.now();
+    const rapidlyRepeated=updateUrl && now-lastUserJump<750;
+    if(updateUrl)lastUserJump=now;
+    navigatingOutsideStory=true;
+    root.classList.add('at-outside-intro-stages');
+    window.scrollTo({top:getTargetY(node),behavior:rapidlyRepeated?'instant':behavior});
+    if(updateUrl&&location.hash!==('#'+id))history.pushState(null,'','#'+id);
+    navRelease=setTimeout(()=>{
+      navigatingOutsideStory=false;
+      syncSnapMode();
+    },rapidlyRepeated||behavior==='instant'?140:900);
     return true;
   }
   document.addEventListener('click',event=>{

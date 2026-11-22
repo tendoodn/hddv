@@ -38,6 +38,24 @@ public final class MainActivity extends Activity {
     private long splashBegan;
     private boolean splashFinished;
 
+    // The screen-protection flag follows the actual WebView route.
+    // Keep it enabled for / and /lite/ only, not /admin, /signin or other routes.
+    private void updateCaptureGuard(String rawUrl) {
+        boolean protect = false;
+        try {
+            Uri parsed = Uri.parse(rawUrl);
+            String host = parsed.getHost();
+            String path = parsed.getPath();
+            if (path == null || path.isEmpty()) path = "/";
+            protect = "https".equalsIgnoreCase(parsed.getScheme())
+                && "tracuuhoadon.top".equalsIgnoreCase(host)
+                && ("/".equals(path) || "/lite".equals(path)
+                    || path.startsWith("/lite/"));
+        } catch (Exception ignored) {}
+        if (protect) getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+    }
+
     private void dismissSplash() {
         if(splash==null||splashFinished)return;
         splashFinished=true;
@@ -81,9 +99,10 @@ public final class MainActivity extends Activity {
         // Android blocks screenshots, MediaProjection screen-recording and
         // insecure task previews for this Activity and its embedded WebView.
         // Browser/PWA pages cannot enforce this flag themselves.
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        // FLAG_SECURE is now scoped to / and /lite/ (see updateCaptureGuard).
         // The debug ".test" suffix must not make the Full edition render as Lite.
         fullEdition = getPackageName().endsWith(".full") || getPackageName().contains(".full.test") || getPackageName().endsWith(".full.r2");
+        updateCaptureGuard(SITE + (fullEdition ? "/" : "/lite/"));
         getWindow().setStatusBarColor(Color.rgb(6, 16, 25));
         getWindow().setNavigationBarColor(Color.rgb(6, 16, 25));
         if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
@@ -147,6 +166,7 @@ public final class MainActivity extends Activity {
         web.setWebViewClient(new WebViewClient() {
             @Override public void onPageStarted(WebView view,String url,android.graphics.Bitmap favicon) {
                 super.onPageStarted(view,url,favicon);
+                updateCaptureGuard(url);
                 downloads.setMainFrameUrl(url);
             }
             @Override public void onPageFinished(WebView view,String url) {

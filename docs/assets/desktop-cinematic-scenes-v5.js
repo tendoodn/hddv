@@ -69,7 +69,7 @@
     frame = 0;
     if (!enabled()) { clearMotion(); return; }
     root.classList.add('at-cinema-v5');
-    root.classList.toggle('at-cinema-forced',forced || !reduced.matches);
+    root.classList.toggle('at-cinema-forced',enabled());
     root.dataset.atCinema = 'running-v5';
     const height = Math.max(320,window.innerHeight||800);
     const reelRect = reel.getBoundingClientRect();

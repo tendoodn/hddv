@@ -95,6 +95,27 @@ for(const page of ['signin/index.html','gioi-thieu/index.html']){
   'V4 scene director accidentally regressed V8 motion on '+page);
 }
 const signinHtml=readFileSync(join(OUTPUT,'signin/index.html'),'utf8');
+// R26 is the actually approved four-way motion, NOT the previously merged
+// R25 choreography under an R26 release label. Fail closed if either the
+// real two-half controller or the card-relative MST ribbon is missing.
+const r26SceneJs=readFileSync(join(OUTPUT,'assets/desktop-cinematic-scenes-v5.js'),'utf8');
+const r26SceneCss=readFileSync(join(OUTPUT,'assets/desktop-cinematic-scenes-v5.css'),'utf8');
+const r26SigninCss=readFileSync(join(OUTPUT,'assets/signin-swipe-nav-r17.css'),'utf8');
+assert(
+ r26SceneJs.includes('R26 accepted spec') &&
+ r26SceneJs.includes("const r26Cache=panels.map") &&
+ r26SceneJs.includes("set('--at-r26-right-x'") &&
+ r26SceneCss.includes('R26 approved spec') &&
+ r26SceneCss.includes('--at-r26-dust-opacity') &&
+ r26SceneCss.includes('var(--at-r26-left-x,0vw)'),
+ 'R26 directional two-half scene motion missing or replaced by R25'
+);
+assert(r26SigninCss.includes('R26 MST sash:') &&
+ r26SigninCss.includes('top:calc(21.15cqw - 12px)!important') &&
+ r26SigninCss.includes('width:72%!important') &&
+ r26SigninCss.includes('right:-10%!important'),
+ 'MST diagonal ribbon must remain anchored to its own card'
+);
 assert(signinHtml.includes('/signin/v4-auth-fixed-height-v10.js?v=20261122-bidoors25'),
  'R25 zoom-safe fixed four auth anchors must be loaded');
 assert(signinHtml.includes('/assets/signin-swipe-nav-r17.css?v=20261122-motion26'),

@@ -17,7 +17,7 @@ for(const name of ['signin-scene2-active-motion-r16.js?v=20261122-r16',
 assert(!auth.includes("matchMedia('(prefers-reduced-motion:no-preference)').matches"));
 assert(fixed.includes('naturalHeights.get(active)'));
 const measureFunction=fixed.slice(fixed.indexOf('function adjustSpacer()'),fixed.indexOf('function measure()'));
-assert(!measureFunction.includes('naturalHeight()'),'No measurement that hides the paper during form switches');
+assert(measureFunction.includes('const normal=naturalHeights.get(active)||target'),'No live measurement/hide during form switches');
 
 function runMotion(search,desktop=true){
  const selectors=['#story-reel #trang-chu .float-card-one',

@@ -1,0 +1,7 @@
+# Local frontend tooling: never publish dependency trees or unreviewed CSS.
+**/node_modules/
+tooling/tailwind/dist/
+.cloudflare-pages-dist/
+.env
+.env.*
+!.env.example

@@ -1,0 +1,5 @@
+/* Pilot compile ONLY. Do not include generated CSS on the live site until
+   we remove corresponding inline utility CSS and pass visual regression. */
+@import "tailwindcss" source(none);
+@source "../../../docs/signin/index.html";
+@source "../../../docs/gioi-thieu/index.html";

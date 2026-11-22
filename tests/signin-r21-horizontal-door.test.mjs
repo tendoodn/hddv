@@ -32,7 +32,7 @@ assert(css.includes('--at-r24-right-zoom'));
 assert(css.includes('at-r24-fragment-layer'));
 assert(css.includes('scale:var(--at-r24-right-zoom,1)'));
 assert.equal((html.match(/--at-r24-x:/g)||[]).length,24,'24 independent, lightweight shards');
-assert(!cinema.includes("panel.style.setProperty('--at-r22-right-offset'"),'Do not keep unused horizontal RHS writes');
+assert(cinema.includes("panel.style.setProperty('--at-r22-right-offset'"),'R25 opening right leaf must be driven by scene progress');
 assert(cinema.includes('const half=clamp(position)'));
 assert(nav.includes("doorIds=['dang-nhap','trang-chu','ai-tendoo','tinh-nang']"));
 assert(nav.includes("Math.cos(Math.PI*t)"));

@@ -9,6 +9,7 @@
     'webResetSentDialog','webNewPasswordDialog'];
   const screens=ids.map(id=>document.getElementById(id));
   if(screens.some(screen=>!screen))return;
+  const firstVisible=screens.find(screen=>!screen.hidden)?.id||ids[0];
   const titleByScreen=Object.fromEntries(screens.map(screen=>[
     screen.id,screen.querySelector('h2')?.textContent?.trim()||'Tài khoản AutoTax'
   ]));
@@ -22,12 +23,12 @@
   const surface=document.createElement('span');
   surface.className='at-auth-title-surface';
   surface.setAttribute('aria-hidden','true');
-  surface.textContent=titleByScreen[ids[0]];
+  surface.textContent=titleByScreen[firstVisible];
   const dust=document.createElement('span');
   dust.className='at-auth-title-dust';
   dust.setAttribute('aria-hidden','true');
   headline.append(surface,dust);
-  headline.setAttribute('aria-label',titleByScreen[ids[0]]);
+  headline.setAttribute('aria-label',titleByScreen[firstVisible]);
   const back=document.createElement('button');
   back.type='button';
   back.id='atAuthFixedBack';
@@ -35,7 +36,7 @@
   back.dataset.authBack='';
   back.setAttribute('aria-label','Quay lại đăng nhập');
   back.textContent='←';
-  back.hidden=true;
+  back.hidden=firstVisible==='webLoginForm';
   header.append(headline,back);
 
   const viewport=document.createElement('div');
@@ -49,7 +50,11 @@
   paper.dataset.atAuthR18='true';
   paper.style.removeProperty('--at-v4-paper-height');
 
-  let titleTransition=null, currentTitle=titleByScreen[ids[0]];
+  back.addEventListener('click',()=>{
+    // The original (hidden) back control has the account/recovery logic.
+    document.querySelector('#webSignupDialog [data-auth-back]')?.click();
+  });
+  let titleTransition=null, currentTitle=titleByScreen[firstVisible];
   const closeTitleTransition=()=>{
     if(!titleTransition)return;
     clearTimeout(titleTransition.timer);
@@ -91,7 +96,6 @@
         {opacity:0,transform:`translate3d(${dx}px,${dy}px,0) scale(.75)`,filter:'blur(3px)'}
       ],{duration:210,delay:(i%7)*4,easing:'ease-in',fill:'forwards'}));
     });
-    const box=headline.getBoundingClientRect();
     for(let i=0;i<16;i++){
       const mote=document.createElement('i');
       mote.className='at-auth-title-mote';

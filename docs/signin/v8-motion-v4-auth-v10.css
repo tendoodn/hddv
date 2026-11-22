@@ -1,0 +1,114 @@
+/* V4-only auth skin with V8 motion elsewhere: preserve original card rotation, layout and navigation rail.
+   Only: remove panel/glass blur, make all auth views signup-height, grow text 5%.
+   Never scale or straighten #webLoginDialog; do not override scene-rail. */
+@media (min-width:820px) {
+  #story-reel #dang-nhap.story-panel {
+    filter:none !important;
+    transform:none !important;
+    backface-visibility:visible !important;
+    will-change:auto !important;
+  }
+  #story-reel #dang-nhap.story-panel.is-active-panel {opacity:1 !important}
+  #story-reel #dang-nhap.story-panel::after {display:none !important}
+  #story-reel #dang-nhap .story-copy,
+  #story-reel #dang-nhap .story-layout,
+  #story-reel #dang-nhap .signin-preview-wrap {
+    filter:none !important;
+    backface-visibility:visible !important;
+  }
+  #story-reel #dang-nhap .story-copy {transform:none !important;translate:none !important}
+  #story-reel .story-panel {filter:none !important}
+
+  /* V4's native .signin-preview transform is intentionally untouched:
+     translateX(24px) rotate(1.1deg), or 6px/1deg on compact desktop. */
+  #webLoginDialog.signin-preview {
+    height:var(--at-v4-paper-height,auto);
+    background:var(--panel);
+    backdrop-filter:none !important;
+    -webkit-backdrop-filter:none !important;
+    max-height:none;
+    overflow:visible !important;
+  }
+  #webLoginDialog.at-v4-measure {
+    height:auto !important;
+    visibility:hidden !important;
+    transition:none !important;
+    animation:none !important;
+  }
+  #webLoginDialog .at-v4-paper-spacer {
+    display:block;
+    height:var(--at-v4-paper-spacer,0px);
+    pointer-events:none;
+  }
+  #webLoginDialog.at-v4-measure .at-v4-paper-spacer {height:0 !important}
+
+  /* Exactly +5% on original V4 typography, with original padding, 
+     input heights, grid columns and button dimensions untouched. */
+  #webLoginDialog .signin-preview-top {font-size:9.45px}
+  #webLoginDialog #webLoginTitle {font-size:clamp(1.4175rem,2.1vw,1.8375rem)}
+  #webLoginDialog .at-login-subtitle {font-size:12.6px}
+  #webLoginDialog label {font-size:11.55px}
+  #webLoginDialog input {font-size:12.6px}
+  #webLoginDialog #webSignupForm label {font-size:11.025px}
+  #webLoginDialog #webSignupForm .at-signup-field input {font-size:11.55px}
+  #webLoginDialog #webSignupDialog h2 {font-size:clamp(1.29045rem,1.929375vw,1.65375rem)}
+  #webLoginDialog #webForgotDialog h2 {font-size:clamp(1.2075rem,2.1vw,1.68rem)}
+  #webLoginDialog .signin-submit {font-size:12.6px}
+  #webLoginDialog #webSignupForm .signin-submit {font-size:13.23px}
+  #webLoginDialog .signin-help {font-size:10.5px}
+  #webLoginDialog .signin-preview-links button {font-size:11.55px}
+  #webLoginDialog .signin-preview-foot,
+  #webLoginDialog .signin-support-link {font-size:10.5px}
+  #webLoginDialog .web-dialog-actions button {font-size:11.55px}
+  #webLoginDialog .autotax-identity-hint,
+  #webLoginDialog .at-auth-return-note {font-size:10.5px}
+  #webLoginDialog #webSignupForm .web-dialog-status {font-size:12.1275px}
+  #webLoginDialog .at-auth-panel > p {font-size:12.6px}
+}
+/* All three content changes animate internally; nothing transforms the card. */
+@media (min-width:820px) and (prefers-reduced-motion:no-preference) {
+  #webLoginDialog .at-login-form-panel[data-auth-screen="webLoginForm"] > #webLoginForm:not([hidden]) {
+    animation:at-v4-content-open .27s ease-out both;
+  }
+  #webLoginDialog .at-login-form-panel[data-auth-screen="webSignupDialog"] > #webSignupDialog:not([hidden]) {
+    animation:at-v4-content-open .32s ease-out both;
+  }
+  #webLoginDialog .at-login-form-panel[data-auth-screen="webForgotDialog"] > #webForgotDialog:not([hidden]) {
+    animation:at-v4-content-open .27s ease-out both;
+  }
+}
+@keyframes at-v4-content-open {from {opacity:.3} to {opacity:1}}
+
+/* V8 director previously flattened the dialog itself. Restore ONLY the native
+   V4 paper transform, no transform applied to the text or scene graphics. */
+@media (min-width:820px) {
+  html.at-cinema-v5 #story-reel #dang-nhap #webLoginDialog.signin-preview {
+    transform:translateX(24px) rotate(1.1deg)!important;
+    transform-origin:center center!important;
+    filter:none!important;
+    backdrop-filter:none!important;
+    -webkit-backdrop-filter:none!important;
+    width:min(100%,433px);
+    max-width:100%;
+    min-height:0;
+    max-height:none!important;
+    overflow:visible!important;
+    box-sizing:border-box;
+    display:block!important;
+    padding:24px;
+    height:var(--at-v4-paper-height,auto);
+  }
+  html.at-cinema-v5 #story-reel #dang-nhap .story-copy,
+  html.at-cinema-v5 #story-reel #dang-nhap .signin-preview-wrap,
+  html.at-cinema-v5 #story-reel #dang-nhap .story-layout {
+    filter:none!important;
+    backface-visibility:visible!important;
+    -webkit-font-smoothing:auto;
+  }
+  html.at-cinema-v5 #story-reel #dang-nhap.story-panel::after {display:none!important}
+}
+@media (min-width:820px) and (max-width:1023px) {
+  html.at-cinema-v5 #story-reel #dang-nhap #webLoginDialog.signin-preview {
+    transform:translateX(6px) rotate(1deg)!important;
+  }
+}

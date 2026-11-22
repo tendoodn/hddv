@@ -82,7 +82,7 @@ export async function onRequestPost({request}){
     const tier=await free.json().catch(()=>null);
     if(tier?.allowed!==true||tier?.can_export!==false)
       return reply({error:tier?.reason||'tracuu_entitlement_required',bound_mst:tier?.bound_mst||null},403);
-    if(!tier?.bound_mst && !/\/invoices\/(?:purchase|sold)$/.test(url.pathname))
+    if(!tier?.bound_mst && !/\/invoices\/(?:purchase|sold)$/.test(url.pathname)&&url.pathname!=='/api/security-taxpayer/profile')
       return reply({error:'tracuu_mst_not_bound'},403);
     freeOnlyAuthorized=true;
    }

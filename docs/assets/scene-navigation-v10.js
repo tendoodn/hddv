@@ -30,32 +30,85 @@
     return Math.max(0,docTop(node)-offset-2);
   }
   let navigatingOutsideStory=false;
-  let lastUserJump=-Infinity,navRelease=0;
+  let lastUserJump=-Infinity,navRelease=0,firstSceneFrame=0;
+  let firstSceneToken=0;
+  const firstSceneIds=new Set(['dang-nhap','trang-chu','ai-tendoo']);
   function syncSnapMode() {
     const after=reel.getBoundingClientRect().bottom<=headerHeight()+4;
     root.classList.toggle('at-outside-intro-stages',after||navigatingOutsideStory);
   }
+  function cancelFirstSceneScroll(){
+    ++firstSceneToken;
+    if(firstSceneFrame && typeof window.cancelAnimationFrame==='function')
+      window.cancelAnimationFrame(firstSceneFrame);
+    firstSceneFrame=0;
+    root.classList.remove('at-r13-animated-scroll');
+  }
+  function animateToFirstScene(destination) {
+    cancelFirstSceneScroll();
+    const token=firstSceneToken;
+    const from=window.scrollY||0;
+    const distance=destination-from;
+    if(Math.abs(distance)<2){
+      window.scrollTo({top:destination,behavior:'instant'});
+      root.classList.remove('at-r13-animated-scroll');
+      return;
+    }
+    if(typeof window.requestAnimationFrame!=='function'){
+      window.scrollTo({top:destination,behavior:'smooth'});
+      return;
+    }
+    // Disable native snap *only* during this requested 01-03 movement.
+    // The other scenes retain their existing R11 scroll implementation.
+    root.classList.add('at-r13-animated-scroll');
+    const duration=Math.min(1500,Math.max(600,Math.abs(distance)*.22+450));
+    let started=null;
+    const easing=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+    const tick=timestamp=>{
+      if(token!==firstSceneToken)return;
+      if(started===null)started=timestamp;
+      const t=Math.min(1,(timestamp-started)/duration);
+      window.scrollTo({top:from+distance*easing(t),behavior:'instant'});
+      if(t<1)firstSceneFrame=window.requestAnimationFrame(tick);
+      else{
+        firstSceneFrame=0;
+        root.classList.remove('at-r13-animated-scroll');
+      }
+    };
+    firstSceneFrame=window.requestAnimationFrame(tick);
+  }
   function go(id,behavior,updateUrl) {
     const node=valid(id);
     if(!node)return false;
-    // Release native snap while a click-driven journey is in flight. Keeping
-    // it enabled makes rapid 02 -> 09 -> 04 taps snap back to old sections.
     if(navRelease && typeof clearTimeout==='function')clearTimeout(navRelease);
-    const now=typeof performance!=='undefined' && typeof performance.now==='function' ? performance.now() : Date.now();
+    const now=typeof performance!=='undefined' && typeof performance.now==='function'
+      ? performance.now() : Date.now();
     const rapidlyRepeated=updateUrl && now-lastUserJump<750;
     if(updateUrl)lastUserJump=now;
     navigatingOutsideStory=true;
     root.classList.add('at-outside-intro-stages');
-    root.classList.toggle('at-navigation-jump',rapidlyRepeated);
-    window.scrollTo({top:getTargetY(node),behavior:rapidlyRepeated?'instant':behavior});
-    if(updateUrl&&location.hash!==('#'+id))history.pushState(null,'','#'+id);
-    if(typeof setTimeout==='function')navRelease=setTimeout(()=>{
-      navigatingOutsideStory=false;
+    if(firstSceneIds.has(id) && behavior!=='instant'){
       root.classList.remove('at-navigation-jump');
-      syncSnapMode();
-    },rapidlyRepeated||behavior==='instant'?140:900);
+      animateToFirstScene(getTargetY(node));
+      if(typeof setTimeout==='function')navRelease=setTimeout(()=>{
+        navigatingOutsideStory=false;
+        syncSnapMode();
+      },1700);
+    }else{
+      // Preserve the already-accepted original R11 behaviour of 04-10.
+      cancelFirstSceneScroll();
+      root.classList.toggle('at-navigation-jump',rapidlyRepeated);
+      window.scrollTo({top:getTargetY(node),behavior:rapidlyRepeated?'instant':behavior});
+      if(typeof setTimeout==='function')navRelease=setTimeout(()=>{
+        navigatingOutsideStory=false;
+        root.classList.remove('at-navigation-jump');
+        syncSnapMode();
+      },rapidlyRepeated||behavior==='instant'?140:900);
+    }
+    if(updateUrl&&location.hash!==('#'+id))history.pushState(null,'','#'+id);
     return true;
   }
+
   document.addEventListener('click',event=>{
     if(event.defaultPrevented||event.button>0||
        event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;

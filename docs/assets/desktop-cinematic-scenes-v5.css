@@ -622,13 +622,17 @@ html.at-signin-page #dang-nhap .at-r25-first-shards{display:none}
     opacity:calc(var(--at-door-opacity,0) * var(--at-r26-root-opacity,1))!important;
     scale:var(--at-r26-root-scale,1)!important;
   }
+  /* R26 CSS MUST outrank R22's #trang-chu.story-panel selector
+     (which otherwise keeps --at-r22-left-offset:-110vw and hides all of
+     scene 02's left-hand text). Match .story-panel and override both the
+     legacy R24 right-visual and R25 reverse-door rules too. */
   /* Both left halves are their real text/UI nodes; never cloned. */
   html.at-signin-page.at-cinema-door-r21 #story-reel
-  #dang-nhap .story-layout > .story-copy,
+  #dang-nhap.story-panel .story-layout > .story-copy,
   html.at-signin-page.at-cinema-door-r21 #story-reel
-  #trang-chu .story-layout > .story-copy,
+  #trang-chu.story-panel .story-layout > .story-copy,
   html.at-signin-page.at-cinema-door-r21 #story-reel
-  #ai-tendoo .story-layout > .story-copy {
+  #ai-tendoo.story-panel .story-layout > .story-copy {
     transform:translate3d(var(--at-r26-left-x,0vw),0,0)
       scale(var(--at-r26-left-scale,1))!important;
     opacity:var(--at-r26-left-opacity,1)!important;
@@ -638,19 +642,19 @@ html.at-signin-page #dang-nhap .at-r25-first-shards{display:none}
   /* 02/03 right leaves go LEFT as their left leaves go RIGHT. The
      translucent entry on 01↔02 never zooms the incoming right side. */
   html.at-signin-page.at-cinema-door-r21 #story-reel
-  #trang-chu .story-layout > .story-visual,
+  #trang-chu.story-panel .story-layout > .story-visual,
   html.at-signin-page.at-cinema-door-r21 #story-reel
-  #ai-tendoo .story-layout > .ai-console {
+  #ai-tendoo.story-panel .story-layout > .ai-console {
     transform:translate3d(var(--at-r26-right-x,0vw),0,0)!important;
     transition:none!important;
   }
   html.at-signin-page.at-cinema-door-r21 #story-reel
-  #dang-nhap .story-layout > .signin-preview-wrap {
+  #dang-nhap.story-panel .story-layout > .signin-preview-wrap {
     opacity:var(--at-r26-right-opacity,1)!important;
     transition:none!important;
   }
   html.at-signin-page.at-cinema-door-r21 #story-reel
-  #trang-chu .story-layout > .story-visual > .hero-visual {
+  #trang-chu.story-panel .story-layout > .story-visual > .hero-visual {
     opacity:var(--at-r26-right-opacity,1)!important;
     scale:1!important;
     transition:none!important;
@@ -677,7 +681,7 @@ html.at-signin-page #dang-nhap .at-r25-first-shards{display:none}
       scale(calc(1 - .7 * var(--at-r26-dust-scatter,0)))!important;
   }
   html.at-signin-page.at-cinema-door-r21 #story-reel
-  #trang-chu .at-r24-fragment-layer {
+  #trang-chu.story-panel .at-r24-fragment-layer {
     opacity:var(--at-r26-dust-opacity,0)!important;
     pointer-events:none;
     box-shadow:none;

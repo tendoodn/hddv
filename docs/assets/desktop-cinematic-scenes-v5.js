@@ -109,7 +109,9 @@
       for(const key of ['--at-r26-root-opacity','--at-r26-root-scale',
         '--at-r26-left-x','--at-r26-left-opacity','--at-r26-left-scale',
         '--at-r26-right-x','--at-r26-right-opacity','--at-r26-dust-opacity',
-        '--at-r26-dust-scatter'])panel.style.removeProperty(key);
+        '--at-r26-dust-scatter','--at-r27-right-opacity','--at-r27-right-blur',
+        '--at-r27-right-y','--at-r27-mote-opacity',
+        '--at-r27-mote-scatter'])panel.style.removeProperty(key);
       for(const key of ['--at-r25-first-opacity','--at-r25-first-dust','--at-r25-first-scatter',
         '--at-r25-page-zoom','--at-r25-page-opacity',
         '--at-r25-three-left','--at-r25-three-right'])panel.style.removeProperty(key);
@@ -302,6 +304,36 @@
             if(panel.dataset.atDoorY!=='0vh'){
               panel.dataset.atDoorY='0vh';
               panel.style.setProperty('--at-door-y','0vh');
+            }
+          }
+          // R27 preview: match the approved auth-title dissolve on the
+          // RIGHT halves of 01↔02. Exit = tiny motes rising ±8px / 12px,
+          // 225ms-equivalent ease-in; entry = 4px blur / 5px rise with a
+          // 300ms-equivalent ease-out. This is scroll-progress driven,
+          // reversible and does not introduce timers, WAAPI or extra RAFs.
+          if(index<=1){
+            const setRight=(name,value)=>r26Set(index,name,value);
+            if(!segment23){
+              const outgoing=index===0?!reverse:reverse;
+              const phase=outgoing
+                ?(index===0?clamp(p/.44):clamp((1-p)/.44))
+                :(index===0?clamp((.56-p)/.56):clamp((p-.44)/.56));
+              const eased=outgoing?phase*phase:1-Math.pow(1-phase,3);
+              const opacity=outgoing?1-eased:eased;
+              const blur=outgoing?3*eased:4*(1-eased);
+              const travel=outgoing?-9*eased:5*(1-eased);
+              const motes=outgoing?.70*Math.sin(Math.PI*phase):0;
+              setRight('--at-r27-right-opacity',opacity.toFixed(4));
+              setRight('--at-r27-right-blur',blur.toFixed(3)+'px');
+              setRight('--at-r27-right-y',travel.toFixed(3)+'px');
+              setRight('--at-r27-mote-opacity',motes.toFixed(4));
+              setRight('--at-r27-mote-scatter',outgoing?eased.toFixed(4):'0');
+            }else{
+              setRight('--at-r27-right-opacity','1');
+              setRight('--at-r27-right-blur','0px');
+              setRight('--at-r27-right-y','0px');
+              setRight('--at-r27-mote-opacity','0');
+              setRight('--at-r27-mote-scatter','0');
             }
           }
           const nextX=x.toFixed(3)+'%';

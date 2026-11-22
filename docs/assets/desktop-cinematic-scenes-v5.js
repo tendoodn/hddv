@@ -39,9 +39,15 @@
   let frame = 0, activeKey = '';
   function wipeTo(key) {
     if (activeKey === key) return;
-    const first = !activeKey;
+    const previous = activeKey;
+    const first = !previous;
     activeKey = key;
-    if (root.classList.contains('at-navigation-jump')) {
+    // Keep the 01-03 pinned theatre smooth: no 800ms curtain/reflow between
+    // three scroll-linked panels, or when entering scene 04 from scene 03.
+    const inSigninIntro = root.classList.contains('at-signin-page') &&
+      (key.startsWith('story-') ||
+       (previous.startsWith('story-') && key === 'section-tinh-nang'));
+    if (inSigninIntro || root.classList.contains('at-directed-scroll')) {
       curtain?.classList.remove('at-cinema-sweep');
       return;
     }

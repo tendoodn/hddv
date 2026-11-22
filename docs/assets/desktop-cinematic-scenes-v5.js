@@ -115,7 +115,7 @@
       root.classList.toggle('at-cinema-door-r21',doors);
     const height = Math.max(320,window.innerHeight||800);
     const reelRect = reel.getBoundingClientRect();
-    const reelVisible = reelRect.bottom > 70 && reelRect.top < height * .83;
+    const reelVisible = reelRect.bottom > (doors?66:70) && reelRect.top < height * .83;
     if(doors && reelVisible)root.classList.add('at-r21-door-early');
     // The existing desktop three-panel theatre remains sticky and uses native scroll.
     if (desktop.matches && window.innerHeight >= 580) {
@@ -231,7 +231,7 @@
       // already-running section observer, not a second forced layout read.
       const fourth=sections.find(section=>section.id==='tinh-nang');
       if(fourth && fourthRect){
-        const header=66;
+        const header=68;
         const total=Math.max(1,height*.90-header);
         const entering=clamp((height*.90-fourthRect.top)/total);
         fourth.style.setProperty('--at-door-four-x',

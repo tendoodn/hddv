@@ -86,7 +86,11 @@
     for(const panel of panels){
       panel.style.removeProperty('--at-door-x');
       panel.style.removeProperty('--at-door-opacity');
+      panel.style.removeProperty('--at-r22-left-offset');
+      panel.style.removeProperty('--at-r22-right-offset');
       delete panel.dataset.atDoorVisible;
+      delete panel.dataset.atDoorX;
+      delete panel.dataset.atDoorHalf;
     }
     sections.find(section=>section.id==='tinh-nang')?.style.removeProperty('--at-door-four-x');
     for (const panel of panels) {
@@ -145,17 +149,42 @@
       if(reelVisible)panels.forEach((panel,index) => {
         const delta=index-position, distance=Math.abs(delta);
         if(doors){
-          // Keep outgoing and incoming pages fully opaque: slide both
-          // horizontally like two door leaves. No animated blur, 3D perspective,
-          // scale or clip-path: only compositor-friendly translateX.
-          const reelTop=reelRect.top+(window.scrollY||0);
-          const lastAnchor=reelTop+travel-66;
-          const fourth=clamp(((window.scrollY||0)-lastAnchor)/
+          // R22: 01->02 closes as two independent halves of the actual
+          // Scene 02 DOM (left story-copy, right story-visual). No clones,
+          // duplicate IDs or image snapshots: the floating actors remain live.
+          // 02->03 is the reverse direction of 03->04:
+          // outgoing 02 moves RIGHT, incoming 03 moves LEFT to the centre.
+          const fourth=clamp((absoluteY-lastAnchor)/
             Math.max(1,sticky.offsetHeight-2));
-          const x=index===panels.length-1&&fourth>0
-            ?-fourth*100:Math.max(-100,Math.min(100,delta*100));
-          panel.style.setProperty('--at-door-x',x.toFixed(3)+'%');
-          const shown=distance<1.001||index===panels.length-1&&fourth>0;
+          let x,shown;
+          if(index===0){
+            x=0;                             // Scene 01 remains behind both halves
+            shown=position<.999;             // until Scene 02 is fully assembled
+          }else if(index===1){
+            x=position<=1?0:(position-1)*100;
+            shown=position>.001 && position<2.001;
+            // At scene 01 the two halves are offscreen; they meet at
+            // position=1, where they become one unmodified Scene 02.
+            const half=clamp(position);
+            const left=(-(1-half)*110).toFixed(3)+'vw';
+            const right=((1-half)*110).toFixed(3)+'vw';
+            const key=left+'|'+right;
+            if(panel.dataset.atDoorHalf!==key){
+              panel.dataset.atDoorHalf=key;
+              panel.style.setProperty('--at-r22-left-offset',left);
+              panel.style.setProperty('--at-r22-right-offset',right);
+            }
+          }else{
+            x=fourth>0?-fourth*100:(2-position)*-100;
+            shown=position>1.001||fourth>0;
+          }
+          const nextX=x.toFixed(3)+'%';
+          if(panel.dataset.atDoorX!==nextX){
+            panel.dataset.atDoorX=nextX;
+            panel.style.setProperty('--at-door-x',nextX);
+          }
+          // Visibility switches only when fully beyond an edge, never fades.
+          // The two halves themselves are fully opaque while moving.
           // Opacity is an on/off visibility gate only while the pane is
           // completely offscreen; no fading during a door transition.
           const visible=shown?'1':'0';

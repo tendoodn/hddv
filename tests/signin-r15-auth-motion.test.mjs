@@ -32,9 +32,11 @@ const paper={open:true,show(){this.open=true}};
 const panel={dataset:{}};
 const $=id=>id==='webLoginDialog'?paper:id==='atAuthSwipeViewport'?stage:elements[id];
 const document={querySelector:()=>panel};
-const factory=new Function('screens','$','document','requestAnimationFrame','location','URLSearchParams',
+const factory=new Function('screens','$','document','requestAnimationFrame','location','URLSearchParams','window',
  `let resetTimeout=null,activeScreen='webLoginForm';${source.slice(from,to)};return {showScreen,getActive:()=>activeScreen}`);
-const app=factory(screens,$,document,fn=>fn(),{search:'?motion=on'},URLSearchParams);
+const headCalls=[];
+const app=factory(screens,$,document,fn=>fn(),{search:'?motion=on'},URLSearchParams,
+ {AutoTaxAuthPinnedHeader:{setScreen:(id,animate)=>headCalls.push({id,animate})}});
 app.showScreen('webSignupDialog');
 assert.equal(elements.webLoginForm.hidden,false);
 assert.equal(elements.webSignupDialog.hidden,false);
@@ -47,5 +49,7 @@ assert.equal(stage.dataset.atAuthSwiping,'true');
 app.showScreen('webForgotDialog');
 assert.equal(app.getActive(),'webForgotDialog');
 assert.equal(tracks.length,4);
+assert.deepEqual(headCalls.map(x=>x.id),['webSignupDialog','webForgotDialog']);
+assert(headCalls.every(x=>x.animate),'Only title dust animates; panel itself does not fade');
 assert.equal(elements.webLoginForm.hidden,true);
 console.log('PASS: full-height no-fade auth swipe; rapid selection, fixed sheet');

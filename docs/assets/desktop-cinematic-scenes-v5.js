@@ -89,6 +89,11 @@
       panel.style.removeProperty('--at-door-opacity');
       panel.style.removeProperty('--at-r22-left-offset');
       panel.style.removeProperty('--at-r22-right-offset');
+      panel.style.removeProperty('--at-r24-right-zoom');
+      panel.style.removeProperty('--at-r24-right-visible');
+      panel.style.removeProperty('--at-r24-dust-opacity');
+      panel.style.removeProperty('--at-r24-shatter');
+      delete panel.dataset.atR24;
       delete panel.dataset.atDoorVisible;
       delete panel.dataset.atDoorX;
       delete panel.dataset.atDoorY;
@@ -171,12 +176,26 @@
             // position=1, where they become one unmodified Scene 02.
             const half=clamp(position);
             const left=(-(1-half)*110).toFixed(3)+'vw';
-            const right=((1-half)*110).toFixed(3)+'vw';
-            const key=left+'|'+right;
-            if(panel.dataset.atDoorHalf!==key){
-              panel.dataset.atDoorHalf=key;
+            // Keep the APPROVED left half sliding in. Right-side movement
+            // was replaced with fracture -> centered reveal in R24.
+            if(panel.dataset.atDoorHalf!==left){
+              panel.dataset.atDoorHalf=left;
               panel.style.setProperty('--at-r22-left-offset',left);
-              panel.style.setProperty('--at-r22-right-offset',right);
+            }
+            // Small fragments of the old right surface dissolve first;
+            // the actual right visual appears later, scaling out from centre.
+            // No DOM access or temporary clones on a scroll frame.
+            const fracture=smooth(clamp(half/.69));
+            const dust=(.88*Math.sin(Math.PI*clamp(half/.77))).toFixed(4);
+            const appear=smooth(clamp((half-.36)/.64));
+            const zoom=(.76+.24*appear).toFixed(4);
+            const key=fracture.toFixed(4)+'|'+dust+'|'+appear.toFixed(4)+'|'+zoom;
+            if(panel.dataset.atR24!==key){
+              panel.dataset.atR24=key;
+              panel.style.setProperty('--at-r24-shatter',fracture.toFixed(4));
+              panel.style.setProperty('--at-r24-dust-opacity',dust);
+              panel.style.setProperty('--at-r24-right-visible',appear.toFixed(4));
+              panel.style.setProperty('--at-r24-right-zoom',zoom);
             }
           }else{
             // Scene 03 enters vertically, not horizontally. The next

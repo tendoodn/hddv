@@ -74,13 +74,15 @@ for(const page of ['signin/index.html','gioi-thieu/index.html']){
  for(const [asset,version] of [
   ['desktop-cinematic-scenes-v5.js','20261122-sharp-scenes-v5'],
   ['desktop-cinematic-scenes-v5.css','20261122-sharp-scenes-v5'],
-  ['scene-navigation-v10.js','20261122-anchor10'],
+  ['scene-navigation-v10.js','20261122-anchor13'],
   ['scene-navigation-v10.css','20261122-anchor10'],
   ['scene2-idle-only-v9.css','20261122-scene2only9']
  ]){
   assert(html.includes('/assets/'+asset+'?v='+version),
    'Missing V8 motion/shared scene navigation asset '+asset+' on '+page);
  }
+ assert(html.includes('/assets/signin-targeted-r13.css?v=20261122-r13'),
+  'Missing targeted R13 CSS on '+page);
  assert(html.includes('/assets/scene06-four-cards-v1.css?v=20261122-eco4'),
   'Scene 06 four-column CSS missing on '+page);
  assert(!html.includes('KHÁM PHÁ AUTOTAX') && !html.includes('scene-rail-caption">'),

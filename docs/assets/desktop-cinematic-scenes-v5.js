@@ -42,6 +42,14 @@
   let frame = 0, activeKey = '', lastSnapTravel = -1, lastActivePanel = -1;
   let wipeAnimation = null, sectionMode = '';
   let lastDoorScrollY = null, reverseDoor23 = false;
+  // R26: one direction-aware controller, with cached compositor-only writes.
+  const r26Cache=panels.map(()=>Object.create(null));
+  const r26Set=(index,name,value)=>{
+    const cache=r26Cache[index],next=String(value);
+    if(cache[name]===next)return;
+    cache[name]=next;
+    panels[index].style.setProperty(name,next);
+  };
   function wipeTo(key) {
     if (activeKey === key) return;
     const first = !activeKey;
@@ -86,7 +94,8 @@
     wipeAnimation?.cancel();wipeAnimation=null;
     lastSnapTravel=-1;lastActivePanel=-1;sectionMode='';
     lastDoorScrollY=null;reverseDoor23=false;
-    root.classList.remove('at-r25-reverse-23','at-r25-door23-active');
+    root.classList.remove('at-r25-reverse-23','at-r25-door23-active',
+      'at-r26-split-active','at-r26-reverse-12');
     for(const panel of panels){
       panel.style.removeProperty('--at-door-x');
       panel.style.removeProperty('--at-door-y');
@@ -97,6 +106,10 @@
       panel.style.removeProperty('--at-r24-right-visible');
       panel.style.removeProperty('--at-r24-dust-opacity');
       panel.style.removeProperty('--at-r24-shatter');
+      for(const key of ['--at-r26-root-opacity','--at-r26-root-scale',
+        '--at-r26-left-x','--at-r26-left-opacity','--at-r26-left-scale',
+        '--at-r26-right-x','--at-r26-right-opacity','--at-r26-dust-opacity',
+        '--at-r26-dust-scatter'])panel.style.removeProperty(key);
       for(const key of ['--at-r25-first-opacity','--at-r25-first-dust','--at-r25-first-scatter',
         '--at-r25-page-zoom','--at-r25-page-opacity',
         '--at-r25-three-left','--at-r25-three-right'])panel.style.removeProperty(key);
@@ -109,6 +122,7 @@
       delete panel.dataset.atDoorHalf;
     }
     sections.find(section=>section.id==='tinh-nang')?.style.removeProperty('--at-door-four-x');
+    r26Cache.forEach(cache=>{for(const k of Object.keys(cache))delete cache[k]});
     for (const panel of panels) {
       panel.classList.remove('at-cinema-current');
       if (!desktop.matches) { panel.inert=false; panel.removeAttribute('aria-hidden'); }
@@ -174,6 +188,12 @@
           reverseDoor23=absoluteY<lastDoorScrollY;
         lastDoorScrollY=absoluteY;
         const between=position>=1 && position<=2;
+        const firstSplit=position>=0 && position<1;
+        const reverse12=reverseDoor23&&firstSplit;
+        if(root.classList.contains('at-r26-split-active')!==firstSplit)
+          root.classList.toggle('at-r26-split-active',firstSplit);
+        if(root.classList.contains('at-r26-reverse-12')!==reverse12)
+          root.classList.toggle('at-r26-reverse-12',reverse12);
         const reverse=reverseDoor23 && between;
         if(root.classList.contains('at-r25-reverse-23')!==reverse)
           root.classList.toggle('at-r25-reverse-23',reverse);
@@ -183,103 +203,106 @@
       if(reelVisible)panels.forEach((panel,index) => {
         const delta=index-position, distance=Math.abs(delta);
         if(doors){
-          // R22: 01->02 closes as two independent halves of the actual
-          // Scene 02 DOM (left story-copy, right story-visual). No clones,
-          // duplicate IDs or image snapshots: the floating actors remain live.
-          // 02->03 combines TWO DIFFERENT AXES, as requested:
-          // Scene 02 slides from LEFT to RIGHT (outgoing), while Scene 03
-          // rises from BELOW to its original position (incoming).
-          // Scene 03->04 retains the existing horizontal exit / entry.
-          let x,shown;
+          // R26 accepted spec. Every scene has two real, un-cloned halves:
+          // 01/02: outgoing LEFT shrinks + fades + exits LEFT; incoming
+          // LEFT enters from LEFT. Outgoing RIGHT dissolves into fine dust;
+          // incoming RIGHT only fades to full opacity (no new zoom).
+          // 02/03 (both directions): outgoing left leaf slides RIGHT, right
+          // leaf slides LEFT; incoming scene zooms/fades from the CENTER.
+          // 03/04 remains exactly the original R25 horizontal movement.
+          const p=clamp(position);
+          const segment23=position>=1, t=clamp(position-1);
+          const reverse=reverseDoor23;
+          const ease=smooth;
+          const pct=value=>value.toFixed(3)+'vw';
+          const set=(name,value)=>r26Set(index,name,value);
+          const resetSide=()=>{
+            set('--at-r26-left-x','0vw');
+            set('--at-r26-right-x','0vw');
+            set('--at-r26-left-opacity','1');
+            set('--at-r26-left-scale','1');
+            set('--at-r26-right-opacity','1');
+            set('--at-r26-dust-opacity','0');
+            set('--at-r26-dust-scatter','0');
+          };
+          let x=0,shown=true;
+          // The old R25 whole-panel dust/zoom is superseded by per-half R26.
+          // These neutral values also prevent stale state at a scene boundary.
           if(index===0){
-            x=0;
             shown=position<.999;
-            // 01→02 (and reverse): the outgoing first screen breaks into
-            // the same lightweight animated fragments as scene 02's visual.
-            const scatter=smooth(clamp(position));
-            const dust=Math.sin(Math.PI*scatter)*.92;
-            const firstOpacity=1-smooth(clamp((position-.60)/.40));
-            const key=scatter.toFixed(4)+'|'+dust.toFixed(4)+'|'+firstOpacity.toFixed(4);
-            if(panel.dataset.atR25!==key){
-              panel.dataset.atR25=key;
-              panel.style.setProperty('--at-r25-first-scatter',scatter.toFixed(4));
-              panel.style.setProperty('--at-r25-first-dust',dust.toFixed(4));
-              panel.style.setProperty('--at-r25-first-opacity',firstOpacity.toFixed(4));
+            set('--at-r25-first-opacity','1');
+            set('--at-r26-root-opacity','1');
+            set('--at-r26-root-scale','1');
+            if(!segment23){
+              const exit=reverse?0:ease(p);
+              set('--at-r26-left-x',pct(reverse?-110*p:-110*p));
+              set('--at-r26-left-opacity',reverse?'1':(1-exit).toFixed(4));
+              set('--at-r26-left-scale',reverse?'1':(1-.14*exit).toFixed(4));
+              set('--at-r26-right-opacity',(1-ease(p)).toFixed(4));
+              set('--at-r26-dust-opacity',
+                reverse?'0':(.90*Math.sin(Math.PI*p)).toFixed(4));
+              set('--at-r26-dust-scatter',reverse?'0':ease(p).toFixed(4));
+            }else{
+              resetSide();
             }
           }else if(index===1){
-            x=position<=1?0:(position-1)*100;
             shown=position>.001 && position<2.001;
-            // At scene 01 the two halves are offscreen; they meet at
-            // position=1, where they become one unmodified Scene 02.
-            const half=clamp(position);
-            const left=(-(1-half)*110).toFixed(3)+'vw';
-            // Keep the APPROVED left half sliding in. Right-side movement
-            // was replaced with fracture -> centered reveal in R24.
-            if(panel.dataset.atDoorHalf!==left){
-              panel.dataset.atDoorHalf=left;
-              panel.style.setProperty('--at-r22-left-offset',left);
-            }
-            // Small fragments of the old right surface dissolve first;
-            // the actual right visual appears later, scaling out from centre.
-            // No DOM access or temporary clones on a scroll frame.
-            const fracture=smooth(clamp(half/.69));
-            const dust=(.88*Math.sin(Math.PI*clamp(half/.77))).toFixed(4);
-            const appear=smooth(clamp((half-.36)/.64));
-            const zoom=(.76+.24*appear).toFixed(4);
-            const key=fracture.toFixed(4)+'|'+dust+'|'+appear.toFixed(4)+'|'+zoom;
-            if(panel.dataset.atR24!==key){
-              panel.dataset.atR24=key;
-              panel.style.setProperty('--at-r24-shatter',fracture.toFixed(4));
-              panel.style.setProperty('--at-r24-dust-opacity',dust);
-              panel.style.setProperty('--at-r24-right-visible',appear.toFixed(4));
-              panel.style.setProperty('--at-r24-right-zoom',zoom);
-            }
-            if(position>=1){
-              // 02→03: open Scene 02 like two sliding doors. 03→02:
-              // the outgoing 03 opens and the incoming 02 zooms from centre.
-              const t=clamp(position-1);
-              const opening=reverseDoor23?0:t;
-              const left=(-110*opening).toFixed(3)+'vw';
-              const right=(110*opening).toFixed(3)+'vw';
-              const mode=reverseDoor23?'zoom':'open';
-              if(panel.dataset.atDoorMode!==mode)panel.dataset.atDoorMode=mode;
-              const pair=left+'|'+right;
-              if(panel.dataset.atDoorHalf!==pair){
-                panel.dataset.atDoorHalf=pair;
-                panel.style.setProperty('--at-r22-left-offset',left);
-                panel.style.setProperty('--at-r22-right-offset',right);
-              }
-              x=0;
-              const incoming=reverseDoor23?smooth(1-t):1;
-              panel.style.setProperty('--at-r25-page-zoom',(.78+.22*incoming).toFixed(4));
-              panel.style.setProperty('--at-r25-page-opacity',incoming.toFixed(4));
+            x=0;
+            set('--at-r26-root-opacity',segment23&&reverse?
+              ease(1-t).toFixed(4):'1');
+            set('--at-r26-root-scale',segment23&&reverse?
+              (.78+.22*ease(1-t)).toFixed(4):'1');
+            if(!segment23){
+              const outgoing=reverse;
+              const fade=ease(p);
+              // Scene 02 enters from left in forward travel; on reverse,
+              // the same left half exits toward left while shrinking.
+              set('--at-r26-left-x',pct(-110*(1-p)));
+              set('--at-r26-left-opacity',
+                outgoing?fade.toFixed(4):'1');
+              set('--at-r26-left-scale',outgoing?
+                (.86+.14*fade).toFixed(4):'1');
+              set('--at-r26-right-x','0vw');
+              set('--at-r26-right-opacity',fade.toFixed(4));
+              set('--at-r26-dust-opacity',outgoing?
+                (.90*Math.sin(Math.PI*p)).toFixed(4):'0');
+              set('--at-r26-dust-scatter',outgoing?
+                ease(1-p).toFixed(4):'0');
+            }else if(!reverse){
+              const opening=ease(t);
+              set('--at-r26-left-x',pct(110*opening));
+              set('--at-r26-right-x',pct(-110*opening));
+              set('--at-r26-left-opacity','1');
+              set('--at-r26-left-scale','1');
+              set('--at-r26-right-opacity','1');
+              set('--at-r26-dust-opacity','0');
+              set('--at-r26-dust-scatter','0');
             }else{
-              if(panel.dataset.atDoorMode!=='close')panel.dataset.atDoorMode='close';
-              panel.style.setProperty('--at-r25-page-zoom','1');
-              panel.style.setProperty('--at-r25-page-opacity','1');
+              resetSide();
             }
           }else{
-            // 02→03: the next page zooms from the centre, without a
-            // vertical rise. On reverse, this SAME page opens into two
-            // horizontal door leaves to reveal the incoming Scene 02.
+            shown=position>1.001||fourth>0;
             x=fourth>0?-fourth*100:0;
-            const t=clamp(position-1);
-            const isBetween=position>1&&position<2;
-            const opening=isBetween&&reverseDoor23?(1-t):0;
-            const left=(-110*opening).toFixed(3)+'vw';
-            const right=(110*opening).toFixed(3)+'vw';
-            panel.style.setProperty('--at-r25-three-left',left);
-            panel.style.setProperty('--at-r25-three-right',right);
-            const appearing=isBetween&&!reverseDoor23?smooth(t):1;
-            panel.style.setProperty('--at-r25-page-zoom',
-              isBetween&&!reverseDoor23?(.78+.22*appearing).toFixed(4):'1');
-            panel.style.setProperty('--at-r25-page-opacity',
-              isBetween&&!reverseDoor23?appearing.toFixed(4):'1');
+            set('--at-r26-root-opacity',segment23&&!reverse&&t<1?
+              ease(t).toFixed(4):'1');
+            set('--at-r26-root-scale',segment23&&!reverse&&t<1?
+              (.78+.22*ease(t)).toFixed(4):'1');
+            if(segment23&&reverse){
+              const opening=ease(1-t);
+              set('--at-r26-left-x',pct(110*opening));
+              set('--at-r26-right-x',pct(-110*opening));
+              set('--at-r26-left-opacity','1');
+              set('--at-r26-left-scale','1');
+              set('--at-r26-right-opacity','1');
+              set('--at-r26-dust-opacity','0');
+              set('--at-r26-dust-scatter','0');
+            }else{
+              resetSide();
+            }
             if(panel.dataset.atDoorY!=='0vh'){
               panel.dataset.atDoorY='0vh';
               panel.style.setProperty('--at-door-y','0vh');
             }
-            shown=position>1.001||fourth>0;
           }
           const nextX=x.toFixed(3)+'%';
           if(panel.dataset.atDoorX!==nextX){

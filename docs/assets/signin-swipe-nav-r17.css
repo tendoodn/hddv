@@ -316,3 +316,39 @@ html.at-signin-page #pdf-source .pdf-demo .flow-node{
     width:clamp(180px,52vw,215px);
   }
 }
+
+/* R26 MST sash: proportional to THIS card, not the viewport.
+   A 36deg diagonal intersects its top and right edges at any card width.
+   Keep all text inside the card (including browser zoom at 95%).
+   One override replaces the old vw/px clamp rules without moving the card. */
+html.at-signin-page #goi .plan-card.plan-featured{
+  position:relative;
+  overflow:hidden;
+  isolation:isolate;
+  container-type:inline-size;
+}
+html.at-signin-page #goi .plan-card.plan-featured .plan-ribbon{
+  position:absolute!important;
+  top:16%!important; /* fallback for browsers without container units */
+  top:calc(21.15cqw - 12px)!important; /* align sash with this card's top edge */
+  right:-10%!important;
+  width:72%!important;
+  min-width:0!important;
+  max-width:none!important;
+  height:auto!important;
+  padding:8px 1px!important;
+  box-sizing:border-box!important;
+  border-radius:0!important;
+  display:block!important;
+  transform:rotate(36deg)!important;
+  transform-origin:50% 50%!important;
+  white-space:nowrap!important;
+  overflow:hidden!important;
+  text-overflow:clip!important;
+  font-size:clamp(7px,2.1cqw,9px)!important;
+  font-weight:850!important;
+  line-height:1.15!important;
+  letter-spacing:0!important;
+  text-align:center!important;
+  z-index:2;
+}

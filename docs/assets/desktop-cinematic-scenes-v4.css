@@ -37,7 +37,7 @@
     z-index:80;
   }
   html.at-cinema-v4 #noi-dung > section.scene-section > .site-container {
-    transform:none !important; opacity:1 !important;
+    transform:none !important;
     perspective:1350px;
   }
   html.at-cinema-v4 #noi-dung > section.scene-section.at-cinema-visible > .site-container {

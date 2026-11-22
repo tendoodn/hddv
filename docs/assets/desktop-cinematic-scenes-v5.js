@@ -109,7 +109,7 @@
       const position=progress*(panels.length-1);
       const current=Math.max(0,Math.min(panels.length-1,Math.round(position)));
       const activeNow=reelVisible ? current : -1;
-      panels.forEach((panel,index) => {
+      if(reelVisible)panels.forEach((panel,index) => {
         const delta=index-position, distance=Math.abs(delta);
         const alpha=Math.pow(clamp(1-distance),.67);
         panel.style.setProperty('--cinema-alpha',alpha.toFixed(4));
@@ -132,9 +132,9 @@
           panel.setAttribute('aria-hidden',String(!isCurrent));
         }
       });
-      lastActivePanel=current;
-      if (progressBar) progressBar.style.transform='scaleX('+progress.toFixed(4)+')';
-      if (stepLabel&&stepLabel.dataset.activeIndex!==String(current)){
+      if(reelVisible)lastActivePanel=current;
+      if (reelVisible&&progressBar) progressBar.style.transform='scaleX('+progress.toFixed(4)+')';
+      if (reelVisible&&stepLabel&&stepLabel.dataset.activeIndex!==String(current)){
         stepLabel.textContent=String(current+1).padStart(2,'0')+
           ' / '+String(panels.length).padStart(2,'0')+' · '+names[current];
         stepLabel.dataset.activeIndex=String(current);
@@ -151,7 +151,7 @@
     let dominant=null, best=Infinity;
     // The remaining 7 sections cannot be visible while scenes 01-02
     // occupy the viewport; omit their rect reads and style invalidations.
-    const deepIntro=reelVisible&&reelRect.bottom>height*1.15;
+    const deepIntro=root.classList.contains('at-signin-page')&&reelVisible&&reelRect.bottom>height*1.15;
     if(deepIntro){
       if(sectionMode!=='intro'){
         for(const section of sections)section.classList.remove('at-cinema-visible','at-cinema-near');

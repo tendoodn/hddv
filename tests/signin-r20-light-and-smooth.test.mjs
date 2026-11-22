@@ -102,7 +102,7 @@ assert.equal(sectionReads,0,'Scene 01 must not measure 7 offscreen sections');
 assert.equal(attrWrites,3,'Initial scene writes accessibility state once');
 assert.equal(snapWrites,3,'Compute three snap offsets once');
 rect={top:-900,bottom:1500};
-reel.getBoundingClientRect=()=>rect;
+reel.getBoundingClientRect=()=>({...rect,height:rect.bottom-rect.top});
 handlers.scroll();
 while(frames.length)frames.shift()();
 assert.equal(sectionReads,0,'Scene 02 must not measure offscreen sections');

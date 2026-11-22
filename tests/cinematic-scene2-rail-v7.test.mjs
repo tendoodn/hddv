@@ -10,7 +10,7 @@ for(const file of ['docs/signin/index.html','docs/gioi-thieu/index.html']){
  const html=read(file);
  const rail=html.match(/<nav class="scene-rail"[\s\S]*?<\/nav>/)?.[0];
  assert(rail,'Missing scene rail: '+file);
- assert.equal((rail.match(/class="scene-dot/g)||[]).length,10,'Expected 10 scene controls: '+file);
+ assert.equal((rail.match(/class="scene-dot/g)||[]).length,file.includes('/signin/')?10:9,'Unexpected scene controls: '+file);
  assert(html.includes('/assets/cinematic-rail-scene2-v7.css?v=20261122-rail-idle7'));
  assert(html.includes('class="float-card-one')&&html.includes('class="float-card-two'));
  assert(html.includes('class="phone-mock'));

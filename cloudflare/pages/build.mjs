@@ -61,7 +61,7 @@ const REQUIRED=['index.html','lite/index.html','web/account-embedded.html','admi
  'signin/signin-browser-theme-v13.css',
  'signin/index.html','gioi-thieu/index.html',
  'assets/desktop-cinematic-scenes-v5.js','assets/desktop-cinematic-scenes-v5.css',
- 'signin/auth-paper-v6.css','signin/auth-paper-v6.js',
+ 'signin/auth-paper-v6.css','signin/auth-paper-v6.js','assets/cinematic-rail-scene2-v7.css',
  'manifest.webmanifest','sw.js','auth-extension-bridge.js','web/web.js','web/hddt-api.js'];
 for(const file of REQUIRED)assert(existsSync(join(OUTPUT,file)),'Missing critical website file: '+file);
 // Both landing pages must load the same standalone cinematic asset pair.
@@ -79,6 +79,12 @@ for(const page of ['signin/index.html','gioi-thieu/index.html']){
  }
 }
 
+// Both desktop marketing routes must load the shared rail and scene-02 motion file.
+for(const page of ['signin/index.html','gioi-thieu/index.html']){
+ const html=readFileSync(join(OUTPUT,page),'utf8');
+ assert(html.includes('/assets/cinematic-rail-scene2-v7.css?v=20261122-rail-idle7'),
+  'Missing scene 02/rail stylesheet: '+page);
+}
 // /user was retired: account management is only embedded in the signed-in
 // Web/Lite workspace. Never ship its former route, manifest or service worker.
 assert(!existsSync(join(OUTPUT,'user')),'Retired /user route must not be published');

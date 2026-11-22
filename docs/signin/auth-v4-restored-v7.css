@@ -10,7 +10,7 @@
      at normal resolution, not through a filtered/composited parent. */
   html.at-cinema-v5 #story-reel .story-panel {
     filter:none!important;
-    will-change:opacity;
+    will-change:auto!important;
   }
   html.at-cinema-v5 #story-reel .story-panel .story-copy {
     transform:none!important;
@@ -61,6 +61,22 @@
     transform:none!important;
     translate:none!important;
     opacity:1!important;
+  }
+
+  /* Even with ?motion=off, the legacy renderer may still assign
+     --story-blur and --at-content-drift. Keep desktop copy crisp. */
+  #story-reel .story-panel {
+    filter:none!important;
+    will-change:auto!important;
+  }
+  #story-reel .story-panel .story-copy {
+    filter:none!important;
+    transform:none!important;
+    translate:none!important;
+  }
+  #story-reel #dang-nhap.story-panel {
+    filter:none!important;
+    transform:none!important;
   }
 
   /* Exact V4 card box model. Do not use flex/grid on the paper itself. */

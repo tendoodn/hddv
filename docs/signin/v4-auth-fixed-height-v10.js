@@ -22,6 +22,7 @@
   const registrationHeader=document.querySelector('#webSignupDialog .web-dialog-head');
   const registrationTitle=registrationHeader?.querySelector('h2');
   const registrationBack=registrationHeader?.querySelector('[data-auth-back]');
+  const firstVisible=screens.find(screen=>!screen.hidden)?.id||ids[0];
   const names=Object.fromEntries(screens.map(screen=>[
     screen.id,screen.querySelector('h2')?.textContent?.trim()||
       screen.querySelector('.web-dialog-head h2')?.textContent?.trim()||
@@ -34,7 +35,7 @@
   heading.id='atAuthPinnedTitle';
   const words=document.createElement('span');
   words.className='at-auth-pinned-words';
-  words.textContent=names[ids[0]];
+  words.textContent=names[firstVisible];
   const dust=document.createElement('span');
   dust.className='at-auth-title-dust';
   dust.setAttribute('aria-hidden','true');
@@ -44,7 +45,7 @@
   back.type='button';
   back.setAttribute('aria-label','Quay lại đăng nhập');
   back.textContent='←';
-  back.hidden=true;
+  back.hidden=firstVisible===ids[0];
   back.addEventListener('click',()=>{
     // Reuse the existing recovery/sign-up return handler, once only.
     registrationBack?.click();
@@ -52,7 +53,7 @@
   pinned.append(heading,back);
   viewport.insertBefore(pinned,screens[0]);
   paper.setAttribute('aria-labelledby','atAuthPinnedTitle');
-  let currentScreen=ids[0],titleMotion=null;
+  let currentScreen=firstVisible,titleMotion=null;
   const cancelTitleMotion=()=>{
     if(!titleMotion)return;
     clearTimeout(titleMotion.timer);

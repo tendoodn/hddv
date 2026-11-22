@@ -63,7 +63,7 @@ const REQUIRED=['index.html','lite/index.html','web/account-embedded.html','admi
  'assets/desktop-cinematic-scenes-v4.js','assets/desktop-cinematic-scenes-v4.css',
  'assets/desktop-cinematic-scenes-v5.js','assets/desktop-cinematic-scenes-v5.css',
  'signin/v4-auth-only-v9.css','signin/v4-paper-size-v9.js',
- 'assets/cinematic-rail-scene2-v7.css',
+ 'assets/scene2-idle-only-v9.css',
  'manifest.webmanifest','sw.js','auth-extension-bridge.js','web/web.js','web/hddt-api.js'];
 for(const file of REQUIRED)assert(existsSync(join(OUTPUT,file)),'Missing critical website file: '+file);
 // /signin has been restored to the exact original V4 landing, while
@@ -86,8 +86,12 @@ for(const asset of ['desktop-cinematic-scenes-v5.js','desktop-cinematic-scenes-v
  assert(introHtml.includes('/assets/'+asset+'?v=20261122-sharp-scenes-v5'),
   'Introduction missing V5 cinematic asset '+asset);
 }
-assert(introHtml.includes('/assets/cinematic-rail-scene2-v7.css?v=20261122-rail-idle7'),
- 'Introduction missing its rail/scene-02 enhancement');
+for(const [page,html] of [['signin',signinHtml],['gioi-thieu',introHtml]]){
+ assert(html.includes('/assets/scene2-idle-only-v9.css?v=20261122-scene2only9'),
+  'Missing isolated scene-02 motion on '+page);
+ assert(!html.includes('cinematic-rail-scene2-v7'),
+  'Old grid override must not distort the scene navigation on '+page);
+}
 
 // /user was retired: account management is only embedded in the signed-in
 // Web/Lite workspace. Never ship its former route, manifest or service worker.

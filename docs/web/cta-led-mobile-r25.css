@@ -78,3 +78,7 @@
    Desktop windows >=51% of available screen width retain their prior root type size. */
 html.at-r25-compact-type {font-size:98%;}
 html.at-r25-compact-type body{-webkit-text-size-adjust:98%!important;text-size-adjust:98%!important;}
+
+/* The hidden entitlement actions must not reappear through earlier layout rules. */
+#invoicePdfPreviewDialog :is(#downloadInvoicePdfPreview,#quickCaptureInvoicePdf)[hidden],
+html.at-tracuu-free-only :is(#exportAllZip,#exportExcel,#exportXml,#exportHtml,#exportPdf){display:none!important}

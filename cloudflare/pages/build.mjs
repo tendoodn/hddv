@@ -75,7 +75,7 @@ for(const page of ['signin/index.html','gioi-thieu/index.html']){
  const html=readFileSync(join(OUTPUT,page),'utf8');
  for(const [asset,version] of [
   ['desktop-cinematic-scenes-v5.js',page.startsWith('signin/')?'20261122-motion26':'20261122-sharp-scenes-v5'],
-  ['desktop-cinematic-scenes-v5.css',page.startsWith('signin/')?'20261122-motion26':'20261122-sharp-scenes-v5'],
+  ['desktop-cinematic-scenes-v5.css',page.startsWith('signin/')?'20261122-restore26':'20261122-sharp-scenes-v5'],
   ['scene-navigation-v10.js',page.startsWith('signin/')?'20261122-easter26':'20261122-anchor13'],
   ['scene-navigation-v10.css','20261122-anchor10'],
   ['scene2-idle-only-v9.css','20261122-scene2only9']

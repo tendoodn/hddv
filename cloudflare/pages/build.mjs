@@ -61,7 +61,7 @@ const REQUIRED=['index.html','lite/index.html','web/account-embedded.html','admi
  'signin/signin-browser-theme-v13.css',
  'signin/index.html','gioi-thieu/index.html',
  'assets/desktop-cinematic-scenes-v5.js','assets/desktop-cinematic-scenes-v5.css',
- 'signin/auth-paper-v6.css','signin/auth-paper-v6.js','assets/cinematic-rail-scene2-v7.css',
+ 'signin/auth-v4-restored-v7.css','signin/auth-v4-paper-v7.js','assets/cinematic-rail-scene2-v7.css',
  'manifest.webmanifest','sw.js','auth-extension-bridge.js','web/web.js','web/hddt-api.js'];
 for(const file of REQUIRED)assert(existsSync(join(OUTPUT,file)),'Missing critical website file: '+file);
 // Both landing pages must load the same standalone cinematic asset pair.
@@ -72,8 +72,8 @@ for(const page of ['signin/index.html','gioi-thieu/index.html']){
     'Missing cinematic scene asset '+asset+' in '+page);
  }
  if(page==='signin/index.html'){
-  for(const file of ['auth-paper-v6.css','auth-paper-v6.js']){
-   assert(html.includes('/signin/'+file+'?v=20261122-paper-v6'),
+  for(const file of ['auth-v4-restored-v7.css','auth-v4-paper-v7.js']){
+   assert(html.includes('/signin/'+file+'?v=20261122-v4-restore7'),
     'Sign-in fixed-paper asset missing: '+file);
   }
  }

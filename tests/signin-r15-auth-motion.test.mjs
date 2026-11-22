@@ -31,7 +31,7 @@ const sheet={open:true,show(){this.open=true}};
 const panel={dataset:{},getBoundingClientRect:()=>({top:10,left:10})};
 const $=id=>id==='webLoginDialog'?sheet:elements[id];
 const document={querySelector:()=>panel};
-const factory=new Function('screens','
+const factory=new Function('screens','$','document','matchMedia','requestAnimationFrame','location','URLSearchParams',
  `let resetTimeout=null,activeScreen='webLoginForm';${source.slice(from,to)};return {showScreen,getActive:()=>activeScreen}`);
 const instance=factory(screens,$,document,()=>({matches:false}),f=>f(),{search:'?motion=on'},URLSearchParams);
 instance.showScreen('webSignupDialog');

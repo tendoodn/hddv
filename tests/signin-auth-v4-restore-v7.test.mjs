@@ -37,7 +37,7 @@ function simulate(desktop) {
   let observerCallback;
   const paper={
     classList:{add:c=>classes.add(c),remove:c=>classes.delete(c)},
-    querySelector:s=>s==='.at-login-form-panel'?panel:s==='.signin-preview-links'?links:null,
+    querySelector:s=>s==='.at-login-form-panel'?panel:s==='.signin-preview-links'?links:s==='.signin-preview-foot'?footer:null,
     style:{setProperty:(k,v)=>styles[k]=v,removeProperty:k=>delete styles[k]},
     insertBefore(child){ assert.equal(child.className,'auth-v4-paper-spacer') },
     getBoundingClientRect(){
@@ -50,7 +50,7 @@ function simulate(desktop) {
     setAttribute:(key,value)=>{styles[key]=value},
     removeAttribute:key=>{delete styles[key]}
   };
-  const panel={},links={};
+  const panel={},links={},footer={};
   const document={
     readyState:'complete',
     getElementById:id=>id==='webLoginDialog'?paper:screens.find(s=>s.id===id),

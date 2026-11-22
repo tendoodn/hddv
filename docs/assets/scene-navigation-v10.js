@@ -40,8 +40,8 @@
     if(!node)return false;
     // Release native snap while a click-driven journey is in flight. Keeping
     // it enabled makes rapid 02 -> 09 -> 04 taps snap back to old sections.
-    clearTimeout(navRelease);
-    const now=performance.now();
+    if(navRelease && typeof clearTimeout==='function')clearTimeout(navRelease);
+    const now=typeof performance!=='undefined' && typeof performance.now==='function' ? performance.now() : Date.now();
     const rapidlyRepeated=updateUrl && now-lastUserJump<750;
     if(updateUrl)lastUserJump=now;
     navigatingOutsideStory=true;
@@ -49,7 +49,7 @@
     root.classList.toggle('at-navigation-jump',rapidlyRepeated);
     window.scrollTo({top:getTargetY(node),behavior:rapidlyRepeated?'instant':behavior});
     if(updateUrl&&location.hash!==('#'+id))history.pushState(null,'','#'+id);
-    navRelease=setTimeout(()=>{
+    if(typeof setTimeout==='function')navRelease=setTimeout(()=>{
       navigatingOutsideStory=false;
       root.classList.remove('at-navigation-jump');
       syncSnapMode();

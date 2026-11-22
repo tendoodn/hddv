@@ -122,7 +122,7 @@ const sideJs=readFileSync(join(OUTPUT,'web/sidebar-avatar-v24.js'),'utf8');
 const shellJs=readFileSync(join(OUTPUT,'web/premium-shell-v2.js'),'utf8');
 const mobileJs=readFileSync(join(OUTPUT,'mobile-sidebar-start-v19.js'),'utf8');
 assert(sideCss.includes('body.autotax-web-main #webUserBlock') &&
- sideCss.includes('body.at-lite-page :is(#webMstGrantNow,#webRenewNow)') &&
+ sideCss.includes('body.at-lite-page #webUserBlock #webRenewNow') &&
  sideCss.includes('#atSidebar .at-side-quick-actions') &&
  sideCss.includes('.at-inbox-dialog[open]') &&
  sideJs.includes('new MutationObserver(syncName)') &&

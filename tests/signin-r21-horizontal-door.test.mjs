@@ -99,20 +99,34 @@ assert(Number(panels[1].style.values['--at-r24-right-zoom'])<1,'Right content ex
 assert.deepEqual(move(809),['0.000%','0.000%','0.000%']);
 assert.equal(panels[1].style.values['--at-r22-left-offset'],'0.000vw');
 assert.equal(panels[1].style.values['--at-r24-right-zoom'],'1.0000');
+assert(Number(panels[0].style.values['--at-r25-first-dust'])===0);
 assert.equal(panels[1].style.values['--at-r24-right-visible'],'1.0000');
 assert.equal(panels[1].style.values['--at-r24-dust-opacity'],'0.0000');
-assert.deepEqual(move(1246.5),['0.000%','50.000%','0.000%'],
- '02 exits RIGHT; scene 03 stays horizontally aligned');
-assert.equal(panels[2].style.values['--at-door-y'],'50.000vh',
- '03 rises from BELOW rather than entering from the left');
-assert.deepEqual(move(1684),['0.000%','100.000%','0.000%']);
-assert.equal(panels[2].style.values['--at-door-y'],'0.000vh',
- '03 finishes flush with its original vertical position');
+assert.deepEqual(move(1246.5),['0.000%','0.000%','0.000%'],
+ '02→03 opens two content halves without moving parent panel');
+assert.equal(panels[1].style.values['--at-r22-left-offset'],'-55.000vw');
+assert.equal(panels[1].style.values['--at-r22-right-offset'],'55.000vw');
+assert.equal(panels[2].style.values['--at-r25-page-zoom'],'0.8900');
+assert.equal(panels[2].style.values['--at-r25-page-opacity'],'0.5000');
+assert.equal(panels[2].style.values['--at-door-y'],'0vh',
+ '03 must zoom from centre, not rise from below');
+assert.deepEqual(move(1684),['0.000%','0.000%','0.000%']);
+assert.equal(panels[1].style.values['--at-r22-left-offset'],'-110.000vw');
+assert.equal(panels[1].style.values['--at-r22-right-offset'],'110.000vw');
+assert.equal(panels[2].style.values['--at-r25-page-zoom'],'1');
 const transition=move(2058);
-assert(Math.abs(parseFloat(transition[2])+50)<.001,'03 exits left during transition to 04');
+assert(Math.abs(parseFloat(transition[2])+50)<.001,
+ '03→04 must retain the approved leftward exit');
 move(2432);
-assert.equal(sections[0].style.values['--at-door-four-x'],'0.000vw',
- 'Scene 04 must finish exactly under the site header');
-assert.equal(animations,0,'No legacy curtain wipe on scenes 01-04');
+assert.equal(sections[0].style.values['--at-door-four-x'],'0.000vw');
+move(1684);move(1246.5);
+assert(classes.has('at-r25-reverse-23'),'Reverse traversal uses opposite door leaves');
+assert.equal(panels[2].style.values['--at-r25-three-left'],'-55.000vw');
+assert.equal(panels[2].style.values['--at-r25-three-right'],'55.000vw');
+assert.equal(panels[1].style.values['--at-r25-page-zoom'],'0.8900');
+assert.equal(panels[1].style.values['--at-r25-page-opacity'],'0.5000');
+move(809);
+assert.equal(panels[1].style.values['--at-r25-page-zoom'],'1.0000');
+assert.equal(animations,0,'No competing legacy curtain across scenes 01–04');
 assert(classes.has('at-cinema-door-r21'));
-console.log('PASS: R24 left split unchanged, right fractures and zooms; 02-to-03 rises; 03-to-04 preserved');
+console.log('PASS: R25 first-screen dust, opening leaves both ways, centered next-scene zoom, scene04 preserved');

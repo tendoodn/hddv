@@ -43,6 +43,7 @@
     const first = !activeKey;
     activeKey = key;
     if (root.classList.contains('at-navigation-jump')) {
+      wipeAnimation?.cancel();
       curtain?.classList.remove('at-cinema-sweep');
       return;
     }

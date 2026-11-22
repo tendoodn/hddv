@@ -24,43 +24,71 @@
   const el=$(id);if(!el)return;el.textContent=value;el.hidden=!value;
   el.classList.toggle('error',error);
  }
- let screenAnimation=null,screenChangeId=0;
+ let screenChangeId=0,finishScreenTransition=null;
  function showScreen(id,focus=true){
   if(!screens.includes(id))return;
   if(resetTimeout){clearTimeout(resetTimeout);resetTimeout=null}
-  const changed=activeScreen!==id;
-  const changeId=++screenChangeId;
-  screenAnimation?.cancel();
-  screenAnimation=null;
-  activeScreen=id;
-  // One visible form at a time. This prevents the outgoing form from
-  // expanding the fixed paper or drawing above its upper border.
-  for(const key of screens){
-   const el=$(key);
-   if(el)el.hidden=key!==id;
-  }
-  const panel=document.querySelector('#webLoginDialog .at-login-form-panel');
-  if(panel)panel.dataset.authScreen=id;
-  const login=$('webLoginDialog');
-  if(login&&!login.open)login.show();
+  // Cancel and fully clean up the previous pair if a user taps rapidly.
+  finishScreenTransition?.();
+  finishScreenTransition=null;
+  const previous=activeScreen;
+  const outgoing=$(previous);
   const incoming=$(id);
-  // Animate the actual inner form upward; never animate or snapshot the card.
-  // WAAPI works in Chrome/Cốc Cốc; reduced-motion and other clients switch
-  // immediately without a broken half-transition.
-  if(changed&&incoming&&typeof incoming.animate==='function'&&
-     matchMedia('(prefers-reduced-motion:no-preference)').matches){
-   const animation=incoming.animate([
-    {opacity:0,transform:'translate3d(0,28px,0)'},
+  const panel=document.querySelector('#webLoginDialog .at-login-form-panel');
+  const login=$('webLoginDialog');
+  const changed=previous!==id;
+  const token=++screenChangeId;
+  if(login&&!login.open)login.show();
+  const animate=changed&&outgoing&&incoming&&panel&&
+    typeof outgoing.animate==='function'&&typeof incoming.animate==='function'&&
+    matchMedia('(prefers-reduced-motion:no-preference)').matches;
+  const before=animate?outgoing.getBoundingClientRect():null;
+  const panelBounds=animate?panel.getBoundingClientRect():null;
+  activeScreen=id;
+  for(const key of screens){
+    const el=$(key);
+    if(el)el.hidden=key!==id && !(animate&&key===previous);
+  }
+  if(panel)panel.dataset.authScreen=id;
+  if(animate){
+   const style=outgoing.style;
+   const saved={
+    position:style.position,top:style.top,left:style.left,width:style.width,
+    zIndex:style.zIndex,pointerEvents:style.pointerEvents
+   };
+   // Outgoing content remains visible in an overlay; incoming content slides
+   // from below. The card and its border never move or change animation.
+   style.position='absolute';
+   style.top=Math.max(0,before.top-panelBounds.top)+'px';
+   style.left=(before.left-panelBounds.left)+'px';
+   style.width=before.width+'px';
+   style.zIndex='2';
+   style.pointerEvents='none';
+   const out=outgoing.animate([
+    {opacity:1,transform:'translate3d(0,0,0)'},
+    {opacity:0,transform:'translate3d(0,-34px,0)'}
+   ],{duration:260,easing:'ease-in',fill:'both'});
+   const inside=incoming.animate([
+    {opacity:0,transform:'translate3d(0,38px,0)'},
     {opacity:1,transform:'translate3d(0,0,0)'}
-   ],{duration:340,easing:'cubic-bezier(.18,.72,.24,1)'});
-   screenAnimation=animation;
-   animation.finished.catch(()=>{}).then(()=>{
-    if(screenAnimation===animation&&changeId===screenChangeId)
-      screenAnimation=null;
-   });
+   ],{duration:380,easing:'cubic-bezier(.16,.83,.24,1)',fill:'both'});
+   let cleaned=false;
+   const cleanup=()=>{
+    if(cleaned)return;
+    cleaned=true;
+    outgoing.hidden=true;
+    Object.assign(style,saved);
+    out.cancel();
+    inside.cancel();
+    if(finishScreenTransition===cleanup)finishScreenTransition=null;
+   };
+   finishScreenTransition=cleanup;
+   inside.finished.then(()=>{
+    if(token===screenChangeId)cleanup();
+   }).catch(()=>{});
   }
   if(focus&&id!=='webLoginForm')requestAnimationFrame(()=>{
-   if(changeId!==screenChangeId)return;
+   if(token!==screenChangeId)return;
    const heading=$(id)?.querySelector('h2'),
     input=$(id)?.querySelector('input:not([type=hidden])');
    (input||heading)?.focus?.({preventScroll:true});

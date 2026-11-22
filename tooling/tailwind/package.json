@@ -1,0 +1,17 @@
+{
+  "name": "autotax-tailwind-pilot",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tailwindcss -i ./src/pilot.css -o ../../docs/assets/autotax-tailwind-pilot.css --minify",
+    "watch": "tailwindcss -i ./src/pilot.css -o ../../docs/assets/autotax-tailwind-pilot.css --watch"
+  },
+  "devDependencies": {
+    "tailwindcss": "4.3.5",
+    "@tailwindcss/cli": "4.3.5"
+  }
+}

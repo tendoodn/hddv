@@ -1,0 +1,118 @@
+/* AutoTax desktop cinematic rail + scene 02 idle motion, 2026-11-22.
+ * Narrowly scoped to marketing pages. No changes to authentication, PDF or mobile.
+ */
+@media (min-width: 820px) {
+  /* Stable vertical centering for all ten controls. The vertical caption no
+   * longer consumes grid space and pushes numbers 04–10 below the midpoint. */
+  html .scene-rail {
+    position: fixed !important;
+    display: grid !important;
+    grid-template-columns: 27px;
+    grid-auto-rows: 27px;
+    gap: clamp(2px, .36vh, 4px) !important;
+    align-content: center;
+    justify-content: center;
+    top: calc(50dvh + 18px) !important;
+    transform: translateY(-50%) !important;
+    right: max(10px, env(safe-area-inset-right)) !important;
+    width: 41px;
+    height: auto !important;
+    max-height: calc(100dvh - 112px);
+    padding: 8px 6px !important;
+    overflow: visible;
+    box-sizing: border-box;
+  }
+  html .scene-rail .scene-rail-caption {
+    position: absolute;
+    display: block !important;
+    top: -105px;
+    left: 50%;
+    margin: 0;
+    transform: translateX(-50%) rotate(180deg);
+    writing-mode: vertical-rl;
+    white-space: nowrap;
+    height: 95px;
+    font-size: 7px;
+    line-height: 1;
+  }
+  html .scene-rail .scene-dot {
+    display: grid;
+    place-items: center;
+    width: 27px;
+    height: 27px;
+    min-width: 27px;
+    min-height: 27px;
+    margin: 0 !important;
+    line-height: 1;
+    text-align: center;
+    box-sizing: border-box;
+    align-self: center;
+    justify-self: center;
+  }
+
+  /* Scene 02 remains visibly alive even after the mouse-wheel stops.
+   * Translate is composited separately from the phone's static rotation. */
+  html.at-cinema-v5 #story-reel #trang-chu.at-cinema-current .float-card-one {
+    animation: at-scene2-pdf-float 3.6s ease-in-out -.8s infinite alternate !important;
+    animation-play-state: running !important;
+  }
+  html.at-cinema-v5 #story-reel #trang-chu.at-cinema-current .float-card-two {
+    animation: at-scene2-team-float 4.5s ease-in-out -1.4s infinite alternate !important;
+    animation-play-state: running !important;
+  }
+  html.at-cinema-v5 #story-reel #trang-chu.at-cinema-current .phone-mock {
+    animation: at-scene2-phone-float 4.2s ease-in-out -1.2s infinite alternate !important;
+    animation-play-state: running !important;
+  }
+  html.at-cinema-v5 #story-reel #trang-chu.at-cinema-current .phone-graph,
+  html.at-cinema-v5 #story-reel #trang-chu.at-cinema-current .dash-meter span {
+    animation: at-scene2-graph-pulse 2.7s ease-in-out infinite alternate !important;
+    animation-play-state: running !important;
+  }
+  html.at-cinema-v5 #story-reel #trang-chu:not(.at-cinema-current) :is(
+    .float-card-one,.float-card-two,.phone-mock,.phone-graph
+  ) {
+    animation-play-state: paused !important;
+  }
+  html.at-cinema-v5.at-cinema-paused #story-reel #trang-chu :is(
+    .float-card-one,.float-card-two,.phone-mock,.phone-graph
+  ) {
+    animation-play-state: paused !important;
+  }
+}
+@media (min-width:820px) and (max-height:690px) {
+  html .scene-rail {
+    grid-auto-rows: 22px;
+    grid-template-columns: 23px;
+    gap: 2px !important;
+    width: 34px;
+    padding: 5px !important;
+    top: calc(50dvh + 10px) !important;
+  }
+  html .scene-rail .scene-dot {
+    min-width:23px; min-height:22px; width:23px; height:22px;
+  }
+  html .scene-rail .scene-rail-caption {display:none !important}
+}
+@media (max-width:819px) {
+  .scene-rail { display:none !important }
+}
+@keyframes at-scene2-pdf-float {
+  0% { translate: 0 -11px; rotate: -1.2deg }
+  50% { translate: 4px 3px; rotate: .4deg }
+  100% { translate: -3px 12px; rotate: 1.2deg }
+}
+@keyframes at-scene2-team-float {
+  0% { translate: -5px 12px; rotate: .7deg }
+  48% { translate: 3px -4px; rotate: -1deg }
+  100% { translate: 7px -13px; rotate: .8deg }
+}
+@keyframes at-scene2-phone-float {
+  0% { translate: 0 -12px; rotate: -1.5deg }
+  50% { translate: -5px 0; rotate: .5deg }
+  100% { translate: 3px 14px; rotate: 1.6deg }
+}
+@keyframes at-scene2-graph-pulse {
+  from {scale:1 .89; filter:brightness(.92)}
+  to {scale:1 1; filter:brightness(1.14)}
+}

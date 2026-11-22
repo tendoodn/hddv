@@ -118,11 +118,6 @@
     -webkit-font-smoothing:auto;
     text-rendering:optimizeLegibility;
   }
-  @media (max-width:1023px) {
-    #dang-nhap #webLoginDialog.signin-preview {
-      transform:translateX(6px) rotate(1deg)!important;
-    }
-  }
   #dang-nhap #webLoginDialog .at-login-form-panel {
     display:block;
     width:100%;
@@ -221,5 +216,12 @@
 @media (prefers-reduced-motion:reduce) {
   #dang-nhap #webLoginDialog .at-login-form-panel > * {
     animation:none!important;
+  }
+}
+
+/* The V4 compact-desktop variant keeps a 1deg tilt and smaller X offset. */
+@media (min-width:820px) and (max-width:1023px) {
+  #dang-nhap #webLoginDialog.signin-preview {
+    transform:translateX(6px) rotate(1deg)!important;
   }
 }

@@ -16,7 +16,7 @@ for(const asset of [
  'desktop-cinematic-scenes-v5.js?v=20261122-clean28',
  'desktop-cinematic-scenes-v5.css?v=20261122-clean28',
  'scene-navigation-v10.js?v=20261122-clean28',
- 'signin-swipe-nav-r17.css?v=20261122-compact09-10'
+ 'signin-swipe-nav-r17.css?v=20261123-fit0506footer'
 ])assert(html.includes(asset),'Missing scoped R26 asset: '+asset);
 assert(build.includes('20261122-clean28'));
 assert(css.includes('R26 approved spec'));

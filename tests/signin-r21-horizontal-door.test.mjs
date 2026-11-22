@@ -13,8 +13,8 @@ const nav=read('docs/assets/scene-navigation-v10.js');
 const build=read('cloudflare/pages/build.mjs');
 for(const source of [cinema,nav])new Script(source);
 for(const asset of [
- 'desktop-cinematic-scenes-v5.js?v=20261122-motion26',
- 'desktop-cinematic-scenes-v5.css?v=20261122-restore26',
+ 'desktop-cinematic-scenes-v5.js?v=20261122-title-dust27',
+ 'desktop-cinematic-scenes-v5.css?v=20261122-title-dust27',
  'scene-navigation-v10.js?v=20261122-easter26',
  'signin-swipe-nav-r17.css?v=20261122-motion26'
 ])assert(html.includes(asset),'Missing scoped R26 asset: '+asset);
@@ -33,7 +33,7 @@ for(const selector of [
 }
 assert(!override.includes('#trang-chu .story-layout > .story-copy'),
  'Do not drop .story-panel specificity; this hides the whole scene02 copy');
-assert(html.includes('desktop-cinematic-scenes-v5.css?v=20261122-restore26'),
+assert(html.includes('desktop-cinematic-scenes-v5.css?v=20261122-title-dust27'),
  'Direct #trang-chu route must load the fixed CSS, not cached R26');
 assert(css.includes('var(--at-r26-root-opacity,1)'));
 assert(css.includes('var(--at-r26-left-x,0vw)'));

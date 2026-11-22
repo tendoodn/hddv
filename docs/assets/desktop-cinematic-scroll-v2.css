@@ -1,0 +1,37 @@
+/* AutoTax cinematic scrolling for Chromium/Coc Coc desktop.
+   No scroll-timeline, wheel hijacking, sticky requirement or blur repaint. */
+@media (min-width: 820px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  html.at-desktop-scroll-v2 #noi-dung > section.scene-section > .site-container {
+    opacity: var(--at-v2-opacity, 1) !important;
+    transform: perspective(1450px)
+      translate3d(var(--at-v2-x, 0px), var(--at-v2-y, 0px), 0)
+      rotateY(var(--at-v2-yaw, 0deg)) scale(var(--at-v2-scale, 1)) !important;
+    transform-origin: center 45%;
+    transition: none !important;
+  }
+  html.at-desktop-scroll-v2 #noi-dung > section.scene-section.at-v2-near > .site-container {
+    will-change: transform, opacity;
+  }
+  html.at-desktop-scroll-v2 #noi-dung > section.scene-section > .chapter-wipe {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+    opacity: var(--at-v2-wipe, 0) !important;
+    transform: translate3d(var(--at-v2-wipe-x, -125%), 0, 0) !important;
+    background: linear-gradient(105deg, transparent 23%, var(--brand-halo) 41%, var(--scene-glow) 52%, transparent 80%);
+    filter: none !important;
+  }
+}
+@media (min-width: 820px) and (min-height: 580px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  html.at-desktop-scroll-v2 #story-reel .story-panel {
+    opacity: var(--at-v2-panel-opacity, var(--story-alpha, 0)) !important;
+    translate: 0 var(--at-v2-panel-lift, 0px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html #noi-dung > section.scene-section > .site-container {
+    transform: none !important;
+    opacity: 1 !important;
+  }
+}

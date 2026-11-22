@@ -5,6 +5,25 @@
  * No 3D transformations, opacity filtering or motion layers on readable text.
  */
 @media (min-width:820px) {
+  /* Legacy inline controller applies filter:blur(var(--story-blur)) to
+     ALL story panels, including scene 02. Keep all desktop copy rasterized
+     at normal resolution, not through a filtered/composited parent. */
+  html.at-cinema-v5 #story-reel .story-panel {
+    filter:none!important;
+    will-change:opacity;
+  }
+  html.at-cinema-v5 #story-reel .story-panel .story-copy {
+    transform:none!important;
+    translate:none!important;
+    filter:none!important;
+  }
+  html.at-cinema-v5 #story-reel .story-panel .story-copy > * {
+    filter:none!important;
+  }
+  html.at-cinema-v5 #story-reel .story-sticky:has(#dang-nhap.at-cinema-current)::after {
+    opacity:0!important;
+    filter:none!important;
+  }
   html.at-cinema-v5 #story-reel #dang-nhap.story-panel {
     transform:none!important;
     filter:none!important;

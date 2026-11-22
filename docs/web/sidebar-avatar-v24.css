@@ -110,7 +110,11 @@ html[data-at-sidebar="collapsed"].at-workspace-route #atSidebar .at-side-quick-a
 /* Remove the account greeting/renew/permission cluster only from the full Web
    workspace. The original DOM remains for Supabase session/profile logic. */
 body.autotax-web-main #webUserBlock {display:none!important}
-body.at-lite-page :is(#webMstGrantNow,#webRenewNow) {display:none!important}
+body.autotax-web-main #webAccountModeSlot #webModeControls:not([hidden]){
+  margin-left:auto!important;
+}
+body.at-lite-page #webUserBlock #webMstGrantNow,
+body.at-lite-page #webUserBlock #webRenewNow {display:none!important}
 /* An inbox dialog stays over the currently displayed invoice, account, team
    or pricing view, rather than replacing that view. */
 .at-inbox-dialog{

@@ -9,7 +9,6 @@
 :is(#extensionHeaderDownloadBtn,#appsHeaderDownloadBtn,#atSidebarThemeToggle,#webLiteHeader) {
   position:relative!important;
   isolation:isolate;
-  border-radius:inherit;
 }
 #extensionHeaderDownloadBtn,#appsHeaderDownloadBtn { --at-r25-led-rgb:239,68,68;--autotax-led-rgb:239,68,68; }
 #atSidebarThemeToggle { --at-r25-led-rgb:234,179,8; }
@@ -69,7 +68,7 @@
   html.at-signin-page #tinh-nang.scene-section{
     position:relative!important;
     clear:both!important;
-    margin-top:0!important;
+    margin-top:14px!important;
     transform:none!important;
     isolation:isolate;
     z-index:1;
@@ -78,4 +77,4 @@
 /* A screen-width ratio is evaluated by mobile-display-r25.js.
    Desktop windows >=51% of available screen width retain their prior root type size. */
 html.at-r25-compact-type {font-size:98%;}
-html.at-r25-compact-type body{-webkit-text-size-adjust:98%;text-size-adjust:98%;}
+html.at-r25-compact-type body{-webkit-text-size-adjust:98%!important;text-size-adjust:98%!important;}

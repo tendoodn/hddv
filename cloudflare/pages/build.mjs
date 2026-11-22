@@ -137,7 +137,7 @@ for(const file of ['index.html','lite/index.html']){
   'id="atSidebarEdgeToggle"','id="atSettingsSection"',
   'Mua gói &amp; cấp quyền','id="atInboxDialog"',
   'id="atInboxFrame"','id="atInboxClose"',
-  '/web/sidebar-avatar-v24.css?v=20261123-sidebar-v24',
+  '/web/sidebar-avatar-v24.css?v=20261123-led29',
   '/web/sidebar-avatar-v24.js?v=20261123-sidebar-v24',
   '/web/premium-shell-v2.js?v=20261123-inbox-v24',
   '/mobile-sidebar-start-v19.js?v=20261123-avatar-v24'
@@ -202,7 +202,7 @@ assert(r26SigninCss.includes('R26 MST sash:') &&
 );
 assert(signinHtml.includes('/signin/v4-auth-fixed-height-v10.js?v=20261122-bidoors25'),
  'R25 zoom-safe fixed four auth anchors must be loaded');
-assert(signinHtml.includes('/assets/signin-swipe-nav-r17.css?v=20261122-motion26'),
+assert(signinHtml.includes('/assets/signin-swipe-nav-r17.css?v=20261123-mobileflow29'),
  'Missing R17 full-height auth swipe and link-scroll style');
 assert(signinHtml.includes('/assets/signin-scene2-active-motion-r16.js?v=20261122-gentle17'),
  'Missing live motion controller for PDF / Team / phone');

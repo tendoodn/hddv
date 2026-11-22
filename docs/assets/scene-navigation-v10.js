@@ -87,7 +87,7 @@
     if(updateUrl)lastUserJump=now;
     navigatingOutsideStory=true;
     root.classList.add('at-outside-intro-stages');
-    if(firstSceneIds.has(id) && behavior!=='instant'){
+    if(root.classList.contains('at-signin-page') && firstSceneIds.has(id) && behavior!=='instant'){
       root.classList.remove('at-navigation-jump');
       animateToFirstScene(getTargetY(node));
       if(typeof setTimeout==='function')navRelease=setTimeout(()=>{

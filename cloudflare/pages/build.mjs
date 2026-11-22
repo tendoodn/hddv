@@ -80,6 +80,8 @@ for(const page of ['signin/index.html','gioi-thieu/index.html']){
   assert(html.includes('/assets/'+asset+'?v='+version),
    'Missing V8 motion/shared scene navigation asset '+asset+' on '+page);
  }
+ assert(!html.includes('KHÁM PHÁ AUTOTAX') && !html.includes('scene-rail-caption">'),
+  'Remove unwanted vertical KHÁM PHÁ AUTOTAX caption from '+page);
  assert(!html.includes('cinematic-rail-scene2-v7'),
   'Stale scene-rail grid override on '+page);
  assert(!html.includes('desktop-cinematic-scenes-v4'),

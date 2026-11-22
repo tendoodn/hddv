@@ -21,10 +21,10 @@
   const names = panels.map((p,i) => p.dataset.storyName || 'CẢNH '+(i+1));
   const cards = '.feature-card,.ecosystem-card,.process-card,.case-card,.plan-card,.benefit-row,.pipeline,.faq-list details,.pdf-demo .flow-node';
   sections.forEach(section => {
-    section.querySelectorAll(cards).forEach((node,index) => node.style.setProperty('--cinema-order',String(Math.min(index,9))));
+    section.querySelectorAll(cards).forEach((node,index) => node.style.setProperty('--cinema-delay',String(Math.min(index,9)*105)+'ms'));
   });
 
-  let frame = 0, activeKey = '', lastStory = -1, lastY = window.scrollY;
+  let frame = 0, activeKey = '';
   function wipeTo(key) {
     if (activeKey === key) return;
     const first = !activeKey;
@@ -92,7 +92,6 @@
         ' / '+String(panels.length).padStart(2,'0')+' · '+names[current];
       if (activeNow>=0) {
         wipeTo('story-'+activeNow);
-        lastStory=activeNow;
       }
     } else {
       panels.forEach(panel=>{panel.inert=false;panel.removeAttribute('aria-hidden');});
@@ -113,7 +112,6 @@
       }
     }
     if (!reelVisible && dominant) wipeTo('section-'+dominant.id);
-    lastY=window.scrollY;
   }
   function requestPaint() {
     if (!frame) frame=requestAnimationFrame(paint);

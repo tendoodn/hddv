@@ -1,0 +1,70 @@
+/* AutoTax scene 06 compact desktop ecosystem: exactly four cards per row.
+ * Only affects the marketing /signin and /gioi-thieu section #he-sinh-thai.
+ * Mobile and narrow tablet remain responsive, no horizontal overflow. */
+@media (min-width: 1120px) {
+  #he-sinh-thai .ecosystem-grid {
+    display: grid;
+    grid-template-columns: repeat(4,minmax(0,1fr));
+    column-gap: 12px;
+    row-gap: 0;
+    align-items: stretch;
+  }
+  #he-sinh-thai .ecosystem-card {
+    min-width: 0;
+    min-height: 368px;
+    padding: 16px 15px;
+    border-radius: 17px;
+  }
+  #he-sinh-thai .ecosystem-card h3 {
+    font-size: clamp(1.03rem,1.28vw,1.2rem);
+    line-height: 1.24;
+    margin-top: 12px;
+    letter-spacing: -.025em;
+  }
+  #he-sinh-thai .ecosystem-card p {
+    font-size: .735rem;
+    line-height: 1.5;
+    margin-top: 9px;
+  }
+  #he-sinh-thai .ecosystem-card .feature-tag,
+  #he-sinh-thai .ecosystem-card .chip-online,
+  #he-sinh-thai .ecosystem-card .coming-chip {
+    font-size: 9px;
+    line-height: 1.25;
+  }
+  #he-sinh-thai .ecosystem-card .text-link {
+    font-size: .78rem;
+    padding-top: 10px;
+  }
+  #he-sinh-thai .mini-browser {
+    width: 96%;
+    height: 104px;
+    margin: 13px auto 3px 0;
+    border-width: 4px;
+  }
+  #he-sinh-thai .eco-phone {
+    width: 96px;
+    height: 150px;
+    padding: 17px 7px;
+    border-width: 4px;
+    margin: 10px auto 3px;
+    border-radius: 18px;
+  }
+  #he-sinh-thai .addon-visual {
+    width: 99%;
+    margin: 15px auto 3px 0;
+  }
+  #he-sinh-thai .addon-top {padding:8px;font-size:10px}
+  #he-sinh-thai .team-visual {
+    height: 108px;
+    margin: 12px auto 3px;
+    transform: scale(.75);
+    transform-origin: center top;
+  }
+}
+@media (min-width: 820px) and (max-width: 1119px) {
+  #he-sinh-thai .ecosystem-grid {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+  }
+}
+/* Keep the existing V8 per-card animations and original text/links intact. */

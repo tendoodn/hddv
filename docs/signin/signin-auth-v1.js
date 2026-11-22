@@ -24,17 +24,38 @@
   const el=$(id);if(!el)return;el.textContent=value;el.hidden=!value;
   el.classList.toggle('error',error);
  }
+ let authTransition=null, screenChangeId=0;
  function showScreen(id,focus=true){
   if(!screens.includes(id))return;
   if(resetTimeout){clearTimeout(resetTimeout);resetTimeout=null}
+  const previous=activeScreen;
+  const changeId=++screenChangeId;
   activeScreen=id;
-  for(const key of screens){
-   const el=$(key);if(el)el.hidden=key!==id;
-  }
   const panel=document.querySelector('#webLoginDialog .at-login-form-panel');
-  if(panel)panel.dataset.authScreen=id;
-  const login=$('webLoginDialog');
-  if(login&&!login.open)login.show();
+  const apply=()=>{
+   if(changeId!==screenChangeId)return;
+   for(const key of screens){
+    const el=$(key);if(el)el.hidden=key!==id;
+   }
+   if(panel)panel.dataset.authScreen=id;
+   const login=$('webLoginDialog');
+   if(login&&!login.open)login.show();
+  };
+  // Chromium/Cốc Cốc: the old form fades and shrinks while the next one
+  // grows into view. The login card, border and background never animate.
+  // Interrupt an older transition so rapid taps cannot show stale screens.
+  const canAnimate=previous!==id && typeof document.startViewTransition==='function' &&
+   matchMedia('(min-width:820px) and (prefers-reduced-motion:no-preference)').matches;
+  authTransition?.skipTransition();
+  if(canAnimate){
+   try{
+    const current=document.startViewTransition(apply);
+    authTransition=current;
+    current.finished.catch(()=>{}).finally(()=>{
+     if(authTransition===current)authTransition=null;
+    });
+   }catch{authTransition=null;apply()}
+  }else{authTransition=null;apply()}
   if(focus&&id!=='webLoginForm')requestAnimationFrame(()=>{
    const heading=$(id)?.querySelector('h2'),input=$(id)?.querySelector('input:not([type=hidden])');
    (input||heading)?.focus?.({preventScroll:true});

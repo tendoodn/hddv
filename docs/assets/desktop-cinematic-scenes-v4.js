@@ -44,6 +44,7 @@
     activeKey = '';
     for (const panel of panels) {
       panel.classList.remove('at-cinema-current');
+      if (!desktop.matches) { panel.inert=false; panel.removeAttribute('aria-hidden'); }
       for (const key of ['--cinema-alpha','--cinema-x','--cinema-z','--cinema-yaw',
         '--cinema-scale','--cinema-clip-left','--cinema-clip-right',
         '--cinema-copy-x','--cinema-visual-x','--cinema-inner-opacity']) panel.style.removeProperty(key);

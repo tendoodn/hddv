@@ -16,6 +16,7 @@
     mst: {
       title: 'Bảng giá gói theo MST',
       rows: [
+        ['TRACUU','TRACUU (Lite miễn phí)',0,'Chỉ xem/tra cứu trên Lite; không tải file, Chụp Nhanh hoặc Add-on'],
         ['MST1','1 MST',99000,'365 ngày'],
         ['MST5','5 MST',199000,'365 ngày'],
         ['MST10','10 MST',299000,'365 ngày'],
@@ -34,7 +35,7 @@
   dlg.id = 'at-price-dialog';
   dlg.className = 'at-pricing-modal';
   dlg.setAttribute('aria-labelledby','at-price-title');
-  dlg.innerHTML = '<div class="at-price-inner"><div class="at-price-header"><h2 id="at-price-title"></h2><button type="button" class="at-price-close" aria-label="Đóng bảng giá">×</button></div><div class="at-price-list" id="at-price-list"></div><p class="at-price-note">Giá tham khảo theo danh mục gói đang kích hoạt ngày 22/11/2026. Giá và điều kiện cuối cùng được xác nhận ở bước thanh toán trên AutoTax.</p><div class="at-price-actions"><a class="btn btn-primary" href="https://tracuuhoadon.top/?panel=plans">Mở trang thanh toán</a><button type="button" class="btn btn-secondary at-price-close-bottom">Đóng</button></div></div>';
+  dlg.innerHTML = '<div class="at-price-inner"><div class="at-price-header"><h2 id="at-price-title"></h2><button type="button" class="at-price-close" aria-label="Đóng bảng giá">×</button></div><div class="at-price-list" id="at-price-list"></div><p class="at-price-note">Giá tham khảo theo danh mục gói đang kích hoạt ngày 22/11/2026. Giá và điều kiện cuối cùng được xác nhận ở bước thanh toán trên AutoTax.</p><div class="at-price-actions"><a class="btn btn-primary" href="https://tracuuhoadon.top/?panel=plans">Mở trang chọn gói</a><button type="button" class="btn btn-secondary at-price-close-bottom">Đóng</button></div></div>';
   document.body.appendChild(dlg);
   let returnFocus = null;
   const close = () => { if(dlg.open)dlg.close(); };

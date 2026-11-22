@@ -1,0 +1,4 @@
+/* Applies to PWA, APK WebView and browser mobile interfaces only.
+   Desktop font remains the old design from 51% physical viewport width up. */
+html[data-at-type-compact]{font-size:98%!important}
+@media(prefers-reduced-motion:reduce){html[data-at-type-compact]{scroll-behavior:auto}}

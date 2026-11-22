@@ -162,3 +162,30 @@ body.at-lite-page #webUserBlock #webRenewNow {display:none!important}
 @media(max-width:900px) {
  body.at-lite-page #atSidebar .at-side-greeting{display:none!important}
 }
+
+/* Subtle running LED borders on exactly three workspace sidebar actions.
+   The existing light/dark palette remains responsible for the inner fill. */
+@property --at-led-angle{
+ syntax:"<angle>";
+ inherits:false;
+ initial-value:0deg;
+}
+@keyframes at-sidebar-led-sweep{to{--at-led-angle:360deg}}
+html.at-workspace-route #atSidebar #atSideDownloadBundle{--at-led-color:#ef2142}
+html.at-workspace-route #atSidebar #atSidebarThemeToggle{--at-led-color:#f5c72e}
+html.at-workspace-route #atSidebar #webLiteHeader{--at-led-color:#18ba65}
+html.at-workspace-route #atSidebar :is(#atSideDownloadBundle,#atSidebarThemeToggle,#webLiteHeader){
+ border:2px solid transparent!important;
+ background:
+  linear-gradient(var(--at-raised,#252a33),var(--at-raised,#252a33)) padding-box,
+  conic-gradient(from var(--at-led-angle),transparent 0deg,
+    transparent 235deg,var(--at-led-color) 294deg,
+    color-mix(in srgb,var(--at-led-color),white 25%) 323deg,
+    transparent 360deg) border-box!important;
+ animation:at-sidebar-led-sweep 4.5s linear infinite;
+}
+@media(prefers-reduced-motion:reduce){
+ html.at-workspace-route #atSidebar :is(#atSideDownloadBundle,#atSidebarThemeToggle,#webLiteHeader){
+  animation:none;
+ }
+}

@@ -7,8 +7,8 @@
     "node": ">=20"
   },
   "scripts": {
-    "build": "tailwindcss -i ./src/pilot.css -o ../../docs/assets/autotax-tailwind-pilot.css --minify",
-    "watch": "tailwindcss -i ./src/pilot.css -o ../../docs/assets/autotax-tailwind-pilot.css --watch"
+    "build": "tailwindcss -i ./src/pilot.css -o ./dist/autotax-tailwind-pilot.css --minify",
+    "watch": "tailwindcss -i ./src/pilot.css -o ./dist/autotax-tailwind-pilot.css --watch"
   },
   "devDependencies": {
     "tailwindcss": "4.3.5",

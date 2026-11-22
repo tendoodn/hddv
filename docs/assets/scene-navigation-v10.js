@@ -184,9 +184,9 @@
     // Original inline controller binds bubble listeners that use scrollIntoView.
     // Run once in capture phase to avoid two competing scroll destinations.
     event.stopPropagation();
-    const chosen=root.classList.contains('at-signin-page') &&
-      new URLSearchParams(location.search).get('motion')!=='off'
-      ? 'smooth'
+    const explicitOff=new URLSearchParams(location.search).get('motion')==='off';
+    const chosen=root.classList.contains('at-signin-page')
+      ? explicitOff?'instant':'smooth'
       : matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth';
     go(id,chosen,true);
   },true);
@@ -201,7 +201,10 @@
     if(!root.classList.contains('at-signin-page'))return;
     event.preventDefault();event.stopImmediatePropagation();
     const node=valid('dang-nhap');
-    if(node)guidedGo('dang-nhap',node,true);
+    if(node){
+      if(new URLSearchParams(location.search).get('motion')==='off')go('dang-nhap','instant',true);
+      else guidedGo('dang-nhap',node,true);
+    }
   },true);
   // "Xem luồng AI đồng bộ" keeps its step-02 demo action. On phones,
   // guide the user down to the actual step viewer instead of flashing the page.
@@ -210,8 +213,12 @@
     if(!root.classList.contains('at-signin-page')||desktop.matches)return;
     const panel=valid('ai-tendoo');
     const steps=document.querySelector?.('#ai-tendoo .ai-flow-steps');
-    if(panel&&steps)guidedGo('ai-tendoo',panel,false,
-      Math.max(0,docTop(steps)-headerHeight()-12));
+    if(panel&&steps){
+      const target=Math.max(0,docTop(steps)-headerHeight()-12);
+      if(new URLSearchParams(location.search).get('motion')==='off')
+        window.scrollTo({top:target,behavior:'instant'});
+      else guidedGo('ai-tendoo',panel,false,target);
+    }
   },true);
   window.addEventListener('hashchange',alignInitialHash);
   window.addEventListener('pageshow',alignInitialHash);

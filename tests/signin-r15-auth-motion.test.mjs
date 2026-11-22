@@ -32,9 +32,9 @@ const paper={open:true,show(){this.open=true}};
 const panel={dataset:{}};
 const $=id=>id==='webLoginDialog'?paper:id==='atAuthSwipeViewport'?stage:elements[id];
 const document={querySelector:()=>panel};
-const factory=new Function('screens','$','document','requestAnimationFrame','location','URLSearchParams',
+const factory=new Function('screens','$','document','requestAnimationFrame','location','URLSearchParams','window',
  `let resetTimeout=null,activeScreen='webLoginForm';${source.slice(from,to)};return {showScreen,getActive:()=>activeScreen}`);
-const app=factory(screens,$,document,fn=>fn(),{search:'?motion=on'},URLSearchParams);
+const app=factory(screens,$,document,fn=>fn(),{search:'?motion=on'},URLSearchParams,{AutoTaxAuthFixedHeader:{setScreen(){}}});
 app.showScreen('webSignupDialog');
 assert.equal(elements.webLoginForm.hidden,false);
 assert.equal(elements.webSignupDialog.hidden,false);

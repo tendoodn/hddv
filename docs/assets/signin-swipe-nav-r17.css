@@ -1,0 +1,49 @@
+/* Auth R17: full-height vertical swipe, fixed outer paper. */
+html.at-signin-page #webLoginDialog .at-auth-swipe-viewport{
+  position:relative;display:block;box-sizing:border-box;width:100%;
+  height:var(--at-auth-stage-height,350px);min-height:0;
+  overflow:hidden;isolation:isolate;contain:layout paint;margin:0;padding:0;
+}
+html.at-signin-page #webLoginDialog .at-auth-swipe-viewport >
+:is(#webLoginForm,#webSignupDialog,#webForgotDialog,#webResetSentDialog,#webNewPasswordDialog){
+  position:absolute!important;left:0!important;top:13px!important;
+  width:100%!important;max-width:100%!important;min-width:0!important;
+  box-sizing:border-box!important;margin:0!important;padding-top:0!important;
+  animation:none!important;transition:none!important;
+  transform:none;backface-visibility:hidden;
+}
+html.at-signin-page #webLoginDialog .at-auth-swipe-viewport.at-auth-measuring{
+  height:auto!important;overflow:visible!important;contain:none!important;
+}
+html.at-signin-page #webLoginDialog .at-auth-swipe-viewport.at-auth-measuring >
+:is(#webLoginForm,#webSignupDialog,#webForgotDialog,#webResetSentDialog,#webNewPasswordDialog):not([hidden]){
+  position:relative!important;top:0!important;left:0!important;
+  animation:none!important;transform:none!important;
+}
+html.at-signin-page #webLoginDialog .at-login-form-panel{
+  position:relative!important;overflow:hidden!important;
+}
+/* Keep old CSS fade and legacy paper-height spacer from interfering. */
+html.at-signin-page #webLoginDialog .at-v4-paper-spacer{display:none!important}
+html.at-signin-page #webLoginDialog .at-auth-swipe-viewport [hidden]{display:none!important}
+/* Cancel native snap/wipes only while an explicit same-page link is scrolling. */
+html.at-signin-page.at-r17-link-scrolling{
+  scroll-behavior:auto!important;scroll-snap-type:none!important;
+}
+html.at-signin-page.at-r17-link-scrolling .scene-curtain,
+html.at-signin-page.at-r17-link-scrolling #scene-curtain{
+  animation:none!important;opacity:0!important;transition:none!important;
+}
+html.at-signin-page.at-r17-link-scrolling .at-cinema-snap-marker{
+  scroll-snap-align:none!important;
+}
+@media(max-width:819px){
+  html.at-signin-page #webLoginDialog .at-auth-swipe-viewport{
+    height:var(--at-auth-stage-height,350px)
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  html.at-signin-page #webLoginDialog .at-auth-swipe-viewport{
+    scroll-behavior:auto!important
+  }
+}

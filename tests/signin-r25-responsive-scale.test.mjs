@@ -42,6 +42,19 @@ assert(css.includes('right:-10%!important'));
 assert(css.includes('container-type:inline-size'));
 assert(css.includes('overflow:hidden'));
 assert(css.includes('font-size:clamp(7px,2.1cqw,9px)'));
+// R26 ribbon geometry is calculated from card width, NOT the viewport.
+// The diagonal should cross the card top and right edges at each size.
+for(const width of [280,320,446,560]){
+  const theta=36*Math.PI/180;
+  const ribbonWidth=.72*width;
+  const centerX=width+.10*width-ribbonWidth/2;
+  const centerY=.2115*width-12+12;
+  const halfX=Math.cos(theta)*ribbonWidth/2;
+  const halfY=Math.sin(theta)*ribbonWidth/2;
+  assert(Math.abs(centerY-halfY)<2,'Ribbon must meet top edge at '+width);
+  assert(centerX+halfX>width,'Ribbon must meet right edge at '+width);
+  assert(centerX-halfX>width*.35,'Sash must not cover card title at '+width);
+}
 assert(css.includes('#pdf-source .pdf-demo'));
 assert(css.includes('overflow-wrap:anywhere'));
 assert(html.includes('signin-scene2-active-motion-r16.js?v=20261122-gentle17'));

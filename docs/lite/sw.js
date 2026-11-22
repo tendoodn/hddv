@@ -1,8 +1,8 @@
 /* AutoTax Lite PWA static accelerator v1.2.4.
    Cache only public static runtime assets. Never cache invoice/API responses,
    credentials, Supabase requests, GDT requests, or HTML navigation responses. */
-const STATIC_CACHE='autotax-lite-static-v133-protect';
-const STATIC_ASSETS=['/assets/content-protection-v1.js?v=20261123-secure1','/web/ux-fixes-v132.css?v=20261121-ux132',
+const STATIC_CACHE='autotax-lite-static-v134-mobile';
+const STATIC_ASSETS=['/assets/responsive-type-v1.js?v=20261123-type98','/assets/responsive-type-v1.css?v=20261123-type98','/assets/content-protection-v1.js?v=20261123-secure1','/web/ux-fixes-v132.css?v=20261121-ux132',
  '/web/liquid-glass-v17.css?v=20261121-glass-login-v17',
  '/web/auth-glass-contrast-v18.css?v=20261121-ux23',
  '/auth-start-v19.js?v=20261121-account-routes20',

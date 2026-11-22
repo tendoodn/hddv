@@ -36,7 +36,8 @@
     section.querySelectorAll(cards).forEach((node,index) => node.style.setProperty('--cinema-delay',String(Math.min(index,9)*105)+'ms'));
   });
 
-  let frame = 0, activeKey = '';
+  let frame = 0, activeKey = '', lastSnapTravel = -1, lastActivePanel = -1;
+  let wipeAnimation = null, sectionMode = '';
   function wipeTo(key) {
     if (activeKey === key) return;
     const first = !activeKey;
@@ -46,10 +47,23 @@
       return;
     }
     if (first || !curtain) return;
-    curtain.classList.remove('at-cinema-sweep');
-    // Re-trigger a single CSS keyframe only on chapter changes, never per scroll frame.
-    void curtain.offsetWidth;
-    curtain.classList.add('at-cinema-sweep');
+    // /signin: animate on the compositor, without forced layout at a
+    // chapter boundary. Other routes and older engines keep the CSS wipe.
+    if(root.classList.contains('at-signin-page')&&typeof curtain.animate==='function'){
+      wipeAnimation?.cancel();
+      curtain.classList.remove('at-cinema-sweep');
+      wipeAnimation=curtain.animate([
+        {offset:0,opacity:0,transform:'translateX(-110%) skewX(-11deg)'},
+        {offset:.28,opacity:.75},
+        {offset:.51,opacity:.97,transform:'translateX(-2%) skewX(-11deg)'},
+        {offset:.78,opacity:.70},
+        {offset:1,opacity:0,transform:'translateX(110%) skewX(-11deg)'}
+      ],{duration:800,easing:'cubic-bezier(.15,.78,.15,1)',fill:'none'});
+    }else{
+      curtain.classList.remove('at-cinema-sweep');
+      void curtain.offsetWidth;
+      curtain.classList.add('at-cinema-sweep');
+    }
   }
   curtain?.addEventListener('animationend', event => {
     if (event.animationName === 'at-cinema-wipe') curtain.classList.remove('at-cinema-sweep');
@@ -58,6 +72,8 @@
     root.classList.remove('at-cinema-v5','at-cinema-forced');
     root.dataset.atCinema = 'off';
     activeKey = '';
+    wipeAnimation?.cancel();wipeAnimation=null;
+    lastSnapTravel=-1;lastActivePanel=-1;sectionMode='';
     for (const panel of panels) {
       panel.classList.remove('at-cinema-current');
       if (!desktop.matches) { panel.inert=false; panel.removeAttribute('aria-hidden'); }
@@ -72,18 +88,23 @@
   function paint() {
     frame = 0;
     if (!enabled()) { clearMotion(); return; }
-    root.classList.add('at-cinema-v5');
-    root.classList.toggle('at-cinema-forced',enabled());
-    root.dataset.atCinema = 'running-v5';
+    if(root.dataset.atCinema!=='running-v5'){
+      root.classList.add('at-cinema-v5');
+      root.classList.toggle('at-cinema-forced',enabled());
+      root.dataset.atCinema='running-v5';
+    }
     const height = Math.max(320,window.innerHeight||800);
     const reelRect = reel.getBoundingClientRect();
     const reelVisible = reelRect.bottom > 70 && reelRect.top < height * .83;
     // The existing desktop three-panel theatre remains sticky and uses native scroll.
     if (desktop.matches && window.innerHeight >= 580) {
       const travel=Math.max(1,reel.offsetHeight-sticky.offsetHeight);
-      snapMarkers.forEach((marker,index) => {
-        marker.style.top=(travel*index/Math.max(1,panels.length-1)).toFixed(1)+'px';
-      });
+      if(travel!==lastSnapTravel){
+        snapMarkers.forEach((marker,index)=>{
+          marker.style.top=(travel*index/Math.max(1,panels.length-1)).toFixed(1)+'px';
+        });
+        lastSnapTravel=travel;
+      }
       const progress=clamp((66-reelRect.top)/travel);
       const position=progress*(panels.length-1);
       const current=Math.max(0,Math.min(panels.length-1,Math.round(position)));
@@ -101,15 +122,23 @@
         panel.style.setProperty('--cinema-inner-opacity',clamp(1-distance*.8).toFixed(3));
         panel.style.setProperty('--cinema-clip-left',delta>0?(Math.min(distance*52,100)).toFixed(1)+'%':'0%');
         panel.style.setProperty('--cinema-clip-right',delta<0?(Math.min(distance*52,100)).toFixed(1)+'%':'0%');
-        const isCurrent=index===current;
-        panel.classList.toggle('at-cinema-current',isCurrent);
-        panel.classList.toggle('is-active-panel',isCurrent);
-        panel.inert=!isCurrent;
-        panel.setAttribute('aria-hidden',String(!isCurrent));
+        // Commit class/ARIA changes only when crossing a scene boundary,
+        // not on every scroll pixel. Continuous CSS variables still animate.
+        if(current!==lastActivePanel){
+          const isCurrent=index===current;
+          panel.classList.toggle('at-cinema-current',isCurrent);
+          panel.classList.toggle('is-active-panel',isCurrent);
+          if(panel.inert===isCurrent)panel.inert=!isCurrent;
+          panel.setAttribute('aria-hidden',String(!isCurrent));
+        }
       });
+      lastActivePanel=current;
       if (progressBar) progressBar.style.transform='scaleX('+progress.toFixed(4)+')';
-      if (stepLabel) stepLabel.textContent=String(current+1).padStart(2,'0')+
-        ' / '+String(panels.length).padStart(2,'0')+' · '+names[current];
+      if (stepLabel&&stepLabel.dataset.activeIndex!==String(current)){
+        stepLabel.textContent=String(current+1).padStart(2,'0')+
+          ' / '+String(panels.length).padStart(2,'0')+' · '+names[current];
+        stepLabel.dataset.activeIndex=String(current);
+      }
       if (activeNow>=0) {
         wipeTo('story-'+activeNow);
       }
@@ -120,6 +149,16 @@
     // Non-sticky sections open like independent scenes. Their cards stagger in,
     // and the dashboard illustrations animate while they are in view.
     let dominant=null, best=Infinity;
+    // The remaining 7 sections cannot be visible while scenes 01-02
+    // occupy the viewport; omit their rect reads and style invalidations.
+    const deepIntro=reelVisible&&reelRect.bottom>height*1.15;
+    if(deepIntro){
+      if(sectionMode!=='intro'){
+        for(const section of sections)section.classList.remove('at-cinema-visible','at-cinema-near');
+        sectionMode='intro';
+      }
+    }else{
+      sectionMode='sections';
     for (const section of sections) {
       const rect=section.getBoundingClientRect();
       const visible=rect.top < height*.86 && rect.bottom > height*.08;
@@ -130,6 +169,7 @@
         const distance=Math.abs((rect.top+rect.bottom)/2-height*.49);
         if (distance<best) {best=distance;dominant=section;}
       }
+    }
     }
     if (!reelVisible && dominant) wipeTo('section-'+dominant.id);
   }

@@ -6225,11 +6225,15 @@ html[data-at-theme="dark"] #goi .text-amber-300 {
     // The story's document offset, height and scroll travel change with the
     // viewport, not on each scroll pixel. Cache to avoid forced layout reads.
     if(!storyGeometryCache){
-      const docTop=storyReel.getBoundingClientRect().top+window.scrollY;
-      const reelHeight=storyReel.offsetHeight;
+      const reelRect=storyReel.getBoundingClientRect();
+      const stickyRect=storySticky.getBoundingClientRect();
+      const docTop=reelRect.top+window.scrollY;
+      // After body zoom, DOM offsetHeight is unzoomed while scrollY/rects
+      // are screen CSS px; keep all measurements in the same coordinate space.
+      const reelHeight=reelRect.height;
       storyGeometryCache={
         docTop,reelHeight,
-        travel:Math.max(1,reelHeight-storySticky.offsetHeight)
+        travel:Math.max(1,reelHeight-stickyRect.height)
       };
     }
     return storyGeometryCache;
@@ -6244,7 +6248,8 @@ html[data-at-theme="dark"] #goi .text-amber-300 {
     // owns scenes 04-10. Do not repaint invisible forms behind those scenes.
     const vh=window.innerHeight||800;
     if(window.scrollY>docTop+reelHeight-65||window.scrollY+vh<docTop)return;
-    const progress = Math.max(0, Math.min(1, (window.scrollY - docTop + 66) / travel));
+    const visualHeaderHeight=document.getElementById('site-header')?.getBoundingClientRect().height||66;
+    const progress = Math.max(0, Math.min(1, (window.scrollY - docTop + visualHeaderHeight) / travel));
     const stagePosition = progress * (storyPanels.length - 1);
     const current = storyIndexAt(stagePosition);
     const desktop = desktopQuery.matches;

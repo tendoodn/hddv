@@ -329,7 +329,8 @@ html.at-signin-page #goi .plan-card.plan-featured{
 }
 html.at-signin-page #goi .plan-card.plan-featured .plan-ribbon{
   position:absolute!important;
-  top:16%!important;
+  top:16%!important; /* fallback for browsers without container units */
+  top:calc(21.15cqw - 12px)!important; /* align sash with this card's top edge */
   right:-10%!important;
   width:72%!important;
   min-width:0!important;

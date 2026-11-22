@@ -33,7 +33,8 @@
   back.type='button';
   back.id='atAuthFixedBack';
   back.className='at-auth-fixed-back';
-  back.dataset.authBack='';
+  // Do not set data-auth-back here: the pre-existing form back handler
+  // must execute exactly once, via the proxy below.
   back.setAttribute('aria-label','Quay lại đăng nhập');
   back.textContent='←';
   back.hidden=firstVisible==='webLoginForm';

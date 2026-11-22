@@ -36,7 +36,7 @@
       screens.forEach((screen,i)=>{screen.hidden=original[i]});
       dialog.classList.remove('auth-paper-measuring');
     }
-    const height=Math.ceil(Math.max(600,tallest+2));
+    const height=Math.ceil(tallest+2);
     dialog.style.setProperty('--auth-paper-height',height+'px');
     dialog.setAttribute('data-auth-paper-fixed','v6');
   }

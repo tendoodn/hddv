@@ -36,6 +36,7 @@ test('2 percent font only on mobile or desktop narrower than half screen',()=>{
    navigator:{userAgent:ua},document:{documentElement:html},
    matchMedia:()=>({matches:coarse}),requestAnimationFrame:f=>f(),
    addEventListener(k,f){listeners[k]=f}};
+  win.window=win;
   runInNewContext(detector,win);
   return attr.has('data-at-type-compact');
  }

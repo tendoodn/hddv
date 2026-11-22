@@ -88,3 +88,6 @@ html.at-tracuu-free-only :is(#exportAllZip,#exportExcel,#exportXml,#exportHtml,#
  html.at-tracuu-free-only body{visibility:hidden!important}
  html.at-tracuu-free-only body::after{content:"Gói TRACUU 0Đ chỉ cho phép xem trên AutoTax Lite.";visibility:visible!important;display:block!important;position:fixed;top:20px;left:20px;color:#111}
 }
+
+/* Covers static and dynamically constructed PDF preview toolbars. */
+html.at-tracuu-free-only :is(#downloadInvoicePdfPreview,#quickCaptureInvoicePdf){display:none!important}

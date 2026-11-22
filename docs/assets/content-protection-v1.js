@@ -20,6 +20,11 @@
   },{capture:true});
   document.addEventListener('keydown',function(event){
     // Some desktop browsers deliver this key event; others/systems do not.
+    if((event.ctrlKey||event.metaKey)&&String(event.key||'').toLowerCase()==='p'&&
+       window.AutoTaxTier?.free_only===true){
+      event.preventDefault();event.stopPropagation();
+      return;
+    }
     if(event.key==='PrintScreen'||event.code==='PrintScreen'){
       event.preventDefault();
       event.stopPropagation();

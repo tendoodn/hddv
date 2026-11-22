@@ -126,7 +126,19 @@
         });
         lastSnapTravel=travel;
       }
-      const progress=clamp((66-reelRect.top)/travel);
+      // Align exact door endpoints to native /signin anchors, including the
+      // fixed 66px header. The old 66px offset left a visible gap at scene 01.
+      const absoluteY=window.scrollY||0;
+      const reelTop=reelRect.top+absoluteY;
+      const firstAnchor=Math.max(0,reelTop);
+      const middleAnchor=Math.max(firstAnchor+1,
+        reelTop+travel/Math.max(1,panels.length-1)-66);
+      const lastAnchor=Math.max(middleAnchor+1,reelTop+travel-66);
+      const doorPosition=absoluteY<=middleAnchor
+        ?clamp((absoluteY-firstAnchor)/Math.max(1,middleAnchor-firstAnchor))
+        :1+clamp((absoluteY-middleAnchor)/Math.max(1,lastAnchor-middleAnchor));
+      const progress=doors?doorPosition/Math.max(1,panels.length-1)
+        :clamp((66-reelRect.top)/travel);
       const position=progress*(panels.length-1);
       const current=Math.max(0,Math.min(panels.length-1,Math.round(position)));
       const activeNow=reelVisible ? current : -1;

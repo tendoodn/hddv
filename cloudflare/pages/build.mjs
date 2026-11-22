@@ -94,6 +94,13 @@ for(const page of stats.html){
  const html=readFileSync(join(OUTPUT,page),'utf8');
  assert(html.includes(protectionTag),'Missing context-menu guard on '+page);
 }
+// Full and Lite PWA app shells pre-cache the protection script, not any
+// private invoices, sessions or PDF content.
+for(const file of ['sw.js','lite/sw.js']){
+ const source=readFileSync(join(OUTPUT,file),'utf8');
+ assert(source.includes(protectionScript),
+  'Missing content guard in PWA service-worker static cache: '+file);
+}
 // /signin keeps the native V4 auth markup/card while both marketing routes
 // run the V8 scene director and the shared 01–10 anchor controller.
 for(const page of ['signin/index.html','gioi-thieu/index.html']){

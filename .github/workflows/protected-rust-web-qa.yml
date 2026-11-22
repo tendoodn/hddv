@@ -23,6 +23,8 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32-unknown-unknown
+      - name: Gateway authorization static preflight
+        run: node --test cloudflare/pages/protected-rust-auth-boundary.test.mjs
       - name: Rust native tests
         run: cargo test --manifest-path rust/protected-core/Cargo.toml
       - name: Install wasm-pack

@@ -60,31 +60,39 @@ const REQUIRED=['index.html','lite/index.html','web/account-embedded.html','admi
  'assets/autotax-browser-v13.SHA256.json','brand-browser-v13.js','theme-browser-v13.js',
  'signin/signin-browser-theme-v13.css',
  'signin/index.html','gioi-thieu/index.html',
+ 'assets/desktop-cinematic-scenes-v4.js','assets/desktop-cinematic-scenes-v4.css',
  'assets/desktop-cinematic-scenes-v5.js','assets/desktop-cinematic-scenes-v5.css',
- 'signin/auth-v4-restored-v7.css','signin/auth-v4-paper-v7.js','assets/cinematic-rail-scene2-v7.css',
+ 'signin/v4-auth-only-v9.css','signin/v4-paper-size-v9.js',
+ 'assets/scene2-idle-only-v9.css',
  'manifest.webmanifest','sw.js','auth-extension-bridge.js','web/web.js','web/hddt-api.js'];
 for(const file of REQUIRED)assert(existsSync(join(OUTPUT,file)),'Missing critical website file: '+file);
-// Both landing pages must load the same standalone cinematic asset pair.
-for(const page of ['signin/index.html','gioi-thieu/index.html']){
- const html=readFileSync(join(OUTPUT,page),'utf8');
- for(const asset of ['desktop-cinematic-scenes-v5.js','desktop-cinematic-scenes-v5.css']){
-  assert(html.includes('/assets/'+asset+'?v=20261122-sharp-scenes-v5'),
-    'Missing cinematic scene asset '+asset+' in '+page);
- }
- if(page==='signin/index.html'){
-  for(const file of ['auth-v4-restored-v7.css','auth-v4-paper-v7.js']){
-   assert(html.includes('/signin/'+file+'?v=20261122-v4-tilt8'),
-    'Sign-in fixed-paper asset missing: '+file);
-  }
- }
+// /signin has been restored to the exact original V4 landing, while
+// /gioi-thieu is still on V5. Do not require V5 or the V7 rail override on /signin.
+const signinHtml=readFileSync(join(OUTPUT,'signin/index.html'),'utf8');
+const introHtml=readFileSync(join(OUTPUT,'gioi-thieu/index.html'),'utf8');
+for(const asset of ['desktop-cinematic-scenes-v4.js','desktop-cinematic-scenes-v4.css']){
+ assert(signinHtml.includes('/assets/'+asset+'?v=20261122-real-scenes-v4'),
+  'Restored /signin missing original V4 asset '+asset);
+}
+for(const asset of ['v4-auth-only-v9.css','v4-paper-size-v9.js']){
+ assert(signinHtml.includes('/signin/'+asset+'?v=20261122-v4-native9'),
+  'Restored /signin missing isolated V9 patch '+asset);
+}
+for(const old of ['desktop-cinematic-scenes-v5','cinematic-rail-scene2-v7',
+ 'auth-v4-restored-v7','auth-v4-paper-v7','auth-paper-v6']){
+ assert(!signinHtml.includes(old),'Stale landing override in V4 /signin: '+old);
+}
+for(const asset of ['desktop-cinematic-scenes-v5.js','desktop-cinematic-scenes-v5.css']){
+ assert(introHtml.includes('/assets/'+asset+'?v=20261122-sharp-scenes-v5'),
+  'Introduction missing V5 cinematic asset '+asset);
+}
+for(const [page,html] of [['signin',signinHtml],['gioi-thieu',introHtml]]){
+ assert(html.includes('/assets/scene2-idle-only-v9.css?v=20261122-scene2only9'),
+  'Missing isolated scene-02 motion on '+page);
+ assert(!html.includes('cinematic-rail-scene2-v7'),
+  'Old grid override must not distort the scene navigation on '+page);
 }
 
-// Both desktop marketing routes must load the shared rail and scene-02 motion file.
-for(const page of ['signin/index.html','gioi-thieu/index.html']){
- const html=readFileSync(join(OUTPUT,page),'utf8');
- assert(html.includes('/assets/cinematic-rail-scene2-v7.css?v=20261122-rail-idle7'),
-  'Missing scene 02/rail stylesheet: '+page);
-}
 // /user was retired: account management is only embedded in the signed-in
 // Web/Lite workspace. Never ship its former route, manifest or service worker.
 assert(!existsSync(join(OUTPUT,'user')),'Retired /user route must not be published');

@@ -1,0 +1,42 @@
+/* Idle illustrations only. Deliberately contains NO scene-rail selectors.
+ * V4 (signin) and V5 (introduction) keep their own original navigation rail. */
+@media (min-width:820px) {
+  html:is(.at-cinema-v4,.at-cinema-v5) #story-reel #trang-chu.at-cinema-current .float-card-one {
+    animation:at-v9-pdf-float 3.6s ease-in-out -.8s infinite alternate;
+  }
+  html:is(.at-cinema-v4,.at-cinema-v5) #story-reel #trang-chu.at-cinema-current .float-card-two {
+    animation:at-v9-team-float 4.5s ease-in-out -1.4s infinite alternate;
+  }
+  html:is(.at-cinema-v4,.at-cinema-v5) #story-reel #trang-chu.at-cinema-current .phone-mock {
+    animation:at-v9-phone-float 4.2s ease-in-out -1.2s infinite alternate;
+  }
+  html:is(.at-cinema-v4,.at-cinema-v5) #story-reel #trang-chu.at-cinema-current .phone-graph {
+    animation:at-v9-graph-float 2.7s ease-in-out infinite alternate;
+  }
+  html:is(.at-cinema-v4,.at-cinema-v5).at-cinema-paused #story-reel #trang-chu :is(
+    .float-card-one,.float-card-two,.phone-mock,.phone-graph
+  ) {
+    animation-play-state:paused;
+  }
+}
+@media (prefers-reduced-motion:reduce) {
+  #story-reel #trang-chu :is(.float-card-one,.float-card-two,.phone-mock,.phone-graph) {
+    animation:none!important;
+  }
+}
+@keyframes at-v9-pdf-float {
+  from {translate:0 -10px;rotate:-1.2deg}
+  to {translate:-3px 12px;rotate:1.2deg}
+}
+@keyframes at-v9-team-float {
+  from {translate:-4px 12px;rotate:.7deg}
+  to {translate:6px -13px;rotate:-.8deg}
+}
+@keyframes at-v9-phone-float {
+  from {translate:0 -12px;rotate:-1.5deg}
+  to {translate:3px 13px;rotate:1.5deg}
+}
+@keyframes at-v9-graph-float {
+  from {scale:1 .90}
+  to {scale:1 1}
+}

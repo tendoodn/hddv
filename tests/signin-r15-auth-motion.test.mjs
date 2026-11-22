@@ -10,7 +10,7 @@ const source=read('docs/signin/signin-auth-v1.js');
 const css=read('docs/assets/signin-auth-motion-r15.css');
 new Script(source);
 assert(html.includes('signin-auth-motion-r15.css?v=20261122-r15'));
-assert(html.includes('signin-auth-v1.js?v=20261122-authslide15'));
+assert(html.includes('signin-auth-v1.js?v=20261122-authslide16'));
 assert(html.includes('signin-oval-copy-v14.css?v=20261122-v14'));
 assert(css.includes('animation:none!important'));
 assert(css.includes('overflow:hidden!important'));
@@ -31,9 +31,9 @@ const sheet={open:true,show(){this.open=true}};
 const panel={dataset:{},getBoundingClientRect:()=>({top:10,left:10})};
 const $=id=>id==='webLoginDialog'?sheet:elements[id];
 const document={querySelector:()=>panel};
-const factory=new Function('screens','$','document','matchMedia','requestAnimationFrame',
+const factory=new Function('screens','$','document','matchMedia','requestAnimationFrame','location',
  `let resetTimeout=null,activeScreen='webLoginForm';${source.slice(from,to)};return {showScreen,getActive:()=>activeScreen}`);
-const instance=factory(screens,$,document,()=>({matches:true}),f=>f());
+const instance=factory(screens,$,document,()=>({matches:false}),f=>f(),{search:'?motion=on'});
 instance.showScreen('webSignupDialog');
 assert.equal(elements.webLoginForm.hidden,false,'Old screen must remain visible to slide out');
 assert.equal(elements.webSignupDialog.hidden,false,'New screen must slide in');

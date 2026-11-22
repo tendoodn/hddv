@@ -24,39 +24,56 @@
   const el=$(id);if(!el)return;el.textContent=value;el.hidden=!value;
   el.classList.toggle('error',error);
  }
- let authTransition=null, screenChangeId=0;
+ let authAnimations=[], screenChangeId=0;
  function showScreen(id,focus=true){
   if(!screens.includes(id))return;
   if(resetTimeout){clearTimeout(resetTimeout);resetTimeout=null}
   const previous=activeScreen;
   const changeId=++screenChangeId;
+  for(const animation of authAnimations){try{animation.cancel()}catch{}}
+  authAnimations=[];
+  const previousEl=$(previous),nextEl=$(id);
   activeScreen=id;
+  // The outer form sheet never changes dimensions; only inner content slides
+  // upward. Exit and entry run simultaneously, with rapid-click cancellation.
+  for(const key of screens){
+   const el=$(key);if(el)el.hidden=key!==id && key!==previous;
+  }
   const panel=document.querySelector('#webLoginDialog .at-login-form-panel');
-  const apply=()=>{
-   if(changeId!==screenChangeId)return;
-   for(const key of screens){
-    const el=$(key);if(el)el.hidden=key!==id;
-   }
-   if(panel)panel.dataset.authScreen=id;
-   const login=$('webLoginDialog');
-   if(login&&!login.open)login.show();
-  };
-  // Chromium/Cốc Cốc: the old form fades and shrinks while the next one
-  // grows into view. The login card, border and background never animate.
-  // Interrupt an older transition so rapid taps cannot show stale screens.
-  const canAnimate=previous!==id && typeof document.startViewTransition==='function' &&
+  if(panel)panel.dataset.authScreen=id;
+  const login=$('webLoginDialog');
+  if(login&&!login.open)login.show();
+  const canAnimate=previous!==id && previousEl && nextEl &&
+   typeof nextEl.animate==='function' &&
+   document.documentElement?.classList.contains('at-signin-page') &&
    matchMedia('(min-width:820px) and (prefers-reduced-motion:no-preference)').matches;
-  authTransition?.skipTransition();
   if(canAnimate){
-   try{
-    const current=document.startViewTransition(apply);
-    authTransition=current;
-    current.finished.catch(()=>{}).finally(()=>{
-     if(authTransition===current)authTransition=null;
-    });
-   }catch{authTransition=null;apply()}
-  }else{authTransition=null;apply()}
+   previousEl.style.pointerEvents='none';
+   const leaving=previousEl.animate(
+    [{opacity:1,transform:'translateY(0)'},{opacity:0,transform:'translateY(-30px)'}],
+    {duration:170,easing:'ease-in',fill:'forwards'});
+   const entering=nextEl.animate(
+    [{opacity:0,transform:'translateY(34px)'},{opacity:1,transform:'translateY(0)'}],
+    {duration:320,easing:'cubic-bezier(.16,.82,.24,1)',fill:'forwards'});
+   authAnimations=[leaving,entering];
+   leaving.finished.catch(()=>{}).then(()=>{
+    if(changeId===screenChangeId && previous!==activeScreen){
+     previousEl.hidden=true; previousEl.style.pointerEvents='';
+    }
+   });
+   entering.finished.catch(()=>{}).then(()=>{
+    if(changeId===screenChangeId){
+     for(const key of screens){const el=$(key);if(el)el.hidden=key!==id}
+     for(const animation of authAnimations){try{animation.cancel()}catch{}}
+     authAnimations=[];
+    }
+   });
+  }else{
+   for(const key of screens){const el=$(key);if(el)el.hidden=key!==id}
+   if(previousEl)previousEl.style.pointerEvents='';
+  }
   if(focus&&id!=='webLoginForm')requestAnimationFrame(()=>{
+   if(id!==activeScreen)return;
    const heading=$(id)?.querySelector('h2'),input=$(id)?.querySelector('input:not([type=hidden])');
    (input||heading)?.focus?.({preventScroll:true});
   });

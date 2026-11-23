@@ -595,6 +595,20 @@
       `${r.kind === 'purchase' ? 'Người bán' : 'Người mua'} ${mst} có tên trong danh sách công khai ${rec.loai === 1 ? 'người bán' : 'người mua'} sử dụng hóa đơn không hợp pháp${why ? ` (${why})` : ''}${hit ? '; hóa đơn này bị nêu tên' : ''}`];
   }
 
+  // Preserve the former always-on MST risk check without injecting extra
+  // columns into the user's exact 42-column summary template.
+  function sellerRiskSheet(rows,illegal){
+    return {name:'Kiểm tra rủi ro MST',columns:[
+      {header:'Loại',width:12},{header:'MST đối tác',width:18,type:'text'},
+      {header:'Ký hiệu',width:17},{header:'Số hóa đơn',width:17,type:'text'},
+      ...MST_COLS
+    ],rows:sorted(rows).map(r=>[
+      r.kind==='purchase'?'Mua vào':'Bán ra',
+      String(r.kind==='purchase'?r.nbmst||'':r.nmmst||''),
+      r.khhdon||'',String(r.shdon||''),...mstRisk(r,illegal)
+    ])};
+  }
+
   // ---- HĐ thay thế, điều chỉnh: so sánh ngang với hóa đơn gốc ----
   // Trái: HĐ thay thế/điều chỉnh, phải: HĐ gốc. Ô khác HĐ gốc tô vàng, dòng hàng mới xanh, dòng chỉ có ở HĐ gốc đỏ,
   // HĐ gốc ngoài khoảng ngày (tải riêng) cam. Dòng hàng ghép theo tên (không phân biệt hoa thường, khoảng trắng), rồi mã hàng.
@@ -1015,6 +1029,7 @@
       });
     }
     if (want.risk) sheets.push(riskSheet(rows, details, opts));
+    if (want.seller) sheets.push(sellerRiskSheet(rows,opts.illegal));
     if (want.adjust) { const s = adjustSheet(rows, details, opts); if (s) sheets.push(s); }
     if (want.reduction) sheets.push(reductionSheet(rows, details));
 

@@ -314,10 +314,19 @@
         const value=(section,names)=>xmlVal(d,section,names,idx);
         const itemCode=firstPresent(l.ma,l.mhhdvu,l.maHangHoa,l.maHang,l.sku,
           value('HHDVu',['MHHDVu','MaHangHoa','MaVatTu','SKU']),'');
-        const base=numeric(firstPresent(value('HHDVu',['ThTien']),l.thtien));
-        const tax=numeric(firstPresent(value('HHDVu',['TThue','VATAmount','TienThue']),l.tthue));
-        const itemTotal=numeric(firstPresent(value('HHDVu',['TgTTTBSo','ThanhTienCoThue']),
-          base===null?null:exactSum([base,tax??0])));
+        // XML TChat=3 is a discount line: preserve the signed amount decoded
+        // by the source parser, rather than blindly replacing it with a
+        // positive raw <ThTien>/<DGia> value.
+        const discountLine=String(value('HHDVu',['TChat']))==='3'||
+          String(l.tchat||'').toLowerCase().includes('chiết khấu');
+        const signedSource=value=>{
+          const n=numeric(value);return discountLine&&n!==null?-Math.abs(n):n;
+        };
+        const base=signedSource(firstPresent(l.thtien,value('HHDVu',['ThTien'])));
+        const tax=signedSource(firstPresent(value('HHDVu',['TThue','VATAmount','TienThue']),l.tthue));
+        const explicitLineTotal=value('HHDVu',['TgTTTBSo','ThanhTienCoThue']);
+        const itemTotal=absent(explicitLineTotal)?
+          (base===null?null:exactSum([base,tax??0])):signedSource(explicitLineTotal);
         const values=[
           digitsOrText(firstPresent(h.khmshdon,r.khmshdon,'')),
           String(firstPresent(h.khhdon,r.khhdon,'')),invoiceNumberCell({...r,shdon:firstPresent(h.shdon,r.shdon)}),
@@ -337,7 +346,7 @@
           l.ten||value('HHDVu',['THHDVu']),value('HHDVu',['MBill','MaBill']),
           l.dvt||value('HHDVu',['DVTinh']),
           numeric(firstPresent(value('HHDVu',['SLuong']),l.sl)),
-          numeric(firstPresent(value('HHDVu',['DGia']),l.dgia)),
+          signedSource(firstPresent(l.dgia,value('HHDVu',['DGia']))),
           numeric(firstPresent(value('HHDVu',['STCKhau']),l.ck)),
           l.tsuat||value('HHDVu',['TSuat']),base,tax,itemTotal,
           idx===0?amounts[2]:null,idx===0?amounts[3]:null,idx===0?amounts[4]:null,

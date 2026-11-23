@@ -54,10 +54,10 @@ html[data-at-ui-theme="light"].at-user-embed :is(.panel,.stat,.plan,.package-gri
 html.at-user-embed :is(.portal-admin-link,.secondary,.autotax-tab,.account-link-btn):hover{
  border-color:var(--at-portal-red)!important;
 }
-body :is(button[type="submit"],button.primary,.primary-btn,#webRenewNow,.btn-primary){
+body :is(button[type="submit"],button.primary,.primary-btn,.btn-primary){
  background:#e00024!important;color:#fff!important;
  border-color:#e00024!important;text-shadow:none!important;box-shadow:none!important;
 }
-body :is(button[type="submit"],button.primary,.primary-btn,#webRenewNow,.btn-primary):hover:not(:disabled){
+body :is(button[type="submit"],button.primary,.primary-btn,.btn-primary):hover:not(:disabled){
  background:#ad1023!important;border-color:#ad1023!important;
 }

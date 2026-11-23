@@ -205,12 +205,13 @@
  });
  observer.observe(root,{attributes:true,attributeFilter:['class']});
  $('atSideLogout')?.addEventListener('click',()=>{
-  // Reuse the existing Supabase signOut logic; never duplicate token handling.
-  const existing=$('webLogout');
-  if(existing&&!guest()){closeMobile();existing.click()}
+  // Reuse the existing Supabase signOut logic without retaining a hidden menu.
+  if(!guest()){closeMobile();void window.AutoTaxWebAccount?.logout?.()}
  });
  if(!window.AutoTaxMobileNav)trigger?.addEventListener('click',()=>setExpanded(root.dataset.atSidebar!=='expanded'));
- toggle?.addEventListener('click',()=>setExpanded(root.dataset.atSidebar!=='expanded'));
+ toggle?.addEventListener('click',()=>{
+  if(!guest())window.AutoTaxWebAccount?.openProfile?.();
+ });
  if(!window.AutoTaxMobileNav)$('atSidebarBackdrop')?.addEventListener('click',()=>closeMobile());
  document.addEventListener('click',event=>{
   const btn=event.target.closest('[data-at-go]');

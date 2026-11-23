@@ -3,7 +3,7 @@
 -- MST is validated server-side. Existing records may be migrated progressively.
 alter table public.tp_records
   add column if not exists mst text
-  check (mst is null or mst ~ '^([0-9]{10}|[0-9]{13})$');
+  check (mst is null or mst ~ '^([0-9]{10}|[0-9]{12}|[0-9]{13})$');
 create index if not exists tp_records_group_mst_idx
   on public.tp_records(group_id,mst) where mst is not null;
 

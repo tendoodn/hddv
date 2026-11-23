@@ -199,15 +199,22 @@ const sideCss=readFileSync(join(OUTPUT,'web/sidebar-avatar-v24.css'),'utf8');
 const sideJs=readFileSync(join(OUTPUT,'web/sidebar-avatar-v24.js'),'utf8');
 const shellJs=readFileSync(join(OUTPUT,'web/premium-shell-v2.js'),'utf8');
 const mobileJs=readFileSync(join(OUTPUT,'mobile-sidebar-start-v19.js'),'utf8');
-assert(sideCss.includes('body.autotax-web-main #webUserBlock') &&
- sideCss.includes('body.at-lite-page #webUserBlock #webRenewNow') &&
+// R34: the retired account row was removed from HTML/CSS in R33.
+ // Never assert that deleted selectors still exist: doing so blocked
+ // every Cloudflare deployment and left the old UI live.
+assert(sideCss.includes('--at-side-edge-x:222px') &&
+ sideCss.includes('--at-side-edge-x:36px') &&
+ sideCss.includes('--at-side-divider-y:62px') &&
  sideCss.includes('#atSidebar .at-side-quick-actions') &&
  sideCss.includes('.at-inbox-dialog[open]') &&
- sideJs.includes('new MutationObserver(syncName)') &&
+ sideCss.includes('@keyframes atSidebarLedTravel') &&
+ sideJs.includes("document.addEventListener('autotax-sidebar-profile-changed'") &&
+ !sideJs.includes('getBoundingClientRect(') &&
+ !sideJs.includes('appendChild(edge)') &&
  shellJs.includes("if(next==='settings'&&panel==='inbox'){openInbox();return;}") &&
  shellJs.includes('inboxDialog.showModal()') &&
  mobileJs.includes("inner.querySelector('.at-side-mobile-toggle-glyph')"),
- 'Sidebar V24 account/Lite exceptions, popup message routing, or avatar preservation missing');
+ 'R34 sidebar anchor, avatar update, LED or inbox behavior missing');
 const signinHtml=readFileSync(join(OUTPUT,'signin/index.html'),'utf8');
 // R26 is the actually approved four-way motion, NOT the previously merged
 // R25 choreography under an R26 release label. Fail closed if either the

@@ -1448,3 +1448,16 @@ html[data-at-ui-theme="light"] #skuMapDialog{
  #skuMapDialog[open]{padding:12px!important}
  #skuMapDialog .sku-map-sticky-head{margin:-12px -12px 9px!important;padding:10px 12px!important}
 }
+
+/* Invoice result metadata: kept from the retired 2026-11-19 inline layout.
+   This is active, unlike the deleted header/login/MST toolbar declarations. */
+.result-meta-line{display:flex;align-items:baseline;gap:16px;flex-wrap:nowrap;min-width:0}
+.result-meta-line p{margin:3px 0 0}
+@media(min-width:821px){
+ .result-meta-line{white-space:nowrap}
+ .result-meta-line #localCacheRecoveryLine{font-size:clamp(10px,.95vw,12px);white-space:nowrap}
+}
+@media(max-width:820px){
+ .result-meta-line{flex-wrap:wrap;gap:2px 12px;white-space:normal}
+ .result-meta-line #localCacheRecoveryLine{flex-basis:100%}
+}

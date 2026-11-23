@@ -63,9 +63,9 @@
 <link rel="preload" href="../web/hddt-api.js?v=20261120-test25-local029" as="script">
 <link rel="preload" href="../web/vault.js?v=20261123-mst-r33" as="script">
 <link rel="preload" href="../web/invoice-cache-v120.js?v=20261123-ui-r48" as="script">
-<link rel="preload" href="../web/web.js?v=20261123-ui-r48" as="script">
+<link rel="preload" href="../web/web.js?v=20261123-layout-r54" as="script">
 <link rel="preload" href="../lite/lite.js?v=20261109clamp1249" as="script">
-<link rel="stylesheet" href="../web/web.css?v=20261123-reference-r53">
+<link rel="stylesheet" href="../web/web.css?v=20261123-layout-r54">
 <link rel="preconnect" href="https://img.vietqr.io">
 <link rel="dns-prefetch" href="//img.vietqr.io">
 <style>
@@ -134,7 +134,7 @@ html.autotax-auth-gated #webLoginDialog .autotax-login-actions-grid>button,html.
 @media(max-width:650px){html.autotax-auth-gated #webLoginDialog .autotax-login-actions-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style><!-- Retired framed support-button styles removed in layout21. --><style id="autotax-export-left-mobile-grid-v121">
 .export-toolbar .exports{
-  width:100%!important;
+  width:auto!important;
   display:flex!important;
   flex-wrap:wrap!important;
   justify-content:flex-start!important;
@@ -420,7 +420,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
  <div id="atSideGreeting" class="at-side-greeting" aria-live="polite"><span id="atSideGreetingText">Xin chào bạn</span></div>
 
  <nav class="at-side-nav" aria-label="Điều hướng công việc">
-  <button type="button" data-at-go="overview" title="Tra cứu"><span class="at-side-icon" aria-hidden="true">⌂</span><span class="at-side-copy">Tra cứu</span></button>
+  <button type="button" data-at-go="overview" title="Tra cứu"><span class="at-side-icon" aria-hidden="true">⌂</span><span class="at-side-copy">TRA CỨU</span></button>
   <details id="atInvoiceSection" open hidden><summary title="Hóa đơn"><span class="at-side-icon" aria-hidden="true">▤</span><span class="at-side-copy">Hóa đơn</span></summary><div class="at-side-submenu">
    <button type="button" data-at-go="purchase" title="Mua vào">↳ <span class="at-side-copy">Mua vào</span></button>
    <button type="button" data-at-go="sold" title="Bán ra">↳ <span class="at-side-copy">Bán ra</span></button>
@@ -615,7 +615,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
   <section id="results" class="result-card" hidden>
     <div class="result-head"><div><h2>Kết quả tra cứu</h2><p id="resultSummary"></p></div></div>
     <p id="localCacheRecoveryLine" aria-live="polite" role="status" hidden></p>
-    <p class="k-description">K = Tổng bán ra / (Tổng mua vào + Tồn đầu kỳ). Nếu thiếu số liệu tồn đầu, mua vào hoặc bán ra, giá trị thiếu được tính là 1. Đây là chỉ số tham khảo theo công thức đã chọn, không phải kết luận của cơ quan Thuế.</p>
+
     <div class="invoice-stats" aria-label="Tổng hợp hóa đơn theo loại">
       <div><span>Mua vào</span><strong id="purchaseTotal">0 ₫</strong></div>
       <div><span>Tiền thuế</span><strong id="totalVat">0 ₫</strong></div>
@@ -623,10 +623,6 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
       <div><span>Hệ số K (tham khảo)</span><strong id="kRatio">—</strong><small id="kRatioSource" class="k-ratio-source"></small></div>
     </div>
     <div class="export-toolbar">
-      <label for="visibleKind">Lọc hiển thị
-        <select id="visibleKind"><option value="all">Mua vào + Bán ra</option><option value="purchase">Chỉ mua vào</option><option value="sold">Chỉ bán ra</option></select>
-      </label>
-      <span id="selectionCount" class="selection-count">Đã chọn 0 hóa đơn</span>
       <div class="exports">
          <button id="exportAllZip" type="button" title="Gói tổng hợp theo MST, chỉ tải một ZIP">Tải tất cả thành 1 ZIP</button>
         <button id="exportExcel" type="button">Tải Excel</button>
@@ -634,6 +630,10 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
         <button id="exportHtml" type="button">Tải HTML</button>
         
         <button id="exportPdf" type="button" title="Ưu tiên PDF gốc nhà phát hành → PDF dựng AutoTax. Không dùng PDF Cổng Thuế làm nguồn dự phòng.">Tải PDF</button>
+      </div>
+      <div class="export-inline-options">
+        <select id="visibleKind" aria-label="Chọn loại hóa đơn hiển thị"><option value="all">Mua vào + Bán ra</option><option value="purchase">Chỉ mua vào</option><option value="sold">Chỉ bán ra</option></select>
+        <span id="selectionCount" class="selection-count">Đã tick 0/0 · sẽ xuất 0 hóa đơn</span>
       </div>
     </div>
     <details id="webExcelSheetOptions" class="web-excel-sheet-options">
@@ -660,8 +660,8 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
       <button type="button" class="outline" id="resultPageNext">Trang tiếp ›</button>
       <button type="button" class="outline" id="clearLocalInvoiceHistory" title="Xóa lịch sử và các tệp XML hóa đơn lưu cục bộ của MST hiện tại; không xóa quyền hoặc lượt sử dụng">Xóa lịch sử hóa đơn</button>
     </nav>
-    <section id="stockExport" class="stock-export">
-      <h3>Xuất phiếu nhập kho (Tendoo / MISA)</h3>
+    <details id="stockExport" class="stock-export">
+      <summary>Xuất phiếu nhập kho (Tendoo / MISA)</summary>
       <p>Chỉ áp dụng hóa đơn mua vào thuộc phạm vi xuất bên trên. Dữ liệu danh mục tải trên máy; biểu mẫu nhập kho dùng chung với AutoTax Extension.</p>
       <div class="stock-grid">
         <label>Nền tảng<select id="stockPlatform"><option value="tendoo">Tendoo</option><option value="misa">MISA eShop</option></select></label>
@@ -680,7 +680,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
         <button id="stockMapBtn" type="button" class="outline" hidden>Lệch SKU, bấm để liên kết sản phẩm hoặc tạo thêm</button>
         <button id="stockCreateProductsBtn" type="button" class="outline" hidden>Tải File Tạo Thêm Sản Phẩm</button>
       </div>
-    </section>
+    </details>
   </section>
   <dialog id="gdtLoginErrorDialog" class="invoice-detail-dialog" aria-labelledby="gdtLoginErrorTitle">
     <div class="dialog-heading"><h2 id="gdtLoginErrorTitle">Mật khẩu cổng Thuế chưa chính xác</h2><button id="closeGdtLoginError" type="button" class="outline">Đóng</button></div>
@@ -861,7 +861,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 <script src="../web/date-slide-picker.js?v=20261121-anchor-v12"></script>
 <script src="../web/pdf-name-v121.js?v=20261120-test23-pngname"></script>
 <script src="../web/lazy-modules-v130.js?v=20261120-pdf16-names-vn"></script>
-<script src="../web/web.js?v=20261123-ui-r48"></script>
+<script src="../web/web.js?v=20261123-layout-r54"></script>
 
 <script src="../web/web-results.js?v=20261123-ui-r48"></script>
 <script src="../web/pdf-source.js?v=20261120-web-standalone"></script>

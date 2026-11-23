@@ -301,6 +301,28 @@ for(const worker of ['sw.js','lite/sw.js']){
  js.includes('sidebar-avatar-v24.css?v=20261123-reference-r53'),
  'PWA still caching the wrong LED: '+worker);
 }
+// R54 results toolbar/accessibility/regression checks.
+const uiR54=readFileSync(join(OUTPUT,'web/web.css'),'utf8');
+const webR54=readFileSync(join(OUTPUT,'web/web.js'),'utf8');
+for(const page of ['index.html','lite/index.html']){
+ const h=readFileSync(join(OUTPUT,page),'utf8');
+ assert(!h.includes('Lọc hiển thị')&&!h.includes('class="k-description"'),
+  'Obsolete filter label or K explanation on '+page);
+ assert(h.includes('class="export-inline-options"')&&
+  h.includes('aria-label="Chọn loại hóa đơn hiển thị"'),
+  'Invoice kind filter must share export row: '+page);
+ assert(h.includes('<details id="stockExport"')&&
+  h.includes('<summary>Xuất phiếu nhập kho'),
+  'Stock export must be collapsed by default: '+page);
+ assert(h.includes('<span class="at-side-copy">TRA CỨU</span>'),
+  'Sidebar caption incorrect on '+page);
+}
+assert(!readFileSync(join(OUTPUT,'index.html'),'utf8').includes('autotaxSeoHelp'),
+ 'Old SEO help card should be removed');
+assert(webR54.includes('target.scrollIntoView({behavior:reduce?'),
+ 'Completed searches must scroll to results');
+assert(uiR54.includes('#results .export-inline-options'),
+ 'Export controls missing compact one-row layout');
 // R48: only one LED animation, updated result labels and complete XML
 // cache deletion; keep Web/Lite assets and the PWA cache version aligned.
 const resultR48=readFileSync(join(OUTPUT,'web/web.css'),'utf8');
@@ -380,7 +402,7 @@ for(const page of ['index.html','lite/index.html','web/account-embedded.html']){
    'Retired selectors in '+file);
  }
  if(page!=='web/account-embedded.html'){
-  for(const asset of ['/web/web.css?v=20261123-reference-r53',
+  for(const asset of ['/web/web.css?v=20261123-layout-r54',
    '/web/sidebar-avatar-v24.css?v=20261123-reference-r53',
    '/web/sidebar-avatar-v24.js?v=20261123-nav-r41'])
    assert(html.includes(asset),'Stale CSS/JS URL on '+page+': '+asset);
@@ -455,7 +477,7 @@ for(const route of ['index.html','lite/index.html']){
   'sidebar-avatar-v24.css?v=20261123-reference-r53',
   'sidebar-avatar-v24.js?v=20261123-nav-r41',
   'premium-shell-v2.js?v=20261123-nav-r41',
-  'web.css?v=20261123-reference-r53',
+  'web.css?v=20261123-layout-r54',
   'account-contrast-r31.css?v=20261123-rail-r40'])
   assert(html.includes(uri),'Stale R40 asset: '+uri+' in '+route);
 }
@@ -482,7 +504,7 @@ for(const page of ['index.html','lite/index.html']){
  assert(code.includes('data-at-go="settings-profile"'),'Missing profile entry on '+page);
  assert(code.includes('not(#atSidebarEdgeToggle):not(#atSidebarToggle)'),
   'Old global hover translation still controls the sidebar: '+page);
- for(const uri of ['/web/web.css?v=20261123-reference-r53',
+ for(const uri of ['/web/web.css?v=20261123-layout-r54',
    '/web/sidebar-avatar-v24.css?v=20261123-reference-r53',
    '/web/premium-shell-v2.js?v=20261123-nav-r41'])
   assert(code.includes(uri),'Stale R39 asset on '+page+': '+uri);
@@ -540,7 +562,7 @@ assert(!sideJs.includes('followEdge(')&&!sideJs.includes('appendChild(edge)'),
  'Legacy sidebar positioning still active');
 for(const worker of ['sw.js','lite/sw.js']){
  const js=readFileSync(join(OUTPUT,worker),'utf8');
- assert(js.includes('v160-reference-r53'),'Stale service worker cache: '+worker);
+ assert(js.includes('v161-layout-r54'),'Stale service worker cache: '+worker);
  const match=js.match(/const\s+(?:STATIC|STATIC_ASSETS)\s*=\s*\[([\s\S]*?)\]/);
  assert(match,'Missing static asset list: '+worker);
  const paths=[...match[1].matchAll(/['"]([^'"]+)['"]/g)].map(m=>m[1].split('?')[0]);

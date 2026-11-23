@@ -35,7 +35,7 @@
 <meta property="og:image:alt" content="Biểu tượng AutoTax - công cụ tra cứu hóa đơn điện tử độc lập">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"AutoTax","applicationCategory":"BusinessApplication","operatingSystem":"Web, Chrome","url":"https://tracuuhoadon.top/","description":"Công cụ độc lập hỗ trợ tra cứu hóa đơn điện tử, quản lý MST, xem PDF, lưu cục bộ và xuất Excel, XML, HTML, PDF.","inLanguage":"vi","offers":{"@type":"Offer","url":"https://tracuuhoadon.top/?panel=plans"}}</script>
 <meta name="description" content="Tra cứu hóa đơn điện tử mua vào, bán ra theo MST và khoảng ngày. Xem PDF hóa đơn, tổng hợp thuế, xuất Excel/XML và dùng AutoTax Lite trên điện thoại.">
-<link rel="stylesheet" href="./web/web.css?v=20261123-reference-r53">
+<link rel="stylesheet" href="./web/web.css?v=20261123-layout-r54">
 <link rel="preconnect" href="https://img.vietqr.io">
 <link rel="dns-prefetch" href="//img.vietqr.io">
 <style>
@@ -275,7 +275,7 @@ body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-
 body .export-toolbar .exports{
  display:flex!important;flex-flow:row nowrap!important;
  justify-content:flex-start!important;align-items:center!important;align-items:center!important;
- width:100%!important;max-width:100%!important;gap:7px!important;
+ width:auto!important;max-width:none!important;flex:0 1 auto!important;gap:7px!important;
  overflow-x:auto!important;grid-template-columns:none!important;margin:0!important;
 }
 body .export-toolbar .exports>#exportAllZip,
@@ -362,7 +362,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
  <div id="atSideGreeting" class="at-side-greeting" aria-live="polite"><span id="atSideGreetingText">Xin chào bạn</span></div>
 
  <nav class="at-side-nav" aria-label="Điều hướng công việc">
-  <button type="button" data-at-go="overview" title="Tra cứu"><span class="at-side-icon" aria-hidden="true">⌂</span><span class="at-side-copy">Tra cứu</span></button>
+  <button type="button" data-at-go="overview" title="Tra cứu"><span class="at-side-icon" aria-hidden="true">⌂</span><span class="at-side-copy">TRA CỨU</span></button>
   <details id="atInvoiceSection" open hidden><summary title="Hóa đơn"><span class="at-side-icon" aria-hidden="true">▤</span><span class="at-side-copy">Hóa đơn</span></summary><div class="at-side-submenu">
    <button type="button" data-at-go="purchase" title="Mua vào">↳ <span class="at-side-copy">Mua vào</span></button>
    <button type="button" data-at-go="sold" title="Bán ra">↳ <span class="at-side-copy">Bán ra</span></button>
@@ -590,7 +590,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
   </section>
   <section id="results" class="result-card" hidden>
     <div class="result-head"><div><h2>Kết quả tra cứu</h2><div class="result-meta-line"><p id="resultSummary"></p><p id="localCacheRecoveryLine" aria-live="polite" role="status" hidden></p></div></div></div>
-    <p class="k-description">K = Tổng bán ra / (Tổng mua vào + Tồn đầu kỳ). Nếu thiếu số liệu tồn đầu, mua vào hoặc bán ra, giá trị thiếu được tính là 1. Đây là chỉ số tham khảo theo công thức đã chọn, không phải kết luận của cơ quan Thuế.</p>
+
     <div class="invoice-stats" aria-label="Tổng hợp hóa đơn theo loại">
       <div><span>Mua vào</span><strong id="purchaseTotal">0 ₫</strong></div>
       <div><span>Tiền thuế</span><strong id="totalVat">0 ₫</strong></div>
@@ -598,10 +598,6 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
       <div class="k-ratio-card"><div class="k-ratio-heading"><span>Hệ số K (tham khảo)</span><small id="kRatioSource" class="k-ratio-source"></small></div><strong id="kRatio">—</strong></div>
     </div>
     <div class="export-toolbar">
-      <label for="visibleKind">Lọc hiển thị
-        <select id="visibleKind"><option value="all">Mua vào + Bán ra</option><option value="purchase">Chỉ mua vào</option><option value="sold">Chỉ bán ra</option></select>
-      </label>
-      <span id="selectionCount" class="selection-count">Đã chọn 0 hóa đơn</span>
       <div class="exports">
          <button id="exportAllZip" type="button" title="Gói tổng hợp theo MST, chỉ tải một ZIP">Tải tất cả thành 1 ZIP</button>
         <button id="exportExcel" type="button">Tải Excel</button>
@@ -609,6 +605,10 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
         <button id="exportHtml" type="button">Tải HTML</button>
         
         <button id="exportPdf" type="button" title="Ưu tiên PDF gốc nhà phát hành → PDF dựng AutoTax. Chỉ xuất một PDF cho mỗi hóa đơn.">Tải PDF</button>
+      </div>
+      <div class="export-inline-options">
+        <select id="visibleKind" aria-label="Chọn loại hóa đơn hiển thị"><option value="all">Mua vào + Bán ra</option><option value="purchase">Chỉ mua vào</option><option value="sold">Chỉ bán ra</option></select>
+        <span id="selectionCount" class="selection-count">Đã tick 0/0 · sẽ xuất 0 hóa đơn</span>
       </div>
     </div>
     <details id="webExcelSheetOptions" class="web-excel-sheet-options">
@@ -635,8 +635,8 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
       <button type="button" class="outline" id="resultPageNext">Trang tiếp ›</button>
       <button type="button" class="outline" id="clearLocalInvoiceHistory" title="Xóa lịch sử và các tệp XML hóa đơn lưu cục bộ của MST hiện tại; không xóa quyền hoặc lượt sử dụng">Xóa lịch sử hóa đơn</button>
     </nav>
-    <section id="stockExport" class="stock-export">
-      <h3>Xuất phiếu nhập kho (Tendoo / MISA)</h3>
+    <details id="stockExport" class="stock-export">
+      <summary>Xuất phiếu nhập kho (Tendoo / MISA)</summary>
       <p>Chỉ áp dụng hóa đơn mua vào thuộc phạm vi xuất bên trên. Dữ liệu danh mục tải trên máy; biểu mẫu nhập kho dùng chung với AutoTax Extension.</p>
       <div class="stock-grid">
         <label>Nền tảng<select id="stockPlatform"><option value="tendoo">Tendoo</option><option value="misa">MISA eShop</option></select></label>
@@ -655,7 +655,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
         <button id="stockMapBtn" type="button" class="outline" hidden>Lệch SKU, bấm để liên kết sản phẩm hoặc tạo thêm</button>
         <button id="stockCreateProductsBtn" type="button" class="outline" hidden>Tải File Tạo Thêm Sản Phẩm</button>
       </div>
-    </section>
+    </details>
   </section>
   <dialog id="gdtLoginErrorDialog" class="invoice-detail-dialog" aria-labelledby="gdtLoginErrorTitle">
     <div class="dialog-heading"><h2 id="gdtLoginErrorTitle">Mật khẩu cổng Thuế chưa chính xác</h2><button id="closeGdtLoginError" type="button" class="outline">Đóng</button></div>
@@ -753,7 +753,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
     <div class="stock-actions"><button id="closeKWarning" type="button">Đã hiểu</button></div>
     <small>Hệ số K chỉ để tham khảo, không phải kết luận vi phạm thuế.</small>
   </dialog>
-  <section class="autotax-guide" aria-labelledby="autotaxSeoHelp"><h2 id="autotaxSeoHelp">Tra cứu hóa đơn điện tử theo MST như thế nào?</h2><p>Đăng nhập AutoTax, chọn MST và nhập thông tin cổng Thuế mà bạn có quyền sử dụng. Chọn thời gian, hóa đơn mua vào hoặc bán ra, sau đó bấm tìm kiếm. Kết quả giúp xem đối tác, tổng tiền và thuế; bạn có thể mở bản thể hiện PDF hoặc xuất bảng kê theo nhu cầu.</p><h3>Tra cứu hóa đơn điện tử trên điện thoại</h3><p><a href="/lite/">AutoTax Lite</a> có giao diện rút gọn dành cho điện thoại: xem PDF, ngày ký, tên đối tác và tổng thanh toán. Lite chỉ dùng để xem nhanh, không xuất tệp.</p><h3>PDF hóa đơn có phải bản gốc?</h3><p>PDF dựng từ dữ liệu Thuế được ghi rõ không phải PDF gốc. Việc lấy PDF gốc phụ thuộc nhà phát hành và bước xác thực hợp lệ. Nếu muốn xem hóa đơn gốc, bạn có thể mở liên kết tra cứu của nhà cung cấp, nhập mã xác nhận ở chân hóa đơn (nếu có); thông tin liên kết và mã tra cứu được tổng hợp trong báo cáo Excel chi tiết khi dữ liệu nguồn cung cấp. Bạn cũng có thể kiểm tra mục PDF gốc trong kết quả thống kê, hoặc chủ động liên hệ nhà cung cấp hóa đơn. Chức năng tự động lấy PDF gốc đang tiếp tục được hoàn thiện và dự kiến ra mắt sớm; chưa bảo đảm hỗ trợ mọi nhà phát hành.</p></section>
+
   <section class="autotax-guide" aria-labelledby="autotaxGuideTitle">
     <h2 id="autotaxGuideTitle">Tra cứu hóa đơn điện tử mua vào và bán ra trên AutoTax</h2>
     <p>AutoTax hỗ trợ tra cứu theo mã số thuế và khoảng thời gian, tổng hợp mua vào, bán ra, tiền thuế và xuất dữ liệu hóa đơn ra Excel, XML, HTML hoặc PDF dựng lại. Việc tải PDF gốc phụ thuộc dữ liệu và phương thức xác thực của nhà phát hành.</p>
@@ -847,7 +847,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 <script src="./member-cache-reset-v122.js?v=1127cache"></script>
 <script src="./web/date-slide-picker.js?v=20261121-anchor-v12"></script>
 <script src="./issuer-reference-v1.js?v=20261106footer134"></script>
-<script src="./web/web.js?v=20261123-ui-r48"></script>
+<script src="./web/web.js?v=20261123-layout-r54"></script>
 
 <script src="./extension-link-v118.js?v=20261116folder12302"></script>
 <script src="./data365-payment.js?v=1123data365qr1"></script>

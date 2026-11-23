@@ -950,6 +950,14 @@ async function search(e){
    (result.skipped?.length?' CHƯA ĐỦ DỮ LIỆU: '+result.skipped.join('; '):''),
    !result.skipped?.length);
   scanCompleted=true;
+  // After a fully completed search (not a partial batch/cache restore), show
+  // the result heading automatically, preserving native touch scrolling.
+  requestAnimationFrame(()=>{
+   const target=document.getElementById('results');
+   if(!target||target.hidden)return;
+   const reduce=window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+   target.scrollIntoView({behavior:reduce?'instant':'smooth',block:'start'});
+  });
   if(isTracuuOnly()){
    const {data:tier,error:tierError}=await client.rpc('autotax_tracuu_access_v1');
    if(!tierError&&tier)syncTierUi(tier);

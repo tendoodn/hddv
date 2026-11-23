@@ -1104,7 +1104,7 @@ function renderUsers(){
  $('customerPageInfo').textContent='Trang '+customerPage+'/'+pages;
  $('customerPrev').disabled=customerPage<=1;$('customerNext').disabled=customerPage>=pages;
  const rows=filtered.slice((customerPage-1)*5,customerPage*5).map(u=>{
-  if(u.legacy_pending)return '<tr><td><b>'+esc(u.email)+'</b><div class="sub">User đăng nhập: <b>'+esc(u.username||'Chưa đăng ký')+'</b></div><div class="sub">'+esc(u.display_name||'')+'</div><div class="sub">'+esc(u.user_id)+'</div></td><td colspan="3"><span class="pill off">Chờ Supabase V3.2</span><div class="sub">Chưa có dữ liệu gói mới để hiển thị.</div></td><td><button class="secondary" data-reset="'+esc(u.email)+'">RS Mail</button><button class="danger" data-temp="'+esc(u.user_id)+'">RS 00</button><button class="danger" data-remove-user="'+esc(u.user_id)+'">Xóa hẳn</button></td></tr>';
+  if(u.legacy_pending)return '<tr><td><b>'+esc(u.email)+'</b><div class="sub">User đăng nhập: <b>'+esc(u.username||'Chưa đăng ký')+'</b></div><div class="sub">'+esc(u.display_name||'')+'</div><div class="sub">'+esc(u.user_id)+'</div></td><td colspan="3"><span class="pill off">Chờ Supabase V3.2</span><div class="sub">Chưa có dữ liệu gói mới để hiển thị.</div></td><td><button class="secondary" data-reset="'+esc(u.email)+'">RS Mail</button><button class="danger" data-temp="'+esc(u.user_id)+'">RS Tạm</button><button class="danger" data-remove-user="'+esc(u.user_id)+'">Xóa hẳn</button></td></tr>';
   const invoices='<b>'+Number(u.invoice_remaining||0).toLocaleString('vi-VN')+' / '+Number(u.invoice_purchased||0).toLocaleString('vi-VN')+'</b><div class="sub">Lượt còn lại / đã mua</div>'+(u.can_reread_charged_invoices?'<div class="sub">Được đọc lại hóa đơn đã trừ</div>':'');
   const mstQty=Number(u.mst_capacity||0);
   const mst='<b>'+mstQty+' MST</b><div class="sub">Hạn gần nhất: '+fmt(u.mst_nearest_expiry)+'</div><div class="sub">Hạn xa nhất: '+fmt(u.mst_farthest_expiry)+'</div>';
@@ -1112,7 +1112,7 @@ function renderUsers(){
   const trial='<div>'+(u.trial_used?'<span class="pill off">Đã dùng thử</span>':'<span class="pill">Chưa dùng thử</span>')+'</div>'+
    (u.trial_expires_at?'<div class="sub">Hạn thử: '+fmt(u.trial_expires_at)+'</div>':'')+
    '<div class="sub">Liên kết: '+(linked||'Chưa có')+'</div>';
-  return '<tr><td><b>'+esc(u.email)+'</b><div class="sub">User đăng nhập: <b>'+esc(u.username||'Chưa đăng ký')+'</b></div><div class="sub">'+esc(u.display_name||'')+'</div><div class="sub">'+esc(u.user_id)+'</div></td><td>'+invoices+'</td><td>'+mst+'</td><td>'+trial+'</td><td><div class="customer-action-grid"><button class="secondary" data-reset="'+esc(u.email)+'">RS Mail</button><button class="danger" data-temp="'+esc(u.user_id)+'">RS 00</button><button data-grant="'+esc(u.user_id)+'">Cấp</button><button class="secondary" data-activity="'+esc(u.user_id)+'">Gói &amp; thu hồi</button><button class="danger" data-remove-user="'+esc(u.user_id)+'">Xóa hẳn</button><button type="button" class="mode-change-trigger" data-mode-user="'+esc(u.user_id)+'" aria-label="Đổi chế độ sử dụng">Chế độ: '+esc(u.mode==='invoice'?'Số tờ':'MST')+' ✎</button></div></td></tr>';
+  return '<tr><td><b>'+esc(u.email)+'</b><div class="sub">User đăng nhập: <b>'+esc(u.username||'Chưa đăng ký')+'</b></div><div class="sub">'+esc(u.display_name||'')+'</div><div class="sub">'+esc(u.user_id)+'</div></td><td>'+invoices+'</td><td>'+mst+'</td><td>'+trial+'</td><td><div class="customer-action-grid"><button class="secondary" data-reset="'+esc(u.email)+'">RS Mail</button><button class="danger" data-temp="'+esc(u.user_id)+'">RS Tạm</button><button data-grant="'+esc(u.user_id)+'">Cấp</button><button class="secondary" data-activity="'+esc(u.user_id)+'">Gói &amp; thu hồi</button><button class="danger" data-remove-user="'+esc(u.user_id)+'">Xóa hẳn</button><button type="button" class="mode-change-trigger" data-mode-user="'+esc(u.user_id)+'" aria-label="Đổi chế độ sử dụng">Chế độ: '+esc(u.mode==='invoice'?'Số tờ':'MST')+' ✎</button></div></td></tr>';
  }).join('');
  $("users").innerHTML=rows||'<tr><td colspan="5">Không có tài khoản phù hợp.</td></tr>';
  $("count").textContent=filtered.length+" tài khoản";
@@ -1199,7 +1199,7 @@ $("users").onclick=async e=>{
   if(b.dataset.grant){displayGrantCustomer(allUsers.find(u=>u.user_id===b.dataset.grant&&!u.legacy_pending));$("adminPackageGrant").scrollIntoView({behavior:"smooth",block:"center"});$("grantPackage").focus();return;}if(b.dataset.temp){
   const user=allUsers.find(u=>u.user_id===b.dataset.temp);
   if(!user||!confirm('Đổi ngay mật khẩu tài khoản '+(user.email||user.user_id)+
-   ' thành 000000 và yêu cầu khách đổi mật khẩu ngay khi đăng nhập?'))return;
+   ' thành 123aA@ và yêu cầu khách đổi mật khẩu ngay khi đăng nhập?'))return;
   b.disabled=true;
   try{
    const {data:{session}}=await client.auth.getSession();
@@ -1213,13 +1213,14 @@ $("users").onclick=async e=>{
    const data=await res.json().catch(()=>({}));
    if(!res.ok||!data.ok){
     const code=String(data.error||'');
-    if(code==='temporary_password_method_retired')
-     throw Error('RS 00 chưa được kích hoạt trên Supabase production. Hiện hãy dùng RS Mail để gửi liên kết khôi phục mật khẩu.');
     if(code==='temporary_password_rejected_by_auth_policy')
-     throw Error('Supabase đang từ chối mật khẩu 000000 theo chính sách bảo mật. Hãy dùng RS Mail.');
+     throw Error('Supabase không cho phép mật khẩu tạm theo chính sách bảo mật hiện tại. Dùng RS Mail để khôi phục tài khoản.');
+
     throw Error(code||'Không đặt lại được mật khẩu.');
    }
-   msg('msg','Đã đặt mật khẩu tạm 000000 cho '+(user.email||user.user_id)+
+   if(data.temporary_password!=='123aA@'||data.force_change!==true)
+    throw Error('Máy chủ chưa xác nhận mật khẩu tạm và yêu cầu đổi mật khẩu.');
+   msg('msg','Đã đặt mật khẩu tạm 123aA@ cho '+(user.email||user.user_id)+
     '. Hãy thông báo riêng cho khách. Khách bắt buộc đổi mật khẩu mới khi đăng nhập.');
   }catch(error){msg('msg','Reset tạm thất bại: '+error.message,true)}
   finally{b.disabled=false}

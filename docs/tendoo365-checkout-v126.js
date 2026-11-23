@@ -45,24 +45,9 @@ async function catalog(){
 function cancelTimer(){
  clearInterval(timer);timer=null;checkNow=null;
 }
-function qrFallbackLink(image,url){
- let link=image.nextElementSibling;
- if(!link?.classList?.contains('at-qr-fallback')){
-  link=document.createElement('a');link.className='at-qr-fallback';
-  link.rel='noopener noreferrer';link.target='_blank';
-  link.textContent='Mở mã QR trong tab mới';
-  image.after(link);
- }
- try{
-  const parsed=new URL(url);
-  if(parsed.protocol!=='https:'||parsed.hostname!=='img.vietqr.io')throw Error('invalid_qr_host');
-  link.href=parsed.href;link.hidden=false;
- }catch{link.removeAttribute('href');link.hidden=true}
-}
-function hideQrFallback(image){
- const link=image.nextElementSibling;
- if(link?.classList?.contains('at-qr-fallback'))link.hidden=true;
-}
+// The shared AutoTax checkout owns QR rendering and fallback behavior.
+const {qrFallbackLink,hideQrFallback,saveQrImage}=window.AutoTaxSharedQr||{};
+if(!qrFallbackLink||!hideQrFallback||!saveQrImage)return;
 function hideQr(){
  qr.onload=null;qr.onerror=null;qr.removeAttribute('src');qr.hidden=true;hideQrFallback(qr);
  download.disabled=true;qrLoading.hidden=true;
@@ -303,19 +288,11 @@ payment.closePaymentBtn.addEventListener('click',()=>{if(ownsDialog())close()});
 dialog.addEventListener('autotax:close-shared-checkout',close);
 // Shared checkout already owns the cancel event.
 download.addEventListener('click',async()=>{
- if(!ownsDialog())return;
- if(qr.hidden||!qr.src)return;
+ if(!ownsDialog()||qr.hidden||!qr.src)return;
  const src=qr.src,mst=select.value;
  download.disabled=true;
  try{
-  const result=await fetch(src,{mode:'cors',cache:'no-store'});
-  if(!result.ok)throw Error('qr_download_failed');
-  const blob=await result.blob();
-  if(!blob.type.startsWith('image/'))throw Error('invalid_qr_image');
-  const url=URL.createObjectURL(blob),anchor=elem('a');
-  anchor.href=url;anchor.download='QR_TENDOO365_'+mst+'.png';
-  document.body.append(anchor);anchor.click();anchor.remove();
-  setTimeout(()=>URL.revokeObjectURL(url),30000);
+  await saveQrImage(qr,'QR_TENDOO365_'+mst+'.png');
  }catch{
   if(dialog.open&&qr.src===src){
    showActionStatus('Ảnh QR đã mở ở tab mới. Nếu trình duyệt chặn tải, hãy chọn Lưu ảnh.');

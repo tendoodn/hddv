@@ -1195,19 +1195,26 @@ $("users").onclick=async e=>{
  if(b.dataset.activity){openCustomerActivity(b.dataset.activity);return;}
   if(b.dataset.grant){displayGrantCustomer(allUsers.find(u=>u.user_id===b.dataset.grant&&!u.legacy_pending));$("adminPackageGrant").scrollIntoView({behavior:"smooth",block:"center"});$("grantPackage").focus();return;}if(b.dataset.temp){
   const user=allUsers.find(u=>u.user_id===b.dataset.temp);
-  if(!user||!confirm('Tạo mật khẩu tạm bảo mật cho tài khoản '+(user.email||user.user_id)+
-   ' và yêu cầu khách đổi mật khẩu khi đăng nhập?'))return;
+  if(!user)return;
   b.disabled=true;
   try{
-   const {data:{session}}=await client.auth.getSession();
-   if(!session?.access_token)throw Error('Phiên quản trị đã hết hạn.');
-   const res=await fetch('https://lggtdlxztweyyzdcjkbg.supabase.co/functions/v1/autotax-admin-password-reset',{
-    method:'POST',headers:{Authorization:'Bearer '+session.access_token,
-     apikey:'sb_publishable_AQwqzKthtToSqBVIVUy7Kw_dzNJMkIn',
-     'Content-Type':'application/json'},
-    body:JSON.stringify({action:'temporary',user_id:user.user_id})
-   });
-   const data=await res.json().catch(()=>({}));
+   const sendReset=async(forceRefresh=false)=>{
+    let auth=forceRefresh?await client.auth.refreshSession():await client.auth.getSession();
+    if(!forceRefresh&&(auth.error||!auth.data?.session?.access_token))
+     auth=await client.auth.refreshSession();
+    if(auth.error||!auth.data?.session?.access_token)
+     throw Error('Phiên quản trị không hợp lệ. Vui lòng đăng nhập lại.');
+    const res=await fetch('https://lggtdlxztweyyzdcjkbg.supabase.co/functions/v1/autotax-admin-password-reset',{
+     method:'POST',cache:'no-store',headers:{Authorization:'Bearer '+auth.data.session.access_token,
+      apikey:'sb_publishable_AQwqzKthtToSqBVIVUy7Kw_dzNJMkIn',
+      'Content-Type':'application/json'},
+     body:JSON.stringify({action:'temporary',user_id:user.user_id})
+    });
+    return {res,data:await res.json().catch(()=>({}))};
+   };
+   let result=await sendReset();
+   if(result.res.status===401)result=await sendReset(true);
+   const {res,data}=result;
    if(!res.ok||!data.ok){
     const code=String(data.error||'');
     if(code==='temporary_password_rejected_by_auth_policy')
@@ -1215,9 +1222,9 @@ $("users").onclick=async e=>{
 
     throw Error(code||'Không đặt lại được mật khẩu.');
    }
-   if(typeof data.temporary_password!=='string'||data.temporary_password.length<16||data.force_change!==true)
-    throw Error('Máy chủ chưa xác nhận mật khẩu tạm bảo mật và yêu cầu đổi mật khẩu.');
-   msg('msg','Đã reset mật khẩu tạm cho '+(user.email||user.user_id)+
+   if(data.temporary_password!=='123@aA'||data.force_change!==true)
+    throw Error('Máy chủ chưa xác nhận mật khẩu 123@aA và yêu cầu đổi mật khẩu.');
+   msg('msg','Đã đặt lại mật khẩu về 123@aA cho '+(user.email||user.user_id)+
     '. MẬT KHẨU TẠM (chỉ hiển thị tại đây): '+data.temporary_password+
     '. Hãy thông báo riêng cho khách; bắt buộc đổi mật khẩu mới khi đăng nhập.');
   }catch(error){msg('msg','Reset tạm thất bại: '+error.message,true)}

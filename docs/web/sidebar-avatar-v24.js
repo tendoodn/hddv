@@ -6,7 +6,6 @@
  const root=document.documentElement;
  const toggle=$('atSidebarToggle'),edge=$('atSidebarEdgeToggle');
  const avatar=$('atSideToggleAvatar'),greet=$('atSideGreeting'),text=$('atSideGreetingText');
- const webAvatar=$('webAvatar'),webGreeting=$('webGreeting');
  const settings=$('atSettingsSection');
  const sidebar=$('atSidebar'),sidebarHead=sidebar?.querySelector('.at-side-head');
  // The edge toggle lives in <body>, outside the sidebar stacking context.
@@ -17,7 +16,7 @@
   anchorFrame=0;
   const rail=sidebar?.getBoundingClientRect();
   const head=sidebarHead?.getBoundingClientRect();
-  if(rail?.width>0&&head?.height>0){
+  if(rail?.width>0&&head?.height>0&&edge){
    const x=(Math.round(rail.right*10)/10)+'px';
    const y=(Math.round(head.bottom*10)/10)+'px';
    if(edge.style.getPropertyValue('--at-side-edge-x')!==x)
@@ -52,9 +51,9 @@
    glyph.textContent='';
    glyph.classList.toggle('is-pointing-right',!expanded);
   }
-  toggle.setAttribute('aria-expanded',String(expanded));
-  toggle.setAttribute('aria-label',expanded?'Thu gọn menu AutoTax':'Mở rộng menu AutoTax');
-  toggle.title=expanded?'Thu gọn menu':'Mở rộng menu';
+  // The avatar opens the account; only the thin edge chevron collapses the rail.
+  toggle.setAttribute('aria-label','Mở thông tin tài khoản AutoTax');
+  toggle.title='Thông tin tài khoản';
   // Track each animation frame until the collapsed/expanded rail stops moving.
   followEdge(32);
  };
@@ -75,14 +74,15 @@
   if(sidebarHead)observer.observe(sidebarHead);
  }
  sidebar?.addEventListener('transitionend',()=>followEdge(2));
- window.addEventListener('resize',()=>followEdge(3),{passive:true});
+ window.addEventListener('resize',()=>followEdge(4),{passive:true});
+ sidebar?.addEventListener('scroll',()=>followEdge(2),{passive:true});
  syncNavState();
 
  const syncAvatar=()=>{
   const fallback='/assets/autotax-favicon-browser-'+
    (root.dataset.atTheme==='dark'?'dark':'light')+
    '-v13.png?v=20261123-avatar-r28';
-  const src=webAvatar?.getAttribute('src')||fallback;
+  const src=window.AutoTaxWebAccount?.getProfile?.()?.avatar||fallback;
   if(avatar.getAttribute('src')!==src)avatar.setAttribute('src',src);
  };
  let measurePending=false;
@@ -102,17 +102,13 @@
   requestAnimationFrame(measure);
  };
  const syncName=()=>{
-  const raw=webGreeting?.querySelector('.web-greeting-text')?.textContent||
-   webGreeting?.textContent||'Xin chào bạn';
+  const raw=window.AutoTaxWebAccount?.getProfile?.()?.name||'Xin chào bạn';
   const next=raw.trim()||'Xin chào bạn';
   if(text.textContent!==next)text.textContent=next;
   scheduleMeasure();
  };
- if(webAvatar)new MutationObserver(syncAvatar).observe(webAvatar,{
-  attributes:true,attributeFilter:['src']
- });
- if(webGreeting)new MutationObserver(syncName).observe(webGreeting,{
-  childList:true,characterData:true,subtree:true
+ document.addEventListener('autotax-sidebar-profile-changed',()=>{
+  syncAvatar();syncName();
  });
  document.addEventListener('autotax-web-account-ready',()=>{
   syncAvatar();syncName();

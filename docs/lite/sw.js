@@ -1,8 +1,8 @@
 /* AutoTax Lite PWA static accelerator v1.2.4.
    Cache only public static runtime assets. Never cache invoice/API responses,
    credentials, Supabase requests, GDT requests, or HTML navigation responses. */
-const STATIC_CACHE='autotax-lite-static-v138-divider-r30';
-const STATIC_ASSETS=['/web/cta-led-mobile-r25.css?v=20261123-r25','/web/mobile-display-r25.js?v=20261123-r25','/assets/content-protection-v1.js?v=20261123-r26','/web/web.js?v=20261123-rpcfix-avatar-r28','/web/pdf-preview-v120a.js?v=20261123-tracuu-r25','/assets/content-protection-v1.js?v=20261123-secure1','/web/ux-fixes-v132.css?v=20261121-ux132',
+const STATIC_CACHE='autotax-lite-static-v139-contrast-r31';
+const STATIC_ASSETS=['/web/cta-led-mobile-r25.css?v=20261123-r25','/web/mobile-display-r25.js?v=20261123-r25','/assets/content-protection-v1.js?v=20261123-r26','/web/web.js?v=20261123-rpcfix-avatar-r28','/web/pdf-preview-v120a.js?v=20261123-tracuu-r25','/assets/content-protection-v1.js?v=20261123-secure1','/web/ux-fixes-v132.css?v=20261121-ux132','/web/account-contrast-r31.css?v=20261123-r31-contrast',
  '/web/liquid-glass-v17.css?v=20261121-glass-login-v17',
  '/web/auth-glass-contrast-v18.css?v=20261121-ux23',
  '/auth-start-v19.js?v=20261121-account-routes20',

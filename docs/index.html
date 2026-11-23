@@ -42,38 +42,6 @@
 .toplinks .autotax-extension-cta{display:inline-flex!important;align-items:center;justify-content:center;background:transparent!important;color:#60a5fa!important;border:1px solid #2563eb!important;border-radius:9px!important;padding:7px 9px!important;font-size:12px!important;font-weight:700!important;line-height:1.2!important;box-shadow:0 0 0 0 rgba(59,130,246,.15);text-decoration:none!important;animation:autotaxBlueRing 2s ease-in-out infinite}@keyframes autotaxBlueRing{0%,72%,100%{transform:translateX(0) rotate(0);border-color:#27cf72;box-shadow:0 0 0 1px #0f5531}76%{transform:translateX(-2px) rotate(-1deg)}80%{transform:translateX(2px) rotate(1deg)}84%{transform:translateX(-1px) rotate(-.5deg)}88%{transform:translateX(1px) rotate(.5deg)}92%{transform:translateX(0) rotate(0);border-color:#7cf0aa;box-shadow:0 0 0 4px rgba(39,207,114,.12)}}@media(prefers-reduced-motion:reduce){.toplinks .autotax-extension-cta{animation:none!important}}
 .toplinks .autotax-extension-cta:focus-visible{outline:3px solid #e0153c;outline-offset:4px}
 @media(max-width:640px){.toplinks .autotax-extension-cta{padding:6px 8px!important;font-size:11px!important}}
-</style><style id="autotax-account-row-v136">
-/* Account tools and usage mode stay on one row. Small screens scroll the row
-   horizontally instead of stacking or clipping permission/renewal actions. */
-.account-line{min-width:0!important}
-#webAccountModeSlot{display:flex!important;flex-flow:row nowrap!important;align-items:center!important;gap:clamp(3px,.6vw,10px)!important;min-width:0;width:100%;overflow-x:auto;scrollbar-width:thin}
-#webAccountTools,#webUserBlock{display:flex!important;flex-flow:row nowrap!important;align-items:center;gap:clamp(3px,.5vw,8px)!important;flex:none;white-space:nowrap}
-#webUserBlock[hidden]{display:none!important}
-#webAccountModeSlot #webModeControls:not([hidden]){display:flex!important;flex-flow:row nowrap!important;align-items:center!important;min-width:max-content;width:auto!important;gap:4px!important;margin:0!important}
-#webGreeting{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis;overflow-wrap:normal!important;max-width:clamp(60px,14vw,210px);font-size:clamp(9px,1vw,13px)!important}
-#webAccountModeSlot #webModeControls label,#webAccountModeSlot #webModeControls select{font-size:clamp(9px,.92vw,12px)!important}
-#webAccountModeSlot #webModeControls select{min-width:92px!important;max-width:clamp(100px,18vw,215px)!important;padding:6px!important}
-#webRenewNow,#webMstGrantNow,#webLiteNow{white-space:nowrap;flex:none;font-size:clamp(9px,.9vw,12px)!important;padding:clamp(5px,.55vw,9px)!important}
-#webLiteNow{display:inline-flex;align-items:center;justify-content:center;border:1px solid #4b86db;border-radius:9px;background:#123456;color:#e8f3ff;text-decoration:none;font-weight:750;min-height:32px}
-#webLiteNow:hover{background:#18456f}
-@media(max-width:640px){#webAccountModeSlot{gap:4px!important}#webAvatar{width:23px;height:23px}#webSettingsToggle{width:27px;height:27px;font-size:15px}#webAccountModeSlot #webModeControls label{display:none}}
-
-/* V1.2.2: mobile account tools use two intentional rows, not horizontal scrolling. */
-@media(max-width:640px){
- #webAccountModeSlot{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;grid-template-rows:auto auto!important;gap:6px!important;overflow:visible!important;align-items:center!important;width:100%!important}
- #webAccountTools,#webUserBlock{display:contents!important}
- #webUserBlock[hidden]{display:none!important}
- #webAvatar{grid-column:1;grid-row:1;justify-self:center;width:26px;height:26px}
- #webGreeting{grid-column:2;grid-row:1;max-width:100%!important;min-width:0;text-overflow:ellipsis;overflow:hidden;font-size:11px!important}
- #webUserBlock .web-settings-wrap{grid-column:3;grid-row:1;justify-self:center}
- #webRenewNow{grid-column:4;grid-row:1;justify-self:stretch;text-align:center}
- #webMstGrantNow{grid-column:1 / span 2;grid-row:2;text-align:center;justify-content:center;min-width:0;white-space:normal!important;line-height:1.15}
- #webLiteNow{grid-column:3;grid-row:2;min-width:0;text-align:center;white-space:normal!important;line-height:1.15;min-height:35px}
- #webAccountModeSlot #webModeControls:not([hidden]){grid-column:4;grid-row:2;min-width:0!important;width:100%!important;margin:0!important;justify-content:stretch!important}
- #webAccountModeSlot #webModeControls select{min-width:0!important;max-width:100%!important;width:100%!important;font-size:10px!important;padding:7px 2px!important}
- #webAccountModeSlot #webAccountTools #authStatus{display:none!important}
- #webAccountModeSlot #webModeControls label{display:none!important}
-}
 </style><style>.topbar .logo{font-size:18px!important;font-weight:900;letter-spacing:.04em}.topbar .logo span{font-size:15px!important;font-weight:900}@media(max-width:600px){.topbar .logo{font-size:16px!important}.topbar .logo span{font-size:12px!important}.topbar .logo img{width:36px;height:36px}}</style><style id="autotax-mobile-layout-fix-120">
 /* Keep the settings menu above the other cards, even inside Lite layouts. */
 #webAccountModeSlot,#webAccountTools,#webUserBlock,.account-line{overflow:visible!important}
@@ -614,7 +582,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 <aside id="atSidebar" class="at-premium-sidebar" aria-label="Thanh menu AutoTax">
  <div class="at-side-head"><a class="at-side-brand-link" href="/" aria-label="AutoTax - Trang chủ"><picture><source media="(prefers-color-scheme: light)" srcset="/assets/autotax-logo-supplied-light-v4.svg?v=20261121v4"><img src="/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4" alt="AutoTax" width="135" height="30"></picture></a><button type="button" class="at-side-toggle" id="atSidebarToggle" aria-label="Thu gọn menu AutoTax" aria-controls="atSidebar" aria-expanded="true" title="Thu gọn menu"><img id="atSideToggleAvatar" src="/assets/autotax-favicon-browser-light-v13.png?v=20261123-avatar-r28" width="28" height="28" alt=""><span class="at-side-mobile-toggle-glyph" aria-hidden="true">☰</span></button></div>
  <div id="atSideGreeting" class="at-side-greeting" aria-live="polite"><span id="atSideGreetingText">Xin chào bạn</span></div>
- <button type="button" id="atSidebarEdgeToggle" class="at-side-edge-toggle" aria-label="Thu gọn sidebar AutoTax" title="Thu gọn"><span aria-hidden="true"></span></button>
+
  <nav class="at-side-nav" aria-label="Điều hướng công việc">
   <button type="button" data-at-go="overview" title="Tổng quan"><span class="at-side-icon" aria-hidden="true">⌂</span><span class="at-side-copy">Tổng quan</span></button>
   <details id="atInvoiceSection" open hidden><summary title="Hóa đơn"><span class="at-side-icon" aria-hidden="true">▤</span><span class="at-side-copy">Hóa đơn</span></summary><div class="at-side-submenu">
@@ -646,6 +614,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
   <div class="at-side-foot">AutoTax · Không gian làm việc</div>
  </div>
 </aside>
+ <button type="button" id="atSidebarEdgeToggle" class="at-side-edge-toggle" aria-label="Thu gọn sidebar AutoTax" title="Thu gọn"><span aria-hidden="true"></span></button>
 <div id="atSidebarBackdrop" class="at-sidebar-backdrop" hidden></div>
 <button id="atSidebarTrigger" type="button" class="at-sidebar-trigger" aria-controls="atSidebar" aria-label="Mở menu AutoTax" aria-expanded="false">☰</button>
  <script src="/mobile-sidebar-start-v19.js?v=20261123-avatar-v24"></script>
@@ -722,42 +691,8 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
  </div>
 </dialog>
   <section class="search-card" aria-label="Tra cứu hóa đơn điện tử">
-    <div class="account-line">
-      <div id="webAccountModeSlot">
-        <div id="webAccountTools" class="web-account-tools">
-<div id="webUserBlock" class="web-user-block" hidden>
-           <div class="web-settings-wrap">
-            <button id="webSettingsToggle" type="button" aria-label="Cài đặt tài khoản" aria-expanded="false" aria-controls="webSettingsMenu" title="Cài đặt tài khoản"><svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.4 2.6h3.2l.6 2.3c.6.2 1.1.4 1.6.7l2.1-1.2 2.3 2.3-1.2 2.1c.3.5.5 1 .7 1.6l2.3.6v3.2l-2.3.6c-.2.6-.4 1.1-.7 1.6l1.2 2.1-2.3 2.3-2.1-1.2c-.5.3-1 .5-1.6.7l-.6 2.3h-3.2l-.6-2.3c-.6-.2-1.1-.4-1.6-.7l-2.1 1.2-2.3-2.3 1.2-2.1c-.3-.5-.5-1-.7-1.6L2 13.6v-3.2l2.3-.6c.2-.6.4-1.1.7-1.6L3.8 6.1l2.3-2.3 2.1 1.2c.5-.3 1-.5 1.6-.7z"/><circle cx="12" cy="12" r="3"/></svg></button>
-            <nav id="webSettingsMenu" class="web-settings-menu" hidden aria-label="Cài đặt tài khoản">
-             <button type="button" id="webEditProfile">Cập nhật thông tin</button>
-             <a href="/?panel=account">Quản lý tài khoản</a>
-             <a href="/?panel=feedback">Phản hồi</a>
-             
-             <button type="button" id="webLogout">Đăng xuất</button>
-            </nav>
-           </div>
-           <img id="webAvatar" role="button" tabindex="0" aria-haspopup="true" aria-controls="webSettingsMenu" aria-label="Mở cài đặt tài khoản" title="Mở cài đặt tài khoản" src="/assets/autotax-favicon-browser-light-v13.png?v=20261123-avatar-r28" alt="" width="30" height="30">
-           <strong id="webGreeting"><span class="web-greeting-text">Xin chào bạn</span></strong>
-           <a id="webMstGrantNow" href="/?panel=mst" title="Mở cấu hình danh sách MST được phép sử dụng">Cấp phép cho MST</a>
-           <a id="webRenewNow" href="/?panel=plans" title="Gia hạn hoặc mua thêm gói AutoTax">Gia hạn gói</a>
-          </div>
-          <span id="authStatus" hidden>Đang xác minh đăng nhập…</span>
-        </div>
-        <span id="webAccountNotice" class="web-account-notice" hidden></span>
-      </div>
-      <span id="accountEmailLabel" class="account-email-label" role="status" hidden>Chưa đăng nhập</span>
-    </div>
-
-    <p id="webTeamQuotaSummary" role="status" style="font-size:12px;margin:8px 0;color:#334155" hidden></p>
-    <div class="web-mode-controls" id="webModeControls" hidden>
-  <label for="webUsageMode">Chế độ sử dụng</label>
-  <select id="webUsageMode" aria-label="Chuyển chế độ gói MST và số tờ" disabled>
-   <option value="mst">Chỉ sử dụng MST</option>
-   <option value="invoice">Chỉ sử dụng số tờ hóa đơn</option>
-  </select>
-  <small id="webUsageModeHint">Đang đồng bộ chế độ với Add-on…</small>
- </div>
- <div id="notice" role="status" aria-live="polite" class="notice" hidden></div>
+    <!-- Account controls are provided by the sidebar and embedded account panel. -->
+    <div id="notice" role="status" aria-live="polite" class="notice" hidden></div>
  <dialog id="mstGrantConsentDialog" class="web-consent-dialog" aria-label="Cấp quyền MST"><h2>Cấp quyền MST</h2><p>Bạn có muốn cấp phép cho MST này sử dụng gói MST không ?</p><div class="web-consent-actions"><button type="button" id="mstGrantConsentYes">Có</button><button type="button" id="mstGrantConsentNo">Không</button></div></dialog>
  <dialog id="mstPermissionRequiredDialog" class="web-consent-dialog" aria-labelledby="mstPermissionRequiredTitle" aria-describedby="mstPermissionRequiredText">
   <h2 id="mstPermissionRequiredTitle">MST chưa được cấp quyền</h2>

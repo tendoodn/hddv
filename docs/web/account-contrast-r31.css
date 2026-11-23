@@ -1,23 +1,5 @@
-/* AutoTax R31: scoped readability for Web/Lite account iframe and payment UI.
- * No change to entitlement, QR polling, modal geometry, or user input behavior.
- * Shared Web/Lite rule hides only the obsolete workspace account-mode strip.
- * Authoritative mode choice remains in the account panel (#modeSection). */
-
-/* Remove the duplicate mode chooser without touching its server-synced DOM.
- * Full Web has an otherwise-empty account row; Lite retains its user/avatar
- * controls there, so hiding the whole row on Lite would break account access. */
-html body section.search-card #webAccountModeSlot #webModeControls,
-html body section.search-card #webModeControls {
-  display:none!important;
-}
-html body:is(.autotax-web-main,.at-lite-page) section.search-card > .account-line {
-  display:none!important;
-}
-/* Lite: this summary was attached to the deleted account bar. Quotas still
- * update in JavaScript and remain available in the account/licence panels. */
-html body.at-lite-page section.search-card > #webTeamQuotaSummary {
-  display:none!important;
-}
+/* AutoTax account, QR, and team contrast: one scoped light/dark source.
+ * Retired workspace account toolbar was deleted from Web/Lite HTML. */
 
 /* Account panel: MST configuration header and mode controls. */
 html[data-at-ui-theme="dark"] #mstProfilesWeb > summary,
@@ -37,8 +19,8 @@ html[data-at-ui-theme="dark"] #mstProfilesWeb > summary #mstWebCount {
 html[data-at-ui-theme="dark"] #mstSummaryModeSlot #modeSection {
   opacity:1!important;color:#e7eaf1!important;
   -webkit-text-fill-color:#e7eaf1!important;
-  background:#2b3039!important;border:1px solid #687180!important;
-  border-radius:12px!important;padding:4px 6px!important;
+  background:transparent!important;border:0!important;
+  border-radius:0!important;padding:0!important;box-shadow:none!important;
 }
 html[data-at-ui-theme="dark"] #mstSummaryModeSlot #modeSection label {
   opacity:1!important;color:#e7eaf1!important;
@@ -64,8 +46,8 @@ html[data-at-ui-theme="light"] #mstProfilesWeb > summary #mstWebCount {
   border:1px solid #edb8c4!important;opacity:1!important;font-weight:800!important;
 }
 html[data-at-ui-theme="light"] #mstSummaryModeSlot #modeSection {
-  background:#f3f6fa!important;border:1px solid #c5cdd8!important;
-  border-radius:12px!important;padding:4px 6px!important;
+  background:transparent!important;border:0!important;
+  border-radius:0!important;padding:0!important;box-shadow:none!important;
 }
 html[data-at-ui-theme="light"] #mstSummaryModeSlot #modeSection label {
   opacity:1!important;color:#303b4a!important;-webkit-text-fill-color:#303b4a!important;
@@ -74,6 +56,34 @@ html[data-at-ui-theme="light"] #mstSummaryModeSlot #modeSection select {
   background:#fff!important;border:1px solid #b4becb!important;
   color:#182333!important;-webkit-text-fill-color:#182333!important;
   color-scheme:light!important;opacity:1!important;
+}
+
+
+/* Readable authorized MST names and quick-permission editor on both themes. */
+html[data-at-ui-theme="dark"] #mstList .mst-row,
+html[data-at-ui-theme="dark"] #mstList .mst-row :is(.mst-name,small,span,div) {
+ color:#e4ebf5!important;-webkit-text-fill-color:#e4ebf5!important;
+ opacity:1!important;
+}
+html[data-at-ui-theme="dark"] #mstList .mst-row .mst-name {
+ color:#dbe5f3!important;-webkit-text-fill-color:#dbe5f3!important;
+}
+html[data-at-ui-theme="dark"] #mstAllowControls {
+ background:#272b34!important;color:#f3f6fa!important;
+ border:1px solid #5b6474!important;
+}
+html[data-at-ui-theme="dark"] #mstAllowControls :is(label,span,p,.muted){
+ color:#e9eff9!important;-webkit-text-fill-color:#e9eff9!important;opacity:1!important;
+}
+html[data-at-ui-theme="dark"] #mstAllowControls :is(input,select){
+ background:#1d242f!important;color:#fff!important;-webkit-text-fill-color:#fff!important;
+ border-color:#8895a8!important;
+}
+html[data-at-ui-theme="light"] #mstList .mst-row .mst-name {
+ color:#405069!important;-webkit-text-fill-color:#405069!important;opacity:1!important;
+}
+html[data-at-ui-theme="light"] #mstAllowControls {
+ background:#fff!important;color:#223249!important;border:1px solid #d4dbe5!important;
 }
 
 /* Payment dialog: retain existing QR image and responsive dimensions. */

@@ -33,7 +33,21 @@ async function load(){
     }catch(error){notice('Không đổi được mã: '+error.message,true)}
     finally{btn.disabled=false}
    });
-   action.append(btn);tr.append(action);box.append(tr);
+   const del=node('button','Xóa mã');
+   del.type='button';del.className='danger';del.style.marginLeft='6px';
+   del.title='Mã đã có giao dịch sẽ ngừng hiệu lực; giữ lịch sử thanh toán.';
+   del.addEventListener('click',async()=>{
+    if(!confirm('Xóa mã giảm giá '+c.code+'? Mã đã sử dụng sẽ bị ngừng hiệu lực nhưng giữ lịch sử.'))return;
+    del.disabled=true;btn.disabled=true;
+    try{
+     const result=await rpc('autotax_admin_delete_discount_v12304',{p_code:c.code});
+     if(result?.success!==true)throw Error('Máy chủ chưa xác nhận xóa mã.');
+     notice((result.archived?'Đã lưu lịch sử và ngừng mã: ':'Đã xóa mã: ')+c.code+'.');
+     await load();
+    }catch(error){notice('Không xóa được mã '+c.code+': '+error.message,true)}
+    finally{del.disabled=false;btn.disabled=false}
+   });
+   action.append(btn,del);tr.append(action);box.append(tr);
   }
   if(!rows?.length){const tr=node('tr'),td=node('td','Chưa tạo mã giảm giá.');td.colSpan=7;tr.append(td);box.append(tr)}
  }catch(error){notice('Không tải được mã giảm giá: '+error.message,true)}

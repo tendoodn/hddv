@@ -118,8 +118,7 @@ html[data-at-theme] body.at-lite-page {
  linear-gradient(var(--at-bg),var(--at-bg))!important;
  color:var(--at-ink)!important;
 }
-html[data-at-theme] body :is(.search-card,.result-card,.account-line,
- .autotax-guide,.stock-export,.web-mode-controls) {
+html[data-at-theme] body :is(.search-card,.result-card,.autotax-guide,.stock-export) {
  background-color:var(--at-card)!important;
  color:var(--at-ink)!important;border-color:var(--at-border)!important;
 }

@@ -23,20 +23,12 @@ const buy=document.getElementById('tendoo365ChooseBuy');
 const chooseStatus=document.getElementById('tendoo365ChooseStatus');
 let active=false,busy=false,generation=0,paymentEpoch=0,timer=null,checkNow=null;
 
-const standardDialog=document.getElementById('paymentArea');
-const dialog=standardDialog.cloneNode(false);
-dialog.removeAttribute('open');dialog.hidden=true;
-dialog.id='tendoo365CheckoutDialog';
-const layout=document.getElementById('paymentCheckoutLayout').content.cloneNode(true);
-const payment=Object.fromEntries(Array.from(layout.querySelectorAll('[id]'),field=>{
- const id=field.id;
- field.id='tendoo365-'+id;
- return [id,field];
-}));
-layout.querySelector('label').htmlFor=payment.paymentCouponCode.id;
-dialog.setAttribute('aria-labelledby',payment.paymentHeading.id);
-dialog.append(layout);
-standardDialog.after(dialog);
+// Use the ONE shared QR dialog created by customer.js.
+// Only the TENDOO365 order and MST handling differ; presentation stays identical.
+const dialog=document.getElementById('paymentArea');
+if(!dialog||!dialog.querySelector('#paymentQr'))return;
+const payment=Object.fromEntries(Array.from(dialog.querySelectorAll('[id]'),field=>[field.id,field]));
+const ownsDialog=()=>dialog.dataset.atCheckoutOwner==='tendoo365';
 const {paymentInfo:info,paymentQr:qr,paymentQrLoading:qrLoading,paymentCouponCode:couponInput,
  applyPaymentCoupon:couponApply,paymentCouponStatus:couponStatus,paymentCountdown:countdown,
  checkPaymentBtn:check,downloadPaymentQr:download,paymentActionStatus:actionStatus}=payment;
@@ -79,8 +71,10 @@ function showActionStatus(message=''){
  actionStatus.textContent=message;actionStatus.hidden=!message;
 }
 function close(){
+ if(!ownsDialog())return;
  ++paymentEpoch;cancelTimer();hideQr();
- dialog.close();dialog.hidden=true;
+ if(dialog.open)dialog.close();dialog.hidden=true;
+ delete dialog.dataset.atCheckoutOwner;
 }
 async function refresh(){
  const i=++generation;
@@ -89,7 +83,7 @@ async function refresh(){
   if(i!==generation)return;
   root.hidden=!session;
   root.style.display=session?'grid':'none';
-  if(!session){active=false;chooseDialog.close();if(dialog.open)close();return}
+  if(!session){active=false;chooseDialog.close();if(ownsDialog()&&dialog.open)close();return}
   const data=await catalog();if(i!==generation)return;
   price.textContent=money(data.price_vnd)+' / 365 ngày';
   active=data.active===true;
@@ -148,7 +142,7 @@ async function checkout(mst,coupon){
  if(busy||!active||!allowedMst(mst))return;
  const epoch=++paymentEpoch;
  let redemptionRecorded=false;
- const isCurrent=()=>dialog.open&&epoch===paymentEpoch;
+ const isCurrent=()=>ownsDialog()&&dialog.open&&epoch===paymentEpoch;
  busy=true;button.disabled=true;cancelTimer();hideQr();showActionStatus();
  countdownRow.hidden=true;check.disabled=true;couponStatus.textContent='';
  couponInput.disabled=true;couponApply.disabled=true;
@@ -288,20 +282,27 @@ select.addEventListener('change',()=>{buy.disabled=!allowedMst(select.value)});
 buy.addEventListener('click',()=>{
  if(buy.disabled||!allowedMst(select.value))return;
  chooseDialog.close();
- couponInput.value='';dialog.hidden=false;dialog.showModal();
+ dialog.dataset.atCheckoutOwner='tendoo365';
+ couponInput.value='';couponStatus.textContent='';showActionStatus();
+ countdownRow.hidden=true;hideQr();check.disabled=true;
+ payment.paymentHeading.textContent='Thanh toán chuyển khoản';
+ info.textContent='Đang xác minh đơn TENDOO365 cho MST '+select.value+'…';
+ dialog.hidden=false;dialog.showModal();
  void checkout(select.value,'');
 });
 couponApply.addEventListener('click',()=>{
+ if(!ownsDialog())return;
  const coupon=couponInput.value.trim().toUpperCase();
  if(coupon&&!/^[A-Z0-9_-]{3,32}$/.test(coupon)){
   couponStatus.textContent='Mã giảm giá không hợp lệ.';return;
  }
  void checkout(select.value,coupon);
 });
-check.addEventListener('click',()=>void checkNow?.(true));
-payment.closePaymentBtn.addEventListener('click',close);
-dialog.addEventListener('cancel',event=>event.preventDefault());
+check.addEventListener('click',()=>{if(ownsDialog())void checkNow?.(true)});
+payment.closePaymentBtn.addEventListener('click',()=>{if(ownsDialog())close()});
+// Shared checkout already owns the cancel event.
 download.addEventListener('click',async()=>{
+ if(!ownsDialog())return;
  if(qr.hidden||!qr.src)return;
  const src=qr.src,mst=select.value;
  download.disabled=true;

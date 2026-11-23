@@ -60,7 +60,7 @@
   const putTemplate=(name,code)=>{TEMPLATE_STYLE[name]=xfs.length;xfs.push(code);};
   const templateFillXml=Object.values(TEMPLATE_COLOR).map(rgb=>
     `<fill><patternFill patternType="solid"><fgColor rgb="${rgb}"/></patternFill></fill>`).join('');
-  putTemplate('header',`<xf fontId="1" fillId="${templateFillIds.header}" applyFont="1" applyFill="1"/>`);
+  putTemplate('header',`<xf fontId="1" fillId="${templateFillIds.header}" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>`);
   for(const name of ['plain','pink','green','yellow']){
     const f=name==='plain'?'':` fillId="${templateFillIds[name]}" applyFill="1"`;
     putTemplate(name+'General',`<xf${f}/>`);
@@ -125,7 +125,7 @@
     }).join('');
     const last = `${colName(columns.length - 1)}${Math.max(rows.length + 1, 1)}`;
     return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${cols}</cols><sheetData>${head}${body}</sheetData><autoFilter ref="A1:${last}"/></worksheet>`;
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${cols}</cols><sheetData>${head}${body}</sheetData>${template?'':`<autoFilter ref="A1:${last}"/>`}</worksheet>`;
   }
 
   // Cố định các dòng phía trên ô freeze (vd 'A5' → dòng 1–4)

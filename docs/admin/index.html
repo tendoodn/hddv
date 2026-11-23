@@ -1151,26 +1151,8 @@ async function permanentlyDeleteAccount(target,button){
  try{
   const {data:{session},error:sessionError}=await client.auth.getSession();
   if(sessionError||!session?.user?.id)throw Error("Hết phiên quản trị. Hãy đăng nhập lại.");
-  const {data:pre,error:preError}=await client.rpc("autotax_admin_permanent_delete_v213",{
-   p_target:id,p_expected_email:email,p_confirmation:"",p_execute:false
-  });
-  if(preError)throw Error("Kiểm tra xóa thất bại: "+String(preError.message||preError));
-  if(pre?.preview!==true||pre?.deleted!==false)throw Error("Máy chủ chưa xác nhận điều kiện xóa an toàn.");
-  if(String(pre.email||"").toLowerCase()!==email||String(pre.user_id||"")!==id)
-   throw Error("Thông tin tài khoản thay đổi, hãy tải lại danh sách.");
-
-  const warning="XÓA VĨNH VIỄN: "+email+
-   "\n\nSẽ xóa tài khoản, gói và lịch sử sử dụng của khách khỏi Supabase."+
-   "\nĐơn AutoTax: "+Number(pre.auto_tax_orders||0)+
-   " (đã trả tiền: "+Number(pre.paid_auto_tax_orders||0)+")."+
-   "\nĐơn TENDOO365 đã trả tiền: "+Number(pre.paid_tendoo_orders||0)+
-   ".\nGói đã cấp: "+Number(pre.package_lots||0)+
-   ".\nNhật ký liên quan: "+Number(pre.linked_admin_audit_events||0)+
-   ".\n\nKHÔNG THỂ HOÀN TÁC. Ngân hàng, SePay và bản sao lưu bên ngoài không bị xóa.";
-  // One explicit 'ok'; DB RPC still validates actor, target ID/email and phrase.
-  const typed=prompt(warning+"\n\nNhập ok để xóa ngay tài khoản này:","");
-  if(String(typed||"").trim().toLowerCase()!=="ok")return;
-  // v213 expects the verified email, not the internal v211 deletion phrase.
+  // A single click is the explicit admin instruction. The server validates the
+  // target ID/email, admin role, pending payments, team and storage constraints.
   const {data:done,error:deleteError}=await client.rpc("autotax_admin_permanent_delete_v213",{
    p_target:id,p_expected_email:email,p_confirmation:email,p_execute:true
   });

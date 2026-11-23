@@ -28,10 +28,10 @@ a{color:inherit}.topbar{display:flex;align-items:center;justify-content:space-be
 .password-wrap input{background:transparent!important;border:0!important;box-shadow:none!important;min-width:0;flex:1}
 .password-wrap button{background:transparent;border:none;cursor:pointer;color:#9c9ca4;padding:8px 10px;font-size:20px;margin-left:auto;flex:none}
 .password-wrap input{width:0!important;flex:1 1 auto!important}
-.web-mode-controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 18px;padding:12px 15px;background:#19191e;border:1px solid #393940;border-radius:13px}
-.web-mode-controls label{font-weight:750;font-size:13px}
-.web-mode-controls select{color:white;background:#292930;border:1px solid #55535c;border-radius:8px;padding:9px 12px;min-width:230px}
-.web-mode-controls small{font-size:11px;color:#aeb0ba}
+
+
+
+
 .mst-picker-not-allowed{color:#f0a9b1}.mst-picker-allowed{color:#96e8bc}
 .field-note p{margin:0 0 8px;font-size:12px;color:#bcbcc5;line-height:1.5}
 .captcha-status{color:#86efac!important;font-weight:650;line-height:1.5}
@@ -641,17 +641,14 @@ html[data-at-theme="light"] .mst-picker-choice .mst-picker-head>.mst-picker-perm
   font-size:16.4px!important;line-height:1.2!important;margin-top:30px!important;gap:10px!important;
 }
 #searchBtn.search-btn span{font-size:22px!important;line-height:1!important}
-#webTeamQuotaSummary{
-  color:#fff!important;font-weight:800!important;line-height:1.45!important;
-  background:#0d2a40;border:1px solid #24567d;border-radius:10px;padding:9px 12px;margin:8px 0 12px!important;
-}
-#webTeamQuotaSummary .quota-line{display:inline}
-#webTeamQuotaSummary .quota-mst-line::before{content:" · "}
-#webTeamQuotaSummary .quota-warning{display:block;margin-top:3px;color:#d9efff;font-weight:700;font-size:11px}
+
+
+
+
 @media(max-width:700px){
-  #webTeamQuotaSummary .quota-line{display:block}
-  #webTeamQuotaSummary .quota-mst-line::before{content:""}
-  #webTeamQuotaSummary .quota-line+.quota-line{margin-top:2px}
+
+
+
 }
 
 /* Tax gateway credentials are managed only by AutoTax's encrypted MST vault.
@@ -785,15 +782,12 @@ body.autotax-web-main::after{content:none!important}
 }
 .autotax-kind-row>.k-hint,.autotax-kind-row>.opening-stock-control{grid-column:1/-1!important;min-width:0!important}
 .search-status-box{grid-column:1/-1!important;min-width:0!important}
-#webTeamQuotaSummary{
-  color:#d8ffe8!important;background:#132d20!important;border:1px solid #2f7d4e!important;
-  border-radius:12px!important;padding:11px 14px!important;margin:8px 0 12px!important;
-}
-#webTeamQuotaSummary .quota-line{display:inline}
-#webTeamQuotaSummary .quota-mst-line::before{content:" · "}
-#webTeamQuotaSummary .plan-status-line{display:inline!important;margin:0!important;color:#bdf5d2!important;font-weight:700!important}
-#webTeamQuotaSummary .plan-status-line::before{content:" · "}
-#webTeamQuotaSummary .quota-warning{display:block;margin-top:4px;color:#ffe7a8!important;font-weight:700;font-size:11px}
+
+
+
+
+
+
 @media(max-width:700px){
   .autotax-kind-row{
     grid-template-columns:1fr!important;column-gap:0!important;row-gap:9px!important
@@ -802,9 +796,9 @@ body.autotax-web-main::after{content:none!important}
   .autotax-kind-search{grid-column:1!important}
   .autotax-kind-search>#searchBtn.search-btn{width:100%!important;height:49px!important;min-height:49px!important}
   .autotax-kind-row>.k-hint,.autotax-kind-row>.opening-stock-control{grid-column:1!important}
-  #webTeamQuotaSummary .quota-line{display:block}
-  #webTeamQuotaSummary .quota-mst-line::before{content:""}
-  #webTeamQuotaSummary .quota-line+.quota-line{margin-top:2px}
+
+
+
 }
 html.autotax-mobile-lock .autotax-kind-row{grid-template-columns:1fr!important;column-gap:0!important}
 html.autotax-mobile-lock .autotax-kind-options,
@@ -813,8 +807,12 @@ html.autotax-mobile-lock .autotax-kind-search{grid-column:1!important}
 /* Match date guidance typography to the session note above. */
 .date-help{font-size:12px!important;color:#bcbcc5!important;line-height:1.5!important}
 
-@media(max-width:700px){#webTeamQuotaSummary .plan-status-line{display:block!important;margin-top:2px!important}#webTeamQuotaSummary .plan-status-line::before{content:""}}
-@media(display-mode:standalone){#webTeamQuotaSummary .plan-status-line{display:block!important;margin-top:2px!important}#webTeamQuotaSummary .plan-status-line::before{content:""}}
+@media(max-width:700px){
+
+}
+@media(display-mode:standalone){
+
+}
 
 /* Homepage desktop browser only: expand the page to 98%.
    Touch/mobile/tablet layouts and installed PWA keep their original .wrap rules. */
@@ -841,25 +839,10 @@ html.autotax-mobile-lock .autotax-kind-search{grid-column:1!important}
 }
 
 
-/* Compact quota text without background/card on Web, mobile browsers and PWA. */
-#webTeamQuotaSummary{
-  margin:4px 0 8px!important;
-  padding:0!important;
-  border:0!important;
-  border-radius:0!important;
-  background:transparent!important;
-  box-shadow:none!important;
-  color:#cbd5e1!important;
-  font-size:11px!important;
-  font-weight:500!important;
-  line-height:1.4!important;
-}
-#webTeamQuotaSummary .quota-line,
-#webTeamQuotaSummary .plan-status-line{font-size:inherit!important;line-height:inherit!important;font-weight:500!important}
-#webTeamQuotaSummary .quota-warning{font-size:10px!important;font-weight:500!important}
-#webTeamQuotaSummary[hidden]{display:none!important}
+
+
 @media(max-width:700px),(display-mode:standalone){
-  #webTeamQuotaSummary{font-size:10px!important;line-height:1.35!important}
+
 }
 
 
@@ -1293,8 +1276,7 @@ html.autotax-mobile-lock .autotax-kind-search{grid-column:1!important}
  body.autotax-web-main .captcha-info span,
  body.autotax-web-main #notice:not([hidden]) {font-size:16px!important;line-height:1.45!important}
  body.autotax-web-main .field input:not([type=checkbox]),
- body.autotax-web-main .captcha-row input,
- body.autotax-web-main .web-mode-controls select {font-size:18px!important}
+ body.autotax-web-main .captcha-row input {font-size:18px!important}
  body.autotax-web-main .exports button,
  body.autotax-web-main .result-card button {font-size:16px!important;min-height:42px}
  body.autotax-web-main #results .table-wrap {

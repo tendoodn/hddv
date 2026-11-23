@@ -61,9 +61,9 @@ export async function onRequestPost({request}){
     const body=taxToken.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');
     const claims=JSON.parse(atob(body));
     if(claims.exp&&claims.exp*1000<Date.now())return reply({error:'gdt_sign_in_required'},401);
-    taxpayer=String(claims.sub||'').replace(/\\D/g,'');
+    taxpayer=String(claims.sub||'').replace(/\D/g,'');
    }catch{return reply({error:'gdt_sign_in_required'},401)}
-   const mst=String(input.mst||'').replace(/\\D/g,'');
+   const mst=String(input.mst||'').replace(/\D/g,'');
    if(!mstValid(mst)||taxpayer!==mst)return reply({error:'gdt_mst_mismatch'},403);
    const check=await fetch(SUPABASE+'/rest/v1/rpc/addon_verify_session_mst_v33',{
     method:'POST',headers:{authorization,apikey:APIKEY,'content-type':'application/json'},
@@ -71,7 +71,21 @@ export async function onRequestPost({request}){
    });
    if(!check.ok)return reply({error:'autotax_entitlement_unavailable'},403);
    const permitted=await check.json().catch(()=>null);
-   if(permitted?.allowed!==true)return reply({error:permitted?.reason||'mst_not_authorized'},403);
+   let freeOnlyAuthorized=false;
+   if(permitted?.allowed!==true){
+    if(input?.appSurface!=='lite')return reply({error:permitted?.reason||'mst_not_authorized'},403);
+    const free=await fetch(SUPABASE+'/rest/v1/rpc/autotax_tracuu_verify_v1',{
+      method:'POST',headers:{authorization,apikey:APIKEY,'content-type':'application/json'},
+      body:JSON.stringify({p_mst:mst}),redirect:'manual',signal:AbortSignal.timeout(9000)
+    }).catch(()=>null);
+    if(!free?.ok)return reply({error:'tracuu_entitlement_required'},403);
+    const tier=await free.json().catch(()=>null);
+    if(tier?.allowed!==true||tier?.can_export!==false)
+      return reply({error:tier?.reason||'tracuu_entitlement_required',bound_mst:tier?.bound_mst||null},403);
+    if(!tier?.bound_mst && !/\/invoices\/(?:purchase|sold)$/.test(url.pathname)&&url.pathname!=='/api/security-taxpayer/profile')
+      return reply({error:'tracuu_mst_not_bound'},403);
+    freeOnlyAuthorized=true;
+   }
    const extra=input.headers&&typeof input.headers==='object'&&!Array.isArray(input.headers)?input.headers:{};
    const h=upstreamHeaders('/tra-cuu/tra-cuu-hoa-don');
    h.authorization='Bearer '+taxToken;
@@ -80,6 +94,17 @@ export async function onRequestPost({request}){
    const invoice=await fetch(url.toString(),{
     headers:h,redirect:'manual',signal:AbortSignal.timeout(60000)
    });
+   if(freeOnlyAuthorized&&invoice.ok&&/\/invoices\/(?:purchase|sold)$/.test(url.pathname)){
+     const commit=await fetch(SUPABASE+'/rest/v1/rpc/autotax_tracuu_record_lookup_v2',{
+       method:'POST',headers:{authorization,apikey:APIKEY,'content-type':'application/json'},
+       body:JSON.stringify({p_mst:mst}),redirect:'manual',signal:AbortSignal.timeout(9000)
+     }).catch(()=>null);
+     const saved=commit?.ok?await commit.json().catch(()=>null):null;
+     if(saved?.allowed!==true){
+       try{await invoice.body?.cancel()}catch{}
+       return reply({error:saved?.reason||'tracuu_mst_lock_failed',bound_mst:saved?.bound_mst||null},403);
+     }
+   }
    return new Response(invoice.body,{status:invoice.status,headers:{
     ...JSON_HEADERS,'content-type':invoice.headers.get('content-type')||'application/octet-stream'
    }});

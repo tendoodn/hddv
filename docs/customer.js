@@ -456,13 +456,13 @@ async function packageCatalogForUi(){
 const mstPackageMeta=new Map();
 async function loadPackages(userId){
  const [rows,storageActive]=await Promise.all([
-  packageCatalogForUi(),
-  storageActiveForPlanUi(userId)
- ]);
+   packageCatalogForUi(),
+   storageActiveForPlanUi(userId)
+  ]);
  const list=$("packageList");list.replaceChildren();
  const defaults=['MST1','MST5','MST10','MST20','MST50','T100','T200','T500','T1000','T5000'];
  const sorted=[...defaults.map(code=>(rows||[]).find(p=>p.code===code)).filter(Boolean),
-   ...(rows||[]).filter(p=>!defaults.includes(p.code)&&!(p.code==='DATA365'&&storageActive===true))
+   ...(rows||[]).filter(p=>p.code!=='TRACUU'&&!defaults.includes(p.code)&&!(p.code==='DATA365'&&storageActive===true))
     .sort((a,b)=>(a.code==='DATA365'?-1:b.code==='DATA365'?1:0))];
  let customHeadingAdded=false;
  for(const item of sorted){

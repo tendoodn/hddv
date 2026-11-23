@@ -1,0 +1,54 @@
+/* Read-only sample PDF preview, entirely fictional/anonymized display. */
+.autotax-pdf-mode-wrap{display:flex;flex-direction:column;gap:6px;min-width:0}
+.autotax-pdf-mode-wrap>.pdf-mode{display:block;width:100%;min-width:0}
+.autotax-pdf-see{appearance:none;border:1px solid #92364b;background:#2b1721;color:#ffe2e9;border-radius:10px;padding:8px 10px;font-size:12px;font-weight:750;cursor:pointer;min-height:35px}
+.autotax-pdf-see:hover{background:#6b243a;box-shadow:0 0 12px #d54e6680}
+#atAnonymousPdfDialog{padding:0;width:min(760px,calc(100vw - 18px));max-width:none;max-height:92dvh;overflow:hidden;border:1px solid #4a5269;border-radius:15px;background:#151921;color:#edf2f7;box-shadow:0 25px 85px #000b}
+#atAnonymousPdfDialog::backdrop{background:#000b;backdrop-filter:blur(5px)}
+.at-pdf-sample-head{padding:12px 14px;display:flex;align-items:center;gap:12px;justify-content:space-between;border-bottom:1px solid #394156;background:#131723}
+.at-pdf-sample-head strong{font-size:15px;line-height:1.3}
+.at-pdf-sample-head small{display:block;color:#b5becd;font-size:11px}
+.at-pdf-sample-close{padding:9px 13px;cursor:pointer;background:#5d2033;border:1px solid #a74357;border-radius:9px;color:white;white-space:nowrap}
+.at-pdf-sample-body{max-height:calc(92dvh - 80px);overflow:auto;padding:12px 10px 24px;overscroll-behavior:contain}
+.at-pdf-sample-paper{position:relative;margin:0 auto 14px;box-sizing:border-box;max-width:595px;min-height:720px;background:#fff;color:#111;overflow:hidden;padding:22px 22px 35px;box-shadow:0 8px 20px #0005;font-family:"Times New Roman",serif;font-size:11px;line-height:1.35}
+.at-pdf-sample-paper::before{content:"DỮ LIỆU MẪU";position:absolute;left:11%;top:46%;transform:rotate(-29deg);font:700 clamp(25px,5vw,46px)/1 sans-serif;letter-spacing:.08em;color:rgba(20,117,185,.07);pointer-events:none;white-space:nowrap}
+.at-pdf-sample-paper.original{border:8px double #78b8e6}
+.at-pdf-sample-paper.fallback{border:1px solid #454545}
+.at-pdf-sample-paper.fallback::before{color:rgba(136,42,42,.06)}
+.at-pdf-sample-demo{font:700 9px/1.3 Arial,sans-serif;color:#b82835;text-align:center;padding:0 6px 7px}
+.at-pdf-sample-paper h3{font:bold 16px/1.2 "Times New Roman",serif;text-align:center;color:#183e9b;margin:4px 0}
+.at-pdf-sample-paper.original h3{color:#111}
+.at-pdf-sample-date{text-align:center;font-size:10px;font-style:italic}
+.at-pdf-sample-series{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #a9a9a9;padding-bottom:9px}
+.at-pdf-sample-data{padding:7px 0;border-bottom:1px solid #aaa}
+.at-pdf-sample-data b{font-weight:750}
+.at-pdf-sample-grid{display:grid;grid-template-columns:minmax(0,1fr) 76px;gap:10px}
+.at-pdf-sample-qr{display:grid;align-items:center;justify-items:center;padding:5px;border:1px dashed #aaa;color:#444;font:700 10px Arial,sans-serif;text-align:center}
+.at-pdf-sample-table{width:100%;border-collapse:collapse;margin-top:12px;font-size:9px;table-layout:fixed}
+.at-pdf-sample-table th,.at-pdf-sample-table td{border:1px solid #9a9a9a;padding:5px 3px;vertical-align:top;overflow-wrap:anywhere}
+.at-pdf-sample-table th{font-weight:bold;text-align:center}
+.at-pdf-sample-table td:nth-child(2){text-align:left}
+.at-pdf-sample-table td:not(:nth-child(2)){text-align:center}
+.at-pdf-sample-table th:nth-child(1){width:6%}.at-pdf-sample-table th:nth-child(2){width:38%}
+.at-pdf-sample-table th:nth-child(3){width:10%}.at-pdf-sample-table th:nth-child(4){width:10%}
+.at-pdf-sample-table th:nth-child(5){width:16%}.at-pdf-sample-table th:nth-child(6){width:9%}
+.at-pdf-sample-table th:nth-child(7){width:11%}
+.at-pdf-sample-total{margin-top:8px;text-align:right;font-weight:bold}
+.at-pdf-sample-foot{font-size:9px;color:#444;position:absolute;bottom:13px;left:22px;right:22px;display:flex;justify-content:space-between;gap:8px}
+.at-pdf-sample-paper.original .at-pdf-sample-foot{bottom:8px;left:14px;right:14px}
+.at-pdf-sample-signatures{display:grid;grid-template-columns:1fr 1fr;gap:12px;text-align:center;margin-top:22px}
+.at-pdf-sample-signatures span{display:block;color:#a52d38;font-weight:bold;padding:35px 5px 12px;font-size:10px}
+.at-pdf-sample-paper .at-pdf-sign-mask{margin-top:25px;padding:14px;border:2px dashed #d0666e;background:#fff5f5;color:#9e2637;text-align:center;font:700 11px Arial,sans-serif}
+@media(max-width:430px){
+ .autotax-pdf-see{font-size:11px;padding:7px 5px}
+ .at-pdf-sample-paper{min-height:630px;padding:11px 9px 30px;font-size:9px}
+ .at-pdf-sample-paper h3{font-size:13px}
+ .at-pdf-sample-table{font-size:8px}
+ .at-pdf-sample-table th,.at-pdf-sample-table td{padding:4px 1px}
+ .at-pdf-sample-foot{left:9px;right:9px}
+}
+
+/* R27: preserve the exact user image dimensions/aspect ratio inside the popup. */
+.at-pdf-sample-image{display:block;margin:0 auto;width:100%;max-width:760px;height:auto;object-fit:contain;background:#fff;border-radius:3px}
+.at-pdf-sample-body{padding:8px;overscroll-behavior:contain;touch-action:pan-x pan-y pinch-zoom}
+@media(max-width:560px){.at-pdf-sample-image{max-width:100%}.at-pdf-sample-head{padding:10px;gap:6px}}

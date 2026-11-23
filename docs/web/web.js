@@ -27,6 +27,69 @@ window.AutoTaxSharedMstVault?.setAuthProvider(async()=>{
 let account=null,govtToken='',govtMst='',captchaKey='',captchaValue='',captchaUrl='',captchaMode='pending',captchaIssuedAt=0,captchaSession='',captchaRecognitionScore=null,rows=[],details=new Map();
 let busy=false,stopped=false,selectedMode='mst',profileMsts=[],profileAllowedMsts=[],teamAllowedMsts=[],searchedBothKinds=false;
 let mstGrantReturnPending=false;
+window.AutoTaxTier=window.AutoTaxTier||Object.freeze({free_only:false,free_active:false});
+const isTracuuOnly=()=>window.AutoTaxTier?.free_only===true;
+const isLiteSurface=()=>/^\/lite(?:\/|$)/.test(location.pathname);
+const boundTracuuMst=()=>isTracuuOnly()?String(window.AutoTaxTier?.bound_mst||''):'';
+
+// On mobile, display the requested 15-second warning before redirecting home
+// to Lite. This is a presentation restriction; server checks remain mandatory.
+const isMobileRuntime=()=>Boolean(navigator.userAgentData?.mobile)||
+ /Android|iPhone|iPad|iPod|Mobile|AutoTaxApp/i.test(navigator.userAgent);
+function warnTracuuHome(){
+ if(document.getElementById('autotaxTracuuHomeNotice'))return;
+ const modal=document.createElement('dialog');
+ modal.id='autotaxTracuuHomeNotice';
+ modal.setAttribute('aria-label','Thông báo gói TRACUU');
+ modal.style.cssText='max-width:min(450px,calc(100vw - 32px));border:1px solid #de4b60;border-radius:18px;background:#161922;color:white;padding:22px;box-shadow:0 24px 75px #0009;text-align:left;line-height:1.65';
+ const title=document.createElement('strong');
+ title.textContent='Giới hạn quyền sử dụng';
+ title.style.cssText='font-size:18px;display:block;margin-bottom:10px';
+ const notice=document.createElement('p');
+ notice.textContent='Người dùng chưa có gói sử dụng, chỉ có thể xem trước hoá đơn. Vui lòng mua gói để sử dụng đầy đủ dịch vụ.';
+ const count=document.createElement('p');
+ count.setAttribute('aria-live','polite');
+ count.style.cssText='margin:12px 0;color:#f0b3bf;font-size:13px';
+ const leave=document.createElement('button');
+ leave.type='button';leave.textContent='Quay về bản Lite';
+ leave.style.cssText='background:#c92943;color:white;border:0;border-radius:10px;padding:9px 13px;margin-top:5px;cursor:pointer';
+ leave.addEventListener('click',()=>location.replace('/lite/'));
+ modal.append(title,notice,count,leave);
+ document.body.append(modal);
+ modal.showModal();
+ let remaining=15;count.textContent='Tự chuyển về bản Lite sau '+remaining+' giây.';
+ const timer=setInterval(()=>{
+  if(!isTracuuOnly()){clearInterval(timer);modal.close();modal.remove();return;}
+  remaining--;
+  count.textContent='Tự chuyển về bản Lite sau '+remaining+' giây.';
+  if(remaining<=0){clearInterval(timer);location.replace('/lite/')}
+ },1000);
+ window.addEventListener('pagehide',()=>clearInterval(timer),{once:true});
+}
+
+const syncTierUi=tier=>{
+ const free=tier?.free_only===true;
+ document.documentElement.classList.toggle('at-tracuu-free-only',free);
+ window.AutoTaxTier=Object.freeze({...tier,free_only:free});
+ const locked=free&&typeof tier?.bound_mst==='string'&&tier.bound_mst!=='';
+ const mstInput=$('mstFree');
+ if(mstInput){
+  mstInput.readOnly=locked;
+  mstInput.setAttribute('aria-readonly',String(locked));
+  if(locked){
+   mstInput.value=tier.bound_mst;
+   mstInput.title='MST TRACUU đã khóa, không thể đổi';
+  }else mstInput.removeAttribute('title');
+ }
+ const selector=$('webUsageMode');
+ if(selector&&free)selector.disabled=true;
+ const controls=$('webModeControls');
+ if(controls&&free)controls.hidden=true;
+ for(const id of ['exportAllZip','exportExcel','exportXml','exportHtml','exportPdf']){
+  const el=$(id);if(!el)continue;el.hidden=free;el.disabled=free||busy;
+ }
+ document.dispatchEvent(new CustomEvent('autotax-tier-change',{detail:{tier:window.AutoTaxTier}}));
+};
 const vn=iso=>iso?iso.split('-').reverse().join('/'):'';
 const parseVnDate=text=>{
  const raw=String(text||'').trim();
@@ -191,12 +254,12 @@ async function authedRequest(op,data={},signal){
  const request=beta=>fetch(beta?CF_BETA_ENDPOINT:gatewayUrl(),{
   method:'POST',signal,headers:{'Content-Type':'application/json',
    apikey:PUBLIC_KEY,Authorization:'Bearer '+token},
-  body:JSON.stringify({op:beta?'beta_'+op:op,...data})
+  body:JSON.stringify({op:beta?'beta_'+op:op,...data,appSurface:isLiteSurface()?'lite':'full'})
  });
  const pagesRequest=()=>fetch(CF_GDT_AUTH,{
   method:'POST',signal,cache:'no-store',
   headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
-  body:JSON.stringify({op,...data})
+  body:JSON.stringify({op,...data,appSurface:isLiteSurface()?'lite':'full'})
  });
  if(op==='authenticate'&&captchaGateway==='cloudflare')return pagesRequest();
  if(op==='get'&&!useBeta){
@@ -361,7 +424,7 @@ async function getCaptcha(options={}){
  // fall back only to an invoice buyer/seller name whose MST matches this session.
 const profileDisplayNames=new Map(),profileVerifiedNames=new Set();
 const normalizedMst=v=>String(v||'').replace(/\D/g,'');
-const currentSearchMst=()=>normalizedMst($('mstFree')?.value||$('mst').value);
+const currentSearchMst=()=>normalizedMst(boundTracuuMst()||$('mstFree')?.value||$('mst').value);
 const validProfileLabel=v=>{
  const s=String(v||'').trim().replace(/\s+/g,' ');
  return s.length>=3&&s.length<=120&&/[\p{L}]/u.test(s)&&
@@ -448,6 +511,7 @@ async function refreshAccountCore(epoch){
      previousAccount?.updated_at!==account?.updated_at)
    window.AutoTaxWebAccount?.sync(account);
   if(!account){
+   syncTierUi({free_only:false,free_active:false});
    $('webTeamQuotaSummary').hidden=true;
    // Logged-out visitors must not see any usage-mode labels or options.
    $('webModeControls').hidden=true;
@@ -482,12 +546,25 @@ async function refreshAccountCore(epoch){
   // The entitlement RPC already invokes autotax_team_shared_mst_profiles_v119
   // and returns the exact row array. A second RPC repeats the same expensive
   // team permission work. Fetch separately ONLY on failed/legacy responses.
-  let [ent,profiles,invalidated]=await Promise.all([
-   client.rpc('autotax_my_entitlements_v118'),
-   client.rpc('addon_list_my_mst_assignments'),
-   resetPromise
-  ]);
+  let [ent,profiles,invalidated,tier]=await Promise.all([
+    client.rpc('autotax_my_entitlements_v118'),
+    client.rpc('addon_list_my_mst_assignments'),
+    resetPromise,
+    client.rpc('autotax_tracuu_access_v1').catch(error=>({data:null,error}))
+   ]);
   if(epoch!==accountRefreshEpoch||account?.id!==requestedUserId)return;
+   if(tier?.error)console.warn('Chưa nhận được quyền TRACUU:',tier.error.message);
+   syncTierUi(tier?.data||{free_only:false,free_active:false});
+   if(isTracuuOnly()&&!isLiteSurface()&&location.pathname==='/'){
+    if(isMobileRuntime())warnTracuuHome();
+    else location.replace('/lite/');
+    return;
+   }
+   const fullLink=$('webLiteHeader');
+   if(fullLink&&isLiteSurface()&&isTracuuOnly()){
+    fullLink.setAttribute('aria-disabled','true');
+    fullLink.title='Gói TRACUU 0Đ chỉ dùng bản Lite';
+   }else fullLink?.removeAttribute('aria-disabled');
   const sharedRows=await teamProfilesFromEntitlementsOrFetch(ent,
    ()=>client.rpc('autotax_team_shared_mst_profiles_v119'));
   if(epoch!==accountRefreshEpoch||account?.id!==requestedUserId)return;
@@ -533,15 +610,15 @@ async function refreshAccountCore(epoch){
   }
   // Server has already applied the persisted automatic switch.
   const choice=window.AutoTaxAccountFlow.quotaModes(ent.data);
-  selectedMode=choice.selected;
+  selectedMode=isTracuuOnly()?'mst':choice.selected;
   const modeSelect=$('webUsageMode');
   for(const option of modeSelect.options){
    const visible=choice.options.includes(option.value);
    option.hidden=!visible;option.disabled=!visible;
   }
   modeSelect.value=selectedMode;
-  modeSelect.disabled=choice.options.length<2;
-  $('webModeControls').hidden=false;
+  modeSelect.disabled=isTracuuOnly()||choice.options.length<2;
+  $('webModeControls').hidden=isTracuuOnly();
   if($('webModeControls').parentElement!==$('webAccountModeSlot'))
    $('webAccountModeSlot').append($('webModeControls'));
   const inv=ent.data?.packages?.invoice||{},msts=ent.data?.packages?.mst||{};
@@ -611,7 +688,15 @@ async function refreshAccountCore(epoch){
   document.dispatchEvent(new CustomEvent('autotax-web-user-ready',{detail:{userId:account.id}}));
   if(!rows.length)void restoreLatestLocalResults().catch(error=>
    console.warn('Chưa khôi phục được lịch sử hóa đơn cục bộ:',error.message));
-  if(selectedMode==='invoice')
+  if(isTracuuOnly()){
+   syncTierUi(window.AutoTaxTier);
+   const locked=boundTracuuMst();
+   const latest=window.AutoTaxTier?.last_lookup_at;
+   setPlanStatusLine('TRACUU 0Đ · 1 MST '+(locked?'đã khóa: '+locked:'sẽ khóa sau lượt tra cứu thành công đầu tiên')+
+    (latest?' · Lần tra cứu gần nhất: '+new Date(latest).toLocaleString('vi-VN'):'')+
+    '. Không sử dụng chế độ số tờ và không có quyền tải file.');
+  }
+  else if(selectedMode==='invoice')
    setPlanStatusLine('Chế độ số tờ: nhập MST bất kỳ; hệ thống chỉ trừ lượt hóa đơn mới.');
   else if(!profileAllowedMsts.length)
    setPlanStatusLine('Gói MST: chưa có MST được cấp quyền. Khi tra cứu MST đầu tiên, AutoTax sẽ hỏi cấp phép.');
@@ -669,7 +754,8 @@ async function signIntoTax(mst){
     // A first-time grant decision is shared across Web and Chrome Add-on.
     // Do not automatically grant an MST simply because login succeeded.
     await refreshAccount();
-    await ensureFirstTimeMstConsent(mst);
+    // TRACUU Lite does not consume a paid MST slot or ask for one.
+    if(!isTracuuOnly())await ensureFirstTimeMstConsent(mst);
     return;
    }
    const message=await messageOf(res);
@@ -714,6 +800,7 @@ function openMissingMstPermission(mst){
  return true;
 }
 async function ensurePermission(mst){
+  if(isTracuuOnly()&&isLiteSurface())return;
  const {data,error}=await client.rpc('autotax_verify_session_mst_v118',{p_mst:mst});
  if(error)throw Error(error.message);
  if(!data?.allowed){
@@ -729,6 +816,9 @@ async function ensurePermission(mst){
 }
 async function claimRows(all,mst){
  if(!all.length)return all;
+  // Free-only Lite never consumes a paid invoice quota.
+  // Each GDT GET is still checked at the server using the taxpayer token.
+  if(isTracuuOnly()&&isLiteSurface())return all;
  const accepted=[],max=250;
  // Stable canonical key: authenticated account + queried MST + invoice form,
  // template/series and invoice number. Display name is mutable; using it
@@ -805,10 +895,17 @@ async function search(e){
  const mst=currentSearchMst();
  const start=readVnDate('fromDate'),end=readVnDate('toDate');
  if(!account)return show('Bấm Đăng nhập tại ô Chế độ sử dụng để bắt đầu.');
+  if(isTracuuOnly()&&!isLiteSurface()){
+    if(isMobileRuntime())warnTracuuHome();
+    else location.replace('/lite/');
+    return show('Gói TRACUU 0Đ chỉ tra cứu tại bản Lite.');
+   }
  if(account.app_metadata?.autotax_force_password_change)return show('Bạn cần đổi mật khẩu do Admin cấp lại trước khi tra cứu.');
  if(!/^(?:\d{10}|\d{12}|\d{13})$/.test(mst))
   return show('MST phải có 10, 12 hoặc 13 chữ số hợp lệ.');
- if(!start||!end||start>end)return show('Khoảng ngày chưa hợp lệ. Nhập ngày/tháng/năm (dd/mm/yyyy).');
+ if(isTracuuOnly()&&boundTracuuMst()&&mst!==boundTracuuMst())
+   return show('Gói TRACUU chỉ được sử dụng MST đã khóa: '+boundTracuuMst());
+  if(!start||!end||start>end)return show('Khoảng ngày chưa hợp lệ. Nhập ngày/tháng/năm (dd/mm/yyyy).');
  if(!selected('kind').length||!selected('form').length)return show('Chọn ít nhất một loại và một hình thức hóa đơn.');
  // Searching invoices must not require download-folder permissions.
  // Browser/PWA users can search first; output storage is handled only when exporting.
@@ -824,8 +921,9 @@ async function search(e){
  try{
   if(govtMst!==mst||!govtToken)await signIntoTax(mst);
   // Consent must precede the first MST-package lookup. No = no whitelist slot.
-  const mstGranted=await ensureFirstTimeMstConsent(mst);
-  if(selectedMode==='mst'&&!mstGranted&&!teamAllowedMsts.includes(mst)){
+  const mstGranted=isTracuuOnly()&&isLiteSurface()
+     ?true:await ensureFirstTimeMstConsent(mst);
+   if(!isTracuuOnly()&&selectedMode==='mst'&&!mstGranted&&!teamAllowedMsts.includes(mst)){
    openMissingMstPermission(mst);
    throw Error('MST '+mst+' chưa được cấp quyền. Bấm Cấp quyền MST trong hộp thoại.');
   }
@@ -909,6 +1007,10 @@ async function search(e){
    (result.skipped?.length?' CHƯA ĐỦ DỮ LIỆU: '+result.skipped.join('; '):''),
    !result.skipped?.length);
   scanCompleted=true;
+  if(isTracuuOnly()){
+   const {data:tier,error:tierError}=await client.rpc('autotax_tracuu_access_v1');
+   if(!tierError&&tier)syncTierUi(tier);
+  }
   timingState.list={totalMs:Math.round(timingNow()-scanStarted),portalMs,rows:rows.length,
    restoredFromCache,recordedAt:new Date().toISOString()};
   progress('Thời gian lên danh sách: '+timingState.list.totalMs+' ms (cổng Thuế: '+
@@ -981,6 +1083,7 @@ async function loadDetails(scopeRows=rows,{quiet=false,retryIncomplete=false,inc
 }
 
 async function saveFile(filename,data,mime){
+  if(isTracuuOnly())throw Error('Gói TRACUU 0Đ không có quyền tải tệp.');
  if(window.AutoTaxZipExport?.isCapturing())return window.AutoTaxZipExport.capture(filename,data,mime);
  return AutoTaxDownloadFolder.save(filename,data,mime);
 }
@@ -998,6 +1101,7 @@ function download(filename,data,mime){
  return Promise.resolve();
 }
 async function exportFileCore(kind){
+  if(isTracuuOnly())throw Error('Gói TRACUU 0Đ không có quyền xuất tệp.');
  const targetRows=window.WebResults?.exportRows?.()||rows;
  if(!targetRows.length)return show('Không có hóa đơn trong phạm vi xuất. Kiểm tra các ô đã tick hoặc tháng được chọn.');
  stopped=false;
@@ -1080,6 +1184,7 @@ async function exportFileCore(kind){
  finally{/* Download Console chỉ hoàn tất sau khi ZIP thực sự được lưu. */}
 }
 async function exportFile(kind){
+  if(isTracuuOnly())return show('Gói TRACUU 0Đ chỉ xem trên bản Lite, không xuất file.');
  // Original-source mode is best-effort: verified source bytes are preferred,
  // while unavailable originals are explicitly marked as reconstructed PDFs.
  // CAPTCHA and issuer authentication are completed on the issuer's own site.
@@ -1196,6 +1301,7 @@ function init(){
  });
  window.addEventListener('focus',()=>void refreshVisibleProfiles());
  $('webUsageMode').addEventListener('change',async event=>{
+  if(isTracuuOnly()){event.target.value='mst';return;}
   const input=event.currentTarget,previous=selectedMode;
   if(input.value===previous)return;
   input.disabled=true;
@@ -1258,6 +1364,19 @@ function init(){
  window.addEventListener('pagehide',()=>{govtToken='';govtMst='';$('gdtPassword').value='';window.GdtVault?.lock()});
  refreshAccount();
 }
+// A TRACUU activation from the same-origin embedded account panel
+// must recheck full/Lite rights before the user can continue.
+window.addEventListener('message',event=>{
+ if(event.origin!==location.origin||event.data?.type!=='autotax-tracuu-activated')return;
+ void refreshAccount();
+});
+document.addEventListener('click',event=>{
+ const full=event.target instanceof Element?event.target.closest('#webLiteHeader'):null;
+ if(full&&isLiteSurface()&&isTracuuOnly()){
+  event.preventDefault();
+  show('Gói TRACUU 0Đ chỉ được sử dụng bản Lite. Vui lòng nâng cấp để mở bản đầy đủ.');
+ }
+},true);
 window.AutoTaxRefreshWebAccount=refreshAccount;
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();

@@ -243,7 +243,7 @@ body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-
   <label>Giá trị giảm *<input id="couponValue" type="number" min="1" step="1" required placeholder="Ví dụ 20000 hoặc 20"></label>
   <label>Giới hạn lượt dùng (để trống = không hạn)<input id="couponLimit" type="number" min="1" step="1" placeholder="Ví dụ 100"></label>
   <label>Hết hạn (để trống = không hạn)<input id="couponExpiry" type="datetime-local"></label>
-  <div class="package-form-footer"><span class="sub">Chỉ Admin có quyền tạo/tạm dừng mã. Giá trị giảm được chốt cùng đơn hàng.</span><button id="couponCreate" type="submit">Tạo mã giảm giá</button></div>
+  <div class="package-form-footer"><span class="sub">Admin có thể tạo, tạm dừng hoặc xóa mã. Giá trị giảm được chốt cùng đơn hàng.</span><button id="couponCreate" type="submit">Tạo mã giảm giá</button></div>
  </form>
  <div id="couponMessage" class="notice hidden" role="status" aria-live="polite"></div>
  <div class="actions"><button id="couponReload" class="secondary" type="button">Làm mới danh sách mã</button></div>
@@ -506,7 +506,7 @@ async function boot(){
  }
 }
 
-const DEFAULT_CODES=['T100','T200','T500','T1000','T5000','MST1','MST5','MST10','MST20','MST50','DATA365'];
+const DEFAULT_CODES=['T100','T200','T500','T1000','T5000','MST1','MST5','MST10','MST20','MST50'];
 async function loadPlans(){
  const [{data,error},{data:comboRows,error:comboError}]=await Promise.all([
   client.rpc("addon_admin_list_packages"),

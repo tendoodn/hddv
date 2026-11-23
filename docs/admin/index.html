@@ -1167,12 +1167,10 @@ async function permanentlyDeleteAccount(target,button){
    ".\nGói đã cấp: "+Number(pre.package_lots||0)+
    ".\nNhật ký liên quan: "+Number(pre.linked_admin_audit_events||0)+
    ".\n\nKHÔNG THỂ HOÀN TÁC. Ngân hàng, SePay và bản sao lưu bên ngoài không bị xóa.";
-  if(!confirm(warning))return;
-
-  const typed=prompt("Nhập chính xác email để xác nhận xóa vĩnh viễn:", "");
-  if(String(typed||"").trim().toLowerCase()!==email)return;
+  // One explicit 'ok'; DB RPC still validates actor, target ID/email and phrase.
+  const typed=prompt(warning+"\n\nNhập ok để xóa ngay tài khoản này:","");
+  if(String(typed||"").trim().toLowerCase()!=="ok")return;
   const phrase="XOA VINH VIEN:"+email;
-  if(prompt("Xác nhận lần cuối bằng cách nhập nguyên văn:\n"+phrase,"")!==phrase)return;
 
   const {data:done,error:deleteError}=await client.rpc("autotax_admin_permanent_delete_v213",{
    p_target:id,p_expected_email:email,p_confirmation:phrase,p_execute:true

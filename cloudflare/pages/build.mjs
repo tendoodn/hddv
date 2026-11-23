@@ -260,21 +260,26 @@ for(const page of ['index.html','lite/index.html']){
  code.includes('id="autotax-pdf-toolbar-shared-v131"'),
  'R47 PDF centered stylesheet or legacy fullscreen rules incorrect: '+page);
 }
-// R51: real stroke-dashoffset travels the entire SVG rounded perimeter.
-const ledOrbitR51=readFileSync(join(OUTPUT,'web/led-orbit-r51.js'),'utf8');
-new Function(ledOrbitR51); // must parse as browser JavaScript
-for(const token of ['attachShadow','pathLength','stroke-dasharray:125 875',
-  'stroke-dashoffset:-1000','@keyframes atLedTrace','ResizeObserver',
-  'animation:atLedTrace 1.85s linear infinite']){
- assert(ledOrbitR51.includes(token),'Missing traveling SVG LED: '+token);
+// R52: thin clockwise SVG trace; original theme reference must remain its own.
+const ledOrbitR52=readFileSync(join(OUTPUT,'web/led-orbit-r52.js'),'utf8');
+new Function(ledOrbitR52); // must parse as browser JavaScript
+for(const token of ['attachShadow','pathLength','stroke-dasharray:9 991',
+  'calc(var(--at-led-phase) - 1000px)','@keyframes atLedTraceR52','ResizeObserver',
+  'animation:atLedTraceR52 3.8s linear infinite']){
+ assert(ledOrbitR52.includes(token),'Missing traveling SVG LED: '+token);
 }
+assert(!ledOrbitR52.match(/#atSideDownloadBundle,#webLiteHeader,#atSidebarThemeToggle/),
+ 'Theme reference unexpectedly overridden by SVG LED');
+const referenceLED=readFileSync(join(OUTPUT,'web/sidebar-avatar-v24.css'),'utf8');
+assert(referenceLED.includes('atSidebarOriginalLedTravel 3.8s linear infinite'),
+ 'Original light/dark theme LED reference not restored');
 for(const page of ['index.html','lite/index.html']){
  assert(readFileSync(join(OUTPUT,page),'utf8').includes(
-  '/web/led-orbit-r51.js?v=20261123-led-r51'),'LED script missing on '+page);
+  '/web/led-orbit-r52.js?v=20261123-led-r52'),'LED script missing on '+page);
 }
 for(const worker of ['sw.js','lite/sw.js']){
  assert(readFileSync(join(OUTPUT,worker),'utf8').includes(
-  '/web/led-orbit-r51.js?v=20261123-led-r51'),'PWA missing SVG LED asset '+worker);
+  '/web/led-orbit-r52.js?v=20261123-led-r52'),'PWA missing SVG LED asset '+worker);
 }
 // R48: only one LED animation, updated result labels and complete XML
 // cache deletion; keep Web/Lite assets and the PWA cache version aligned.
@@ -356,10 +361,10 @@ for(const page of ['index.html','lite/index.html','web/account-embedded.html']){
  }
  if(page!=='web/account-embedded.html'){
   for(const asset of ['/web/web.css?v=20261123-ui-r50',
-   '/web/sidebar-avatar-v24.css?v=20261123-ui-r50',
+   '/web/sidebar-avatar-v24.css?v=20261123-ui-r52',
    '/web/sidebar-avatar-v24.js?v=20261123-nav-r41'])
    assert(html.includes(asset),'Stale CSS/JS URL on '+page+': '+asset);
-  assert(html.indexOf('sidebar-avatar-v24.css?v=20261123-ui-r50')<html.indexOf('</head>'),
+  assert(html.indexOf('sidebar-avatar-v24.css?v=20261123-ui-r52')<html.indexOf('</head>'),
    'Sidebar CSS loaded after first paint: '+page);
   assert(!html.includes('autotax-test17-cta-border'),'Old LED CSS: '+page);
  }
@@ -379,7 +384,7 @@ for(const route of ['index.html','lite/index.html']){
  const html=readFileSync(join(OUTPUT,route),'utf8');
  for(const id of ['atSidebarToggle','atSidebarClose','atSidebarEdgeToggle'])
   assert(html.includes('id="'+id+'"'),'R41 control missing: '+route+' '+id);
- for(const asset of ['sidebar-avatar-v24.css?v=20261123-ui-r50',
+ for(const asset of ['sidebar-avatar-v24.css?v=20261123-ui-r52',
   'sidebar-avatar-v24.js?v=20261123-nav-r41',
   'premium-shell-v2.js?v=20261123-nav-r41',
   'mobile-sidebar-start-v19.js?v=20261123-nav-r41',
@@ -389,7 +394,7 @@ for(const route of ['index.html','lite/index.html']){
  const worker=route==='index.html'?'sw.js':'lite/sw.js';
  const cache=readFileSync(join(OUTPUT,worker),'utf8');
  for(const asset of ['autotax-splash-r41.css','autotax-splash-r41.js',
-  'sidebar-avatar-v24.css?v=20261123-ui-r50'])
+  'sidebar-avatar-v24.css?v=20261123-ui-r52'])
   assert(cache.includes(asset),'R41 PWA cache missing '+asset);
 }
 const navigationR41=readFileSync(join(OUTPUT,'web/premium-shell-v2.js'),'utf8');
@@ -427,7 +432,7 @@ for(const route of ['index.html','lite/index.html']){
   html.includes('data-at-go="settings-profile"'),
   'Profile setting missing from '+route);
  for(const uri of ['workspace-ui-v11.css?v=20261123-rail-r40',
-  'sidebar-avatar-v24.css?v=20261123-ui-r50',
+  'sidebar-avatar-v24.css?v=20261123-ui-r52',
   'sidebar-avatar-v24.js?v=20261123-nav-r41',
   'premium-shell-v2.js?v=20261123-nav-r41',
   'web.css?v=20261123-ui-r50',
@@ -458,7 +463,7 @@ for(const page of ['index.html','lite/index.html']){
  assert(code.includes('not(#atSidebarEdgeToggle):not(#atSidebarToggle)'),
   'Old global hover translation still controls the sidebar: '+page);
  for(const uri of ['/web/web.css?v=20261123-ui-r50',
-   '/web/sidebar-avatar-v24.css?v=20261123-ui-r50',
+   '/web/sidebar-avatar-v24.css?v=20261123-ui-r52',
    '/web/premium-shell-v2.js?v=20261123-nav-r41'])
   assert(code.includes(uri),'Stale R39 asset on '+page+': '+uri);
 }
@@ -515,7 +520,7 @@ assert(!sideJs.includes('followEdge(')&&!sideJs.includes('appendChild(edge)'),
  'Legacy sidebar positioning still active');
 for(const worker of ['sw.js','lite/sw.js']){
  const js=readFileSync(join(OUTPUT,worker),'utf8');
- assert(js.includes('v158-led-r51'),'Stale service worker cache: '+worker);
+ assert(js.includes('v159-led-r52'),'Stale service worker cache: '+worker);
  const match=js.match(/const\s+(?:STATIC|STATIC_ASSETS)\s*=\s*\[([\s\S]*?)\]/);
  assert(match,'Missing static asset list: '+worker);
  const paths=[...match[1].matchAll(/['"]([^'"]+)['"]/g)].map(m=>m[1].split('?')[0]);

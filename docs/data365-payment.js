@@ -5,7 +5,25 @@ const BASE='https://lggtdlxztweyyzdcjkbg.supabase.co';
 const KEY='sb_publishable_AQwqzKthtToSqBVIVUy7Kw_dzNJMkIn';
 const SUCCESS='Thanh toán thành công, đợi 5-10s để hệ thống cập nhật. Nếu không kích hoạt vui lòng liên hệ quản trị.';
 const $=id=>document.getElementById(id);
-let dialog=null,order=null,timer=null,finishTimer=null,checking=false,client=null,onPaid=()=>{},onClose=()=>{},generation=0;
+let dialog=null,order=null,timer=null,finishTimer=null,checking=false,client=null,onPaid=()=>{},onClose=()=>{},generation=0;function qrFallbackLink(image,url){
+ let link=image.nextElementSibling;
+ if(!link?.classList?.contains('at-qr-fallback')){
+  link=document.createElement('a');link.className='at-qr-fallback';
+  link.rel='noopener noreferrer';link.target='_blank';
+  link.textContent='Mở mã QR trong tab mới';
+  image.after(link);
+ }
+ try{
+  const parsed=new URL(url);
+  if(parsed.protocol!=='https:'||parsed.hostname!=='img.vietqr.io')throw Error('invalid_qr_host');
+  link.href=parsed.href;link.hidden=false;
+ }catch{link.removeAttribute('href');link.hidden=true}
+}
+function hideQrFallback(image){
+ const link=image.nextElementSibling;
+ if(link?.classList?.contains('at-qr-fallback'))link.hidden=true;
+}
+
 function create(){
  if(dialog)return;
  const css=document.createElement('style');
@@ -39,7 +57,7 @@ const setState=(t,kind='')=>{const node=$('data365PayState');node.textContent=t;
 function stopTimers(){clearInterval(timer);clearTimeout(finishTimer);timer=null;finishTimer=null}
 function close(done=false){
  ++generation;stopTimers();order=null;checking=false;
- if(dialog?.open)dialog.close();$('data365PayQr')?.removeAttribute('src');
+ if(dialog?.open)dialog.close();hideQrFallback($('data365PayQr'));$('data365PayQr')?.removeAttribute('src');
  if(done)Promise.resolve().then(()=>onClose()).catch(console.warn);
 }
 async function check(manual=false){
@@ -94,8 +112,11 @@ async function open(opts={}){
   const ref={id:reply.order.order_id,expires,offset,done:false};order=ref;
   const img=$('data365PayQr');
   img.hidden=true;
-  img.onload=()=>{if(order===ref&&seq===generation){img.hidden=false;setState('QR đã sẵn sàng. Chuyển khoản đúng số tiền và nội dung.')}};
-  img.onerror=()=>{if(order===ref&&seq===generation)setState('Ảnh QR tải lỗi. Hãy thử tạo QR mới hoặc dùng thông tin chuyển khoản được máy chủ xác nhận.','error')};
+  img.onload=()=>{if(order===ref&&seq===generation){img.hidden=false;hideQrFallback(img);setState('QR đã sẵn sàng. Chuyển khoản đúng số tiền và nội dung.')}};
+  img.onerror=()=>{if(order===ref&&seq===generation){
+   setState('Ảnh QR tải lỗi. Dùng thông tin chuyển khoản đã xác nhận hoặc mở ảnh gốc.','error');
+   qrFallbackLink(img,url.href);
+  }};
   img.loading='eager';img.decoding='async';img.fetchPriority='high';
   img.src=url.href;
   $('data365PayQrBox').hidden=false;$('data365PayCheck').hidden=false;

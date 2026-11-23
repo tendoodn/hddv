@@ -53,8 +53,26 @@ async function catalog(){
 function cancelTimer(){
  clearInterval(timer);timer=null;checkNow=null;
 }
+function qrFallbackLink(image,url){
+ let link=image.nextElementSibling;
+ if(!link?.classList?.contains('at-qr-fallback')){
+  link=document.createElement('a');link.className='at-qr-fallback';
+  link.rel='noopener noreferrer';link.target='_blank';
+  link.textContent='Mở mã QR trong tab mới';
+  image.after(link);
+ }
+ try{
+  const parsed=new URL(url);
+  if(parsed.protocol!=='https:'||parsed.hostname!=='img.vietqr.io')throw Error('invalid_qr_host');
+  link.href=parsed.href;link.hidden=false;
+ }catch{link.removeAttribute('href');link.hidden=true}
+}
+function hideQrFallback(image){
+ const link=image.nextElementSibling;
+ if(link?.classList?.contains('at-qr-fallback'))link.hidden=true;
+}
 function hideQr(){
- qr.onload=null;qr.onerror=null;qr.removeAttribute('src');qr.hidden=true;
+ qr.onload=null;qr.onerror=null;qr.removeAttribute('src');qr.hidden=true;hideQrFallback(qr);
  download.disabled=true;qrLoading.hidden=true;
 }
 function showActionStatus(message=''){
@@ -177,10 +195,13 @@ async function checkout(mst,coupon){
    ' · '+String(payinfo.account_name||'')+' · MST '+mst+' · Nội dung: '+payinfo.transfer_content;
   qr.onload=()=>{
    if(!isCurrent())return;
-   qrLoading.hidden=true;qr.hidden=false;download.disabled=false;
+   qrLoading.hidden=true;qr.hidden=false;hideQrFallback(qr);
+   download.disabled=false;
   };
   qr.onerror=()=>{
-   if(isCurrent())qrLoading.textContent='Không tải được ảnh QR. Kiểm tra thông tin chuyển khoản phía trên.';
+   if(!isCurrent())return;
+   qrLoading.textContent='Ảnh QR không tải được; dùng thông tin chuyển khoản đã xác nhận hoặc mở ảnh gốc.';
+   qrFallbackLink(qr,url.href);
   };
   qr.decoding='async';qr.loading='eager';qr.fetchPriority='high';qr.src=url.toString();
   countdownRow.hidden=false;check.disabled=false;couponInput.disabled=false;couponApply.disabled=false;

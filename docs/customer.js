@@ -186,6 +186,24 @@ function addText(node,tag,value,className=""){
  return element;
 }
 function setBusy(id,flag){$(id).disabled=!!flag}
+function qrFallbackLink(image,url){
+ let link=image.nextElementSibling;
+ if(!link?.classList?.contains('at-qr-fallback')){
+  link=document.createElement('a');link.className='at-qr-fallback';
+  link.rel='noopener noreferrer';link.target='_blank';
+  link.textContent='Mở mã QR trong tab mới';
+  image.after(link);
+ }
+ try{
+  const parsed=new URL(url);
+  if(parsed.protocol!=='https:'||parsed.hostname!=='img.vietqr.io')throw Error('invalid_qr_host');
+  link.href=parsed.href;link.hidden=false;
+ }catch{link.removeAttribute('href');link.hidden=true}
+}
+function hideQrFallback(image){
+ const link=image.nextElementSibling;
+ if(link?.classList?.contains('at-qr-fallback'))link.hidden=true;
+}
 function showPaymentActionStatus(message=""){
  const status=$("paymentActionStatus");
  status.textContent=message;status.hidden=!message;
@@ -194,7 +212,7 @@ function closePayment(){
  ++paymentRequestEpoch;
  $("paymentQrLoading").hidden=true;
  $("paymentCountdown").closest('[role="timer"]').hidden=true;
- const qr=$("paymentQr");qr.onload=null;qr.onerror=null;qr.hidden=true;
+ const qr=$("paymentQr");qr.onload=null;qr.onerror=null;qr.hidden=true;hideQrFallback(qr);
  $("downloadPaymentQr").disabled=true;
  $("checkPaymentBtn").disabled=true;
  $("paymentCouponStatus").textContent="";
@@ -887,10 +905,13 @@ async function buy(packageCode,button,options={}){
   const qr=$('paymentQr'),loading=$('paymentQrLoading');
   qr.onload=()=>{
    if(paymentOrder!==order||requestEpoch!==paymentRequestEpoch||order.completed||order.expired)return;
-   loading.hidden=true;qr.hidden=false;$("downloadPaymentQr").disabled=false;
+   loading.hidden=true;qr.hidden=false;hideQrFallback(qr);
+   $("downloadPaymentQr").disabled=false;
   };
   qr.onerror=()=>{if(paymentOrder!==order||requestEpoch!==paymentRequestEpoch)return;
-    loading.textContent='Ảnh QR đang tải lỗi. Bạn có thể thử mở lại QR hoặc dùng thông tin chuyển khoản đã hiển thị.';};
+   loading.textContent='Ảnh QR không tải được; dùng thông tin chuyển khoản đã xác nhận hoặc mở ảnh gốc.';
+   qrFallbackLink(qr,result.payment.qr_url);
+  };
   loading.textContent='Đã có thông tin thanh toán. Đang tải ảnh QR…';
   qr.decoding='async';qr.loading='eager';qr.fetchPriority='high';
   qr.src=result.payment.qr_url;

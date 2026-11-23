@@ -510,6 +510,34 @@ html.at-user-embed[data-at-ui-theme="dark"] table th {
  background:#30262f!important;color:#fff!important;
 }
 html.at-user-embed[data-at-ui-theme="dark"] table td {color:#efe9ee!important}
+/* R62: the Tendoo365 payment dialog is a CLONE of #paymentArea.
+   Scope dark palette to both checkout dialogs; preserve QR contrast. */
+html.at-user-embed[data-at-ui-theme="dark"] :is(#tendoo365CheckoutDialog,#tendoo365MstDialog){
+ background:#201a20!important;color:#f5f1f4!important;
+ border-color:#564550!important;color-scheme:dark!important;
+}
+html.at-user-embed[data-at-ui-theme="dark"] :is(#tendoo365CheckoutDialog,#tendoo365MstDialog)
+ :is(h2,p,small,strong,label,.muted,.payment-timer,.payment-info,.payment-terms){
+ color:#f5f1f4!important;-webkit-text-fill-color:#f5f1f4!important;
+}
+html.at-user-embed[data-at-ui-theme="dark"] :is(#tendoo365CheckoutDialog,#tendoo365MstDialog)
+ :is(button.secondary,button:not(.secondary)){
+ border-color:#725460!important;background:#30252d!important;color:#fff!important;
+ -webkit-text-fill-color:#fff!important;
+}
+html.at-user-embed[data-at-ui-theme="dark"] #tendoo365CheckoutDialog .payment-info{
+ background:#30252d!important;border-color:#564550!important;
+}
+html.at-user-embed :is(#paymentArea,#tendoo365CheckoutDialog) .payment-qr[hidden]{
+ display:none!important;
+}
+html.at-user-embed :is(#paymentArea,#tendoo365CheckoutDialog) .payment-qr:not([hidden]){
+ display:block!important;background:#fff!important;
+}
+html.at-user-embed :is(#paymentArea,#tendoo365CheckoutDialog) a.at-qr-fallback{
+ display:inline-flex;justify-content:center;padding:6px 9px;
+ margin:4px auto;color:inherit;text-decoration:underline;font-size:12px;
+}
 </style>
 <style id="at-no-admin-discovery-v8">#adminLink,#adminFooterLink{display:none!important}</style>
 <link rel="stylesheet" href="/web/account-theme-v11.css?v=20261123-cssr34">
@@ -796,10 +824,10 @@ html.at-user-embed[data-at-ui-theme="dark"] table td {color:#efe9ee!important}
 <script src="/auth-extension-bridge.js?v=1.2.30.4.12"></script>
 <script src="./mst-sync.js?v=1.2.30.4.12"></script>
 <script src="./profile-credential.js?v=20261108password12454"></script>
-<script src="./data365-payment.js?v=20261106qrspeed"></script>
+<script src="./data365-payment.js?v=20261123-qr-r62"></script>
 <script src="./account-flow.js?v=20261107pass8"></script>
-<script src="./customer.js?v=20261123-tracuu-r25&amp;payment=20261118checkout-layout&amp;success=20261116autoclose1&amp;gift=off&amp;ui=manualv15"></script>
- <script src="/tendoo365-checkout-v126.js?v=20261118checkout-layout" defer></script>
+<script src="./customer.js?v=20261123-tracuu-r25&amp;payment=20261123-qr-r62&amp;success=20261116autoclose1&amp;gift=off&amp;ui=manualv15"></script>
+ <script src="/tendoo365-checkout-v126.js?v=20261123-qr-r62" defer></script>
 <script src="./account-settings-v120.js?v=20261123-avatar-r28"></script>
 <script src="./combo-portal-v118.js?v=1118combo3"></script>
 <style>

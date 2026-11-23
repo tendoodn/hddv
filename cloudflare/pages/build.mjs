@@ -421,8 +421,8 @@ assert(cacheR48.includes('Xóa XML cục bộ thất bại.') &&
 for(const p of ['index.html','lite/index.html']){
  const markup=readFileSync(join(OUTPUT,p),'utf8');
  assert(markup.includes('<span class="at-side-copy">TRA CỨU</span>') &&
- markup.includes('web-results.js?v=20261123-pdfcenter-r61') &&
- markup.includes('invoice-cache-v120.js?v=20261123-pdfcenter-r61'),
+ markup.includes('web-results.js?v=20261123-ui-r48') &&
+ markup.includes('invoice-cache-v120.js?v=20261123-ui-r48'),
  'R48 workspace/sidebar not updated: '+p);
 }
 // Cache-busting tokens can advance without changing the required sidebar

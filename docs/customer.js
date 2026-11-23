@@ -204,6 +204,24 @@ function hideQrFallback(image){
  const link=image.nextElementSibling;
  if(link?.classList?.contains('at-qr-fallback'))link.hidden=true;
 }
+// One provider-independent QR image service for every AutoTax checkout.
+async function saveQrImage(image,filename){
+ const src=image?.src;
+ if(!src||image.hidden)throw Error('Không có ảnh QR hợp lệ để tải.');
+ const url=new URL(src);
+ if(url.protocol!=='https:'||url.hostname!=='img.vietqr.io')
+  throw Error('Nguồn QR không hợp lệ.');
+ const res=await fetch(url.href,{mode:'cors',cache:'no-store'});
+ if(!res.ok)throw Error('Không tải được ảnh QR.');
+ const blob=await res.blob();
+ if(!blob.type.startsWith('image/'))throw Error('Máy chủ không trả ảnh.');
+ const objectUrl=URL.createObjectURL(blob);
+ try{
+  const link=document.createElement('a');link.href=objectUrl;link.download=filename;
+  document.body.append(link);link.click();link.remove();
+ }finally{setTimeout(()=>URL.revokeObjectURL(objectUrl),15000)}
+}
+window.AutoTaxSharedQr=Object.freeze({qrFallbackLink,hideQrFallback,saveQrImage});
 function showPaymentActionStatus(message=""){
  const status=$("paymentActionStatus");
  status.textContent=message;status.hidden=!message;
@@ -1056,22 +1074,15 @@ $("closePaymentBtn").addEventListener("click",()=>{
 $("paymentArea").addEventListener("cancel",e=>e.preventDefault());
 $("downloadPaymentQr").addEventListener("click",async()=>{
  if($("paymentArea").dataset.atCheckoutOwner==='tendoo365')return;
- const btn=$("downloadPaymentQr"),src=$("paymentQr").src;
- if(!paymentOrder||paymentOrder.expired||paymentOrder.completed||!src||$("paymentQr").hidden)return;
+ const btn=$("downloadPaymentQr"),image=$("paymentQr"),src=image.src;
+ if(!paymentOrder||paymentOrder.expired||paymentOrder.completed||!src||image.hidden)return;
  btn.disabled=true;
  try{
-  const qrUrl=new URL(src);
-  if(qrUrl.protocol!=="https:"||qrUrl.hostname!=="img.vietqr.io")throw Error("Nguồn QR không hợp lệ.");
-  const res=await fetch(src,{mode:"cors",cache:"no-store"});
-  if(!res.ok)throw Error("Không tải được ảnh QR.");
-  const blob=await res.blob();if(!blob.type.startsWith("image/"))throw Error("Máy chủ không trả ảnh.");
-  const objectUrl=URL.createObjectURL(blob);
-  const a=document.createElement("a");a.href=objectUrl;a.download="AutoTax-QR-"+paymentOrder.packageCode+".png";
-  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(objectUrl),15000);
- }catch(e){
+  await saveQrImage(image,"AutoTax-QR-"+paymentOrder.packageCode+".png");
+ }catch{
   window.open(src,"_blank","noopener,noreferrer");
   showMessage("Ảnh QR đã mở ở tab mới; nếu trình duyệt chặn tải, hãy chọn Lưu ảnh.",true);
- }finally{btn.disabled=$("paymentQr").hidden}
+ }finally{btn.disabled=image.hidden}
 });
 $("checkPaymentBtn").addEventListener("click",()=>{
  if($("paymentArea").dataset.atCheckoutOwner==='tendoo365')return;

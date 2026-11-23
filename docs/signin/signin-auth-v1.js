@@ -23,6 +23,8 @@
  function message(id,value='',error=false){
   const el=$(id);if(!el)return;el.textContent=value;el.hidden=!value;
   el.classList.toggle('error',error);
+  el.classList.toggle('autotax-signup-success',id==='webLoginStatus'&&!error&&
+   value==='Đã gửi yêu cầu đăng ký. Vui lòng xác minh email rồi đăng nhập.');
  }
  let screenChangeId=0,finishScreenTransition=null;
  function showScreen(id,focus=true){

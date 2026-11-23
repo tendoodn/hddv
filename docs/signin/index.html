@@ -5527,7 +5527,7 @@ html[data-at-theme="dark"] #goi .text-amber-300 {
 <link rel="stylesheet" href="/signin/r28/signin-swipe-nav-r17.css?v=a6a1fa4">
 <script defer src="/assets/signin-scene2-active-motion-r16.js?v=20261122-gentle17"></script>
 <script defer src="/signin/r28/landing-pricing-dialog-r11.js?v=a6a1fa4"></script>
-<link rel="stylesheet" href="/signin/r45-scene-fit.css?v=20261123-r46">
+<link rel="stylesheet" href="/signin/r45-scene-fit.css?v=20261123-scenes-r55">
 <script defer src="/signin/r45-pdf-engine.js?v=20261123-r45"></script>
 </head>
 <body class="overflow-x-clip antialiased">
@@ -5968,6 +5968,14 @@ html[data-at-theme="dark"] #goi .text-amber-300 {
   const railLinks = [...document.querySelectorAll('.scene-dot')];
   const sceneSections = [...document.querySelectorAll('main .scene-section')];
   const setActiveScene = (sectionId) => {
+    // The dedicated scene director owns an explicit smooth navigation.
+    // Do not let the older IntersectionObserver or scroll painter steal
+    // the selected red rail number while that movement is underway.
+    if(root.classList.contains('at-r17-link-scrolling')){
+      const requested=decodeURIComponent(location.hash.slice(1));
+      if(railLinks.some(link=>link.getAttribute('href')==='#'+requested))
+        sectionId=requested;
+    }
     for (const scene of sceneSections) scene.classList.toggle('is-current-scene', scene.id === sectionId);
     for (const link of [...navLinks, ...railLinks]) {
       const active = link.getAttribute('href') === `#${sectionId}`;
@@ -5979,23 +5987,8 @@ html[data-at-theme="dark"] #goi .text-amber-300 {
   // A single shared state writer for rail, header and the scroll director.
   window.AutoTaxMarkSceneActive=setActiveScene;
   setActiveScene((document.querySelector('[data-story-panel]')||sceneSections[0]||{id:'dang-nhap'}).id);
-  let curtainTimeout;
-  for (const link of document.querySelectorAll('a[href^="#"]')) {
-    link.addEventListener('click', (event) => {
-      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-      const target = document.getElementById(link.getAttribute('href').slice(1));
-      if (!target || !target.classList.contains('scene-section') || reduced) return;
-      event.preventDefault();
-      clearTimeout(curtainTimeout);
-      root.classList.remove('scene-transitioning');
-      void root.offsetWidth;
-      root.classList.add('scene-transitioning');
-      target.scrollIntoView({behavior:'smooth',block:'start'});
-      history.replaceState(null,'',`#${target.id}`);
-      setActiveScene(target.id);
-      curtainTimeout = window.setTimeout(() => root.classList.remove('scene-transitioning'), 680);
-    });
-  }
+  // R55: navigation is owned exclusively by the preserved R28 scene director;
+  // the legacy bubble scrollIntoView/offsetWidth handler was removed.
   if ('IntersectionObserver' in window) {
     const revealObserver = new IntersectionObserver((entries, observer) => {
       for (const entry of entries) {
@@ -6119,10 +6112,12 @@ html[data-at-theme="dark"] #goi .text-amber-300 {
       const signed=(1-entering)-exiting;
       const distance=Math.min(1,Math.abs(signed));
       section.style.setProperty('--chapter-slide',(signed*(index%2===0?-48:48)).toFixed(1)+'px');
-      section.style.setProperty('--chapter-rise',(signed*85).toFixed(1)+'px');
+      section.style.setProperty('--chapter-rise',
+       (signed*(section.id==='tinh-huong'?24:85)).toFixed(1)+'px');
       section.style.setProperty('--chapter-tilt',(signed*4.2).toFixed(2)+'deg');
       section.style.setProperty('--chapter-scale',(1-distance*.065).toFixed(4));
-      section.style.setProperty('--chapter-opacity',(1-distance*.22).toFixed(3));
+      section.style.setProperty('--chapter-opacity',
+       (1-distance*(section.id==='tinh-huong'?.06:.22)).toFixed(3));
       section.style.setProperty('--chapter-sweep',(-120+240*entering).toFixed(1)+'%');
       section.style.setProperty('--chapter-flash',(Math.sin(Math.PI*entering)*.34*(1-exiting)).toFixed(3));
       section.style.setProperty('--chapter-ambient',(.45+.55*(1-distance)).toFixed(3));

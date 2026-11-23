@@ -204,7 +204,7 @@ for(const scene of ['dang-nhap','trang-chu','ai-tendoo','tinh-nang','giai-phap',
  assert(signinR28Html.includes('id="'+scene+'"'),'R28 story scene removed: '+scene);
 }
 for(const asset of ['r45-scene-fit.css','r45-pdf-engine.js']){
- const query=asset==='r45-scene-fit.css'?'20261123-r46':'20261123-r45';
+ const query=asset==='r45-scene-fit.css'?'20261123-scenes-r55':'20261123-r45';
  assert(signinR28Html.includes('/signin/'+asset+'?v='+query),
   'R45 scene/preview asset missing: '+asset);
 }
@@ -214,11 +214,22 @@ assert(!signinR28Html.includes('const pdfModes = {'),
 // modified. Web/Lite PDF viewers use one centered stylesheet, not v127/v129.
 const r45SceneCss=readFileSync(join(OUTPUT,'signin/r45-scene-fit.css'),'utf8');
 const r45SceneJs=readFileSync(join(OUTPUT,'signin/r45-pdf-engine.js'),'utf8');
+// R55: preserve R28 original assets while removing the duplicate legacy
+// bubble navigation and keeping each scroll scene distinct.
+assert(signinR28Html.includes("root.classList.contains('at-r17-link-scrolling')"),
+ 'Explicit rail click must remain highlighted while scrolling');
+assert(!signinR28Html.includes('let curtainTimeout;'),
+ 'Duplicate legacy scene click handler still active');
+assert(r45SceneCss.includes("min-height:calc(100dvh - 72px)") &&
+ r45SceneCss.includes("rotate:-5deg") &&
+ r45SceneCss.includes("height:auto!important"),
+ 'Scene 05–09 boundaries/tilt/card height regressed');
+
 const r45PdfViewer=readFileSync(join(OUTPUT,'web/pdf-viewer-center-r45.css'),'utf8');
 for(const id of ['#trang-chu','#pdf-source','#he-sinh-thai',
  '#tinh-huong','#lien-he'])
  assert(r45SceneCss.includes(id),'R45 scene fit missing: '+id);
-assert(r45SceneCss.includes('rotate:-15deg') &&
+assert(r45SceneCss.includes('rotate:-5deg') &&
  r45SceneCss.includes('white-space:nowrap!important') &&
  r45SceneCss.includes('#atR45PdfSampleDialog'),
  'R45 card tilt, single-line heading or centered sample popup missing');

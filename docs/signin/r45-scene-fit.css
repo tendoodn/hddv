@@ -5,6 +5,17 @@
  * Match R28 desktop by WIDTH, not the physical screen height.
  * These are final values at SOURCE; do not layer a new override sheet. */
 @media (min-width:1100px) {
+ /* R55: each numbered scene owns its full viewport before the next
+    scene begins. Use min-height (never a fixed height) so 08's two rows
+    expand naturally, avoiding the 05/06, 06/07 and 08/09 overlap. */
+ html.at-signin-page :is(#pdf-source,#he-sinh-thai,#quy-trinh,#tinh-huong,#goi).scene-section{
+  box-sizing:border-box!important;
+  min-height:calc(100dvh - 72px)!important;
+  clear:both!important;
+ }
+ html.at-signin-page :is(#pdf-source,#he-sinh-thai,#quy-trinh,#tinh-huong,#goi).scene-section>.site-container{
+  position:relative;min-width:0;
+ }
  /* Scene 02: lift the RIGHT device group, not the scene transition parent. */
  html.at-signin-page #story-reel #trang-chu.story-panel
  .story-layout > .story-visual.dashboard-stage{
@@ -36,7 +47,7 @@
   margin-top:10px!important;
  }
  html.at-signin-page #pdf-source .pdf-demo{
-  rotate:-15deg!important;scale:.83!important;
+  rotate:-5deg!important;scale:.83!important;
   transform-origin:50% 50%!important;
   padding:16px!important;
   margin:-10px 8px -10px 0!important;
@@ -80,7 +91,7 @@
   gap:12px!important;margin-top:0!important;
  }
  html.at-signin-page #he-sinh-thai .ecosystem-card{
-  min-height:0!important;height:clamp(315px,49vh,385px)!important;
+  min-height:clamp(315px,49vh,385px)!important;height:auto!important;
   padding:clamp(12px,1vw,17px)!important;
  }
  html.at-signin-page #he-sinh-thai .ecosystem-card h3{
@@ -104,7 +115,8 @@
  /* Scene 08: reduce 100px of wasted lead-in and keep the COMPLETE
     top-row cards visible with four rounded edges in the viewport. */
  html.at-signin-page #tinh-huong.scene-section{
-  padding-top:8px!important;padding-bottom:14px!important;
+  padding-top:clamp(12px,2.5vh,25px)!important;
+  padding-bottom:clamp(45px,7vh,75px)!important;
  }
  html.at-signin-page #tinh-huong .site-container > .reveal{
   align-items:flex-start!important;gap:12px!important;
@@ -209,6 +221,14 @@ html.at-signin-page #pdf-source .pdf-demo .flow-node{
 #atR45PdfSampleDialog .at-r45-sample-body img{
  display:block;width:100%;max-width:760px;height:auto;max-height:none;
  margin:0 auto;object-fit:contain;background:#fff;
+}
+/* The smaller landscape browser also needs distinct scene boundaries,
+   but naturally growing content remains in the normal document flow. */
+@media(min-width:820px) and (max-width:1099px){
+ html.at-signin-page :is(#pdf-source,#he-sinh-thai,#quy-trinh,#tinh-huong,#goi).scene-section{
+  box-sizing:border-box!important;min-height:calc(100dvh - 72px)!important;
+  clear:both!important;
+ }
 }
 @media(max-width:1099px){
  html.at-signin-page #pdf-source .pdf-demo{rotate:0deg}

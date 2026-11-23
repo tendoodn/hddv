@@ -11,34 +11,51 @@ const themeJS=read('theme-browser-v13.js');
 const login=read('signin/index.html');
 const web=read('index.html'),lite=read('lite/index.html');
 
-test('desktop browser-exposed dark preference changes both UI and browser theme',()=>{
- let dark=false,listener=()=>{},dispatches=0;
- const root={dataset:{}},meta={content:''};
- const mq={get matches(){return dark},addEventListener:(event,callback)=>{if(event==='change')listener=callback}};
- const window={addEventListener:()=>{},dispatchEvent:()=>{dispatches++}};
- const document={documentElement:root,querySelector:()=>meta,addEventListener:()=>{},hidden:false};
- const matchMedia=query=>query.includes('prefers-color-scheme')?mq:{matches:false};
- runInNewContext(themeJS,{window,document,matchMedia,navigator:{},Event:class{},localStorage:{removeItem:()=>{}}});
+const themeHarness=(embedded=false,initialTheme='dark',saved='light')=>{
+ const listeners=new Map(),storageWrites=[];
+ const root={
+  dataset:embedded?{atUiTheme:initialTheme}:{},
+  classList:{contains:name=>embedded&&name==='at-user-embed'},
+  style:{}
+ };
+ const document={
+  documentElement:root,
+  querySelector:()=>null,querySelectorAll:()=>[],
+  addEventListener:(name,cb)=>listeners.set('document:'+name,cb)
+ };
+ const window={
+  addEventListener:(name,cb)=>listeners.set('window:'+name,cb),
+  dispatchEvent:()=>{}
+ };
+ const localStorage={
+  getItem:()=>saved,
+  setItem:(k,v)=>storageWrites.push([k,v])
+ };
+ runInNewContext(themeJS,{window,document,localStorage,CustomEvent:class{}});
+ return {root,window,listeners,storageWrites};
+};
+test('top-level Web/Lite uses saved explicit theme and allows user switch',()=>{
+ const {root,window,storageWrites}=themeHarness(false,'dark','light');
  assert.equal(root.dataset.atTheme,'light');
- assert.equal(root.dataset.atThemeSource,'browser-preference');
- dark=true;listener();
+ assert.equal(root.dataset.atThemeSource,'user');
+ window.AutoTaxTheme.set('dark');
  assert.equal(root.dataset.atTheme,'dark');
- assert.equal(meta.content,'#101114');
- assert.equal(dispatches,1);
- dark=false;listener();assert.equal(root.dataset.atTheme,'light');
- assert.equal(dispatches,2);
+ assert.equal(root.style.colorScheme,'dark');
+ assert.equal(storageWrites.at(-1)[1],'dark');
 });
-test('standalone PWA uses system-reported theme and retains no manual switch',()=>{
- const root={dataset:{}};
- runInNewContext(themeJS,{
-  document:{documentElement:root,querySelector:()=>null,addEventListener:()=>{},hidden:false},
-  window:{addEventListener:()=>{},dispatchEvent:()=>{}},
-  navigator:{standalone:true},Event:class{},
-  matchMedia:expr=>({matches:expr.includes('prefers-color-scheme'),addEventListener:()=>{}}),
-  localStorage:{removeItem:()=>{}}
- });
+test('embedded account never overwrites parent dark theme with its own saved light',()=>{
+ const {root,window,storageWrites}=themeHarness(true,'dark','light');
+ assert.equal(root.dataset.atUiTheme,'dark');
  assert.equal(root.dataset.atTheme,'dark');
- assert.equal(root.dataset.atThemeSource,'system-pwa');
+ assert.equal(root.dataset.atThemeSource,'parent');
+ root.dataset.atUiTheme='light';
+ window.AutoTaxTheme.apply();
+ assert.equal(root.dataset.atTheme,'light');
+ assert.equal(root.style.colorScheme,'light');
+ root.dataset.atUiTheme='dark';
+ window.AutoTaxTheme.apply();
+ assert.equal(root.dataset.atTheme,'dark');
+ assert.equal(storageWrites.length,0);
  for(const page of [web,lite]){
   assert.match(page,/theme-browser-v13\.js/);
   assert.doesNotMatch(page,/id="atThemeToggle"|id="atMobileThemeToggle"/);

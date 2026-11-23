@@ -4,32 +4,43 @@
  const root=document.documentElement,key='autotax-theme-choice';
  let selected='light';
  try{const saved=localStorage.getItem(key);if(saved==='light'||saved==='dark')selected=saved}catch{}
- const effective=()=>selected;
+ // An embedded account page inherits Web/Lite's explicit theme.
+ // Never replace the parent's color with this iframe's stored preference.
+ const embedded=()=>root.classList?.contains('at-user-embed')===true;
+ const effective=()=>{
+  const inherited=root.dataset.atUiTheme;
+  return embedded()&&(inherited==='light'||inherited==='dark')?inherited:selected;
+ };
  const apply=()=>{
+  const current=effective();
   const before=root.dataset.atTheme;
-  root.dataset.atTheme=selected;
-  root.dataset.atUiTheme=selected;
-  root.dataset.atThemeChoice=selected;
-  root.dataset.atThemeSource='user';
-  root.style.colorScheme=selected;
+  root.dataset.atTheme=current;
+  root.dataset.atUiTheme=current;
+  root.dataset.atThemeChoice=current;
+  root.dataset.atThemeSource=embedded()?'parent':'user';
+  root.style.colorScheme=current;
   const meta=document.querySelector('meta[name="theme-color"]:not([media])');
-  if(meta)meta.content=selected==='light'?'#f3f5f7':'#101114';
-  if(before!==selected)window.dispatchEvent(new CustomEvent('autotax-theme-change',{detail:{theme:selected}}));
+  if(meta)meta.content=current==='light'?'#f3f5f7':'#101114';
+  if(before!==current)window.dispatchEvent(new CustomEvent('autotax-theme-change',{detail:{theme:current}}));
   document.querySelectorAll('[data-at-theme-toggle]').forEach(btn=>{
-   btn.textContent=selected==='light'?'Chế độ tối':'Chế độ sáng';
-   btn.setAttribute('aria-label','Chuyển sang '+(selected==='light'?'chế độ tối':'chế độ sáng'));
-   btn.setAttribute('aria-pressed',String(selected==='dark'));
-   btn.dataset.atThemeState=selected;
+   btn.textContent=current==='light'?'Chế độ tối':'Chế độ sáng';
+   btn.setAttribute('aria-label','Chuyển sang '+(current==='light'?'chế độ tối':'chế độ sáng'));
+   btn.setAttribute('aria-pressed',String(current==='dark'));
+   btn.dataset.atThemeState=current;
   });
-  return selected;
+  return current;
  };
  const set=theme=>{
   if(theme!=='light'&&theme!=='dark')return apply();
+  if(embedded()){
+   root.dataset.atUiTheme=theme;
+   return apply();
+  }
   selected=theme;
   try{localStorage.setItem(key,selected)}catch{}
   return apply();
  };
- window.AutoTaxTheme={effective,apply,getChoice:effective,set,toggle:()=>set(selected==='light'?'dark':'light')};
+ window.AutoTaxTheme={effective,apply,getChoice:effective,set,toggle:()=>set(effective()==='light'?'dark':'light')};
  apply();
  document.addEventListener('click',event=>{
   const toggle=event.target.closest('[data-at-theme-toggle]');

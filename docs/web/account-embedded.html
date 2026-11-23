@@ -10,7 +10,10 @@
   const root=document.documentElement;
   root.classList.add('at-user-embed');
   const applyTheme=theme=>{
-   if(theme==='light'||theme==='dark')root.dataset.atUiTheme=theme;
+   if(theme!=='light'&&theme!=='dark')return;
+   root.dataset.atUiTheme=theme;
+   // Synchronize the actual browser scheme after parent postMessage.
+   window.AutoTaxTheme?.apply?.();
   };
   applyTheme(query.get('ui_theme'));
   window.addEventListener('message',event=>{
@@ -20,7 +23,7 @@
  }catch(error){console.warn('Không đồng bộ được chủ đề giao diện tài khoản:',error)}
 })();
 </script>
-<script src="/theme-browser-v13.js?v=20261121-manual-v15"></script>
+<script src="/theme-browser-v13.js?v=20261123-theme-r38"></script>
 <script src="/autotax-contract.js?v=1.3.0.1"></script>
 <meta name="application-version" content="1.3.0.1">
 <script src="/mobile-rules-v126.js?v=20261121-v1301"></script><meta name="robots" content="noindex,nofollow"><meta name="description" content="Đăng nhập và quản lý tài khoản AutoTax, gói sử dụng và phân quyền nhóm.">
@@ -90,7 +93,7 @@ button:hover:not(:disabled){filter:brightness(.97)}
 .mst-accordion summary small{margin-left:auto}
 #webAddMstForm input{width:auto;flex:1 1 200px}
 #webAddMstForm button{white-space:nowrap}
-input:focus,select:focus{outline:2px solid #e6001240;border-color:#e60012}
+input:not([type=checkbox]):focus,select:focus{outline:2px solid #e6001240;border-color:#e60012}
 .license-token{color:#b00014}
 
 
@@ -205,7 +208,7 @@ header .portal-header-actions{display:flex;align-items:center;gap:8px;width:auto
 .autotax-signup-dialog form{display:flex;flex-direction:column;gap:9px}
 .autotax-signup-dialog label{font-weight:700;font-size:13px}
 .autotax-signup-dialog input{display:block;width:100%;min-width:0;padding:11px 12px;border-radius:9px;border:1px solid #cfd4db;background:#fff;color:#20242a;font:inherit}
-.autotax-signup-dialog input:focus{outline:2px solid #e60012;outline-offset:1px}
+.autotax-signup-dialog input:not([type=checkbox]):focus{outline:2px solid #e60012;outline-offset:1px}
 .autotax-signup-dialog .autotax-signup-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .autotax-signup-dialog h2{font-size:21px;margin:0}
 .autotax-signup-dialog .actions{display:flex;gap:10px;flex-wrap:wrap;padding-top:8px}
@@ -293,7 +296,7 @@ header .portal-header-actions{display:flex;align-items:center;gap:8px;width:auto
 .autotax-signup-dialog label,.autotax-signup-dialog h2{color:#f7f7f9!important}
 .autotax-signup-dialog p,.autotax-signup-dialog .muted,.autotax-signup-dialog small{color:#d1d5db!important}
 .autotax-signup-dialog input:not([type="file"]){box-sizing:border-box;background:#272831!important;color:#fff!important;border:1px solid #50505b!important;border-radius:9px!important;min-height:41px!important;padding:9px 11px!important}
-.autotax-signup-dialog input:focus{outline:2px solid #e1697e!important;outline-offset:1px}
+.autotax-signup-dialog input:not([type=checkbox]):focus{outline:2px solid #e1697e!important;outline-offset:1px}
 .autotax-signup-dialog .actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}
 .autotax-signup-dialog .actions button{white-space:normal!important;min-height:41px!important;border-radius:9px!important}
 .autotax-signup-dialog button:not(.secondary){background:#c12c43!important;color:#fff!important;border-color:#c12c43!important}
@@ -521,7 +524,7 @@ html.at-user-embed[data-at-ui-theme="dark"] table td {color:#efe9ee!important}
 <script defer src="/web/mobile-display-r25.js?v=20261123-r25"></script>
 <script defer src="/assets/content-protection-v1.js?v=20261123-r25"></script>
 <link rel="stylesheet" href="/web/ux-fixes-v132.css?v=20261121-ux132">
-<link rel="stylesheet" href="/web/account-contrast-r31.css?v=20261123-modal-r37b">
+<link rel="stylesheet" href="/web/account-contrast-r31.css?v=20261123-theme-r38">
 </head>
 <body>
 <div id="atLiquidGlass" aria-hidden="true"></div>

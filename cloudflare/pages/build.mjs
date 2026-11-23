@@ -96,7 +96,7 @@ const REQUIRED=['index.html','lite/index.html','web/account-embedded.html','admi
 for(const file of REQUIRED)assert(existsSync(join(OUTPUT,file)),'Missing critical website file: '+file);
 // Regression guard: the same contrast stylesheet must reach both workspace
 // shells and the embedded account dialog, including mobile/PWA presentations.
-const contrastAsset='/web/account-contrast-r31.css?v=20261123-modal-r37b';
+const contrastAsset='/web/account-contrast-r31.css?v=20261123-theme-r38';
 for(const page of ['index.html','lite/index.html','web/account-embedded.html']){
  const html=readFileSync(join(OUTPUT,page),'utf8');
  assert(html.includes(contrastAsset),'Missing R31 light/dark account UI on '+page);
@@ -256,6 +256,19 @@ for(const value of ['--at-mst-strip-bg','#mstProfilesWeb > .mst-quick-row',
  '#mstPermissionSearch::placeholder','#mstGrantUnlock']) {
  assert(accountContrast.includes(value),'R36 MST toolbar theme missing: '+value);
 }
+// R38: fail deployment if embedded account theme syncing or form alignment regresses.
+const themeRuntime=readFileSync(join(OUTPUT,'theme-browser-v13.js'),'utf8');
+assert(themeRuntime.includes("root.dataset.atThemeSource=embedded()?'parent':'user'") &&
+ themeRuntime.includes("root.dataset.atUiTheme=theme"),
+ 'R38 embedded parent theme contract missing');
+const accountMarkup=readFileSync(join(OUTPUT,'web/account-embedded.html'),'utf8');
+assert(accountMarkup.includes('window.AutoTaxTheme?.apply?.()') &&
+ accountMarkup.includes('/theme-browser-v13.js?v=20261123-theme-r38'),
+ 'R38 embedded theme message bridge missing');
+const accountR38Css=readFileSync(join(OUTPUT,'web/account-contrast-r31.css'),'utf8');
+assert(accountR38Css.includes('#autotaxTeamCreateForm:not([hidden])') &&
+ accountR38Css.includes('input[type=checkbox]:focus-visible'),
+ 'R38 group form / permission focus CSS missing');
 // R37: no fixed white-background purchase popup or permanent green-bordered
 // permission field may ship. All account modes use the same theme tokens.
 const r37Account=readFileSync(join(OUTPUT,'web/account-embedded.html'),'utf8');
@@ -281,7 +294,7 @@ assert(!sideJs.includes('followEdge(')&&!sideJs.includes('appendChild(edge)'),
  'Legacy sidebar positioning still active');
 for(const worker of ['sw.js','lite/sw.js']){
  const js=readFileSync(join(OUTPUT,worker),'utf8');
- assert(js.includes('v146-modal-r37b'),'Stale service worker cache: '+worker);
+ assert(js.includes('v147-theme-r38'),'Stale service worker cache: '+worker);
  const match=js.match(/const\s+(?:STATIC|STATIC_ASSETS)\s*=\s*\[([\s\S]*?)\]/);
  assert(match,'Missing static asset list: '+worker);
  const paths=[...match[1].matchAll(/['"]([^'"]+)['"]/g)].map(m=>m[1].split('?')[0]);

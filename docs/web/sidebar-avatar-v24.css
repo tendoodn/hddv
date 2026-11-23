@@ -40,13 +40,30 @@ html.at-workspace-route #atSidebar .at-side-greeting.is-long span{
 }
 html.at-workspace-route body > #atSidebarEdgeToggle {
   display:flex;align-items:center;justify-content:center;
-  position:fixed;left:207px;top:72px;
+  position:fixed;left:207px;top:18px;
   width:30px;height:30px;z-index:115;
   padding:0;border-radius:50%;border:1px solid var(--at-border);
   background:var(--at-nav);color:var(--at-ink);
-  box-shadow:0 4px 14px #0003;cursor:pointer;
-  font:800 17px/1 Inter,Arial,sans-serif;
+  box-shadow:0 2px 8px #0002;cursor:pointer;
+  appearance:none;isolation:isolate;overflow:hidden;
+  font:400 12px/1 Inter,Arial,sans-serif;
   transition:left .18s ease,background-color .15s;
+}
+/* One thin, CSS-drawn chevron: no thick typographic «/» or stray pseudo layers. */
+html.at-workspace-route body > #atSidebarEdgeToggle::before,
+html.at-workspace-route body > #atSidebarEdgeToggle::after{
+  content:none!important;display:none!important;
+}
+html.at-workspace-route body > #atSidebarEdgeToggle > span{
+  display:block;width:9px;height:9px;flex:0 0 9px;
+  box-sizing:border-box;font-size:0!important;
+  border-left:1.5px solid currentColor;
+  border-bottom:1.5px solid currentColor;
+  transform:rotate(45deg);margin-left:4px;
+  pointer-events:none;
+}
+html.at-workspace-route body > #atSidebarEdgeToggle > span.is-pointing-right{
+  transform:rotate(225deg);margin-left:-4px;
 }
 html.at-workspace-route body > #atSidebarEdgeToggle:hover,
 html.at-workspace-route #atSidebar .at-side-toggle:hover {

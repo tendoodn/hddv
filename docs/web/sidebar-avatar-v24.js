@@ -41,7 +41,9 @@
  syncNavState();
 
  const syncAvatar=()=>{
-  const fallback='/assets/autotax-avatar-fill-v1.svg?v=20261116a';
+  const fallback='/assets/autotax-favicon-browser-'+
+   (root.dataset.atTheme==='dark'?'dark':'light')+
+   '-v13.png?v=20261123-avatar-r28';
   const src=webAvatar?.getAttribute('src')||fallback;
   if(avatar.getAttribute('src')!==src)avatar.setAttribute('src',src);
  };
@@ -77,6 +79,7 @@
  document.addEventListener('autotax-web-account-ready',()=>{
   syncAvatar();syncName();
  });
+ window.addEventListener('autotax-theme-change',syncAvatar);
  window.addEventListener('resize',scheduleMeasure,{passive:true});
  if('ResizeObserver'in window)new ResizeObserver(scheduleMeasure).observe(greet);
  if(document.fonts?.ready)document.fonts.ready.then(scheduleMeasure).catch(()=>{});

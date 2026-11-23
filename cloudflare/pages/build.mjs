@@ -126,6 +126,8 @@ for(const page of ['signin/index.html','gioi-thieu/index.html']){
  assert(!html.includes('desktop-cinematic-scenes-v4'),
   'V4 scene director accidentally regressed V8 motion on '+page);
 }
+// Cache-busting tokens can advance without changing the required sidebar
+// filenames; assert the referenced assets, not an outdated query string.
 // Sidebar V24 is intentionally shared by the Web and Lite workspaces.
 // Check that neither a PWA/mobile refactor nor a future packaging change can
 // silently restore the old four-button account bar or route inbox to a page.
@@ -137,8 +139,8 @@ for(const file of ['index.html','lite/index.html']){
   'id="atSidebarEdgeToggle"','id="atSettingsSection"',
   'Mua gói &amp; cấp quyền','id="atInboxDialog"',
   'id="atInboxFrame"','id="atInboxClose"',
-  '/web/sidebar-avatar-v24.css?v=20261123-sidebar-v24',
-  '/web/sidebar-avatar-v24.js?v=20261123-sidebar-v24',
+  '/web/sidebar-avatar-v24.css?v=',
+  '/web/sidebar-avatar-v24.js?v=',
   '/web/premium-shell-v2.js?v=20261123-inbox-v24',
   '/mobile-sidebar-start-v19.js?v=20261123-avatar-v24'
  ])assert(workspace.includes(required),label+' sidebar V24 missing: '+required);

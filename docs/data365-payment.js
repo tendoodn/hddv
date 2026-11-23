@@ -39,6 +39,12 @@ function create(){
  '#data365PaymentDialog .actions button{padding:10px 14px;border:1px solid #ccd1d9;border-radius:9px;color:#1f2937;background:#e5e7eb;font-weight:800;cursor:pointer}'+
  '#data365PaymentDialog #data365PayCheck{background:#b91c1c;color:white}'+
  '#data365PaymentDialog [hidden]{display:none!important}';
+ css.textContent+=
+ 'html[data-at-ui-theme="dark"] #data365PaymentDialog,html[data-at-theme="dark"] #data365PaymentDialog{background:#20252d!important;color:#f3f6fa!important;border-color:#556071!important;color-scheme:dark!important}'+
+ 'html[data-at-ui-theme="light"] #data365PaymentDialog,html[data-at-theme="light"] #data365PaymentDialog{background:#fff!important;color:#182336!important;border-color:#ccd5e1!important;color-scheme:light!important}'+
+ 'html[data-at-ui-theme="dark"] #data365PaymentDialog .state:not(.success):not(.error),html[data-at-theme="dark"] #data365PaymentDialog .state:not(.success):not(.error){background:#273a52!important;color:#dbeafe!important}'+
+ 'html[data-at-ui-theme="dark"] #data365PaymentDialog .actions button,html[data-at-theme="dark"] #data365PaymentDialog .actions button{background:#303846!important;color:#f6f8fb!important;border-color:#657184!important}'+
+ 'html[data-at-ui-theme="dark"] #data365PaymentDialog .detail,html[data-at-theme="dark"] #data365PaymentDialog .detail{color:#f6f8fb!important}';
  document.head.append(css);
  dialog=document.createElement('dialog');dialog.id='data365PaymentDialog';
  dialog.setAttribute('aria-labelledby','data365PaymentTitle');

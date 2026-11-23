@@ -1,8 +1,8 @@
 /* AutoTax Lite PWA static accelerator v1.2.4.
    Cache only public static runtime assets. Never cache invoice/API responses,
    credentials, Supabase requests, GDT requests, or HTML navigation responses. */
-const STATIC_CACHE='autotax-lite-static-v135-tracuu-r26';
-const STATIC_ASSETS=['/web/cta-led-mobile-r25.css?v=20261123-r25','/web/mobile-display-r25.js?v=20261123-r25','/assets/content-protection-v1.js?v=20261123-r26','/web/web.js?v=20261123-tracuu-r26','/web/pdf-preview-v120a.js?v=20261123-tracuu-r25','/assets/content-protection-v1.js?v=20261123-secure1','/web/ux-fixes-v132.css?v=20261121-ux132',
+const STATIC_CACHE='autotax-lite-static-v136-rpc-avatar-r28';
+const STATIC_ASSETS=['/web/cta-led-mobile-r25.css?v=20261123-r25','/web/mobile-display-r25.js?v=20261123-r25','/assets/content-protection-v1.js?v=20261123-r26','/web/web.js?v=20261123-rpcfix-avatar-r28','/web/pdf-preview-v120a.js?v=20261123-tracuu-r25','/assets/content-protection-v1.js?v=20261123-secure1','/web/ux-fixes-v132.css?v=20261121-ux132',
  '/web/liquid-glass-v17.css?v=20261121-glass-login-v17',
  '/web/auth-glass-contrast-v18.css?v=20261121-ux23',
  '/auth-start-v19.js?v=20261121-account-routes20',
@@ -15,7 +15,7 @@ const STATIC_ASSETS=['/web/cta-led-mobile-r25.css?v=20261123-r25','/web/mobile-d
  '/lite/lite.css?v=20261121-ux23',
  '/auth-extension-bridge.js?v=20261107sync121b',
  '/account-flow.js?v=20261107pass8',
- '/web/account-modal.js?v=20261121-v1301',
+ '/web/account-modal.js?v=20261123-avatar-r28',
 
 
  '/web/hddt-api.js?v=20261118fastgdt12',
@@ -38,7 +38,7 @@ const STATIC_ASSETS=['/web/cta-led-mobile-r25.css?v=20261123-r25','/web/mobile-d
  '/web/premium-shell-v2.js?v=20261121-ux23',
  '/mobile-sidebar-start-v19.js?v=20261121-earlymobile19-fix21',
  '/web/sidebar-pricing-v14.css?v=20261121-sidebarv14',
- '/web/web.js?v=20261121-v1301',
+ '/web/web.js?v=20261123-rpcfix-avatar-r28',
  '/web/web-results.js?v=20261108data36512453',
  '/web/pdf.js?v=20261120-test19-green-tick-always',
  '/web/pdf-preview-v120a.js?v=20261108title1244',

@@ -2,7 +2,7 @@
 (()=>{
  'use strict';
  const scriptUrl=document.currentScript?.src||'';
- const workerUrl=scriptUrl?new URL('./xlsx-worker-v120.js',scriptUrl).href:'';
+ const workerUrl=scriptUrl?new URL('./xlsx-worker-v120.js?v=20261123-excel-r63',scriptUrl).href:'';
  async function build(sheets){
   if(!workerUrl||typeof Worker!=='function')return window.Xlsx.buildXlsx(sheets);
   let worker;

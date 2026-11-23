@@ -419,6 +419,24 @@ assert(sideR60.includes('img#atSideToggleAvatar{\n  display:block!important') &&
 // R48: only one LED animation, updated result labels and complete XML
 // cache deletion; keep Web/Lite assets and the PWA cache version aligned.
 const resultR48=readFileSync(join(OUTPUT,'web/web.css'),'utf8');
+for(const route of ['index.html','lite/index.html']){
+ const html=readFileSync(join(OUTPUT,route),'utf8');
+ assert(!html.includes('webExcelSheetOptions') &&
+  html.includes('lazy-modules-v130.js?v=20261123-excel-r63') &&
+  html.includes('web.js?v=20261123-excel-r63'),
+  'R63 optional Excel sheet UI or stale version: '+route);
+}
+const reportR63=readFileSync(join(OUTPUT,'web/report.js'),'utf8');
+const xlsxR63=readFileSync(join(OUTPUT,'web/xlsx.js'),'utf8');
+const expR63=readFileSync(join(OUTPUT,'web/web.js'),'utf8');
+assert(reportR63.includes('const SUMMARY_HEADERS=') &&
+ reportR63.includes('const DETAIL_TEMPLATE_HEADERS=') &&
+ reportR63.includes('hdkd: true, gtgt: false') &&
+ reportR63.includes('rowFills') &&
+ xlsxR63.includes('function templateCell(') &&
+ expR63.includes('sheets:{reduction:true,hdkd:true,risk:true,seller:true,adjust:true,gtgt:false}'),
+ 'R63 template mapping or fixed sheets regression');
+
 const cacheR48=readFileSync(join(OUTPUT,'web/invoice-cache-v120.js'),'utf8');
 const rowsR48=readFileSync(join(OUTPUT,'web/web-results.js'),'utf8');
 for(const token of ['#exportAllZip','#exportExcel',

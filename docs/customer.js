@@ -413,36 +413,6 @@ function chooseMstPurchaseMode(packageCode){
   dialog.showModal();
  });
 }
-// UI-only DATA365 purchase-card state. Supabase RLS remains authoritative for
-// all catalog reads/writes. Never cache or infer a storage *permission* here.
-const STORAGE_PLAN_UI_TTL_MS=30000;
-const storagePlanUiCache=new Map();
-function clearStoragePlanUiCache(){storagePlanUiCache.clear()}
-async function storageActiveForPlanUi(userId){
- if(!userId)return false;
- const now=Date.now(),cached=storagePlanUiCache.get(userId);
- if(cached&&(cached.pending||cached.expiresAt>now))
-  return cached.pending||cached.active;
- const entry={pending:null,active:false,expiresAt:0};
- const request=rpc("addon_has_data_storage")
-  .then(active=>{
-   const value=active===true;
-   if(storagePlanUiCache.get(userId)===entry){
-    entry.active=value;entry.expiresAt=Date.now()+STORAGE_PLAN_UI_TTL_MS;
-    entry.pending=null;
-   }
-   return value;
-  })
-  .catch(error=>{
-   if(storagePlanUiCache.get(userId)===entry)storagePlanUiCache.delete(userId);
-   console.warn('AutoTax: chưa xác minh được trạng thái hiển thị DATA365:',error.message);
-   return false;
-  });
- entry.pending=request;
- if(storagePlanUiCache.size>=6)storagePlanUiCache.clear();
- storagePlanUiCache.set(userId,entry);
- return request;
-}
 // Public package catalog: UI-only, short-lived and independent of account rights.
 // Server-side order creation remains authoritative for price, availability,
 // discounts and activation. Never use these cached rows to authorize a purchase.
@@ -473,15 +443,11 @@ async function packageCatalogForUi(){
 }
 const mstPackageMeta=new Map();
 async function loadPackages(userId){
- const [rows,storageActive]=await Promise.all([
-   packageCatalogForUi(),
-   storageActiveForPlanUi(userId)
-  ]);
+ const rows=await packageCatalogForUi();
  const list=$("packageList");list.replaceChildren();
  const defaults=['MST1','MST5','MST10','MST20','MST50','T100','T200','T500','T1000','T5000'];
  const sorted=[...defaults.map(code=>(rows||[]).find(p=>p.code===code)).filter(Boolean),
-   ...(rows||[]).filter(p=>p.code!=='TRACUU'&&!defaults.includes(p.code)&&!(p.code==='DATA365'&&storageActive===true))
-    .sort((a,b)=>(a.code==='DATA365'?-1:b.code==='DATA365'?1:0))];
+   ...(rows||[]).filter(p=>p.code!=='TRACUU'&&!defaults.includes(p.code)&&p.code!=='DATA365'&&p.family!=='storage')];
  let customHeadingAdded=false;
  for(const item of sorted){
   if(!defaults.includes(item.code)&&!customHeadingAdded){
@@ -494,13 +460,11 @@ async function loadPackages(userId){
    is_combo:!!item.is_combo});
   const card=document.createElement("div");card.className="plan";
   addText(card,"h3",item.name);
-  addText(card,"p",item.family==="storage"
-   ? (item.description||"Đồng bộ danh mục MISA/Tendoo khi đổi máy")+" · "+(item.validity_days||365)+" ngày. Không ảnh hưởng số lượt và MST."
-   : item.family==="invoice"
+  addText(card,"p",item.family==="invoice"
    ? item.quantity+" lượt hóa đơn (cộng dồn khi mua thêm)"+(item.validity_days?" · hiệu lực "+item.validity_days+" ngày.": " · không hết hạn.")+" Không giới hạn MST tra cứu theo số lượt đã mua; tối đa 100 hồ sơ MST lưu cùng lúc."
    : item.quantity+" MST · "+(item.validity_days?item.validity_days+" ngày":"Chưa mở thời hạn")+". Không giới hạn số hóa đơn tra cứu trong phạm vi MST được quản lý.","muted");
   addText(card,"strong",vnMoney(item.price_vnd),"price");
-  const b=addText(card,"button",item.code==="DATA365"?"Thanh toán QR DATA365":"Chọn mua");
+  const b=addText(card,"button","Chọn mua");
   b.type="button";b.disabled=item.family==="mst"&&!item.validity_days;
   b.addEventListener("click",()=>buy(item.code,b));
   list.append(card);
@@ -755,7 +719,7 @@ async function finishPaidOrder(order){
  if(paymentChannel){void client.removeChannel(paymentChannel);paymentChannel=null}
  let balancesText="Thông tin gói đã ghi nhận trên máy chủ.";
  try{
-  clearStoragePlanUiCache();clearPackageCatalogUiCache();
+  clearPackageCatalogUiCache();
   await refresh();
   const licenses=await rpc("autotax_my_entitlements_v118");
   state=licenses;
@@ -816,19 +780,6 @@ async function checkPaymentStatus(manual=false){
  try{return await paymentStatusPromise}finally{paymentStatusPromise=null}
 }
 async function buy(packageCode,button,options={}){
- if(packageCode==="DATA365"){
-  if(!window.AutoTaxData365Payment)return showMessage("Bộ thanh toán DATA365 chưa tải. Vui lòng tải lại trang.",true);
-  // Dedicated QR checkout; no coupon UI or replacement order for DATA365.
-  closePayment();
-  try{
-   await window.AutoTaxData365Payment.open({
-    client,
-    onPaid:async()=>{clearStoragePlanUiCache();clearPackageCatalogUiCache();await refresh();},
-    onClose:()=>{const old=$("paymentSuccessDialog");if(old?.open)old.close();}
-   });
-  }catch(error){showMessage("Không mở được DATA365: "+prettyError(error),true)}
-  return;
- }
  if(paymentCreating||button.disabled)return;
  // Never silently reinterpret a duration purchase as additional seats.
  // The option must be saved on the pending server order before showing its QR.

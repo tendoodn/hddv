@@ -82,32 +82,7 @@ html.autotax-lite-no-pinch #autotaxPwaLaunch{position:fixed;inset:0;z-index:2147
 #autotaxPwaLaunch.autotax-launch-hide{opacity:0;visibility:hidden;transition:opacity .22s ease,visibility .22s ease}
 </style><style>.topbar .logo{font-size:18px!important;font-weight:900;letter-spacing:.04em}.topbar .logo span{font-size:15px!important;font-weight:900}@media(max-width:600px){.topbar .logo{font-size:16px!important}.topbar .logo span{font-size:12px!important}.topbar .logo img{width:36px;height:36px}}</style><script>window.AutoTaxLite=true;</script>
 <link rel="stylesheet" href="../lite/lite.css?v=20261121-ux23">
-<style id="autotax-mobile-layout-fix-120">
-/* Keep the settings menu above the other cards, even inside Lite layouts. */
-#webAccountModeSlot,#webAccountTools,#webUserBlock,.account-line{overflow:visible!important}
-#webUserBlock .web-settings-wrap{position:relative!important;z-index:150}
-#webSettingsToggle{display:inline-flex!important;align-items:center!important;justify-content:center!important;opacity:1!important;visibility:visible!important;background:#27272d!important;color:#fff!important;border:1px solid #9ba7b6!important;border-radius:9px!important;box-shadow:0 1px 7px #0005!important}
-#webSettingsMenu:not([hidden]){display:flex!important;position:absolute!important;z-index:9999!important;top:calc(100% + 7px)!important;left:0!important;right:auto!important;background:#1c1c24!important;color:#fff!important;min-width:200px;max-width:calc(100vw - 16px)!important;box-shadow:0 10px 30px #0009!important}
-#webGreeting{min-width:0!important;overflow:hidden!important;text-overflow:clip!important;white-space:nowrap!important;display:block!important}
-#webGreeting .web-greeting-text{display:inline-block;white-space:nowrap;will-change:transform}
-#webGreeting.web-greeting-long .web-greeting-text{animation:autotaxGreetingMarquee 11s linear infinite alternate}
-@keyframes autotaxGreetingMarquee{0%,13%{transform:translateX(0)}87%,100%{transform:translateX(calc(-1 * var(--greeting-overflow,0px)))}}
-@media(prefers-reduced-motion:reduce){#webGreeting.web-greeting-long .web-greeting-text{animation:none!important}}
-@media(max-width:640px){
- #webAccountModeSlot{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;grid-template-rows:auto auto!important;column-gap:4px!important;row-gap:7px!important;align-items:center!important;width:100%!important;min-width:0!important}
- #webAccountTools,#webUserBlock{display:contents!important}
- #webUserBlock[hidden]{display:none!important}
- #webUserBlock .web-settings-wrap{grid-column:1!important;grid-row:1!important;justify-self:start!important}
- #webAvatar{grid-column:2!important;grid-row:1!important;justify-self:start!important;width:25px!important;height:25px!important}
- #webGreeting{grid-column:3 / span 3!important;grid-row:1!important;max-width:100%!important;width:100%!important;font-size:11px!important}
- #webRenewNow{grid-column:6!important;grid-row:1!important;justify-self:stretch!important;min-width:0!important;padding:7px 2px!important}
- #webMstGrantNow{grid-column:1 / span 2!important;grid-row:2!important;min-width:0!important;justify-content:center!important;font-size:10px!important}
- #webLiteNow{grid-column:3!important;grid-row:2!important;min-width:0!important;white-space:normal!important;text-align:center!important}
- #webAccountModeSlot #webModeControls:not([hidden]){grid-column:4 / span 3!important;grid-row:2!important;display:flex!important;min-width:0!important;width:100%!important;max-width:100%!important;justify-content:stretch!important}
- #webAccountModeSlot #webModeControls select{font-size:10px!important;min-width:0!important;max-width:none!important;width:100%!important;white-space:nowrap!important;text-overflow:clip!important}
- #webAccountModeSlot #webModeControls label{display:none!important}
-}
-</style><style id="autotax-lite-actions-120">
+<style id="autotax-lite-actions-120">
 @media(max-width:640px){
  #webAccountModeSlot{grid-template-columns:repeat(6,minmax(0,1fr))!important}
  #webMstGrantNow{grid-column:1 / span 2!important;grid-row:2!important}
@@ -151,24 +126,7 @@ html.autotax-lite-no-pinch #autotaxPwaLaunch{position:fixed;inset:0;z-index:2147
 #invoicePdfCanvasPages{overflow:auto!important;touch-action:pan-x pan-y!important;overscroll-behavior:contain!important}
 #closeInvoicePdfPreview{width:auto!important;min-width:64px!important;padding:7px 12px!important;font-size:12px!important;white-space:nowrap!important}
 </style>
-<style id="autotax-tight-mobile-identity-v120">
-@media(max-width:640px){
- #webAccountModeSlot{grid-template-columns:28px 27px repeat(3,minmax(0,1fr)) minmax(78px,.9fr)!important;column-gap:3px!important;row-gap:5px!important}
- #webUserBlock .web-settings-wrap{grid-column:1!important;grid-row:1!important;justify-self:start!important}
- #webSettingsToggle{width:27px!important;height:27px!important;padding:0!important}
- #webAvatar{grid-column:2!important;grid-row:1!important;justify-self:start!important;width:26px!important;height:26px!important}
- #webGreeting{grid-column:3 / span 3!important;grid-row:1!important;justify-self:stretch!important;max-width:none!important;margin-left:0!important}
- #webRenewNow{grid-column:6!important;grid-row:1!important}
- #webMstGrantNow{grid-column:1/span 3!important;grid-row:2!important;justify-self:stretch!important}
- #webLiteNow{grid-column:4!important;grid-row:2!important}
- #webAccountModeSlot #webModeControls:not([hidden]){grid-column:5/span 2!important;grid-row:2!important}
-}
-</style><style id="autotax-guest-mode-guard-v120">
-/* Explicit hidden wins over layout rules on unsigned Web and Lite. */
-#webModeControls[hidden],#webAccountModeSlot #webModeControls[hidden],
-.web-mode-controls[hidden]{display:none!important;visibility:hidden!important}
-#webUsageModeHint:empty{display:none!important}
-</style><style id="autotax-auth-mode-visibility-v120">
+<style id="autotax-auth-mode-visibility-v120">
 #webModeControls[hidden],#webAccountModeSlot #webModeControls[hidden]{display:none!important;visibility:hidden!important}
 html:not([data-autotax-signed-in="true"]) #webModeControls{display:none!important}
 </style>
@@ -439,25 +397,6 @@ html.autotax-auth-gated #webLoginDialog .autotax-login-actions-grid > a.web-dial
 </style>
 <link rel="stylesheet" href="/autotax-ui-v1249.css?v=20261121-css22">
 
-<style id="autotax-lite-actions-v12418">
-#webLiteNow{display:none!important}
-@media(max-width:820px){
- #webAccountModeSlot{display:grid!important;grid-template-columns:28px 27px repeat(4,minmax(0,1fr))!important;
-  grid-template-rows:auto auto!important;column-gap:5px!important;row-gap:7px!important;
-  align-items:center!important;overflow:visible!important}
- #webAccountTools,#webUserBlock{display:contents!important}
- #webUserBlock[hidden]{display:none!important}
- #webUserBlock .web-settings-wrap{grid-column:1!important;grid-row:1!important}
- #webAvatar{grid-column:2!important;grid-row:1!important}
- #webGreeting{grid-column:3/span 4!important;grid-row:1!important}
- #webMstGrantNow{grid-column:1/span 2!important;grid-row:2!important;min-width:0!important;justify-self:stretch!important;justify-content:center!important}
- #webRenewNow{grid-column:3/span 2!important;grid-row:2!important;min-width:0!important;justify-self:stretch!important;justify-content:center!important}
- #webAccountModeSlot #webModeControls:not([hidden]){grid-column:5/span 2!important;grid-row:2!important;
-  width:100%!important;min-width:0!important;max-width:100%!important;justify-content:stretch!important}
- #webAccountModeSlot #webModeControls label{display:none!important}
- #webAccountModeSlot #webModeControls select{width:100%!important;min-width:0!important;max-width:100%!important;font-size:clamp(9px,1.8vw,11px)!important}
-}
-</style>
 <style id="autotax-integrated-wordmark-v12418">
 body .topbar a.logo,body header a.brand{display:inline-flex!important;align-items:center!important;gap:8px!important;min-width:0;white-space:nowrap!important}
 body .topbar a.logo img.autotax-wordmark,body header a.brand img.autotax-wordmark{width:clamp(145px,18vw,200px)!important;height:auto!important;max-height:46px!important;min-width:0!important;max-width:none!important;object-fit:contain!important;object-position:left center!important;border:0!important;border-radius:0!important;margin:0!important;padding:0!important;background:transparent!important;flex:none}

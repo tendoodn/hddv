@@ -23,13 +23,14 @@
   for(const el of document.querySelectorAll('[data-autotax-runtime-artifact]'))el.remove();
  }
  function accountPath(kind){
-  if(kind==='renew')return '/user/#planSection';
-  if(kind==='grant')return '/user/?panel=mst';
-  return '/user/';
+  const base=location.pathname.startsWith('/lite')?'/lite/':'/';
+  if(kind==='renew')return base+'?panel=plans';
+  if(kind==='grant')return base+'?panel=mst';
+  return base+'?panel=account';
  }
  function bindInternalAccountActions(){
   if(!apk)return;
-  const pairs=[['webRenewNow','renew'],['webMstGrantNow','grant'],['lic-renew-now','renew'],['lic-manage-account','account']];
+  const pairs=[['lic-renew-now','renew'],['lic-manage-account','account']];
   for(const [id,kind] of pairs){
    const el=document.getElementById(id);if(!el||el.dataset.autotaxApkBound==='1')continue;
    el.dataset.autotaxApkBound='1';

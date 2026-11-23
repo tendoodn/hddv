@@ -156,7 +156,9 @@ async function checkout(mst,coupon){
   // Supply the actual session access token, not the SDK default apikey.
   const body={mst,...(coupon?{coupon_code:coupon}:{})};
   const sendCheckout=async(forceRefresh=false)=>{
-    const auth=forceRefresh?await client.auth.refreshSession():await client.auth.getSession();
+    let auth=forceRefresh?await client.auth.refreshSession():await client.auth.getSession();
+    if(!forceRefresh&&(auth.error||!auth.data?.session?.access_token))
+      auth=await client.auth.refreshSession();
     const session=auth.data?.session;
     if(auth.error||!session?.user?.id||!session?.access_token)
       throw Error('Phiên AutoTax không hợp lệ. Vui lòng đăng nhập lại.');

@@ -426,6 +426,10 @@ for(const route of ['index.html','lite/index.html']){
   html.includes('web.js?v=20261123-excel-r63'),
   'R63 optional Excel sheet UI or stale version: '+route);
 }
+const xmlR63=readFileSync(join(OUTPUT,'web/hddt-api.js'),'utf8');
+assert(xmlR63.includes("signatureXml=signedInfo") &&
+ xmlR63.includes("if (xmlState !== 'not_applicable')"),
+ 'R63 requires validated original XML before spreadsheet mapping');
 const reportR63=readFileSync(join(OUTPUT,'web/report.js'),'utf8');
 const xlsxR63=readFileSync(join(OUTPUT,'web/xlsx.js'),'utf8');
 const expR63=readFileSync(join(OUTPUT,'web/web.js'),'utf8');

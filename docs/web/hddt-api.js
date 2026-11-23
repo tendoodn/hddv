@@ -530,6 +530,10 @@
   function headFromXml(doc) {
     const tc = byName(doc, 'TTChung')[0], nb = byName(doc, 'NBan')[0], nm = byName(doc, 'NMua')[0], tt = byName(doc, 'TToan')[0];
     const ck = byName(doc, 'DSCKS')[0], lq = kid(tc, 'TTHDLQuan');
+    const signedInfo=byName(kid(ck,'NBan'),'SignedInfo')[0];
+    const signatureXml=signedInfo&&typeof XMLSerializer==='function'
+      ?Array.from(signedInfo.children||[]).map(node=>new XMLSerializer().serializeToString(node)).join('').slice(0,32767)
+      :'';
     const v = (el, tag) => txt(kid(el, tag));
     const providerInvoiceId = (byName(doc, 'DLHDon')[0]?.getAttribute('Id') || '').trim();
     return {
@@ -540,6 +544,7 @@
       // TCHDon: 1 thay thế, 2 điều chỉnh; GChu: lý do (nhiều phần mềm ghi "Điều chỉnh cho hóa đơn …")
       related: lq ? { tchdon: v(lq, 'TCHDon'), khmshdon: v(lq, 'KHMSHDCLQuan'), khhdon: v(lq, 'KHHDCLQuan'), shdon: v(lq, 'SHDCLQuan'), nlap: v(lq, 'NLHDCLQuan'), gchu: v(lq, 'GChu') } : null,
       mccqt: txt(byName(doc, 'MCCQT')[0]),
+      signatureXml,
       seller: signerOf(kid(ck, 'NBan')), cqtSigned: !!signerOf(kid(ck, 'CQT')), hasSignBox: !!ck,
       // Never infer a signature date from the invoice issue date.
       signatureTime: txt(byName(kid(ck, 'NBan'), 'SigningTime')[0])||

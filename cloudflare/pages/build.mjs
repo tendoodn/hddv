@@ -90,7 +90,7 @@ const REQUIRED=['index.html','lite/index.html','web/account-embedded.html','admi
 for(const file of REQUIRED)assert(existsSync(join(OUTPUT,file)),'Missing critical website file: '+file);
 // Regression guard: the same contrast stylesheet must reach both workspace
 // shells and the embedded account dialog, including mobile/PWA presentations.
-const contrastAsset='/web/account-contrast-r31.css?v=20261123-r32-lite-avatar';
+const contrastAsset='/web/account-contrast-r31.css?v=20261123-clean-r33';
 for(const page of ['index.html','lite/index.html','web/account-embedded.html']){
  const html=readFileSync(join(OUTPUT,page),'utf8');
  assert(html.includes(contrastAsset),'Missing R31 light/dark account UI on '+page);
@@ -100,17 +100,36 @@ for(const worker of ['sw.js','lite/sw.js']){
   'Missing R31 contrast cache entry in '+worker);
 }
 const contrastCss=readFileSync(join(OUTPUT,'web/account-contrast-r31.css'),'utf8');
-assert(contrastCss.includes('body:is(.autotax-web-main,.at-lite-page) section.search-card > .account-line'),
- 'Lite/Web obsolete account-strip rule missing');
-assert(contrastCss.includes('body.at-lite-page section.search-card > #webTeamQuotaSummary'),
- 'Lite duplicate quota strip rule missing');
+// The old account toolbar was physically deleted from both HTML pages. A
+// display:none override would allow it to flash on refresh and is not enough.
+for(const page of ['index.html','lite/index.html']){
+ const html=readFileSync(join(OUTPUT,page),'utf8');
+ for(const oldId of ['webAccountModeSlot','webUserBlock','webAvatar',
+   'webGreeting','webModeControls','webUsageMode','webTeamQuotaSummary',
+   'webSettingsToggle','webLogout']){
+  assert(!html.includes('id="'+oldId+'"'),
+   'Retired account toolbar still shipped in '+page+': '+oldId);
+ }
+ assert(html.includes('id="atSideToggleAvatar"') &&
+   html.includes('id="atSidebarEdgeToggle"'),
+   'Missing sidebar-owned profile/chevron in '+page);
+ assert(html.indexOf('id="atSidebarEdgeToggle"')>html.indexOf('</aside>'),
+   'Sidebar chevron must live outside the clipped rail in '+page);
+}
+assert(!contrastCss.includes('section.search-card > .account-line'),
+ 'Retired toolbar CSS reintroduced');
 const avatarCss=readFileSync(join(OUTPUT,'web/sidebar-avatar-v24.css'),'utf8');
 assert(avatarCss.includes('border:1.5px solid #fa4663!important') &&
  avatarCss.includes('#atSideToggleAvatar {display:block!important}'),
  'New glowing sidebar avatar unavailable on desktop/mobile');
-for(const token of ['section.search-card > .account-line',
-  '#mstProfilesWeb','#mstWebCount','#modeSection','#paymentArea',
-  '#autotaxTeamMembersPanel','#autotaxTeamUsagePanel']){
+assert(avatarCss.includes('@keyframes atSidebarLedTravel') &&
+ avatarCss.includes('#extensionHeaderDownloadBtn') &&
+ avatarCss.includes('#appsHeaderDownloadBtn') &&
+ avatarCss.includes('#atSidebarThemeToggle') &&
+ avatarCss.includes('#webLiteHeader'),
+ 'Missing consolidated sidebar CTA LED borders');
+for(const token of ['#mstProfilesWeb','#mstWebCount','#modeSection',
+  '#paymentArea','#autotaxTeamMembersPanel','#autotaxTeamUsagePanel']){
  assert(contrastCss.includes(token),'R31 contrast rule missing: '+token);
 }
 // The right-click guard must load for every rendered AutoTax route. It
@@ -167,7 +186,7 @@ for(const file of ['index.html','lite/index.html']){
   'id="atInboxFrame"','id="atInboxClose"',
   '/web/sidebar-avatar-v24.css?v=',
   '/web/sidebar-avatar-v24.js?v=',
-  '/web/premium-shell-v2.js?v=20261123-inbox-v24',
+  '/web/premium-shell-v2.js?v=',
   '/mobile-sidebar-start-v19.js?v=20261123-avatar-v24'
  ])assert(workspace.includes(required),label+' sidebar V24 missing: '+required);
  assert(workspace.includes('class="at-side-section--settings" open') ||

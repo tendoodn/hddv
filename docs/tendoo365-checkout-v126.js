@@ -125,14 +125,19 @@ const orderErrors={
  coupon_limit_reached:'Mã giảm giá đã hết lượt sử dụng.',
  coupon_amount_not_eligible:'Mã không áp dụng được cho giá trị gói này.',
  coupon_already_redeemed_for_mst:'Mã miễn phí này đã sử dụng cho MST.',
- old_order_not_replaceable:'Đơn QR cũ không thể thay thế.'
+ old_order_not_replaceable:'Đơn QR cũ không thể thay thế.',
+ login_required:'Phiên AutoTax không hợp lệ. Vui lòng đăng nhập lại.',
+ authentication_required:'Phiên AutoTax không hợp lệ. Vui lòng đăng nhập lại.',
+ tendoo_checkout_unavailable:'Máy chủ TENDOO365 chưa xử lý được đơn. Không chuyển tiền.',
+ server_not_configured:'Kênh thanh toán TENDOO365 chưa cấu hình. Không chuyển tiền.'
 };
 async function describeOrderError(data,error){
  let reason=String(data?.error||'');
  if(typeof error?.context?.json==='function'){
   try{reason=String((await error.context.json())?.error||reason)}catch{}
  }
- return orderErrors[reason]||'Máy chủ chưa xác nhận đơn. Không chuyển tiền.';
+ const code=/^[a-z_]{3,48}$/.test(reason)?reason:'unknown';
+  return orderErrors[reason]||('Máy chủ chưa xác nhận đơn ('+code+'). Không chuyển tiền.');
 }
 function stopPaymentControls(){
  cancelTimer();hideQr();showActionStatus();

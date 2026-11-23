@@ -31,13 +31,13 @@ test('logo returns workspace, avatar toggles, X explicitly closes',()=>{
  assert.match(mobile,/setExpanded\(false\);trigger\.focus/);
  assert.match(avatar,/Thu gọn thanh bên/);
 });
-test('LED glow only occupies the rounded ring and never rotates the element',()=>{
- assert.match(css,/@property --at-sidebar-led-angle/);
- assert.match(css,/@keyframes atSidebarLedTravel/);
- assert.match(css,/--at-sidebar-led-angle:360deg/);
+test('LED runs on four clipped button edges without registered CSS properties',()=>{
+ assert.match(css,/@keyframes atLedPerimeterRun/);
+ assert.match(css,/background-position:100% 0,100% 0,0 100%,0 100%/);
+ assert.match(css,/atLedPerimeterRun 2\.2s linear infinite/);
+ assert.doesNotMatch(css,/@property --at-sidebar-led-angle/);
  assert.match(css,/overflow:hidden!important/);
- assert.match(css,/inset:0!important/);
- assert.doesNotMatch(css,/transform:rotate\(360deg\)/);
+ assert.match(css,/#atSideLogout/);
  assert.match(css,/#atSidebarClose/);
 });
 test('PWA and native splash include exact original wordmark and requested copy',()=>{

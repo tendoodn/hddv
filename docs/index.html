@@ -35,7 +35,7 @@
 <meta property="og:image:alt" content="Biểu tượng AutoTax - công cụ tra cứu hóa đơn điện tử độc lập">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"AutoTax","applicationCategory":"BusinessApplication","operatingSystem":"Web, Chrome","url":"https://tracuuhoadon.top/","description":"Công cụ độc lập hỗ trợ tra cứu hóa đơn điện tử, quản lý MST, xem PDF, lưu cục bộ và xuất Excel, XML, HTML, PDF.","inLanguage":"vi","offers":{"@type":"Offer","url":"https://tracuuhoadon.top/?panel=plans"}}</script>
 <meta name="description" content="Tra cứu hóa đơn điện tử mua vào, bán ra theo MST và khoảng ngày. Xem PDF hóa đơn, tổng hợp thuế, xuất Excel/XML và dùng AutoTax Lite trên điện thoại.">
-<link rel="stylesheet" href="./web/web.css?v=20261123-rail-r40">
+<link rel="stylesheet" href="./web/web.css?v=20261123-ui-r48">
 <link rel="preconnect" href="https://img.vietqr.io">
 <link rel="dns-prefetch" href="//img.vietqr.io">
 <style>
@@ -313,7 +313,7 @@ body .export-toolbar .exports>#exportPdf{
 <link rel="stylesheet" href="./web/ui-clean-v10.css?v=20261121-mobile12">
 <link rel="stylesheet" href="./web/workspace-tendoo-red-v8.css?v=20261121-sidebar12">
 <link rel="stylesheet" href="./web/workspace-ui-v11.css?v=20261123-rail-r40">
-<link rel="stylesheet" href="/web/theme-unified-v12.css?v=20261123-cssr35">
+<link rel="stylesheet" href="/web/theme-unified-v12.css?v=20261123-ui-r48">
 <link rel="stylesheet" href="/web/sidebar-pricing-v14.css?v=20261121-sidebarv14">
 <script defer src="/brand-browser-v13.js?v=20261121-brand-icon17"></script>
 <link rel="stylesheet" href="/ui-v15.css?v=20261123-cssr35">
@@ -328,10 +328,10 @@ body .export-toolbar .exports>#exportPdf{
 <script defer src="/assets/content-protection-v1.js?v=20261123-secure1"></script>
 <link rel="stylesheet" href="/web/ux-fixes-v132.css?v=20261123-pdfcenter-r47">
 <link rel="stylesheet" href="/web/account-contrast-r31.css?v=20261123-rail-r40">
-<link rel="stylesheet" href="/web/sidebar-avatar-v24.css?v=20261123-led-r43">
+<link rel="stylesheet" href="/web/sidebar-avatar-v24.css?v=20261123-ui-r48">
 <link rel="stylesheet" href="/web/autotax-splash-r41.css?v=20261123-r41">
 <script defer src="/web/autotax-splash-r41.js?v=20261123-r41"></script>
-<link rel="stylesheet" href="/web/pdf-viewer-center-r45.css?v=20261123-r47">
+<link rel="stylesheet" href="/web/pdf-viewer-center-r45.css?v=20261123-ui-r48">
 </head>
 <body class="autotax-web-main">
 <div id="atLiquidGlass" aria-hidden="true"></div>
@@ -362,7 +362,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
  <div id="atSideGreeting" class="at-side-greeting" aria-live="polite"><span id="atSideGreetingText">Xin chào bạn</span></div>
 
  <nav class="at-side-nav" aria-label="Điều hướng công việc">
-  <button type="button" data-at-go="overview" title="Tổng quan"><span class="at-side-icon" aria-hidden="true">⌂</span><span class="at-side-copy">Tổng quan</span></button>
+  <button type="button" data-at-go="overview" title="Tra cứu"><span class="at-side-icon" aria-hidden="true">⌂</span><span class="at-side-copy">Tra cứu</span></button>
   <details id="atInvoiceSection" open hidden><summary title="Hóa đơn"><span class="at-side-icon" aria-hidden="true">▤</span><span class="at-side-copy">Hóa đơn</span></summary><div class="at-side-submenu">
    <button type="button" data-at-go="purchase" title="Mua vào">↳ <span class="at-side-copy">Mua vào</span></button>
    <button type="button" data-at-go="sold" title="Bán ra">↳ <span class="at-side-copy">Bán ra</span></button>
@@ -633,7 +633,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
       <button type="button" class="outline" id="resultPagePrev">‹ Trang trước</button>
       <span id="resultPageInfo" aria-live="polite">Trang 1/1</span>
       <button type="button" class="outline" id="resultPageNext">Trang tiếp ›</button>
-      <button type="button" class="outline" id="clearLocalInvoiceHistory" title="Xóa dữ liệu hóa đơn lưu trên máy thuộc MST hiện tại; không xóa lượt sử dụng trên Supabase">Xóa lịch sử hóa đơn</button>
+      <button type="button" class="outline" id="clearLocalInvoiceHistory" title="Xóa lịch sử và các tệp XML hóa đơn lưu cục bộ của MST hiện tại; không xóa quyền hoặc lượt sử dụng">Xóa lịch sử hóa đơn</button>
     </nav>
     <section id="stockExport" class="stock-export">
       <h3>Xuất phiếu nhập kho (Tendoo / MISA)</h3>
@@ -843,16 +843,16 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 <script src="./web/vinvoice-bridge.js?v=20261119-pdf-popup-bridge-a2"></script>
 
 
-<script src="./web/invoice-cache-v120.js?v=20261118source12"></script>
+<script src="./web/invoice-cache-v120.js?v=20261123-ui-r48"></script>
 <script src="./member-cache-reset-v122.js?v=1127cache"></script>
 <script src="./web/date-slide-picker.js?v=20261121-anchor-v12"></script>
 <script src="./issuer-reference-v1.js?v=20261106footer134"></script>
-<script src="./web/web.js?v=20261123-clean-r33"></script>
+<script src="./web/web.js?v=20261123-ui-r48"></script>
 
 <script src="./extension-link-v118.js?v=20261116folder12302"></script>
 <script src="./data365-payment.js?v=1123data365qr1"></script>
-<script src="./web/web-results.js?v=20261121-skureadable12"></script>
-<script src="./web/pdf-preview-v120a.js?v=20261123-tracuu-r25"></script>
+<script src="./web/web-results.js?v=20261123-ui-r48"></script>
+<script src="./web/pdf-preview-v120a.js?v=20261123-ui-r48"></script>
 <script src="./web/pdf-source.js?v=20261120-web-standalone"></script>
 <script src="./web/issuer-pdf.js?v=20261120-web-standalone"></script>
 <script src="./web/audit.js?v=20261108audit1"></script>

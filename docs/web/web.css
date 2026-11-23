@@ -1313,10 +1313,10 @@ body.autotax-web-main #resultRows td.autotax-partner-cell .autotax-seller-text {
   body.autotax-web-main #resultRows td.autotax-partner-cell .autotax-seller-text {
     display:-webkit-box!important;
     -webkit-box-orient:vertical!important;
-    -webkit-line-clamp:2!important;
-    line-clamp:2;
+    -webkit-line-clamp:3!important;
+    line-clamp:3;
     overflow:hidden!important;
-    max-width:240px;
+    max-width:none;
     white-space:normal!important;
     overflow-wrap:anywhere!important;
     line-height:1.4!important;
@@ -1473,3 +1473,88 @@ html[data-at-ui-theme="light"] #skuMapDialog{
  box-shadow:0 0 0 1px #0f5531!important;
 }
 .toplinks .autotax-extension-cta:hover{background:#10351f!important}
+
+/* R48 — explicit button color semantics, result-header alignment and seller
+ * width from the actual visible invoices. Avoid clamping names to 2 lines. */
+#results > .result-head > div{
+ display:flex!important;align-items:center!important;gap:12px!important;
+ flex-wrap:nowrap!important;min-width:0!important;max-width:100%!important;
+ overflow-x:auto!important;scrollbar-width:thin;
+}
+#results > .result-head h2,
+#results > .result-head #resultSummary{
+ flex:0 0 auto!important;margin:0!important;white-space:nowrap!important;
+ line-height:1.45!important;
+}
+#results .table-wrap{max-width:100%!important;overflow-x:auto!important;overscroll-behavior-x:contain}
+#results .table-wrap table{width:max-content!important;min-width:100%!important;table-layout:auto!important}
+#results #resultRows td.autotax-partner-cell{
+ width:var(--at-seller-col-width,340px)!important;
+ min-width:var(--at-seller-col-width,340px)!important;
+ max-width:var(--at-seller-col-width,340px)!important;
+}
+#results #resultRows td.autotax-partner-cell .autotax-seller-text{
+ display:-webkit-box!important;-webkit-box-orient:vertical!important;
+ -webkit-line-clamp:3!important;line-clamp:3!important;
+ width:100%!important;max-width:none!important;overflow:hidden!important;
+ line-height:1.35!important;white-space:normal!important;
+ overflow-wrap:anywhere!important;word-break:normal!important;
+}
+/* Motion uses plain background-position; no @property support is required. */
+@keyframes atExportLedRun{
+ 0%{background-position:100% 0,100% 0,0 100%,0 100%}
+ 100%{background-position:0 0,100% 100%,100% 100%,0 0}
+}
+#results .exports :is(#exportAllZip,#exportExcel,#exportXml,#exportHtml){
+ position:relative!important;overflow:hidden!important;isolation:isolate!important;
+ border-color:#be3346!important;
+}
+#results .exports :is(#exportAllZip,#exportExcel,#exportXml,#exportHtml)::after{
+ content:""!important;display:block!important;position:absolute!important;
+ inset:0!important;border-radius:inherit!important;pointer-events:none!important;
+ background:
+ linear-gradient(90deg,transparent 25%,#f73b56 50%,transparent 75%) top left/240% 2px no-repeat,
+ linear-gradient(180deg,transparent 25%,#f73b56 50%,transparent 75%) top right/2px 240% no-repeat,
+ linear-gradient(270deg,transparent 25%,#f73b56 50%,transparent 75%) bottom right/240% 2px no-repeat,
+ linear-gradient(0deg,transparent 25%,#f73b56 50%,transparent 75%) bottom left/2px 240% no-repeat!important;
+ animation:atExportLedRun 2.2s linear infinite!important;
+ transform:none!important;z-index:2!important;
+}
+#results .exports :is(#exportAllZip,#exportExcel,#exportXml,#exportHtml):hover::after{
+ animation-duration:1.5s!important
+}
+/* Role-specific invoice actions, four distinct permanent outlines. */
+#results #resultRows .invoice-row-actions :is(.table-detail-btn,.table-pdf-preview-btn,.table-audit-btn,.table-issuer-btn){
+ border-width:1.5px!important;border-style:solid!important;
+ border-radius:9px!important;
+}
+#results #resultRows .invoice-row-actions .table-detail-btn:not(.table-pdf-preview-btn):not(.table-audit-btn):not(.table-issuer-btn){
+ border-color:#d5a11d!important;
+}
+#results #resultRows .invoice-row-actions .table-pdf-preview-btn{
+ border-color:#1ba875!important;
+}
+#results #resultRows .invoice-row-actions .table-audit-btn{
+ border-color:#dc354c!important;
+}
+#results #resultRows .invoice-row-actions .table-issuer-btn{
+ border-color:#3287d5!important;
+}
+/* Light theme: darker gray typography, +5% base reading scale, not sidebar. */
+html[data-at-theme="light"] body main.wrap{
+ font-size:105%!important;color:#263446!important;
+}
+html[data-at-theme="light"] body main.wrap :is(.result-card,.search-card,.stock-export){
+ font-size:105%!important;
+}
+html[data-at-theme="light"] body main.wrap :is(.result-head p,.result-help,.k-description,.selection-count){
+ color:#3c4858!important;-webkit-text-fill-color:#3c4858!important;
+ font-size:12.6px!important;
+}
+html[data-at-theme="light"] body main.wrap #results .invoice-row-actions button,
+html[data-at-theme="light"] body main.wrap #results .exports button{
+ font-size:12.6px!important;
+}
+html[data-at-theme="light"] body main.wrap #results :is(td,th){
+ color:#2e394b!important;-webkit-text-fill-color:#2e394b!important;
+}

@@ -161,22 +161,33 @@ async function getLatestSearch(scope){
  });
 }
 async function clearForAccount(userId,mst=''){
- if(!userId||typeof userId!=='string')return 0;
+ if(!userId||typeof userId!=='string')throw Error('Thiếu tài khoản để xóa XML cục bộ.');
  const detailPrefix='xmlmeta4|'+userId+'|'+(mst?mst+'|':'');
  const searchPrefix='search4|'+userId+'|'+(mst?mst+'|':'');
- for(const key of [...memory.keys()])if(key.startsWith(detailPrefix))memory.delete(key);
- const db=await open();if(!db)return 0;
+ const db=await open();
+ if(!db)throw Error('Bộ nhớ IndexedDB không khả dụng. Không thể xác nhận đã xóa XML.');
  let count=0;
+ // Two stores share the exact account/MST scope: "invoices" contains XML,
+ // its parsed detail and related binary data; "searches" contains row history.
  for(const [store,prefix] of [[DETAIL_STORE,detailPrefix],[SEARCH_STORE,searchPrefix]]){
-  await new Promise(resolve=>{
+  const removed=await new Promise((resolve,reject)=>{
+   let deleted=0;
    try{
     const tx=db.transaction(store,'readwrite'),st=tx.objectStore(store);
-    st.openKeyCursor().onsuccess=e=>{const cur=e.target.result;if(!cur)return;
-     if(String(cur.primaryKey).startsWith(prefix)){st.delete(cur.primaryKey);count++}cur.continue()};
-    tx.oncomplete=()=>resolve();tx.onerror=()=>resolve();tx.onabort=()=>resolve();
-   }catch{resolve()}
+    st.openKeyCursor().onsuccess=e=>{
+     const cur=e.target.result;if(!cur)return;
+     if(String(cur.primaryKey).startsWith(prefix)){st.delete(cur.primaryKey);deleted++}
+     cur.continue();
+    };
+    tx.oncomplete=()=>resolve(deleted);
+    tx.onerror=()=>reject(tx.error||new Error('Xóa XML cục bộ thất bại.'));
+    tx.onabort=()=>reject(tx.error||new Error('Giao dịch xóa XML bị hủy.'));
+   }catch(error){reject(error)}
   });
+  count+=removed;
  }
+ // Remove memory copies ONLY after the persistent deletes actually commit.
+ for(const key of [...memory.keys()])if(key.startsWith(detailPrefix))memory.delete(key);
  return count;
 }
 function stats(){return {hits,misses,searchHits,searchMisses,memoryItems:memory.size,

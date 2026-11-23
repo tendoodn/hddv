@@ -129,7 +129,7 @@ const avatarCss=readFileSync(join(OUTPUT,'web/sidebar-avatar-v24.css'),'utf8');
 assert(avatarCss.includes('border:1.5px solid #fa4663!important') &&
  avatarCss.includes('#atSideToggleAvatar {display:block!important}'),
  'New glowing sidebar avatar unavailable on desktop/mobile');
-assert(avatarCss.includes('@keyframes atSidebarLedTravel') &&
+assert(avatarCss.includes('@keyframes atLedPerimeterRun') &&
  avatarCss.includes('#extensionHeaderDownloadBtn') &&
  avatarCss.includes('#appsHeaderDownloadBtn') &&
  avatarCss.includes('#atSidebarThemeToggle') &&
@@ -231,28 +231,53 @@ assert(r45SceneJs.includes('at-pdf-stage-preview') &&
  r45SceneJs.includes('translateX') &&
  r45SceneJs.includes('dialog.showModal()'),
  'R45 PDF stage action, modal or horizontal transition missing');
-// R47: native <dialog> is centered by inset:0 + auto margins, never
-// left:50% translated in the browser's zoomed or mobile visual viewport.
+// R48: use visualViewport centers in case of Android desktop-site zoom.
 assert(r45PdfViewer.includes('#invoicePdfPreviewDialog[open]') &&
- r45PdfViewer.includes('inset:0!important') &&
- r45PdfViewer.includes('margin:auto!important') &&
- r45PdfViewer.includes('transform:none!important') &&
- r45PdfViewer.includes('width:calc(100vw - 10px)!important') &&
- r45PdfViewer.includes('height:calc(100dvh - 10px)!important') &&
- !r45PdfViewer.includes('translate(-50%,-50%)'),
- 'R47 PDF viewer must center on every device and leave 5px on phones');
+ r45PdfViewer.includes('--autotax-pdf-center-x') &&
+ r45PdfViewer.includes('--autotax-pdf-center-y') &&
+ r45PdfViewer.includes('translate(-50%,-50%)') &&
+ r45PdfViewer.includes('var(--autotax-pdf-vw,100vw) - 10px') &&
+ r45PdfViewer.includes('var(--autotax-pdf-vh,100dvh) - 10px'),
+ 'R48 PDF must center to visual viewport with 5px mobile gutters');
+const pdfJsR48=readFileSync(join(OUTPUT,'web/pdf-preview-v120a.js'),'utf8');
+assert(pdfJsR48.includes('--autotax-pdf-center-x') &&
+ pdfJsR48.includes('--autotax-pdf-center-y'),
+ 'R48 PDF viewport geometry JS missing');
+const themeR48=readFileSync(join(OUTPUT,'web/theme-unified-v12.css'),'utf8');
+assert(!themeR48.includes('inset:2px!important') &&
+ !themeR48.includes('width:calc(100vw - 4px)!important'),
+ 'Old theme fullscreen PDF geometry reintroduced');
 const r47LegacyUx=readFileSync(join(OUTPUT,'web/ux-fixes-v132.css'),'utf8');
 assert(!r47LegacyUx.includes('html body #invoicePdfPreviewDialog[open]{'),
  'Remove old high-specificity desktop PDF fullscreen override');
 for(const page of ['index.html','lite/index.html']){
  const code=readFileSync(join(OUTPUT,page),'utf8');
- assert(code.includes('/web/pdf-viewer-center-r45.css?v=20261123-r47') &&
+ assert(code.includes('/web/pdf-viewer-center-r45.css?v=20261123-ui-r48') &&
  code.includes('/web/ux-fixes-v132.css?v=20261123-pdfcenter-r47') &&
  !/#invoicePdfPreviewDialog\[open\]\{[^}]*width:100vw/.test(code) &&
  !code.includes('id="autotax-pdf-viewer-v127"') &&
  !code.includes('id="autotax-pdf-viewer-final-v129"') &&
  code.includes('id="autotax-pdf-toolbar-shared-v131"'),
  'R47 PDF centered stylesheet or legacy fullscreen rules incorrect: '+page);
+}
+// R48: only one LED animation, updated result labels and complete XML
+// cache deletion; keep Web/Lite assets and the PWA cache version aligned.
+const resultR48=readFileSync(join(OUTPUT,'web/web.css'),'utf8');
+const cacheR48=readFileSync(join(OUTPUT,'web/invoice-cache-v120.js'),'utf8');
+const rowsR48=readFileSync(join(OUTPUT,'web/web-results.js'),'utf8');
+for(const token of ['atExportLedRun','#exportAllZip','#exportExcel',
+ '#exportXml','#exportHtml','--at-seller-col-width','.table-issuer-btn'])
+ assert(resultR48.includes(token),'R48 result styles missing '+token);
+assert(cacheR48.includes('Xóa XML cục bộ thất bại.') &&
+ cacheR48.includes('tx.oncomplete=()=>resolve(deleted)') &&
+ rowsR48.includes('--at-seller-col-width'),
+ 'R48 XML delete transaction/seller row width regression');
+for(const p of ['index.html','lite/index.html']){
+ const markup=readFileSync(join(OUTPUT,p),'utf8');
+ assert(markup.includes('<span class="at-side-copy">Tra cứu</span>') &&
+ markup.includes('web-results.js?v=20261123-ui-r48') &&
+ markup.includes('invoice-cache-v120.js?v=20261123-ui-r48'),
+ 'R48 workspace/sidebar not updated: '+p);
 }
 // Cache-busting tokens can advance without changing the required sidebar
 // filenames; assert the referenced assets, not an outdated query string.
@@ -290,7 +315,7 @@ assert(sideCss.includes('--at-side-edge-x:222px') &&
  sideCss.includes('--at-side-divider-y:62px') &&
  sideCss.includes('#atSidebar .at-side-quick-actions') &&
  sideCss.includes('.at-inbox-dialog[open]') &&
- sideCss.includes('@keyframes atSidebarLedTravel') &&
+ sideCss.includes('@keyframes atLedPerimeterRun') &&
  sideJs.includes("document.addEventListener('autotax-sidebar-profile-changed'") &&
  !sideJs.includes('getBoundingClientRect(') &&
  !sideJs.includes('appendChild(edge)') &&
@@ -314,11 +339,11 @@ for(const page of ['index.html','lite/index.html','web/account-embedded.html']){
    'Retired selectors in '+file);
  }
  if(page!=='web/account-embedded.html'){
-  for(const asset of ['/web/web.css?v=20261123-rail-r40',
-   '/web/sidebar-avatar-v24.css?v=20261123-led-r43',
+  for(const asset of ['/web/web.css?v=20261123-ui-r48',
+   '/web/sidebar-avatar-v24.css?v=20261123-ui-r48',
    '/web/sidebar-avatar-v24.js?v=20261123-nav-r41'])
    assert(html.includes(asset),'Stale CSS/JS URL on '+page+': '+asset);
-  assert(html.indexOf('sidebar-avatar-v24.css?v=20261123-led-r43')<html.indexOf('</head>'),
+  assert(html.indexOf('sidebar-avatar-v24.css?v=20261123-ui-r48')<html.indexOf('</head>'),
    'Sidebar CSS loaded after first paint: '+page);
   assert(!html.includes('autotax-test17-cta-border'),'Old LED CSS: '+page);
  }
@@ -338,7 +363,7 @@ for(const route of ['index.html','lite/index.html']){
  const html=readFileSync(join(OUTPUT,route),'utf8');
  for(const id of ['atSidebarToggle','atSidebarClose','atSidebarEdgeToggle'])
   assert(html.includes('id="'+id+'"'),'R41 control missing: '+route+' '+id);
- for(const asset of ['sidebar-avatar-v24.css?v=20261123-led-r43',
+ for(const asset of ['sidebar-avatar-v24.css?v=20261123-ui-r48',
   'sidebar-avatar-v24.js?v=20261123-nav-r41',
   'premium-shell-v2.js?v=20261123-nav-r41',
   'mobile-sidebar-start-v19.js?v=20261123-nav-r41',
@@ -348,7 +373,7 @@ for(const route of ['index.html','lite/index.html']){
  const worker=route==='index.html'?'sw.js':'lite/sw.js';
  const cache=readFileSync(join(OUTPUT,worker),'utf8');
  for(const asset of ['autotax-splash-r41.css','autotax-splash-r41.js',
-  'sidebar-avatar-v24.css?v=20261123-led-r43'])
+  'sidebar-avatar-v24.css?v=20261123-ui-r48'])
   assert(cache.includes(asset),'R41 PWA cache missing '+asset);
 }
 const navigationR41=readFileSync(join(OUTPUT,'web/premium-shell-v2.js'),'utf8');
@@ -361,7 +386,7 @@ assert(mobileR41.includes("document.getElementById('atSidebarClose')") &&
  mobileR41.includes('setExpanded(false);trigger.focus'),
  'Mobile dedicated close button not wired');
 const ledR41=readFileSync(join(OUTPUT,'web/sidebar-avatar-v24.css'),'utf8');
-assert(ledR41.includes('--at-sidebar-led-angle:360deg') &&
+assert(ledR41.includes('atLedPerimeterRun 2.2s linear infinite') &&
  ledR41.includes('overflow:hidden!important') &&
  ledR41.includes('#atSidebarClose'),
  'R41 LED motion or mobile close CSS missing');
@@ -386,10 +411,10 @@ for(const route of ['index.html','lite/index.html']){
   html.includes('data-at-go="settings-profile"'),
   'Profile setting missing from '+route);
  for(const uri of ['workspace-ui-v11.css?v=20261123-rail-r40',
-  'sidebar-avatar-v24.css?v=20261123-led-r43',
+  'sidebar-avatar-v24.css?v=20261123-ui-r48',
   'sidebar-avatar-v24.js?v=20261123-nav-r41',
   'premium-shell-v2.js?v=20261123-nav-r41',
-  'web.css?v=20261123-rail-r40',
+  'web.css?v=20261123-ui-r48',
   'account-contrast-r31.css?v=20261123-rail-r40'])
   assert(html.includes(uri),'Stale R40 asset: '+uri+' in '+route);
 }
@@ -397,8 +422,8 @@ const railCss=readFileSync(join(OUTPUT,'web/sidebar-avatar-v24.css'),'utf8');
 assert(railCss.includes('z-index:2000!important') &&
  railCss.includes('#atSideLogout,#atSideDownloadBundle,#atSidebarThemeToggle') &&
  railCss.includes('#atSidebar .at-side-quick-actions #webLiteHeader{') &&
- railCss.includes('--at-sidebar-led-rgb:34,197,94;') &&
- railCss.includes('--at-sidebar-led-rgb:234,179,8;'),
+ railCss.includes('--at-sidebar-led-rgb:34,197,94') &&
+ railCss.includes('--at-sidebar-led-rgb:234,179,8'),
  'Collapsed rail must have 3 controls and correct LED colors');
 const r40Shell=readFileSync(join(OUTPUT,'web/premium-shell-v2.js'),'utf8');
 assert(r40Shell.includes("type==='settings-profile'") &&
@@ -416,8 +441,8 @@ for(const page of ['index.html','lite/index.html']){
  assert(code.includes('data-at-go="settings-profile"'),'Missing profile entry on '+page);
  assert(code.includes('not(#atSidebarEdgeToggle):not(#atSidebarToggle)'),
   'Old global hover translation still controls the sidebar: '+page);
- for(const uri of ['/web/web.css?v=20261123-rail-r40',
-   '/web/sidebar-avatar-v24.css?v=20261123-led-r43',
+ for(const uri of ['/web/web.css?v=20261123-ui-r48',
+   '/web/sidebar-avatar-v24.css?v=20261123-ui-r48',
    '/web/premium-shell-v2.js?v=20261123-nav-r41'])
   assert(code.includes(uri),'Stale R39 asset on '+page+': '+uri);
 }
@@ -474,7 +499,7 @@ assert(!sideJs.includes('followEdge(')&&!sideJs.includes('appendChild(edge)'),
  'Legacy sidebar positioning still active');
 for(const worker of ['sw.js','lite/sw.js']){
  const js=readFileSync(join(OUTPUT,worker),'utf8');
- assert(js.includes('v154-pdfcenter-r47'),'Stale service worker cache: '+worker);
+ assert(js.includes('v155-ui-r48'),'Stale service worker cache: '+worker);
  const match=js.match(/const\s+(?:STATIC|STATIC_ASSETS)\s*=\s*\[([\s\S]*?)\]/);
  assert(match,'Missing static asset list: '+worker);
  const paths=[...match[1].matchAll(/['"]([^'"]+)['"]/g)].map(m=>m[1].split('?')[0]);

@@ -1219,12 +1219,12 @@ function init(){
   const mst=currentSearchMst();
   if(!account?.id||!/^(?:\d{10}|\d{12}|\d{13})$/.test(mst))
    return show('Đăng nhập và chọn MST hợp lệ trước khi xóa lịch sử.');
-  if(!confirm('Xóa lịch sử và bộ nhớ đệm hóa đơn cho MST '+mst+' trên thiết bị này?\nDữ liệu quyền sử dụng và lượt đã ghi nhận trên Supabase vẫn được giữ nguyên.'))return;
+  if(!confirm('Xóa toàn bộ lịch sử và XML hóa đơn đã lưu cục bộ cho MST '+mst+' trên thiết bị này?\nThao tác không thể hoàn tác. Quyền sử dụng và lượt trên Supabase vẫn giữ nguyên.'))return;
   const button=$('clearLocalInvoiceHistory');button.disabled=true;
   try{
    const count=await window.AutoTaxInvoiceCache?.clearForAccount(account.id,mst);
    details.clear();pendingDetails.clear();rows=[];window.WebResults?.resetForSearch?.();
-   show('Đã xóa lịch sử hóa đơn cục bộ và '+(count||0)+' bản dữ liệu đệm cho MST '+mst+'.',true);
+   show('Đã xóa lịch sử hóa đơn, XML cục bộ và '+(count||0)+' bản dữ liệu đệm cho MST '+mst+'.',true);
   }catch(error){show('Không xóa được bộ nhớ đệm: '+(error.message||error))}
   finally{button.disabled=false}
  });

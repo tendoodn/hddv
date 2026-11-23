@@ -6,7 +6,7 @@ html[data-at-theme="light"]{
  color-scheme:light!important;
  --at-bg:#f3f5f7;--at-surface:#fff;--at-card:rgba(255,255,255,.94);
  --at-nav:#fff;--at-raised:#eef1f5;--at-field:#fff;
- --at-ink:#17202e;--at-muted:#4b5565;--at-border:#cdd6e1;
+ --at-ink:#172433;--at-muted:#3c4857;--at-border:#cdd6e1;
  --at-accent:#b40d27;--at-accent-hover:#901324;--at-soft:#fff0f1;
  --at-shadow:0 8px 28px #1d273211;
 }
@@ -322,18 +322,12 @@ html.at-workspace-route:not(.autotax-auth-gated)[data-at-sidebar="expanded"]
 }
 
 
-/* AutoTax 1.3.0.1: one PDF viewer surface, 2px viewport margin.
-   This changes the viewing shell only; original and reconstructed PDF bytes
-   and the AutoTax renderer remain untouched. */
+/* PDF geometry belongs exclusively to pdf-viewer-center-r45.css.
+ * Keep palette here so theme switches never move the dialog. */
 html[data-at-theme] body #invoicePdfPreviewDialog[open]{
- position:fixed!important;inset:2px!important;
- width:calc(100vw - 4px)!important;height:calc(100dvh - 4px)!important;
- max-width:none!important;max-height:none!important;min-width:0!important;
- margin:0!important;padding:8px!important;
  display:flex!important;flex-direction:column!important;overflow:hidden!important;
- border-radius:8px!important;box-sizing:border-box!important;
  background:var(--at-card)!important;color:var(--at-ink)!important;
- border:1px solid var(--at-border)!important;
+ border-color:var(--at-border)!important;
  box-shadow:0 16px 60px rgba(0,0,0,.28)!important;
 }
 html[data-at-theme] #invoicePdfPreviewDialog::backdrop{background:rgba(10,12,18,.66)!important}
@@ -391,8 +385,5 @@ html.at-workspace-route #atSidebar .at-side-theme-bottom > button{
  html.at-workspace-route #atSidebar .at-side-theme-bottom > button{
   font-size:12px!important;min-height:42px!important
  }
- html[data-at-theme] body #invoicePdfPreviewDialog[open]{
-  inset:2px!important;width:calc(100vw - 4px)!important;height:calc(100dvh - 4px)!important;
-  padding:4px!important;border-radius:6px!important
- }
+ /* R48 mobile PDF geometry is defined only in pdf-viewer-center. */
 }

@@ -235,6 +235,11 @@ function renderVisible(){
  const filtered=filterRows(),totalPages=Math.max(1,Math.ceil(filtered.length/resultPageSize));
  currentResultPage=Math.max(1,Math.min(totalPages,currentResultPage));
  visible=filtered.slice((currentResultPage-1)*resultPageSize,currentResultPage*resultPageSize);
+ // Keep seller names within three lines; widen only that column and allow
+ // horizontal table scrolling rather than hiding long company names.
+ const longest=visible.reduce((m,r)=>Math.max(m,String(r.nbten||r.nbmst||'').length),0);
+ const sellerWidth=Math.max(290,Math.ceil(longest*9.2/2.7)+25);
+ $('results')?.style.setProperty('--at-seller-col-width',sellerWidth+'px');
  const prev=$('resultPagePrev'),next=$('resultPageNext'),label=$('resultPageInfo');
  if(prev)prev.disabled=currentResultPage<=1;
  if(next)next.disabled=currentResultPage>=totalPages;
@@ -259,7 +264,7 @@ function renderVisible(){
    money(r.tgtttbso),window.HDDT?.TTHAI?.[r.tthai]||'—'];
   values.forEach((value,i)=>{
    const td=document.createElement('td');
-   if(i===3){td.className='autotax-partner-cell';const label=document.createElement('span');label.className='autotax-seller-text';label.textContent=value;td.append(label)}
+   if(i===3){td.className='autotax-partner-cell';const label=document.createElement('span');label.className='autotax-seller-text';label.textContent=value;label.title=value;td.append(label)}
    else td.textContent=value;
    if(i===4)td.className='money';tr.append(td);
   });

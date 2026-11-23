@@ -7,39 +7,10 @@
  const toggle=$('atSidebarToggle'),edge=$('atSidebarEdgeToggle');
  const avatar=$('atSideToggleAvatar'),greet=$('atSideGreeting'),text=$('atSideGreetingText');
  const settings=$('atSettingsSection');
- const sidebar=$('atSidebar'),sidebarHead=sidebar?.querySelector('.at-side-head');
- // The edge toggle lives in <body>, outside the sidebar stacking context.
- // Use actual viewport geometry rather than 207/53px guesses: narrow collapsed
- // rails, zoom, theme, and responsive CSS can all change its right boundary.
- let anchorFrame=0,followFrames=0;
- const measureEdge=()=>{
-  anchorFrame=0;
-  const rail=sidebar?.getBoundingClientRect();
-  const head=sidebarHead?.getBoundingClientRect();
-  if(rail?.width>0&&head?.height>0&&edge){
-   const x=(Math.round(rail.right*10)/10)+'px';
-   const y=(Math.round(head.bottom*10)/10)+'px';
-   if(edge.style.getPropertyValue('--at-side-edge-x')!==x)
-    edge.style.setProperty('--at-side-edge-x',x);
-   if(edge.style.getPropertyValue('--at-side-divider-y')!==y)
-    edge.style.setProperty('--at-side-divider-y',y);
-  }
-  if(followFrames>0){
-   followFrames--;
-   anchorFrame=requestAnimationFrame(measureEdge);
-  }
- };
- const followEdge=(frames=2)=>{
-  followFrames=Math.max(followFrames,frames);
-  if(!anchorFrame)anchorFrame=requestAnimationFrame(measureEdge);
- };
  if(!toggle||!edge||!avatar||!greet||!text)return;
- // The edge control must paint over the account/pricing view (z-index 90).
- // A child of the fixed sidebar cannot escape its lower stacking context.
- if(edge.parentElement!==document.body)document.body.appendChild(edge);
+ // Kept as a direct body child in Web/Lite HTML, before the workspace main.
+ // Never reparent after first paint (it made the control visibly jump on F5).
 
- const compact=()=>window.AutoTaxMobileNav?.mobile?.()||
-  matchMedia('(max-width:900px), (max-width:1100px) and (pointer:coarse)').matches;
  const syncNavState=()=>{
   const expanded=root.dataset.atSidebar!=='collapsed';
   if(expanded&&settings&&!settings.open)settings.open=true;
@@ -54,8 +25,6 @@
   // The avatar opens the account; only the thin edge chevron collapses the rail.
   toggle.setAttribute('aria-label','Mở thông tin tài khoản AutoTax');
   toggle.title='Thông tin tài khoản';
-  // Track each animation frame until the collapsed/expanded rail stops moving.
-  followEdge(32);
  };
  const toggleSidebar=()=>{
   const expanded=root.dataset.atSidebar==='expanded';
@@ -68,14 +37,6 @@
  new MutationObserver(syncNavState).observe(root,{
   attributes:true,attributeFilter:['data-at-sidebar']
  });
- if('ResizeObserver'in window&&sidebar){
-  const observer=new ResizeObserver(()=>followEdge(2));
-  observer.observe(sidebar);
-  if(sidebarHead)observer.observe(sidebarHead);
- }
- sidebar?.addEventListener('transitionend',()=>followEdge(2));
- window.addEventListener('resize',()=>followEdge(4),{passive:true});
- sidebar?.addEventListener('scroll',()=>followEdge(2),{passive:true});
  syncNavState();
 
  const syncAvatar=()=>{

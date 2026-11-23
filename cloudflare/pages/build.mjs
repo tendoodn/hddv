@@ -167,7 +167,7 @@ for(const page of ['signin/index.html','gioi-thieu/index.html']){
   const r28Owns=page==='signin/index.html' &&
     ['desktop-cinematic-scenes-v5.js','desktop-cinematic-scenes-v5.css',
      'scene-navigation-v10.js'].includes(asset);
-  const location=r28Owns?'/signin/r28/'+asset+'?v=a6a1fa4':'/assets/'+asset+'?v='+version;
+  const location=r28Owns?'/signin/r28/'+asset+'?v='+(asset==='desktop-cinematic-scenes-v5.css'?'20261123-scenes-r61':'a6a1fa4'):'/assets/'+asset+'?v='+version;
   assert(html.includes(location),
    'Missing original R28 motion/shared scene navigation asset '+asset+' on '+page);
  }
@@ -183,9 +183,9 @@ for(const page of ['signin/index.html','gioi-thieu/index.html']){
   'V4 scene director accidentally regressed V8 motion on '+page);
 }
 // R44: restore the COMPLETE R28 Preview a6a1fa4 signin—not only scenes
-// 09/10. Namespaced historical files keep /gioi-thieu and the current
-// Web/Lite business logic untouched. Verify Git blob hashes byte for byte.
-const r28Assets=[["desktop-cinematic-scenes-v5.css","e2b2f9e59a92ef6a63384c688b982ea238b79653"],["desktop-cinematic-scenes-v5.js","3850fa9e212797228b891d62efeacf761a121eac"],["scene-navigation-v10.js","21bed534f0b179992ee8b71270869de7cc45bff2"],["landing-pricing-dialog-r11.js","c4584a2028de00dbdecbdfc271dc19c9fcdd0579"],["signin-swipe-nav-r17.css","7168f66c72f065a5d67368593312f81504a24ae8"],["signin-auth-v1.js","709e3b1b3082980a7e66a2b39eb8b0a836abbd04"]];
+// 09/10. R61 changes only the scene-08 mask reset and password reveal;
+// all other historical files remain byte-verified. No invoice code changes.
+const r28Assets=[["desktop-cinematic-scenes-v5.css","afe820886eb60087f890107c828fffd5b6edfe63"],["desktop-cinematic-scenes-v5.js","3850fa9e212797228b891d62efeacf761a121eac"],["scene-navigation-v10.js","21bed534f0b179992ee8b71270869de7cc45bff2"],["landing-pricing-dialog-r11.js","c4584a2028de00dbdecbdfc271dc19c9fcdd0579"],["signin-swipe-nav-r17.css","7168f66c72f065a5d67368593312f81504a24ae8"],["signin-auth-v1.js","d7fefe61f2e0051ca7ef0506b6923333b6ad664d"]];
 const gitObjectSha=bytes=>createHash('sha1').update('blob '+bytes.byteLength+'\0')
   .update(bytes).digest('hex');
 for(const [name,sha] of r28Assets){
@@ -204,7 +204,7 @@ for(const scene of ['dang-nhap','trang-chu','ai-tendoo','tinh-nang','giai-phap',
  assert(signinR28Html.includes('id="'+scene+'"'),'R28 story scene removed: '+scene);
 }
 for(const asset of ['r45-scene-fit.css','r45-pdf-engine.js']){
- const query=asset==='r45-scene-fit.css'?'20261123-scenes-r55':'20261123-r45';
+ const query=asset==='r45-scene-fit.css'?'20261123-scenes-r61':'20261123-r45';
  assert(signinR28Html.includes('/signin/'+asset+'?v='+query),
   'R45 scene/preview asset missing: '+asset);
 }

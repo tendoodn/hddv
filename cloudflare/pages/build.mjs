@@ -59,6 +59,7 @@ const protectionTag='<script defer src="'+protectionScript+'"></script>';
 let protectedPages=0;
 for(const file of stats.html){
  if(file.startsWith('auth-email-templates/'))continue;
+ if(file.startsWith('tp/'))continue; // TP has its own isolated security policy
  const filePath=join(OUTPUT,file);
  const html=readFileSync(filePath,'utf8');
  assert(/<\/head>/i.test(html),'Cannot protect HTML without </head>: '+file);
@@ -92,8 +93,11 @@ const REQUIRED=['index.html','lite/index.html','web/account-embedded.html','admi
  'manifest.webmanifest','sw.js','auth-extension-bridge.js','web/web.js','web/hddt-api.js',
   'web/sidebar-avatar-v24.css','web/sidebar-avatar-v24.js',
   'web/account-contrast-r31.css',
- 'assets/content-protection-v1.js'];
+ 'assets/content-protection-v1.js', 'tp/index.html', 'tp/style.css', 'tp/app.js', 'tp/documents.js', 'tp/engine.js', 'tp/config.js'];
 for(const file of REQUIRED)assert(existsSync(join(OUTPUT,file)),'Missing critical website file: '+file);
+const tpSettings=readFileSync(join(OUTPUT,'tp/config.js'),'utf8');
+assert(tpSettings.includes('lmecmprzajyrnfrxfcuq'),'TP cannot point to AutoTax Supabase');
+if(/wasmAvailable:\s*true/.test(tpSettings))assert(existsSync(join(OUTPUT,'tp/engine.wasm')),'Missing TP Rust binary when enabled');
 // Regression guard: the same contrast stylesheet must reach both workspace
 // shells and the embedded account dialog, including mobile/PWA presentations.
 const contrastAsset='/web/account-contrast-r31.css?v=20261123-modal-r37b';
@@ -142,6 +146,7 @@ for(const token of ['#mstProfilesWeb','#mstWebCount','#modeSection',
 // cannot block OS screenshots; Android native FLAG_SECURE is handled by APK.
 for(const page of stats.html){
  if(page.startsWith('auth-email-templates/'))continue;
+ if(page.startsWith('tp/'))continue; // No AutoTax content protection for independent TP page
  const html=readFileSync(join(OUTPUT,page),'utf8');
  assert(html.includes(protectionTag),'Missing context-menu guard on '+page);
 }
@@ -372,6 +377,7 @@ if(mode==='staging'){
  write('cloudflare-staging-banner.js',banner);
  const tag='<script src="/cloudflare-staging-banner.js" defer></script>';
  for(const file of stats.html){
+  if(file.startsWith('tp/'))continue; // Prevent misleading AutoTax preview banner on TP
   const path=join(OUTPUT,file);
   const html=readFileSync(path,'utf8');
   assert(/<\/head>/i.test(html),'HTML missing </head>: '+file);
@@ -393,6 +399,10 @@ if(mode==='staging'){
  }),...stats.workers.map(f=>'/'+f)];
  for(const route of new Set(routes))headers.push('',route,'  Cache-Control: no-store');
 }
+headers.push('','/tp/*',
+ '  X-Robots-Tag: noindex, nofollow, noarchive',
+ '  Cache-Control: no-store',
+ "  Content-Security-Policy: default-src 'self'; script-src 'self' https://esm.sh 'wasm-unsafe-eval'; connect-src 'self' https://esm.sh https://lmecmprzajyrnfrxfcuq.supabase.co; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'");
 write('_headers',headers.join('\n')+'\n');
 // Autotax retired landing redirects; keep /web/* static assets alive.
 write('_redirects', [

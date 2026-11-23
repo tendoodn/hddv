@@ -1,0 +1,60 @@
+# TP Office (độc lập AutoTax)
+
+URL sau khi merge và Cloudflare Pages build: https://tracuuhoadon.top/tp/
+
+## Phân tách tuyệt đối
+
+- Code riêng: `docs/tp/index.html`, `docs/tp/style.css`, `docs/tp/app.js`, `docs/tp/config.js`.
+- Database riêng: **Supabase project lmecmprzajyrnfrxfcuq**, tổ chức `ujlwtblrcshjbohatzrg` theo thông tin chủ dự án cung cấp. Không sửa/đọc Supabase AutoTax.
+- Auth riêng, người dùng TP không dùng tài khoản/gói/hạn mức/extension AutoTax.
+- Chỉ chia sẻ đường dẫn domain vì tất cả mã tĩnh được đưa qua Cloudflare Pages tại `docs/`. Không import CSS/JS/service worker của AutoTax.
+- Giữ `main` ổn định; branch này chỉ là candidate, không phải đã lên live.
+
+## Kích hoạt (bắt buộc)
+
+1. Đăng nhập đúng Supabase project **lmecmprzajyrnfrxfcuq** bằng tài khoản có quyền Owner hoặc Developer.
+2. Chạy `supabase/tp/001_tp_office.sql` **chỉ trong SQL Editor của project trên** (không chạy trong AutoTax).
+3. Vào Project Settings > API Keys và sao chép **publishable key** của project, điền vào `docs/tp/config.js` thuộc trường `publishableKey`. Không chép service_role hoặc secret key vào code.
+4. Trong Supabase Authentication > URL Configuration, thêm redirect `https://tracuuhoadon.top/tp/` và URL preview tương ứng. Cấu hình email xác nhận.
+5. Tạo 2 tài khoản thử nghiệm khác email, xác nhận email. Tài khoản trưởng nhóm tạo nhóm, mời email CTV. CTV đăng nhập, nhận lời mời.
+6. Test matrix: CTV tạo/sửa/xóa lúc pending; trưởng nhóm bấm Đã đấu nối, xác nhận ngày theo múi giờ Việt Nam; CTV bị cấm thay đổi sau đó ở UI **và REST/RLS**; trưởng nhóm chỉnh ngày, tiền đã thu, xoá; CTV không thấy hồ sơ người khác; báo cáo công nợ và ngày hết hạn chính xác.
+7. Chỉ sau QA đạt, merge vào `main` và xác minh deploy Cloudflare Pages trên domain. Nút dự án chỉ phục vụ staging cho đến lúc đó.
+
+## Schema và phân quyền
+
+- `tp_groups`: nhóm, người tạo là leader.
+- `tp_members`: mỗi tài khoản chỉ được vào một nhóm; role leader hoặc collaborator.
+- `tp_invites`: trưởng nhóm mời qua email, CTV xác nhận bằng RPC `tp_accept_invite`.
+- `tp_records`: Tendoo/CKS 1/2/3 năm; Sinvoice 300–20000 tờ; amount/paid_amount; pending/connected.
+- Trigger server tự tính ngày đấu nối theo `Asia/Ho_Chi_Minh` tại thời điểm trưởng nhóm đổi trạng thái; trưởng nhóm mới sửa được ngày này sau đó.
+- PostgreSQL RLS lọc nhóm, người tạo; trigger bảo vệ các trường quan trọng. Không dựa vào ẩn nút giao diện.
+- Công nợ = tổng giá trị - đã thu (hồ sơ pending cũng được tính); báo cáo hết hạn áp dụng Tendoo/CKS đã đấu nối. Sinvoice theo số tờ, không tự đoán hạn sử dụng.
+- Dữ liệu CCCD được phân quyền tại máy chủ, giao diện chỉ hiện 4 số cuối trong danh sách; không ghi CCCD vào logs.
+
+## Giới hạn ở bản v1
+
+- Đã hỗ trợ tài khoản, nhóm, mời CTV, hồ sơ, đấu nối, tiền đã thu tổng, bảng công nợ, báo cáo hết hạn.
+- Thanh toán được lưu dạng số `paid_amount` hiện hành (không có lịch sử giao dịch từng lần).
+- CTV xem hồ sơ của chính mình. Mỗi tài khoản một nhóm.
+- Cần kiểm thử trên project thực; chưa tuyên bố production ready khi chưa chạy migration + tích hợp key + kiểm thử thực tế.
+
+## HTML + JavaScript + Rust
+
+- Giao diện dùng HTML/CSS/JavaScript độc lập với AutoTax; source Rust là `tp-rust/src/lib.rs`.
+- Hàm tính khoản nợ, cộng thời hạn theo năm (xử lý ngày 29/02) và số ngày còn hạn được định nghĩa bằng Rust và kết nối qua `docs/tp/engine.js`.
+- Muốn chạy bản WASM: cài toolchain Rust, chạy `bash tp-rust/build.sh`, nghiệm thu `docs/tp/engine.wasm`, sau đó đổi `wasmAvailable: true` trong `docs/tp/config.js`.
+- Bản hiện tại **chưa có binary WASM đã biên dịch**, nên JavaScript fallback đang dùng để tính toán; không tuyên bố Rust đang chạy trên website.
+- Build Cloudflare không tự yêu cầu Rust để không ảnh hưởng tuyến AutoTax. Trạng thái production chỉ thay đổi sau khi build Rust, cấu hình Supabase riêng và QA.
+
+## Quản lý hồ sơ theo MST, CCCD 2 mặt và GPKD
+
+- Có thẻ **Hồ sơ theo MST**: mỗi MST 10 hoặc 13 số gom các hồ sơ Tendoo/Sinvoice/CKS, tổng doanh thu, công nợ và số hồ sơ; lọc theo MST và tạo hồ sơ mới có MST điền sẵn.
+- Trong form có trường MST bắt buộc với hồ sơ mới. Hồ sơ trước nâng cấp có thể chưa có MST; trưởng nhóm/CTV chỉnh khi còn quyền.
+- Hai vùng chọn tài liệu: **CCCD (mặt trước + mặt sau)** và **GPKD (ảnh JPG/PNG/WEBP hoặc PDF)**. CCCD chỉ nhận ảnh JPG/PNG/WEBP. Tối đa 10 MiB/tệp; kiểm tra chữ ký file ở client.
+- Tài liệu được tải vào bucket **private** `tp-private-files` trên đúng Supabase TP; mỗi hồ sơ có khóa đường dẫn `group_id/record_id/cccd_front`, `.../cccd_back`, `.../gpkd`, thay bản cũ bằng bản mới.
+- Quyền xem: trưởng nhóm xem hồ sơ cả nhóm, CTV chỉ xem hồ sơ của mình. Quyền thay/gỡ: trưởng nhóm hoặc CTV khi hồ sơ của mình **chưa đấu nối**. Storage RLS xét quyền tại thời điểm từng thao tác; UI không tạo URL công khai.
+- Tải xem tài liệu bằng `storage.download()` có JWT và object URL tạm trong trình duyệt; không xuất `getPublicUrl()` hay liên kết ký công khai. Khi xóa hồ sơ, client thử xóa tất cả tài liệu trước rồi mới xóa bản ghi để tránh file mồ côi.
+- Chạy thêm migration `supabase/tp/002_tp_mst_private_documents.sql` **sau** `001_tp_office.sql` trên chính project `lmecmprzajyrnfrxfcuq`, tuyệt đối không chạy trên AutoTax.
+- Kiểm tra QA bổ sung: hai user khác nhóm không xem/mở/đọc được CCCD/GPKD; CTV sau xác nhận không thay/xóa được file; file >10MiB và giả MIME bị từ chối; ba khóa tài liệu map đúng MST/hồ sơ; test reset phiên và xóa hồ sơ có file.
+
+**Giới hạn triển khai hiện tại:** Tài khoản connector Supabase hiện không có quyền tới project TP; migration 001 và 002 chưa được áp dụng. Mã chạy ở nhánh tính năng, chưa xác nhận Cloudflare live.

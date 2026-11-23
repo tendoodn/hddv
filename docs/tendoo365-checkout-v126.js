@@ -153,13 +153,32 @@ async function checkout(mst,coupon){
   const plan=await catalog();
   if(!isCurrent())return;
   if(plan.active!==true)throw Error('Gói đang tạm đóng; không tạo đơn, không chuyển tiền.');
-  const {data:{session}}=await client.auth.getSession();
-  if(!isCurrent())return;
-  if(!session?.user?.id)throw Error('Phiên AutoTax đã hết hạn.');
+  // Supply the actual session access token, not the SDK default apikey.
   const body={mst,...(coupon?{coupon_code:coupon}:{})};
-  const {data,error}=await client.functions.invoke('autotax-tendoo-checkout-v126',{body});
+  const sendCheckout=async(forceRefresh=false)=>{
+    const auth=forceRefresh?await client.auth.refreshSession():await client.auth.getSession();
+    const session=auth.data?.session;
+    if(auth.error||!session?.user?.id||!session?.access_token)
+      throw Error('Phiên AutoTax không hợp lệ. Vui lòng đăng nhập lại.');
+    const endpoint=String(client.supabaseUrl||'https://lggtdlxztweyyzdcjkbg.supabase.co')
+      .replace(/\/$/,'')+'/functions/v1/autotax-tendoo-checkout-v126';
+    const response=await fetch(endpoint,{
+      method:'POST',cache:'no-store',
+      headers:{apikey:String(client.supabaseKey||window.AutoTaxContract?.supabase?.publishableKey||'sb_publishable_AQwqzKthtToSqBVIVUy7Kw_dzNJMkIn'),
+        Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},
+      body:JSON.stringify(body)
+    });
+    return {response,data:await response.json().catch(()=>({}))};
+  };
+  let reply=await sendCheckout();
   if(!isCurrent())return;
-  if(error||data?.success!==true||data.mst!==mst)throw Error(await describeOrderError(data,error));
+  // HTTP 401 means no order was created; never retry other failure codes.
+  if(reply.response.status===401)reply=await sendCheckout(true);
+  if(!isCurrent())return;
+  const {response,data}=reply;
+  if(response.status===401)throw Error('Phiên AutoTax bị máy chủ từ chối (401). Vui lòng đăng nhập lại.');
+  if(!response.ok||data?.success!==true||data.mst!==mst)
+    throw Error(await describeOrderError(data,{context:{json:async()=>data}}));
   if(data.auto_activated===true){
    if(!coupon||data.coupon_code!==coupon||data.amount_vnd!==0||
       !/^[0-9a-f-]{36}$/i.test(String(data.entitlement_id||'')))

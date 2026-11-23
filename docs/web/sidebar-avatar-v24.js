@@ -22,7 +22,10 @@
   edge.setAttribute('aria-label',expanded?'Thu gọn sidebar AutoTax':'Mở rộng sidebar AutoTax');
   edge.title=expanded?'Thu gọn':'Mở rộng';
   const glyph=edge.querySelector('span');
-  if(glyph)glyph.textContent=expanded?'«':'»';
+  if(glyph){
+   glyph.textContent='';
+   glyph.classList.toggle('is-pointing-right',!expanded);
+  }
   toggle.setAttribute('aria-expanded',String(expanded));
   toggle.setAttribute('aria-label',expanded?'Thu gọn menu AutoTax':'Mở rộng menu AutoTax');
   toggle.title=expanded?'Thu gọn menu':'Mở rộng menu';

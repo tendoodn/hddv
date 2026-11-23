@@ -1170,10 +1170,9 @@ async function permanentlyDeleteAccount(target,button){
   // One explicit 'ok'; DB RPC still validates actor, target ID/email and phrase.
   const typed=prompt(warning+"\n\nNhập ok để xóa ngay tài khoản này:","");
   if(String(typed||"").trim().toLowerCase()!=="ok")return;
-  const phrase="XOA VINH VIEN:"+email;
-
+  // v213 expects the verified email, not the internal v211 deletion phrase.
   const {data:done,error:deleteError}=await client.rpc("autotax_admin_permanent_delete_v213",{
-   p_target:id,p_expected_email:email,p_confirmation:phrase,p_execute:true
+   p_target:id,p_expected_email:email,p_confirmation:email,p_execute:true
   });
   if(deleteError)throw Error("Máy chủ đã hủy thao tác, không xóa dở: "+String(deleteError.message||deleteError));
   if(done?.deleted!==true||done?.preview!==false)

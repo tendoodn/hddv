@@ -102,6 +102,12 @@
   if(backdrop)backdrop.hidden=!mobile()||!expanded;
  };
  const closeMobile=()=>{if(mobile())setExpanded(false)};
+ // First tap anywhere on the collapsed desktop rail only expands it.
+ // Prevent hidden links, logout and section actions firing on that first tap.
+ aside.addEventListener('click',event=>{
+  if(mobile()||guest()||root.dataset.atSidebar!=='collapsed')return;
+  event.preventDefault();event.stopPropagation();setExpanded(true);
+ },true);
  // Collapsed sidebar exposes one-click destinations rather than hidden submenus.
  aside.querySelectorAll('.at-side-nav > details > summary').forEach(summary=>{
   summary.addEventListener('click',event=>{
@@ -209,6 +215,8 @@
   if(!guest()){closeMobile();void window.AutoTaxWebAccount?.logout?.()}
  });
  if(!window.AutoTaxMobileNav)trigger?.addEventListener('click',()=>setExpanded(root.dataset.atSidebar!=='expanded'));
+ // Search action always returns the sidebar to the compact rail.
+ $('searchBtn')?.addEventListener('click',()=>{if(!guest())setExpanded(false)});
  toggle?.addEventListener('click',event=>{
   if(guest())return;
   event.preventDefault();
@@ -245,8 +253,8 @@
    else if(type==='profile')showView('settings','mst');
    else if(type==='purchase'){goResults('purchase');setActive('purchase')}
    else if(type==='sold'){goResults('sold');setActive('sold')}
-   else if(type==='search'){goResults('all');setActive('search')}
-   else if(type==='overview'){showView('workspace');window.scrollTo({top:0,behavior:'instant'})}
+   else if(type==='search'){goResults('all');setActive('search');setExpanded(false)}
+   else if(type==='overview'){showView('workspace');window.scrollTo({top:0,behavior:'instant'});setExpanded(false)}
    else if(type==='utils'){showView('workspace');setActive('utils');$('stockExport')?.scrollIntoView({behavior:'smooth',block:'start'})}
    return;
   }

@@ -186,7 +186,16 @@ td.audit-info{color:#c6c6db}
 .mst-picker-toggle{display:flex!important;align-items:center;justify-content:space-between;width:100%;min-height:46px;padding:10px 14px;border:1px solid #444957;border-radius:10px;background:#191d26;color:#f9fafb;font-weight:800;cursor:pointer;text-align:left}
 .mst-picker-toggle:hover{border-color:#57ccf7}
 .mst-picker-toggle[aria-expanded="true"]{display:none!important}
-.mst-picker-menu{display:flex;flex-direction:column;gap:4px;padding:8px;margin-top:5px;border-radius:12px;border:1px solid #393f4a;background:#0a0c11;max-height:300px;overflow-y:auto}
+/* MST picker overlays the input like the date picker; no layout shifts. */
+#searchForm .field:has(.mst-combobox){position:relative;z-index:6}
+#searchForm .field:has(.mst-combobox):focus-within{z-index:30}
+#searchForm .mst-combobox{position:relative;overflow:visible}
+.mst-picker-menu{position:absolute;top:calc(100% + 6px);left:0;right:0;
+ display:flex;flex-direction:column;gap:4px;box-sizing:border-box;
+ width:100%;min-width:0;padding:8px;margin:0;border-radius:12px;
+ border:1px solid #393f4a;background:#0a0c11;
+ max-height:min(320px,55dvh);overflow-y:auto;overscroll-behavior:contain;
+ z-index:1000;box-shadow:0 18px 48px rgba(0,0,0,.24)}
 .mst-picker-menu[hidden]{display:none!important}
 .mst-picker-card{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:4px;border-radius:10px;border:1px solid transparent}
 .mst-picker-card.selected{background:#22262d;border-color:#38485e}
@@ -344,7 +353,6 @@ html[data-at-theme="dark"] body .result-page-nav :is(.result-page-size-label,#re
 .mst-combobox{position:relative;display:flex;align-items:center;width:100%;min-width:0}
 .mst-combobox #mstFree{display:block!important;min-width:0;width:100%;padding-right:14px}
 .mst-combobox #mstFree[hidden]{display:block!important}
-.mst-picker-menu{position:relative;z-index:20;max-height:214px;overflow-y:auto;overscroll-behavior:contain}
 .mst-picker-card{border-bottom:1px solid #34363e;min-height:64px;box-sizing:border-box}
 .mst-picker-card.selected{background:#292231}
 .mst-picker-card .mst-picker-selected{font-size:10px;color:#b8f5cd}
@@ -1018,11 +1026,7 @@ html.autotax-mobile-lock .autotax-kind-search{grid-column:1!important}
     order:3!important;grid-column:1!important;width:100%!important;
     max-width:none!important;min-width:0!important;justify-content:stretch!important;
   }
-  body.autotax-web-main #searchForm .autotax-desktop-search-layout .autotax-kind-search > #searchBtn.search-btn {
-    width:100%!important;max-width:none!important;height:43px!important;min-height:43px!important;
-    padding:0 14px!important;margin:0!important;font-size:14px!important;
-  }
-
+  
   /* The output directory is kept as the last row of the search form. */
   body.autotax-web-main #searchForm > #changeOutputFolderWeb {
     min-height:32px!important;padding:5px 11px!important;
@@ -1107,11 +1111,7 @@ html.autotax-mobile-lock .autotax-kind-search{grid-column:1!important}
   body.autotax-web-main #searchForm .autotax-desktop-search-layout .autotax-kind-options > .check input {
     width:16px!important;height:16px!important;
   }
-  body.autotax-web-main #searchForm .autotax-desktop-search-layout .autotax-kind-search > #searchBtn.search-btn {
-    height:37px!important;min-height:37px!important;
-    border-radius:10px!important;font-size:13px!important;
-  }
-  body.autotax-web-main #searchForm .autotax-desktop-search-layout .autotax-kind-row > legend {
+    body.autotax-web-main #searchForm .autotax-desktop-search-layout .autotax-kind-row > legend {
     margin:0 0 1px!important;
     min-height:17px!important;line-height:1.35!important;
   }
@@ -1598,4 +1598,30 @@ html[data-at-theme="dark"] body #results .exports :is(#exportAllZip,#exportExcel
  background:var(--at-soft)!important;background-color:var(--at-soft)!important;
  border-color:var(--at-accent)!important;color:var(--at-ink)!important;
  -webkit-text-fill-color:var(--at-ink)!important;
+}
+
+/* R60: Home search button matches /lite; scoped to main workspace only. */
+body.autotax-web-main #searchForm .autotax-kind-search > #searchBtn.search-btn{
+ width:100%!important;min-height:60px!important;height:60px!important;
+ margin:0!important;padding:0 16px!important;border:0!important;
+ border-radius:30px!important;background:#fff!important;color:#141416!important;
+ -webkit-text-fill-color:#141416!important;font-size:16.4px!important;
+ font-weight:800!important;line-height:1.2!important;gap:12px!important;
+ box-shadow:none!important;
+ transition:background .15s,transform .15s,box-shadow .15s!important;
+}
+@media (hover:hover) and (pointer:fine){
+ body.autotax-web-main #searchForm .autotax-kind-search > #searchBtn.search-btn:hover:not(:disabled){
+  background:#16a34a!important;color:#fff!important;
+  -webkit-text-fill-color:#fff!important;border-color:#22c55e!important;
+  box-shadow:0 8px 20px rgba(22,163,74,.28)!important;
+  transform:translateY(-2px)!important;filter:none!important;
+ }
+}
+body.autotax-web-main #results .table-wrap{
+ position:relative;
+ box-shadow:0 18px 42px rgba(0,0,0,.38),0 4px 14px rgba(0,0,0,.16);
+}
+html[data-at-theme="light"] body.autotax-web-main #results .table-wrap{
+ box-shadow:0 18px 44px rgba(33,48,76,.18),0 4px 12px rgba(33,48,76,.08);
 }

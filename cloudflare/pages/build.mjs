@@ -276,14 +276,15 @@ assert(r45SceneJs.includes('at-pdf-stage-preview') &&
  r45SceneJs.includes('translateX') &&
  r45SceneJs.includes('dialog.showModal()'),
  'R45 PDF stage action, modal or horizontal transition missing');
-// R48: use visualViewport centers in case of Android desktop-site zoom.
+// R61: the modal dialog is centered by the browser top layer, not by
+// visualViewport offsets that previously glued it to a viewport corner.
 assert(r45PdfViewer.includes('#invoicePdfPreviewDialog[open]') &&
- r45PdfViewer.includes('--autotax-pdf-center-x') &&
- r45PdfViewer.includes('--autotax-pdf-center-y') &&
- r45PdfViewer.includes('translate(-50%,-50%)') &&
+ r45PdfViewer.includes('inset:0!important') &&
+ r45PdfViewer.includes('margin:auto!important;transform:none!important') &&
+ !r45PdfViewer.includes('translate(-50%,-50%)') &&
  r45PdfViewer.includes('var(--autotax-pdf-vw,100vw) - 10px') &&
  r45PdfViewer.includes('var(--autotax-pdf-vh,100dvh) - 10px'),
- 'R48 PDF must center to visual viewport with 5px mobile gutters');
+ 'R61 PDF must center using automatic margins and preserve mobile gutters');
 const pdfJsR48=readFileSync(join(OUTPUT,'web/pdf-preview-v120a.js'),'utf8');
 assert(pdfJsR48.includes('--autotax-pdf-center-x') &&
  pdfJsR48.includes('--autotax-pdf-center-y'),

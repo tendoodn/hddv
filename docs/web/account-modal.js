@@ -38,7 +38,7 @@ const recentEmail=()=>{try{return localStorage.getItem('autotax_recent_email')||
 const saveEmail=value=>{try{localStorage.setItem('autotax_recent_email',value)}catch{}};
 const nameOf=user=>String(user?.user_metadata?.full_name||user?.user_metadata?.display_name||'').trim().slice(0,100);
 function message(id,value='',error=false){
- const el=$(id);if(!el)return;
+ const el=$(id==='webAccountNotice'?'notice':id);if(!el)return;
  el.textContent=value;el.hidden=!value;el.classList.toggle('error',error);
 }
 function closeAll(){
@@ -76,22 +76,8 @@ function update(){
   if(!signedIn&&!login.open&&!anotherAuthDialog)login.show();
   else if(signedIn&&login.open)login.close();
  }
- $('webUserBlock').hidden=!signedIn;
- if(signedIn){
-  const name=nameOf(account)||account.email?.split('@')[0]||'bạn';
-  const greeting=$('webGreeting'),greetingText=greeting.querySelector('.web-greeting-text')||greeting;
-  greetingText.textContent='Xin chào '+name;
-  requestAnimationFrame(()=>{
-   const overflow=Math.max(0,greetingText.scrollWidth-greeting.clientWidth);
-   greeting.style.setProperty('--greeting-overflow',overflow+'px');
-   greeting.classList.toggle('web-greeting-long',overflow>3);
-  });
-  $('webAvatar').src=/^data:image\/jpeg;base64,/.test(account.user_metadata?.avatar_data_url||'')?
-   account.user_metadata.avatar_data_url:defaultAvatar();
-  saveEmail(account.email||'');
- }
- $('webSettingsMenu').hidden=true;
- $('webSettingsToggle').setAttribute('aria-expanded','false');
+ if(signedIn)saveEmail(account.email||'');
+ document.dispatchEvent(new Event('autotax-sidebar-profile-changed'));
 }
 function sync(user){
  const oldId=account?.id;
@@ -101,11 +87,16 @@ function sync(user){
   if(!$('webNewPasswordDialog').open){$('webNewPasswordTitle').textContent='Đổi mật khẩu sau khi Admin cấp lại';open('webNewPasswordDialog')}
  }else if(oldId&&!account&&$('webNewPasswordDialog').open){closeAll()}
 }
-window.AutoTaxWebAccount={sync};
+function getProfile(){
+ const name=account?(nameOf(account)||account.email?.split('@')[0]||'bạn'):null;
+ const uploaded=account?.user_metadata?.avatar_data_url;
+ return {name:name?'Xin chào '+name:'Xin chào bạn',
+  avatar:isUploadedAvatar(uploaded)?uploaded:defaultAvatar()};
+}
+window.AutoTaxWebAccount={sync,getProfile,logout,openProfile};
 window.addEventListener('autotax-theme-change',()=>{
  // Only the AutoTax fallback follows the chosen theme; preserve uploaded photos.
- if(!isUploadedAvatar(account?.user_metadata?.avatar_data_url))
-  $('webAvatar').src=defaultAvatar();
+ document.dispatchEvent(new Event('autotax-sidebar-profile-changed'));
  if(!isUploadedAvatar(avatar)){
   avatar=defaultAvatar();
   $('webProfileAvatar').src=avatar;
@@ -244,7 +235,6 @@ $('webForgotForm').addEventListener('submit',async e=>{
 $('webResetSentClose').addEventListener('click',closeAll);
 function openProfile(){
  const user=account;if(!user)return;
- $('webSettingsMenu').hidden=true;
  $('webProfileName').value=nameOf(user);
  $('webProfileEmail').value=user.email||'';
  void loadProfileUsername(user);
@@ -255,40 +245,6 @@ function openProfile(){
  $('webProfileAvatar').src=avatar;message('webProfileStatus');
  open('webProfileDialog');
 }
-function positionAccountMenu(){
- const menu=$('webSettingsMenu');
- if(menu.hidden)return;
- // The legacy gear is hidden; anchor to the visible avatar instead.
- const gear=$('webSettingsToggle');
- const trigger=(gear&&gear.getClientRects().length)?gear:$('webAvatar');
- if(!trigger)return;
- const rect=trigger.getBoundingClientRect();
- const width=Math.min(244,Math.max(188,window.innerWidth-16));
- const left=Math.max(8,Math.min(rect.left+12,window.innerWidth-width-8));
- menu.style.setProperty('position','fixed','important');
- menu.style.setProperty('top',Math.min(window.innerHeight-50,rect.bottom+14)+'px','important');
- menu.style.setProperty('left',left+'px','important');
- menu.style.setProperty('right','auto','important');
- menu.style.setProperty('width',width+'px','important');
-}
-function toggleWebAccountMenu(){
- const menu=$('webSettingsMenu');menu.hidden=!menu.hidden;
- $('webSettingsToggle').setAttribute('aria-expanded',String(!menu.hidden));
- positionAccountMenu();
-}
-$('webSettingsToggle').addEventListener('click',toggleWebAccountMenu);
-$('webAvatar').addEventListener('click',toggleWebAccountMenu);
-$('webAvatar').addEventListener('keydown',e=>{
- if(e.key==='Enter'||e.key===' '){e.preventDefault();toggleWebAccountMenu()}
-});
-window.addEventListener('resize',positionAccountMenu,{passive:true});
-window.addEventListener('scroll',positionAccountMenu,{passive:true});
-document.addEventListener('pointerdown',e=>{
- if(!e.target.closest('.web-settings-wrap,#webAvatar')){
-  $('webSettingsMenu').hidden=true;$('webSettingsToggle').setAttribute('aria-expanded','false');
- }
-});
-$('webEditProfile').addEventListener('click',openProfile);
 $('webProfileAvatarFile').addEventListener('change',async e=>{
  const file=e.target.files?.[0];if(!file)return;
  if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5*1024*1024)
@@ -332,8 +288,8 @@ function clearAutoTaxLocalSession(){
   }catch{}
  }
 }
-$('webLogout').addEventListener('click',async()=>{
- $('webSettingsMenu').hidden=true;closeAll();
+async function logout(){
+ closeAll();
  if(logoutSubmitting)return;
  logoutSubmitting=true;
  account=null;update();
@@ -350,7 +306,7 @@ $('webLogout').addEventListener('click',async()=>{
   // in-memory token cannot re-authenticate the page after logout.
   window.location.replace('/signin/');
  }
-});
+}
 $('webNewPasswordForm').addEventListener('submit',async e=>{
  e.preventDefault();
  const pass=$('webNewPassword').value,confirm=$('webNewPasswordConfirm').value,btn=$('webNewPasswordSave');
@@ -412,7 +368,6 @@ client.auth.onAuthStateChange((event,session)=>{
      .catch(error=>console.warn('Không đồng bộ được phiên AutoTax:',error.message||error));
  });
 });
-$('webAccountNotice').hidden=true;
 client.auth.getSession().then(({data:{session}})=>{
  // The startup getSession() promise may resolve after signInWithPassword().
  // Never replace a newer authenticated user with that older null snapshot.

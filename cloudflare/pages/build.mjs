@@ -234,7 +234,15 @@ assert(signinR28Html.includes("root.classList.contains('at-r17-link-scrolling')"
  'Explicit rail click must remain highlighted while scrolling');
 assert(!signinR28Html.includes('let curtainTimeout;'),
  'Duplicate legacy scene click handler still active');
-assert(r45SceneCss.includes("min-height:calc(100dvh - 72px)") &&
+assert(signinR28Html.includes("railClickUntil=railClock()+1900") &&
+ signinR28Html.includes("railClickId=dot.getAttribute") &&
+ signinR28Html.includes("section.id==='tinh-huong'?0:85"),
+ 'R59 scene 04 highlight or scene 08 displacement regressed');
+assert(r45SceneCss.includes('#tinh-nang,#pdf-source,#he-sinh-thai,#quy-trinh,#tinh-huong,#goi') &&
+ r45SceneCss.includes('display:flow-root!important') &&
+ r45SceneCss.includes('height:auto!important;max-height:none!important'),
+ 'R59 scenes 04–09 must remain in natural document flow');
+assert(r45SceneCss.includes("min-height:calc(100dvh - 66px)") &&
  r45SceneCss.includes("rotate:-5deg") &&
  r45SceneCss.includes("height:auto!important"),
  'Scene 05–09 boundaries/tilt/card height regressed');

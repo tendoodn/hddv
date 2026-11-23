@@ -393,3 +393,15 @@ html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar
  .at-side-bottom #webLiteHeader):hover{
  transform:translateY(-1px)!important;
 }
+
+/* R59: the reference hover's soft surface and accent border on other actions.
+   Do not override the red logout hover or any approved LED animation. */
+html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar
+ :is(.at-side-nav button,.at-side-nav summary,
+ .at-side-bottom #extensionHeaderDownloadBtn,
+ .at-side-bottom #appsHeaderDownloadBtn,
+ .at-side-bottom #atSideDownloadBundle,
+ .at-side-bottom #webLiteHeader):hover:not(:disabled){
+ background:var(--at-soft)!important;
+ border-color:var(--at-accent)!important;
+}

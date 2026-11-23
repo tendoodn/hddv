@@ -8,12 +8,13 @@
  /* R55: each numbered scene owns its full viewport before the next
     scene begins. Use min-height (never a fixed height) so 08's two rows
     expand naturally, avoiding the 05/06, 06/07 and 08/09 overlap. */
- html.at-signin-page :is(#pdf-source,#he-sinh-thai,#quy-trinh,#tinh-huong,#goi).scene-section{
+ html.at-signin-page :is(#tinh-nang,#pdf-source,#he-sinh-thai,#quy-trinh,#tinh-huong,#goi).scene-section{
   box-sizing:border-box!important;
-  min-height:calc(100dvh - 72px)!important;
-  clear:both!important;
+  min-height:calc(100dvh - 66px)!important;
+  height:auto!important;max-height:none!important;
+  display:flow-root!important;clear:both!important;
  }
- html.at-signin-page :is(#pdf-source,#he-sinh-thai,#quy-trinh,#tinh-huong,#goi).scene-section>.site-container{
+ html.at-signin-page :is(#tinh-nang,#pdf-source,#he-sinh-thai,#quy-trinh,#tinh-huong,#goi).scene-section>.site-container{
   position:relative;min-width:0;
  }
  /* Scene 02: lift the RIGHT device group, not the scene transition parent. */
@@ -225,9 +226,10 @@ html.at-signin-page #pdf-source .pdf-demo .flow-node{
 /* The smaller landscape browser also needs distinct scene boundaries,
    but naturally growing content remains in the normal document flow. */
 @media(min-width:820px) and (max-width:1099px){
- html.at-signin-page :is(#pdf-source,#he-sinh-thai,#quy-trinh,#tinh-huong,#goi).scene-section{
-  box-sizing:border-box!important;min-height:calc(100dvh - 72px)!important;
-  clear:both!important;
+ html.at-signin-page :is(#tinh-nang,#pdf-source,#he-sinh-thai,#quy-trinh,#tinh-huong,#goi).scene-section{
+  box-sizing:border-box!important;min-height:calc(100dvh - 66px)!important;
+  height:auto!important;max-height:none!important;
+  display:flow-root!important;clear:both!important;
  }
 }
 @media(max-width:1099px){

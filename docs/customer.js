@@ -852,15 +852,28 @@ async function buy(packageCode,button,options={}){
  $('paymentArea').scrollIntoView({behavior:'instant',block:'nearest'});
  showMessage('Đang yêu cầu mã QR thanh toán từ máy chủ…');
  try{
-  const {data:{session}}=await client.auth.getSession();
-  if(!session)throw Error("Vui lòng đăng nhập lại trước khi thanh toán.");
-  const response=await fetch(BASE+"/functions/v1/autotax-checkout-v200",{
-   method:"POST",headers:{apikey:PUBLIC_KEY,Authorization:"Bearer "+session.access_token,"Content-Type":"application/json"},
-   body:JSON.stringify({package_code:packageCode,coupon_code:options.coupon||null,replace_order_id:options.replaceId||null,mst_purchase_mode:options.purchaseMode||null})
-  });
-  const result=await response.json();
+  // Only retry an explicit 401 after session refresh: other replies may
+  // already have created an order and must never be duplicated.
+  const checkoutPayload={
+   package_code:packageCode,coupon_code:options.coupon||null,
+   replace_order_id:options.replaceId||null,mst_purchase_mode:options.purchaseMode||null
+  };
+  const requestCheckout=async(forceRefresh=false)=>{
+   const {data,error}=forceRefresh?await client.auth.refreshSession():await client.auth.getSession();
+   if(error||!data?.session?.access_token)
+    throw Error("Phiên AutoTax không hợp lệ. Vui lòng đăng nhập lại.");
+   const response=await fetch(BASE+"/functions/v1/autotax-checkout-v200",{
+    method:"POST",headers:{apikey:PUBLIC_KEY,Authorization:"Bearer "+data.session.access_token,"Content-Type":"application/json"},
+    body:JSON.stringify(checkoutPayload),cache:"no-store"
+   });
+   return {response,result:await response.json().catch(()=>({}))};
+  };
+  let checkout=await requestCheckout();
+  if(checkout.response.status===401)checkout=await requestCheckout(true);
+  const {response,result}=checkout;
+  if(response.status===401)throw Error("Phiên AutoTax bị máy chủ từ chối (401). Vui lòng đăng nhập lại.");
   if(requestEpoch!==paymentRequestEpoch)return;
-  if(!response.ok||!result.success)throw Error(result.error||"Không tạo được đơn hàng.");
+  if(!response.ok||!result.success)throw Error(result.error||("Không tạo được đơn hàng (HTTP "+response.status+")."));
   if(result.auto_activated||Number(result.order?.amount_vnd)<=0){
    closePayment();
    paymentOrder=null;

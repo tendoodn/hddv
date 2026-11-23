@@ -312,7 +312,12 @@ for(const token of ['#atSideLogout','#extensionHeaderDownloadBtn',
  'animation:atSidebarOriginalLedTravel 3.8s linear infinite']){
  assert(copied.includes(token),'Cloned reference LED missing '+token);
 }
-assert(!copied.includes('#atSidebarThemeToggle'),
+// Only CSS selectors that actually style an LED may override the reference.
+// Strip comments first: R56 documentation mentions #atSidebarThemeToggle
+// without targeting or changing that button.
+const copiedLedSelectors=[...copied.replace(/\/\*[\s\S]*?\*\//g,'')
+ .matchAll(/([^{}]+)::after\s*\{/g)].map(match=>match[1]);
+assert(!copiedLedSelectors.some(selector=>selector.includes('#atSidebarThemeToggle')),
  'Cloned LED must never override original light/dark button');
 for(const page of ['index.html','lite/index.html']){
  const html=readFileSync(join(OUTPUT,page),'utf8');

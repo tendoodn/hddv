@@ -68,7 +68,7 @@
     <input type="hidden" name="record_id">
     <div class="field-grid">
       <label class="full">Dịch vụ <select name="product" id="productField" required><option value="tendoo">Tendoo</option><option value="sinvoice">Sinvoice</option><option value="cks">CKS</option></select></label>
-      <label class="full">Mã số thuế (MST) <input name="mst" inputmode="numeric" pattern="([0-9]{10}|[0-9]{13})" maxlength="13" required placeholder="MST 10 hoặc 13 số" autocomplete="off"></label>
+      <label class="full">Mã số thuế (MST / số định danh) <input name="mst" inputmode="numeric" pattern="([0-9]{10}|[0-9]{12}|[0-9]{13})" maxlength="13" required placeholder="MST / số định danh 10, 12 hoặc 13 số" autocomplete="off"></label>
       <label>Số điện thoại <input name="phone" type="tel" inputmode="numeric" pattern="[0-9+ .()-]{9,18}" maxlength="18" required placeholder="09xxxxxxxx"></label>
       <label>CCCD <input name="cccd" type="text" inputmode="numeric" pattern="[0-9]{12}" maxlength="12" minlength="12" required placeholder="12 chữ số"></label>
       <label class="full">Tên người mua <input name="buyer_name" maxlength="160" required placeholder="Họ và tên khách hàng"></label>

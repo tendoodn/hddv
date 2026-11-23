@@ -1,0 +1,146 @@
+/* R45 • one scoped layout source for scenes 02/05/06/08/10.
+ * Preserve R28 scroll direction, reveal choreography, colors and card designs.
+ * Fit adjustments apply on desktop; natural document flow remains on mobile. */
+@media (min-width:1100px) and (min-height:690px) {
+ html.at-signin-page #trang-chu .story-visual.dashboard-stage {
+  position:relative!important;top:clamp(-38px,-3.4vh,-18px)!important;
+ }
+ html.at-signin-page #pdf-source.scene-section {
+  padding-top:clamp(12px,1.7vh,20px)!important;
+  padding-bottom:clamp(14px,2.2vh,26px)!important;
+ }
+ html.at-signin-page #pdf-source .pdf-panel{
+  padding:clamp(18px,2.5vh,30px)!important;
+  gap:clamp(20px,3vw,42px)!important;
+  align-items:center!important;
+ }
+ html.at-signin-page #pdf-source .pdf-demo{
+  rotate:-5deg;transform-origin:50% 50%;
+  margin:12px 10px 12px 4px!important;
+ }
+ html.at-signin-page #he-sinh-thai.scene-section,
+ html.at-signin-page #tinh-huong.scene-section{
+  padding-top:clamp(12px,1.7vh,23px)!important;
+  padding-bottom:clamp(12px,2vh,24px)!important;
+ }
+ html.at-signin-page #he-sinh-thai .section-intro{
+  max-width:100%!important;
+  margin:0 auto clamp(10px,1.2vh,16px)!important;
+ }
+ html.at-signin-page #he-sinh-thai .section-intro h2{
+  font-size:clamp(28px,2.75vw,45px)!important;
+  line-height:1.1!important;white-space:nowrap!important;
+  margin-top:4px!important;
+ }
+ html.at-signin-page #he-sinh-thai .section-intro p{
+  margin-top:8px!important;line-height:1.4!important;
+ }
+ html.at-signin-page #he-sinh-thai .ecosystem-grid{gap:12px!important}
+ html.at-signin-page #he-sinh-thai .ecosystem-card{
+  min-height:clamp(320px,39vh,373px)!important;
+  padding:clamp(13px,1.3vw,19px)!important;
+ }
+ html.at-signin-page #he-sinh-thai .ecosystem-card h3{
+  margin-top:7px!important;line-height:1.17!important;
+  font-size:clamp(17px,1.35vw,21px)!important;
+ }
+ html.at-signin-page #he-sinh-thai .ecosystem-card p{
+  margin-top:7px!important;line-height:1.38!important;
+  font-size:clamp(11px,.84vw,13px)!important;
+ }
+ html.at-signin-page #he-sinh-thai .ecosystem-card :is(.mini-browser,.eco-phone,.addon-visual,.team-visual){
+  transform-origin:top center;scale:.89;
+ }
+ html.at-signin-page #tinh-huong .site-container > .reveal{gap:15px!important}
+ html.at-signin-page #tinh-huong .site-container > .mt-10{
+  margin-top:clamp(12px,1.7vh,20px)!important;gap:14px!important;
+ }
+ html.at-signin-page #tinh-huong .case-open img{
+  height:clamp(230px,32vh,295px)!important;
+  aspect-ratio:auto!important;object-fit:cover!important;
+ }
+ html.at-signin-page #tinh-huong .case-overlay{
+  padding:12px 18px 15px!important;
+ }
+ html.at-signin-page #lien-he + footer{margin-top:0}
+ html.at-signin-page footer .site-container{
+  padding-top:clamp(12px,2vh,24px)!important;
+ }
+}
+/* The logo on the footer is fully visible when reaching scene 10. */
+html.at-signin-page footer .site-container{padding-top:clamp(12px,2.2vh,26px)!important}
+/* PDF source demo • a real interactive card with two-direction slide transitions. */
+html.at-signin-page #pdf-source #pdf-source-stage{
+ overflow:hidden;isolation:isolate;gap:10px!important;
+}
+html.at-signin-page #pdf-source .at-pdf-stage-side{
+ display:flex;flex:0 0 auto;align-items:center;gap:9px;
+ margin-left:auto;white-space:nowrap;
+}
+html.at-signin-page #pdf-source .at-pdf-stage-side .flow-check{
+ position:static;display:inline-flex;flex:0 0 auto;
+}
+html.at-signin-page #pdf-source .at-pdf-stage-preview{
+ border:1px solid #38c97e!important;border-radius:8px!important;
+ background:#146640!important;color:#fff!important;
+ -webkit-text-fill-color:#fff!important;
+ min-height:34px;padding:7px 10px!important;
+ font:750 12px/1.25 system-ui,sans-serif!important;
+ cursor:pointer!important;box-shadow:0 0 0 1px #26ce6b27;
+}
+html.at-signin-page #pdf-source .at-pdf-stage-preview:hover{
+ background:#198552!important;border-color:#6ae5a3!important;
+}
+html.at-signin-page #pdf-source .at-pdf-stage-preview:focus-visible{
+ outline:2px solid #9cf3c4;outline-offset:2px;
+}
+html.at-signin-page #pdf-source .pdf-demo .flow-node{
+ min-width:0;box-sizing:border-box;
+}
+#atR45PdfSampleDialog{
+ position:fixed!important;inset:0!important;top:0!important;left:0!important;
+ margin:auto!important;transform:none!important;
+ width:min(820px,calc(100vw - 24px))!important;
+ height:min(92dvh,930px)!important;max-height:92dvh!important;
+ max-width:none!important;min-width:0!important;
+ padding:0!important;overflow:hidden!important;
+ border-radius:16px!important;border:1px solid #50617d!important;
+ background:#141a26!important;color:#f3f6fd!important;
+ box-shadow:0 25px 95px #000a!important;
+}
+#atR45PdfSampleDialog::backdrop{
+ background:rgba(3,8,20,.76)!important;backdrop-filter:blur(5px);
+}
+#atR45PdfSampleDialog .at-r45-sample-head{
+ display:flex;align-items:center;justify-content:space-between;
+ gap:14px;padding:12px 16px;background:#1b2230;
+ border-bottom:1px solid #41506b;
+}
+#atR45PdfSampleDialog .at-r45-sample-head strong{display:block;font-size:16px}
+#atR45PdfSampleDialog .at-r45-sample-head small{display:block;font-size:11px;color:#b9c9dc}
+#atR45PdfSampleDialog .at-r45-sample-close{
+ background:#333b4a;color:#fff;border:1px solid #667184;
+ border-radius:9px;cursor:pointer;padding:9px 15px;white-space:nowrap;
+}
+#atR45PdfSampleDialog .at-r45-sample-body{
+ box-sizing:border-box;max-height:calc(92dvh - 65px);
+ height:calc(100% - 65px);overflow:auto;
+ padding:12px;overscroll-behavior:contain;
+ display:flex;justify-content:center;align-items:flex-start;
+}
+#atR45PdfSampleDialog .at-r45-sample-body img{
+ display:block;width:100%;max-width:760px;height:auto;max-height:none;
+ margin:0 auto;object-fit:contain;background:#fff;
+}
+@media(max-width:1099px){
+ html.at-signin-page #pdf-source .pdf-demo{rotate:0deg}
+}
+@media(max-width:600px){
+ html.at-signin-page #pdf-source .at-pdf-stage-side{gap:4px}
+ html.at-signin-page #pdf-source .at-pdf-stage-preview{font-size:10px!important;padding:6px!important}
+ #atR45PdfSampleDialog{width:calc(100vw - 8px)!important;height:calc(100dvh - 8px)!important;max-height:calc(100dvh - 8px)!important}
+ #atR45PdfSampleDialog .at-r45-sample-body{max-height:calc(100dvh - 74px)!important}
+}
+@media(prefers-reduced-motion:reduce){
+ html.at-signin-page #pdf-source .pdf-demo{scroll-behavior:auto}
+}

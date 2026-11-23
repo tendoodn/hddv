@@ -194,14 +194,53 @@ for(const [name,sha] of r28Assets){
 }
 const signinR28Html=readFileSync(join(OUTPUT,'signin/index.html'),'utf8');
 const r28UrlRewrites=[["/assets/desktop-cinematic-scenes-v5.css?v=20261122-clean28","/signin/r28/desktop-cinematic-scenes-v5.css?v=a6a1fa4"],["/assets/desktop-cinematic-scenes-v5.js?v=20261122-clean28","/signin/r28/desktop-cinematic-scenes-v5.js?v=a6a1fa4"],["/assets/scene-navigation-v10.js?v=20261122-clean28","/signin/r28/scene-navigation-v10.js?v=a6a1fa4"],["/assets/landing-pricing-dialog-r11.js?v=20261122-r11","/signin/r28/landing-pricing-dialog-r11.js?v=a6a1fa4"],["/assets/signin-swipe-nav-r17.css?v=20261122-compact09-10","/signin/r28/signin-swipe-nav-r17.css?v=a6a1fa4"],["/signin/signin-auth-v1.js?v=20261122-authswipe17-r19","/signin/r28/signin-auth-v1.js?v=a6a1fa4"]];
-let exactPreview=signinR28Html.replace(protectionTag+'\n','');
-for(const [oldUrl,newUrl] of r28UrlRewrites){
- assert(exactPreview.includes(newUrl),'Missing complete R28 script/style '+newUrl);
- exactPreview=exactPreview.replace(newUrl,oldUrl);
+for(const [,newUrl] of r28UrlRewrites){
+ assert(signinR28Html.includes(newUrl),'Missing original R28 script/style '+newUrl);
 }
-assert.equal(gitObjectSha(Buffer.from(exactPreview,'utf8')),
- '1c95161cc09b32f46f47202ffc051561f5e8b377',
- 'Full /signin markup must match original R28 a6a1fa4 after scoped-asset remap');
+// R45 changes only presentation fit and replaces the former inline PDF demo
+// controller; keep byte-verified R28 assets and every numbered story section.
+for(const scene of ['dang-nhap','trang-chu','ai-tendoo','tinh-nang','giai-phap',
+ 'pdf-source','he-sinh-thai','quy-trinh','tinh-huong','goi','faq','lien-he']){
+ assert(signinR28Html.includes('id="'+scene+'"'),'R28 story scene removed: '+scene);
+}
+for(const asset of ['r45-scene-fit.css','r45-pdf-engine.js']){
+ assert(signinR28Html.includes('/signin/'+asset+'?v=20261123-r45'),
+  'R45 scene/preview asset missing: '+asset);
+}
+assert(!signinR28Html.includes('const pdfModes = {'),
+ 'Old duplicate inline PDF demo controller must be removed');
+// R45: published presentation changes are scoped; no PDF export logic is
+// modified. Web/Lite PDF viewers use one centered stylesheet, not v127/v129.
+const r45SceneCss=readFileSync(join(OUTPUT,'signin/r45-scene-fit.css'),'utf8');
+const r45SceneJs=readFileSync(join(OUTPUT,'signin/r45-pdf-engine.js'),'utf8');
+const r45PdfViewer=readFileSync(join(OUTPUT,'web/pdf-viewer-center-r45.css'),'utf8');
+for(const id of ['#trang-chu','#pdf-source','#he-sinh-thai',
+ '#tinh-huong','#lien-he'])
+ assert(r45SceneCss.includes(id),'R45 scene fit missing: '+id);
+assert(r45SceneCss.includes('rotate:-5deg') &&
+ r45SceneCss.includes('white-space:nowrap!important') &&
+ r45SceneCss.includes('#atR45PdfSampleDialog'),
+ 'R45 card tilt, single-line heading or centered sample popup missing');
+for(const asset of ['pdf-demo-goc-user-20261123.jpg',
+ 'pdf-demo-dung-user-20261123.png'])
+ assert(existsSync(join(OUTPUT,'assets',asset)) && r45SceneJs.includes(asset),
+  'R45 user-provided sample image missing: '+asset);
+assert(r45SceneJs.includes('at-pdf-stage-preview') &&
+ r45SceneJs.includes('at-r45-sample-close') &&
+ r45SceneJs.includes('translateX') &&
+ r45SceneJs.includes('dialog.showModal()'),
+ 'R45 PDF stage action, modal or horizontal transition missing');
+assert(r45PdfViewer.includes('translate(-50%,-50%)') &&
+ r45PdfViewer.includes('#invoicePdfPreviewDialog[open]'),
+ 'R45 centered Web/Lite PDF viewer CSS missing');
+for(const page of ['index.html','lite/index.html']){
+ const code=readFileSync(join(OUTPUT,page),'utf8');
+ assert(code.includes('/web/pdf-viewer-center-r45.css?v=20261123-r45') &&
+ !code.includes('id="autotax-pdf-viewer-v127"') &&
+ !code.includes('id="autotax-pdf-viewer-final-v129"') &&
+ code.includes('id="autotax-pdf-toolbar-shared-v131"'),
+ 'R45 stale PDF viewer rules were not removed on '+page);
+}
 // Cache-busting tokens can advance without changing the required sidebar
 // filenames; assert the referenced assets, not an outdated query string.
 // Sidebar V24 is intentionally shared by the Web and Lite workspaces.
@@ -422,7 +461,7 @@ assert(!sideJs.includes('followEdge(')&&!sideJs.includes('appendChild(edge)'),
  'Legacy sidebar positioning still active');
 for(const worker of ['sw.js','lite/sw.js']){
  const js=readFileSync(join(OUTPUT,worker),'utf8');
- assert(js.includes('v151-led-r43'),'Stale service worker cache: '+worker);
+ assert(js.includes('v152-scenes-pdf-r45'),'Stale service worker cache: '+worker);
  const match=js.match(/const\s+(?:STATIC|STATIC_ASSETS)\s*=\s*\[([\s\S]*?)\]/);
  assert(match,'Missing static asset list: '+worker);
  const paths=[...match[1].matchAll(/['"]([^'"]+)['"]/g)].map(m=>m[1].split('?')[0]);

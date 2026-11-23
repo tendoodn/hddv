@@ -5527,6 +5527,8 @@ html[data-at-theme="dark"] #goi .text-amber-300 {
 <link rel="stylesheet" href="/signin/r28/signin-swipe-nav-r17.css?v=a6a1fa4">
 <script defer src="/assets/signin-scene2-active-motion-r16.js?v=20261122-gentle17"></script>
 <script defer src="/signin/r28/landing-pricing-dialog-r11.js?v=a6a1fa4"></script>
+<link rel="stylesheet" href="/signin/r45-scene-fit.css?v=20261123-r45">
+<script defer src="/signin/r45-pdf-engine.js?v=20261123-r45"></script>
 </head>
 <body class="overflow-x-clip antialiased">
   <a class="skip-link" href="#noi-dung">Chuyển đến nội dung</a>
@@ -6032,37 +6034,7 @@ html[data-at-theme="dark"] #goi .text-amber-300 {
   }
 
   // Interactive demonstration only: no invoice data or PDF requests are made.
-  const pdfModes = {
-    original: {
-      title: 'PDF gốc nhà phát hành',
-      description: 'Truy xuất bản PDF chính thức',
-      output: 'Chứa PDF gốc · không kèm PDF dựng',
-      name: 'PDF_Goc_5801458577_1C26TTK1985.pdf'
-    },
-    fallback: {
-      title: 'PDF dựng AutoTax',
-      description: 'Dùng khi không lấy được bản gốc',
-      output: 'Chứa PDF dựng · không có PDF CQT',
-      name: 'PDF_Dung_Lai_5801458577_1C26TTK1985.pdf'
-    }
-  };
-  const pdfButtons = [...document.querySelectorAll('[data-pdf-mode]')];
-  for (const button of pdfButtons) {
-    button.addEventListener('click', () => {
-      const mode = button.dataset.pdfMode;
-      const item = pdfModes[mode];
-      if (!item) return;
-      document.getElementById('pdf-stage-title').textContent = item.title;
-      document.getElementById('pdf-stage-description').textContent = item.description;
-      document.getElementById('pdf-output-label').textContent = item.output;
-      document.getElementById('pdf-filename').textContent = item.name;
-      pdfButtons.forEach(b => {
-        const active = b === button;
-        b.classList.toggle('is-current',active);
-        b.setAttribute('aria-pressed',String(active));
-      });
-    });
-  }
+  // R45: single external controller handles PDF mode, slide and photo preview.
 
   const cases = {
     accounting: {

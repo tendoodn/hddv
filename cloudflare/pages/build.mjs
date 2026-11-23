@@ -178,6 +178,16 @@ for(const page of ['signin/index.html','gioi-thieu/index.html']){
  assert(!html.includes('desktop-cinematic-scenes-v4'),
   'V4 scene director accidentally regressed V8 motion on '+page);
 }
+// R42: port precisely the R28-preview scene 09/10 typography patch without
+// reverting R41 navigation, auth state or marketing scene animations.
+const signinR28Html=readFileSync(join(OUTPUT,'signin/index.html'),'utf8');
+const signinR28Css=readFileSync(join(OUTPUT,'assets/signin-swipe-nav-r17.css'),'utf8');
+assert(signinR28Html.includes('/assets/signin-swipe-nav-r17.css?v=20261123-r28-scene09-10') &&
+ signinR28Css.includes('R28 scene 09/10 targeted typography fit') &&
+ signinR28Css.includes('#goi .section-intro h2') &&
+ signinR28Css.includes('#goi .section-intro p') &&
+ signinR28Css.includes('#lien-he .cta-panel h2 > .gradient-text'),
+ 'R28-preview scene09/10 desktop fit missing from current signin');
 // Cache-busting tokens can advance without changing the required sidebar
 // filenames; assert the referenced assets, not an outdated query string.
 // Sidebar V24 is intentionally shared by the Web and Lite workspaces.

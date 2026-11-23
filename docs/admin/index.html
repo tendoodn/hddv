@@ -974,9 +974,12 @@ $("grantNow").onclick=async()=>{
     label.append(input,span);list.append(label);
    }
    const max=pkg.family==="tendoo"?1:Math.min(50,Number(pkg.quantity)||1);
+   grantPending.canGrantWithoutMst=pkg.family==="mst"&&!rows.length;
    $("grantMstStatus").textContent=rows.length?"Chọn tối đa "+max+" MST đã có trong kho thành viên.":
-    "Thành viên chưa có MST liên kết. Hãy thêm MST trước khi cấp.";
-   submit.disabled=!rows.length;
+    (grantPending.canGrantWithoutMst
+      ?"Khách chưa có MST. Có thể cấp trước hạn mức "+max+" MST; khách liên kết MST sau."
+      :"TENDOO365 bắt buộc chọn một MST đã liên kết.");
+   submit.disabled=!rows.length&&!grantPending.canGrantWithoutMst;
    list.onchange=()=>{
     const checked=[...list.querySelectorAll('input[name="grantSelectedMst"]:checked')];
     if(checked.length>max){checked.at(-1).checked=false;}
@@ -992,23 +995,29 @@ $("grantNow").onclick=async()=>{
 };
 $("grantMstSubmit").onclick=async()=>{
  const ctx=grantPending;if(!ctx)return;
- const {id,code,user,pkg,requiresMst}=ctx;
+ const {id,code,user,pkg,requiresMst,canGrantWithoutMst=false}=ctx;
  if($("grantCustomer").value!==id||$("grantPackage").value!==code)
   return void($("grantMstStatus").textContent="Đã đổi khách hàng hoặc gói. Hãy mở lại.");
  const msts=requiresMst?[...$("grantMstList").querySelectorAll('input[name="grantSelectedMst"]:checked')].map(el=>el.value):[];
  const cap=pkg.family==="tendoo"?1:Number(pkg.quantity)||1;
- if(requiresMst&&(!msts.length||msts.length>cap))
+ if(requiresMst&&((!msts.length&&!canGrantWithoutMst)||msts.length>cap))
   return void($("grantMstStatus").textContent="Chọn 1 đến "+cap+" MST.");
  const button=$("grantMstSubmit");button.disabled=true;
  $("grantMstStatus").textContent="Đang cấp gói trên máy chủ…";
  try{
-  const {data,error}=await client.rpc("autotax_admin_grant_selected_msts_v127",{
-   p_user_id:id,p_package_code:code,p_msts:msts
-  });
+  // Grant capacity without fabricating a taxpayer ID. This authenticated
+  // server RPC already validates Admin and records the grant in audit logs.
+  const {data,error}=canGrantWithoutMst&&msts.length===0
+   ?await client.rpc("addon_admin_grant_package_v32",{
+     p_user_id:id,p_package_code:code
+    })
+   :await client.rpc("autotax_admin_grant_selected_msts_v127",{
+     p_user_id:id,p_package_code:code,p_msts:msts
+    });
   if(error||data?.success!==true)throw error||Error("Máy chủ chưa xác nhận cấp gói");
   $("grantMstDialog").close();
   msg("grantMessage","Đã cấp "+pkg.name+" cho "+(user.email||id)+
-   (msts.length?" · MST: "+msts.join(", "):"")+
+   (msts.length?" · MST: "+msts.join(", "):(canGrantWithoutMst?" · Khách cần liên kết MST sau":""))+
    (data?.expires_at?" · Hết hạn: "+fmt(data.expires_at):""));
   await loadUsers();
   if($("packageHistoryDialog").open)await loadPackageHistory(packageHistoryPage);

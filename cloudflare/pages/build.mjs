@@ -231,16 +231,28 @@ assert(r45SceneJs.includes('at-pdf-stage-preview') &&
  r45SceneJs.includes('translateX') &&
  r45SceneJs.includes('dialog.showModal()'),
  'R45 PDF stage action, modal or horizontal transition missing');
-assert(r45PdfViewer.includes('translate(-50%,-50%)') &&
- r45PdfViewer.includes('#invoicePdfPreviewDialog[open]'),
- 'R45 centered Web/Lite PDF viewer CSS missing');
+// R47: native <dialog> is centered by inset:0 + auto margins, never
+// left:50% translated in the browser's zoomed or mobile visual viewport.
+assert(r45PdfViewer.includes('#invoicePdfPreviewDialog[open]') &&
+ r45PdfViewer.includes('inset:0!important') &&
+ r45PdfViewer.includes('margin:auto!important') &&
+ r45PdfViewer.includes('transform:none!important') &&
+ r45PdfViewer.includes('width:calc(100vw - 10px)!important') &&
+ r45PdfViewer.includes('height:calc(100dvh - 10px)!important') &&
+ !r45PdfViewer.includes('translate(-50%,-50%)'),
+ 'R47 PDF viewer must center on every device and leave 5px on phones');
+const r47LegacyUx=readFileSync(join(OUTPUT,'web/ux-fixes-v132.css'),'utf8');
+assert(!r47LegacyUx.includes('html body #invoicePdfPreviewDialog[open]{'),
+ 'Remove old high-specificity desktop PDF fullscreen override');
 for(const page of ['index.html','lite/index.html']){
  const code=readFileSync(join(OUTPUT,page),'utf8');
- assert(code.includes('/web/pdf-viewer-center-r45.css?v=20261123-r45') &&
+ assert(code.includes('/web/pdf-viewer-center-r45.css?v=20261123-r47') &&
+ code.includes('/web/ux-fixes-v132.css?v=20261123-pdfcenter-r47') &&
+ !/#invoicePdfPreviewDialog\[open\]\{[^}]*width:100vw/.test(code) &&
  !code.includes('id="autotax-pdf-viewer-v127"') &&
  !code.includes('id="autotax-pdf-viewer-final-v129"') &&
  code.includes('id="autotax-pdf-toolbar-shared-v131"'),
- 'R45 stale PDF viewer rules were not removed on '+page);
+ 'R47 PDF centered stylesheet or legacy fullscreen rules incorrect: '+page);
 }
 // Cache-busting tokens can advance without changing the required sidebar
 // filenames; assert the referenced assets, not an outdated query string.
@@ -462,7 +474,7 @@ assert(!sideJs.includes('followEdge(')&&!sideJs.includes('appendChild(edge)'),
  'Legacy sidebar positioning still active');
 for(const worker of ['sw.js','lite/sw.js']){
  const js=readFileSync(join(OUTPUT,worker),'utf8');
- assert(js.includes('v153-scene-fit-r46'),'Stale service worker cache: '+worker);
+ assert(js.includes('v154-pdfcenter-r47'),'Stale service worker cache: '+worker);
  const match=js.match(/const\s+(?:STATIC|STATIC_ASSETS)\s*=\s*\[([\s\S]*?)\]/);
  assert(match,'Missing static asset list: '+worker);
  const paths=[...match[1].matchAll(/['"]([^'"]+)['"]/g)].map(m=>m[1].split('?')[0]);

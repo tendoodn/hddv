@@ -10,7 +10,12 @@ html body section.search-card #webAccountModeSlot #webModeControls,
 html body section.search-card #webModeControls {
   display:none!important;
 }
-html body.autotax-web-main section.search-card > .account-line {
+html body:is(.autotax-web-main,.at-lite-page) section.search-card > .account-line {
+  display:none!important;
+}
+/* Lite: this summary was attached to the deleted account bar. Quotas still
+ * update in JavaScript and remain available in the account/licence panels. */
+html body.at-lite-page section.search-card > #webTeamQuotaSummary {
   display:none!important;
 }
 

@@ -1,8 +1,8 @@
 /* AutoTax Lite PWA static accelerator v1.2.4.
    Cache only public static runtime assets. Never cache invoice/API responses,
    credentials, Supabase requests, GDT requests, or HTML navigation responses. */
-const STATIC_CACHE='autotax-lite-static-v147-theme-r38';
-const STATIC_ASSETS=['/web/cta-led-mobile-r25.css?v=20261123-clean-r33','/web/mobile-display-r25.js?v=20261123-r25','/assets/content-protection-v1.js?v=20261123-secure1','/web/web.js?v=20261123-clean-r33','/web/pdf-preview-v120a.js?v=20261123-tracuu-r25','/web/ux-fixes-v132.css?v=20261121-ux132','/web/account-contrast-r31.css?v=20261123-theme-r38','/web/sidebar-avatar-v24.css?v=20261123-cssr35','/web/sidebar-avatar-v24.js?v=20261123-cssr34','/app-runtime-v123.js?v=20261123-clean-r33',
+const STATIC_CACHE='autotax-lite-static-v148-ui-r39';
+const STATIC_ASSETS=['/web/cta-led-mobile-r25.css?v=20261123-clean-r33','/web/mobile-display-r25.js?v=20261123-r25','/assets/content-protection-v1.js?v=20261123-secure1','/web/web.js?v=20261123-clean-r33','/web/pdf-preview-v120a.js?v=20261123-tracuu-r25','/web/ux-fixes-v132.css?v=20261121-ux132','/web/account-contrast-r31.css?v=20261123-ui-r39','/web/sidebar-avatar-v24.css?v=20261123-ui-r39','/web/sidebar-avatar-v24.js?v=20261123-cssr34','/app-runtime-v123.js?v=20261123-clean-r33',
  '/web/liquid-glass-v17.css?v=20261121-glass-login-v17',
  '/web/auth-glass-contrast-v18.css?v=20261121-ux23',
  '/auth-start-v19.js?v=20261121-account-routes20',
@@ -11,7 +11,7 @@ const STATIC_ASSETS=['/web/cta-led-mobile-r25.css?v=20261123-clean-r33','/web/mo
  '/icons/pwa-icon-192-v17.png',
  '/icons/pwa-icon-512-v17.png',
  '/icons/pwa-maskable-512-v17.png',
- '/web/web.css?v=20261123-cssr34',
+ '/web/web.css?v=20261123-ui-r39',
  '/lite/lite.css?v=20261123-cssr34',
  '/auth-extension-bridge.js?v=20261107sync121b',
  '/account-flow.js?v=20261107pass8',
@@ -35,7 +35,7 @@ const STATIC_ASSETS=['/web/cta-led-mobile-r25.css?v=20261123-clean-r33','/web/mo
  '/assets/autotax-favicon-browser-light-v13.png',
  '/assets/autotax-favicon-browser-dark-v13.png',
  '/web/pricing-native-v12.js?v=20261121-detailsmodal-v15',
- '/web/premium-shell-v2.js?v=20261123-clean-r33',
+ '/web/premium-shell-v2.js?v=20261123-ui-r39',
  '/mobile-sidebar-start-v19.js?v=20261121-earlymobile19-fix21',
  '/web/sidebar-pricing-v14.css?v=20261121-sidebarv14',
  

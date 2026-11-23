@@ -96,7 +96,7 @@ const REQUIRED=['index.html','lite/index.html','web/account-embedded.html','admi
 for(const file of REQUIRED)assert(existsSync(join(OUTPUT,file)),'Missing critical website file: '+file);
 // Regression guard: the same contrast stylesheet must reach both workspace
 // shells and the embedded account dialog, including mobile/PWA presentations.
-const contrastAsset='/web/account-contrast-r31.css?v=20261123-theme-r38';
+const contrastAsset='/web/account-contrast-r31.css?v=20261123-ui-r39';
 for(const page of ['index.html','lite/index.html','web/account-embedded.html']){
  const html=readFileSync(join(OUTPUT,page),'utf8');
  assert(html.includes(contrastAsset),'Missing R31 light/dark account UI on '+page);
@@ -237,11 +237,11 @@ for(const page of ['index.html','lite/index.html','web/account-embedded.html']){
    'Retired selectors in '+file);
  }
  if(page!=='web/account-embedded.html'){
-  for(const asset of ['/web/web.css?v=20261123-cssr34',
-   '/web/sidebar-avatar-v24.css?v=20261123-cssr35',
+  for(const asset of ['/web/web.css?v=20261123-ui-r39',
+   '/web/sidebar-avatar-v24.css?v=20261123-ui-r39',
    '/web/sidebar-avatar-v24.js?v=20261123-cssr34'])
    assert(html.includes(asset),'Stale CSS/JS URL on '+page+': '+asset);
-  assert(html.indexOf('sidebar-avatar-v24.css?v=20261123-cssr35')<html.indexOf('</head>'),
+  assert(html.indexOf('sidebar-avatar-v24.css?v=20261123-ui-r39')<html.indexOf('</head>'),
    'Sidebar CSS loaded after first paint: '+page);
   assert(!html.includes('autotax-test17-cta-border'),'Old LED CSS: '+page);
  }
@@ -256,6 +256,33 @@ for(const value of ['--at-mst-strip-bg','#mstProfilesWeb > .mst-quick-row',
  '#mstPermissionSearch::placeholder','#mstGrantUnlock']) {
  assert(accountContrast.includes(value),'R36 MST toolbar theme missing: '+value);
 }
+// R39: single geometry source for the edge chevron, reusable avatar popup,
+// readable invoice pagination and permission/checkout in both color modes.
+for(const page of ['index.html','lite/index.html']){
+ const code=readFileSync(join(OUTPUT,page),'utf8');
+ assert(code.includes('data-at-go="settings-profile"'),'Missing profile entry on '+page);
+ assert(code.includes('not(#atSidebarEdgeToggle):not(#atSidebarToggle)'),
+  'Old global hover translation still controls the sidebar: '+page);
+ for(const uri of ['/web/web.css?v=20261123-ui-r39',
+   '/web/sidebar-avatar-v24.css?v=20261123-ui-r39',
+   '/web/premium-shell-v2.js?v=20261123-ui-r39'])
+  assert(code.includes(uri),'Stale R39 asset on '+page+': '+uri);
+}
+const edgeCss=readFileSync(join(OUTPUT,'web/sidebar-avatar-v24.css'),'utf8');
+assert(edgeCss.includes('transform:translate(-50%,-50%)!important'),
+ 'Sidebar chevron must keep its anchor on hover');
+const navigation=readFileSync(join(OUTPUT,'web/premium-shell-v2.js'),'utf8');
+assert(navigation.includes("type==='settings-profile'") &&
+ navigation.includes('window.AutoTaxWebAccount?.openProfile?.()'),
+ 'Profile settings should open the original avatar profile popup');
+const accountThemeCss=readFileSync(join(OUTPUT,'web/account-contrast-r31.css'),'utf8');
+for(const token of ['#mstAllowHelp:not([hidden])',
+ '#paymentArea[open] #paymentInfo.notice',
+ '#paymentArea[open] .autotax-coupon-box'])
+ assert(accountThemeCss.includes(token),'Missing R39 account theme rule: '+token);
+const invoiceCss=readFileSync(join(OUTPUT,'web/web.css'),'utf8');
+assert(invoiceCss.includes('html[data-at-theme="light"] body .result-page-nav'),
+ 'Unreadable invoice pagination when using light theme');
 // R38: fail deployment if embedded account theme syncing or form alignment regresses.
 const themeRuntime=readFileSync(join(OUTPUT,'theme-browser-v13.js'),'utf8');
 assert(themeRuntime.includes("root.dataset.atThemeSource=embedded()?'parent':'user'") &&
@@ -294,7 +321,7 @@ assert(!sideJs.includes('followEdge(')&&!sideJs.includes('appendChild(edge)'),
  'Legacy sidebar positioning still active');
 for(const worker of ['sw.js','lite/sw.js']){
  const js=readFileSync(join(OUTPUT,worker),'utf8');
- assert(js.includes('v147-theme-r38'),'Stale service worker cache: '+worker);
+ assert(js.includes('v148-ui-r39'),'Stale service worker cache: '+worker);
  const match=js.match(/const\s+(?:STATIC|STATIC_ASSETS)\s*=\s*\[([\s\S]*?)\]/);
  assert(match,'Missing static asset list: '+worker);
  const paths=[...match[1].matchAll(/['"]([^'"]+)['"]/g)].map(m=>m[1].split('?')[0]);

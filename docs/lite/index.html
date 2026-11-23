@@ -65,7 +65,7 @@
 <link rel="preload" href="../web/invoice-cache-v120.js?v=20261118source12" as="script">
 <link rel="preload" href="../web/web.js?v=20261123-clean-r33" as="script">
 <link rel="preload" href="../lite/lite.js?v=20261109clamp1249" as="script">
-<link rel="stylesheet" href="../web/web.css?v=20261123-cssr34">
+<link rel="stylesheet" href="../web/web.css?v=20261123-ui-r39">
 <link rel="preconnect" href="https://img.vietqr.io">
 <link rel="dns-prefetch" href="//img.vietqr.io">
 <style>
@@ -204,13 +204,13 @@ html.autotax-auth-gated #webLoginDialog .autotax-login-actions-grid>button,html.
 }
 </style><style id="autotax-global-button-hover-v121">
 @media (hover:hover) and (pointer:fine){
-  button:not(:disabled),
+  button:not(:disabled):not(#atSidebarEdgeToggle):not(#atSidebarToggle),
   a.web-dialog-button,
   a.outline,
   .exports a{
     transition:transform .16s ease,box-shadow .16s ease,filter .16s ease,background-color .16s ease,border-color .16s ease!important;
   }
-  button:not(:disabled):hover,
+  button:not(:disabled):not(#atSidebarEdgeToggle):not(#atSidebarToggle):hover,
   a.web-dialog-button:hover,
   a.outline:hover,
   .exports a:hover{
@@ -218,7 +218,7 @@ html.autotax-auth-gated #webLoginDialog .autotax-login-actions-grid>button,html.
     box-shadow:0 6px 16px rgba(0,0,0,.20)!important;
     filter:brightness(1.08);
   }
-  button:not(:disabled):active,
+  button:not(:disabled):not(#atSidebarEdgeToggle):not(#atSidebarToggle):active,
   a.web-dialog-button:active,
   a.outline:active,
   .exports a:active{
@@ -403,8 +403,8 @@ body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-
 <script defer src="/web/mobile-display-r25.js?v=20261123-r25"></script>
 <script defer src="/assets/content-protection-v1.js?v=20261123-secure1"></script>
 <link rel="stylesheet" href="/web/ux-fixes-v132.css?v=20261121-ux132">
-<link rel="stylesheet" href="/web/account-contrast-r31.css?v=20261123-theme-r38">
-<link rel="stylesheet" href="/web/sidebar-avatar-v24.css?v=20261123-cssr35">
+<link rel="stylesheet" href="/web/account-contrast-r31.css?v=20261123-ui-r39">
+<link rel="stylesheet" href="/web/sidebar-avatar-v24.css?v=20261123-ui-r39">
 </head>
 <body class="at-lite-page">
 <div id="atLiquidGlass" aria-hidden="true"></div>
@@ -460,6 +460,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
    <button type="button" data-at-go="pricing" title="Báo giá">↳ <span class="at-side-copy">Báo giá</span></button>
   </div></details>
   <details id="atSettingsSection" class="at-side-section--settings" open><summary title="Thiết lập"><span class="at-side-icon" aria-hidden="true">⚙</span><span class="at-side-copy">Thiết lập</span></summary><div class="at-side-submenu">
+    <button type="button" data-at-go="settings-profile" title="Cập nhật thông tin">↳ <span class="at-side-copy">Cập nhật thông tin</span></button>
     <button type="button" data-at-go="settings-account" title="Mua gói &amp; cấp quyền">↳ <span class="at-side-copy">Mua gói &amp; cấp quyền</span></button>
     <button type="button" data-at-go="settings-team" title="Chế độ nhóm">↳ <span class="at-side-copy">Chế độ nhóm</span></button>
     <button type="button" data-at-go="settings-inbox" title="Tin nhắn">↳ <span class="at-side-copy">Tin nhắn</span></button>
@@ -907,7 +908,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 </dialog>
 <script src="/site-footer-v124.js?v=20261121-ux23"></script>
 <script src="/autotax-brand-contrast-v126.js?v=20261121-originalkeep-v15"></script>
-<script src="/web/premium-shell-v2.js?v=20261123-clean-r33"></script>
+<script src="/web/premium-shell-v2.js?v=20261123-ui-r39"></script>
 <script src="/web/pricing-native-v12.js?v=20261121-detailsmodal-v15"></script>
 
 

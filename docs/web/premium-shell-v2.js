@@ -219,7 +219,8 @@
    const parent=btn.closest('.at-side-nav > details');
    for(const section of sections)if(section!==parent)section.open=false;
    const type=btn.dataset.atGo;
-   if(type==='settings'||type==='settings-account')showView('settings','account');
+   if(type==='settings-profile'){closeMobile();if(!guest())window.AutoTaxWebAccount?.openProfile?.();}
+   else if(type==='settings'||type==='settings-account')showView('settings','account');
    else if(type==='settings-team')showView('settings','team');
    else if(type==='settings-inbox')showView('settings','inbox');
    else if(type==='pricing')showView('pricing');

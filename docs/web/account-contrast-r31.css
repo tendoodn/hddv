@@ -473,6 +473,55 @@ html.at-user-embed[data-at-ui-theme] #autotaxTeamPermissionDialog
  }
 }
 
+/* R39: permission helper no longer contains a hard-coded blue/white legacy tile. */
+html.at-user-embed[data-at-ui-theme] #mstAllowHelp:not([hidden]){
+ display:block!important;margin:8px 0 12px!important;padding:9px 11px!important;
+ line-height:1.5!important;font-size:12px!important;border-radius:8px!important;
+ box-shadow:none!important
+}
+html.at-user-embed[data-at-ui-theme="dark"] #mstAllowHelp:not([hidden]){
+ background:#29313b!important;color:#edf2fa!important;
+ -webkit-text-fill-color:#edf2fa!important;border-left:3px solid #4b91c4!important
+}
+html.at-user-embed[data-at-ui-theme="light"] #mstAllowHelp:not([hidden]){
+ background:#edf3f9!important;color:#27394d!important;
+ -webkit-text-fill-color:#27394d!important;border-left:3px solid #3d79ad!important
+}
+/* Dark checkout: use an opaque dark surface, readable account details and
+ * a charcoal discount section rather than legacy pink and near-white cards. */
+html.at-user-embed[data-at-ui-theme="dark"] body #paymentArea[open].autotax-payment-modal{
+ background:#202127!important;background-image:none!important;
+ color:#f3f5fa!important;border-color:#505966!important;color-scheme:dark!important
+}
+html.at-user-embed[data-at-ui-theme="dark"] body #paymentArea[open] #paymentInfo.notice{
+ background:#30333c!important;background-image:none!important;
+ color:#f3f5fa!important;-webkit-text-fill-color:#f3f5fa!important;
+ border:1px solid #5d6573!important;opacity:1!important
+}
+html.at-user-embed[data-at-ui-theme="dark"] body #paymentArea[open] .autotax-coupon-box{
+ background:#292e37!important;background-image:none!important;
+ border:1px solid #566170!important;color:#f1f5fa!important
+}
+html.at-user-embed[data-at-ui-theme="dark"] body #paymentArea[open] .autotax-coupon-box :is(label,#paymentCouponStatus){
+ color:#e9edf5!important;-webkit-text-fill-color:#e9edf5!important;opacity:1!important
+}
+html.at-user-embed[data-at-ui-theme="dark"] body #paymentArea[open] #paymentCouponCode{
+ background:#1d242e!important;color:#fff!important;-webkit-text-fill-color:#fff!important;
+ border-color:#7a8595!important
+}
+html.at-user-embed[data-at-ui-theme="dark"] body #paymentArea[open] .payment-qr-controls button{
+ min-height:44px!important;background:#34313a!important;color:#f7f7fa!important;
+ -webkit-text-fill-color:#f7f7fa!important;border-color:#756b77!important
+}
+html.at-user-embed[data-at-ui-theme="light"] body #paymentArea[open] #paymentInfo.notice{
+ background:#f8e9ec!important;background-image:none!important;
+ color:#582336!important;-webkit-text-fill-color:#582336!important;
+ border:1px solid #dfb5c0!important;opacity:1!important
+}
+html.at-user-embed[data-at-ui-theme="light"] body #paymentArea[open] .autotax-coupon-box{
+ background:#fbf6f8!important;border:1px solid #dbbfca!important
+}
+
 /* Payment dialog: retain existing QR image and responsive dimensions. */
 html[data-at-ui-theme="dark"] #paymentArea.autotax-payment-modal {
   background:#222329!important;color:#f4f6fa!important;

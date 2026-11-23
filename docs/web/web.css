@@ -306,9 +306,21 @@ html[data-at-theme="light"] .mst-picker-choice .mst-picker-head>.mst-picker-perm
 
 /* Render 10, 20 or 30 invoice rows; filtered/export data remains available across pages. */
 .result-page-nav{display:flex;gap:8px;align-items:center;justify-content:flex-end;
- flex-wrap:wrap;padding:9px 0 12px;font-size:12px;color:#d6eaf4}
+ flex-wrap:wrap;padding:9px 0 12px;font-size:12px;color:var(--at-ink,#d6eaf4)}
 .result-page-nav button{min-height:32px;padding:6px 9px;font-size:11px}
 .result-page-nav button:disabled{opacity:.4;cursor:default}
+html[data-at-theme="light"] body .result-page-nav,
+html[data-at-theme="light"] body .result-page-nav :is(.result-page-size-label,#resultPageInfo,.result-page-info){
+ color:#26364b!important;-webkit-text-fill-color:#26364b!important;opacity:1!important
+}
+html[data-at-theme="light"] body .result-page-nav button:disabled{
+ opacity:.7!important;color:#455569!important;-webkit-text-fill-color:#455569!important;
+ background:#f3f6fa!important;border-color:#c4cfdb!important
+}
+html[data-at-theme="dark"] body .result-page-nav,
+html[data-at-theme="dark"] body .result-page-nav .result-page-size-label{
+ color:#e1ebf4!important;-webkit-text-fill-color:#e1ebf4!important
+}
 #invoiceDetailDialog{width:min(1240px,96vw);max-width:96vw;padding:clamp(10px,2vw,20px)}
 #invoiceDetailDialog .table-wrap{max-height:min(66dvh,700px);overflow:auto;border-radius:9px;border:1px solid #454550}
 #invoiceDetailDialog table{table-layout:fixed;min-width:900px;width:100%;border-collapse:separate;border-spacing:0}
@@ -455,7 +467,7 @@ html[data-at-theme="light"] .mst-picker-choice .mst-picker-head>.mst-picker-perm
 }
 
 /* Invoice page size control — default 10, options 20 and 30. */
-.result-page-nav .result-page-size-label{display:inline-flex;align-items:center;gap:7px;font-weight:750;font-size:12px;color:#d6eaf4;white-space:nowrap;margin-right:auto}
+.result-page-nav .result-page-size-label{display:inline-flex;align-items:center;gap:7px;font-weight:750;font-size:12px;color:var(--at-ink,#d6eaf4);white-space:nowrap;margin-right:auto}
 .result-page-nav #resultPageSize{min-width:65px;width:auto;min-height:34px;padding:5px 9px;background:#202127;border:1px solid #55545c;border-radius:8px;color:#f8fafc;font-size:12px;font-weight:750;cursor:pointer}
 .result-page-nav #resultPageSize:focus-visible{outline:2px solid #60a5fa;outline-offset:2px}
 @media(max-width:480px){.result-page-nav .result-page-size-label{margin-right:0;width:100%;justify-content:center}}

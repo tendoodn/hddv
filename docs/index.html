@@ -35,7 +35,7 @@
 <meta property="og:image:alt" content="Biểu tượng AutoTax - công cụ tra cứu hóa đơn điện tử độc lập">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"AutoTax","applicationCategory":"BusinessApplication","operatingSystem":"Web, Chrome","url":"https://tracuuhoadon.top/","description":"Công cụ độc lập hỗ trợ tra cứu hóa đơn điện tử, quản lý MST, xem PDF, lưu cục bộ và xuất Excel, XML, HTML, PDF.","inLanguage":"vi","offers":{"@type":"Offer","url":"https://tracuuhoadon.top/?panel=plans"}}</script>
 <meta name="description" content="Tra cứu hóa đơn điện tử mua vào, bán ra theo MST và khoảng ngày. Xem PDF hóa đơn, tổng hợp thuế, xuất Excel/XML và dùng AutoTax Lite trên điện thoại.">
-<link rel="stylesheet" href="./web/web.css?v=20261123-cssr34">
+<link rel="stylesheet" href="./web/web.css?v=20261123-ui-r39">
 <link rel="preconnect" href="https://img.vietqr.io">
 <link rel="dns-prefetch" href="//img.vietqr.io">
 <style>
@@ -131,13 +131,13 @@ html.autotax-auth-gated #webLoginDialog .autotax-login-actions-grid>button,html.
 }
 </style><style id="autotax-global-button-hover-v121">
 @media (hover:hover) and (pointer:fine){
-  button:not(:disabled),
+  button:not(:disabled):not(#atSidebarEdgeToggle):not(#atSidebarToggle),
   a.web-dialog-button,
   a.outline,
   .exports a{
     transition:transform .16s ease,box-shadow .16s ease,filter .16s ease,background-color .16s ease,border-color .16s ease!important;
   }
-  button:not(:disabled):hover,
+  button:not(:disabled):not(#atSidebarEdgeToggle):not(#atSidebarToggle):hover,
   a.web-dialog-button:hover,
   a.outline:hover,
   .exports a:hover{
@@ -145,7 +145,7 @@ html.autotax-auth-gated #webLoginDialog .autotax-login-actions-grid>button,html.
     box-shadow:0 6px 16px rgba(0,0,0,.20)!important;
     filter:brightness(1.08);
   }
-  button:not(:disabled):active,
+  button:not(:disabled):not(#atSidebarEdgeToggle):not(#atSidebarToggle):active,
   a.web-dialog-button:active,
   a.outline:active,
   .exports a:active{
@@ -360,8 +360,8 @@ body .export-toolbar .exports>#exportPdf{
 <script defer src="/web/mobile-display-r25.js?v=20261123-r25"></script>
 <script defer src="/assets/content-protection-v1.js?v=20261123-secure1"></script>
 <link rel="stylesheet" href="/web/ux-fixes-v132.css?v=20261121-ux132">
-<link rel="stylesheet" href="/web/account-contrast-r31.css?v=20261123-theme-r38">
-<link rel="stylesheet" href="/web/sidebar-avatar-v24.css?v=20261123-cssr35">
+<link rel="stylesheet" href="/web/account-contrast-r31.css?v=20261123-ui-r39">
+<link rel="stylesheet" href="/web/sidebar-avatar-v24.css?v=20261123-ui-r39">
 </head>
 <body class="autotax-web-main">
 <div id="atLiquidGlass" aria-hidden="true"></div>
@@ -402,6 +402,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
    <button type="button" data-at-go="pricing" title="Báo giá">↳ <span class="at-side-copy">Báo giá</span></button>
   </div></details>
   <details id="atSettingsSection" class="at-side-section--settings" open><summary title="Thiết lập"><span class="at-side-icon" aria-hidden="true">⚙</span><span class="at-side-copy">Thiết lập</span></summary><div class="at-side-submenu">
+    <button type="button" data-at-go="settings-profile" title="Cập nhật thông tin">↳ <span class="at-side-copy">Cập nhật thông tin</span></button>
     <button type="button" data-at-go="settings-account" title="Mua gói &amp; cấp quyền">↳ <span class="at-side-copy">Mua gói &amp; cấp quyền</span></button>
     <button type="button" data-at-go="settings-team" title="Chế độ nhóm">↳ <span class="at-side-copy">Chế độ nhóm</span></button>
     <button type="button" data-at-go="settings-inbox" title="Tin nhắn">↳ <span class="at-side-copy">Tin nhắn</span></button>
@@ -896,7 +897,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
  <iframe id="invoicePdfPreviewFrame" title="Bản xem PDF hóa đơn" hidden></iframe>
 </dialog>
 <script src="/autotax-brand-contrast-v126.js?v=20261121-originalkeep-v15"></script>
-<script src="./web/premium-shell-v2.js?v=20261123-clean-r33"></script>
+<script src="./web/premium-shell-v2.js?v=20261123-ui-r39"></script>
 <script src="./web/pricing-native-v12.js?v=20261121-detailsmodal-v15"></script>
 
 

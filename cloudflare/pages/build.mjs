@@ -96,7 +96,7 @@ const REQUIRED=['index.html','lite/index.html','web/account-embedded.html','admi
 for(const file of REQUIRED)assert(existsSync(join(OUTPUT,file)),'Missing critical website file: '+file);
 // Regression guard: the same contrast stylesheet must reach both workspace
 // shells and the embedded account dialog, including mobile/PWA presentations.
-const contrastAsset='/web/account-contrast-r31.css?v=20261123-mst-r36';
+const contrastAsset='/web/account-contrast-r31.css?v=20261123-modal-r37';
 for(const page of ['index.html','lite/index.html','web/account-embedded.html']){
  const html=readFileSync(join(OUTPUT,page),'utf8');
  assert(html.includes(contrastAsset),'Missing R31 light/dark account UI on '+page);
@@ -256,6 +256,18 @@ for(const value of ['--at-mst-strip-bg','#mstProfilesWeb > .mst-quick-row',
  '#mstPermissionSearch::placeholder','#mstGrantUnlock']) {
  assert(accountContrast.includes(value),'R36 MST toolbar theme missing: '+value);
 }
+// R37: no fixed white-background purchase popup or permanent green-bordered
+// permission field may ship. All account modes use the same theme tokens.
+const r37Account=readFileSync(join(OUTPUT,'web/account-embedded.html'),'utf8');
+for(const retired of ['id="mst-purchase-choices-v120"','id="autotax-team-permission-contrast-test21"']) {
+ assert(!r37Account.includes(retired),'Legacy modal theme still active: '+retired);
+}
+const r37Css=readFileSync(join(OUTPUT,'web/account-contrast-r31.css'),'utf8');
+for(const selector of ['--at-account-modal-bg','#mstPurchaseModeDialog',
+ '#tendoo365MstDialog','#autotaxTeamInviteForm','#autotaxTeamPermissionDialog',
+ 'input[type="checkbox"]:focus-visible']) {
+ assert(r37Css.includes(selector),'R37 modal color/alignment rule missing: '+selector);
+}
 // R35: the previous mobile drawer CSS duplicated and contradicted V18/V24.
 // Reject its return rather than hiding it under another late !important rule.
 for(const asset of ['web/workspace-refine-v6.css','web/visual-hotfix-v4.css',
@@ -269,7 +281,7 @@ assert(!sideJs.includes('followEdge(')&&!sideJs.includes('appendChild(edge)'),
  'Legacy sidebar positioning still active');
 for(const worker of ['sw.js','lite/sw.js']){
  const js=readFileSync(join(OUTPUT,worker),'utf8');
- assert(js.includes('v144-mst-r36'),'Stale service worker cache: '+worker);
+ assert(js.includes('v145-modal-r37'),'Stale service worker cache: '+worker);
  const match=js.match(/const\s+(?:STATIC|STATIC_ASSETS)\s*=\s*\[([\s\S]*?)\]/);
  assert(match,'Missing static asset list: '+worker);
  const paths=[...match[1].matchAll(/['"]([^'"]+)['"]/g)].map(m=>m[1].split('?')[0]);

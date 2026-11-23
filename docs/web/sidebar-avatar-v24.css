@@ -239,6 +239,41 @@ html.at-workspace-route #atSidebar :is(
 /* An explicit user request for running LED takes precedence over old
  * global reduced-motion rules on these six button borders only. */
 
+/* R50: higher-contrast moving LED segments and clear sidebar hover. */
+html.at-workspace-route #atSidebar :is(
+ #atSideLogout,#extensionHeaderDownloadBtn,#appsHeaderDownloadBtn,
+ #atSideDownloadBundle,#webLiteHeader,#atSidebarThemeToggle)::after{
+ background:
+  linear-gradient(90deg,transparent 22%,rgba(var(--at-sidebar-led-rgb),1) 43%,#fff 50%,rgba(var(--at-sidebar-led-rgb),1) 57%,transparent 78%) top left/270% 3px no-repeat,
+  linear-gradient(180deg,transparent 22%,rgba(var(--at-sidebar-led-rgb),1) 43%,#fff 50%,rgba(var(--at-sidebar-led-rgb),1) 57%,transparent 78%) top right/3px 270% no-repeat,
+  linear-gradient(270deg,transparent 22%,rgba(var(--at-sidebar-led-rgb),1) 43%,#fff 50%,rgba(var(--at-sidebar-led-rgb),1) 57%,transparent 78%) bottom right/270% 3px no-repeat,
+  linear-gradient(0deg,transparent 22%,rgba(var(--at-sidebar-led-rgb),1) 43%,#fff 50%,rgba(var(--at-sidebar-led-rgb),1) 57%,transparent 78%) bottom left/3px 270% no-repeat!important;
+ animation:atLedPerimeterRun 1.5s linear infinite!important;
+ animation-play-state:running!important;
+}
+html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-nav :is(button,summary){
+ border:1px solid transparent!important;
+ transition:background-color .16s,border-color .16s,color .16s,box-shadow .16s!important;
+ cursor:pointer!important;
+}
+html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-nav :is(button,summary):hover{
+ background:var(--at-soft)!important;
+ color:var(--at-accent)!important;-webkit-text-fill-color:var(--at-accent)!important;
+ border-color:var(--at-accent)!important;
+ box-shadow:inset 3px 0 0 var(--at-accent)!important;
+}
+html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-nav :is(button,summary):hover :is(.at-side-copy,.at-side-icon){
+ color:var(--at-accent)!important;-webkit-text-fill-color:var(--at-accent)!important;
+}
+html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-bottom :is(button,a):hover:not(:disabled){
+ background:var(--at-soft)!important;border-color:var(--at-accent)!important;
+ color:var(--at-accent)!important;-webkit-text-fill-color:var(--at-accent)!important;
+ box-shadow:0 0 0 1px var(--at-accent)!important;
+}
+html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-bottom #atSideLogout:hover{
+ background:#b70b2b!important;border-color:#ff536c!important;
+ color:#fff!important;-webkit-text-fill-color:#fff!important;
+}
 /* Account iframe fills its panel without an extra profile action row. */
 html.at-workspace-route:not(.autotax-auth-gated) body
  #atAccountPanel #atAccountFrame{

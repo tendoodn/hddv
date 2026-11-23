@@ -1,8 +1,8 @@
 /* AutoTax Lite PWA static accelerator v1.2.4.
    Cache only public static runtime assets. Never cache invoice/API responses,
    credentials, Supabase requests, GDT requests, or HTML navigation responses. */
-const STATIC_CACHE='autotax-lite-static-v156-ui-r49';
-const STATIC_ASSETS=['/web/cta-led-mobile-r25.css?v=20261123-clean-r33','/web/mobile-display-r25.js?v=20261123-r25','/assets/content-protection-v1.js?v=20261123-secure1','/web/web.js?v=20261123-ui-r48','/web/pdf-preview-v120a.js?v=20261123-ui-r48','/web/ux-fixes-v132.css?v=20261123-pdfcenter-r47','/web/account-contrast-r31.css?v=20261123-rail-r40','/web/autotax-splash-r41.css?v=20261123-r41','/web/autotax-splash-r41.js?v=20261123-r41','/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4','/web/pdf-viewer-center-r45.css?v=20261123-ui-r48','/web/sidebar-avatar-v24.css?v=20261123-ui-r48','/web/sidebar-avatar-v24.js?v=20261123-nav-r41','/app-runtime-v123.js?v=20261123-clean-r33',
+const STATIC_CACHE='autotax-lite-static-v157-ui-r50';
+const STATIC_ASSETS=['/web/cta-led-mobile-r25.css?v=20261123-clean-r33','/web/mobile-display-r25.js?v=20261123-r25','/assets/content-protection-v1.js?v=20261123-secure1','/web/web.js?v=20261123-ui-r48','/web/pdf-preview-v120a.js?v=20261123-ui-r48','/web/ux-fixes-v132.css?v=20261123-pdfcenter-r47','/web/account-contrast-r31.css?v=20261123-rail-r40','/web/autotax-splash-r41.css?v=20261123-r41','/web/autotax-splash-r41.js?v=20261123-r41','/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4','/web/pdf-viewer-center-r45.css?v=20261123-ui-r48','/web/sidebar-avatar-v24.css?v=20261123-ui-r50','/web/sidebar-avatar-v24.js?v=20261123-nav-r41','/app-runtime-v123.js?v=20261123-clean-r33',
  '/web/liquid-glass-v17.css?v=20261121-glass-login-v17',
  '/web/auth-glass-contrast-v18.css?v=20261121-ux23',
  '/auth-start-v19.js?v=20261121-account-routes20',
@@ -11,7 +11,7 @@ const STATIC_ASSETS=['/web/cta-led-mobile-r25.css?v=20261123-clean-r33','/web/mo
  '/icons/pwa-icon-192-v17.png',
  '/icons/pwa-icon-512-v17.png',
  '/icons/pwa-maskable-512-v17.png',
- '/web/web.css?v=20261123-ui-r49',
+ '/web/web.css?v=20261123-ui-r50',
  '/lite/lite.css?v=20261123-cssr34',
  '/auth-extension-bridge.js?v=20261107sync121b',
  '/account-flow.js?v=20261107pass8',

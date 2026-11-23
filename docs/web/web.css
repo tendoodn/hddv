@@ -1500,11 +1500,7 @@ html[data-at-ui-theme="light"] #skuMapDialog{
  line-height:1.35!important;white-space:normal!important;
  overflow-wrap:anywhere!important;word-break:normal!important;
 }
-/* Motion uses plain background-position; no @property support is required. */
-@keyframes atExportLedRun{
- 0%{background-position:100% 0,100% 0,0 100%,0 100%}
- 100%{background-position:0 0,100% 100%,100% 100%,0 0}
-}
+/* Motion uses background-position, not custom animated properties. */
 #results .exports :is(#exportAllZip,#exportExcel,#exportXml,#exportHtml){
  position:relative!important;overflow:hidden!important;isolation:isolate!important;
  border-color:#be3346!important;
@@ -1522,6 +1518,29 @@ html[data-at-ui-theme="light"] #skuMapDialog{
 }
 #results .exports :is(#exportAllZip,#exportExcel,#exportXml,#exportHtml):hover::after{
  animation-duration:1.5s!important
+}
+/* R50: higher-contrast moving LED segments along each edge. */
+@keyframes atExportLedRun{
+ 0%{background-position:100% 0,100% 0,0 100%,0 100%}
+ 100%{background-position:0 0,100% 100%,100% 100%,0 0}
+}
+#results .exports :is(#exportAllZip,#exportExcel,#exportXml,#exportHtml)::after{
+ background:
+  linear-gradient(90deg,transparent 22%,#ff425d 43%,#fff 50%,#ff425d 57%,transparent 78%) top left/270% 3px no-repeat,
+  linear-gradient(180deg,transparent 22%,#ff425d 43%,#fff 50%,#ff425d 57%,transparent 78%) top right/3px 270% no-repeat,
+  linear-gradient(270deg,transparent 22%,#ff425d 43%,#fff 50%,#ff425d 57%,transparent 78%) bottom right/270% 3px no-repeat,
+  linear-gradient(0deg,transparent 22%,#ff425d 43%,#fff 50%,#ff425d 57%,transparent 78%) bottom left/3px 270% no-repeat!important;
+ animation:atExportLedRun 1.5s linear infinite!important;
+ animation-play-state:running!important;
+}
+html[data-at-theme="light"] body #results .export-toolbar .exports > :is(#exportAllZip,#exportExcel,#exportXml,#exportHtml):hover:not(:disabled){
+ background:#d50028!important;background-color:#d50028!important;
+ color:#fff!important;-webkit-text-fill-color:#fff!important;
+ border-color:#ff3554!important;
+ box-shadow:0 0 0 1px rgba(213,0,40,.15),0 4px 14px rgba(213,0,40,.2)!important;
+}
+html[data-at-theme="light"] body #results .export-toolbar .exports > :is(#exportAllZip,#exportExcel,#exportXml,#exportHtml):focus-visible{
+ outline:2px solid #d50028!important;outline-offset:2px!important;
 }
 /* Role-specific invoice actions, four distinct permanent outlines. */
 #results #resultRows .invoice-row-actions :is(.table-detail-btn,.table-pdf-preview-btn,.table-audit-btn,.table-issuer-btn){

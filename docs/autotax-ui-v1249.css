@@ -168,45 +168,33 @@ body:has(#liteResults) #results>#localCacheRecoveryLine:not([hidden]){
  #stockDownloadBtn:hover,#stockSingleBtn:hover,#liteHome:hover,
  .toplinks #extensionHeaderDownloadBtn:hover,.toplinks #appsHeaderDownloadBtn:hover{animation:none!important;transform:none!important}
 }
-/* AutoTax 1.2.4.13b – repair only the invoice result table.
-   Four original invoice actions remain visible; partner name wraps naturally.
-   Never squeeze the selection heading or the PDF button group into narrow cells. */
+/* R50: content-sized invoice columns, horizontal scrolling and 3-line seller. */
 @media(min-width:761px){
  body.autotax-web-main #results>.table-wrap{
-  width:100%!important;max-width:100%!important;
-  overflow-x:clip!important;overflow-y:visible!important;
-  scrollbar-width:none!important;
+  width:100%!important;max-width:100%!important;overflow-x:auto!important;
+  overflow-y:auto!important;scrollbar-width:thin!important;
  }
  body.autotax-web-main #results>.table-wrap>table{
-  table-layout:fixed!important;width:100%!important;min-width:0!important;
-  max-width:100%!important;
+  table-layout:auto!important;width:max-content!important;
+  min-width:100%!important;max-width:none!important;
  }
  body.autotax-web-main #results>.table-wrap>table th,
  body.autotax-web-main #results>.table-wrap>table td{
-  box-sizing:border-box!important;min-width:0!important;
-  padding:9px 6px!important;vertical-align:middle!important;
-  overflow-wrap:normal!important;word-break:normal!important;
-  white-space:normal!important;line-height:1.4!important;
+  box-sizing:border-box!important;padding:9px 6px!important;
+  vertical-align:middle!important;overflow-wrap:normal!important;
+  word-break:normal!important;white-space:normal!important;line-height:1.4!important;
  }
- /* Column 5 receives remaining width. All controls retain usable widths. */
- body.autotax-web-main #results>.table-wrap>table th:nth-child(1){width:64px!important}
- body.autotax-web-main #results>.table-wrap>table th:nth-child(2){width:66px!important}
- body.autotax-web-main #results>.table-wrap>table th:nth-child(3){width:102px!important}
- body.autotax-web-main #results>.table-wrap>table th:nth-child(4){width:135px!important}
- body.autotax-web-main #results>.table-wrap>table th:nth-child(5){width:auto!important}
- body.autotax-web-main #results>.table-wrap>table th:nth-child(6){width:128px!important}
- body.autotax-web-main #results>.table-wrap>table th:nth-child(7){width:97px!important}
- body.autotax-web-main #results>.table-wrap>table th:nth-child(8){width:75px!important}
- body.autotax-web-main #results>.table-wrap>table th:nth-child(9){width:212px!important}
- body.autotax-web-main #results .autotax-partner-name,
- body.autotax-web-main #results .autotax-partner-name>span{
-  width:auto!important;min-width:0!important;max-width:none!important;
-  display:block!important;white-space:normal!important;overflow:visible!important;
-  overflow-wrap:break-word!important;word-break:normal!important;
-  -webkit-line-clamp:unset!important;line-clamp:unset!important;
-  max-height:none!important;line-height:1.5!important;
- }
+ body.autotax-web-main #results>.table-wrap>table th:nth-child(1){min-width:64px!important}
+ body.autotax-web-main #results>.table-wrap>table th:nth-child(2){min-width:76px!important}
+ body.autotax-web-main #results>.table-wrap>table th:nth-child(3){min-width:114px!important}
+ body.autotax-web-main #results>.table-wrap>table th:nth-child(4){min-width:158px!important}
+ body.autotax-web-main #results>.table-wrap>table th:nth-child(5){min-width:var(--at-seller-col-width,340px)!important}
+ body.autotax-web-main #results>.table-wrap>table th:nth-child(6){min-width:138px!important}
+ body.autotax-web-main #results>.table-wrap>table th:nth-child(7){min-width:110px!important}
+ body.autotax-web-main #results>.table-wrap>table th:nth-child(8){min-width:82px!important}
+ body.autotax-web-main #results>.table-wrap>table th:nth-child(9){min-width:240px!important}
 }
+
 body.autotax-web-main #results .result-select-head,
 body.autotax-web-main #results .result-select-head .result-select-stack,
 body.autotax-web-main #results .result-select-head .result-select-stack>span{
@@ -244,8 +232,10 @@ body.autotax-web-main #results .invoice-row-actions .table-issuer-btn{
  body.autotax-web-main #results>.table-wrap>table tr>*:nth-child(9){
   min-width:214px!important;
  }
- body.autotax-web-main #results>.table-wrap .autotax-partner-name{
-  min-width:250px!important;max-width:280px!important;
+ body.autotax-web-main #results>.table-wrap td.autotax-partner-cell{
+  width:var(--at-seller-col-width,340px)!important;
+  min-width:var(--at-seller-col-width,340px)!important;
+  max-width:var(--at-seller-col-width,340px)!important;
  }
 }
 

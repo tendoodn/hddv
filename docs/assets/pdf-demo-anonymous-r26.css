@@ -47,3 +47,8 @@
  .at-pdf-sample-table th,.at-pdf-sample-table td{padding:4px 1px}
  .at-pdf-sample-foot{left:9px;right:9px}
 }
+
+/* R27: preserve the exact user image dimensions/aspect ratio inside the popup. */
+.at-pdf-sample-image{display:block;margin:0 auto;width:100%;max-width:760px;height:auto;object-fit:contain;background:#fff;border-radius:3px}
+.at-pdf-sample-body{padding:8px;overscroll-behavior:contain;touch-action:pan-x pan-y pinch-zoom}
+@media(max-width:560px){.at-pdf-sample-image{max-width:100%}.at-pdf-sample-head{padding:10px;gap:6px}}

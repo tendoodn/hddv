@@ -36,7 +36,7 @@ html[data-at-theme="dark"] body:is(.autotax-web-main,.at-lite-page)::before{
 }
 @keyframes atGlassDrift{0%{transform:translate3d(-2%,-2%,0) scale(1)}50%{transform:translate3d(4%,1.4%,0) scale(1.06)}100%{transform:translate3d(-1%,3%,0) scale(1.02)}}
 @media(prefers-reduced-motion:reduce){html[data-at-theme] body::before{animation:none!important}}
-html[data-at-theme] body :is(.search-card,.result-card,.stock-export,.autotax-guide,.account-line,.invoice-stats>div,.web-mode-controls,.export-toolbar,.at-account-panel,.at-pricing-panel){
+html[data-at-theme] body :is(.search-card,.result-card,.stock-export,.autotax-guide,.invoice-stats>div,.export-toolbar,.at-account-panel,.at-pricing-panel){
  color:var(--at-ink)!important;background-color:var(--at-card)!important;border-color:var(--at-border)!important;
 }
 html[data-at-theme] body :is(.search-card,.result-card,.stock-export,.autotax-guide,.at-account-panel,.at-pricing-panel)
@@ -45,7 +45,7 @@ html[data-at-theme] body :is(.search-card,.result-card,.stock-export,.autotax-gu
  :is(p,small,.muted,.date-help,.result-help,.result-head p,.field-note,.help-text,.selection-count,.autotax-footer-copy){
  color:var(--at-muted)!important;-webkit-text-fill-color:var(--at-muted)!important;opacity:1!important;text-shadow:none!important
 }
-html[data-at-theme] body :is(.search-card,.result-card,.stock-export,.web-mode-controls,.export-toolbar)
+html[data-at-theme] body :is(.search-card,.result-card,.stock-export,.export-toolbar)
  :is(input:not([type=checkbox]),select,textarea){
  color:var(--at-ink)!important;-webkit-text-fill-color:var(--at-ink)!important;
  background-color:var(--at-field)!important;border-color:var(--at-border)!important;
@@ -106,11 +106,11 @@ html[data-at-theme] body .stock-export :is(.stock-note,.status-ok,.sku-status,.s
 html[data-at-theme="dark"] body .stock-export :is(.stock-note,.status-ok,.sku-status,.stock-status,.stock-warning,.stock-hint){
  color:#5eefad!important;-webkit-text-fill-color:#5eefad!important
 }
-html[data-at-theme] body :is(#searchBtn,#exportPdf,#webRenewNow,#webMstGrantNow,.search-btn,.lite-pdf,.primary-action){
+html[data-at-theme] body :is(#searchBtn,#exportPdf,.search-btn,.lite-pdf,.primary-action){
  color:#fff!important;-webkit-text-fill-color:#fff!important;background-color:var(--at-red)!important;
  background-image:none!important;border-color:var(--at-red)!important;opacity:1!important
 }
-html[data-at-theme] body :is(#searchBtn,#exportPdf,#webRenewNow,#webMstGrantNow,.search-btn,.lite-pdf,.primary-action):hover:not(:disabled){
+html[data-at-theme] body :is(#searchBtn,#exportPdf,.search-btn,.lite-pdf,.primary-action):hover:not(:disabled){
  background-color:var(--at-red-hover)!important;border-color:var(--at-red-hover)!important
 }
 html[data-at-theme] body .at-side-nav :is(button,summary):hover,
@@ -118,13 +118,9 @@ html[data-at-theme] body .at-side-nav details[open]>summary{
  background:var(--at-soft)!important;color:var(--at-accent)!important;
  -webkit-text-fill-color:var(--at-accent)!important
 }
-html[data-at-theme] body #webSettingsMenu,
 html[data-at-theme] body .at-pricing-head,
 html[data-at-theme] body .at-account-head{
  background:var(--at-surface)!important;color:var(--at-ink)!important;border-color:var(--at-border)!important
-}
-html[data-at-theme] body #webSettingsMenu :is(button,a){
- color:var(--at-ink)!important;-webkit-text-fill-color:var(--at-ink)!important;opacity:1!important
 }
 html[data-at-theme] body .notice.success,
 html[data-at-theme="light"] body .invoice-audit-summary.audit-ok{

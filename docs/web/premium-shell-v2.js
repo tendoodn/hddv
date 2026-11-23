@@ -209,8 +209,10 @@
   if(!guest()){closeMobile();void window.AutoTaxWebAccount?.logout?.()}
  });
  if(!window.AutoTaxMobileNav)trigger?.addEventListener('click',()=>setExpanded(root.dataset.atSidebar!=='expanded'));
- toggle?.addEventListener('click',()=>{
-  if(!guest())window.AutoTaxWebAccount?.openProfile?.();
+ toggle?.addEventListener('click',event=>{
+  if(guest())return;
+  event.preventDefault();
+  setExpanded(root.dataset.atSidebar!=='expanded');
  });
  // Same profile dialog as clicking the avatar, also available above the
  // MST entitlement settings panel. No duplicate account form is created.
@@ -219,6 +221,21 @@
  });
 
  if(!window.AutoTaxMobileNav)$('atSidebarBackdrop')?.addEventListener('click',()=>closeMobile());
+ // Sidebar logo must return to the invoice workspace even when current URL
+ // is already '/', where a plain href would merely reload the same route.
+ aside.querySelector('.at-side-brand-link')?.addEventListener('click',event=>{
+  if(event.defaultPrevented||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+  if(guest())return;
+  const href=event.currentTarget.getAttribute('href')||'/';
+  const target=new URL(href,location.href);
+  if(target.origin!==location.origin)return;
+  if(location.pathname!=='/'&&location.pathname!=='/index.html')return; // Lite navigates to full home
+  event.preventDefault();
+  if(inboxDialog?.open)closeInbox();
+  showView('workspace');
+  setActive('overview');
+  window.scrollTo({top:0,behavior:'instant'});
+ });
  document.addEventListener('click',event=>{
   const btn=event.target.closest('[data-at-go]');
   if(btn&&aside.contains(btn)){

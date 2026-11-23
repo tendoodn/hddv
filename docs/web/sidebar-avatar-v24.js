@@ -22,9 +22,11 @@
    glyph.textContent='';
    glyph.classList.toggle('is-pointing-right',!expanded);
   }
-  // The avatar opens the account; only the thin edge chevron collapses the rail.
-  toggle.setAttribute('aria-label','Mở thông tin tài khoản AutoTax');
-  toggle.title='Thông tin tài khoản';
+  // The avatar is also a sidebar open/close control. Account editing remains
+  // accessible through the dedicated 'Cập nhật thông tin' settings action.
+  toggle.setAttribute('aria-expanded',String(expanded));
+  toggle.setAttribute('aria-label',expanded?'Thu gọn thanh bên':'Mở rộng thanh bên');
+  toggle.title=expanded?'Thu gọn thanh bên':'Mở rộng thanh bên';
  };
  const toggleSidebar=()=>{
   const expanded=root.dataset.atSidebar==='expanded';

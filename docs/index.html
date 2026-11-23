@@ -18,7 +18,7 @@
 <link rel="apple-touch-icon" sizes="192x192" href="/icons/pwa-icon-192-v17.png">
 <title>AutoTax – Tra cứu hóa đơn điện tử mua vào, bán ra và xem PDF</title>
 <link rel="canonical" href="https://tracuuhoadon.top/">
-<link rel="manifest" href="/manifest.webmanifest?v=20261121-newlogo17">
+<link rel="manifest" href="/manifest.webmanifest?v=20261123-splash-r41">
 <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
 <meta name="author" content="AutoTax">
 <meta property="og:type" content="website">
@@ -361,7 +361,9 @@ body .export-toolbar .exports>#exportPdf{
 <script defer src="/assets/content-protection-v1.js?v=20261123-secure1"></script>
 <link rel="stylesheet" href="/web/ux-fixes-v132.css?v=20261121-ux132">
 <link rel="stylesheet" href="/web/account-contrast-r31.css?v=20261123-rail-r40">
-<link rel="stylesheet" href="/web/sidebar-avatar-v24.css?v=20261123-rail-r40">
+<link rel="stylesheet" href="/web/sidebar-avatar-v24.css?v=20261123-nav-r41">
+<link rel="stylesheet" href="/web/autotax-splash-r41.css?v=20261123-r41">
+<script defer src="/web/autotax-splash-r41.js?v=20261123-r41"></script>
 </head>
 <body class="autotax-web-main">
 <div id="atLiquidGlass" aria-hidden="true"></div>
@@ -388,7 +390,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
  <button type="button" id="atSidebarEdgeToggle" class="at-side-edge-toggle" aria-label="Thu gọn sidebar AutoTax" title="Thu gọn"><span aria-hidden="true"></span></button>
 <main class="wrap">
 <aside id="atSidebar" class="at-premium-sidebar" aria-label="Thanh menu AutoTax">
- <div class="at-side-head"><a class="at-side-brand-link" href="/" aria-label="AutoTax - Trang chủ"><picture><source media="(prefers-color-scheme: light)" srcset="/assets/autotax-logo-supplied-light-v4.svg?v=20261121v4"><img src="/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4" alt="AutoTax" width="135" height="30"></picture></a><button type="button" class="at-side-toggle" id="atSidebarToggle" aria-label="Thu gọn menu AutoTax" aria-controls="atSidebar" aria-expanded="true" title="Thu gọn menu"><img id="atSideToggleAvatar" src="/assets/autotax-favicon-browser-light-v13.png?v=20261123-avatar-r28" width="28" height="28" alt=""><span class="at-side-mobile-toggle-glyph" aria-hidden="true">☰</span></button></div>
+ <div class="at-side-head"><a class="at-side-brand-link" href="/" aria-label="AutoTax - Trang chủ"><picture><source media="(prefers-color-scheme: light)" srcset="/assets/autotax-logo-supplied-light-v4.svg?v=20261121v4"><img src="/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4" alt="AutoTax" width="135" height="30"></picture></a><button type="button" class="at-side-toggle" id="atSidebarToggle" aria-label="Thu gọn menu AutoTax" aria-controls="atSidebar" aria-expanded="true" title="Thu gọn menu"><img id="atSideToggleAvatar" src="/assets/autotax-favicon-browser-light-v13.png?v=20261123-avatar-r28" width="28" height="28" alt=""><span class="at-side-mobile-toggle-glyph" aria-hidden="true">☰</span></button><button id="atSidebarClose" type="button" class="at-sidebar-close-mobile" aria-label="Đóng sidebar" title="Đóng menu">×</button></div>
  <div id="atSideGreeting" class="at-side-greeting" aria-live="polite"><span id="atSideGreetingText">Xin chào bạn</span></div>
 
  <nav class="at-side-nav" aria-label="Điều hướng công việc">
@@ -425,7 +427,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 </aside>
 <div id="atSidebarBackdrop" class="at-sidebar-backdrop" hidden></div>
 <button id="atSidebarTrigger" type="button" class="at-sidebar-trigger" aria-controls="atSidebar" aria-label="Mở menu AutoTax" aria-expanded="false">☰</button>
- <script src="/mobile-sidebar-start-v19.js?v=20261123-avatar-v24"></script>
+ <script src="/mobile-sidebar-start-v19.js?v=20261123-nav-r41"></script>
 <dialog id="atInboxDialog" class="at-inbox-dialog" aria-labelledby="atInboxDialogTitle">
   <div class="at-inbox-dialog-head"><h2 id="atInboxDialogTitle">Tin nhắn AutoTax</h2><button id="atInboxClose" type="button" aria-label="Đóng tin nhắn" title="Đóng">✕</button></div>
   <iframe id="atInboxFrame" title="Tin nhắn AutoTax" src="about:blank" loading="lazy" referrerpolicy="same-origin"></iframe>
@@ -900,10 +902,10 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
  <iframe id="invoicePdfPreviewFrame" title="Bản xem PDF hóa đơn" hidden></iframe>
 </dialog>
 <script src="/autotax-brand-contrast-v126.js?v=20261121-originalkeep-v15"></script>
-<script src="./web/premium-shell-v2.js?v=20261123-rail-r40"></script>
+<script src="./web/premium-shell-v2.js?v=20261123-nav-r41"></script>
 <script src="./web/pricing-native-v12.js?v=20261121-detailsmodal-v15"></script>
 
 
  
- <script src="/web/sidebar-avatar-v24.js?v=20261123-rail-r40"></script>
+ <script src="/web/sidebar-avatar-v24.js?v=20261123-nav-r41"></script>
 </body></html>

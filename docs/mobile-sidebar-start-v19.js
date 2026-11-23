@@ -7,6 +7,7 @@
  const aside=document.getElementById('atSidebar');
  const trigger=document.getElementById('atSidebarTrigger');
  const backdrop=document.getElementById('atSidebarBackdrop');
+ const close=document.getElementById('atSidebarClose');
  if(!aside||!trigger||!backdrop)return;
  for(const el of [aside,backdrop,trigger])if(el.parentElement!==document.body)document.body.appendChild(el);
  function setExpanded(expanded){
@@ -15,6 +16,7 @@
   trigger.setAttribute('aria-expanded',String(open));
   trigger.setAttribute('aria-label',open?'Đóng menu AutoTax':'Mở menu AutoTax');
   trigger.textContent=open?'×':'☰';
+  if(close)close.setAttribute('aria-hidden',String(!open));
   const inner=document.getElementById('atSidebarToggle');
   if(inner){
    inner.setAttribute('aria-expanded',String(open));
@@ -29,6 +31,10 @@
  window.AutoTaxMobileNav=Object.freeze({setExpanded,mobile});
  if(mobile())setExpanded(false);
  trigger.addEventListener('click',()=>setExpanded(root.dataset.atSidebar!=='expanded'));
+ close?.addEventListener('click',event=>{
+  event.preventDefault();event.stopPropagation();
+  setExpanded(false);trigger.focus({preventScroll:true});
+ });
  // Click-away closes the drawer only after the outside tap is delivered,
  // it also collapses an expanded Zalo contact dock without stopping the real tap.
  document.addEventListener('click',event=>{

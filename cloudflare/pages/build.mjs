@@ -91,6 +91,7 @@ const REQUIRED=['index.html','lite/index.html','web/account-embedded.html','admi
  'assets/scene06-four-cards-v1.css',
  'manifest.webmanifest','sw.js','auth-extension-bridge.js','web/web.js','web/hddt-api.js',
   'web/sidebar-avatar-v24.css','web/sidebar-avatar-v24.js',
+  'web/autotax-splash-r41.css','web/autotax-splash-r41.js',
   'web/account-contrast-r31.css',
  'assets/content-protection-v1.js'];
 for(const file of REQUIRED)assert(existsSync(join(OUTPUT,file)),'Missing critical website file: '+file);
@@ -193,7 +194,7 @@ for(const file of ['index.html','lite/index.html']){
   '/web/sidebar-avatar-v24.css?v=',
   '/web/sidebar-avatar-v24.js?v=',
   '/web/premium-shell-v2.js?v=',
-  '/mobile-sidebar-start-v19.js?v=20261123-avatar-v24'
+  '/mobile-sidebar-start-v19.js?v=20261123-nav-r41'
  ])assert(workspace.includes(required),label+' sidebar V24 missing: '+required);
  assert(workspace.includes('class="at-side-section--settings" open') ||
   workspace.includes('id="atSettingsSection" class="at-side-section--settings" open'),
@@ -238,10 +239,10 @@ for(const page of ['index.html','lite/index.html','web/account-embedded.html']){
  }
  if(page!=='web/account-embedded.html'){
   for(const asset of ['/web/web.css?v=20261123-rail-r40',
-   '/web/sidebar-avatar-v24.css?v=20261123-rail-r40',
-   '/web/sidebar-avatar-v24.js?v=20261123-rail-r40'])
+   '/web/sidebar-avatar-v24.css?v=20261123-nav-r41',
+   '/web/sidebar-avatar-v24.js?v=20261123-nav-r41'])
    assert(html.includes(asset),'Stale CSS/JS URL on '+page+': '+asset);
-  assert(html.indexOf('sidebar-avatar-v24.css?v=20261123-rail-r40')<html.indexOf('</head>'),
+  assert(html.indexOf('sidebar-avatar-v24.css?v=20261123-nav-r41')<html.indexOf('</head>'),
    'Sidebar CSS loaded after first paint: '+page);
   assert(!html.includes('autotax-test17-cta-border'),'Old LED CSS: '+page);
  }
@@ -256,6 +257,50 @@ for(const value of ['--at-mst-strip-bg','#mstProfilesWeb > .mst-quick-row',
  '#mstPermissionSearch::placeholder','#mstGrantUnlock']) {
  assert(accountContrast.includes(value),'R36 MST toolbar theme missing: '+value);
 }
+// R41: behavioral navigation and branded splash regression contract.
+for(const route of ['index.html','lite/index.html']){
+ const html=readFileSync(join(OUTPUT,route),'utf8');
+ for(const id of ['atSidebarToggle','atSidebarClose','atSidebarEdgeToggle'])
+  assert(html.includes('id="'+id+'"'),'R41 control missing: '+route+' '+id);
+ for(const asset of ['sidebar-avatar-v24.css?v=20261123-nav-r41',
+  'sidebar-avatar-v24.js?v=20261123-nav-r41',
+  'premium-shell-v2.js?v=20261123-nav-r41',
+  'mobile-sidebar-start-v19.js?v=20261123-nav-r41',
+  'autotax-splash-r41.css?v=20261123-r41',
+  'autotax-splash-r41.js?v=20261123-r41'])
+  assert(html.includes(asset),'R41 stale asset: '+asset+' on '+route);
+ const worker=route==='index.html'?'sw.js':'lite/sw.js';
+ const cache=readFileSync(join(OUTPUT,worker),'utf8');
+ for(const asset of ['autotax-splash-r41.css','autotax-splash-r41.js',
+  'sidebar-avatar-v24.css?v=20261123-nav-r41'])
+  assert(cache.includes(asset),'R41 PWA cache missing '+asset);
+}
+const navigationR41=readFileSync(join(OUTPUT,'web/premium-shell-v2.js'),'utf8');
+assert(navigationR41.includes('setExpanded(root.dataset.atSidebar!==\'expanded\')') &&
+ navigationR41.includes("aside.querySelector('.at-side-brand-link')") &&
+ navigationR41.includes("showView('workspace')"),
+ 'Avatar must toggle sidebar; logo must open workspace');
+const mobileR41=readFileSync(join(OUTPUT,'mobile-sidebar-start-v19.js'),'utf8');
+assert(mobileR41.includes("document.getElementById('atSidebarClose')") &&
+ mobileR41.includes('setExpanded(false);trigger.focus'),
+ 'Mobile dedicated close button not wired');
+const ledR41=readFileSync(join(OUTPUT,'web/sidebar-avatar-v24.css'),'utf8');
+assert(ledR41.includes('transform:rotate(360deg)') &&
+ ledR41.includes('#atSidebarClose'),
+ 'R41 LED motion or mobile close CSS missing');
+const splashCss=readFileSync(join(OUTPUT,'web/autotax-splash-r41.css'),'utf8');
+const splashJs=readFileSync(join(OUTPUT,'web/autotax-splash-r41.js'),'utf8');
+assert(splashCss.includes('#autotaxLaunchSplash') &&
+ splashJs.includes('Tải Hoá Đơn Điện Tử') &&
+ splashJs.includes('Hàng Loạt') &&
+ splashJs.includes('Phương Thảo Florist. All rights reserved.') &&
+ splashJs.includes('/assets/autotax-logo-supplied-dark-v4.svg'),
+ 'R41 exact copy or original logo missing from PWA splash');
+const nativeSource=readFileSync(resolve(ROOT,'android-lite/app/src/main/java/top/tracuuhoadon/autotaxlite/MainActivity.java'),'utf8');
+assert(nativeSource.includes('autotax_splash_wordmark') &&
+ nativeSource.includes('Phương Thảo Florist. All rights reserved.'),
+ 'R41 native APK splash source missing');
+
 // R40: no more covered/unclickable chevron, duplicate collapsed actions
 // or hard-coded white checkout notices.
 for(const route of ['index.html','lite/index.html']){
@@ -264,9 +309,9 @@ for(const route of ['index.html','lite/index.html']){
   html.includes('data-at-go="settings-profile"'),
   'Profile setting missing from '+route);
  for(const uri of ['workspace-ui-v11.css?v=20261123-rail-r40',
-  'sidebar-avatar-v24.css?v=20261123-rail-r40',
-  'sidebar-avatar-v24.js?v=20261123-rail-r40',
-  'premium-shell-v2.js?v=20261123-rail-r40',
+  'sidebar-avatar-v24.css?v=20261123-nav-r41',
+  'sidebar-avatar-v24.js?v=20261123-nav-r41',
+  'premium-shell-v2.js?v=20261123-nav-r41',
   'web.css?v=20261123-rail-r40',
   'account-contrast-r31.css?v=20261123-rail-r40'])
   assert(html.includes(uri),'Stale R40 asset: '+uri+' in '+route);
@@ -295,8 +340,8 @@ for(const page of ['index.html','lite/index.html']){
  assert(code.includes('not(#atSidebarEdgeToggle):not(#atSidebarToggle)'),
   'Old global hover translation still controls the sidebar: '+page);
  for(const uri of ['/web/web.css?v=20261123-rail-r40',
-   '/web/sidebar-avatar-v24.css?v=20261123-rail-r40',
-   '/web/premium-shell-v2.js?v=20261123-rail-r40'])
+   '/web/sidebar-avatar-v24.css?v=20261123-nav-r41',
+   '/web/premium-shell-v2.js?v=20261123-nav-r41'])
   assert(code.includes(uri),'Stale R39 asset on '+page+': '+uri);
 }
 const edgeCss=readFileSync(join(OUTPUT,'web/sidebar-avatar-v24.css'),'utf8');
@@ -352,7 +397,7 @@ assert(!sideJs.includes('followEdge(')&&!sideJs.includes('appendChild(edge)'),
  'Legacy sidebar positioning still active');
 for(const worker of ['sw.js','lite/sw.js']){
  const js=readFileSync(join(OUTPUT,worker),'utf8');
- assert(js.includes('v149-rail-r40'),'Stale service worker cache: '+worker);
+ assert(js.includes('v150-nav-splash-r41'),'Stale service worker cache: '+worker);
  const match=js.match(/const\s+(?:STATIC|STATIC_ASSETS)\s*=\s*\[([\s\S]*?)\]/);
  assert(match,'Missing static asset list: '+worker);
  const paths=[...match[1].matchAll(/['"]([^'"]+)['"]/g)].map(m=>m[1].split('?')[0]);

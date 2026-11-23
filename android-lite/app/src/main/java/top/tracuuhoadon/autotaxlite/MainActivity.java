@@ -274,23 +274,43 @@ public final class MainActivity extends Activity {
         frame.addView(savedFiles,shelfPosition);
         savedFiles.setOnClickListener(v->downloads.showSavedDownloads());
 
-        // The splash is a real native overlay: never a browser tab or remote asset.
-        LinearLayout launch=new LinearLayout(this);
-        launch.setOrientation(LinearLayout.VERTICAL);
-        launch.setGravity(Gravity.CENTER);
+        // Native overlay, identical on Full and Lite. The image is an exact
+        // unmodified copy of the supplied AutoTax full wordmark, not a launcher
+        // favicon with a square background. All splash content is centered.
+        FrameLayout launch=new FrameLayout(this);
         launch.setBackgroundColor(Color.rgb(7,18,29));
+
+        LinearLayout middle=new LinearLayout(this);
+        middle.setOrientation(LinearLayout.VERTICAL);
+        middle.setGravity(Gravity.CENTER);
+        FrameLayout.LayoutParams middleFrame=new FrameLayout.LayoutParams(
+            -1,-2,Gravity.CENTER);
+        middleFrame.setMargins(dp(18),0,dp(18),0);
+
         ImageView logo=new ImageView(this);
-        logo.setImageResource(R.drawable.autotax_launcher_v17);
-        LinearLayout.LayoutParams logoParams=new LinearLayout.LayoutParams(dp(116),dp(116));
-        logoParams.bottomMargin=dp(22);
-        launch.addView(logo,logoParams);
-        TextView brand=text("AutoTax",30,Color.WHITE);
-        brand.setTypeface(null,android.graphics.Typeface.BOLD);
-        launch.addView(brand,new LinearLayout.LayoutParams(-1,dp(50)));
-        TextView caption=text("Tải nhanh hoá đơn hàng loạt",15,Color.rgb(170,208,232));
-        LinearLayout.LayoutParams captionParams=new LinearLayout.LayoutParams(-1,dp(40));
-        captionParams.topMargin=dp(7);
-        launch.addView(caption,captionParams);
+        logo.setImageResource(R.drawable.autotax_splash_wordmark);
+        logo.setBackgroundColor(Color.TRANSPARENT);
+        logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        logo.setAdjustViewBounds(true);
+        LinearLayout.LayoutParams logoParams=new LinearLayout.LayoutParams(
+            -1,dp(145));
+        logoParams.bottomMargin=dp(28);
+        middle.addView(logo,logoParams);
+
+        TextView headline=text("Tải Hoá Đơn Điện Tử\nHàng Loạt",19,Color.WHITE);
+        headline.setTypeface(null,android.graphics.Typeface.BOLD);
+        headline.setLineSpacing(dp(3),1f);
+        middle.addView(headline,new LinearLayout.LayoutParams(-1,-2));
+        launch.addView(middle,middleFrame);
+
+        TextView copyright=text(
+            "Copyright © 2026 AutoTax\nPhương Thảo Florist. All rights reserved.",
+            12,Color.rgb(188,198,210));
+        copyright.setLineSpacing(dp(2),1f);
+        FrameLayout.LayoutParams footer=new FrameLayout.LayoutParams(
+            -1,-2,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);
+        footer.setMargins(dp(12),0,dp(12),dp(26));
+        launch.addView(copyright,footer);
         frame.addView(launch,new FrameLayout.LayoutParams(-1,-1));
         splash=launch;
         splash.postDelayed(this::dismissSplash,8500);

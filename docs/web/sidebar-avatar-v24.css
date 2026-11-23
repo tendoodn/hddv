@@ -199,11 +199,11 @@ html.at-workspace-route[data-at-sidebar="collapsed"]:not(.autotax-auth-gated)
 }
 /* Canonical LED border for the four sidebar actions. One selector,
    one animation, no competing pseudo-layer from the mobile CSS file. */
-@property --at-sidebar-led-angle {
- syntax:"<angle>";inherits:false;initial-value:0deg;
-}
-@keyframes atSidebarLedTravel{
- to{--at-sidebar-led-angle:360deg}
+/* Paint fallback: the rotating highlight remains animated even when a browser
+ * does not interpolate registered custom angle properties. */
+@keyframes atSidebarLedTravel {
+ 0% {transform:rotate(0deg)}
+ 100% {transform:rotate(360deg)}
 }
 html.at-workspace-route #atSidebar :is(
  #extensionHeaderDownloadBtn,#appsHeaderDownloadBtn,#atSideDownloadBundle,
@@ -224,11 +224,12 @@ html.at-workspace-route #atSidebar :is(
  position:absolute!important;inset:-2px!important;
  z-index:1;box-sizing:border-box!important;border-radius:inherit!important;
  padding:2px!important;pointer-events:none!important;opacity:1!important;
- background:conic-gradient(from var(--at-sidebar-led-angle),
-  rgba(var(--at-sidebar-led-rgb),.10) 0deg,
-  rgba(var(--at-sidebar-led-rgb),.15) 235deg,
-  rgba(var(--at-sidebar-led-rgb),.95) 316deg,
-  rgba(var(--at-sidebar-led-rgb),.24) 360deg)!important;
+ background:conic-gradient(from 0deg,
+  rgba(var(--at-sidebar-led-rgb),.08) 0deg,
+  rgba(var(--at-sidebar-led-rgb),.12) 232deg,
+  rgba(var(--at-sidebar-led-rgb),1) 306deg,
+  rgba(var(--at-sidebar-led-rgb),.20) 360deg)!important;
+ transform-origin:50% 50%!important;will-change:transform!important;
  -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0)!important;
  -webkit-mask-composite:xor!important;mask-composite:exclude!important;
  animation:atSidebarLedTravel 3.8s linear infinite!important;
@@ -243,7 +244,7 @@ html.at-workspace-route #atSidebar :is(
  html.at-workspace-route #atSidebar :is(
   #extensionHeaderDownloadBtn,#appsHeaderDownloadBtn,
   #webLiteHeader,#atSidebarThemeToggle,#atSideDownloadBundle)::after{
-  animation:none!important;--at-sidebar-led-angle:320deg;
+  animation:none!important;transform:rotate(310deg)!important;
  }
 }
 
@@ -316,6 +317,30 @@ html.at-workspace-route:not(.autotax-auth-gated) body
  }
  .at-inbox-dialog{width:calc(100vw - 12px);height:min(88dvh,850px);border-radius:12px}
 }
+/* Mobile/PWA: a dedicated close control inside the open drawer.
+ * Avatar remains a separate open/close shortcut; the X is always visible. */
+html.at-workspace-route #atSidebar #atSidebarClose{
+ display:none!important;
+}
+@media (max-width:900px),(max-width:1100px) and (pointer:coarse) {
+ html.at-workspace-route:not(.autotax-auth-gated) #atSidebar .at-side-head{
+  position:relative!important;padding-right:48px!important;
+ }
+ html.at-workspace-route:not(.autotax-auth-gated) #atSidebar #atSidebarClose{
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  position:absolute!important;top:12px!important;right:7px!important;z-index:10!important;
+  width:37px!important;min-width:37px!important;height:37px!important;
+  padding:0!important;margin:0!important;
+  background:var(--at-raised)!important;color:var(--at-ink)!important;
+  -webkit-text-fill-color:var(--at-ink)!important;
+  border:1px solid var(--at-border)!important;border-radius:10px!important;
+  transform:none!important;font:800 23px/1 system-ui,sans-serif!important;cursor:pointer;
+ }
+ html.at-workspace-route:not(.autotax-auth-gated) #atSidebar #atSidebarClose:focus-visible{
+  outline:2px solid var(--at-accent)!important;outline-offset:2px!important;
+ }
+}
+
 /* Keep the greeting inside the Lite sidebar (not above search). */
 @media(max-width:900px) {
  html.at-workspace-route body.at-lite-page #atSidebar .at-side-greeting{

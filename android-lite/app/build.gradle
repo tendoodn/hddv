@@ -37,9 +37,15 @@ android {
 }
 def brandSource = file("../../docs/assets/autotax-favicon-browser-dark-v13.png")
 def brandOutput = file("$buildDir/generated/autotax-brand/res/drawable-nodpi/autotax_launcher_v17.png")
+// The splash uses the unmodified supplied full AutoTax wordmark (not the
+// square favicon or the launcher icon with a baked-in background).
+def splashSource = file("../../docs/assets/autotax-logo-browser-dark-v13.png")
+def splashOutput = file("$buildDir/generated/autotax-brand/res/drawable-nodpi/autotax_splash_wordmark.png")
 tasks.register("generateAutoTaxLauncherIcon") {
     inputs.file(brandSource)
+    inputs.file(splashSource)
     outputs.file(brandOutput)
+    outputs.file(splashOutput)
     doLast {
         def image = javax.imageio.ImageIO.read(brandSource)
         if (image == null || image.width < 192 || image.height < 192) {
@@ -63,6 +69,11 @@ tasks.register("generateAutoTaxLauncherIcon") {
         if (!javax.imageio.ImageIO.write(bitmap, "png", brandOutput)) {
             throw new GradleException("Could not write AutoTax launcher PNG")
         }
+        // Exact byte copy: do not resize/recolor/add a background to the logo.
+        if (!splashSource.isFile()) throw new GradleException("Missing AutoTax splash logo")
+        splashOutput.parentFile.mkdirs()
+        java.nio.file.Files.copy(splashSource.toPath(), splashOutput.toPath(),
+            java.nio.file.StandardCopyOption.REPLACE_EXISTING)
     }
 }
 tasks.named("preBuild").configure { dependsOn tasks.named("generateAutoTaxLauncherIcon") }

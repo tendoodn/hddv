@@ -1,0 +1,203 @@
+/* AutoTax R31: scoped readability for Web/Lite account iframe and payment UI.
+ * No change to entitlement, QR polling, modal geometry, or user input behavior.
+ * Shared Web/Lite rule hides only the obsolete workspace account-mode strip.
+ * Authoritative mode choice remains in the account panel (#modeSection). */
+
+/* Eliminate the duplicate, otherwise-empty mode toolbar shown above search.
+ * Keep DOM/select mounted: web.js still synchronizes it with server state. */
+html body section.search-card > .account-line {
+  display:none!important;
+}
+
+/* Account panel: MST configuration header and mode controls. */
+html[data-at-ui-theme="dark"] #mstProfilesWeb > summary,
+html[data-at-ui-theme="dark"] #mstProfilesWeb > summary strong {
+  color:#f1f5fb!important;
+  opacity:1!important;
+  -webkit-text-fill-color:#f1f5fb!important;
+}
+html[data-at-ui-theme="dark"] #mstProfilesWeb > summary #mstWebCount {
+  display:inline-flex;align-items:center;justify-content:center;
+  min-width:29px;min-height:29px;padding:3px 8px;
+  border:1px solid #a5acb9!important;border-radius:999px;
+  background:#353b46!important;color:#fff!important;
+  -webkit-text-fill-color:#fff!important;opacity:1!important;font-weight:800!important;
+  box-shadow:none!important;
+}
+html[data-at-ui-theme="dark"] #mstSummaryModeSlot #modeSection,
+html[data-at-ui-theme="dark"] #mstSummaryModeSlot #modeSection label {
+  opacity:1!important;color:#e7eaf1!important;
+  -webkit-text-fill-color:#e7eaf1!important;
+}
+html[data-at-ui-theme="dark"] #mstSummaryModeSlot #modeSection select {
+  color:#f8fafc!important;-webkit-text-fill-color:#f8fafc!important;
+  background:#252a34!important;border:1px solid #737b8c!important;
+  opacity:1!important;color-scheme:dark!important;
+}
+html[data-at-ui-theme="dark"] #mstSummaryModeSlot #modeSection option {
+  background:#252a34!important;color:#f8fafc!important;
+}
+html[data-at-ui-theme="light"] #mstProfilesWeb > summary,
+html[data-at-ui-theme="light"] #mstProfilesWeb > summary strong {
+  color:#172335!important;-webkit-text-fill-color:#172335!important;opacity:1!important;
+}
+html[data-at-ui-theme="light"] #mstProfilesWeb > summary #mstWebCount {
+  display:inline-flex;align-items:center;justify-content:center;
+  min-width:29px;min-height:29px;padding:3px 8px;border-radius:999px;
+  background:#fff1f3!important;color:#a60a2c!important;
+  -webkit-text-fill-color:#a60a2c!important;
+  border:1px solid #edb8c4!important;opacity:1!important;font-weight:800!important;
+}
+html[data-at-ui-theme="light"] #mstSummaryModeSlot #modeSection label {
+  opacity:1!important;color:#303b4a!important;-webkit-text-fill-color:#303b4a!important;
+}
+html[data-at-ui-theme="light"] #mstSummaryModeSlot #modeSection select {
+  background:#fff!important;border:1px solid #b4becb!important;
+  color:#182333!important;-webkit-text-fill-color:#182333!important;
+  color-scheme:light!important;opacity:1!important;
+}
+
+/* Payment dialog: retain existing QR image and responsive dimensions. */
+html[data-at-ui-theme="dark"] #paymentArea.autotax-payment-modal {
+  background:#222329!important;color:#f4f6fa!important;
+  border-color:#5d5360!important;
+}
+html[data-at-ui-theme="dark"] #paymentArea :is(#paymentHeading,.payment-timer,
+  .payment-qr-loading,.payment-terms,#paymentActionStatus) {
+  color:#f4f6fa!important;-webkit-text-fill-color:#f4f6fa!important;opacity:1!important;
+}
+html[data-at-ui-theme="dark"] #paymentArea #paymentInfo {
+  background:#343038!important;border:1px solid #68515a!important;
+  color:#fff3f5!important;-webkit-text-fill-color:#fff3f5!important;
+  opacity:1!important;
+}
+html[data-at-ui-theme="dark"] #paymentArea .autotax-coupon-box {
+  background:#292a32!important;border:1px dashed #ad7282!important;
+  color:#f1f5fb!important;
+}
+html[data-at-ui-theme="dark"] #paymentArea .autotax-coupon-box label,
+html[data-at-ui-theme="dark"] #paymentArea #paymentCouponStatus {
+  color:#ecf1fa!important;-webkit-text-fill-color:#ecf1fa!important;opacity:1!important;
+}
+html[data-at-ui-theme="dark"] #paymentArea #paymentCouponCode {
+  background:#1a202a!important;color:#fff!important;
+  -webkit-text-fill-color:#fff!important;border:1px solid #8791a1!important;
+  opacity:1!important;
+}
+html[data-at-ui-theme="dark"] #paymentArea #paymentCouponCode::placeholder {
+  color:#c8ced7!important;opacity:1!important;-webkit-text-fill-color:#c8ced7!important;
+}
+html[data-at-ui-theme="dark"] #paymentArea .payment-qr-controls button,
+html[data-at-ui-theme="dark"] #paymentArea #applyPaymentCoupon {
+  background:#36313b!important;border:1px solid #756675!important;
+  color:#fafafa!important;-webkit-text-fill-color:#fafafa!important;
+}
+html[data-at-ui-theme="light"] #paymentArea.autotax-payment-modal {
+  background:#fff!important;color:#192331!important;border-color:#e1c7cf!important;
+}
+html[data-at-ui-theme="light"] #paymentArea :is(#paymentHeading,.payment-timer,
+  .payment-qr-loading,.payment-terms,#paymentActionStatus) {
+  color:#253246!important;-webkit-text-fill-color:#253246!important;opacity:1!important;
+}
+html[data-at-ui-theme="light"] #paymentArea #paymentInfo {
+  background:#fff2f4!important;border:1px solid #f0bec8!important;
+  color:#7e1230!important;-webkit-text-fill-color:#7e1230!important;opacity:1!important;
+}
+html[data-at-ui-theme="light"] #paymentArea .autotax-coupon-box {
+  background:#fffbfc!important;border-color:#e5a9b6!important;
+}
+html[data-at-ui-theme="light"] #paymentArea .autotax-coupon-box label,
+html[data-at-ui-theme="light"] #paymentArea #paymentCouponStatus {
+  color:#334155!important;-webkit-text-fill-color:#334155!important;opacity:1!important;
+}
+html[data-at-ui-theme="light"] #paymentArea #paymentCouponCode {
+  background:#fff!important;color:#182330!important;-webkit-text-fill-color:#182330!important;
+  border-color:#aeb8c6!important;
+}
+html[data-at-ui-theme="light"] #paymentArea #paymentCouponCode::placeholder {
+  color:#66778b!important;opacity:1!important;
+}
+html[data-at-ui-theme="light"] #paymentArea .payment-qr-controls button,
+html[data-at-ui-theme="light"] #paymentArea #applyPaymentCoupon {
+  background:#f8f6f9!important;border-color:#b9a5b2!important;
+  color:#283142!important;-webkit-text-fill-color:#283142!important;
+}
+#paymentArea :is(#paymentCountdown,#paymentHeading) {
+  font-weight:800!important;opacity:1!important;
+}
+
+/* Team member/usage tables: true light/dark palettes, no black cells on white.
+ * Keep the user-selected roles and actions intact. */
+#autotaxTeamMembersPanel .table-wrap,
+#autotaxTeamUsagePanel .table-wrap {
+  width:100%;max-width:100%;overflow-x:auto;scrollbar-width:thin;
+  border-radius:10px;
+}
+#autotaxTeamMembersPanel table,
+#autotaxTeamUsagePanel table {
+  width:100%!important;border-collapse:separate!important;border-spacing:0!important;
+  table-layout:auto!important;
+}
+#autotaxTeamMembersPanel table :is(th,td),
+#autotaxTeamUsagePanel table :is(th,td) {
+  box-sizing:border-box;padding:10px 12px!important;
+  font-size:clamp(12px,1vw,14px)!important;line-height:1.45!important;
+  text-align:left!important;vertical-align:middle!important;
+  white-space:normal!important;overflow-wrap:anywhere!important;
+  word-break:normal!important;
+  opacity:1!important;
+}
+#autotaxTeamMembersPanel table th,
+#autotaxTeamUsagePanel table th {
+  font-weight:750!important;white-space:normal!important;
+}
+html[data-at-ui-theme="light"] :is(#autotaxTeamMembersPanel,#autotaxTeamUsagePanel) .table-wrap {
+  background:#fff!important;border:1px solid #d6dce5!important;
+}
+html[data-at-ui-theme="light"] :is(#autotaxTeamMembersPanel,#autotaxTeamUsagePanel) table :is(thead,th) {
+  background:#f1f4f8!important;color:#203047!important;
+  -webkit-text-fill-color:#203047!important;
+}
+html[data-at-ui-theme="light"] :is(#autotaxTeamMembersPanel,#autotaxTeamUsagePanel) table :is(tbody,tr,td) {
+  background:#fff!important;color:#263345!important;
+  -webkit-text-fill-color:#263345!important;
+}
+html[data-at-ui-theme="light"] :is(#autotaxTeamMembersPanel,#autotaxTeamUsagePanel) table td {
+  border-top:1px solid #e5e8ee!important;border-right:1px solid #e5e8ee!important;
+}
+html[data-at-ui-theme="light"] :is(#autotaxTeamMembersPanel,#autotaxTeamUsagePanel) table tbody tr:nth-child(even) td {
+  background:#f8fafc!important;
+}
+html[data-at-ui-theme="light"] #autotaxTeamMembersPanel table button {
+  background:#fff!important;color:#24334a!important;-webkit-text-fill-color:#24334a!important;
+  border:1px solid #aebac8!important;
+}
+html[data-at-ui-theme="dark"] :is(#autotaxTeamMembersPanel,#autotaxTeamUsagePanel) .table-wrap {
+  background:#252830!important;border:1px solid #4e5563!important;
+}
+html[data-at-ui-theme="dark"] :is(#autotaxTeamMembersPanel,#autotaxTeamUsagePanel) table :is(thead,th) {
+  background:#343944!important;color:#f4f6fb!important;
+  -webkit-text-fill-color:#f4f6fb!important;
+}
+html[data-at-ui-theme="dark"] :is(#autotaxTeamMembersPanel,#autotaxTeamUsagePanel) table :is(tbody,tr,td) {
+  background:#252830!important;color:#edf2f9!important;
+  -webkit-text-fill-color:#edf2f9!important;
+}
+html[data-at-ui-theme="dark"] :is(#autotaxTeamMembersPanel,#autotaxTeamUsagePanel) table td {
+  border-top:1px solid #495160!important;border-right:1px solid #495160!important;
+}
+html[data-at-ui-theme="dark"] :is(#autotaxTeamMembersPanel,#autotaxTeamUsagePanel) table tbody tr:nth-child(even) td {
+  background:#2e333e!important;
+}
+html[data-at-ui-theme="dark"] #autotaxTeamMembersPanel table button {
+  background:#323947!important;color:#fff!important;-webkit-text-fill-color:#fff!important;
+  border:1px solid #7a8293!important;
+}
+@media(max-width:700px) {
+  #autotaxTeamMembersPanel table,#autotaxTeamUsagePanel table {min-width:510px!important}
+  #autotaxTeamUsagePanel table {min-width:590px!important}
+  #autotaxTeamMembersPanel table :is(th,td),
+  #autotaxTeamUsagePanel table :is(th,td) {
+    padding:8px 9px!important;font-size:12px!important;
+  }
+}

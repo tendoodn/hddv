@@ -186,14 +186,6 @@ html:not(.autotax-auth-gated) .at-premium-sidebar [hidden] {display:none!importa
  html:not(.autotax-auth-gated) body .invoice-stats :is(strong,span) {
   color:#1f2f47!important;
  }
- html:not(.autotax-auth-gated) body .account-line,#webAccountModeSlot #webModeControls {
-  background:#f4f6fa!important;color:#1d3049!important;border-color:#dce3ea!important;
- }
- html:not(.autotax-auth-gated) body .account-line strong,
- html:not(.autotax-auth-gated) body #webGreeting,
- html:not(.autotax-auth-gated) body #webTeamQuotaSummary {
-  color:#1d3049!important;
- }
  html:not(.autotax-auth-gated) body :is(.export-toolbar,.export-toolbar>label,.result-page-nav,.table-wrap,.stock-export,.stock-export p) {
   color:#263651!important;
  }

@@ -213,7 +213,12 @@ body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-
 <h3 id="defaultPackageTitle">Gói mặc định</h3>
 <div class="tablewrap"><table><thead><tr><th>Mã</th><th>Loại</th><th>Số lượng</th><th>Giá VND</th><th>Hạn gói (ngày)</th><th>Tờ combo / hạn tờ</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody id="packagePrices"></tbody></table></div>
 <h3 id="customPackageTitle">Gói tự tạo</h3>
-<div class="tablewrap"><table><thead><tr><th>Mã</th><th>Loại</th><th>Số lượng</th><th>Giá VND</th><th>Hạn gói (ngày)</th><th>Tờ combo / hạn tờ</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody id="packageCustomPrices"></tbody></table></div><nav class="admin-pagination" aria-label="Phân trang gói"><button id="packagePrev" class="secondary" type="button">‹</button><span id="packagePageInfo">Trang 1/1</span><button id="packageNext" class="secondary" type="button">›</button></nav>
+<div class="tablewrap"><table><thead><tr><th>Mã</th><th>Loại</th><th>Số lượng</th><th>Giá VND</th><th>Hạn gói (ngày)</th><th>Tờ combo / hạn tờ</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody id="packageCustomPrices"></tbody></table></div><div class="row" id="adminTendoo365PriceRow">
+<label for="adminTendoo365Price">Giá TENDOO365 (VND, 365 ngày)
+<input type="number" id="adminTendoo365Price" min="1000" max="100000000" step="1000" inputmode="numeric" autocomplete="off" placeholder="Đang tải giá"></label>
+<button type="button" id="adminTendoo365Save">Lưu giá TENDOO365</button>
+</div>
+<div id="adminTendoo365PriceStatus" class="notice hidden" role="status" aria-live="polite"></div><nav class="admin-pagination" aria-label="Phân trang gói"><button id="packagePrev" class="secondary" type="button">‹</button><span id="packagePageInfo">Trang 1/1</span><button id="packageNext" class="secondary" type="button">›</button></nav>
 <p class="sub">Admin được tùy chỉnh hạn từng gói MST, số tờ và Combo; thay đổi mới không hồi tố đơn đã mua.</p><h3>Thêm gói mới</h3>
 <p class="sub">Mã gói gồm 2–24 ký tự A–Z, 0–9 hoặc dấu gạch dưới (_). Ví dụ <b>T300</b>, <b>MST_100</b>. Khoảng trắng và dấu gạch nối được tự đổi thành dấu _.</p>
 <form id="createPackageForm" class="new-package-form" autocomplete="off">
@@ -514,6 +519,12 @@ async function loadPlans(){
  grantTendooPlan=!tendooError&&tendooCatalog?.active===true&&tendooCatalog.code==='TENDOO365'?
   {code:'TENDOO365',name:'Nhập hàng Tendoo365',family:'tendoo',quantity:1,
    validity_days:365,price_vnd:tendooCatalog.price_vnd,active:true}:null;
+ const tendooInput=$("adminTendoo365Price");
+ if(tendooInput && document.activeElement!==tendooInput){
+  tendooInput.value=!tendooError&&Number.isSafeInteger(Number(tendooCatalog?.price_vnd))
+   ?String(tendooCatalog.price_vnd):"";
+  tendooInput.disabled=!!tendooError||!tendooCatalog;
+ }
  const filter=$("packageStatusFilter").value;
  const match=p=>filter==="all"||(filter==="active"&&p.active)||(filter==="inactive"&&!p.active)||p.family===filter||(filter==="combo"&&!!p.combo);
  const defaults=DEFAULT_CODES.map(code=>allPackages.find(p=>p.code===code)).filter(p=>p&&match(p));
@@ -593,6 +604,21 @@ async function updateCatalogRow(e){
  }catch(error){msg('msg','Không thể thay đổi gói '+code+': '+(error.message||error),true)}
  finally{b.disabled=false}
 }
+$("adminTendoo365Save").addEventListener("click",async()=>{
+ const input=$("adminTendoo365Price"),button=$("adminTendoo365Save");
+ const value=Number(input.value);
+ if(!Number.isSafeInteger(value)||value<1000||value>100000000)
+  return msg("adminTendoo365PriceStatus","Giá phải từ 1.000 đến 100.000.000 đồng.",true);
+ if(!confirm("Cập nhật giá TENDOO365 thành "+value.toLocaleString("vi-VN")+" ₫?"))return;
+ button.disabled=true;
+ try{
+  const {data,error}=await client.rpc("autotax_admin_set_tendoo_price_v126",{p_price_vnd:value});
+  if(error||data?.success!==true)throw error||Error("Máy chủ chưa xác nhận thay đổi giá");
+  msg("adminTendoo365PriceStatus","Đã cập nhật giá TENDOO365: "+value.toLocaleString("vi-VN")+" ₫.");
+  await loadPlans();
+ }catch(error){msg("adminTendoo365PriceStatus","Không thể lưu giá: "+(error.message||error),true)}
+ finally{button.disabled=false}
+});
 $("packagePrices").addEventListener("click",updateCatalogRow);
 $("packageCustomPrices").addEventListener("click",updateCatalogRow);
 // New package creation remains bound below with server-side input validation.

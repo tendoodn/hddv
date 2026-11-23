@@ -48,7 +48,7 @@ assert(nav.includes("new URLSearchParams(location.search).get('motion')==='off'"
 assert(html.includes('scene-navigation-v10.js?v=20261122-easter26'));
 assert(html.includes('signin-swipe-nav-r17.css?v=20261123-r28-scene09-10'));
 assert(build.includes("scene-navigation-v10.js',page.startsWith('signin/')?'20261122-easter26'"));
-assert(build.includes("signin-swipe-nav-r17.css?v=20261122-motion26"));
+assert(build.includes("signin-swipe-nav-r17.css?v=20261123-r28-scene09-10"));
 assert(html.includes('desktop-cinematic-scenes-v5.js?v=20261122-motion26'),
  'Do not touch R25 cinematic transitions');
 assert(html.includes('signin-auth-v1.js?v=20261122-authswipe17-r19'),

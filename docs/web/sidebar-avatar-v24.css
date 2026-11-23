@@ -45,7 +45,7 @@ html.at-workspace-route body > #atSidebarEdgeToggle {
   display:flex;align-items:center;justify-content:center;
   position:fixed;
   /* The exact sidebar edge and header divider are measured from the live DOM. */
-  left:var(--at-side-edge-x,207px);top:var(--at-side-divider-y,78px);
+  left:var(--at-side-edge-x,222px);top:var(--at-side-divider-y,76px);
   transform:translate(-50%,-50%);
   width:30px;height:30px;z-index:115;
   padding:0;border-radius:50%;border:1px solid var(--at-border);
@@ -84,7 +84,7 @@ html.at-workspace-route #atSidebar .at-side-quick-actions :is(a,button):focus-vi
   outline:2px solid var(--at-accent);outline-offset:2px;
 }
 html[data-at-sidebar="collapsed"].at-workspace-route body > #atSidebarEdgeToggle {
-  left:var(--at-side-edge-x,40px);
+  left:var(--at-side-edge-x,36px);
 }
 html.autotax-auth-gated body > #atSidebarEdgeToggle {display:none!important}
 /* The Settings list is expanded by default. On rail collapse only the parent
@@ -96,8 +96,11 @@ html[data-at-sidebar="collapsed"].at-workspace-route #atSidebar .at-side-head im
   display:block!important;
 }
 html[data-at-sidebar="collapsed"].at-workspace-route #atSidebar .at-side-head .at-side-toggle{
-  margin:0!important;flex:0 0 38px!important;width:38px!important;height:38px!important;
+  margin:0!important;flex:0 0 31px!important;width:31px!important;height:31px!important;
   padding:1px!important;
+}
+html[data-at-sidebar="collapsed"].at-workspace-route #atSidebar #atSideToggleAvatar{
+  width:27px!important;height:27px!important;max-height:27px!important;
 }
 html[data-at-sidebar="collapsed"].at-workspace-route #atSidebar .at-side-nav details>.at-side-submenu{
   display:none!important;
@@ -139,14 +142,56 @@ html[data-at-sidebar="collapsed"].at-workspace-route #atSidebar .at-side-quick-a
 html[data-at-sidebar="collapsed"].at-workspace-route #atSidebar .at-side-quick-actions #webLiteHeader .at-side-icon{
   display:grid!important;font-size:15px!important;
 }
-/* Remove the account greeting/renew/permission cluster only from the full Web
-   workspace. The original DOM remains for Supabase session/profile logic. */
-body.autotax-web-main #webUserBlock {display:none!important}
-body.autotax-web-main #webAccountModeSlot #webModeControls:not([hidden]){
-  margin-left:auto!important;
+/* Canonical LED border for the four sidebar actions. One selector,
+   one animation, no competing pseudo-layer from the mobile CSS file. */
+@property --at-sidebar-led-angle {
+ syntax:"<angle>";inherits:false;initial-value:0deg;
 }
-body.at-lite-page #webUserBlock #webMstGrantNow,
-body.at-lite-page #webUserBlock #webRenewNow {display:none!important}
+@keyframes atSidebarLedTravel{
+ to{--at-sidebar-led-angle:360deg}
+}
+html.at-workspace-route #atSidebar :is(
+ #extensionHeaderDownloadBtn,#appsHeaderDownloadBtn,
+ #webLiteHeader,#atSidebarThemeToggle){
+ position:relative!important;isolation:isolate!important;overflow:visible!important;
+ --at-sidebar-led-rgb:239,68,68;
+}
+html.at-workspace-route #atSidebar #atSidebarThemeToggle{
+ --at-sidebar-led-rgb:234,179,8;
+}
+html.at-workspace-route #atSidebar #webLiteHeader{
+ --at-sidebar-led-rgb:34,197,94;
+}
+html.at-workspace-route #atSidebar :is(
+ #extensionHeaderDownloadBtn,#appsHeaderDownloadBtn,
+ #webLiteHeader,#atSidebarThemeToggle)::after{
+ content:""!important;
+ position:absolute!important;inset:-2px!important;
+ z-index:1;box-sizing:border-box!important;border-radius:inherit!important;
+ padding:2px!important;pointer-events:none!important;opacity:1!important;
+ background:conic-gradient(from var(--at-sidebar-led-angle),
+  rgba(var(--at-sidebar-led-rgb),.10) 0deg,
+  rgba(var(--at-sidebar-led-rgb),.15) 235deg,
+  rgba(var(--at-sidebar-led-rgb),.95) 316deg,
+  rgba(var(--at-sidebar-led-rgb),.24) 360deg)!important;
+ -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0)!important;
+ -webkit-mask-composite:xor!important;mask-composite:exclude!important;
+ animation:atSidebarLedTravel 3.8s linear infinite!important;
+}
+html.at-workspace-route #atSidebar :is(
+ #extensionHeaderDownloadBtn,#appsHeaderDownloadBtn,
+ #webLiteHeader,#atSidebarThemeToggle):hover::after{
+ filter:drop-shadow(0 0 4px rgba(var(--at-sidebar-led-rgb),.65));
+ animation-duration:2.6s!important;
+}
+@media(prefers-reduced-motion:reduce){
+ html.at-workspace-route #atSidebar :is(
+  #extensionHeaderDownloadBtn,#appsHeaderDownloadBtn,
+  #webLiteHeader,#atSidebarThemeToggle)::after{
+  animation:none!important;--at-sidebar-led-angle:320deg;
+ }
+}
+
 /* An inbox dialog stays over the currently displayed invoice, account, team
    or pricing view, rather than replacing that view. */
 .at-inbox-dialog{

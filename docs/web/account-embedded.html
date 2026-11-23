@@ -510,36 +510,16 @@ html.at-user-embed[data-at-ui-theme="dark"] table th {
  background:#30262f!important;color:#fff!important;
 }
 html.at-user-embed[data-at-ui-theme="dark"] table td {color:#efe9ee!important}
-/* R62: the Tendoo365 payment dialog is a CLONE of #paymentArea.
-   Scope dark palette to both checkout dialogs; preserve QR contrast. */
-html.at-user-embed[data-at-ui-theme="dark"] :is(#tendoo365CheckoutDialog,#tendoo365MstDialog){
+/* TENDOO365 MST selection only; QR uses the original #paymentArea. */
+html.at-user-embed[data-at-ui-theme="dark"] #tendoo365MstDialog{
  background:#201a20!important;color:#f5f1f4!important;
  border-color:#564550!important;color-scheme:dark!important;
 }
-html.at-user-embed[data-at-ui-theme="dark"] :is(#tendoo365CheckoutDialog,#tendoo365MstDialog)
- :is(h2,p,small,strong,label,.muted,.payment-timer,.payment-info,.payment-terms){
+html.at-user-embed[data-at-ui-theme="dark"] #tendoo365MstDialog :is(h2,p,small,strong,label,.muted){
  color:#f5f1f4!important;-webkit-text-fill-color:#f5f1f4!important;
 }
-html.at-user-embed[data-at-ui-theme="dark"] :is(#tendoo365CheckoutDialog,#tendoo365MstDialog)
- :is(button.secondary,button:not(.secondary)){
+html.at-user-embed[data-at-ui-theme="dark"] #tendoo365MstDialog button{
  border-color:#725460!important;background:#30252d!important;color:#fff!important;
- -webkit-text-fill-color:#fff!important;
-}
-html.at-user-embed[data-at-ui-theme="dark"] #tendoo365CheckoutDialog .payment-info{
- background:#30252d!important;border-color:#564550!important;
-}
-html.at-user-embed :is(#paymentArea,#tendoo365CheckoutDialog) .payment-qr[hidden]{
- display:none!important;
-}
-html.at-user-embed :is(#paymentArea,#tendoo365CheckoutDialog) .payment-qr:not([hidden]){
- display:block!important;background:#fff!important;
-}
-html.at-user-embed :is(#paymentArea,#tendoo365CheckoutDialog) a.at-qr-fallback{
- display:inline-flex;justify-content:center;padding:6px 9px;
- margin:4px auto;color:inherit;text-decoration:underline;font-size:12px;
-}
-html.at-user-embed :is(#paymentArea,#tendoo365CheckoutDialog) a.at-qr-fallback[hidden]{
- display:none!important;
 }
 </style>
 <style id="at-no-admin-discovery-v8">#adminLink,#adminFooterLink{display:none!important}</style>

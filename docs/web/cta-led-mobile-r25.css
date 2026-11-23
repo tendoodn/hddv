@@ -1,44 +1,5 @@
-/* AutoTax R25: scoped CTA LEDs; preserve existing fills and text.
-   Uses compositor-independent custom angle; no per-frame JavaScript. */
-@property --at-r25-led-angle {
-  syntax:"<angle>"; inherits:false; initial-value:0deg;
-}
-@keyframes at-r25-led-run {
-  to { --at-r25-led-angle:360deg; }
-}
-:is(#extensionHeaderDownloadBtn,#appsHeaderDownloadBtn,#atSidebarThemeToggle,#webLiteHeader) {
-  position:relative!important;
-  isolation:isolate;
-}
-#extensionHeaderDownloadBtn,#appsHeaderDownloadBtn { --at-r25-led-rgb:239,68,68;--autotax-led-rgb:239,68,68; }
-#atSidebarThemeToggle { --at-r25-led-rgb:234,179,8; }
-#webLiteHeader { --at-r25-led-rgb:34,197,94; }
-:is(#extensionHeaderDownloadBtn,#appsHeaderDownloadBtn,#atSidebarThemeToggle,#webLiteHeader)::before {
-  content:"";
-  position:absolute;
-  inset:-2px;
-  border-radius:inherit;
-  padding:2px;
-  pointer-events:none;
-  background:conic-gradient(from var(--at-r25-led-angle),
-    rgba(var(--at-r25-led-rgb),.13) 0deg,
-    rgba(var(--at-r25-led-rgb),.25) 230deg,
-    rgba(var(--at-r25-led-rgb),1) 326deg,
-    rgba(var(--at-r25-led-rgb),.24) 360deg);
-  -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
-  -webkit-mask-composite:xor;
-  mask-composite:exclude;
-  animation:at-r25-led-run 3.8s linear infinite;
-}
-:is(#extensionHeaderDownloadBtn,#appsHeaderDownloadBtn,#atSidebarThemeToggle,#webLiteHeader):hover::before{
-  animation-duration:2.6s;
-  filter:drop-shadow(0 0 3px rgba(var(--at-r25-led-rgb),.7));
-}
-@media(prefers-reduced-motion:reduce){
-  :is(#extensionHeaderDownloadBtn,#appsHeaderDownloadBtn,#atSidebarThemeToggle,#webLiteHeader)::before{
-    animation:none!important; --at-r25-led-angle:320deg;
-  }
-}
+/* AutoTax R25 mobile scene and compact type rules.
+ * Sidebar CTA LED buttons now live in sidebar-avatar-v24.css only. */
 /* Only /signin's stacked mobile scene 03 / scene 04 boundary.
    Never modify cinematic desktop panels or the original animation timings. */
 @media(max-width:819px), (max-height:579px) {

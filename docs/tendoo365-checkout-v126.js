@@ -300,6 +300,7 @@ couponApply.addEventListener('click',()=>{
 });
 check.addEventListener('click',()=>{if(ownsDialog())void checkNow?.(true)});
 payment.closePaymentBtn.addEventListener('click',()=>{if(ownsDialog())close()});
+dialog.addEventListener('autotax:close-shared-checkout',close);
 // Shared checkout already owns the cancel event.
 download.addEventListener('click',async()=>{
  if(!ownsDialog())return;

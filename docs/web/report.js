@@ -162,19 +162,41 @@
     const neg=sum<0n,s=(neg?-sum:sum).toString().padStart(scale+1,'0');
     return Number((neg?'-':'')+(scale?s.slice(0,-scale)+'.'+s.slice(-scale):s));
   };
-  const xmlVal=(detail,section,names,lineIndex=null)=>{
-    const want=(Array.isArray(names)?names:[names]).map(n=>String(n).toLowerCase());
-    for(const [path,value] of Object.entries(detail?.xmlFields||{})){
-      const bits=path.replace(/\s+/g,'').replace(/\[\d+\]/g,'').toLowerCase().split('/').filter(Boolean);
-      if(!want.includes(bits.at(-1)))continue;
-      if(section&&!bits.includes(String(section).toLowerCase()))continue;
-      if(lineIndex!==null&&String(section).toLowerCase()==='hhdvu'){
-        const m=/HHDVu\[(\d+)\]/i.exec(path);
-        if(!m||Number(m[1])!==lineIndex+1)continue;
+  // Index each parsed XML field set once; keep the first source-tag match.
+  const xmlFieldIndexCache=new WeakMap();
+  const xmlFieldIndex=detail=>{
+    const fields=detail?.xmlFields;
+    if(!fields||typeof fields!=='object')return null;
+    const prior=xmlFieldIndexCache.get(detail);
+    if(prior?.fields===fields)return prior.map;
+    const map=new Map(),put=(key,entry)=>{if(!map.has(key))map.set(key,entry)};
+    let order=0;
+    for(const [path,value] of Object.entries(fields)){
+      const bits=path.replace(/\s+/g,'').replace(/\[\d+\]/g,'')
+        .toLowerCase().split('/').filter(Boolean);
+      if(!bits.length){order++;continue;}
+      const leaf=bits[bits.length-1],entry={order:order++,value};
+      put('|'+leaf+'|*',entry);
+      for(const sec of new Set(bits))put(sec+'|'+leaf+'|*',entry);
+      if(bits.includes('hhdvu')){
+        const match=/HHDVu\[(\d+)\]/i.exec(path);
+        if(match)put('hhdvu|'+leaf+'|'+match[1],entry);
       }
-      return value??'';
     }
-    return '';
+    xmlFieldIndexCache.set(detail,{fields,map});
+    return map;
+  };
+  const xmlVal=(detail,section,names,lineIndex=null)=>{
+    const map=xmlFieldIndex(detail);
+    if(!map)return '';
+    const sec=section?String(section).toLowerCase():'';
+    const suffix=lineIndex!==null&&sec==='hhdvu'?String(lineIndex+1):'*';
+    let best=null;
+    for(const name of Array.isArray(names)?names:[names]){
+      const hit=map.get(sec+'|'+String(name).toLowerCase()+'|'+suffix);
+      if(hit&&(!best||hit.order<best.order))best=hit;
+    }
+    return best?.value??'';
   };
   const rowColor=r=>{
     const state=Number(r.tthai);

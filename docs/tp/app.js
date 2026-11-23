@@ -163,8 +163,8 @@ async function saveRecord(ev){
   invoice_quantity:get('product')==='sinvoice'?Number(get('invoice_quantity')):null,
   amount,notes:get('notes')||null
  };
- if(!RegExp('^([0-9]{10}|[0-9]{13})$').test(payload.mst))
-  return toast('MST phải gồm 10 hoặc 13 chữ số.',true);
+ if(!RegExp('^([0-9]{10}|[0-9]{12}|[0-9]{13})$').test(payload.mst))
+  return toast('MST/số định danh phải gồm 10, 12 hoặc 13 chữ số.',true);
  if(!RegExp('^[0-9]{12}$').test(payload.cccd))
   return toast('CCCD phải có đúng 12 chữ số.',true);
  if(isLeader()){

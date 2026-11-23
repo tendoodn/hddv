@@ -8,9 +8,12 @@ const client=window.AutoTaxSharedClient||(window.AutoTaxSharedClient=window.supa
 const accountFlow=window.AutoTaxAccountFlow;
 if(!client||!$('webLoginDialog'))return;
 const dialogs=['webLoginDialog','webSignupDialog','webForgotDialog','webResetSentDialog','webNewPasswordDialog','webProfileDialog'];
-const logo='/assets/autotax-avatar-fill-v1.svg?v=20261116a';
+const defaultAvatar=()=>'/assets/autotax-favicon-browser-'+
+  (document.documentElement.dataset.atTheme==='dark'?'dark':'light')+
+  '-v13.png?v=20261123-avatar-r28';
+const isUploadedAvatar=value=>/^data:image\/jpeg;base64,/.test(value||'');
 const allowedEmail=v=>/^[^@\s]+@(gmail\.com|hotmail\.com|yahoo\.com|yahoo\.com\.vn)$/i.test(v);
-let account=null,recovery=false,resetCloseTimer=null,avatar=logo;
+let account=null,recovery=false,resetCloseTimer=null,avatar=defaultAvatar();
 let loginSubmitting=false,logoutSubmitting=false;
 let usernameOwner='',usernameCache='',usernameRequest=null;
 async function loadProfileUsername(user){
@@ -84,7 +87,7 @@ function update(){
    greeting.classList.toggle('web-greeting-long',overflow>3);
   });
   $('webAvatar').src=/^data:image\/jpeg;base64,/.test(account.user_metadata?.avatar_data_url||'')?
-   account.user_metadata.avatar_data_url:logo;
+   account.user_metadata.avatar_data_url:defaultAvatar();
   saveEmail(account.email||'');
  }
  $('webSettingsMenu').hidden=true;
@@ -99,6 +102,16 @@ function sync(user){
  }else if(oldId&&!account&&$('webNewPasswordDialog').open){closeAll()}
 }
 window.AutoTaxWebAccount={sync};
+window.addEventListener('autotax-theme-change',()=>{
+ // Only the AutoTax fallback follows the chosen theme; preserve uploaded photos.
+ if(!isUploadedAvatar(account?.user_metadata?.avatar_data_url))
+  $('webAvatar').src=defaultAvatar();
+ if(!isUploadedAvatar(avatar)){
+  avatar=defaultAvatar();
+  $('webProfileAvatar').src=avatar;
+ }
+});
+
 const close=id=>{if($(id)?.open)$(id).close()};
 for(const id of dialogs){
  const d=$(id);
@@ -238,7 +251,7 @@ function openProfile(){
  $('webProfileOld').value='';$('webProfileNew').value='';
  $('webProfileAvatarFile').value='';
  avatar=/^data:image\/jpeg;base64,/.test(user.user_metadata?.avatar_data_url||'')?
-  user.user_metadata.avatar_data_url:logo;
+  user.user_metadata.avatar_data_url:defaultAvatar();
  $('webProfileAvatar').src=avatar;message('webProfileStatus');
  open('webProfileDialog');
 }
@@ -300,7 +313,7 @@ $('webProfileForm').addEventListener('submit',async e=>{
  btn.disabled=true;
  try{
   if(newPass){const {error}=await client.auth.signInWithPassword({email:account.email,password:oldPass});if(error)throw Error('Mật khẩu cũ không đúng.');}
-  const {data,error}=await client.auth.updateUser({data:{full_name:name,display_name:name,avatar_data_url:avatar===logo?null:avatar},...(newPass?{password:newPass}:{})});
+  const {data,error}=await client.auth.updateUser({data:{full_name:name,display_name:name,avatar_data_url:isUploadedAvatar(avatar)?avatar:null},...(newPass?{password:newPass}:{})});
   if(error)throw error;
   if(newPass)try{await window.AutoTaxSharedMstVault?.rekey(newPass)}catch(err){message('webProfileStatus','Đã đổi mật khẩu, nhưng cần mở lại kho MST: '+err.message,true);return;}
   account=data.user;update();close('webProfileDialog');

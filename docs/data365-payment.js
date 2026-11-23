@@ -98,12 +98,12 @@ async function open(opts={}){
   const {data,error}=await client.auth.getSession();
   if(error)throw error;
   if(!data?.session?.access_token)throw Error('Vui lòng đăng nhập AutoTax trước khi thanh toán.');
-  const response=await fetch(BASE+'/functions/v1/addon-create-order',{
+  const response=await fetch(BASE+'/functions/v1/autotax-checkout-v200',{
    method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+data.session.access_token,'Content-Type':'application/json'},
    body:JSON.stringify({package_code:'DATA365',coupon_code:null,replace_order_id:null})
   });
   const reply=await response.json().catch(()=>({}));
-  if(!response.ok||!reply.success||!reply.order?.order_id||!reply.payment?.qr_url)throw Error(reply.error||'Không tạo được đơn DATA365.');
+  if(!response.ok||!reply.success||!reply.order?.order_id||!reply.payment?.qr_url)throw Error(reply.error||(response.status===401?'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.':'Không tạo được đơn DATA365.'));
   const expires=Date.parse(reply.payment.expires_at||reply.order.qr_expires_at);
   if(!Number.isFinite(expires))throw Error('Chưa có thời hạn QR từ máy chủ.');
   const url=new URL(reply.payment.qr_url);if(url.protocol!=='https:')throw Error('Địa chỉ QR không hợp lệ.');

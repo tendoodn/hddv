@@ -164,8 +164,12 @@ for(const page of ['signin/index.html','gioi-thieu/index.html']){
   ['scene-navigation-v10.css','20261122-anchor10'],
   ['scene2-idle-only-v9.css','20261122-scene2only9']
  ]){
-  assert(html.includes('/assets/'+asset+'?v='+version),
-   'Missing V8 motion/shared scene navigation asset '+asset+' on '+page);
+  const r28Owns=page==='signin/index.html' &&
+    ['desktop-cinematic-scenes-v5.js','desktop-cinematic-scenes-v5.css',
+     'scene-navigation-v10.js'].includes(asset);
+  const location=r28Owns?'/signin/r28/'+asset+'?v=a6a1fa4':'/assets/'+asset+'?v='+version;
+  assert(html.includes(location),
+   'Missing original R28 motion/shared scene navigation asset '+asset+' on '+page);
  }
  assert(html.includes('/assets/signin-targeted-r13.css?v=20261122-r13'),
   'Missing targeted R13 CSS on '+page);
@@ -178,16 +182,26 @@ for(const page of ['signin/index.html','gioi-thieu/index.html']){
  assert(!html.includes('desktop-cinematic-scenes-v4'),
   'V4 scene director accidentally regressed V8 motion on '+page);
 }
-// R42: port precisely the R28-preview scene 09/10 typography patch without
-// reverting R41 navigation, auth state or marketing scene animations.
+// R44: restore the COMPLETE R28 Preview a6a1fa4 signin—not only scenes
+// 09/10. Namespaced historical files keep /gioi-thieu and the current
+// Web/Lite business logic untouched. Verify Git blob hashes byte for byte.
+const r28Assets=[["desktop-cinematic-scenes-v5.css","e2b2f9e59a92ef6a63384c688b982ea238b79653"],["desktop-cinematic-scenes-v5.js","3850fa9e212797228b891d62efeacf761a121eac"],["scene-navigation-v10.js","21bed534f0b179992ee8b71270869de7cc45bff2"],["landing-pricing-dialog-r11.js","c4584a2028de00dbdecbdfc271dc19c9fcdd0579"],["signin-swipe-nav-r17.css","7168f66c72f065a5d67368593312f81504a24ae8"],["signin-auth-v1.js","709e3b1b3082980a7e66a2b39eb8b0a836abbd04"]];
+const gitObjectSha=bytes=>createHash('sha1').update('blob '+bytes.byteLength+'\0')
+  .update(bytes).digest('hex');
+for(const [name,sha] of r28Assets){
+ const bytes=readFileSync(join(OUTPUT,'signin/r28',name));
+ assert.equal(gitObjectSha(bytes),sha,'Original R28 Preview changed: '+name);
+}
 const signinR28Html=readFileSync(join(OUTPUT,'signin/index.html'),'utf8');
-const signinR28Css=readFileSync(join(OUTPUT,'assets/signin-swipe-nav-r17.css'),'utf8');
-assert(signinR28Html.includes('/assets/signin-swipe-nav-r17.css?v=20261123-r28-scene09-10') &&
- signinR28Css.includes('R28 scene 09/10 targeted typography fit') &&
- signinR28Css.includes('#goi .section-intro h2') &&
- signinR28Css.includes('#goi .section-intro p') &&
- signinR28Css.includes('#lien-he .cta-panel h2 > .gradient-text'),
- 'R28-preview scene09/10 desktop fit missing from current signin');
+const r28UrlRewrites=[["/assets/desktop-cinematic-scenes-v5.css?v=20261122-clean28","/signin/r28/desktop-cinematic-scenes-v5.css?v=a6a1fa4"],["/assets/desktop-cinematic-scenes-v5.js?v=20261122-clean28","/signin/r28/desktop-cinematic-scenes-v5.js?v=a6a1fa4"],["/assets/scene-navigation-v10.js?v=20261122-clean28","/signin/r28/scene-navigation-v10.js?v=a6a1fa4"],["/assets/landing-pricing-dialog-r11.js?v=20261122-r11","/signin/r28/landing-pricing-dialog-r11.js?v=a6a1fa4"],["/assets/signin-swipe-nav-r17.css?v=20261122-compact09-10","/signin/r28/signin-swipe-nav-r17.css?v=a6a1fa4"],["/signin/signin-auth-v1.js?v=20261122-authswipe17-r19","/signin/r28/signin-auth-v1.js?v=a6a1fa4"]];
+let exactPreview=signinR28Html.replace(protectionTag+'\n','');
+for(const [oldUrl,newUrl] of r28UrlRewrites){
+ assert(exactPreview.includes(newUrl),'Missing complete R28 script/style '+newUrl);
+ exactPreview=exactPreview.replace(newUrl,oldUrl);
+}
+assert.equal(gitObjectSha(Buffer.from(exactPreview,'utf8')),
+ '1c95161cc09b32f46f47202ffc051561f5e8b377',
+ 'Full /signin markup must match original R28 a6a1fa4 after scoped-asset remap');
 // Cache-busting tokens can advance without changing the required sidebar
 // filenames; assert the referenced assets, not an outdated query string.
 // Sidebar V24 is intentionally shared by the Web and Lite workspaces.
@@ -249,10 +263,10 @@ for(const page of ['index.html','lite/index.html','web/account-embedded.html']){
  }
  if(page!=='web/account-embedded.html'){
   for(const asset of ['/web/web.css?v=20261123-rail-r40',
-   '/web/sidebar-avatar-v24.css?v=20261123-nav-r41',
+   '/web/sidebar-avatar-v24.css?v=20261123-led-r43',
    '/web/sidebar-avatar-v24.js?v=20261123-nav-r41'])
    assert(html.includes(asset),'Stale CSS/JS URL on '+page+': '+asset);
-  assert(html.indexOf('sidebar-avatar-v24.css?v=20261123-nav-r41')<html.indexOf('</head>'),
+  assert(html.indexOf('sidebar-avatar-v24.css?v=20261123-led-r43')<html.indexOf('</head>'),
    'Sidebar CSS loaded after first paint: '+page);
   assert(!html.includes('autotax-test17-cta-border'),'Old LED CSS: '+page);
  }
@@ -272,7 +286,7 @@ for(const route of ['index.html','lite/index.html']){
  const html=readFileSync(join(OUTPUT,route),'utf8');
  for(const id of ['atSidebarToggle','atSidebarClose','atSidebarEdgeToggle'])
   assert(html.includes('id="'+id+'"'),'R41 control missing: '+route+' '+id);
- for(const asset of ['sidebar-avatar-v24.css?v=20261123-nav-r41',
+ for(const asset of ['sidebar-avatar-v24.css?v=20261123-led-r43',
   'sidebar-avatar-v24.js?v=20261123-nav-r41',
   'premium-shell-v2.js?v=20261123-nav-r41',
   'mobile-sidebar-start-v19.js?v=20261123-nav-r41',
@@ -282,7 +296,7 @@ for(const route of ['index.html','lite/index.html']){
  const worker=route==='index.html'?'sw.js':'lite/sw.js';
  const cache=readFileSync(join(OUTPUT,worker),'utf8');
  for(const asset of ['autotax-splash-r41.css','autotax-splash-r41.js',
-  'sidebar-avatar-v24.css?v=20261123-nav-r41'])
+  'sidebar-avatar-v24.css?v=20261123-led-r43'])
   assert(cache.includes(asset),'R41 PWA cache missing '+asset);
 }
 const navigationR41=readFileSync(join(OUTPUT,'web/premium-shell-v2.js'),'utf8');
@@ -295,7 +309,8 @@ assert(mobileR41.includes("document.getElementById('atSidebarClose')") &&
  mobileR41.includes('setExpanded(false);trigger.focus'),
  'Mobile dedicated close button not wired');
 const ledR41=readFileSync(join(OUTPUT,'web/sidebar-avatar-v24.css'),'utf8');
-assert(ledR41.includes('transform:rotate(360deg)') &&
+assert(ledR41.includes('--at-sidebar-led-angle:360deg') &&
+ ledR41.includes('overflow:hidden!important') &&
  ledR41.includes('#atSidebarClose'),
  'R41 LED motion or mobile close CSS missing');
 const splashCss=readFileSync(join(OUTPUT,'web/autotax-splash-r41.css'),'utf8');
@@ -315,11 +330,11 @@ assert(nativeSource.includes('autotax_splash_wordmark') &&
 // or hard-coded white checkout notices.
 for(const route of ['index.html','lite/index.html']){
  const html=readFileSync(join(OUTPUT,route),'utf8');
- assert(html.includes('id="atAccountProfileOpen"') &&
+ assert(!html.includes('id="atAccountProfileOpen"') &&
   html.includes('data-at-go="settings-profile"'),
   'Profile setting missing from '+route);
  for(const uri of ['workspace-ui-v11.css?v=20261123-rail-r40',
-  'sidebar-avatar-v24.css?v=20261123-nav-r41',
+  'sidebar-avatar-v24.css?v=20261123-led-r43',
   'sidebar-avatar-v24.js?v=20261123-nav-r41',
   'premium-shell-v2.js?v=20261123-nav-r41',
   'web.css?v=20261123-rail-r40',
@@ -334,7 +349,7 @@ assert(railCss.includes('z-index:2000!important') &&
  railCss.includes('--at-sidebar-led-rgb:234,179,8;'),
  'Collapsed rail must have 3 controls and correct LED colors');
 const r40Shell=readFileSync(join(OUTPUT,'web/premium-shell-v2.js'),'utf8');
-assert(r40Shell.includes("atAccountProfileOpen") &&
+assert(r40Shell.includes("type==='settings-profile'") &&
  r40Shell.includes('AutoTaxWebAccount?.openProfile?.()'),
  'Profile action not wired to avatar popup');
 const r40Payment=readFileSync(join(OUTPUT,'web/account-contrast-r31.css'),'utf8');
@@ -350,7 +365,7 @@ for(const page of ['index.html','lite/index.html']){
  assert(code.includes('not(#atSidebarEdgeToggle):not(#atSidebarToggle)'),
   'Old global hover translation still controls the sidebar: '+page);
  for(const uri of ['/web/web.css?v=20261123-rail-r40',
-   '/web/sidebar-avatar-v24.css?v=20261123-nav-r41',
+   '/web/sidebar-avatar-v24.css?v=20261123-led-r43',
    '/web/premium-shell-v2.js?v=20261123-nav-r41'])
   assert(code.includes(uri),'Stale R39 asset on '+page+': '+uri);
 }
@@ -407,7 +422,7 @@ assert(!sideJs.includes('followEdge(')&&!sideJs.includes('appendChild(edge)'),
  'Legacy sidebar positioning still active');
 for(const worker of ['sw.js','lite/sw.js']){
  const js=readFileSync(join(OUTPUT,worker),'utf8');
- assert(js.includes('v150-nav-splash-r41'),'Stale service worker cache: '+worker);
+ assert(js.includes('v151-led-r43'),'Stale service worker cache: '+worker);
  const match=js.match(/const\s+(?:STATIC|STATIC_ASSETS)\s*=\s*\[([\s\S]*?)\]/);
  assert(match,'Missing static asset list: '+worker);
  const paths=[...match[1].matchAll(/['"]([^'"]+)['"]/g)].map(m=>m[1].split('?')[0]);
@@ -418,15 +433,14 @@ const signinHtml=readFileSync(join(OUTPUT,'signin/index.html'),'utf8');
 // R26 is the actually approved four-way motion, NOT the previously merged
 // R25 choreography under an R26 release label. Fail closed if either the
 // real two-half controller or the card-relative MST ribbon is missing.
-const r26SceneJs=readFileSync(join(OUTPUT,'assets/desktop-cinematic-scenes-v5.js'),'utf8');
-const r26SceneCss=readFileSync(join(OUTPUT,'assets/desktop-cinematic-scenes-v5.css'),'utf8');
-const r26SigninCss=readFileSync(join(OUTPUT,'assets/signin-swipe-nav-r17.css'),'utf8');
+const r26SceneJs=readFileSync(join(OUTPUT,'signin/r28/desktop-cinematic-scenes-v5.js'),'utf8');
+const r26SceneCss=readFileSync(join(OUTPUT,'signin/r28/desktop-cinematic-scenes-v5.css'),'utf8');
+const r26SigninCss=readFileSync(join(OUTPUT,'signin/r28/signin-swipe-nav-r17.css'),'utf8');
 assert(
  r26SceneJs.includes('R26 accepted spec') &&
  r26SceneJs.includes("const r26Cache=panels.map") &&
  r26SceneJs.includes("set('--at-r26-right-x'") &&
  r26SceneCss.includes('R26 approved spec') &&
- r26SceneCss.includes('--at-r26-dust-opacity') &&
  r26SceneCss.includes('var(--at-r26-left-x,0vw)'),
  'R26 directional two-half scene motion missing or replaced by R25'
 );
@@ -445,7 +459,7 @@ for(const selector of [
  assert(r26VisibleRules.includes(selector),
   'R26 scene half CSS has lower specificity than legacy R25: '+selector);
 }
-assert(signinHtml.includes('desktop-cinematic-scenes-v5.css?v=20261122-restore26'),
+assert(signinHtml.includes('/signin/r28/desktop-cinematic-scenes-v5.css?v=a6a1fa4'),
  'Missing fresh R26 CSS cache bust for restored scene02 copy');
 assert(r26SigninCss.includes('R26 MST sash:') &&
  r26SigninCss.includes('top:calc(21.15cqw - 12px)!important') &&
@@ -455,11 +469,11 @@ assert(r26SigninCss.includes('R26 MST sash:') &&
 );
 assert(signinHtml.includes('/signin/v4-auth-fixed-height-v10.js?v=20261122-bidoors25'),
  'R25 zoom-safe fixed four auth anchors must be loaded');
-assert(signinHtml.includes('/assets/signin-swipe-nav-r17.css?v=20261123-r28-scene09-10'),
+assert(signinHtml.includes('/signin/r28/signin-swipe-nav-r17.css?v=a6a1fa4'),
  'Missing R17 full-height auth swipe and link-scroll style');
 assert(signinHtml.includes('/assets/signin-scene2-active-motion-r16.js?v=20261122-gentle17'),
  'Missing live motion controller for PDF / Team / phone');
-assert(signinHtml.includes('/signin/signin-auth-v1.js?v=20261122-authswipe17'),
+assert(signinHtml.includes('/signin/r28/signin-auth-v1.js?v=a6a1fa4'),
  'Missing slide animation controller for auth forms');
 for(const [asset,version] of [
  ['v8-motion-v4-auth-v10.css','20261122-v8-auth10'],

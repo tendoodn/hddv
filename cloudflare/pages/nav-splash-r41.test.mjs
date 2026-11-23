@@ -31,11 +31,13 @@ test('logo returns workspace, avatar toggles, X explicitly closes',()=>{
  assert.match(mobile,/setExpanded\(false\);trigger\.focus/);
  assert.match(avatar,/Thu gọn thanh bên/);
 });
-test('desktop LED animation is interpolated by transform, not custom CSS @property',()=>{
+test('LED glow only occupies the rounded ring and never rotates the element',()=>{
+ assert.match(css,/@property --at-sidebar-led-angle/);
  assert.match(css,/@keyframes atSidebarLedTravel/);
- assert.match(css,/transform:rotate\(360deg\)/);
- assert.match(css,/animation:atSidebarLedTravel 3\.8s linear infinite/);
- assert.doesNotMatch(css,/@property --at-sidebar-led-angle/);
+ assert.match(css,/--at-sidebar-led-angle:360deg/);
+ assert.match(css,/overflow:hidden!important/);
+ assert.match(css,/inset:0!important/);
+ assert.doesNotMatch(css,/transform:rotate\(360deg\)/);
  assert.match(css,/#atSidebarClose/);
 });
 test('PWA and native splash include exact original wordmark and requested copy',()=>{

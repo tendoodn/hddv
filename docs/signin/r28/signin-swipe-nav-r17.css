@@ -1,0 +1,400 @@
+/* Auth R17: full-height vertical swipe, fixed outer paper. */
+html.at-signin-page #webLoginDialog .at-auth-swipe-viewport{
+  position:relative;display:block;box-sizing:border-box;width:100%;
+  height:var(--at-auth-stage-height,350px);min-height:0;
+  overflow:hidden;isolation:isolate;contain:layout paint;margin:0;padding:0;
+}
+html.at-signin-page #webLoginDialog .at-auth-swipe-viewport >
+:is(#webLoginForm,#webSignupDialog,#webForgotDialog,#webResetSentDialog,#webNewPasswordDialog){
+  position:absolute!important;left:0!important;top:13px!important;
+  width:100%!important;max-width:100%!important;min-width:0!important;
+  box-sizing:border-box!important;margin:0!important;padding-top:0!important;
+  animation:none!important;transition:none!important;
+  transform:none;backface-visibility:hidden;
+}
+html.at-signin-page #webLoginDialog .at-auth-swipe-viewport.at-auth-measuring{
+  height:auto!important;overflow:visible!important;contain:none!important;
+}
+html.at-signin-page #webLoginDialog .at-auth-swipe-viewport.at-auth-measuring >
+:is(#webLoginForm,#webSignupDialog,#webForgotDialog,#webResetSentDialog,#webNewPasswordDialog):not([hidden]){
+  position:relative!important;top:0!important;left:0!important;
+  animation:none!important;transform:none!important;
+}
+html.at-signin-page #webLoginDialog .at-login-form-panel{
+  position:relative!important;overflow:hidden!important;
+}
+/* Keep old CSS fade and legacy paper-height spacer from interfering. */
+html.at-signin-page #webLoginDialog .at-v4-paper-spacer{display:none!important}
+html.at-signin-page #webLoginDialog .at-auth-swipe-viewport [hidden]{display:none!important}
+/* Cancel native snap/wipes only while an explicit same-page link is scrolling. */
+html.at-signin-page.at-r17-link-scrolling{
+  scroll-behavior:auto!important;scroll-snap-type:none!important;
+}
+html.at-signin-page.at-r17-link-scrolling .scene-curtain,
+html.at-signin-page.at-r17-link-scrolling #scene-curtain{
+  animation:none!important;opacity:0!important;transition:none!important;
+}
+html.at-signin-page.at-r17-link-scrolling .at-cinema-snap-marker{
+  scroll-snap-align:none!important;
+}
+@media(max-width:819px){
+  html.at-signin-page #webLoginDialog .at-auth-swipe-viewport{
+    height:var(--at-auth-stage-height,350px)
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  html.at-signin-page #webLoginDialog .at-auth-swipe-viewport{
+    scroll-behavior:auto!important
+  }
+}
+
+/* R19: INSIDE /signin auth only. Never change R17 paper dimensions,
+   paper transform, scene opacity, oval, rail, or other scene styles.
+   Header geometry is measured against the original signup header. */
+html.at-signin-page #webLoginDialog .at-auth-pinned-head{
+  position:absolute!important;top:18px;left:0;width:100%;
+  z-index:4;display:flex!important;align-items:center;
+  justify-content:space-between;box-sizing:border-box;
+  margin:0!important;padding:0!important;
+  pointer-events:none;transform:none!important;
+}
+html.at-signin-page #webLoginDialog .at-auth-pinned-head button{
+  pointer-events:auto;cursor:pointer;flex-shrink:0;
+}
+html.at-signin-page #webLoginDialog .at-auth-pinned-head button[hidden]{
+  display:none!important;
+}
+html.at-signin-page #webLoginDialog .at-auth-pinned-head h2{
+  position:relative;margin:0!important;padding:0!important;
+  line-height:1.12;font-weight:850;letter-spacing:-.03em;
+  color:var(--ink);white-space:nowrap;min-width:0;
+}
+html.at-signin-page #webLoginDialog .at-auth-pinned-words{
+  display:inline-block;position:relative;white-space:nowrap;
+}
+html.at-signin-page #webLoginDialog .at-auth-title-glyph{
+  display:inline-block;white-space:pre;
+}
+html.at-signin-page #webLoginDialog .at-auth-title-dust{
+  position:absolute;inset:0;pointer-events:none;
+}
+html.at-signin-page #webLoginDialog .at-auth-title-mote{
+  position:absolute;display:block;width:3px;height:3px;
+  border-radius:50%;background:currentColor;opacity:0;
+}
+/* Make only the original, moving headings invisible without removing their
+   grid rows. Input and button positions therefore remain those of R17. */
+html.at-signin-page #webLoginDialog .at-auth-swipe-viewport > #webLoginForm > h2,
+html.at-signin-page #webLoginDialog .at-auth-swipe-viewport > #webSignupDialog .web-dialog-head,
+html.at-signin-page #webLoginDialog .at-auth-swipe-viewport > #webForgotDialog .web-dialog-head,
+html.at-signin-page #webLoginDialog .at-auth-swipe-viewport > #webNewPasswordDialog .web-dialog-head,
+html.at-signin-page #webLoginDialog .at-auth-swipe-viewport > #webResetSentDialog > h2{
+  visibility:hidden!important;
+}
+/* Typography only: precisely 1.05x the R17 sizes, with no zoom/scale or
+   changes to margins, padding, heights, widths, radii or transparency. */
+html.at-signin-page #webLoginDialog[data-at-auth-pinned="true"] .at-auth-pinned-head h2{
+  font-size:clamp(1.354rem,2.025vw,1.737rem)!important;
+}
+html.at-signin-page #webLoginDialog[data-at-auth-pinned="true"] .signin-preview-top,
+html.at-signin-page #webLoginDialog[data-at-auth-pinned="true"] .signin-preview-tag{
+  font-size:9.92px!important;
+}
+html.at-signin-page #webLoginDialog[data-at-auth-pinned="true"] .at-login-subtitle,
+html.at-signin-page #webLoginDialog[data-at-auth-pinned="true"] input{
+  font-size:13.23px!important;
+}
+html.at-signin-page #webLoginDialog[data-at-auth-pinned="true"] label{
+  font-size:12.13px!important;
+}
+html.at-signin-page #webLoginDialog[data-at-auth-pinned="true"] #webSignupForm label{
+  font-size:11.58px!important;
+}
+html.at-signin-page #webLoginDialog[data-at-auth-pinned="true"] #webSignupForm .at-signup-field input{
+  font-size:12.13px!important;
+}
+html.at-signin-page #webLoginDialog[data-at-auth-pinned="true"] .signin-submit,
+html.at-signin-page #webLoginDialog[data-at-auth-pinned="true"] #webLoginSubmit{
+  font-size:13.23px!important;
+}
+html.at-signin-page #webLoginDialog[data-at-auth-pinned="true"] #webSignupForm .signin-submit{
+  font-size:13.89px!important;
+}
+html.at-signin-page #webLoginDialog[data-at-auth-pinned="true"] .signin-help,
+html.at-signin-page #webLoginDialog[data-at-auth-pinned="true"] .autotax-identity-hint,
+html.at-signin-page #webLoginDialog[data-at-auth-pinned="true"] .at-auth-return-note,
+html.at-signin-page #webLoginDialog[data-at-auth-pinned="true"] .signin-preview-foot,
+html.at-signin-page #webLoginDialog[data-at-auth-pinned="true"] .signin-support-link{
+  font-size:11.03px!important;
+}
+html.at-signin-page #webLoginDialog[data-at-auth-pinned="true"] .at-auth-panel > p{
+  font-size:13.23px!important;
+}
+html.at-signin-page #webLoginDialog[data-at-auth-pinned="true"] .signin-preview-links button,
+html.at-signin-page #webLoginDialog[data-at-auth-pinned="true"] .web-dialog-actions button{
+  font-size:12.13px!important;
+}
+html.at-signin-page #webLoginDialog[data-at-auth-pinned="true"] .web-dialog-status{
+  font-size:12.73px!important;
+}
+@media(max-width:819px){
+  html.at-signin-page #webLoginDialog[data-at-auth-pinned="true"] .at-auth-pinned-head h2{
+    font-size:clamp(1.25rem,4.7vw,1.72rem)!important;
+  }
+}
+@media(max-width:560px){
+  html.at-signin-page #webLoginDialog[data-at-auth-pinned="true"] #webSignupForm label{
+    font-size:9.92px!important;
+  }
+  html.at-signin-page #webLoginDialog[data-at-auth-pinned="true"] .signin-preview-foot,
+  html.at-signin-page #webLoginDialog[data-at-auth-pinned="true"] .signin-support-link{
+    font-size:9.45px!important;
+  }
+}
+
+/* R20: ONLY the approved R19 title/back in the /signin auth card.
+   Avoid transparent text fills and UA-dark buttons on the light theme.
+   No card geometry, animation timing, opacity of scenes or layout changes. */
+html.at-signin-page[data-at-theme="light"] #webLoginDialog[data-at-auth-pinned="true"]
+.at-auth-pinned-head > h2{
+  color:#18202b!important;
+  -webkit-text-fill-color:#18202b!important;
+  opacity:1!important;
+  filter:none!important;
+}
+html.at-signin-page[data-at-theme="dark"] #webLoginDialog[data-at-auth-pinned="true"]
+.at-auth-pinned-head > h2{
+  color:#f4f4f5!important;
+  -webkit-text-fill-color:#f4f4f5!important;
+  opacity:1!important;
+  filter:none!important;
+}
+html.at-signin-page[data-at-theme="light"] #webLoginDialog
+.at-auth-pinned-head > button#atAuthPinnedBack{
+  background:#fff!important;
+  color:#18202b!important;
+  border:1px solid #cbd5df!important;
+  box-shadow:none!important;
+  -webkit-text-fill-color:#18202b!important;
+}
+html.at-signin-page[data-at-theme="dark"] #webLoginDialog
+.at-auth-pinned-head > button#atAuthPinnedBack{
+  background:#202229!important;
+  color:#f4f4f5!important;
+  border:1px solid #50545e!important;
+  box-shadow:none!important;
+  -webkit-text-fill-color:#f4f4f5!important;
+}
+html.at-signin-page #webLoginDialog .at-auth-pinned-head >
+button#atAuthPinnedBack:focus-visible{
+  outline:2px solid var(--brand-strong);
+  outline-offset:2px;
+}
+/* Move the existing scroll caption to unused TOP-RIGHT space of the
+   sticky three-scene theatre; it naturally disappears after scene 03.
+   Keep the footer progress/scene label and all other scene positions. */
+@media(min-width:820px){
+  html.at-signin-page .at-story-scroll-hint{
+    /* Keep caption text at the same visual Y while enlarging its hit area. */
+    position:fixed;top:calc(66px + 2px);right:12px;z-index:90;
+    display:inline-flex;align-items:center;justify-content:flex-end;
+    gap:4px;max-width:185px;width:max-content;
+    min-height:32px;padding:9px 8px 6px;margin:0;
+    color:var(--ink-faint);font-size:9px;
+    font-weight:800;letter-spacing:.055em;
+    white-space:nowrap;line-height:1.2;
+    pointer-events:auto;cursor:pointer;
+    appearance:none;border:0;background:transparent;
+    font-family:inherit;text-decoration:none;
+    -webkit-tap-highlight-color:transparent;
+  }
+  html.at-signin-page .at-story-scroll-hint[data-touring="true"]{
+    color:var(--brand-strong);
+    text-decoration:underline;
+    text-underline-offset:3px;
+  }
+  html.at-signin-page .at-story-scroll-hint:focus-visible{
+    outline:2px solid var(--brand-strong);outline-offset:3px;
+    border-radius:3px;
+  }
+  html.at-signin-page .at-story-scroll-hint b{
+    font-size:13px;color:var(--brand-strong);
+    font-weight:900;line-height:1;
+  }
+}
+@media(max-width:819px){
+  html.at-signin-page .at-story-scroll-hint{display:none!important}
+}
+
+/* R25 /signin-only global presentation at 95% of R24.
+   Chromium/Cốc Cốc body zoom preserves full viewport width automatically:
+   no compensating 105.26% width (that would create horizontal overflow). */
+@supports (zoom:.95){
+  html.at-signin-page body{
+    zoom:.95;
+    width:100%;
+  }
+  /* Rebalance viewport-height units after zoom so the sticky theatre still
+     fills the actual visible screen instead of leaving a blank 5% band. */
+  html.at-signin-page #story-reel{
+    height:calc(347.368421svh - 66px);
+  }
+  html.at-signin-page #story-reel .story-sticky{
+    height:calc(105.263158svh - 66px);
+  }
+}
+/* Scene 09: keep the red diagonal ribbon wholly aligned to its own card.
+   All offsets track the CARD rather than viewport/zoom; no rotated label
+   can leak above the rounded top at 90%, 95%, or 110% user zoom. */
+html.at-signin-page #goi .plan-card.plan-featured{
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+}
+html.at-signin-page #goi .plan-card.plan-featured .plan-ribbon{
+  position:absolute;
+  top:clamp(63px,5.6vw,79px);
+  right:clamp(-48px,-3.2vw,-28px);
+  width:clamp(186px,17.8vw,230px);
+  min-width:0;
+  box-sizing:border-box;
+  padding:7px 5px!important;
+  transform:rotate(37deg)!important;
+  transform-origin:center center!important;
+  text-align:center;
+  white-space:nowrap;
+  font-size:clamp(7.4px,.62vw,9.6px)!important;
+  line-height:1.25!important;
+  letter-spacing:0!important;
+  max-width:none;
+  z-index:2;
+}
+/* Scene 05 /pdf-source: let its real PDF demonstration determine card
+   height, even at narrow desktop widths and when browser zoom changes.
+   This prevents the filename row from visually escaping its rounded panel. */
+html.at-signin-page #pdf-source .pdf-panel{
+  box-sizing:border-box;
+  height:auto;
+  min-height:0;
+  align-items:start;
+  grid-auto-rows:auto;
+  overflow:visible;
+}
+html.at-signin-page #pdf-source .pdf-demo{
+  box-sizing:border-box;
+  width:100%;
+  height:auto;
+  min-height:0;
+  max-height:none;
+  min-width:0;
+  align-self:stretch;
+  overflow:visible;
+  display:flex;
+  flex-direction:column;
+}
+html.at-signin-page #pdf-source .pdf-demo .filename-preview{
+  min-width:0;
+  max-width:100%;
+  overflow-wrap:anywhere;
+  word-break:break-word;
+}
+html.at-signin-page #pdf-source .pdf-demo .flow-node{
+  min-width:0;
+  max-width:100%;
+  box-sizing:border-box;
+}
+@media (min-width:820px) and (max-width:1190px){
+  html.at-signin-page #pdf-source .pdf-panel{
+    grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);
+    gap:clamp(14px,2.2vw,32px)!important;
+  }
+  html.at-signin-page #pdf-source .pdf-demo{
+    padding:clamp(12px,1.4vw,19px);
+  }
+}
+@media(max-width:819px){
+  html.at-signin-page #pdf-source .pdf-panel{
+    grid-template-columns:minmax(0,1fr);
+  }
+  html.at-signin-page #goi .plan-card.plan-featured .plan-ribbon{
+    top:clamp(59px,13vw,71px);
+    right:-34px;
+    width:clamp(180px,52vw,215px);
+  }
+}
+
+/* R26 MST sash: proportional to THIS card, not the viewport.
+   A 36deg diagonal intersects its top and right edges at any card width.
+   Keep all text inside the card (including browser zoom at 95%).
+   One override replaces the old vw/px clamp rules without moving the card. */
+html.at-signin-page #goi .plan-card.plan-featured{
+  position:relative;
+  overflow:hidden;
+  isolation:isolate;
+  container-type:inline-size;
+}
+html.at-signin-page #goi .plan-card.plan-featured .plan-ribbon{
+  position:absolute!important;
+  top:16%!important; /* fallback for browsers without container units */
+  top:calc(21.15cqw - 12px)!important; /* align sash with this card's top edge */
+  right:-10%!important;
+  width:72%!important;
+  min-width:0!important;
+  max-width:none!important;
+  height:auto!important;
+  padding:8px 1px!important;
+  box-sizing:border-box!important;
+  border-radius:0!important;
+  display:block!important;
+  transform:rotate(36deg)!important;
+  transform-origin:50% 50%!important;
+  white-space:nowrap!important;
+  overflow:hidden!important;
+  text-overflow:clip!important;
+  font-size:clamp(7px,2.1cqw,9px)!important;
+  font-weight:850!important;
+  line-height:1.15!important;
+  letter-spacing:0!important;
+  text-align:center!important;
+  z-index:2;
+}
+
+/* R28 scene 09/10 targeted typography fit: keep cards and page effects intact.
+   Scene 09 intro uses less vertical space so pricing cards remain in view;
+   Scene 10's SECOND heading line stays on a single row on desktop. */
+@media (min-width:820px) {
+  html.at-signin-page #goi.scene-section {
+    padding-top:clamp(12px,1.65vh,20px);
+    padding-bottom:clamp(18px,3vh,32px);
+  }
+  html.at-signin-page #goi .section-intro {
+    max-width:770px;
+    margin-bottom:clamp(12px,1.8vh,18px);
+  }
+  html.at-signin-page #goi .section-kicker {
+    font-size:.60rem;
+    line-height:1.3;
+  }
+  html.at-signin-page #goi .section-intro h2 {
+    font-size:clamp(1.55rem,2.4vw,2.15rem);
+    line-height:1.08;
+    margin-top:.35rem;
+    letter-spacing:-.035em;
+  }
+  html.at-signin-page #goi .section-intro p {
+    max-width:720px;
+    font-size:clamp(.75rem,.83vw,.85rem);
+    line-height:1.43;
+    margin-top:.45rem;
+  }
+  html.at-signin-page #lien-he .cta-panel > .relative {
+    max-width:min(100%,1050px);
+  }
+  html.at-signin-page #lien-he .cta-panel h2 > .gradient-text {
+    display:inline-block;
+    white-space:nowrap;
+    font-size:clamp(1.55rem,2.7vw,2.85rem);
+    line-height:1.13;
+    letter-spacing:-.045em;
+  }
+}

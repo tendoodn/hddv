@@ -6,8 +6,8 @@ import {Script} from 'node:vm';
 const root=resolve(fileURLToPath(new URL('../',import.meta.url)));
 const read=path=>readFileSync(resolve(root,path),'utf8');
 const html=read('docs/signin/index.html');
-const nav=read('docs/assets/scene-navigation-v10.js');
-const css=read('docs/assets/signin-swipe-nav-r17.css');
+const nav=read('docs/signin/r28/scene-navigation-v10.js');
+const css=read('docs/signin/r28/signin-swipe-nav-r17.css');
 const build=read('cloudflare/pages/build.mjs');
 new Script(nav);
 const parts=[...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)];
@@ -43,14 +43,17 @@ assert(nav.includes("document.addEventListener('visibilitychange'"));
 assert(nav.includes('if(token===tourToken)tourStep(index+1,token)'),
   'An interrupted tour must not restart from stale completion callbacks');
 assert(nav.includes('onDone:()=>{if(token===tourToken)endTour();}'));
-assert(nav.includes("matchMedia('(prefers-reduced-motion:reduce)').matches"));
-assert(nav.includes("new URLSearchParams(location.search).get('motion')==='off'"));
-assert(html.includes('scene-navigation-v10.js?v=20261122-easter26'));
-assert(html.includes('signin-swipe-nav-r17.css?v=20261123-r28-scene09-10'));
-assert(build.includes("scene-navigation-v10.js',page.startsWith('signin/')?'20261122-easter26'"));
-assert(build.includes("signin-swipe-nav-r17.css?v=20261123-r28-scene09-10"));
-assert(html.includes('desktop-cinematic-scenes-v5.js?v=20261122-motion26'),
+assert(nav.includes('This mode is explicitly OPTED INTO by a real click'));
+assert(!nav.includes("if(new URLSearchParams(location.search).get('motion')==='off' ||"),
+ 'Explicit click must never silently refuse a user-initiated tour');
+assert(nav.includes("tourButton.setAttribute('data-touring','true')"));
+assert(nav.includes('event.stopPropagation();'));
+assert(html.includes('scene-navigation-v10.js?v=a6a1fa4'));
+assert(html.includes('signin-swipe-nav-r17.css?v=a6a1fa4'));
+assert(build.includes('const r28Assets='));
+assert(build.includes('signin/r28/signin-swipe-nav-r17.css'));
+assert(html.includes('desktop-cinematic-scenes-v5.js?v=a6a1fa4'),
  'Do not touch R25 cinematic transitions');
-assert(html.includes('signin-auth-v1.js?v=20261122-authswipe17-r19'),
+assert(html.includes('signin-auth-v1.js?v=a6a1fa4'),
  'Do not touch R19 internal form motions');
-console.log('PASS: R26 rail-highlight ownership, accessible slow cinematic tour, manual cancellation, unchanged R25 motion');
+console.log('PASS: original R28 Preview scene tour, scroll, and scoped assets');

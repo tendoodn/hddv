@@ -197,19 +197,27 @@ html.at-workspace-route[data-at-sidebar="collapsed"]:not(.autotax-auth-gated)
  #atSidebar #atSidebarThemeToggle{
   background:var(--at-raised)!important;border-color:#d6b21d!important;
 }
-/* Canonical LED border for the four sidebar actions. One selector,
-   one animation, no competing pseudo-layer from the mobile CSS file. */
-/* Paint fallback: the rotating highlight remains animated even when a browser
- * does not interpolate registered custom angle properties. */
-@keyframes atSidebarLedTravel {
- 0% {transform:rotate(0deg)}
- 100% {transform:rotate(360deg)}
+/* One true LED ring per control. Never rotate a pseudo-element box:
+ * rotating the old oversized ::after painted the long diagonal strokes.
+ * Move the gradient angle INSIDE a fixed rounded, masked 2px border instead. */
+@property --at-sidebar-led-angle {
+ syntax:"<angle>";inherits:false;initial-value:0deg;
+}
+@keyframes atSidebarLedTravel{
+ to{--at-sidebar-led-angle:360deg}
 }
 html.at-workspace-route #atSidebar :is(
  #extensionHeaderDownloadBtn,#appsHeaderDownloadBtn,#atSideDownloadBundle,
  #webLiteHeader,#atSidebarThemeToggle){
- position:relative!important;isolation:isolate!important;overflow:visible!important;
+ position:relative!important;isolation:isolate!important;
+ overflow:hidden!important; /* clip the LED to the physical button border */
  --at-sidebar-led-rgb:239,68,68;
+}
+/* Collapsed controls carry an older overflow:visible!important rule with
+ * higher specificity. Override it at that same specificity to prevent bleed. */
+html.at-workspace-route[data-at-sidebar="collapsed"]:not(.autotax-auth-gated)
+ #atSidebar :is(#atSideDownloadBundle,#atSidebarThemeToggle){
+ overflow:hidden!important;
 }
 html.at-workspace-route #atSidebar #atSidebarThemeToggle{
  --at-sidebar-led-rgb:234,179,8;
@@ -221,58 +229,38 @@ html.at-workspace-route #atSidebar :is(
  #extensionHeaderDownloadBtn,#appsHeaderDownloadBtn,#atSideDownloadBundle,
  #webLiteHeader,#atSidebarThemeToggle)::after{
  content:""!important;
- position:absolute!important;inset:-2px!important;
- z-index:1;box-sizing:border-box!important;border-radius:inherit!important;
- padding:2px!important;pointer-events:none!important;opacity:1!important;
- background:conic-gradient(from 0deg,
-  rgba(var(--at-sidebar-led-rgb),.08) 0deg,
-  rgba(var(--at-sidebar-led-rgb),.12) 232deg,
-  rgba(var(--at-sidebar-led-rgb),1) 306deg,
+ position:absolute!important;inset:0!important;
+ box-sizing:border-box!important;border-radius:inherit!important;
+ padding:2px!important;pointer-events:none!important;
+ z-index:3!important;opacity:1!important;
+ background:conic-gradient(from var(--at-sidebar-led-angle,0deg),
+  rgba(var(--at-sidebar-led-rgb),.20) 0deg,
+  rgba(var(--at-sidebar-led-rgb),.27) 210deg,
+  rgba(var(--at-sidebar-led-rgb),1) 290deg,
+  rgba(var(--at-sidebar-led-rgb),.9) 324deg,
   rgba(var(--at-sidebar-led-rgb),.20) 360deg)!important;
- transform-origin:50% 50%!important;will-change:transform!important;
  -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0)!important;
- -webkit-mask-composite:xor!important;mask-composite:exclude!important;
- animation:atSidebarLedTravel 3.8s linear infinite!important;
+ -webkit-mask-composite:xor!important;
+ mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0)!important;
+ mask-composite:exclude!important;
+ transform:none!important;will-change:auto!important;
+ animation:atSidebarLedTravel 3.4s linear infinite!important;
 }
 html.at-workspace-route #atSidebar :is(
  #extensionHeaderDownloadBtn,#appsHeaderDownloadBtn,#atSideDownloadBundle,
  #webLiteHeader,#atSidebarThemeToggle):hover::after{
- filter:drop-shadow(0 0 4px rgba(var(--at-sidebar-led-rgb),.65));
- animation-duration:2.6s!important;
+ filter:drop-shadow(0 0 2px rgba(var(--at-sidebar-led-rgb),.7))!important;
+ animation-duration:2.5s!important;
 }
 @media(prefers-reduced-motion:reduce){
  html.at-workspace-route #atSidebar :is(
-  #extensionHeaderDownloadBtn,#appsHeaderDownloadBtn,
-  #webLiteHeader,#atSidebarThemeToggle,#atSideDownloadBundle)::after{
-  animation:none!important;transform:rotate(310deg)!important;
+  #extensionHeaderDownloadBtn,#appsHeaderDownloadBtn,#atSideDownloadBundle,
+  #webLiteHeader,#atSidebarThemeToggle)::after{
+  animation:none!important;--at-sidebar-led-angle:300deg!important;
  }
 }
 
-/* R40: explicit profile action above the permission/account iframe.
- * It reuses AutoTaxWebAccount.openProfile(), the same dialog as the avatar. */
-html.at-workspace-route:not(.autotax-auth-gated) body
- #atAccountPanel .at-account-profile-action{
-  box-sizing:border-box!important;flex:0 0 52px!important;
-  display:flex!important;align-items:center!important;justify-content:flex-start!important;
-  padding:6px clamp(10px,1.7vw,20px)!important;
-  border-bottom:1px solid var(--at-border)!important;
-  background:var(--at-surface)!important;
-}
-html.at-workspace-route:not(.autotax-auth-gated) body
- #atAccountPanel #atAccountProfileOpen{
-  width:auto!important;max-width:100%!important;min-height:37px!important;
-  padding:8px 14px!important;margin:0!important;
-  border-radius:9px!important;border:1px solid var(--at-border)!important;
-  background:var(--at-raised)!important;color:var(--at-ink)!important;
-  -webkit-text-fill-color:var(--at-ink)!important;
-  font:750 13px/1.3 Inter,Arial,sans-serif!important;
-  cursor:pointer!important;transform:none!important;
-}
-html.at-workspace-route:not(.autotax-auth-gated) body
- #atAccountPanel #atAccountProfileOpen:hover{
-  background:var(--at-soft)!important;border-color:var(--at-accent)!important;
-  transform:none!important;
-}
+/* Account iframe fills its panel without an extra profile action row. */
 html.at-workspace-route:not(.autotax-auth-gated) body
  #atAccountPanel #atAccountFrame{
   flex:1 1 auto!important;min-height:0!important;height:auto!important;

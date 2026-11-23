@@ -238,20 +238,29 @@ for(const page of ['index.html','lite/index.html','web/account-embedded.html']){
  }
  if(page!=='web/account-embedded.html'){
   for(const asset of ['/web/web.css?v=20261123-cssr34',
-   '/web/sidebar-avatar-v24.css?v=20261123-cssr34',
+   '/web/sidebar-avatar-v24.css?v=20261123-cssr35',
    '/web/sidebar-avatar-v24.js?v=20261123-cssr34'])
    assert(html.includes(asset),'Stale CSS/JS URL on '+page+': '+asset);
-  assert(html.indexOf('sidebar-avatar-v24.css?v=20261123-cssr34')<html.indexOf('</head>'),
+  assert(html.indexOf('sidebar-avatar-v24.css?v=20261123-cssr35')<html.indexOf('</head>'),
    'Sidebar CSS loaded after first paint: '+page);
   assert(!html.includes('autotax-test17-cta-border'),'Old LED CSS: '+page);
  }
 }
 assert(auditedStyles.size>=20,'Incomplete Web/Lite CSS audit');
+// R35: the previous mobile drawer CSS duplicated and contradicted V18/V24.
+// Reject its return rather than hiding it under another late !important rule.
+for(const asset of ['web/workspace-refine-v6.css','web/visual-hotfix-v4.css',
+ 'web/premium-workspace-v2.css']){
+ const css=readFileSync(join(OUTPUT,asset),'utf8');
+ assert(!css.includes('width:min(270px,86vw)'),
+  'Retired 270px mobile sidebar width reintroduced: '+asset);
+}
+
 assert(!sideJs.includes('followEdge(')&&!sideJs.includes('appendChild(edge)'),
  'Legacy sidebar positioning still active');
 for(const worker of ['sw.js','lite/sw.js']){
  const js=readFileSync(join(OUTPUT,worker),'utf8');
- assert(js.includes('v142-cssr34'),'Stale service worker cache: '+worker);
+ assert(js.includes('v143-cssr35'),'Stale service worker cache: '+worker);
  const match=js.match(/const\s+(?:STATIC|STATIC_ASSETS)\s*=\s*\[([\s\S]*?)\]/);
  assert(match,'Missing static asset list: '+worker);
  const paths=[...match[1].matchAll(/['"]([^'"]+)['"]/g)].map(m=>m[1].split('?')[0]);

@@ -149,15 +149,6 @@ html[data-at-sidebar="collapsed"] .at-account-panel {--at-nav-width:var(--at-sid
 html.at-account-open body > main.wrap > .search-card,html.at-account-open body > main.wrap > .result-card {visibility:hidden}
 @media(max-width:900px) {
  html:not(.autotax-auth-gated) body > main.wrap {--at-nav-width:0px!important;width:100%!important;margin:0!important;padding:64px 9px 35px!important}
- .at-premium-sidebar {width:min(270px,86vw)!important;transform:translateX(-105%);z-index:81}
- html[data-at-sidebar="expanded"] .at-premium-sidebar {transform:translateX(0)}
- html[data-at-sidebar="collapsed"] .at-premium-sidebar {transform:translateX(-105%)}
- html[data-at-sidebar="collapsed"] .at-side-copy,
- html[data-at-sidebar="collapsed"] .at-side-head img,
- html[data-at-sidebar="collapsed"] .at-side-foot,
- html[data-at-sidebar="collapsed"] .at-side-nav summary::after {display:initial!important}
- html[data-at-sidebar="collapsed"] .at-side-nav :is(button,summary) {justify-content:flex-start!important}
- .at-sidebar-trigger {display:block}
  .at-account-panel {inset:0!important}
  .at-account-head {padding-left:12px}
 }

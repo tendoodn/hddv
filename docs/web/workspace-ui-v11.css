@@ -47,22 +47,6 @@ html.at-workspace-route:not(.autotax-auth-gated) body>main.wrap>.hero {
  background:var(--at-raised)!important;border-color:var(--at-border)!important;
  color:var(--at-ink)!important;-webkit-text-fill-color:var(--at-ink)!important;
 }
-/* Three-state system / light / dark button must be visible and clickable. */
-html.at-workspace-route:not(.autotax-auth-gated) #atSidebar #atThemeToggle {
- display:flex!important;visibility:visible!important;pointer-events:auto!important;
- min-height:39px!important;position:relative!important;z-index:1!important;
- gap:10px!important;align-items:center!important;
- color:var(--at-ink)!important;background:var(--at-raised)!important;
- border:1px solid var(--at-border)!important;
- box-shadow:none!important;opacity:1!important;
- cursor:pointer!important;
-}
-html.at-workspace-route:not(.autotax-auth-gated) #atSidebar #atThemeToggle:hover{
- border-color:var(--at-accent)!important;background:var(--at-soft)!important;
-}
-html.at-workspace-route:not(.autotax-auth-gated) #atThemeToggle .at-side-icon{
- color:#e00024!important;-webkit-text-fill-color:#e00024!important;
-}
 /* When the whole account/pricing workspace is open, hide the two SEO cards
    and root footer behind it; no accidental "image 1" content bleeding in. */
 html.at-account-open :is(.autotax-guide,.autotax-public-footer),
@@ -113,13 +97,6 @@ html.at-workspace-route[data-at-sidebar="collapsed"]:not(.autotax-auth-gated)
  html.at-account-open:not(.autotax-auth-gated) body>main.wrap>.at-account-panel:not([hidden]),
  html.at-pricing-open:not(.autotax-auth-gated) body>main.wrap>.at-pricing-panel:not([hidden]){
   inset:0!important;width:100%!important;
- }
- html.at-workspace-route:not(.autotax-auth-gated) #atMobileThemeToggle{
-  display:flex!important;align-items:center!important;justify-content:center!important;
-  margin-left:auto!important;
-  border:1px solid var(--at-border)!important;background:var(--at-raised)!important;
-  color:var(--at-ink)!important;min-width:40px!important;min-height:38px!important;
-  border-radius:10px!important;cursor:pointer!important;
  }
  html.at-workspace-route:not(.autotax-auth-gated) #atSideDownloadBundle{display:none!important}
 }

@@ -138,7 +138,7 @@ html[data-at-theme="dark"] body .notice.success{
  opacity:1!important;box-shadow:0 7px 24px #0003!important
 }
 /* System theme only: remove obsolete manual controls including mobile fallback. */
-#atThemeToggle,#atMobileThemeToggle{display:none!important;visibility:hidden!important}
+
 html.at-workspace-route:not(.autotax-auth-gated) body .at-pricing-panel{overflow:hidden}
 html.at-pricing-open:not(.autotax-auth-gated) body>main.wrap>.at-pricing-panel:not([hidden]){
  padding:0!important;display:flex!important;flex-direction:column!important

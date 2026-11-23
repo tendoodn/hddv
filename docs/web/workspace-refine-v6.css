@@ -14,13 +14,6 @@ html:not(.autotax-auth-gated) .at-side-head picture {min-width:0;display:block}
 html:not(.autotax-auth-gated) .at-side-head img {
  display:block!important;width:130px!important;max-width:100%!important;height:auto!important;
 }
-html:not(.autotax-auth-gated) .at-side-toggle {
- flex:0 0 33px!important;min-width:33px!important;min-height:33px!important;
- width:33px!important;height:33px!important;
- margin:0!important;padding:5px!important;
- display:flex!important;align-items:center;justify-content:center;
- box-sizing:border-box!important;line-height:1!important;
-}
 html:not(.autotax-auth-gated) .at-sidebar-trigger {display:none!important}
 /* Collapsed rail is roughly half the old 68px width: 36px. */
 html[data-at-sidebar="collapsed"]:not(.autotax-auth-gated) .at-premium-sidebar {
@@ -40,12 +33,6 @@ html[data-at-sidebar="collapsed"]:not(.autotax-auth-gated) .at-side-head {
 }
 html[data-at-sidebar="collapsed"]:not(.autotax-auth-gated) .at-side-head .at-side-brand-link {display:none!important}
 html[data-at-sidebar="collapsed"]:not(.autotax-auth-gated) .at-side-head picture {display:none!important}
-html[data-at-sidebar="collapsed"]:not(.autotax-auth-gated) .at-side-toggle {
- display:flex!important;flex:0 0 30px!important;
- width:30px!important;min-width:30px!important;
- height:32px!important;min-height:32px!important;
- font-size:14px!important;
-}
 html[data-at-sidebar="collapsed"]:not(.autotax-auth-gated) .at-side-nav :is(button,summary) {
  display:flex!important;align-items:center!important;justify-content:center!important;
  width:32px!important;min-width:0!important;min-height:36px!important;
@@ -199,44 +186,9 @@ html[data-at-theme="light"] body :is(#visibleKind,#fromDate,#toDate) {
 html[data-at-theme="dark"] body :is(#visibleKind,#fromDate,#toDate) {
  color-scheme:dark!important;
 }
-/* Only one burger: inner on desktop, floating control on mobile and coarse
-   pointer browsers using desktop-site viewports. */
+/* The mobile workspace retains its width/spacing rules here. Drawer and avatar
+   controls are maintained in auth-glass-contrast-v18.css and sidebar-avatar-v24.css. */
 @media(max-width:900px), (max-width:1100px) and (pointer:coarse) {
- html:not(.autotax-auth-gated) .at-premium-sidebar {
-  width:min(270px,86vw)!important;
-  --at-nav-width:min(270px,86vw)!important;
-  padding:15px 12px!important;
-  transform:translateX(-105%)!important;
- }
- html[data-at-sidebar="expanded"]:not(.autotax-auth-gated) .at-premium-sidebar {
-  transform:translateX(0)!important;
- }
- html:not(.autotax-auth-gated) .at-premium-sidebar .at-side-toggle {display:none!important}
- html:not(.autotax-auth-gated) .at-sidebar-trigger {
-  display:flex!important;position:fixed!important;top:12px!important;left:12px!important;
-  align-items:center;justify-content:center;
-  min-width:42px!important;min-height:42px!important;z-index:86!important;
-  transition:left .18s ease!important;
- }
- html[data-at-sidebar="expanded"]:not(.autotax-auth-gated) .at-sidebar-trigger {
-  left:calc(min(270px,86vw) - 53px)!important;
- }
- html:not(.autotax-auth-gated) .at-side-head img {
-  width:135px!important;max-width:135px!important;
- }
- html[data-at-sidebar="collapsed"]:not(.autotax-auth-gated) .at-side-head picture,
- html[data-at-sidebar="collapsed"]:not(.autotax-auth-gated) .at-side-copy,
- html[data-at-sidebar="collapsed"]:not(.autotax-auth-gated) .at-side-foot {
-  display:initial!important;
- }
- html[data-at-sidebar="collapsed"]:not(.autotax-auth-gated) .at-side-nav
- :is(button,summary) {
-  justify-content:flex-start!important;width:100%!important;
-  gap:10px!important;padding:11px 10px!important;
- }
- html[data-at-sidebar="collapsed"]:not(.autotax-auth-gated) .at-side-nav .at-side-submenu {
-  display:grid!important;
- }
  html:not(.autotax-auth-gated) body>main.wrap {
   --at-nav-width:0px!important;width:100%!important;margin:0!important;
   padding:64px 10px 38px!important;

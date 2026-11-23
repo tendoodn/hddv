@@ -122,14 +122,6 @@ html:not(.autotax-auth-gated) .at-premium-sidebar [hidden] {display:none!importa
   width:100%!important;max-width:100%!important;margin:0!important;
   padding:64px 10px 36px!important;
  }
- html:not(.autotax-auth-gated) .at-premium-sidebar {
-  width:min(270px,86vw)!important;z-index:81!important;
-  transform:translateX(-105%)!important;
- }
- html[data-at-sidebar="expanded"]:not(.autotax-auth-gated) .at-premium-sidebar {
-  transform:translateX(0)!important;
- }
- html:not(.autotax-auth-gated) .at-sidebar-trigger {display:block!important}
  html:not(.autotax-auth-gated) :is(.at-account-panel,.at-pricing-panel) {width:100%!important;max-width:100%!important}
 }
 /* High-contrast workspace corrections; old dark-only rules injected inline remain intact. */

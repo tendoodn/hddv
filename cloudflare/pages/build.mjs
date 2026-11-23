@@ -62,8 +62,14 @@ for(const file of stats.html){
  const filePath=join(OUTPUT,file);
  const html=readFileSync(filePath,'utf8');
  assert(/<\/head>/i.test(html),'Cannot protect HTML without </head>: '+file);
- assert(!html.includes(protectionScript),'Duplicate protection script: '+file);
- writeFileSync(filePath,html.replace(/<\/head>/i,protectionTag+'\n</head>'),'utf8');
+ // The source may already load an older version. Replace it, do NOT append a
+ // second protection script with a new cache token (double listeners on F5).
+ const oldScript=/<script\b[^>]*\bsrc=["']\/assets\/content-protection-v1\.js(?:\?[^"']*)?["'][^>]*><\/script>\s*/gi;
+ const normalized=html.replace(oldScript,'');
+ const output=normalized.replace(/<\/head>/i,protectionTag+'\n</head>');
+ assert((output.match(/<script\b[^>]*\bsrc=["']\/assets\/content-protection-v1\.js(?:\?[^"']*)?["'][^>]*><\/script>/gi)||[]).length===1,
+  'One content protection controller required: '+file);
+ writeFileSync(filePath,output,'utf8');
  protectedPages++;
 }
 assert(protectedPages>10,'Expected all AutoTax Web/Lite/Admin/PDF/Signin pages protected');

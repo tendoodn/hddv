@@ -251,8 +251,6 @@ html:not(.autotax-auth-gated) :is(.invoice-detail-dialog,.stock-map-dialog,.k-wa
   color:#eef3ff;
   border-color:#526383;
 }
-html:not(.autotax-auth-gated) #webTeamQuotaSummary:not([hidden]) { color:#c7d5ed!important; }
-
 /* Lite keeps its small form, two invoice-kind controls and five-column result table.
  * No global button sizing or table geometry changes. */
 html.at-lite-workspace-theme:not(.autotax-auth-gated) body > main.wrap > .topbar {

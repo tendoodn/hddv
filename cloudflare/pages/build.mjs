@@ -90,7 +90,7 @@ const REQUIRED=['index.html','lite/index.html','web/account-embedded.html','admi
 for(const file of REQUIRED)assert(existsSync(join(OUTPUT,file)),'Missing critical website file: '+file);
 // Regression guard: the same contrast stylesheet must reach both workspace
 // shells and the embedded account dialog, including mobile/PWA presentations.
-const contrastAsset='/web/account-contrast-r31.css?v=20261123-r31-contrast';
+const contrastAsset='/web/account-contrast-r31.css?v=20261123-r32-lite-avatar';
 for(const page of ['index.html','lite/index.html','web/account-embedded.html']){
  const html=readFileSync(join(OUTPUT,page),'utf8');
  assert(html.includes(contrastAsset),'Missing R31 light/dark account UI on '+page);
@@ -100,6 +100,14 @@ for(const worker of ['sw.js','lite/sw.js']){
   'Missing R31 contrast cache entry in '+worker);
 }
 const contrastCss=readFileSync(join(OUTPUT,'web/account-contrast-r31.css'),'utf8');
+assert(contrastCss.includes('body:is(.autotax-web-main,.at-lite-page) section.search-card > .account-line'),
+ 'Lite/Web obsolete account-strip rule missing');
+assert(contrastCss.includes('body.at-lite-page section.search-card > #webTeamQuotaSummary'),
+ 'Lite duplicate quota strip rule missing');
+const avatarCss=readFileSync(join(OUTPUT,'web/sidebar-avatar-v24.css'),'utf8');
+assert(avatarCss.includes('border:1.5px solid #fa4663!important') &&
+ avatarCss.includes('#atSideToggleAvatar {display:block!important}'),
+ 'New glowing sidebar avatar unavailable on desktop/mobile');
 for(const token of ['section.search-card > .account-line',
   '#mstProfilesWeb','#mstWebCount','#modeSection','#paymentArea',
   '#autotaxTeamMembersPanel','#autotaxTeamUsagePanel']){

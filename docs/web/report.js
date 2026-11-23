@@ -228,12 +228,10 @@
   };
   const currencyExcel=(r,h)=>String(firstPresent(h?.dvtte,r.dvtte,'VND')).toUpperCase();
   function invoiceSheet(name,rows,details){
-    const list=sorted(rows),out=[],fills=[],group=new Map();
+    const list=sorted(rows),out=[],fills=[];
     for(const r of list){
       const d=details.get(r.key)||{},h=d.head||{},look=preparedLink(r,h);
       const amt=sourceAmounts(r,h,d),curr=currencyExcel(r,h);
-      if(!group.has(curr))group.set(curr,Array.from({length:5},()=>[]));
-      amt.forEach((v,i)=>group.get(curr)[i].push(v));
       const values=[
         digitsOrText(firstPresent(h.khmshdon,r.khmshdon,'')),
         String(firstPresent(h.khhdon,r.khhdon,'')),invoiceNumberCell({...r,shdon:firstPresent(h.shdon,r.shdon)}),
@@ -260,15 +258,8 @@
       if(values.length!==SUMMARY_HEADERS.length)throw Error('Sai số cột tổng hợp mẫu');
       out.push(values);fills.push(rowColor(r));
     }
-    const boldRows=new Set();
-    for(const [currency,amounts] of group){
-      const footer=Array(SUMMARY_HEADERS.length).fill('');
-      footer[0]='Tổng ('+currency+')';
-      for(let j=0;j<5;j++)footer[22+j]=exactSum(amounts[j]);
-      footer[27]=currency;
-      boldRows.add(out.length);out.push(footer);fills.push(null);
-    }
-    return {name,template:true,rowFills:fills,boldRows,
+    // Original 42-column template has data rows only; no injected totals footer.
+    return {name,template:true,rowFills:fills,
       columns:templateColumns(SUMMARY_HEADERS,SUMMARY_WIDTHS,SOURCE_SUM_NUM,SOURCE_SUM_TEXT),
       rows:out};
   }
@@ -324,14 +315,13 @@
   const withLinesOf = (details, r) => { const d = details.get(r.key); return d?.lines ? d : null; };
 
   function linesSheet(rows,details,name='Chi tiết sản phẩm'){
-    const out=[],rowFills=[],totals=new Map();
+    const out=[],rowFills=[];
     for(const r of sorted(rows)){
       const d=details.get(r.key);
       if(!d||!Array.isArray(d.lines)||!d.lines.length)continue;
       const h=d.head||{},look=preparedLink(r,h),amounts=sourceAmounts(r,h,d);
       const curr=currencyExcel(r,h);
-      if(!totals.has(curr))totals.set(curr,Array.from({length:6},()=>[]));
-      const sum=totals.get(curr),relationInfo=relation(h,r);
+      const relationInfo=relation(h,r);
       for(const [idx,l] of d.lines.entries()){
         const value=(section,names)=>xmlVal(d,section,names,idx);
         const itemCode=firstPresent(l.ma,l.mhhdvu,l.maHangHoa,l.maHang,l.sku,
@@ -381,19 +371,11 @@
         ];
         if(values.length!==DETAIL_TEMPLATE_HEADERS.length)throw Error('Sai số cột chi tiết mẫu');
         out.push(values);rowFills.push(rowColor(r));
-        [base,tax,itemTotal,idx===0?amounts[2]:null,
-          idx===0?amounts[3]:null,idx===0?amounts[4]:null].forEach((v,j)=>sum[j].push(v));
       }
     }
-    const boldRows=new Set();
-    for(const [currency,cols] of totals){
-      const footer=Array(DETAIL_TEMPLATE_HEADERS.length).fill('');
-      footer[0]='Tổng ('+currency+')';footer[7]=currency;
-      for(let j=0;j<6;j++)footer[35+j]=exactSum(cols[j]);
-      boldRows.add(out.length);out.push(footer);rowFills.push(null);
-    }
+    // Original 52-column detail template has only source-item rows.
     return {name,template:true,columns:templateColumns(DETAIL_TEMPLATE_HEADERS,
-      DETAIL_WIDTHS,SOURCE_DETAIL_NUM,SOURCE_DETAIL_TEXT),rowFills,boldRows,rows:out};
+      DETAIL_WIDTHS,SOURCE_DETAIL_NUM,SOURCE_DETAIL_TEXT),rowFills,rows:out};
   }
 
   const KXD = 'Không xác định';

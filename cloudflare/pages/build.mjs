@@ -85,8 +85,26 @@ const REQUIRED=['index.html','lite/index.html','web/account-embedded.html','admi
  'assets/scene06-four-cards-v1.css',
  'manifest.webmanifest','sw.js','auth-extension-bridge.js','web/web.js','web/hddt-api.js',
   'web/sidebar-avatar-v24.css','web/sidebar-avatar-v24.js',
+  'web/account-contrast-r31.css',
  'assets/content-protection-v1.js'];
 for(const file of REQUIRED)assert(existsSync(join(OUTPUT,file)),'Missing critical website file: '+file);
+// Regression guard: the same contrast stylesheet must reach both workspace
+// shells and the embedded account dialog, including mobile/PWA presentations.
+const contrastAsset='/web/account-contrast-r31.css?v=20261123-r31-contrast';
+for(const page of ['index.html','lite/index.html','web/account-embedded.html']){
+ const html=readFileSync(join(OUTPUT,page),'utf8');
+ assert(html.includes(contrastAsset),'Missing R31 light/dark account UI on '+page);
+}
+for(const worker of ['sw.js','lite/sw.js']){
+ assert(readFileSync(join(OUTPUT,worker),'utf8').includes(contrastAsset),
+  'Missing R31 contrast cache entry in '+worker);
+}
+const contrastCss=readFileSync(join(OUTPUT,'web/account-contrast-r31.css'),'utf8');
+for(const token of ['section.search-card > .account-line',
+  '#mstProfilesWeb','#mstWebCount','#modeSection','#paymentArea',
+  '#autotaxTeamMembersPanel','#autotaxTeamUsagePanel']){
+ assert(contrastCss.includes(token),'R31 contrast rule missing: '+token);
+}
 // The right-click guard must load for every rendered AutoTax route. It
 // cannot block OS screenshots; Android native FLAG_SECURE is handled by APK.
 for(const page of stats.html){

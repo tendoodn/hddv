@@ -209,6 +209,9 @@ function showPaymentActionStatus(message=""){
  status.textContent=message;status.hidden=!message;
 }
 function closePayment(){
+ const ownerPopup=$("paymentArea");
+ if(ownerPopup?.dataset.atCheckoutOwner==='tendoo365')
+  ownerPopup.dispatchEvent(new Event('autotax:close-shared-checkout'));
  ++paymentRequestEpoch;
  $("paymentQrLoading").hidden=true;
  $("paymentCountdown").closest('[role="timer"]').hidden=true;
@@ -227,6 +230,7 @@ function closePayment(){
  const popup=$("paymentArea");
  if(popup.open)popup.close();
  popup.hidden=true;
+ delete popup.dataset.atCheckoutOwner;
  $("paymentQr").removeAttribute("src");
  $("paymentCouponCode").disabled=false;
  $("applyPaymentCoupon").disabled=false;
@@ -793,6 +797,7 @@ async function buy(packageCode,button,options={}){
  // the server has created a real order with a validated amount and expiry.
  closePayment();
  const requestEpoch=paymentRequestEpoch;
+ $('paymentArea').dataset.atCheckoutOwner='autotax';
  $('paymentArea').hidden=false;
  if(!$('paymentArea').open)$('paymentArea').showModal();
  $('paymentInfo').textContent='Đang tạo đơn '+packageCode+' và mã QR bảo mật…';
@@ -927,6 +932,7 @@ async function buy(packageCode,button,options={}){
  }
 }
 $("applyPaymentCoupon").addEventListener("click",()=>{
+ if($("paymentArea").dataset.atCheckoutOwner==='tendoo365')return;
  if(!paymentOrder)return showMessage("Chưa có QR để áp dụng mã.",true);
  const coupon=$("paymentCouponCode").value.trim().toUpperCase();
  void buy(paymentOrder.packageCode,$("applyPaymentCoupon"),{coupon,replaceId:paymentOrder.id,
@@ -1043,9 +1049,13 @@ $("usageMode").addEventListener("change",async e=>{
  try{await rpc("autotax_set_usage_mode_v118",{p_mode:selected});await refresh()}
  catch(error){showMessage(prettyError(error),true);e.target.value=state?.mode||"mst"}
 });
-$("closePaymentBtn").addEventListener("click",closePayment);
+$("closePaymentBtn").addEventListener("click",()=>{
+ if($("paymentArea").dataset.atCheckoutOwner==='tendoo365')return;
+ closePayment();
+});
 $("paymentArea").addEventListener("cancel",e=>e.preventDefault());
 $("downloadPaymentQr").addEventListener("click",async()=>{
+ if($("paymentArea").dataset.atCheckoutOwner==='tendoo365')return;
  const btn=$("downloadPaymentQr"),src=$("paymentQr").src;
  if(!paymentOrder||paymentOrder.expired||paymentOrder.completed||!src||$("paymentQr").hidden)return;
  btn.disabled=true;
@@ -1063,7 +1073,10 @@ $("downloadPaymentQr").addEventListener("click",async()=>{
   showMessage("Ảnh QR đã mở ở tab mới; nếu trình duyệt chặn tải, hãy chọn Lưu ảnh.",true);
  }finally{btn.disabled=$("paymentQr").hidden}
 });
-$("checkPaymentBtn").addEventListener("click",()=>{void checkPaymentStatus(true)});
+$("checkPaymentBtn").addEventListener("click",()=>{
+ if($("paymentArea").dataset.atCheckoutOwner==='tendoo365')return;
+ void checkPaymentStatus(true);
+});
 $("closePaymentSuccessBtn").addEventListener("click",closePaymentSuccess);
 // Force-password reset uses the signed-in token, validated again by Supabase.
 const resetDialog=$('forcedPasswordDialog');

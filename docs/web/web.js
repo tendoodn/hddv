@@ -550,7 +550,8 @@ async function refreshAccountCore(epoch){
     client.rpc('autotax_my_entitlements_v118'),
     client.rpc('addon_list_my_mst_assignments'),
     resetPromise,
-    client.rpc('autotax_tracuu_access_v1').catch(error=>({data:null,error}))
+    Promise.resolve().then(()=>client.rpc('autotax_tracuu_access_v1'))
+     .catch(error=>({data:null,error}))
    ]);
   if(epoch!==accountRefreshEpoch||account?.id!==requestedUserId)return;
    if(tier?.error)console.warn('Chưa nhận được quyền TRACUU:',tier.error.message);

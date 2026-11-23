@@ -6,6 +6,7 @@
 /* Remove the duplicate mode chooser without touching its server-synced DOM.
  * Full Web has an otherwise-empty account row; Lite retains its user/avatar
  * controls there, so hiding the whole row on Lite would break account access. */
+html body section.search-card #webAccountModeSlot #webModeControls,
 html body section.search-card #webModeControls {
   display:none!important;
 }

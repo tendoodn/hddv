@@ -487,108 +487,74 @@ html.at-user-embed[data-at-ui-theme="light"] #mstAllowHelp:not([hidden]){
  background:#edf3f9!important;color:#27394d!important;
  -webkit-text-fill-color:#27394d!important;border-left:3px solid #3d79ad!important
 }
-/* Dark checkout: use an opaque dark surface, readable account details and
- * a charcoal discount section rather than legacy pink and near-white cards. */
-html.at-user-embed[data-at-ui-theme="dark"] body #paymentArea[open].autotax-payment-modal{
- background:#202127!important;background-image:none!important;
- color:#f3f5fa!important;border-color:#505966!important;color-scheme:dark!important
+/* R40 authoritative checkout palette. It replaces the previous R31/R39
+ * duplicate light/dark rules; the original VietQR image is left untouched. */
+html.at-user-embed[data-at-ui-theme="dark"] #paymentArea{
+ --at-pay-surface:#202127;--at-pay-ink:#f3f5fa;
+ --at-pay-muted:#d7dee8;--at-pay-border:#505966;
+ --at-pay-info:#30343e;--at-pay-info-border:#5d6573;
+ --at-pay-coupon:#292e37;--at-pay-field:#1d242e;
+ --at-pay-btn:#34313a;--at-pay-placeholder:#c1cad7;
 }
-html.at-user-embed[data-at-ui-theme="dark"] body #paymentArea[open] #paymentInfo.notice{
- background:#30333c!important;background-image:none!important;
- color:#f3f5fa!important;-webkit-text-fill-color:#f3f5fa!important;
- border:1px solid #5d6573!important;opacity:1!important
+html.at-user-embed[data-at-ui-theme="light"] #paymentArea{
+ --at-pay-surface:#fff;--at-pay-ink:#1c293a;
+ --at-pay-muted:#49586a;--at-pay-border:#cbd5e1;
+ --at-pay-info:#f4f6fa;--at-pay-info-border:#ced7e4;
+ --at-pay-coupon:#f6f8fb;--at-pay-field:#fff;
+ --at-pay-btn:#eef2f7;--at-pay-placeholder:#5d6c7c;
 }
-html.at-user-embed[data-at-ui-theme="dark"] body #paymentArea[open] .autotax-coupon-box{
- background:#292e37!important;background-image:none!important;
- border:1px solid #566170!important;color:#f1f5fa!important
+html.at-user-embed[data-at-ui-theme] body #paymentArea.autotax-payment-modal{
+ background:var(--at-pay-surface)!important;background-image:none!important;
+ color:var(--at-pay-ink)!important;border:1px solid var(--at-pay-border)!important;
+ box-shadow:0 24px 65px #0007!important;
 }
-html.at-user-embed[data-at-ui-theme="dark"] body #paymentArea[open] .autotax-coupon-box :is(label,#paymentCouponStatus){
- color:#e9edf5!important;-webkit-text-fill-color:#e9edf5!important;opacity:1!important
+html.at-user-embed[data-at-ui-theme="dark"] body #paymentArea{
+ color-scheme:dark!important;
 }
-html.at-user-embed[data-at-ui-theme="dark"] body #paymentArea[open] #paymentCouponCode{
- background:#1d242e!important;color:#fff!important;-webkit-text-fill-color:#fff!important;
- border-color:#7a8595!important
+html.at-user-embed[data-at-ui-theme="light"] body #paymentArea{
+ color-scheme:light!important;
 }
-html.at-user-embed[data-at-ui-theme="dark"] body #paymentArea[open] .payment-qr-controls button{
- min-height:44px!important;background:#34313a!important;color:#f7f7fa!important;
- -webkit-text-fill-color:#f7f7fa!important;border-color:#756b77!important
+html.at-user-embed[data-at-ui-theme] body #paymentArea
+ :is(#paymentHeading,.payment-timer,.payment-qr-loading,.payment-terms,#paymentActionStatus){
+ color:var(--at-pay-ink)!important;-webkit-text-fill-color:var(--at-pay-ink)!important;
+ opacity:1!important;text-shadow:none!important;
 }
-html.at-user-embed[data-at-ui-theme="light"] body #paymentArea[open] #paymentInfo.notice{
- background:#f8e9ec!important;background-image:none!important;
- color:#582336!important;-webkit-text-fill-color:#582336!important;
- border:1px solid #dfb5c0!important;opacity:1!important
+html.at-user-embed[data-at-ui-theme] body #paymentArea #paymentInfo.notice{
+ background:var(--at-pay-info)!important;background-image:none!important;
+ color:var(--at-pay-ink)!important;-webkit-text-fill-color:var(--at-pay-ink)!important;
+ border:1px solid var(--at-pay-info-border)!important;
+ opacity:1!important;text-shadow:none!important;
 }
-html.at-user-embed[data-at-ui-theme="light"] body #paymentArea[open] .autotax-coupon-box{
- background:#fbf6f8!important;border:1px solid #dbbfca!important
+html.at-user-embed[data-at-ui-theme] body #paymentArea .autotax-coupon-box{
+ background:var(--at-pay-coupon)!important;background-image:none!important;
+ border:1px solid var(--at-pay-border)!important;color:var(--at-pay-ink)!important;
 }
-
-/* Payment dialog: retain existing QR image and responsive dimensions. */
-html[data-at-ui-theme="dark"] #paymentArea.autotax-payment-modal {
-  background:#222329!important;color:#f4f6fa!important;
-  border-color:#5d5360!important;
+html.at-user-embed[data-at-ui-theme] body #paymentArea .autotax-coupon-box
+ :is(label,#paymentCouponStatus){
+ color:var(--at-pay-ink)!important;-webkit-text-fill-color:var(--at-pay-ink)!important;
+ opacity:1!important;text-shadow:none!important;
 }
-html[data-at-ui-theme="dark"] #paymentArea :is(#paymentHeading,.payment-timer,
-  .payment-qr-loading,.payment-terms,#paymentActionStatus) {
-  color:#f4f6fa!important;-webkit-text-fill-color:#f4f6fa!important;opacity:1!important;
+html.at-user-embed[data-at-ui-theme] body #paymentArea #paymentCouponCode{
+ background:var(--at-pay-field)!important;color:var(--at-pay-ink)!important;
+ -webkit-text-fill-color:var(--at-pay-ink)!important;
+ border:1px solid var(--at-pay-border)!important;opacity:1!important;
 }
-html[data-at-ui-theme="dark"] #paymentArea #paymentInfo {
-  background:#343038!important;border:1px solid #68515a!important;
-  color:#fff3f5!important;-webkit-text-fill-color:#fff3f5!important;
-  opacity:1!important;
+html.at-user-embed[data-at-ui-theme] body #paymentArea #paymentCouponCode::placeholder{
+ color:var(--at-pay-placeholder)!important;
+ -webkit-text-fill-color:var(--at-pay-placeholder)!important;opacity:1!important;
 }
-html[data-at-ui-theme="dark"] #paymentArea .autotax-coupon-box {
-  background:#292a32!important;border:1px dashed #ad7282!important;
-  color:#f1f5fb!important;
+html.at-user-embed[data-at-ui-theme] body #paymentArea
+ :is(.payment-qr-controls button,#applyPaymentCoupon){
+ background:var(--at-pay-btn)!important;color:var(--at-pay-ink)!important;
+ -webkit-text-fill-color:var(--at-pay-ink)!important;
+ border:1px solid var(--at-pay-border)!important;
+ min-height:42px!important;opacity:1!important;
 }
-html[data-at-ui-theme="dark"] #paymentArea .autotax-coupon-box label,
-html[data-at-ui-theme="dark"] #paymentArea #paymentCouponStatus {
-  color:#ecf1fa!important;-webkit-text-fill-color:#ecf1fa!important;opacity:1!important;
+html.at-user-embed[data-at-ui-theme] body #paymentArea .payment-qr{
+ background:#fff!important;
 }
-html[data-at-ui-theme="dark"] #paymentArea #paymentCouponCode {
-  background:#1a202a!important;color:#fff!important;
-  -webkit-text-fill-color:#fff!important;border:1px solid #8791a1!important;
-  opacity:1!important;
-}
-html[data-at-ui-theme="dark"] #paymentArea #paymentCouponCode::placeholder {
-  color:#c8ced7!important;opacity:1!important;-webkit-text-fill-color:#c8ced7!important;
-}
-html[data-at-ui-theme="dark"] #paymentArea .payment-qr-controls button,
-html[data-at-ui-theme="dark"] #paymentArea #applyPaymentCoupon {
-  background:#36313b!important;border:1px solid #756675!important;
-  color:#fafafa!important;-webkit-text-fill-color:#fafafa!important;
-}
-html[data-at-ui-theme="light"] #paymentArea.autotax-payment-modal {
-  background:#fff!important;color:#192331!important;border-color:#e1c7cf!important;
-}
-html[data-at-ui-theme="light"] #paymentArea :is(#paymentHeading,.payment-timer,
-  .payment-qr-loading,.payment-terms,#paymentActionStatus) {
-  color:#253246!important;-webkit-text-fill-color:#253246!important;opacity:1!important;
-}
-html[data-at-ui-theme="light"] #paymentArea #paymentInfo {
-  background:#fff2f4!important;border:1px solid #f0bec8!important;
-  color:#7e1230!important;-webkit-text-fill-color:#7e1230!important;opacity:1!important;
-}
-html[data-at-ui-theme="light"] #paymentArea .autotax-coupon-box {
-  background:#fffbfc!important;border-color:#e5a9b6!important;
-}
-html[data-at-ui-theme="light"] #paymentArea .autotax-coupon-box label,
-html[data-at-ui-theme="light"] #paymentArea #paymentCouponStatus {
-  color:#334155!important;-webkit-text-fill-color:#334155!important;opacity:1!important;
-}
-html[data-at-ui-theme="light"] #paymentArea #paymentCouponCode {
-  background:#fff!important;color:#182330!important;-webkit-text-fill-color:#182330!important;
-  border-color:#aeb8c6!important;
-}
-html[data-at-ui-theme="light"] #paymentArea #paymentCouponCode::placeholder {
-  color:#66778b!important;opacity:1!important;
-}
-html[data-at-ui-theme="light"] #paymentArea .payment-qr-controls button,
-html[data-at-ui-theme="light"] #paymentArea #applyPaymentCoupon {
-  background:#f8f6f9!important;border-color:#b9a5b2!important;
-  color:#283142!important;-webkit-text-fill-color:#283142!important;
-}
-#paymentArea :is(#paymentCountdown,#paymentHeading) {
-  font-weight:800!important;opacity:1!important;
+html.at-user-embed[data-at-ui-theme] body #paymentArea :is(#paymentCountdown,#paymentHeading){
+ font-weight:800!important;opacity:1!important;
 }
 
 /* Team member/usage tables: true light/dark palettes, no black cells on white.

@@ -79,17 +79,18 @@ html.at-workspace-route[data-at-sidebar="collapsed"]:not(.autotax-auth-gated)
 html.at-workspace-route[data-at-sidebar="collapsed"]:not(.autotax-auth-gated)
  #atSidebar .at-side-downloads #atSideDownloadBundle{
  display:flex!important;visibility:visible!important;pointer-events:auto!important;
- width:32px!important;min-width:0!important;min-height:35px!important;
- padding:5px 2px!important;align-items:center!important;justify-content:center!important;
- background:#e00024!important;border:1px solid #e00024!important;
- color:#fff!important;-webkit-text-fill-color:#fff!important;
+ width:30px!important;min-width:30px!important;max-width:30px!important;
+ min-height:32px!important;height:32px!important;
+ padding:0!important;align-items:center!important;justify-content:center!important;
+ background:var(--at-raised)!important;border:1px solid #159d55!important;
+ color:var(--at-ink)!important;-webkit-text-fill-color:var(--at-ink)!important;
  border-radius:8px!important;gap:0!important;
 }
 html.at-workspace-route[data-at-sidebar="collapsed"]:not(.autotax-auth-gated)
  #atSidebar .at-side-downloads #atSideDownloadBundle .at-side-copy{display:none!important}
 html.at-workspace-route[data-at-sidebar="collapsed"]:not(.autotax-auth-gated)
  #atSidebar .at-side-downloads #atSideDownloadBundle .at-side-icon{
- color:#fff!important;-webkit-text-fill-color:#fff!important;font-size:20px!important;
+ color:var(--at-ink)!important;-webkit-text-fill-color:var(--at-ink)!important;font-size:18px!important;
 }
 /* A compact theme control is accessible even on mobile without a sidebar. */
 

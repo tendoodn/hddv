@@ -33,7 +33,7 @@
   else root.dataset.atSidebar=expanded?'collapsed':'expanded';
   syncNavState();
  };
- edge.addEventListener('click',toggleSidebar);
+ edge.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();toggleSidebar();});
  new MutationObserver(syncNavState).observe(root,{
   attributes:true,attributeFilter:['data-at-sidebar']
  });

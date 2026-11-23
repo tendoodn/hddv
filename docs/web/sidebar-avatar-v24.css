@@ -56,7 +56,8 @@ html.at-workspace-route body > #atSidebarEdgeToggle {
   left:var(--at-side-edge-x);top:var(--at-side-divider-y);
   transform:translate(-50%,-50%)!important;
   animation:none!important;
-  width:30px;height:30px;z-index:115;
+  width:30px;height:30px;z-index:2000!important;
+  pointer-events:auto!important;touch-action:manipulation!important;
   padding:0;border-radius:50%;border:1px solid var(--at-border);
   background:var(--at-nav);color:var(--at-ink);
   box-shadow:0 2px 8px #0002;cursor:pointer;
@@ -136,18 +137,65 @@ html.at-workspace-route #atSidebar .at-side-quick-actions .at-side-theme-control
 html.at-workspace-route #atSidebar .at-side-quick-actions #webLiteHeader .at-side-icon{
   flex:0 0 16px!important;width:16px!important;min-width:16px!important;font-size:14px!important;
 }
-html[data-at-sidebar="collapsed"].at-workspace-route #atSidebar .at-side-quick-actions{
-  gap:2px;
+/* R40: collapsed desktop rail has logout, one green-LED download,
+   and one yellow-LED theme action. Lite/full is available only expanded. */
+html.at-workspace-route[data-at-sidebar="collapsed"]:not(.autotax-auth-gated)
+ #atSidebar .at-side-bottom{
+  box-sizing:border-box!important;display:flex!important;
+  flex-direction:column!important;align-items:center!important;
+  justify-content:flex-end!important;gap:7px!important;
+  padding:5px 0 8px!important;margin:0!important;width:100%!important;
+  min-width:0!important;overflow:visible!important;
 }
-html[data-at-sidebar="collapsed"].at-workspace-route #atSidebar .at-side-quick-actions #webLiteHeader,
-html[data-at-sidebar="collapsed"].at-workspace-route #atSidebar .at-side-quick-actions #atSidebarThemeToggle{
-  font-size:0!important;padding:0!important;width:23px!important;min-height:33px!important;height:33px!important;
+html.at-workspace-route[data-at-sidebar="collapsed"]:not(.autotax-auth-gated)
+ #atSidebar :is(.at-side-downloads,.at-side-quick-actions,.at-side-theme-control){
+  box-sizing:border-box!important;display:flex!important;
+  flex-direction:column!important;align-items:center!important;
+  justify-content:center!important;width:100%!important;
+  min-width:0!important;max-width:100%!important;
+  padding:0!important;margin:0!important;gap:0!important;
+  overflow:visible!important;
 }
-html[data-at-sidebar="collapsed"].at-workspace-route #atSidebar .at-side-quick-actions #atSidebarThemeToggle:before{
-  content:"◐";font-size:16px;line-height:1;
+html.at-workspace-route[data-at-sidebar="collapsed"]:not(.autotax-auth-gated)
+ #atSidebar .at-side-quick-actions #webLiteHeader{
+  display:none!important;visibility:hidden!important;pointer-events:none!important;
 }
-html[data-at-sidebar="collapsed"].at-workspace-route #atSidebar .at-side-quick-actions #webLiteHeader .at-side-icon{
-  display:grid!important;font-size:15px!important;
+html.at-workspace-route[data-at-sidebar="collapsed"]:not(.autotax-auth-gated)
+ #atSidebar :is(#atSideLogout,#atSideDownloadBundle,#atSidebarThemeToggle){
+  box-sizing:border-box!important;display:flex!important;position:relative!important;
+  width:30px!important;min-width:30px!important;max-width:30px!important;
+  height:32px!important;min-height:32px!important;max-height:32px!important;
+  padding:0!important;margin:0 auto!important;
+  align-items:center!important;justify-content:center!important;gap:0!important;
+  border-radius:8px!important;border:1px solid var(--at-border)!important;
+  background:var(--at-raised)!important;color:var(--at-ink)!important;
+  -webkit-text-fill-color:var(--at-ink)!important;
+  font-size:0!important;text-decoration:none!important;line-height:1!important;
+  box-shadow:none!important;transform:none!important;
+  overflow:visible!important;cursor:pointer!important;
+}
+html.at-workspace-route[data-at-sidebar="collapsed"]:not(.autotax-auth-gated)
+ #atSidebar #atSideLogout .at-side-icon,
+html.at-workspace-route[data-at-sidebar="collapsed"]:not(.autotax-auth-gated)
+ #atSidebar #atSideDownloadBundle .at-side-icon{
+  display:grid!important;place-items:center!important;
+  flex:0 0 auto!important;width:22px!important;min-width:22px!important;
+  height:25px!important;font-size:18px!important;line-height:1!important;
+  color:var(--at-ink)!important;-webkit-text-fill-color:var(--at-ink)!important;
+}
+html.at-workspace-route[data-at-sidebar="collapsed"]:not(.autotax-auth-gated)
+ #atSidebar #atSidebarThemeToggle::before{
+  content:"◐"!important;display:block!important;font-size:18px!important;
+  line-height:1!important;color:var(--at-ink)!important;
+  -webkit-text-fill-color:var(--at-ink)!important;
+}
+html.at-workspace-route[data-at-sidebar="collapsed"]:not(.autotax-auth-gated)
+ #atSidebar #atSideDownloadBundle{
+  background:var(--at-raised)!important;border-color:#159d55!important;
+}
+html.at-workspace-route[data-at-sidebar="collapsed"]:not(.autotax-auth-gated)
+ #atSidebar #atSidebarThemeToggle{
+  background:var(--at-raised)!important;border-color:#d6b21d!important;
 }
 /* Canonical LED border for the four sidebar actions. One selector,
    one animation, no competing pseudo-layer from the mobile CSS file. */
@@ -158,7 +206,7 @@ html[data-at-sidebar="collapsed"].at-workspace-route #atSidebar .at-side-quick-a
  to{--at-sidebar-led-angle:360deg}
 }
 html.at-workspace-route #atSidebar :is(
- #extensionHeaderDownloadBtn,#appsHeaderDownloadBtn,
+ #extensionHeaderDownloadBtn,#appsHeaderDownloadBtn,#atSideDownloadBundle,
  #webLiteHeader,#atSidebarThemeToggle){
  position:relative!important;isolation:isolate!important;overflow:visible!important;
  --at-sidebar-led-rgb:239,68,68;
@@ -166,11 +214,11 @@ html.at-workspace-route #atSidebar :is(
 html.at-workspace-route #atSidebar #atSidebarThemeToggle{
  --at-sidebar-led-rgb:234,179,8;
 }
-html.at-workspace-route #atSidebar #webLiteHeader{
+html.at-workspace-route #atSidebar :is(#webLiteHeader,#atSideDownloadBundle){
  --at-sidebar-led-rgb:34,197,94;
 }
 html.at-workspace-route #atSidebar :is(
- #extensionHeaderDownloadBtn,#appsHeaderDownloadBtn,
+ #extensionHeaderDownloadBtn,#appsHeaderDownloadBtn,#atSideDownloadBundle,
  #webLiteHeader,#atSidebarThemeToggle)::after{
  content:""!important;
  position:absolute!important;inset:-2px!important;
@@ -186,7 +234,7 @@ html.at-workspace-route #atSidebar :is(
  animation:atSidebarLedTravel 3.8s linear infinite!important;
 }
 html.at-workspace-route #atSidebar :is(
- #extensionHeaderDownloadBtn,#appsHeaderDownloadBtn,
+ #extensionHeaderDownloadBtn,#appsHeaderDownloadBtn,#atSideDownloadBundle,
  #webLiteHeader,#atSidebarThemeToggle):hover::after{
  filter:drop-shadow(0 0 4px rgba(var(--at-sidebar-led-rgb),.65));
  animation-duration:2.6s!important;
@@ -194,9 +242,39 @@ html.at-workspace-route #atSidebar :is(
 @media(prefers-reduced-motion:reduce){
  html.at-workspace-route #atSidebar :is(
   #extensionHeaderDownloadBtn,#appsHeaderDownloadBtn,
-  #webLiteHeader,#atSidebarThemeToggle)::after{
+  #webLiteHeader,#atSidebarThemeToggle,#atSideDownloadBundle)::after{
   animation:none!important;--at-sidebar-led-angle:320deg;
  }
+}
+
+/* R40: explicit profile action above the permission/account iframe.
+ * It reuses AutoTaxWebAccount.openProfile(), the same dialog as the avatar. */
+html.at-workspace-route:not(.autotax-auth-gated) body
+ #atAccountPanel .at-account-profile-action{
+  box-sizing:border-box!important;flex:0 0 52px!important;
+  display:flex!important;align-items:center!important;justify-content:flex-start!important;
+  padding:6px clamp(10px,1.7vw,20px)!important;
+  border-bottom:1px solid var(--at-border)!important;
+  background:var(--at-surface)!important;
+}
+html.at-workspace-route:not(.autotax-auth-gated) body
+ #atAccountPanel #atAccountProfileOpen{
+  width:auto!important;max-width:100%!important;min-height:37px!important;
+  padding:8px 14px!important;margin:0!important;
+  border-radius:9px!important;border:1px solid var(--at-border)!important;
+  background:var(--at-raised)!important;color:var(--at-ink)!important;
+  -webkit-text-fill-color:var(--at-ink)!important;
+  font:750 13px/1.3 Inter,Arial,sans-serif!important;
+  cursor:pointer!important;transform:none!important;
+}
+html.at-workspace-route:not(.autotax-auth-gated) body
+ #atAccountPanel #atAccountProfileOpen:hover{
+  background:var(--at-soft)!important;border-color:var(--at-accent)!important;
+  transform:none!important;
+}
+html.at-workspace-route:not(.autotax-auth-gated) body
+ #atAccountPanel #atAccountFrame{
+  flex:1 1 auto!important;min-height:0!important;height:auto!important;
 }
 
 /* An inbox dialog stays over the currently displayed invoice, account, team

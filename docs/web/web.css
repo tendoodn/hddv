@@ -309,16 +309,19 @@ html[data-at-theme="light"] .mst-picker-choice .mst-picker-head>.mst-picker-perm
  flex-wrap:wrap;padding:9px 0 12px;font-size:12px;color:var(--at-ink,#d6eaf4)}
 .result-page-nav button{min-height:32px;padding:6px 9px;font-size:11px}
 .result-page-nav button:disabled{opacity:.4;cursor:default}
-html[data-at-theme="light"] body .result-page-nav,
-html[data-at-theme="light"] body .result-page-nav :is(.result-page-size-label,#resultPageInfo,.result-page-info){
- color:#26364b!important;-webkit-text-fill-color:#26364b!important;opacity:1!important
+html[data-at-theme="light"] body #resultPageNav,
+html[data-at-theme="light"] body #resultPageInfo,
+html[data-at-theme="light"] body #resultPageNav :is(.result-page-size-label,.result-page-info){
+ color:#26364b!important;-webkit-text-fill-color:#26364b!important;
+ opacity:1!important;visibility:visible!important;filter:none!important;
+ text-shadow:none!important;mix-blend-mode:normal!important
 }
 html[data-at-theme="light"] body .result-page-nav button:disabled{
  opacity:.7!important;color:#455569!important;-webkit-text-fill-color:#455569!important;
  background:#f3f6fa!important;border-color:#c4cfdb!important
 }
 html[data-at-theme="dark"] body .result-page-nav,
-html[data-at-theme="dark"] body .result-page-nav .result-page-size-label{
+html[data-at-theme="dark"] body .result-page-nav :is(.result-page-size-label,#resultPageInfo){
  color:#e1ebf4!important;-webkit-text-fill-color:#e1ebf4!important
 }
 #invoiceDetailDialog{width:min(1240px,96vw);max-width:96vw;padding:clamp(10px,2vw,20px)}

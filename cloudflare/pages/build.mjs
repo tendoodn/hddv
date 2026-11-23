@@ -96,7 +96,7 @@ const REQUIRED=['index.html','lite/index.html','web/account-embedded.html','admi
 for(const file of REQUIRED)assert(existsSync(join(OUTPUT,file)),'Missing critical website file: '+file);
 // Regression guard: the same contrast stylesheet must reach both workspace
 // shells and the embedded account dialog, including mobile/PWA presentations.
-const contrastAsset='/web/account-contrast-r31.css?v=20261123-ui-r39';
+const contrastAsset='/web/account-contrast-r31.css?v=20261123-rail-r40';
 for(const page of ['index.html','lite/index.html','web/account-embedded.html']){
  const html=readFileSync(join(OUTPUT,page),'utf8');
  assert(html.includes(contrastAsset),'Missing R31 light/dark account UI on '+page);
@@ -237,11 +237,11 @@ for(const page of ['index.html','lite/index.html','web/account-embedded.html']){
    'Retired selectors in '+file);
  }
  if(page!=='web/account-embedded.html'){
-  for(const asset of ['/web/web.css?v=20261123-ui-r39',
-   '/web/sidebar-avatar-v24.css?v=20261123-ui-r39',
-   '/web/sidebar-avatar-v24.js?v=20261123-cssr34'])
+  for(const asset of ['/web/web.css?v=20261123-rail-r40',
+   '/web/sidebar-avatar-v24.css?v=20261123-rail-r40',
+   '/web/sidebar-avatar-v24.js?v=20261123-rail-r40'])
    assert(html.includes(asset),'Stale CSS/JS URL on '+page+': '+asset);
-  assert(html.indexOf('sidebar-avatar-v24.css?v=20261123-ui-r39')<html.indexOf('</head>'),
+  assert(html.indexOf('sidebar-avatar-v24.css?v=20261123-rail-r40')<html.indexOf('</head>'),
    'Sidebar CSS loaded after first paint: '+page);
   assert(!html.includes('autotax-test17-cta-border'),'Old LED CSS: '+page);
  }
@@ -256,6 +256,37 @@ for(const value of ['--at-mst-strip-bg','#mstProfilesWeb > .mst-quick-row',
  '#mstPermissionSearch::placeholder','#mstGrantUnlock']) {
  assert(accountContrast.includes(value),'R36 MST toolbar theme missing: '+value);
 }
+// R40: no more covered/unclickable chevron, duplicate collapsed actions
+// or hard-coded white checkout notices.
+for(const route of ['index.html','lite/index.html']){
+ const html=readFileSync(join(OUTPUT,route),'utf8');
+ assert(html.includes('id="atAccountProfileOpen"') &&
+  html.includes('data-at-go="settings-profile"'),
+  'Profile setting missing from '+route);
+ for(const uri of ['workspace-ui-v11.css?v=20261123-rail-r40',
+  'sidebar-avatar-v24.css?v=20261123-rail-r40',
+  'sidebar-avatar-v24.js?v=20261123-rail-r40',
+  'premium-shell-v2.js?v=20261123-rail-r40',
+  'web.css?v=20261123-rail-r40',
+  'account-contrast-r31.css?v=20261123-rail-r40'])
+  assert(html.includes(uri),'Stale R40 asset: '+uri+' in '+route);
+}
+const railCss=readFileSync(join(OUTPUT,'web/sidebar-avatar-v24.css'),'utf8');
+assert(railCss.includes('z-index:2000!important') &&
+ railCss.includes('#atSideLogout,#atSideDownloadBundle,#atSidebarThemeToggle') &&
+ railCss.includes('#atSidebar .at-side-quick-actions #webLiteHeader{') &&
+ railCss.includes('--at-sidebar-led-rgb:34,197,94;') &&
+ railCss.includes('--at-sidebar-led-rgb:234,179,8;'),
+ 'Collapsed rail must have 3 controls and correct LED colors');
+const r40Shell=readFileSync(join(OUTPUT,'web/premium-shell-v2.js'),'utf8');
+assert(r40Shell.includes("atAccountProfileOpen") &&
+ r40Shell.includes('AutoTaxWebAccount?.openProfile?.()'),
+ 'Profile action not wired to avatar popup');
+const r40Payment=readFileSync(join(OUTPUT,'web/account-contrast-r31.css'),'utf8');
+assert(r40Payment.includes('--at-pay-surface:#202127') &&
+ r40Payment.includes('#paymentInfo.notice') &&
+ !r40Payment.includes('background:#fff2f4!important'),
+ 'Checkout dark theme stale/duplicated');
 // R39: single geometry source for the edge chevron, reusable avatar popup,
 // readable invoice pagination and permission/checkout in both color modes.
 for(const page of ['index.html','lite/index.html']){
@@ -263,9 +294,9 @@ for(const page of ['index.html','lite/index.html']){
  assert(code.includes('data-at-go="settings-profile"'),'Missing profile entry on '+page);
  assert(code.includes('not(#atSidebarEdgeToggle):not(#atSidebarToggle)'),
   'Old global hover translation still controls the sidebar: '+page);
- for(const uri of ['/web/web.css?v=20261123-ui-r39',
-   '/web/sidebar-avatar-v24.css?v=20261123-ui-r39',
-   '/web/premium-shell-v2.js?v=20261123-ui-r39'])
+ for(const uri of ['/web/web.css?v=20261123-rail-r40',
+   '/web/sidebar-avatar-v24.css?v=20261123-rail-r40',
+   '/web/premium-shell-v2.js?v=20261123-rail-r40'])
   assert(code.includes(uri),'Stale R39 asset on '+page+': '+uri);
 }
 const edgeCss=readFileSync(join(OUTPUT,'web/sidebar-avatar-v24.css'),'utf8');
@@ -277,11 +308,11 @@ assert(navigation.includes("type==='settings-profile'") &&
  'Profile settings should open the original avatar profile popup');
 const accountThemeCss=readFileSync(join(OUTPUT,'web/account-contrast-r31.css'),'utf8');
 for(const token of ['#mstAllowHelp:not([hidden])',
- '#paymentArea[open] #paymentInfo.notice',
- '#paymentArea[open] .autotax-coupon-box'])
+ '#paymentArea #paymentInfo.notice',
+ '#paymentArea .autotax-coupon-box'])
  assert(accountThemeCss.includes(token),'Missing R39 account theme rule: '+token);
 const invoiceCss=readFileSync(join(OUTPUT,'web/web.css'),'utf8');
-assert(invoiceCss.includes('html[data-at-theme="light"] body .result-page-nav'),
+assert(invoiceCss.includes('html[data-at-theme="light"] body #resultPageNav'),
  'Unreadable invoice pagination when using light theme');
 // R38: fail deployment if embedded account theme syncing or form alignment regresses.
 const themeRuntime=readFileSync(join(OUTPUT,'theme-browser-v13.js'),'utf8');
@@ -321,7 +352,7 @@ assert(!sideJs.includes('followEdge(')&&!sideJs.includes('appendChild(edge)'),
  'Legacy sidebar positioning still active');
 for(const worker of ['sw.js','lite/sw.js']){
  const js=readFileSync(join(OUTPUT,worker),'utf8');
- assert(js.includes('v148-ui-r39'),'Stale service worker cache: '+worker);
+ assert(js.includes('v149-rail-r40'),'Stale service worker cache: '+worker);
  const match=js.match(/const\s+(?:STATIC|STATIC_ASSETS)\s*=\s*\[([\s\S]*?)\]/);
  assert(match,'Missing static asset list: '+worker);
  const paths=[...match[1].matchAll(/['"]([^'"]+)['"]/g)].map(m=>m[1].split('?')[0]);

@@ -212,6 +212,12 @@
  toggle?.addEventListener('click',()=>{
   if(!guest())window.AutoTaxWebAccount?.openProfile?.();
  });
+ // Same profile dialog as clicking the avatar, also available above the
+ // MST entitlement settings panel. No duplicate account form is created.
+ $('atAccountProfileOpen')?.addEventListener('click',()=>{
+  if(!guest())window.AutoTaxWebAccount?.openProfile?.();
+ });
+
  if(!window.AutoTaxMobileNav)$('atSidebarBackdrop')?.addEventListener('click',()=>closeMobile());
  document.addEventListener('click',event=>{
   const btn=event.target.closest('[data-at-go]');

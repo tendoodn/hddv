@@ -316,3 +316,28 @@ html.at-workspace-route[data-at-sidebar="collapsed"]:not(.autotax-auth-gated) bo
   border-radius:9px!important
  }
 }
+
+/* R65: QR popups inherit the actively selected UI theme, never OS preference.
+   Keep the QR barcode itself on a white backing for scanning reliability. */
+html[data-at-ui-theme="dark"] :is(#paymentArea,#data365PaymentDialog,#tendoo365PaymentDialog){
+ color-scheme:dark!important;
+ background:#20252c!important;color:#f1f5f9!important;
+ border-color:#596679!important;
+}
+html[data-at-ui-theme="light"] :is(#paymentArea,#data365PaymentDialog,#tendoo365PaymentDialog){
+ color-scheme:light!important;
+ background:#fff!important;color:#1e293b!important;
+ border-color:#cbd5e1!important;
+}
+html[data-at-ui-theme="dark"] :is(#paymentArea,#data365PaymentDialog,#tendoo365PaymentDialog)
+ :is(input,select,textarea){
+ background:#293241!important;color:#f1f5f9!important;border-color:#64748b!important;
+}
+html[data-at-ui-theme="light"] :is(#paymentArea,#data365PaymentDialog,#tendoo365PaymentDialog)
+ :is(input,select,textarea){
+ background:#fff!important;color:#1e293b!important;border-color:#cbd5e1!important;
+}
+html[data-at-ui-theme] :is(#paymentArea,#data365PaymentDialog,#tendoo365PaymentDialog)
+ :is(img.payment-qr,img.qr,#paymentQr){
+ background:#fff!important;
+}

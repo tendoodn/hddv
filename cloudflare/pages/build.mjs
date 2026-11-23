@@ -95,9 +95,20 @@ const REQUIRED=['index.html','lite/index.html','web/account-embedded.html','admi
   'web/account-contrast-r31.css',
  'assets/content-protection-v1.js', 'tp/index.html', 'tp/style.css', 'tp/app.js', 'tp/documents.js', 'tp/engine.js', 'tp/config.js'];
 for(const file of REQUIRED)assert(existsSync(join(OUTPUT,file)),'Missing critical website file: '+file);
-const tpSettings=readFileSync(join(OUTPUT,'tp/config.js'),'utf8');
+const tpSettingsPath=join(OUTPUT,'tp/config.js');
+const tpSettings=readFileSync(tpSettingsPath,'utf8');
 assert(tpSettings.includes('lmecmprzajyrnfrxfcuq'),'TP cannot point to AutoTax Supabase');
 if(/wasmAvailable:\s*true/.test(tpSettings))assert(existsSync(join(OUTPUT,'tp/engine.wasm')),'Missing TP Rust binary when enabled');
+// Publishable browser keys are public by design, but must be taken solely from TP environment.
+// Never embed a secret/service-role key and never use AutoTax project credentials.
+const tpPublishableKey=String(process.env.TP_SUPABASE_PUBLISHABLE_KEY||'').trim();
+if(tpPublishableKey){
+ assert(/^sb_publishable_[A-Za-z0-9_-]{12,}$/.test(tpPublishableKey),
+  'TP_SUPABASE_PUBLISHABLE_KEY must be a modern, public Supabase publishable key');
+ assert(/publishableKey:\s*''/.test(tpSettings),'Expected an unconfigured TP-only key placeholder');
+ writeFileSync(tpSettingsPath,tpSettings.replace(/publishableKey:\s*''/,
+  'publishableKey: '+JSON.stringify(tpPublishableKey)),'utf8');
+}
 // Regression guard: the same contrast stylesheet must reach both workspace
 // shells and the embedded account dialog, including mobile/PWA presentations.
 const contrastAsset='/web/account-contrast-r31.css?v=20261123-modal-r37b';

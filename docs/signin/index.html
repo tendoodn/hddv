@@ -5544,7 +5544,58 @@ html.at-signin-page #webLoginDialog[data-at-auth-pinned="true"]
   border-radius:9px!important;
   background-clip:padding-box!important;
   position:relative!important;
-  left:-2px!important;
+  left:-1px!important;
+}
+</style>
+
+<style id="autotax-auth-status-input-polish-r28">
+/* Highlight only the successful sign-up verification prompt, not all statuses. */
+html.at-signin-page #webLoginDialog .web-dialog-status.autotax-signup-success:not([hidden]){
+  display:block!important;
+  box-sizing:border-box!important;
+  margin:3px 2px 4px!important;
+  padding:6px 8px!important;
+  border:1px solid rgba(224,45,77,.43)!important;
+  border-radius:9px!important;
+  background:rgba(230,41,76,.11)!important;
+  color:#a71b3b!important;
+  box-shadow:inset 0 0 0 1px rgba(224,45,77,.045)!important;
+  transform-origin:center center;
+  animation:at-signup-status-pulse-r28 3.2s ease-in-out infinite;
+}
+html.at-signin-page[data-at-theme="dark"] #webLoginDialog
+.web-dialog-status.autotax-signup-success:not([hidden]){
+  color:#ffccd6!important;
+  border-color:rgba(255,92,120,.46)!important;
+  background:rgba(250,49,91,.14)!important;
+}
+@keyframes at-signup-status-pulse-r28{
+  0%,100%{transform:scale(1)}
+  50%{transform:scale(.991)}
+}
+/* Inset the left clipped input corner within the existing swipe viewport. */
+html.at-signin-page #webLoginDialog[data-at-auth-pinned="true"]
+.at-auth-swipe-viewport input:is([type="text"],[type="email"],[type="password"]){
+  box-sizing:border-box!important;
+  margin-left:2px!important;
+  width:calc(100% - 4px)!important;
+  max-width:calc(100% - 4px)!important;
+}
+/* Enlarge the entire "Đã có tài khoản? Đăng nhập" sentence by 50%. */
+html.at-signin-page #webLoginDialog #webSignupForm p.at-auth-return-note,
+html.at-signin-page #webLoginDialog #webSignupForm p.at-auth-return-note button[data-auth-back]{
+  font-size:16.55px!important;
+  line-height:1.35!important;
+}
+@media(max-width:560px){
+  html.at-signin-page #webLoginDialog #webSignupForm p.at-auth-return-note,
+  html.at-signin-page #webLoginDialog #webSignupForm p.at-auth-return-note button[data-auth-back]{
+    font-size:14.18px!important;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  html.at-signin-page #webLoginDialog
+  .web-dialog-status.autotax-signup-success:not([hidden]){animation:none!important}
 }
 </style>
 </head>

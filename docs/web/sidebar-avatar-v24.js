@@ -8,6 +8,32 @@
  const avatar=$('atSideToggleAvatar'),greet=$('atSideGreeting'),text=$('atSideGreetingText');
  const webAvatar=$('webAvatar'),webGreeting=$('webGreeting');
  const settings=$('atSettingsSection');
+ const sidebar=$('atSidebar'),sidebarHead=sidebar?.querySelector('.at-side-head');
+ // The edge toggle lives in <body>, outside the sidebar stacking context.
+ // Use actual viewport geometry rather than 207/53px guesses: narrow collapsed
+ // rails, zoom, theme, and responsive CSS can all change its right boundary.
+ let anchorFrame=0,followFrames=0;
+ const measureEdge=()=>{
+  anchorFrame=0;
+  const rail=sidebar?.getBoundingClientRect();
+  const head=sidebarHead?.getBoundingClientRect();
+  if(rail?.width>0&&head?.height>0){
+   const x=(Math.round(rail.right*10)/10)+'px';
+   const y=(Math.round(head.bottom*10)/10)+'px';
+   if(edge.style.getPropertyValue('--at-side-edge-x')!==x)
+    edge.style.setProperty('--at-side-edge-x',x);
+   if(edge.style.getPropertyValue('--at-side-divider-y')!==y)
+    edge.style.setProperty('--at-side-divider-y',y);
+  }
+  if(followFrames>0){
+   followFrames--;
+   anchorFrame=requestAnimationFrame(measureEdge);
+  }
+ };
+ const followEdge=(frames=2)=>{
+  followFrames=Math.max(followFrames,frames);
+  if(!anchorFrame)anchorFrame=requestAnimationFrame(measureEdge);
+ };
  if(!toggle||!edge||!avatar||!greet||!text)return;
  // The edge control must paint over the account/pricing view (z-index 90).
  // A child of the fixed sidebar cannot escape its lower stacking context.
@@ -29,6 +55,8 @@
   toggle.setAttribute('aria-expanded',String(expanded));
   toggle.setAttribute('aria-label',expanded?'Thu gọn menu AutoTax':'Mở rộng menu AutoTax');
   toggle.title=expanded?'Thu gọn menu':'Mở rộng menu';
+  // Track each animation frame until the collapsed/expanded rail stops moving.
+  followEdge(32);
  };
  const toggleSidebar=()=>{
   const expanded=root.dataset.atSidebar==='expanded';
@@ -41,6 +69,13 @@
  new MutationObserver(syncNavState).observe(root,{
   attributes:true,attributeFilter:['data-at-sidebar']
  });
+ if('ResizeObserver'in window&&sidebar){
+  const observer=new ResizeObserver(()=>followEdge(2));
+  observer.observe(sidebar);
+  if(sidebarHead)observer.observe(sidebarHead);
+ }
+ sidebar?.addEventListener('transitionend',()=>followEdge(2));
+ window.addEventListener('resize',()=>followEdge(3),{passive:true});
  syncNavState();
 
  const syncAvatar=()=>{

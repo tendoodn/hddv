@@ -191,7 +191,7 @@ function renderPicker(){
    const permission=document.createElement('small');
    permission.className='mst-picker-permission';
    permission.append(document.createTextNode(
-    p.mst_allowed?'Đã cấp quyền sử dụng ':'Chưa cấp quyền sử dụng '
+    p.mst_allowed?'Đã cấp quyền ':'Chưa cấp quyền '
    ));
    const mark=document.createElement('strong');
    mark.className=p.mst_allowed?'mst-permission-tick':'mst-permission-cross';
@@ -259,7 +259,9 @@ function updateChosen(){
   if(profileId&&profileId===lastSearched){
    const badge=document.createElement('span');
    badge.className='mst-picker-recent';badge.textContent='Gần đây';
-   badge.title='MST đã tra cứu gần nhất';card.append(badge);
+   badge.title='MST đã tra cứu gần nhất';
+   const head=card.querySelector('.mst-picker-head');
+   if(head)head.append(badge);
   }
  }
 }

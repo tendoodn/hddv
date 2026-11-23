@@ -22,22 +22,6 @@ html:not(.autotax-auth-gated) .at-side-toggle {
  box-sizing:border-box!important;line-height:1!important;
 }
 html:not(.autotax-auth-gated) .at-sidebar-trigger {display:none!important}
-/* Legacy gear is redundant: avatar remains the accessible entry to logout/profile. */
-html:not(.autotax-auth-gated) #webSettingsToggle {
- display:none!important;visibility:hidden!important;pointer-events:none!important;
-}
-html:not(.autotax-auth-gated) #webSettingsMenu {
- background:var(--at-card)!important;color:var(--at-ink)!important;
- border:1px solid var(--at-border)!important;box-shadow:var(--at-shadow)!important;
-}
-html:not(.autotax-auth-gated) #webSettingsMenu:not([hidden]) {z-index:100!important}
-html:not(.autotax-auth-gated) #webSettingsMenu :is(button,a) {
- color:var(--at-ink)!important;-webkit-text-fill-color:var(--at-ink)!important;
- background:transparent!important;opacity:1!important;font-weight:650!important;
-}
-html:not(.autotax-auth-gated) #webSettingsMenu :is(button,a):hover {
- background:var(--at-soft)!important;
-}
 /* Collapsed rail is roughly half the old 68px width: 36px. */
 html[data-at-sidebar="collapsed"]:not(.autotax-auth-gated) .at-premium-sidebar {
  --at-nav-width:36px!important;
@@ -209,16 +193,10 @@ html[data-at-theme="light"] body .autotax-guide a,
 html[data-at-theme="light"] body.autotax-footer-web>.autotax-public-footer a {
  color:#a32d55!important;-webkit-text-fill-color:#a32d55!important;
 }
-html[data-at-theme="light"] body #webSettingsMenu :is(a,button) {
- color:#273650!important;-webkit-text-fill-color:#273650!important;
-}
-html[data-at-theme="dark"] body #webSettingsMenu :is(a,button) {
- color:#f7faff!important;-webkit-text-fill-color:#f7faff!important;
-}
-html[data-at-theme="light"] body :is(#webUsageMode,#visibleKind,#fromDate,#toDate) {
+html[data-at-theme="light"] body :is(#visibleKind,#fromDate,#toDate) {
  color-scheme:light!important;
 }
-html[data-at-theme="dark"] body :is(#webUsageMode,#visibleKind,#fromDate,#toDate) {
+html[data-at-theme="dark"] body :is(#visibleKind,#fromDate,#toDate) {
  color-scheme:dark!important;
 }
 /* Only one burger: inner on desktop, floating control on mobile and coarse

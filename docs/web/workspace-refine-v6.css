@@ -3,7 +3,7 @@
    visible light/night theme setting. UI-only; invoice/PDF logic unchanged. */
 html:not(.autotax-auth-gated) body {overflow-x:clip!important}
 html:not(.autotax-auth-gated) .at-premium-sidebar {
- overflow-x:hidden!important;--at-nav-width:222px;
+ overflow-x:hidden!important;--at-nav-width:var(--at-side-edge-x,222px);
 }
 html:not(.autotax-auth-gated) .at-side-head {
  min-height:48px;box-sizing:border-box;position:relative!important;
@@ -24,13 +24,14 @@ html:not(.autotax-auth-gated) .at-side-toggle {
 html:not(.autotax-auth-gated) .at-sidebar-trigger {display:none!important}
 /* Collapsed rail is roughly half the old 68px width: 36px. */
 html[data-at-sidebar="collapsed"]:not(.autotax-auth-gated) .at-premium-sidebar {
- --at-nav-width:36px!important;
- width:36px!important;
- padding:9px 2px!important;min-width:36px!important;
+ --at-nav-width:var(--at-side-edge-x,36px)!important;
+ width:var(--at-side-edge-x,36px)!important;
+ padding:9px 2px!important;min-width:var(--at-side-edge-x,36px)!important;
 }
 html[data-at-sidebar="collapsed"]:not(.autotax-auth-gated) body>main.wrap {
- --at-nav-width:36px!important;
- margin-left:36px!important;width:calc(100% - 36px)!important;
+ --at-nav-width:var(--at-side-edge-x,36px)!important;
+ margin-left:var(--at-side-edge-x,36px)!important;
+ width:calc(100% - var(--at-side-edge-x,36px))!important;
  padding-left:clamp(8px,1.15vw,18px)!important;
  padding-right:clamp(8px,1.15vw,18px)!important;
 }

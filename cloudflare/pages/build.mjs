@@ -260,6 +260,22 @@ for(const page of ['index.html','lite/index.html']){
  code.includes('id="autotax-pdf-toolbar-shared-v131"'),
  'R47 PDF centered stylesheet or legacy fullscreen rules incorrect: '+page);
 }
+// R51: real stroke-dashoffset travels the entire SVG rounded perimeter.
+const ledOrbitR51=readFileSync(join(OUTPUT,'web/led-orbit-r51.js'),'utf8');
+new Function(ledOrbitR51); // must parse as browser JavaScript
+for(const token of ['attachShadow','pathLength','stroke-dasharray:125 875',
+  'stroke-dashoffset:-1000','@keyframes atLedTrace','ResizeObserver',
+  'animation:atLedTrace 1.85s linear infinite']){
+ assert(ledOrbitR51.includes(token),'Missing traveling SVG LED: '+token);
+}
+for(const page of ['index.html','lite/index.html']){
+ assert(readFileSync(join(OUTPUT,page),'utf8').includes(
+  '/web/led-orbit-r51.js?v=20261123-led-r51'),'LED script missing on '+page);
+}
+for(const worker of ['sw.js','lite/sw.js']){
+ assert(readFileSync(join(OUTPUT,worker),'utf8').includes(
+  '/web/led-orbit-r51.js?v=20261123-led-r51'),'PWA missing SVG LED asset '+worker);
+}
 // R48: only one LED animation, updated result labels and complete XML
 // cache deletion; keep Web/Lite assets and the PWA cache version aligned.
 const resultR48=readFileSync(join(OUTPUT,'web/web.css'),'utf8');
@@ -499,7 +515,7 @@ assert(!sideJs.includes('followEdge(')&&!sideJs.includes('appendChild(edge)'),
  'Legacy sidebar positioning still active');
 for(const worker of ['sw.js','lite/sw.js']){
  const js=readFileSync(join(OUTPUT,worker),'utf8');
- assert(js.includes('v157-ui-r50'),'Stale service worker cache: '+worker);
+ assert(js.includes('v158-led-r51'),'Stale service worker cache: '+worker);
  const match=js.match(/const\s+(?:STATIC|STATIC_ASSETS)\s*=\s*\[([\s\S]*?)\]/);
  assert(match,'Missing static asset list: '+worker);
  const paths=[...match[1].matchAll(/['"]([^'"]+)['"]/g)].map(m=>m[1].split('?')[0]);

@@ -197,60 +197,6 @@ html.at-workspace-route[data-at-sidebar="collapsed"]:not(.autotax-auth-gated)
  #atSidebar #atSidebarThemeToggle{
   background:var(--at-raised)!important;border-color:#d6b21d!important;
 }
-/* R48: ONE LED perimeter renderer; no animated custom properties or huge
- * rotating pseudo elements. Four edge gradients slide along the real border.
- * Applies to expanded and collapsed sidebar buttons on desktop/PWA. */
-@keyframes atLedPerimeterRun{
- 0%{background-position:100% 0,100% 0,0 100%,0 100%}
- 100%{background-position:0 0,100% 100%,100% 100%,0 0}
-}
-html.at-workspace-route #atSidebar :is(
- #atSideLogout,#extensionHeaderDownloadBtn,#appsHeaderDownloadBtn,
- #atSideDownloadBundle,#webLiteHeader,#atSidebarThemeToggle){
- position:relative!important;isolation:isolate!important;
- overflow:hidden!important;--at-sidebar-led-rgb:239,40,60;
-}
-html.at-workspace-route[data-at-sidebar="collapsed"]:not(.autotax-auth-gated)
- #atSidebar :is(#atSideLogout,#atSideDownloadBundle,#atSidebarThemeToggle){
- overflow:hidden!important;
-}
-html.at-workspace-route #atSidebar :is(#atSideDownloadBundle,#webLiteHeader){--at-sidebar-led-rgb:34,197,94}
-html.at-workspace-route #atSidebar #atSidebarThemeToggle{--at-sidebar-led-rgb:234,179,8}
-html.at-workspace-route #atSidebar :is(
- #atSideLogout,#extensionHeaderDownloadBtn,#appsHeaderDownloadBtn,
- #atSideDownloadBundle,#webLiteHeader,#atSidebarThemeToggle)::after{
- content:""!important;display:block!important;
- position:absolute!important;inset:0!important;pointer-events:none!important;
- border-radius:inherit!important;z-index:3!important;box-sizing:border-box!important;
- background:
-  linear-gradient(90deg,transparent 25%,rgba(var(--at-sidebar-led-rgb),1) 50%,transparent 75%) top left/240% 2px no-repeat,
-  linear-gradient(180deg,transparent 25%,rgba(var(--at-sidebar-led-rgb),1) 50%,transparent 75%) top right/2px 240% no-repeat,
-  linear-gradient(270deg,transparent 25%,rgba(var(--at-sidebar-led-rgb),1) 50%,transparent 75%) bottom right/240% 2px no-repeat,
-  linear-gradient(0deg,transparent 25%,rgba(var(--at-sidebar-led-rgb),1) 50%,transparent 75%) bottom left/2px 240% no-repeat!important;
- opacity:1!important;
- transform:none!important;filter:none!important;
- animation:atLedPerimeterRun 2.2s linear infinite!important;
-}
-html.at-workspace-route #atSidebar :is(
- #atSideLogout,#extensionHeaderDownloadBtn,#appsHeaderDownloadBtn,
- #atSideDownloadBundle,#webLiteHeader,#atSidebarThemeToggle):hover::after{
- animation-duration:1.5s!important;
-}
-/* An explicit user request for running LED takes precedence over old
- * global reduced-motion rules on these six button borders only. */
-
-/* R50: higher-contrast moving LED segments and clear sidebar hover. */
-html.at-workspace-route #atSidebar :is(
- #atSideLogout,#extensionHeaderDownloadBtn,#appsHeaderDownloadBtn,
- #atSideDownloadBundle,#webLiteHeader,#atSidebarThemeToggle)::after{
- background:
-  linear-gradient(90deg,transparent 22%,rgba(var(--at-sidebar-led-rgb),1) 43%,#fff 50%,rgba(var(--at-sidebar-led-rgb),1) 57%,transparent 78%) top left/270% 3px no-repeat,
-  linear-gradient(180deg,transparent 22%,rgba(var(--at-sidebar-led-rgb),1) 43%,#fff 50%,rgba(var(--at-sidebar-led-rgb),1) 57%,transparent 78%) top right/3px 270% no-repeat,
-  linear-gradient(270deg,transparent 22%,rgba(var(--at-sidebar-led-rgb),1) 43%,#fff 50%,rgba(var(--at-sidebar-led-rgb),1) 57%,transparent 78%) bottom right/270% 3px no-repeat,
-  linear-gradient(0deg,transparent 22%,rgba(var(--at-sidebar-led-rgb),1) 43%,#fff 50%,rgba(var(--at-sidebar-led-rgb),1) 57%,transparent 78%) bottom left/3px 270% no-repeat!important;
- animation:atLedPerimeterRun 1.5s linear infinite!important;
- animation-play-state:running!important;
-}
 html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-nav :is(button,summary){
  border:1px solid transparent!important;
  transition:background-color .16s,border-color .16s,color .16s,box-shadow .16s!important;
@@ -384,4 +330,49 @@ html.at-workspace-route #atSidebar #atSidebarThemeToggle::after{
 html.at-workspace-route #atSidebar #atSidebarThemeToggle:hover::after{
  animation-duration:2.6s!important;
  filter:drop-shadow(0 0 3px rgba(234,179,8,.7))!important;
+}
+
+/* R53: COPY the original light/dark button's conic fade, mask, thin
+   rounded border and 3.8-second clockwise rotation to every other LED.
+   The reference selector above is never edited or overridden. */
+html.at-workspace-route #atSidebar :is(
+ #atSideLogout,#extensionHeaderDownloadBtn,#appsHeaderDownloadBtn,
+ #atSideDownloadBundle,#webLiteHeader),
+html.at-workspace-route body #results .exports :is(
+ #exportAllZip,#exportExcel,#exportXml,#exportHtml){
+ position:relative!important;isolation:isolate!important;
+ overflow:hidden!important;--at-copied-led-rgb:239,68,68;
+}
+html.at-workspace-route #atSidebar :is(#atSideDownloadBundle,#webLiteHeader){
+ --at-copied-led-rgb:34,197,94;
+}
+html.at-workspace-route #atSidebar :is(
+ #atSideLogout,#extensionHeaderDownloadBtn,#appsHeaderDownloadBtn,
+ #atSideDownloadBundle,#webLiteHeader)::after,
+html.at-workspace-route body #results .exports :is(
+ #exportAllZip,#exportExcel,#exportXml,#exportHtml)::after{
+ content:""!important;display:block!important;
+ position:absolute!important;inset:0!important;
+ box-sizing:border-box!important;border-radius:inherit!important;
+ padding:1.5px!important;z-index:3!important;
+ pointer-events:none!important;opacity:1!important;
+ background:conic-gradient(from var(--at-original-led-angle),
+  rgba(var(--at-copied-led-rgb),.13) 0deg,
+  rgba(var(--at-copied-led-rgb),.25) 230deg,
+  rgba(var(--at-copied-led-rgb),1) 326deg,
+  rgba(var(--at-copied-led-rgb),.24) 360deg)!important;
+ -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0)!important;
+ -webkit-mask-composite:xor!important;
+ mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0)!important;
+ mask-composite:exclude!important;
+ animation:atSidebarOriginalLedTravel 3.8s linear infinite!important;
+ transform:none!important;
+}
+html.at-workspace-route #atSidebar :is(
+ #atSideLogout,#extensionHeaderDownloadBtn,#appsHeaderDownloadBtn,
+ #atSideDownloadBundle,#webLiteHeader):hover::after,
+html.at-workspace-route body #results .exports :is(
+ #exportAllZip,#exportExcel,#exportXml,#exportHtml):hover::after{
+ animation-duration:2.6s!important;
+ filter:drop-shadow(0 0 3px rgba(var(--at-copied-led-rgb),.7))!important;
 }

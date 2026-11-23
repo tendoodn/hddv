@@ -1500,38 +1500,11 @@ html[data-at-ui-theme="light"] #skuMapDialog{
  line-height:1.35!important;white-space:normal!important;
  overflow-wrap:anywhere!important;word-break:normal!important;
 }
-/* Motion uses background-position, not custom animated properties. */
+/* Export LED uses the exact light/dark-theme reference in
+   sidebar-avatar-v24.css; only the static button position and color stay here. */
 #results .exports :is(#exportAllZip,#exportExcel,#exportXml,#exportHtml){
- position:relative!important;overflow:hidden!important;isolation:isolate!important;
+ position:relative!important;isolation:isolate!important;overflow:hidden!important;
  border-color:#be3346!important;
-}
-#results .exports :is(#exportAllZip,#exportExcel,#exportXml,#exportHtml)::after{
- content:""!important;display:block!important;position:absolute!important;
- inset:0!important;border-radius:inherit!important;pointer-events:none!important;
- background:
- linear-gradient(90deg,transparent 25%,#f73b56 50%,transparent 75%) top left/240% 2px no-repeat,
- linear-gradient(180deg,transparent 25%,#f73b56 50%,transparent 75%) top right/2px 240% no-repeat,
- linear-gradient(270deg,transparent 25%,#f73b56 50%,transparent 75%) bottom right/240% 2px no-repeat,
- linear-gradient(0deg,transparent 25%,#f73b56 50%,transparent 75%) bottom left/2px 240% no-repeat!important;
- animation:atExportLedRun 2.2s linear infinite!important;
- transform:none!important;z-index:2!important;
-}
-#results .exports :is(#exportAllZip,#exportExcel,#exportXml,#exportHtml):hover::after{
- animation-duration:1.5s!important
-}
-/* R50: higher-contrast moving LED segments along each edge. */
-@keyframes atExportLedRun{
- 0%{background-position:100% 0,100% 0,0 100%,0 100%}
- 100%{background-position:0 0,100% 100%,100% 100%,0 0}
-}
-#results .exports :is(#exportAllZip,#exportExcel,#exportXml,#exportHtml)::after{
- background:
-  linear-gradient(90deg,transparent 22%,#ff425d 43%,#fff 50%,#ff425d 57%,transparent 78%) top left/270% 3px no-repeat,
-  linear-gradient(180deg,transparent 22%,#ff425d 43%,#fff 50%,#ff425d 57%,transparent 78%) top right/3px 270% no-repeat,
-  linear-gradient(270deg,transparent 22%,#ff425d 43%,#fff 50%,#ff425d 57%,transparent 78%) bottom right/270% 3px no-repeat,
-  linear-gradient(0deg,transparent 22%,#ff425d 43%,#fff 50%,#ff425d 57%,transparent 78%) bottom left/3px 270% no-repeat!important;
- animation:atExportLedRun 1.5s linear infinite!important;
- animation-play-state:running!important;
 }
 html[data-at-theme="light"] body #results .export-toolbar .exports > :is(#exportAllZip,#exportExcel,#exportXml,#exportHtml):hover:not(:disabled){
  background:#d50028!important;background-color:#d50028!important;

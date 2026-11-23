@@ -31,12 +31,14 @@ test('logo returns workspace, avatar toggles, X explicitly closes',()=>{
  assert.match(mobile,/setExpanded\(false\);trigger\.focus/);
  assert.match(avatar,/Thu gọn thanh bên/);
 });
-test('LED runs on four clipped button edges without registered CSS properties',()=>{
- assert.match(css,/@keyframes atLedPerimeterRun/);
- assert.match(css,/background-position:100% 0,100% 0,0 100%,0 100%/);
- assert.match(css,/atLedPerimeterRun 2\.2s linear infinite/);
- assert.doesNotMatch(css,/@property --at-sidebar-led-angle/);
- assert.match(css,/overflow:hidden!important/);
+test('the original theme LED is cloned precisely and the reference is preserved',()=>{
+ assert.match(css,/@property --at-original-led-angle/);
+ assert.match(css,/@keyframes atSidebarOriginalLedTravel/);
+ assert.match(css,/animation:atSidebarOriginalLedTravel 3\.8s linear infinite/);
+ assert.match(css,/\/\* R53: COPY/);
+ assert.match(css,/--at-copied-led-rgb:34,197,94/);
+ assert.match(css,/rgba\(234,179,8,1\) 326deg/);
+ assert.doesNotMatch(css,/@keyframes atLedPerimeterRun/);
  assert.match(css,/#atSideLogout/);
  assert.match(css,/#atSidebarClose/);
 });

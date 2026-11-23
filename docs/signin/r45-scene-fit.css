@@ -136,6 +136,10 @@
  html.at-signin-page #tinh-huong .case-overlay strong{
   font-size:clamp(17px,1.7vw,24px)!important;
  }
+ /* Scene 10: preserve footer/logo reveal and the header-to-footer gap. */
+ html.at-signin-page #lien-he.scene-section{
+  padding-bottom:clamp(12px,2.3vh,24px)!important;
+ }
  /* Preserve scene-10 logo visibility from R45. */
  html.at-signin-page footer .site-container{
   padding-top:clamp(12px,2vh,24px)!important;

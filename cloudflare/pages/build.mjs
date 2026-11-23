@@ -214,6 +214,20 @@ assert(!signinR28Html.includes('const pdfModes = {'),
 // modified. Web/Lite PDF viewers use one centered stylesheet, not v127/v129.
 const r45SceneCss=readFileSync(join(OUTPUT,'signin/r45-scene-fit.css'),'utf8');
 const r45SceneJs=readFileSync(join(OUTPUT,'signin/r45-pdf-engine.js'),'utf8');
+// R57: the four situation mockups are the ORIGINAL PNG bytes, but
+// loaded lazily as separate files rather than embedded in 160KB of HTML.
+const caseHtmlR57=readFileSync(join(OUTPUT,'signin/index.html'),'utf8');
+for(const [name,sha] of [["accounting","caaec95bf636d2f94954a7525ea6bdd12ba6ccfb"],["sales","05b009be19994f0c8c159cdd5dee81888e970cc7"],["teams","8386b0d47944e2bfe314a5319c10376761102446"],["inventory","889fa66fc892131d8e6f568014b415bcf8c4462b"]]){
+ const basename='signin-case-'+name+'-r57.png';
+ const asset=join(OUTPUT,'assets',basename);
+ assert(existsSync(asset),'Situation image missing: '+basename);
+ assert.equal(gitObjectSha(readFileSync(asset)),sha,
+  'Original situation PNG content changed: '+basename);
+ assert(caseHtmlR57.includes('loading="lazy" decoding="async" src="/assets/'+basename+'"'),
+  'Situation image not lazy-loaded: '+basename);
+}
+assert(!caseHtmlR57.includes('src="data:image/png;base64,'),
+ 'Old inline PNG mockup adds unnecessary HTML parse cost');
 // R55: preserve R28 original assets while removing the duplicate legacy
 // bubble navigation and keeping each scroll scene distinct.
 assert(signinR28Html.includes("root.classList.contains('at-r17-link-scrolling')"),

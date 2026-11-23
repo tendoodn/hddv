@@ -45,12 +45,12 @@ html:not(.autotax-auth-gated) :is(.search-card,.result-card) {
 }
 html:not(.autotax-auth-gated) :is(.result-head h2,.field>label,.checks legend,.invoice-stats strong) {color:var(--at-ink)!important}
 html:not(.autotax-auth-gated) :is(.field-note p,.result-head p,.result-help,.k-description,.date-help) {color:var(--at-muted)!important}
-html:not(.autotax-auth-gated) :is(.search-card .field input:not([type=checkbox]),.search-card .password-wrap,.web-mode-controls select,.export-toolbar input,.export-toolbar select,.stock-grid input,.stock-grid select) {
+html:not(.autotax-auth-gated) :is(.search-card .field input:not([type=checkbox]),.search-card .password-wrap,.export-toolbar input,.export-toolbar select,.stock-grid input,.stock-grid select) {
  background:var(--at-field)!important;border-color:var(--at-border)!important;color:var(--at-ink)!important;
 }
 html:not(.autotax-auth-gated) .search-card .password-wrap input {background:transparent!important;border:0!important;box-shadow:none!important}
 html:not(.autotax-auth-gated) .search-card input::placeholder {color:var(--at-muted)!important;opacity:.83}
-html:not(.autotax-auth-gated) :is(.web-mode-controls,.web-excel-sheet-options,.stock-export,.opening-stock-control) {background:var(--at-raised)!important;border-color:var(--at-border)!important;color:var(--at-ink)!important}
+html:not(.autotax-auth-gated) :is(.web-excel-sheet-options,.stock-export,.opening-stock-control) {background:var(--at-raised)!important;border-color:var(--at-border)!important;color:var(--at-ink)!important}
 html:not(.autotax-auth-gated) .autotax-kind-options .check {background:var(--at-raised)!important;border:1px solid var(--at-border)!important;border-radius:10px;color:var(--at-ink)!important}
 html:not(.autotax-auth-gated) .autotax-kind-options .check:has(input:checked) {background:var(--at-soft)!important;border-color:var(--at-accent)!important}
 html:not(.autotax-auth-gated) input[type=checkbox] {accent-color:var(--at-accent)}

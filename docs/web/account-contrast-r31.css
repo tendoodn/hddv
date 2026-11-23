@@ -556,6 +556,15 @@ html.at-user-embed[data-at-ui-theme] body #paymentArea .payment-qr{
 html.at-user-embed[data-at-ui-theme] body #paymentArea :is(#paymentCountdown,#paymentHeading){
  font-weight:800!important;opacity:1!important;
 }
+/* One QR image and fallback for every package, including TENDOO365. */
+html.at-user-embed #paymentArea .payment-qr[hidden],
+html.at-user-embed #paymentArea .at-qr-fallback[hidden]{display:none!important}
+html.at-user-embed #paymentArea .payment-qr:not([hidden]){display:block!important;background:#fff!important}
+html.at-user-embed #paymentArea .at-qr-fallback:not([hidden]){
+ display:inline-flex;justify-content:center;padding:6px 9px;margin:4px auto;
+ color:inherit;text-decoration:underline;font-size:12px
+}
+
 
 /* Team member/usage tables: true light/dark palettes, no black cells on white.
  * Keep the user-selected roles and actions intact. */

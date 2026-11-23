@@ -24,7 +24,12 @@ html[data-at-ui-theme="dark"] #mstProfilesWeb > summary #mstWebCount {
   -webkit-text-fill-color:#fff!important;opacity:1!important;font-weight:800!important;
   box-shadow:none!important;
 }
-html[data-at-ui-theme="dark"] #mstSummaryModeSlot #modeSection,
+html[data-at-ui-theme="dark"] #mstSummaryModeSlot #modeSection {
+  opacity:1!important;color:#e7eaf1!important;
+  -webkit-text-fill-color:#e7eaf1!important;
+  background:#2b3039!important;border:1px solid #687180!important;
+  border-radius:12px!important;padding:4px 6px!important;
+}
 html[data-at-ui-theme="dark"] #mstSummaryModeSlot #modeSection label {
   opacity:1!important;color:#e7eaf1!important;
   -webkit-text-fill-color:#e7eaf1!important;
@@ -47,6 +52,10 @@ html[data-at-ui-theme="light"] #mstProfilesWeb > summary #mstWebCount {
   background:#fff1f3!important;color:#a60a2c!important;
   -webkit-text-fill-color:#a60a2c!important;
   border:1px solid #edb8c4!important;opacity:1!important;font-weight:800!important;
+}
+html[data-at-ui-theme="light"] #mstSummaryModeSlot #modeSection {
+  background:#f3f6fa!important;border:1px solid #c5cdd8!important;
+  border-radius:12px!important;padding:4px 6px!important;
 }
 html[data-at-ui-theme="light"] #mstSummaryModeSlot #modeSection label {
   opacity:1!important;color:#303b4a!important;-webkit-text-fill-color:#303b4a!important;

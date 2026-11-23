@@ -1461,3 +1461,18 @@ html[data-at-ui-theme="light"] #skuMapDialog{
  .result-meta-line{flex-wrap:wrap;gap:2px 12px;white-space:normal}
  .result-meta-line #localCacheRecoveryLine{flex-basis:100%}
 }
+
+/* Active profile picture and optional top-bar Extension link.
+ * Consolidated from retired v120/v124 inline styles; the removed header
+ * account controls and duplicate LED animations are deliberately excluded. */
+#webProfileAvatar{
+ box-sizing:border-box!important;object-fit:cover!important;
+ object-position:center!important;border:0!important;padding:0!important;
+ margin:0!important;border-radius:50%!important;overflow:hidden;
+ background:var(--at-field,#07121b)!important;display:block;
+}
+.toplinks .autotax-extension-cta{
+ border-color:#27cf72!important;color:#57ee9b!important;
+ box-shadow:0 0 0 1px #0f5531!important;
+}
+.toplinks .autotax-extension-cta:hover{background:#10351f!important}

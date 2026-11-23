@@ -1,0 +1,63 @@
+name: "TP Office isolated QA — HTML JS Rust"
+on:
+  pull_request:
+    paths:
+      - "docs/tp/**"
+      - "tp-rust/**"
+      - "supabase/tp/**"
+      - "cloudflare/pages/build.mjs"
+      - "cloudflare/pages/tp-office.test.mjs"
+      - ".github/workflows/tp-office-checks.yml"
+  push:
+    branches:
+      - "feature/tp-internal-records-20261123"
+    paths:
+      - "docs/tp/**"
+      - "tp-rust/**"
+      - "supabase/tp/**"
+      - "cloudflare/pages/build.mjs"
+      - "cloudflare/pages/tp-office.test.mjs"
+      - ".github/workflows/tp-office-checks.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Test TP routes, security and calculation fallbacks
+        run: node --test cloudflare/pages/tp-office.test.mjs
+      - name: Smoke build the full site in staging mode
+        run: node cloudflare/pages/build.mjs --mode=staging
+      - name: Verify TP independently packaged
+        run: |
+          test -s .cloudflare-pages-dist/tp/index.html
+          test -s .cloudflare-pages-dist/tp/app.js
+          test -s .cloudflare-pages-dist/tp/documents.js
+          ! grep -q 'autotax-cf-staging' .cloudflare-pages-dist/tp/index.html
+          grep -q 'tp-private-files' docs/tp/documents.js
+      - name: Set up Rust stable and WASM target
+        run: |
+          rustup toolchain install stable --profile minimal --target wasm32-unknown-unknown
+          rustup default stable
+      - name: Compile TP Rust calculation engine
+        run: bash tp-rust/build.sh
+      - name: Verify WASM ABI and examples
+        run: |
+          node --input-type=module - <<'JS'
+          import {readFileSync} from 'node:fs';
+          import assert from 'node:assert/strict';
+          const raw=readFileSync('docs/tp/engine.wasm');
+          const {instance}=await WebAssembly.instantiate(raw,{});
+          const w=instance.exports;
+          assert.equal(w.tp_engine_version(),1);
+          assert.equal(w.tp_expiry_yyyymmdd(20240229,1),20250228);
+          assert.equal(w.tp_expiry_yyyymmdd(20240229,2),20260228);
+          assert.equal(w.tp_days_between(20240228,20240301),2);
+          assert.equal(w.tp_debt_vnd(500000n,300000n),200000n);
+          JS

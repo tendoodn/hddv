@@ -1,6 +1,6 @@
 /* AutoTax 1.1.20 — build XLSX in a dedicated thread to avoid freezing UI. */
 self.window=self;
-importScripts('./zip.js','./xlsx.js?v=20261123-excel-r63');
+importScripts('./zip.js','./xlsx.js?v=20261123-excel-r63-3');
 self.onmessage=event=>{
  try{
   const out=self.Xlsx.buildXlsx(event.data.sheets);

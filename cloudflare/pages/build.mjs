@@ -422,7 +422,7 @@ const resultR48=readFileSync(join(OUTPUT,'web/web.css'),'utf8');
 for(const route of ['index.html','lite/index.html']){
  const html=readFileSync(join(OUTPUT,route),'utf8');
  assert(!html.includes('webExcelSheetOptions') &&
-  html.includes('lazy-modules-v130.js?v=20261123-excel-r63') &&
+  html.includes('lazy-modules-v130.js?v=20261123-excel-r63-3') &&
   html.includes('web.js?v=20261123-excel-r63'),
   'R63 optional Excel sheet UI or stale version: '+route);
 }
@@ -677,7 +677,7 @@ assert(!sideJs.includes('followEdge(')&&!sideJs.includes('appendChild(edge)'),
  'Legacy sidebar positioning still active');
 for(const worker of ['sw.js','lite/sw.js']){
  const js=readFileSync(join(OUTPUT,worker),'utf8');
- assert(js.includes('v165-excel-r63'),'Stale service worker Excel cache: '+worker);
+ assert(js.includes('v166-excel-r63-3'),'Stale service worker Excel cache: '+worker);
  const match=js.match(/const\s+(?:STATIC|STATIC_ASSETS)\s*=\s*\[([\s\S]*?)\]/);
  assert(match,'Missing static asset list: '+worker);
  const paths=[...match[1].matchAll(/['"]([^'"]+)['"]/g)].map(m=>m[1].split('?')[0]);

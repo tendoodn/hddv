@@ -2,12 +2,16 @@
 (()=>{
 'use strict';
 const $=id=>document.getElementById(id);
-const logo='/assets/autotax-avatar-fill-v1.svg?v=20261116a';
+const defaultAvatar=()=>'/assets/autotax-favicon-browser-'+
+ (document.documentElement.dataset.atTheme==='dark'?'dark':'light')+
+ '-v13.png?v=20261123-avatar-r28';
+const isUploadedAvatar=value=>typeof value==='string'&&
+ value.startsWith('data:image/jpeg;base64,')&&value.length<65000;
 const status=(message,error=false)=>{const el=$('accountProfileStatus');el.textContent=message;el.hidden=!message;el.classList.toggle('error',error)};
 const menu=$('accountSettingsMenu'),toggle=$('accountSettingsToggle'),dialog=$('accountProfileDialog');
-let avatarData=logo;
+let avatarData=defaultAvatar();
 let lastRenderedAccountId='';
-const safeAvatar=value=>typeof value==='string'&&value.startsWith('data:image/jpeg;base64,')&&value.length<65000?value:logo;
+const safeAvatar=value=>isUploadedAvatar(value)?value:defaultAvatar();
 const nameFrom=user=>String(user?.user_metadata?.full_name||user?.user_metadata?.display_name||'').trim().slice(0,100);
 // Login username is a stable server-owned identity, not editable profile metadata.
 let usernameOwner='',usernameValue='',usernameRequest=null;
@@ -42,6 +46,13 @@ async function render(){
  $('accountProfileEmail').value=user.email||'';
  void showLoginUsername(user);
 }
+window.addEventListener('autotax-theme-change',()=>{
+ // Never replace a saved or pending uploaded photo when the theme changes.
+ if(isUploadedAvatar(avatarData))return;
+ avatarData=defaultAvatar();
+ $('accountAvatar').src=avatarData;
+ $('accountAvatarPreview').src=avatarData;
+});
 function hideMenu(){menu.hidden=true;toggle.setAttribute('aria-expanded','false')}
 function showProfile(){
  hideMenu();status('');
@@ -101,7 +112,7 @@ $('accountProfileForm').addEventListener('submit',async event=>{
    const {error:passwordError}=await client.auth.signInWithPassword({email:session.user.email,password:oldPass});
    if(passwordError)throw Error('Sai mật khẩu cũ.');
   }
-  const data={full_name:name,display_name:name,avatar_data_url:avatarToSave===logo?null:avatarToSave};
+  const data={full_name:name,display_name:name,avatar_data_url:isUploadedAvatar(avatarToSave)?avatarToSave:null};
   const change={data,...(newPass?{password:newPass}:{})};
   const {error}=await client.auth.updateUser(change);
   if(error)throw error;

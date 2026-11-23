@@ -113,8 +113,8 @@ for(const page of ['index.html','lite/index.html']){
  assert(html.includes('id="atSideToggleAvatar"') &&
    html.includes('id="atSidebarEdgeToggle"'),
    'Missing sidebar-owned profile/chevron in '+page);
- assert(html.indexOf('id="atSidebarEdgeToggle"')>html.indexOf('</aside>'),
-   'Sidebar chevron must live outside the clipped rail in '+page);
+ assert(html.indexOf('id="atSidebarEdgeToggle"')<html.indexOf('<main class="wrap">'),
+   'Sidebar chevron must be a direct body child before main to prevent F5 reparent flash: '+page);
 }
 assert(!contrastCss.includes('section.search-card > .account-line'),
  'Retired toolbar CSS reintroduced');

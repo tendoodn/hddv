@@ -48,7 +48,7 @@ URL sau khi merge và Cloudflare Pages build: https://tracuuhoadon.top/tp/
 
 ## Quản lý hồ sơ theo MST, CCCD 2 mặt và GPKD
 
-- Có thẻ **Hồ sơ theo MST**: mỗi MST 10 hoặc 13 số gom các hồ sơ Tendoo/Sinvoice/CKS, tổng doanh thu, công nợ và số hồ sơ; lọc theo MST và tạo hồ sơ mới có MST điền sẵn.
+- Có thẻ **Hồ sơ theo MST**: mỗi MST / số định danh 10, 12 hoặc 13 số gom các hồ sơ Tendoo/Sinvoice/CKS, tổng doanh thu, công nợ và số hồ sơ; lọc theo MST và tạo hồ sơ mới có MST điền sẵn.
 - Trong form có trường MST bắt buộc với hồ sơ mới. Hồ sơ trước nâng cấp có thể chưa có MST; trưởng nhóm/CTV chỉnh khi còn quyền.
 - Hai vùng chọn tài liệu: **CCCD (mặt trước + mặt sau)** và **GPKD (ảnh JPG/PNG/WEBP hoặc PDF)**. CCCD chỉ nhận ảnh JPG/PNG/WEBP. Tối đa 10 MiB/tệp; kiểm tra chữ ký file ở client.
 - Tài liệu được tải vào bucket **private** `tp-private-files` trên đúng Supabase TP; mỗi hồ sơ có khóa đường dẫn `group_id/record_id/cccd_front`, `.../cccd_back`, `.../gpkd`, thay bản cũ bằng bản mới.

@@ -1542,13 +1542,13 @@ html[data-at-ui-theme="light"] #skuMapDialog{
 }
 /* Light theme: darker gray typography, +5% base reading scale, not sidebar. */
 html[data-at-theme="light"] body main.wrap{
- font-size:105%!important;color:#263446!important;
+ font-size:105%!important;color:#1e2a38!important;
 }
 html[data-at-theme="light"] body main.wrap :is(.result-card,.search-card,.stock-export){
- font-size:105%!important;
+ font-size:inherit!important;
 }
 html[data-at-theme="light"] body main.wrap :is(.result-head p,.result-help,.k-description,.selection-count){
- color:#3c4858!important;-webkit-text-fill-color:#3c4858!important;
+ color:#303a46!important;-webkit-text-fill-color:#303a46!important;
  font-size:12.6px!important;
 }
 html[data-at-theme="light"] body main.wrap #results .invoice-row-actions button,
@@ -1556,5 +1556,5 @@ html[data-at-theme="light"] body main.wrap #results .exports button{
  font-size:12.6px!important;
 }
 html[data-at-theme="light"] body main.wrap #results :is(td,th){
- color:#2e394b!important;-webkit-text-fill-color:#2e394b!important;
+ color:#25303e!important;-webkit-text-fill-color:#25303e!important;
 }

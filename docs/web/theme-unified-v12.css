@@ -6,7 +6,7 @@ html[data-at-theme="light"]{
  color-scheme:light!important;
  --at-bg:#f3f5f7;--at-surface:#fff;--at-card:rgba(255,255,255,.94);
  --at-nav:#fff;--at-raised:#eef1f5;--at-field:#fff;
- --at-ink:#172433;--at-muted:#3c4857;--at-border:#cdd6e1;
+ --at-ink:#131d2a;--at-muted:#303a46;--at-border:#cdd6e1;
  --at-accent:#b40d27;--at-accent-hover:#901324;--at-soft:#fff0f1;
  --at-shadow:0 8px 28px #1d273211;
 }

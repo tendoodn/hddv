@@ -61,9 +61,9 @@ export async function onRequestPost({request}){
     const body=taxToken.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');
     const claims=JSON.parse(atob(body));
     if(claims.exp&&claims.exp*1000<Date.now())return reply({error:'gdt_sign_in_required'},401);
-    taxpayer=String(claims.sub||'').replace(/\\D/g,'');
+    taxpayer=String(claims.sub||'').replace(/\D/g,'');
    }catch{return reply({error:'gdt_sign_in_required'},401)}
-   const mst=String(input.mst||'').replace(/\\D/g,'');
+   const mst=String(input.mst||'').replace(/\D/g,'');
    if(!mstValid(mst)||taxpayer!==mst)return reply({error:'gdt_mst_mismatch'},403);
    const check=await fetch(SUPABASE+'/rest/v1/rpc/addon_verify_session_mst_v33',{
     method:'POST',headers:{authorization,apikey:APIKEY,'content-type':'application/json'},

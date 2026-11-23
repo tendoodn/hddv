@@ -29,9 +29,6 @@
  :is(.topbar,.hero,.search-card,.result-card,.at-account-panel,.at-pricing-panel){
   width:100%!important;max-width:100%!important;min-width:0!important;margin-left:0!important;margin-right:0!important;
  }
- html.at-workspace-route:not(.autotax-auth-gated) #webSettingsToggle{
-  display:inline-flex!important;visibility:visible!important;pointer-events:auto!important;
- }
  html.at-workspace-route:not(.autotax-auth-gated) body>.autotax-public-footer{
   width:100%!important;max-width:100%!important;margin-left:0!important;
  }
@@ -45,10 +42,6 @@ html.autotax-desktop-request.at-workspace-route[data-at-sidebar="expanded"]:not(
  --at-nav-width:0px!important;width:100%!important;max-width:100%!important;
  margin:0!important;margin-left:0!important;padding:8px 5px 26px!important;box-sizing:border-box!important;
 }
-html.autotax-desktop-request.at-workspace-route:not(.autotax-auth-gated) #webSettingsToggle{
- display:inline-flex!important;visibility:visible!important;pointer-events:auto!important;
-}
-
 /* Remove native select/date overlays completely; all data and JS IDs remain. */
 #searchForm .mst-combobox select#mst,
 #searchForm .vn-date-field input[type="date"]{

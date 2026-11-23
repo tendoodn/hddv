@@ -81,10 +81,6 @@ const syncTierUi=tier=>{
    mstInput.title='MST TRACUU đã khóa, không thể đổi';
   }else mstInput.removeAttribute('title');
  }
- const selector=$('webUsageMode');
- if(selector&&free)selector.disabled=true;
- const controls=$('webModeControls');
- if(controls&&free)controls.hidden=true;
  for(const id of ['exportAllZip','exportExcel','exportXml','exportHtml','exportPdf']){
   const el=$(id);if(!el)continue;el.hidden=free;el.disabled=free||busy;
  }
@@ -172,11 +168,12 @@ const show=(msg,ok=false)=>{
  box.hidden=!msg;box.textContent=msg||'';box.classList.toggle('success',!!ok);
 };
 function setPlanStatusLine(message){
- const box=$('webTeamQuotaSummary');if(!box)return;
- let line=box.querySelector('.plan-status-line');
- if(!line){line=document.createElement('span');line.className='plan-status-line';box.insertBefore(line,box.querySelector('.quota-warning'))}
- line.textContent=String(message||'').trim();line.hidden=!line.textContent;
- if(line.textContent)box.hidden=false;
+ // The account panel owns quota presentation. Keep the status signal for
+ // diagnostics without reviving the retired search-page account strip.
+ window.AutoTaxPlanStatus=String(message||'').trim();
+ document.dispatchEvent(new CustomEvent('autotax-plan-status',{
+  detail:{message:window.AutoTaxPlanStatus}
+ }));
 }
 const QUOTA_MESSAGE='Hạn mức tài khoản đạt giới hạn. Vui lòng gia hạn thêm';
 const QUOTA_REASONS=new Set(['mst_not_whitelisted','mst_package_expired','mst_capacity_reduced','mst_capacity_reached','invoice_package_required','invoice_quota_exceeded','quota_exceeded','quota_reached','mst_limit_reached']);
@@ -512,25 +509,16 @@ async function refreshAccountCore(epoch){
    window.AutoTaxWebAccount?.sync(account);
   if(!account){
    syncTierUi({free_only:false,free_active:false});
-   $('webTeamQuotaSummary').hidden=true;
-   // Logged-out visitors must not see any usage-mode labels or options.
-   $('webModeControls').hidden=true;
-   $('webUsageMode').disabled=true;
-   $('webUsageModeHint').textContent='';
-   $('accountEmailLabel').textContent='Chưa đăng nhập';
    profileMsts=[];profileAllowedMsts=[];profileDisplayNames.clear();
    void window.GdtVault?.setUser(null,[])?.catch(error=>
     console.warn('Chưa khóa được bộ chọn MST:',error.message));
    // Clear catalog from the previous user's in-memory UI immediately after sign-out.
    document.dispatchEvent(new CustomEvent('autotax-web-user-ready',{detail:{userId:null}}));
-   $('authStatus').textContent='Chưa đăng nhập — bấm Đăng nhập tại đây.';
    show('Hãy bấm Đăng nhập ở phía trên để sử dụng AutoTax.');
    return;
   }
   // A valid session must immediately clear any signed-out notice left by the initial boot.
   show('');
-  $('authStatus').textContent=account.email+' · Đã kết nối';
-  $('accountEmailLabel').textContent=account.email||'Tài khoản AutoTax';
   // A normal account refresh already contains the shared Team Mode rows.
   // This is a presentation reuse ONLY; entitlement checks still happen live
   // inside every server-side MST/Team RPC and every GDT lookup.
@@ -611,54 +599,8 @@ async function refreshAccountCore(epoch){
   }
   // Server has already applied the persisted automatic switch.
   const choice=window.AutoTaxAccountFlow.quotaModes(ent.data);
+  // Usage mode is now configured only in the embedded account panel.
   selectedMode=isTracuuOnly()?'mst':choice.selected;
-  const modeSelect=$('webUsageMode');
-  for(const option of modeSelect.options){
-   const visible=choice.options.includes(option.value);
-   option.hidden=!visible;option.disabled=!visible;
-  }
-  modeSelect.value=selectedMode;
-  modeSelect.disabled=isTracuuOnly()||choice.options.length<2;
-  $('webModeControls').hidden=isTracuuOnly();
-  if($('webModeControls').parentElement!==$('webAccountModeSlot'))
-   $('webAccountModeSlot').append($('webModeControls'));
-  const inv=ent.data?.packages?.invoice||{},msts=ent.data?.packages?.mst||{};
-  const canInvoice=choice.invoiceUsable,canMst=choice.mstUsable;
-  const hasInvoice=Number(inv.purchased||0)>0||Number(ent.data?.team_invoice_purchased||0)>0||canInvoice||!!ent.data?.can_reread_charged_invoices;
-  const dual=choice.options.length===2;
-  const ownSheets=Number(inv.remaining||0),groupSheets=Number(ent.data?.team_invoice_remaining||0);
-  const totalBought=Number(inv.purchased||0)+Number(ent.data?.team_invoice_purchased||0);
-  const ownMst=Number(msts.active_quantity||0),groupMst=Number(ent.data?.team_mst_package_capacity||0);
-  const teamMstShared=Number(ent.data?.team_mst_count||0),invoiceMstShared=Number(ent.data?.team_invoice_shared_mst_count||0);
-  const totalSheets=ownSheets+groupSheets;
-  $('webTeamQuotaSummary').hidden=false;
-  $('webTeamQuotaSummary').replaceChildren();
-  const quotaInvoice=document.createElement('span');
-  quotaInvoice.className='quota-line quota-invoice-line';
-  quotaInvoice.textContent='Hóa đơn: '+totalSheets.toLocaleString('vi-VN')+' / '+totalBought.toLocaleString('vi-VN')+
-   ' (cá nhân '+ownSheets.toLocaleString('vi-VN')+', nhóm '+groupSheets.toLocaleString('vi-VN')+')';
-  const quotaMst=document.createElement('span');
-  quotaMst.className='quota-line quota-mst-line';
-  quotaMst.textContent='MST: '+(ownMst+groupMst).toLocaleString('vi-VN')+
-   ' (cá nhân '+ownMst.toLocaleString('vi-VN')+', nhóm '+groupMst.toLocaleString('vi-VN')+
-   ', đã chia sẻ '+teamMstShared.toLocaleString('vi-VN')+')';
-  $('webTeamQuotaSummary').append(quotaInvoice,quotaMst);
-  if(groupSheets>0&&invoiceMstShared===0){
-   const warn=document.createElement('span');warn.className='quota-warning';
-   warn.textContent='Chờ trưởng nhóm cấp MST để sử dụng gói nhóm.';
-   $('webTeamQuotaSummary').append(warn);
-  }
-  $('webUsageModeHint').textContent=dual?
-    'Hai chế độ dùng chung tài khoản, không chạy cùng lúc. Gói chưa chọn được bảo lưu.':
-    'Hạn mức cá nhân và nhóm được cộng khi còn quyền nhóm. Chỉ MST được trưởng nhóm chia sẻ mới dùng hạn mức nhóm.'; 
-  if(Number(ent.data?.team_invoice_remaining||0)>0 || Number(ent.data?.team_mst_package_capacity||0)>0){
-    $('webUsageModeHint').textContent+=
-      ' Nhóm: '+Number(ent.data?.team_invoice_remaining||0).toLocaleString('vi-VN')+' tờ, '+
-      Number(ent.data?.team_mst_package_capacity||0).toLocaleString('vi-VN')+' MST gói ('+
-      Number(ent.data?.team_mst_count||0).toLocaleString('vi-VN')+' MST đã cấp).'+
-      (Number(ent.data?.team_invoice_shared_mst_count||0)===0?
-      ' Trưởng nhóm chưa chọn MST nên chưa thể dùng gói nhóm.':'');
-  }
   // A borrowed MST is a read-only alias of the leader's profile even if this
   // member previously saved the same tax ID independently.
   const merged=new Map(ownProfiles.map(x=>[normalizedMst(x.mst),{...x,source:'personal'}]));
@@ -1301,22 +1243,6 @@ function init(){
   if(!document.hidden)void refreshVisibleProfiles()
  });
  window.addEventListener('focus',()=>void refreshVisibleProfiles());
- $('webUsageMode').addEventListener('change',async event=>{
-  if(isTracuuOnly()){event.target.value='mst';return;}
-  const input=event.currentTarget,previous=selectedMode;
-  if(input.value===previous)return;
-  input.disabled=true;
-  try{
-   const {error}=await client.rpc('autotax_set_usage_mode_v118',{p_mode:input.value});
-   if(error)throw error;
-   selectedMode=input.value;
-   clearGov();
-   await refreshAccount({force:true});
-   show('Đã chuyển sang chế độ '+(selectedMode==='mst'?'MST':'số tờ')+
-    '. Dữ liệu hồ sơ MST được giữ nguyên và đồng bộ với Add-on.',true);
-  }catch(error){input.value=previous;show('Không đổi được chế độ: '+error.message)}
-  finally{input.disabled=false}
- });
  $('changeOutputFolderWeb').addEventListener('click',async()=>{
   try{show('Đã chọn thư mục '+await AutoTaxDownloadFolder.change(),true)}
   catch(error){if(error.name!=='AbortError')show(error.message)}

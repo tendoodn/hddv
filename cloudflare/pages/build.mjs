@@ -215,6 +215,43 @@ assert(sideCss.includes('--at-side-edge-x:222px') &&
  shellJs.includes('inboxDialog.showModal()') &&
  mobileJs.includes("inner.querySelector('.at-side-mobile-toggle-glyph')"),
  'R34 sidebar anchor, avatar update, LED or inbox behavior missing');
+// R34: fail the build if removed Web/Lite toolbar selectors return in CSS.
+const retiredStyle=/#(?:webAccountModeSlot|webAccountTools|webUserBlock|webAvatar|webGreeting|webSettingsToggle|webSettingsMenu|webRenewNow|webMstGrantNow|webModeControls|webUsageMode|webUsageModeHint|webTeamQuotaSummary|webLiteNow)\b|\.account-line\b|\.web-mode-controls\b/;
+const auditedStyles=new Set();
+for(const page of ['index.html','lite/index.html','web/account-embedded.html']){
+ const html=readFileSync(join(OUTPUT,page),'utf8');
+ for(const m of html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi))
+  assert(!retiredStyle.test(m[1]),'Retired inline CSS on '+page);
+ for(const m of html.matchAll(/<link\b[^>]*href="([^"]+\.css(?:\?[^"]*)?)"[^>]*>/gi)){
+  const file=new URL(m[1],'https://tracuuhoadon.top/'+page).pathname.slice(1);
+  assert(existsSync(join(OUTPUT,file)),'CSS not found: '+file);
+  if(auditedStyles.has(file))continue;
+  auditedStyles.add(file);
+  assert(!retiredStyle.test(readFileSync(join(OUTPUT,file),'utf8')),
+   'Retired selectors in '+file);
+ }
+ if(page!=='web/account-embedded.html'){
+  for(const asset of ['/web/web.css?v=20261123-cssr34',
+   '/web/sidebar-avatar-v24.css?v=20261123-cssr34',
+   '/web/sidebar-avatar-v24.js?v=20261123-cssr34'])
+   assert(html.includes(asset),'Stale CSS/JS URL on '+page+': '+asset);
+  assert(html.indexOf('sidebar-avatar-v24.css?v=20261123-cssr34')<html.indexOf('</head>'),
+   'Sidebar CSS loaded after first paint: '+page);
+  assert(!html.includes('autotax-test17-cta-border'),'Old LED CSS: '+page);
+ }
+}
+assert(auditedStyles.size>=20,'Incomplete Web/Lite CSS audit');
+assert(!sideJs.includes('followEdge(')&&!sideJs.includes('appendChild(edge)'),
+ 'Legacy sidebar positioning still active');
+for(const worker of ['sw.js','lite/sw.js']){
+ const js=readFileSync(join(OUTPUT,worker),'utf8');
+ assert(js.includes('v142-cssr34'),'Stale service worker cache: '+worker);
+ const match=js.match(/const\s+(?:STATIC|STATIC_ASSETS)\s*=\s*\[([\s\S]*?)\]/);
+ assert(match,'Missing static asset list: '+worker);
+ const paths=[...match[1].matchAll(/['"]([^'"]+)['"]/g)].map(m=>m[1].split('?')[0]);
+ assert(paths.length===new Set(paths).size,'Duplicate SW assets: '+worker);
+}
+
 const signinHtml=readFileSync(join(OUTPUT,'signin/index.html'),'utf8');
 // R26 is the actually approved four-way motion, NOT the previously merged
 // R25 choreography under an R26 release label. Fail closed if either the

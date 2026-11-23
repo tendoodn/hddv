@@ -15,7 +15,7 @@
   if(guest()||!inboxDialog||!inboxFrame)return;
   returnFocus=document.activeElement;
   closeMobile();
-  const src='/web/account-embedded.html?embedded=1&panel=inbox&ui_theme='+accountTheme();
+  const src='/web/account-embedded.html?build=20261124-checkout-r67&embedded=1&panel=inbox&ui_theme='+accountTheme();
   if(inboxFrame.getAttribute('src')==='about:blank')inboxFrame.src=src;
   else inboxFrame.contentWindow?.postMessage(
    {type:'autotax:show-account-panel',panel:'inbox'},location.origin);
@@ -138,7 +138,7 @@
    const safeMst=panel==='mst'&&/^(?:[0-9]{10}|[0-9]{12}|[0-9]{13})$/.test(mst||'')?mst:'';
    selectedAccountPanel=['account','team'].includes(panel)?panel:'account';
    const special=panel&&!['account','team'].includes(panel);
-   const src='/web/account-embedded.html?embedded=1&ui_theme='+accountTheme()
+   const src='/web/account-embedded.html?build=20261124-checkout-r67&embedded=1&ui_theme='+accountTheme()
     +(panel?'&panel='+encodeURIComponent(panel):'')
     +(safeMst?'&mst='+encodeURIComponent(safeMst):'');
    if(frame.getAttribute('src')==='about:blank'||(special&&frame.getAttribute('src')!==src)){

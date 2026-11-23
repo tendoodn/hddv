@@ -102,12 +102,6 @@
   if(backdrop)backdrop.hidden=!mobile()||!expanded;
  };
  const closeMobile=()=>{if(mobile())setExpanded(false)};
- // First tap anywhere on the collapsed desktop rail only expands it.
- // Prevent hidden links, logout and section actions firing on that first tap.
- aside.addEventListener('click',event=>{
-  if(mobile()||guest()||root.dataset.atSidebar!=='collapsed')return;
-  event.preventDefault();event.stopPropagation();setExpanded(true);
- },true);
  // Collapsed sidebar exposes one-click destinations rather than hidden submenus.
  aside.querySelectorAll('.at-side-nav > details > summary').forEach(summary=>{
   summary.addEventListener('click',event=>{
@@ -240,6 +234,11 @@
   window.scrollTo({top:0,behavior:'instant'});
  });
  document.addEventListener('click',event=>{
+  // Run at the existing document-capture entry, BEFORE any nested rail actions.
+  // The first click anywhere on collapsed sidebar expands it and does nothing else.
+  if(!mobile()&&!guest()&&root.dataset.atSidebar==='collapsed'&&aside.contains(event.target)){
+   event.preventDefault();event.stopPropagation();setExpanded(true);return;
+  }
   const btn=event.target.closest('[data-at-go]');
   if(btn&&aside.contains(btn)){
    const parent=btn.closest('.at-side-nav > details');

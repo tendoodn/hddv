@@ -390,8 +390,8 @@ const sideR60=readFileSync(join(OUTPUT,'web/sidebar-avatar-v24.css'),'utf8');
 const navR60=readFileSync(join(OUTPUT,'web/premium-shell-v2.js'),'utf8');
 assert(sideR60.includes('img#atSideToggleAvatar{\n  display:none!important') &&
  sideR60.includes('width:17px!important;height:2px!important') &&
- navR60.includes('aside.addEventListener(\'click\',event=>') &&
- navR60.includes("if(mobile()||guest()||root.dataset.atSidebar!=='collapsed')return;") &&
+ navR60.includes('document.addEventListener(\'click\',event=>') &&
+ navR60.includes("root.dataset.atSidebar==='collapsed'&&aside.contains(event.target)") &&
  navR60.includes("$('searchBtn')?.addEventListener('click'"),
  'R60 collapsed-rail single line or tap behavior missing');
 // R48: only one LED animation, updated result labels and complete XML

@@ -378,3 +378,10 @@ html.at-workspace-route #atSidebar #atSidebarThemeToggle::after{
  animation:atSidebarOriginalLedTravel 3.8s linear infinite!important;
  transform:none!important;
 }
+
+/* Keep original R25 hover speed on the reference; old R48/R50 hover
+   shortcuts must not accelerate this button to 1.5s. */
+html.at-workspace-route #atSidebar #atSidebarThemeToggle:hover::after{
+ animation-duration:2.6s!important;
+ filter:drop-shadow(0 0 3px rgba(234,179,8,.7))!important;
+}

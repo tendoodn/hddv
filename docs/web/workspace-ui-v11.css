@@ -1,33 +1,4 @@
-/* AutoTax workspace-specific controls. Theme palette is centralized in theme-unified-v12.css. */
-/* Never fade the quota mode's selected value (whether or not a plan locks it). */
-html.at-workspace-route:not(.autotax-auth-gated) body #webModeControls,
-html.at-workspace-route:not(.autotax-auth-gated) body #webModeControls label,
-html.at-workspace-route:not(.autotax-auth-gated) body #webUsageMode,
-html.at-workspace-route:not(.autotax-auth-gated) body #webUsageModeHint{
- opacity:1!important;filter:none!important;
- -webkit-text-fill-color:var(--at-ink)!important;color:var(--at-ink)!important;
- text-shadow:none!important;
-}
-html.at-workspace-route:not(.autotax-auth-gated) body #webModeControls label,
-html.at-workspace-route:not(.autotax-auth-gated) body #webUsageModeHint {
- color:var(--at-muted)!important;-webkit-text-fill-color:var(--at-muted)!important;
-}
-html.at-workspace-route:not(.autotax-auth-gated) body #webUsageMode{
- font-weight:800!important;background:var(--at-raised)!important;
- border:1px solid var(--at-border)!important;
- min-width:160px!important;
-}
-html.at-workspace-route:not(.autotax-auth-gated) body #webUsageMode:disabled{
- opacity:1!important;cursor:not-allowed!important;
- -webkit-text-fill-color:var(--at-ink)!important;color:var(--at-ink)!important;
- background:var(--at-raised)!important;
-}
-html.at-workspace-route:not(.autotax-auth-gated) body #webUsageMode option{
- background:var(--at-card)!important;color:var(--at-ink)!important;
-}
-html[data-at-theme="light"] body #webUsageMode{
- background:#fff!important;color:#172033!important;-webkit-text-fill-color:#172033!important;
-}
+/* AutoTax workspace-specific controls. Active styles only. */
 /* Compact headline restored; oversized v11 headline removed. */
 html.at-workspace-route:not(.autotax-auth-gated) body>main.wrap>.hero h1 {
  font-size:clamp(29px,2.8vw,42px)!important;

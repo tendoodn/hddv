@@ -147,17 +147,16 @@ body:has(#liteResults) #results>#localCacheRecoveryLine:not([hidden]){
 /* AutoTax 1.2.4.11: matching hover shake, readable results, clear CAPTCHAs. */
 @keyframes autotaxHoverWiggle{0%,100%{transform:translateY(-2px) rotate(0deg)}25%{transform:translateY(-3px) rotate(-.7deg)}70%{transform:translateY(-2px) rotate(.7deg)}}
 @keyframes autotaxGreetPulse{0%,100%{opacity:1}50%{opacity:.53}}
-#webGreeting,#accountGreeting{animation:autotaxGreetPulse 2s ease-in-out infinite}
-#webAvatar,#accountAvatar{cursor:pointer}
-#webAvatar:focus-visible,#accountAvatar:focus-visible{outline:2px solid #fb7185;outline-offset:3px}
-#webRenewNow{white-space:normal!important;text-align:center!important;line-height:1.15!important}
+#accountGreeting{animation:autotaxGreetPulse 2s ease-in-out infinite}
+#accountAvatar{cursor:pointer}
+#accountAvatar:focus-visible{outline:2px solid #fb7185;outline-offset:3px}
 #captchaStatus,#captchaConfidenceLite{font-size:10px!important;line-height:1.35!important;font-weight:400!important}
 @media(hover:hover) and (pointer:fine){
- #stockDownloadBtn:not(:disabled),#stockSingleBtn:not(:disabled),#webLiteNow,#webRenewNow,#liteHome,
+ #stockDownloadBtn:not(:disabled),#stockSingleBtn:not(:disabled),#liteHome,
  .toplinks #extensionHeaderDownloadBtn,.toplinks #appsHeaderDownloadBtn{
   transition:background-color .18s,border-color .18s,color .18s,box-shadow .18s,transform .18s!important;cursor:pointer;
  }
- #stockDownloadBtn:not(:disabled):hover,#stockSingleBtn:not(:disabled):hover,#webLiteNow:hover,#webRenewNow:hover,#liteHome:hover,
+ #stockDownloadBtn:not(:disabled):hover,#stockSingleBtn:not(:disabled):hover,#liteHome:hover,
  .toplinks #extensionHeaderDownloadBtn:hover,.toplinks #appsHeaderDownloadBtn:hover{
   animation:autotaxHoverWiggle .38s ease-in-out 1!important;
   transform:translateY(-2px)!important;filter:brightness(1.06)!important;box-shadow:0 6px 15px rgba(0,0,0,.19)!important;
@@ -165,8 +164,8 @@ body:has(#liteResults) #results>#localCacheRecoveryLine:not([hidden]){
  #stockDownloadBtn:not(:disabled):hover,#stockSingleBtn:not(:disabled):hover{background:#fff6f8!important;color:#a4142c!important}
 }
 @media(prefers-reduced-motion:reduce){
- #webGreeting,#accountGreeting{animation:none!important}
- #stockDownloadBtn:hover,#stockSingleBtn:hover,#webLiteNow:hover,#webRenewNow:hover,#liteHome:hover,
+ #accountGreeting{animation:none!important}
+ #stockDownloadBtn:hover,#stockSingleBtn:hover,#liteHome:hover,
  .toplinks #extensionHeaderDownloadBtn:hover,.toplinks #appsHeaderDownloadBtn:hover{animation:none!important;transform:none!important}
 }
 /* AutoTax 1.2.4.13b – repair only the invoice result table.

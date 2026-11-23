@@ -396,11 +396,11 @@ assert(uiR54.includes('top:calc(100% + 6px)') &&
  !uiR54.includes('.mst-picker-menu{position:relative;z-index:20'),
  'MST menu regressed to in-flow layout');
 assert(uiR54.includes('body.autotax-web-main #results .table-wrap') &&
- uiR54.includes('min-height:60px!important;height:60px!important'),
+ uiR54.includes('min-height:54px!important;height:54px!important'),
  'Result table shadow or Lite-style homepage search button missing');
 const sideR60=readFileSync(join(OUTPUT,'web/sidebar-avatar-v24.css'),'utf8');
 const navR60=readFileSync(join(OUTPUT,'web/premium-shell-v2.js'),'utf8');
-assert(sideR60.includes('img#atSideToggleAvatar{\n  display:none!important') &&
+assert(sideR60.includes('img#atSideToggleAvatar{\n  display:block!important') &&
  sideR60.includes('width:17px!important;height:2px!important') &&
  navR60.includes('document.addEventListener(\'click\',event=>') &&
  navR60.includes("root.dataset.atSidebar==='collapsed'&&aside.contains(event.target)") &&

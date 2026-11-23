@@ -278,7 +278,7 @@ html.at-workspace-route:not(.autotax-auth-gated) body
    display:none!important;
  }
  html.at-workspace-route #atSidebar #atSideToggleAvatar {display:block!important}
- html.at-workspace-route body > #atSidebarEdgeToggle{display:none!important}
+ 
  html.at-workspace-route #atSidebar .at-side-nav details[open]>.at-side-submenu{display:grid!important}
  html.at-workspace-route #atSidebar .at-side-greeting{display:block!important}
  html.at-workspace-route #atSidebar .at-side-quick-actions{
@@ -286,30 +286,6 @@ html.at-workspace-route:not(.autotax-auth-gated) body
  }
  .at-inbox-dialog{width:calc(100vw - 12px);height:min(88dvh,850px);border-radius:12px}
 }
-/* Mobile/PWA: a dedicated close control inside the open drawer.
- * Avatar remains a separate open/close shortcut; the X is always visible. */
-html.at-workspace-route #atSidebar #atSidebarClose{
- display:none!important;
-}
-@media (max-width:900px),(max-width:1100px) and (pointer:coarse) {
- html.at-workspace-route:not(.autotax-auth-gated) #atSidebar .at-side-head{
-  position:relative!important;padding-right:48px!important;
- }
- html.at-workspace-route:not(.autotax-auth-gated) #atSidebar #atSidebarClose{
-  display:flex!important;align-items:center!important;justify-content:center!important;
-  position:absolute!important;top:12px!important;right:7px!important;z-index:10!important;
-  width:37px!important;min-width:37px!important;height:37px!important;
-  padding:0!important;margin:0!important;
-  background:var(--at-raised)!important;color:var(--at-ink)!important;
-  -webkit-text-fill-color:var(--at-ink)!important;
-  border:1px solid var(--at-border)!important;border-radius:10px!important;
-  transform:none!important;font:800 23px/1 system-ui,sans-serif!important;cursor:pointer;
- }
- html.at-workspace-route:not(.autotax-auth-gated) #atSidebar #atSidebarClose:focus-visible{
-  outline:2px solid var(--at-accent)!important;outline-offset:2px!important;
- }
-}
-
 /* Keep the greeting inside the Lite sidebar (not above search). */
 @media(max-width:900px) {
  html.at-workspace-route body.at-lite-page #atSidebar .at-side-greeting{
@@ -457,6 +433,28 @@ html.at-workspace-route[data-at-sidebar="collapsed"] #atSidebar
 }
 /* Keep the existing mobile drawer trigger; suppress the desktop edge control. */
 @media (max-width:900px),(max-width:1100px) and (pointer:coarse){
- html.at-workspace-route #atSidebarEdgeToggle{display:none!important}
+ 
 }
 html.at-workspace-route.autotax-auth-gated #atSidebarEdgeToggle{display:none!important}
+
+/* R71: reuse the desktop edge chevron on mobile, no separate X button. */
+@media (max-width:900px),(max-width:1100px) and (pointer:coarse){
+ html.at-workspace-route:not(.autotax-auth-gated)[data-at-sidebar="expanded"] #atSidebarEdgeToggle{
+  display:flex!important;visibility:visible!important;opacity:1!important;
+  position:fixed!important;z-index:2000!important;pointer-events:auto!important;
+  width:30px!important;height:30px!important;padding:0!important;
+  align-items:center!important;justify-content:center!important;
+  transform:translate(-50%,-50%)!important;border-radius:50%!important;
+  background:var(--at-nav)!important;color:var(--at-ink)!important;
+  border:1px solid var(--at-border)!important;box-shadow:0 2px 10px #0004!important;
+ }
+ html.at-workspace-route[data-at-sidebar="collapsed"] #atSidebarEdgeToggle{
+  display:none!important;pointer-events:none!important;
+ }
+ html.at-workspace-route[data-at-sidebar="expanded"] #atSidebarEdgeToggle > span{
+  display:block!important;width:9px!important;height:9px!important;
+  transform:rotate(45deg)!important;margin-left:4px!important;
+  border:0!important;border-left:1.5px solid currentColor!important;
+  border-bottom:1.5px solid currentColor!important;background:transparent!important;
+ }
+}

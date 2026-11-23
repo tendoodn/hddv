@@ -96,7 +96,7 @@ const REQUIRED=['index.html','lite/index.html','web/account-embedded.html','admi
 for(const file of REQUIRED)assert(existsSync(join(OUTPUT,file)),'Missing critical website file: '+file);
 // Regression guard: the same contrast stylesheet must reach both workspace
 // shells and the embedded account dialog, including mobile/PWA presentations.
-const contrastAsset='/web/account-contrast-r31.css?v=20261123-modal-r37';
+const contrastAsset='/web/account-contrast-r31.css?v=20261123-modal-r37b';
 for(const page of ['index.html','lite/index.html','web/account-embedded.html']){
  const html=readFileSync(join(OUTPUT,page),'utf8');
  assert(html.includes(contrastAsset),'Missing R31 light/dark account UI on '+page);
@@ -281,7 +281,7 @@ assert(!sideJs.includes('followEdge(')&&!sideJs.includes('appendChild(edge)'),
  'Legacy sidebar positioning still active');
 for(const worker of ['sw.js','lite/sw.js']){
  const js=readFileSync(join(OUTPUT,worker),'utf8');
- assert(js.includes('v145-modal-r37'),'Stale service worker cache: '+worker);
+ assert(js.includes('v146-modal-r37b'),'Stale service worker cache: '+worker);
  const match=js.match(/const\s+(?:STATIC|STATIC_ASSETS)\s*=\s*\[([\s\S]*?)\]/);
  assert(match,'Missing static asset list: '+worker);
  const paths=[...match[1].matchAll(/['"]([^'"]+)['"]/g)].map(m=>m[1].split('?')[0]);

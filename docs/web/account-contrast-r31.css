@@ -206,7 +206,8 @@ html.at-user-embed[data-at-ui-theme] :is(
  overflow-x:hidden!important;overflow-y:auto!important;
  background:var(--at-account-modal-bg)!important;
  color:var(--at-account-modal-ink)!important;
- -webkit-text-fill-color:var(--at-account-modal-ink)!important;
+ /* Do not inherit -webkit-text-fill-color from the dialog: primary buttons
+    must keep their own white label in both themes. */
  border:1px solid var(--at-account-modal-border)!important;
  border-radius:16px!important;
  box-shadow:0 22px 70px rgba(0,0,0,.4)!important;

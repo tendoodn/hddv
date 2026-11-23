@@ -102,7 +102,9 @@ async function open(opts={}){
  $('data365PayInfo').textContent='Đang tạo mã QR thanh toán…';setState('Hệ thống đang tạo đơn DATA365…');
  try{
   const requestOrder=async(forceRefresh=false)=>{
-   const auth=forceRefresh?await client.auth.refreshSession():await client.auth.getSession();
+   let auth=forceRefresh?await client.auth.refreshSession():await client.auth.getSession();
+   if(!forceRefresh&&(auth.error||!auth.data?.session?.access_token))
+    auth=await client.auth.refreshSession();
    if(auth.error||!auth.data?.session?.access_token)
     throw Error('Phiên AutoTax không hợp lệ. Vui lòng đăng nhập lại.');
    const response=await fetch(BASE+'/functions/v1/autotax-checkout-v200',{

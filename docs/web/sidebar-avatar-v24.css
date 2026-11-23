@@ -376,3 +376,20 @@ html.at-workspace-route body #results .exports :is(
  animation-duration:2.6s!important;
  filter:drop-shadow(0 0 3px rgba(var(--at-copied-led-rgb),.7))!important;
 }
+
+/* R56: apply the ORIGINAL theme-toggle's 1px hover lift to the other
+   sidebar actions. The reference (#atSidebarThemeToggle) is untouched. */
+html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar
+ :is(.at-side-nav button,.at-side-nav summary,
+ .at-side-bottom #atSideLogout,.at-side-bottom #extensionHeaderDownloadBtn,
+ .at-side-bottom #appsHeaderDownloadBtn,.at-side-bottom #atSideDownloadBundle,
+ .at-side-bottom #webLiteHeader){
+ transition:background .2s,border-color .2s,transform .2s,color .2s!important;
+}
+html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar
+ :is(.at-side-nav button,.at-side-nav summary,
+ .at-side-bottom #atSideLogout,.at-side-bottom #extensionHeaderDownloadBtn,
+ .at-side-bottom #appsHeaderDownloadBtn,.at-side-bottom #atSideDownloadBundle,
+ .at-side-bottom #webLiteHeader):hover{
+ transform:translateY(-1px)!important;
+}

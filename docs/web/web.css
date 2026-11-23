@@ -147,7 +147,7 @@ footer{margin-top:25px;text-align:center;font-size:12px;color:#a0a0aa;line-heigh
 .vault-controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .vault-controls input{flex:2 1 200px;min-width:180px;border-radius:9px;background:#26262e;color:#fff;border:1px solid #4d4d59;padding:8px}
 .vault-controls button{flex:1 0 auto}
-.k-description{font-size:12px;color:#f1c1cb;border:1px solid #814953;background:#271b21;padding:11px 13px;border-radius:11px}
+
 .table-audit-btn{margin-left:6px;background:#43232c;border-color:#a14e5e}
 .invoice-audit-dialog{max-height:88vh}
 .invoice-audit-dialog table{min-width:680px}
@@ -1539,7 +1539,7 @@ html[data-at-theme="light"] body main.wrap{
 html[data-at-theme="light"] body main.wrap :is(.result-card,.search-card,.stock-export){
  font-size:inherit!important;
 }
-html[data-at-theme="light"] body main.wrap :is(.result-head p,.result-help,.k-description,.selection-count){
+html[data-at-theme="light"] body main.wrap :is(.result-head p,.result-help,.selection-count){
  color:#303a46!important;-webkit-text-fill-color:#303a46!important;
  font-size:12.6px!important;
 }
@@ -1583,4 +1583,19 @@ html[data-at-theme="light"] body main.wrap #results :is(td,th){
  #results .export-toolbar>.exports{width:100%!important;flex:1 1 100%!important}
  #results .export-inline-options{flex:1 1 100%;flex-wrap:wrap}
  #results .export-inline-options #selectionCount{flex-basis:140px}
+}
+
+/* R56: reproduce the original /signin theme-toggle hover choreography:
+   200ms transition + exactly 1px lift, same accent-border response.
+   Light-mode export colors remain the previously requested red/white. */
+#results .exports :is(#exportAllZip,#exportExcel,#exportXml,#exportHtml){
+ transition:background .2s,border-color .2s,transform .2s,color .2s!important;
+}
+#results .exports :is(#exportAllZip,#exportExcel,#exportXml,#exportHtml):hover:not(:disabled){
+ transform:translateY(-1px)!important;
+}
+html[data-at-theme="dark"] body #results .exports :is(#exportAllZip,#exportExcel,#exportXml,#exportHtml):hover:not(:disabled){
+ background:var(--at-soft)!important;background-color:var(--at-soft)!important;
+ border-color:var(--at-accent)!important;color:var(--at-ink)!important;
+ -webkit-text-fill-color:var(--at-ink)!important;
 }

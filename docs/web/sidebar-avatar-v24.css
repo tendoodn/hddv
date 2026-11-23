@@ -101,19 +101,23 @@ html[data-at-sidebar="collapsed"].at-workspace-route #atSidebar .at-side-greetin
   display:none!important;
 }
 html[data-at-sidebar="collapsed"].at-workspace-route #atSidebar .at-side-head img#atSideToggleAvatar{
-  display:none!important;
+  display:block!important;
 }
 html[data-at-sidebar="collapsed"].at-workspace-route #atSidebar .at-side-head .at-side-toggle{
   margin:0!important;flex:0 0 31px!important;width:31px!important;height:31px!important;
-  padding:1px!important;position:relative!important;overflow:visible!important;
-  background:transparent!important;border:0!important;box-shadow:none!important;
+  padding:1px!important;position:relative!important;overflow:hidden!important;
+  background:transparent!important;
 }
-html[data-at-sidebar="collapsed"].at-workspace-route #atSidebar .at-side-head .at-side-toggle::after{
- content:""!important;position:absolute!important;
- left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;
- display:block!important;width:17px!important;height:2px!important;
- background:var(--at-ink,#334155)!important;border-radius:2px!important;
- pointer-events:none!important;
+/* The separate black edge toggle, not the avatar, becomes a fine line. */
+html.at-workspace-route[data-at-sidebar="collapsed"] body > #atSidebarEdgeToggle{
+ border:0!important;background:transparent!important;
+ box-shadow:none!important;border-radius:0!important;
+ width:28px!important;height:22px!important;overflow:visible!important;
+}
+html.at-workspace-route[data-at-sidebar="collapsed"] body > #atSidebarEdgeToggle > span{
+ width:17px!important;height:2px!important;flex:0 0 17px!important;
+ margin:0!important;border:0!important;border-radius:2px!important;
+ background:var(--at-ink,#334155)!important;transform:none!important;
 }
 html[data-at-sidebar="collapsed"].at-workspace-route #atSidebar #atSideToggleAvatar{
   width:27px!important;height:27px!important;max-height:27px!important;

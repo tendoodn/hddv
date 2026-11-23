@@ -7,11 +7,9 @@
 #invoicePdfPreviewDialog[open]{
  display:flex!important;flex-direction:column!important;
  position:fixed!important;
- inset:auto!important;
- left:var(--autotax-pdf-center-x,50vw)!important;
- top:var(--autotax-pdf-center-y,50dvh)!important;
- right:auto!important;bottom:auto!important;
- margin:0!important;transform:translate(-50%,-50%)!important;translate:none!important;
+ inset:0!important;
+ left:0!important;top:0!important;right:0!important;bottom:0!important;
+ margin:auto!important;transform:none!important;translate:none!important;
  box-sizing:border-box!important;
  width:min(1400px,calc(var(--autotax-pdf-vw,100vw) - 24px))!important;
  height:calc(var(--autotax-pdf-vh,100dvh) - 24px)!important;
@@ -61,11 +59,9 @@
  * the PDF dialog leaves 5 CSS px around all four edges of the visual viewport. */
 @media(max-width:820px),(pointer:coarse){
  #invoicePdfPreviewDialog[open]{
-  inset:auto!important;
-  left:var(--autotax-pdf-center-x,50vw)!important;
-  top:var(--autotax-pdf-center-y,50dvh)!important;
-  right:auto!important;bottom:auto!important;
-  transform:translate(-50%,-50%)!important;translate:none!important;margin:0!important;
+  inset:0!important;
+  left:0!important;top:0!important;right:0!important;bottom:0!important;
+  transform:none!important;translate:none!important;margin:auto!important;
   width:calc(var(--autotax-pdf-vw,100vw) - 10px)!important;
   height:calc(var(--autotax-pdf-vh,100dvh) - 10px)!important;
   max-width:calc(var(--autotax-pdf-vw,100vw) - 10px)!important;

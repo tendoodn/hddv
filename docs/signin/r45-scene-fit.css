@@ -92,7 +92,7 @@
   gap:12px!important;margin-top:0!important;
  }
  html.at-signin-page #he-sinh-thai .ecosystem-card{
-  min-height:clamp(315px,49vh,385px)!important;height:auto!important;
+  min-height:clamp(385px,58vh,510px)!important;height:auto!important;
   padding:clamp(12px,1vw,17px)!important;
  }
  html.at-signin-page #he-sinh-thai .ecosystem-card h3{
@@ -110,7 +110,7 @@
   height:112px!important;margin:12px auto 0 10px!important;
  }
  html.at-signin-page #he-sinh-thai :is(.addon-visual,.team-visual,.eco-phone){
-  transform-origin:top center!important;scale:.78!important;
+  transform-origin:top center!important;scale:.90!important;
   margin-top:10px!important;
  }
  /* Scene 08: reduce 100px of wasted lead-in and keep the COMPLETE
@@ -244,3 +244,13 @@ html.at-signin-page #pdf-source .pdf-demo .flow-node{
 @media(prefers-reduced-motion:reduce){
  html.at-signin-page #pdf-source .pdf-demo{scroll-behavior:auto}
 }
+/* R61: keep all auth form heights stable while exposing their password. */
+html.at-signin-page .at-password-reveal{display:block;position:relative;width:100%;min-width:0}
+html.at-signin-page .at-password-reveal>input{display:block;width:100%!important;padding-right:53px!important}
+html.at-signin-page .at-password-reveal>.at-password-eye{
+ position:absolute;top:50%;right:8px;transform:translateY(-50%);
+ min-width:40px;min-height:32px;padding:4px 5px;z-index:2;
+ border:0;border-radius:7px;background:transparent;color:var(--ink-soft,#64748b);
+ font:700 12px/1.2 inherit;cursor:pointer
+}
+html.at-signin-page .at-password-reveal>.at-password-eye:hover{background:var(--panel-soft,#e5e7eb)}

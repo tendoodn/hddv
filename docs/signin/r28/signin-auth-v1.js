@@ -2,6 +2,19 @@
  * Dedicated authentication only: never handles invoice data or PDFs. */
 (()=>{'use strict';
  const $=id=>document.getElementById(id);
+ // Native password reveal controls for login, signup, confirmation and recovery.
+ document.addEventListener('click',event=>{
+  const button=event.target.closest?.('button[data-password-target]');
+  if(!button)return;
+  const input=$(button.dataset.passwordTarget);
+  if(!input||input.type!=='password'&&input.type!=='text')return;
+  const showing=input.type==='password';
+  input.type=showing?'text':'password';
+  button.textContent=showing?'Ẩn':'Hiện';
+  button.setAttribute('aria-label',showing?'Ẩn mật khẩu':'Hiện mật khẩu');
+  button.setAttribute('aria-pressed',String(showing));
+  input.focus({preventScroll:true});
+ });
  const authFlow=window.AutoTaxAccountFlow;
  const supa=window.supabase;
  const status=$('webLoginStatus');

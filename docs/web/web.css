@@ -1600,22 +1600,26 @@ html[data-at-theme="dark"] body #results .exports :is(#exportAllZip,#exportExcel
  -webkit-text-fill-color:var(--at-ink)!important;
 }
 
-/* R60: Home search button matches /lite; scoped to main workspace only. */
+/* R61: home search matches the RED/PINK button from the /lite reference
+   screenshot; keep the original form grid and other buttons unchanged. */
 body.autotax-web-main #searchForm .autotax-kind-search > #searchBtn.search-btn{
- width:100%!important;min-height:60px!important;height:60px!important;
- margin:0!important;padding:0 16px!important;border:0!important;
- border-radius:30px!important;background:#fff!important;color:#141416!important;
- -webkit-text-fill-color:#141416!important;font-size:16.4px!important;
- font-weight:800!important;line-height:1.2!important;gap:12px!important;
- box-shadow:none!important;
- transition:background .15s,transform .15s,box-shadow .15s!important;
+ width:100%!important;min-height:54px!important;height:54px!important;
+ margin:0!important;padding:0 16px!important;
+ border:0!important;border-radius:11px!important;
+ background:linear-gradient(96deg,#ef3157,#f35176)!important;
+ background-color:#ef3157!important;
+ color:#fff!important;-webkit-text-fill-color:#fff!important;
+ font-size:15px!important;font-weight:800!important;line-height:1.2!important;
+ box-shadow:0 10px 20px rgba(238,47,88,.19)!important;
+ transition:filter .16s ease,transform .16s ease,box-shadow .16s ease!important;
 }
 @media (hover:hover) and (pointer:fine){
  body.autotax-web-main #searchForm .autotax-kind-search > #searchBtn.search-btn:hover:not(:disabled){
-  background:#16a34a!important;color:#fff!important;
-  -webkit-text-fill-color:#fff!important;border-color:#22c55e!important;
-  box-shadow:0 8px 20px rgba(22,163,74,.28)!important;
-  transform:translateY(-2px)!important;filter:none!important;
+  background:linear-gradient(96deg,#e72a51,#ef496c)!important;
+  color:#fff!important;-webkit-text-fill-color:#fff!important;
+  border-color:transparent!important;
+  box-shadow:0 12px 23px rgba(226,35,72,.25)!important;
+  transform:translateY(-1px)!important;filter:none!important;
  }
 }
 body.autotax-web-main #results .table-wrap{

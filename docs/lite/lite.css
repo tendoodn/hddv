@@ -111,15 +111,11 @@ body.at-lite-page{background:var(--at-liquid-base,var(--at-bg,#f3f5f8))!importan
   font-size:16.4px!important;margin-top:30px!important;gap:10px!important;
 }
 #searchBtn span{font-size:20px!important;line-height:1!important}
-#webTeamQuotaSummary{
-  display:none!important;margin:8px 0 10px!important;padding:8px 10px!important;
-  border:1px solid #244d71;border-radius:10px;background:#0d2233;
-  color:#fff!important;font:800 11px/1.45 system-ui,sans-serif!important;white-space:normal;
-}
-#webTeamQuotaSummary[hidden]{display:none!important}
-#webTeamQuotaSummary .quota-line{display:block}
-#webTeamQuotaSummary .quota-mst-line::before{content:""}
-#webTeamQuotaSummary .quota-warning{display:block;margin-top:2px;color:#d2ecff;font-size:9.5px}
+
+
+
+
+
 #liteStatus{
   margin:5px 0 0!important;padding:0!important;border:0!important;background:transparent!important;
   min-height:0!important;color:#d7efff!important;white-space:normal!important;
@@ -214,24 +210,9 @@ body.at-lite-page{background:var(--at-liquid-base,var(--at-bg,#f3f5f8))!importan
 /* Keep the shared date hint visible in Lite at the same note size. */
 #searchForm .field:nth-child(3)>.date-help{display:block!important;grid-column:1/-1!important;font-size:12px!important;line-height:1.5!important;color:#bcbcc5!important;margin-top:1px!important}
 
-/* Removed obsolete fixed dark Galaxy background and gradient overlay. */
 
 
-/* Compact quota text for Lite/mobile/PWA/APK; keep hidden semantics. */
-#webTeamQuotaSummary:not([hidden]){
-  display:block!important;
-  margin:4px 0 7px!important;
-  padding:0!important;
-  border:0!important;
-  border-radius:0!important;
-  background:transparent!important;
-  box-shadow:none!important;
-  color:#cbd5e1!important;
-  font:500 10px/1.35 system-ui,sans-serif!important;
-}
-#webTeamQuotaSummary .quota-line{font-size:inherit!important;line-height:inherit!important}
-#webTeamQuotaSummary .quota-warning{font-size:10px!important;margin-top:2px!important}
-#webTeamQuotaSummary[hidden]{display:none!important}
+
 
 
 /* Inline calendar button: keep DD/MM/YYYY readable beside the overlaid icon

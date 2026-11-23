@@ -19,11 +19,6 @@ body.at-lite-page{background:var(--at-liquid-base,var(--at-bg,#f3f5f8))!importan
 #notice:not([hidden]){display:block!important;font-size:12px!important;margin:6px 0!important}
 #captchaBox:not([hidden]){display:flex!important;gap:7px;align-items:center;padding:7px;margin:8px 0}
 #captchaBox input{min-width:0;flex:1}
-#webAccountModeSlot{flex-wrap:nowrap!important;overflow-x:auto!important;scrollbar-width:thin;gap:5px!important}
-.account-line{padding:7px 0 10px;margin:0 0 14px}
-#webUserBlock,#webAccountTools{flex-wrap:nowrap!important;white-space:nowrap!important}
-#webGreeting{max-width:clamp(48px,13vw,140px)!important}
-#webLiteNow{display:none!important}
 .search-card,.result-card{padding:clamp(12px,3vw,20px);border-radius:16px}
 #searchForm .fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px;align-items:start}
 #searchForm .field{min-width:0}
@@ -83,7 +78,6 @@ body.at-lite-page{background:var(--at-liquid-base,var(--at-bg,#f3f5f8))!importan
  .search-card,.result-card{padding:10px;border-radius:13px}
  #liteResults th,#liteResults td{padding:8px 4px;font-size:10px}
  #liteResults .lite-pdf{font-size:10px;padding:5px}
- #webRenewNow,#webMstGrantNow{font-size:9px!important}
  .topbar .logo img{width:29px!important;height:29px!important}
 }
 

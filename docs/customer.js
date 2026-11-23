@@ -859,11 +859,13 @@ async function buy(packageCode,button,options={}){
    replace_order_id:options.replaceId||null,mst_purchase_mode:options.purchaseMode||null
   };
   const requestCheckout=async(forceRefresh=false)=>{
-   const {data,error}=forceRefresh?await client.auth.refreshSession():await client.auth.getSession();
-   if(error||!data?.session?.access_token)
+   let auth=forceRefresh?await client.auth.refreshSession():await client.auth.getSession();
+   if(!forceRefresh&&(auth.error||!auth.data?.session?.access_token))
+    auth=await client.auth.refreshSession();
+   if(auth.error||!auth.data?.session?.access_token)
     throw Error("Phiên AutoTax không hợp lệ. Vui lòng đăng nhập lại.");
    const response=await fetch(BASE+"/functions/v1/autotax-checkout-v200",{
-    method:"POST",headers:{apikey:PUBLIC_KEY,Authorization:"Bearer "+data.session.access_token,"Content-Type":"application/json"},
+    method:"POST",headers:{apikey:PUBLIC_KEY,Authorization:"Bearer "+auth.data.session.access_token,"Content-Type":"application/json"},
     body:JSON.stringify(checkoutPayload),cache:"no-store"
    });
    return {response,result:await response.json().catch(()=>({}))};

@@ -104,7 +104,7 @@
  }
  function loginView(){showScreen('webLoginForm',false)}
  function showModal(id){showScreen(id)}
- function proceed(){
+ function proceed(user=null){
   try{sessionStorage.setItem('autotax_auth_login_grace_v19',String(Date.now()))}catch{}
   const requested=new URLSearchParams(location.search).get('next')||'/';
   let destination='/';
@@ -123,6 +123,10 @@
     destination=root+(qs.toString()?'?'+qs:'');
    }
   }catch{}
+  // Temporary-password sessions open account settings immediately for the
+  // mandatory change-password dialog already implemented by customer.js.
+  if(user?.app_metadata?.autotax_force_password_change===true)
+   destination='/?panel=account';
   location.replace(destination);
  }
  function saveEmail(email){try{localStorage.setItem('autotax_recent_email',email)}catch{}}
@@ -135,7 +139,7 @@
   if(!user?.id)return false;
   if(passwordRecovery){resetView();return true}
   if(manualRecovery){message('webLoginStatus','Phiên đăng nhập cũ vẫn được lưu. Anh có thể đăng nhập lại hoặc chọn Đăng xuất phiên bị kẹt bên dưới.');return true}
-  proceed();return true;
+  proceed(user);return true;
  }
  document.querySelectorAll('[data-auth-back]').forEach(btn=>btn.addEventListener('click',()=>{
   if(activeScreen==='webNewPasswordDialog'){
@@ -175,7 +179,7 @@
    saveEmail(session.user.email||name);
    window.AutoTaxAuthBridgeExplicitLogin?.(session);
    $('webLoginPassword').value='';
-   proceed();
+   proceed(session.user);
   }catch(e){
    const detail=errorText(e);
    message('webLoginStatus',detail,true);

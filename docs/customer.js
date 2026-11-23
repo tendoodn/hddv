@@ -737,7 +737,7 @@ function armPaymentStatusPolling(order,intervalMs){
 function expireQrDisplay(order){
  if(paymentOrder!==order||order.expired||order.completed)return;
  order.expired=true;
- $("paymentQr").hidden=true;
+ $("paymentQr").hidden=true;hideQrFallback($("paymentQr"));
  $("downloadPaymentQr").disabled=true;
  $("paymentCountdown").textContent="00:00";
  $("paymentInfo").textContent="QR đã hết hạn sau 10 phút. Không chuyển qua QR cũ; bấm Đóng QR để thoát. Nếu đã chuyển khoản, hệ thống tiếp tục kiểm tra.";
@@ -785,7 +785,7 @@ async function finishPaidOrder(order){
    (order.purchaseMode==='duration'?" · Đã cộng thời gian cho các MST đang có và cấp thêm suất MST còn dư.":order.purchaseMode==='capacity'?" · Đã tăng số lượng MST.":".");
  $("paymentSuccessBalance").textContent=balancesText;
  $("paymentInfo").textContent="✓ Thanh toán thành công! Gói "+order.packageCode+" đã được kích hoạt. "+balancesText.replace(/\n/g," · ");
- $("paymentQr").hidden=true;
+ $("paymentQr").hidden=true;hideQrFallback($("paymentQr"));
  $("downloadPaymentQr").disabled=true;
  showPaymentActionStatus();
  $("paymentCountdown").closest('[role="timer"]').hidden=true;

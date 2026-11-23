@@ -538,6 +538,9 @@ html.at-user-embed :is(#paymentArea,#tendoo365CheckoutDialog) a.at-qr-fallback{
  display:inline-flex;justify-content:center;padding:6px 9px;
  margin:4px auto;color:inherit;text-decoration:underline;font-size:12px;
 }
+html.at-user-embed :is(#paymentArea,#tendoo365CheckoutDialog) a.at-qr-fallback[hidden]{
+ display:none!important;
+}
 </style>
 <style id="at-no-admin-discovery-v8">#adminLink,#adminFooterLink{display:none!important}</style>
 <link rel="stylesheet" href="/web/account-theme-v11.css?v=20261123-cssr34">
@@ -826,7 +829,7 @@ html.at-user-embed :is(#paymentArea,#tendoo365CheckoutDialog) a.at-qr-fallback{
 <script src="./profile-credential.js?v=20261108password12454"></script>
 <script src="./data365-payment.js?v=20261123-qr-r62"></script>
 <script src="./account-flow.js?v=20261107pass8"></script>
-<script src="./customer.js?v=20261123-tracuu-r25&amp;payment=20261123-qr-r62&amp;success=20261116autoclose1&amp;gift=off&amp;ui=manualv15"></script>
+<script src="./customer.js?v=20261123-tracuu-r25&amp;payment=20261123-qr-r62&amp;success=20261116autoclose1&amp;gift=off&amp;ui=manualv15&amp;auth=forcechange-r62"></script>
  <script src="/tendoo365-checkout-v126.js?v=20261123-qr-r62" defer></script>
 <script src="./account-settings-v120.js?v=20261123-avatar-r28"></script>
 <script src="./combo-portal-v118.js?v=1118combo3"></script>

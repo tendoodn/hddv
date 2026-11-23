@@ -204,7 +204,8 @@ for(const scene of ['dang-nhap','trang-chu','ai-tendoo','tinh-nang','giai-phap',
  assert(signinR28Html.includes('id="'+scene+'"'),'R28 story scene removed: '+scene);
 }
 for(const asset of ['r45-scene-fit.css','r45-pdf-engine.js']){
- assert(signinR28Html.includes('/signin/'+asset+'?v=20261123-r45'),
+ const query=asset==='r45-scene-fit.css'?'20261123-r46':'20261123-r45';
+ assert(signinR28Html.includes('/signin/'+asset+'?v='+query),
   'R45 scene/preview asset missing: '+asset);
 }
 assert(!signinR28Html.includes('const pdfModes = {'),
@@ -214,10 +215,17 @@ assert(!signinR28Html.includes('const pdfModes = {'),
 const r45SceneCss=readFileSync(join(OUTPUT,'signin/r45-scene-fit.css'),'utf8');
 const r45SceneJs=readFileSync(join(OUTPUT,'signin/r45-pdf-engine.js'),'utf8');
 const r45PdfViewer=readFileSync(join(OUTPUT,'web/pdf-viewer-center-r45.css'),'utf8');
+assert(!r45SceneCss.includes('(min-height:690px)') &&
+ r45SceneCss.includes('@media (min-width:1100px)') &&
+ r45SceneCss.includes('top:-94px!important') &&
+ r45SceneCss.includes('height:clamp(315px,49vh,385px)') &&
+ r45SceneCss.includes('white-space:nowrap!important') &&
+ r45SceneCss.includes('height:clamp(220px,34vh,285px)'),
+ 'R46 must fit scenes 02, 05, 06, 08 in Cốc Cốc short viewport');
 for(const id of ['#trang-chu','#pdf-source','#he-sinh-thai',
  '#tinh-huong','#lien-he'])
  assert(r45SceneCss.includes(id),'R45 scene fit missing: '+id);
-assert(r45SceneCss.includes('rotate:-5deg') &&
+assert(r45SceneCss.includes('rotate:-15deg') &&
  r45SceneCss.includes('white-space:nowrap!important') &&
  r45SceneCss.includes('#atR45PdfSampleDialog'),
  'R45 card tilt, single-line heading or centered sample popup missing');
@@ -461,7 +469,7 @@ assert(!sideJs.includes('followEdge(')&&!sideJs.includes('appendChild(edge)'),
  'Legacy sidebar positioning still active');
 for(const worker of ['sw.js','lite/sw.js']){
  const js=readFileSync(join(OUTPUT,worker),'utf8');
- assert(js.includes('v152-scenes-pdf-r45'),'Stale service worker cache: '+worker);
+ assert(js.includes('v153-scene-fit-r46'),'Stale service worker cache: '+worker);
  const match=js.match(/const\s+(?:STATIC|STATIC_ASSETS)\s*=\s*\[([\s\S]*?)\]/);
  assert(match,'Missing static asset list: '+worker);
  const paths=[...match[1].matchAll(/['"]([^'"]+)['"]/g)].map(m=>m[1].split('?')[0]);

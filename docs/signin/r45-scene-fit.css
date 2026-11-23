@@ -1,68 +1,142 @@
 /* R45 • one scoped layout source for scenes 02/05/06/08/10.
  * Preserve R28 scroll direction, reveal choreography, colors and card designs.
  * Fit adjustments apply on desktop; natural document flow remains on mobile. */
-@media (min-width:1100px) and (min-height:690px) {
- html.at-signin-page #trang-chu .story-visual.dashboard-stage {
-  position:relative!important;top:clamp(-38px,-3.4vh,-18px)!important;
+/* R46: the R45 min-height:690px gate excluded Cốc Cốc's usable viewport.
+ * Match R28 desktop by WIDTH, not the physical screen height.
+ * These are final values at SOURCE; do not layer a new override sheet. */
+@media (min-width:1100px) {
+ /* Scene 02: lift the RIGHT device group, not the scene transition parent. */
+ html.at-signin-page #story-reel #trang-chu.story-panel
+ .story-layout > .story-visual.dashboard-stage{
+  position:relative!important;top:-94px!important;
  }
- html.at-signin-page #pdf-source.scene-section {
-  padding-top:clamp(12px,1.7vh,20px)!important;
-  padding-bottom:clamp(14px,2.2vh,26px)!important;
+ /* Scene 05: reclaim empty vertical space before applying the requested tilt. */
+ html.at-signin-page #pdf-source.scene-section{
+  padding-top:10px!important;padding-bottom:14px!important;
  }
  html.at-signin-page #pdf-source .pdf-panel{
-  padding:clamp(18px,2.5vh,30px)!important;
-  gap:clamp(20px,3vw,42px)!important;
-  align-items:center!important;
+  padding:clamp(16px,2vw,25px)!important;
+  gap:clamp(15px,2.3vw,30px)!important;
+  grid-template-columns:minmax(0,.98fr) minmax(0,1.02fr)!important;
+  align-items:center!important;overflow:visible!important;
+ }
+ html.at-signin-page #pdf-source .section-heading{
+  margin-top:9px!important;
+  font-size:clamp(29px,3vw,44px)!important;
+  line-height:1.12!important;
+ }
+ html.at-signin-page #pdf-source .section-description{
+  margin-top:9px!important;font-size:clamp(12px,1vw,14px)!important;
+  line-height:1.48!important;
+ }
+ html.at-signin-page #pdf-source .pdf-panel > div:first-child .mt-7{
+  margin-top:12px!important;
+ }
+ html.at-signin-page #pdf-source .pdf-panel > div:first-child .mt-6{
+  margin-top:10px!important;
  }
  html.at-signin-page #pdf-source .pdf-demo{
-  rotate:-5deg;transform-origin:50% 50%;
-  margin:12px 10px 12px 4px!important;
+  rotate:-15deg!important;scale:.83!important;
+  transform-origin:50% 50%!important;
+  padding:16px!important;
+  margin:-10px 8px -10px 0!important;
  }
- html.at-signin-page #he-sinh-thai.scene-section,
- html.at-signin-page #tinh-huong.scene-section{
-  padding-top:clamp(12px,1.7vh,23px)!important;
-  padding-bottom:clamp(12px,2vh,24px)!important;
+ html.at-signin-page #pdf-source .pdf-demo .mt-6{
+  margin-top:12px!important;
+ }
+ html.at-signin-page #pdf-source .pdf-demo .flow-node{
+  padding:11px 13px!important;min-height:0!important;
+ }
+ html.at-signin-page #pdf-source .pdf-demo .flow-line{
+  height:16px!important;min-height:16px!important;
+ }
+ html.at-signin-page #pdf-source .pdf-demo .filename-preview{
+  margin-top:9px!important;
+ }
+ html.at-signin-page #pdf-source .pdf-demo > p.mt-4{
+  margin-top:8px!important;
+ }
+ /* Scene 06: compact introduction, force the exact line on desktop,
+    and size all four cards so their bottom edges are visible. */
+ html.at-signin-page #he-sinh-thai.scene-section{
+  padding-top:8px!important;padding-bottom:14px!important;
  }
  html.at-signin-page #he-sinh-thai .section-intro{
-  max-width:100%!important;
-  margin:0 auto clamp(10px,1.2vh,16px)!important;
+  width:100%!important;max-width:none!important;
+  margin:0 auto 10px!important;
  }
  html.at-signin-page #he-sinh-thai .section-intro h2{
-  font-size:clamp(28px,2.75vw,45px)!important;
-  line-height:1.1!important;white-space:nowrap!important;
-  margin-top:4px!important;
+  margin-top:4px!important;font-size:clamp(27px,2.5vw,39px)!important;
+  line-height:1.05!important;letter-spacing:-.04em!important;
+  white-space:nowrap!important;max-width:none!important;
  }
  html.at-signin-page #he-sinh-thai .section-intro p{
-  margin-top:8px!important;line-height:1.4!important;
+  margin-top:5px!important;line-height:1.35!important;
+  font-size:clamp(11px,.95vw,13px)!important;
+  max-width:800px!important;
  }
- html.at-signin-page #he-sinh-thai .ecosystem-grid{gap:12px!important}
+ html.at-signin-page #he-sinh-thai .ecosystem-grid{
+  display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  gap:12px!important;margin-top:0!important;
+ }
  html.at-signin-page #he-sinh-thai .ecosystem-card{
-  min-height:clamp(320px,39vh,373px)!important;
-  padding:clamp(13px,1.3vw,19px)!important;
+  min-height:0!important;height:clamp(315px,49vh,385px)!important;
+  padding:clamp(12px,1vw,17px)!important;
  }
  html.at-signin-page #he-sinh-thai .ecosystem-card h3{
-  margin-top:7px!important;line-height:1.17!important;
-  font-size:clamp(17px,1.35vw,21px)!important;
+  margin-top:7px!important;font-size:clamp(16px,1.2vw,20px)!important;
+  line-height:1.15!important;
  }
  html.at-signin-page #he-sinh-thai .ecosystem-card p{
-  margin-top:7px!important;line-height:1.38!important;
-  font-size:clamp(11px,.84vw,13px)!important;
+  margin-top:7px!important;font-size:clamp(10px,.81vw,12px)!important;
+  line-height:1.33!important;
  }
- html.at-signin-page #he-sinh-thai .ecosystem-card :is(.mini-browser,.eco-phone,.addon-visual,.team-visual){
-  transform-origin:top center;scale:.89;
+ html.at-signin-page #he-sinh-thai .ecosystem-card .text-link{
+  padding-top:7px!important;font-size:11px!important;
  }
- html.at-signin-page #tinh-huong .site-container > .reveal{gap:15px!important}
+ html.at-signin-page #he-sinh-thai .mini-browser{
+  height:112px!important;margin:12px auto 0 10px!important;
+ }
+ html.at-signin-page #he-sinh-thai :is(.addon-visual,.team-visual,.eco-phone){
+  transform-origin:top center!important;scale:.78!important;
+  margin-top:10px!important;
+ }
+ /* Scene 08: reduce 100px of wasted lead-in and keep the COMPLETE
+    top-row cards visible with four rounded edges in the viewport. */
+ html.at-signin-page #tinh-huong.scene-section{
+  padding-top:8px!important;padding-bottom:14px!important;
+ }
+ html.at-signin-page #tinh-huong .site-container > .reveal{
+  align-items:flex-start!important;gap:12px!important;
+ }
+ html.at-signin-page #tinh-huong .section-heading{
+  font-size:clamp(30px,2.85vw,43px)!important;
+  margin-top:7px!important;line-height:1.1!important;
+ }
+ html.at-signin-page #tinh-huong .site-container > .reveal p{
+  font-size:12px!important;line-height:1.48!important;
+ }
  html.at-signin-page #tinh-huong .site-container > .mt-10{
-  margin-top:clamp(12px,1.7vh,20px)!important;gap:14px!important;
+  margin-top:12px!important;gap:14px!important;
+ }
+ html.at-signin-page #tinh-huong .case-card{
+  min-height:0!important;overflow:hidden!important;
+ }
+ html.at-signin-page #tinh-huong .case-open{
+  height:clamp(220px,34vh,285px)!important;
+  overflow:hidden!important;
  }
  html.at-signin-page #tinh-huong .case-open img{
-  height:clamp(230px,32vh,295px)!important;
+  width:100%!important;height:100%!important;
   aspect-ratio:auto!important;object-fit:cover!important;
  }
  html.at-signin-page #tinh-huong .case-overlay{
-  padding:12px 18px 15px!important;
+  inset:35% 0 0!important;padding:12px 16px 14px!important;
  }
- html.at-signin-page #lien-he + footer{margin-top:0}
+ html.at-signin-page #tinh-huong .case-overlay strong{
+  font-size:clamp(17px,1.7vw,24px)!important;
+ }
+ /* Preserve scene-10 logo visibility from R45. */
  html.at-signin-page footer .site-container{
   padding-top:clamp(12px,2vh,24px)!important;
  }

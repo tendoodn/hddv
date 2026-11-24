@@ -135,12 +135,12 @@ body.autotax-footer-web>.autotax-public-footer :is(.autotax-footer-title,.autota
 body.autotax-footer-web>.autotax-public-footer :is(.autotax-footer-contact,.autotax-footer-emails,.autotax-footer-copy) {color:var(--at-muted)!important}
 body.autotax-footer-web>.autotax-public-footer a {color:var(--at-accent)!important}
 body.autotax-footer-web>.autotax-public-footer .autotax-footer-bottom {border-color:var(--at-border)!important}
-
-html:where(.at-r25-compact-type):not(.autotax-auth-gated) body.autotax-footer-web>.autotax-public-footer{margin:0!important;width:100%!important}
-:where(html.at-r25-compact-type) .at-account-note{display:none}
-html:where(.at-r25-compact-type):not(.autotax-auth-gated) body>main.wrap>:is(.at-account-panel,.at-pricing-panel){
+@media(max-width:900px){
+ html:not(.autotax-auth-gated) body.autotax-footer-web>.autotax-public-footer {margin:0!important;width:100%!important}
+ .at-account-note {display:none}
+ html:not(.autotax-auth-gated) body>main.wrap>:is(.at-account-panel,.at-pricing-panel) {
   min-height:calc(100dvh - 70px)!important;
  }
-html:where(.at-r25-compact-type):not(.autotax-auth-gated) :is(.at-account-panel,.at-pricing-panel) iframe{min-height:calc(100dvh - 138px)!important}
-
+ html:not(.autotax-auth-gated) :is(.at-account-panel,.at-pricing-panel) iframe {min-height:calc(100dvh - 138px)!important}
+}
 @media(prefers-reduced-motion:reduce) {.at-premium-sidebar {transition:none!important}}

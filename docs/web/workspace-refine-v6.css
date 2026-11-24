@@ -188,18 +188,18 @@ html[data-at-theme="dark"] body :is(#visibleKind,#fromDate,#toDate) {
 }
 /* The mobile workspace retains its width/spacing rules here. Drawer and avatar
    controls are maintained in auth-glass-contrast-v18.css and sidebar-avatar-v24.css. */
-
-html:where(.at-r25-compact-type):not(.autotax-auth-gated) body>main.wrap{
+@media(max-width:900px), (max-width:1100px) and (pointer:coarse) {
+ html:not(.autotax-auth-gated) body>main.wrap {
   --at-nav-width:0px!important;width:100%!important;margin:0!important;
   padding:64px 10px 38px!important;
  }
-html:where(.at-r25-compact-type):not(.autotax-auth-gated) body>main.wrap>
- :is(.topbar,.hero,.search-card,.result-card,.at-account-panel,.at-pricing-panel){
+ html:not(.autotax-auth-gated) body>main.wrap>
+ :is(.topbar,.hero,.search-card,.result-card,.at-account-panel,.at-pricing-panel) {
   width:100%!important;max-width:none!important;margin-inline:0!important;
  }
-html:where(.at-r25-compact-type):not(.autotax-auth-gated) body.autotax-footer-web>.autotax-public-footer,
-html:where(.at-r25-compact-type)[data-at-sidebar="collapsed"]:not(.autotax-auth-gated)
- body.autotax-footer-web>.autotax-public-footer{
+ html:not(.autotax-auth-gated) body.autotax-footer-web>.autotax-public-footer,
+ html[data-at-sidebar="collapsed"]:not(.autotax-auth-gated)
+ body.autotax-footer-web>.autotax-public-footer {
   width:100%!important;margin-left:0!important;
  }
-
+}

@@ -13,7 +13,7 @@
  for(const node of [aside,menuBackdrop]){
   if(node&&node.parentElement!==document.body)document.body.appendChild(node);
  }
- const mobile=()=>window.AutoTaxDisplay?.mobile()??root.classList.contains('at-r25-compact-type');
+ const mobile=()=>matchMedia('(max-width:900px), (max-width:1100px) and (pointer:coarse)').matches;
  const guest=()=>root.classList.contains('autotax-auth-gated');
  const accountTheme=()=>window.AutoTaxTheme?.effective?.() || (root.dataset.atTheme==='dark'?'dark':'light');
  const updateTheme=()=>{if(window.AutoTaxTheme?.apply)window.AutoTaxTheme.apply();else root.dataset.atTheme=accountTheme()};

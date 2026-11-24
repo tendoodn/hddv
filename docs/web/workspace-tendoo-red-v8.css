@@ -50,11 +50,11 @@ html[data-at-sidebar="collapsed"]:not(.autotax-auth-gated) .at-premium-sidebar
 }
 html[data-at-sidebar="collapsed"]:not(.autotax-auth-gated) .at-premium-sidebar
  .at-side-bottom .at-side-copy {display:none!important}
-
-html:where(.at-r25-compact-type):not(.autotax-auth-gated) .at-premium-sidebar .at-side-bottom .at-side-copy{
+@media(max-width:900px), (max-width:1100px) and (pointer:coarse){
+  html:not(.autotax-auth-gated) .at-premium-sidebar .at-side-bottom .at-side-copy {
     display:inline!important;
   }
-
+}
 
 /* Supersede legacy ID selectors that positioned download controls in the header. */
 html:not(.autotax-auth-gated) .at-premium-sidebar :is(#webLiteHeader,#extensionHeaderDownloadBtn,#appsHeaderDownloadBtn):not([hidden]) {

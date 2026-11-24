@@ -1,7 +1,7 @@
 /* Mobile square opens the drawer; the shared edge chevron closes it. */
 (()=>{'use strict';
  const root=document.documentElement;
- const mobile=()=>window.AutoTaxDisplay?.mobile()??root.classList.contains('at-r25-compact-type');
+ const mobile=()=>matchMedia('(max-width:900px), (max-width:1100px) and (pointer:coarse)').matches;
  const guest=()=>root.classList.contains('autotax-auth-gated');
  const aside=document.getElementById('atSidebar');
  const edge=document.getElementById('atSidebarEdgeToggle');

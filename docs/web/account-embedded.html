@@ -824,7 +824,7 @@ html.at-user-embed #dashboard #autotaxAccountSummary>.portal-account-head{displa
 html.at-user-embed[data-at-embedded-panel="inbox"] #dashboard>:not(#customerInbox){display:none!important}
 html.at-user-embed[data-at-embedded-panel="inbox"] #customerInbox{display:block!important;margin:0!important;min-height:calc(100dvh - 65px)}
 html.at-user-embed[data-at-embedded-panel="share"] #dashboard>:not(#autotaxSharePanel){display:none!important}
-html.at-user-embed[data-at-embedded-panel="share"] #autotaxSharePanel{display:block!important;margin:0!important}
+html.at-user-embed[data-at-embedded-panel="share"] #autotaxSharePanel:not([hidden]){margin:0!important}
 html.at-user-embed[data-at-embedded-panel="account"] #autotaxAccountSummary{padding-top:2px!important}
 html.at-user-embed[data-at-embedded-panel="account"] #customerInbox{display:none!important}
 html.at-user-embed #dashboard{padding-top:0!important}

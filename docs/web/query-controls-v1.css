@@ -62,20 +62,20 @@ dialog.at-query-small{width:min(564px,calc(100vw - 24px))}
 .at-range-row:nth-child(odd){background:var(--at-query-alt)}
 .at-range-row button{border:0;background:transparent;white-space:normal;border-radius:0;padding:10px 4px;min-height:44px}
 .at-range-row button:hover{background:var(--at-query-hover)}
-@scope (html.at-r25-compact-type){
- #searchForm .at-query-bar{grid-template-columns:minmax(0,1fr);gap:10px}
- .at-mst-row{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 5px}
- .at-mst-row>span:nth-child(2){text-align:right}
- .at-mst-row .at-mst-action-strip{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px}
- .at-mst-row .at-mst-action-strip>span{font-size:11px;line-height:1.3}
- .at-mst-actions{flex-wrap:nowrap;justify-content:flex-end;gap:4px}
- #atMstList .at-mst-actions button{font-size:11px!important;min-width:0!important;min-height:34px;padding:6px 5px!important;margin:0!important}
- .at-range-head{grid-template-areas:"title apply close" "dates dates dates";gap:8px 5px}
- #atRangeDialog .at-range-head h2{font-size:16px}
- #atRangeDialog .at-range-head button{font-size:13px!important;padding:6px 8px!important;min-width:0!important;margin:0!important}
- #atRangeDialog .at-range-inputs input{font-size:14px!important;padding:8px 5px!important;min-width:0!important;width:100%!important}
- .at-range-row button{font-size:12px;padding:8px 2px}
- .at-query-dialog{padding:14px!important}
- #atMstEdit{padding:18px!important}
- #atMstEditForm{gap:10px}
-}
+
+:where(html.at-r25-compact-type) #searchForm .at-query-bar{grid-template-columns:minmax(0,1fr);gap:10px}
+:where(html.at-r25-compact-type) .at-mst-row{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 5px}
+:where(html.at-r25-compact-type) .at-mst-row>span:nth-child(2){text-align:right}
+:where(html.at-r25-compact-type) .at-mst-row .at-mst-action-strip{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px}
+:where(html.at-r25-compact-type) .at-mst-row .at-mst-action-strip>span{font-size:11px;line-height:1.3}
+:where(html.at-r25-compact-type) .at-mst-actions{flex-wrap:nowrap;justify-content:flex-end;gap:4px}
+:where(html.at-r25-compact-type) #atMstList .at-mst-actions button{font-size:11px!important;min-width:0!important;min-height:34px;padding:6px 5px!important;margin:0!important}
+:where(html.at-r25-compact-type) .at-range-head{grid-template-areas:"title apply close" "dates dates dates";gap:8px 5px}
+:where(html.at-r25-compact-type) #atRangeDialog .at-range-head h2{font-size:16px}
+:where(html.at-r25-compact-type) #atRangeDialog .at-range-head button{font-size:13px!important;padding:6px 8px!important;min-width:0!important;margin:0!important}
+:where(html.at-r25-compact-type) #atRangeDialog .at-range-inputs input{font-size:14px!important;padding:8px 5px!important;min-width:0!important;width:100%!important}
+:where(html.at-r25-compact-type) .at-range-row button{font-size:12px;padding:8px 2px}
+:where(html.at-r25-compact-type) .at-query-dialog{padding:14px!important}
+:where(html.at-r25-compact-type) #atMstEdit{padding:18px!important}
+:where(html.at-r25-compact-type) #atMstEditForm{gap:10px}
+

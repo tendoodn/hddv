@@ -329,9 +329,9 @@ html.at-workspace-route #atSidebar .at-side-theme-bottom > button{
  font:700 13px/1.3 system-ui,sans-serif!important;
  cursor:pointer!important;
 }
-@scope (html.at-r25-compact-type){
- html.at-workspace-route #atSidebar .at-side-theme-bottom > button{
+
+html:where(.at-r25-compact-type).at-workspace-route #atSidebar .at-side-theme-bottom > button{
   font-size:12px!important;min-height:42px!important
  }
  /* R48 mobile PDF geometry is defined only in pdf-viewer-center. */
-}
+

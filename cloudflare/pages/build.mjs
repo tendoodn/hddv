@@ -319,7 +319,7 @@ assert(!r47LegacyUx.includes('html body #invoicePdfPreviewDialog[open]{'),
 for(const page of ['index.html','lite/index.html']){
  const code=readFileSync(join(OUTPUT,page),'utf8');
  assert(code.includes('/web/'+releaseAsset('pdf-viewer-center-r45.css')) &&
- code.includes('/web/ux-fixes-v132.css?v=20261124-r108') &&
+ code.includes('/web/ux-fixes-v132.css?v=20261124-r109') &&
  !/#invoicePdfPreviewDialog\[open\]\{[^}]*width:100vw/.test(code) &&
  !code.includes('id="autotax-pdf-viewer-v127"') &&
  !code.includes('id="autotax-pdf-viewer-final-v129"') &&
@@ -654,7 +654,7 @@ for(const route of ['index.html','lite/index.html']){
  assert(!html.includes('id="atAccountProfileOpen"') &&
   html.includes('data-at-go="settings-profile"'),
   'Profile setting missing from '+route);
- for(const uri of ['workspace-ui-v11.css?v=20261124-r108',
+ for(const uri of ['workspace-ui-v11.css?v=20261124-r109',
   releaseAsset('sidebar-avatar-v24.css'),
   releaseAsset('sidebar-avatar-v24.js'),
   releaseAsset('premium-shell-v2.js'),

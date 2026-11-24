@@ -178,7 +178,7 @@ test('Sidebar geometry and 2x2 controls have one definition, no icon glyphs',()=
  for(const page of ['index.html','lite/index.html']){
   const html=read(page);
   assert.equal((html.match(/id="atSideDownloadBundle"/g)||[]).length,1);
-  assert.ok(html.includes('sidebar-avatar-v24.css?v=20261124-r108'));
+  assert.ok(html.includes('sidebar-avatar-v24.css?v=20261124-r109'));
   assert.ok(html.includes('sidebar-avatar-v24.js?v=20261124-layout-r106'));
   assert.ok(html.includes('title="Mua gói sử dụng"'));
   assert.ok(html.includes('>Tạo Shortcut</span>'));
@@ -207,7 +207,7 @@ test('Greeting retains original size with no appended override',()=>{
  assert.ok(!css.includes('margin:10px 0 4px!important'));
  assert.equal(css.split('html.at-workspace-route:not(.autotax-auth-gated) #atSidebar .at-side-greeting{').length-1,0);
  for(const page of ['index.html','lite/index.html'])
-  assert.ok(read(page).includes('sidebar-avatar-v24.css?v=20261124-r108'));
+  assert.ok(read(page).includes('sidebar-avatar-v24.css?v=20261124-r109'));
 });
 
 test('R85a one chevron only, no retired inner hamburger',()=>{
@@ -586,4 +586,12 @@ test('R108 sync keeps search results and guide is internal',()=>{
  assert.doesNotMatch(sync,/setVnDate|await search\(|resetForSearch|renderResults|WebResults\.finish/);assert.match(sync,/primeInvoiceXml\(targets,localSearchScope\(mst\),\{force:true\}\)/);
  for(const html of [root,lite]){assert.match(html,/id="atGuideCard"/);assert.match(html,/data-at-go="settings-guide"/);assert.doesNotMatch(html,/href="\/huongdan\//)}
  assert.match(read('web/mobile-display-r25.js'),/window.innerWidth\/available<=\.5/);
+});
+
+test('R109 responsive rules use direct root class selectors instead of CSS scope',()=>{
+ for(const name of ["web.css","sidebar-avatar-v24.css","auth-glass-contrast-v18.css","mobile-fit-v20.css","ux-fixes-v132.css","premium-workspace-v2.css","invoice-ledger-v1.css","query-controls-v1.css","theme-unified-v12.css","workspace-ui-v11.css","workspace-tendoo-red-v8.css","premium-fixes-v3.css","workspace-refine-v6.css","visual-hotfix-v4.css","ui-clean-v10.css"])assert.doesNotMatch(read('web/'+name),/@scope\s*\(html/);
+ const css=read('web/web.css'),sidebar=read('web/sidebar-avatar-v24.css');
+ assert.match(css,/html:where\(:not\(\.at-r25-compact-type\)\)\.at-workspace-route:not\(\.autotax-auth-gated\) body:is\(\.autotax-web-main,\.at-lite-page\)\s*\{zoom:\.8!important/);
+ assert.match(sidebar,/html:where\(:not\(\.at-r25-compact-type\)\)\.at-workspace-route\[data-at-sidebar="collapsed"\] #atSidebar \.at-side-usage\{display:none!important/);
+ for(const page of [root,lite])assert.doesNotMatch(page,/@scope\s*\(html/);
 });

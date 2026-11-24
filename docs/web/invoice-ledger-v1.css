@@ -56,13 +56,13 @@ html[data-at-theme="dark"] #results:has(#atLedgerTable){--ledger-bg:#1f2229;--le
 #atLedgerExpenseDialog select{display:block;width:100%;margin:8px 0 14px;padding:10px;border-radius:8px;background:var(--at-query-input);color:var(--at-query-ink);border:1px solid var(--at-query-line)}
 #atLedgerTagDialog .at-ledger-chips button{font-size:14px!important}
 #atLedgerExpenseDialog #atLedgerExpenseSave,#atLedgerTagDialog #atLedgerTagSave{background:#1677db!important;color:white!important}
-@scope (html.at-r25-compact-type){
- #results .at-ledger-toolbar{align-items:flex-start}
- #results .at-ledger-right{margin-left:0;width:100%;min-width:0;gap:6px}
- #results .at-ledger-primary{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.75fr) minmax(0,1.2fr);width:100%;gap:5px}
- #results .at-ledger-primary button{min-width:0!important;width:100%!important;min-height:36px!important;padding:6px 2px!important;font-size:clamp(10px,2.85vw,13px)!important;white-space:nowrap!important}
- #results #atLedgerTable{font-size:12px}
-}
+
+:where(html.at-r25-compact-type) #results .at-ledger-toolbar{align-items:flex-start}
+:where(html.at-r25-compact-type) #results .at-ledger-right{margin-left:0;width:100%;min-width:0;gap:6px}
+:where(html.at-r25-compact-type) #results .at-ledger-primary{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.75fr) minmax(0,1.2fr);width:100%;gap:5px}
+:where(html.at-r25-compact-type) #results .at-ledger-primary button{min-width:0!important;width:100%!important;min-height:36px!important;padding:6px 2px!important;font-size:clamp(10px,2.85vw,13px)!important;white-space:nowrap!important}
+:where(html.at-r25-compact-type) #results #atLedgerTable{font-size:12px}
+
 
 /* Native top-layer numeric comparison and full-screen Excel configuration. */
  #results #atLedgerTable .at-ledger-amount-pop{padding:8px;border:1px solid var(--ledger-line);border-radius:12px;background:var(--ledger-bg);color:var(--ledger-ink);box-shadow:0 8px 28px #0003;width:min(230px,calc(100vw - 8px));box-sizing:border-box}

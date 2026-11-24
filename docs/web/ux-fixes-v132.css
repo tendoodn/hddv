@@ -1,18 +1,18 @@
 
-@scope (html:not(.at-r25-compact-type)){
- /* R47: PDF modal position/size is owned solely by pdf-viewer-center-r45.css.
+
+/* R47: PDF modal position/size is owned solely by pdf-viewer-center-r45.css.
   * Keep the existing toolbar and scroll viewport behavior below. */
- html body #invoicePdfPreviewDialog[open] .invoice-pdf-toolbar{
+html:where(:not(.at-r25-compact-type)) body #invoicePdfPreviewDialog[open] .invoice-pdf-toolbar{
    width:100%!important;min-width:0!important;flex:0 0 auto!important
  }
- html body #invoicePdfPreviewDialog[open] #invoicePdfCanvasPages:not([hidden]),
- html body #invoicePdfPreviewDialog[open] #invoicePdfPreviewFrame:not([hidden]){
+html:where(:not(.at-r25-compact-type)) body #invoicePdfPreviewDialog[open] #invoicePdfCanvasPages:not([hidden]),
+html:where(:not(.at-r25-compact-type)) body #invoicePdfPreviewDialog[open] #invoicePdfPreviewFrame:not([hidden]){
    display:block!important;box-sizing:border-box!important;
    flex:1 1 auto!important;min-width:0!important;min-height:0!important;
    width:100%!important;max-width:100%!important;height:100%!important;
    max-height:100%!important;overflow:auto!important
  }
-}
+
 html body #skuMapDialog[open]{
  --sku-bg:#1b1e24;--sku-item:#22262e;--sku-field:#292d37;
  --sku-text:#f4f6fa;--sku-sub:#b4bdca;--sku-line:#555c68;--sku-red:#e31341;
@@ -83,13 +83,13 @@ html body #skuMapDialog .stock-actions :is(#saveSkuMap,#stockCatalogUpdate){
  background:var(--sku-red)!important;border-color:var(--sku-red)!important;
  color:#fff!important;-webkit-text-fill-color:#fff!important
 }
-@scope (html.at-r25-compact-type){
- html body #skuMapDialog[open]{padding:12px!important}
- html body #skuMapDialog .sku-map-sticky-head{margin:-12px -12px 8px!important;padding:10px 12px!important}
- html body #skuMapDialog .stock-actions{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important}
- html body #skuMapDialog .stock-actions>button:last-child{grid-column:1/-1!important}
- html body #skuMapDialog .stock-actions>button{font-size:11px!important;min-height:38px!important}
-}
+
+html:where(.at-r25-compact-type) body #skuMapDialog[open]{padding:12px!important}
+html:where(.at-r25-compact-type) body #skuMapDialog .sku-map-sticky-head{margin:-12px -12px 8px!important;padding:10px 12px!important}
+html:where(.at-r25-compact-type) body #skuMapDialog .stock-actions{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important}
+html:where(.at-r25-compact-type) body #skuMapDialog .stock-actions>button:last-child{grid-column:1/-1!important}
+html:where(.at-r25-compact-type) body #skuMapDialog .stock-actions>button{font-size:11px!important;min-height:38px!important}
+
 #paymentArea[open].autotax-payment-modal{
  box-sizing:border-box!important;position:fixed!important;
  width:min(552px,calc(100vw - 14px))!important;

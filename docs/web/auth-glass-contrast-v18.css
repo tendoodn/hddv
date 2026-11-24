@@ -220,8 +220,8 @@ html.at-workspace-route:not(.autotax-auth-gated)[data-at-theme="dark"] body #sea
 
 /* Mobile drawer remains usable even when expensive pricing/PDF modules have
  * not loaded. The launcher is mounted early by mobile-sidebar-start-v19.js. */
-@scope (html.at-r25-compact-type){
- html.at-workspace-route:not(.autotax-auth-gated) body #atSidebarTrigger.at-sidebar-trigger{
+
+html:where(.at-r25-compact-type).at-workspace-route:not(.autotax-auth-gated) body #atSidebarTrigger.at-sidebar-trigger{
   display:flex!important;visibility:visible!important;opacity:1!important;
   align-items:center!important;justify-content:center!important;
   position:fixed!important;top:max(8px,env(safe-area-inset-top))!important;
@@ -231,7 +231,7 @@ html.at-workspace-route:not(.autotax-auth-gated)[data-at-theme="dark"] body #sea
   border:1px solid #fff6!important;border-radius:12px!important;
   transform:none!important;pointer-events:auto!important;
  }
- html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar.at-premium-sidebar{
+html:where(.at-r25-compact-type).at-workspace-route:not(.autotax-auth-gated) body #atSidebar.at-premium-sidebar{
   display:flex!important;visibility:visible!important;
   position:fixed!important;top:0!important;left:0!important;
   bottom:0!important;width:min(310px,88vw)!important;min-width:0!important;
@@ -241,46 +241,45 @@ overflow-x:hidden!important;overflow-y:auto!important;-webkit-overflow-scrolling
 touch-action:pan-y!important;overscroll-behavior-y:contain!important;pointer-events:auto!important;
 padding-bottom:max(18px,env(safe-area-inset-bottom))!important;border-right:1px solid var(--at-border)!important;
  }
- html.at-workspace-route[data-at-sidebar="expanded"]:not(.autotax-auth-gated) body #atSidebar.at-premium-sidebar{
+html:where(.at-r25-compact-type).at-workspace-route[data-at-sidebar="expanded"]:not(.autotax-auth-gated) body #atSidebar.at-premium-sidebar{
   transform:translate3d(0,0,0)!important
  }
- html.at-workspace-route[data-at-sidebar="collapsed"]:not(.autotax-auth-gated) body #atSidebar.at-premium-sidebar{
+html:where(.at-r25-compact-type).at-workspace-route[data-at-sidebar="collapsed"]:not(.autotax-auth-gated) body #atSidebar.at-premium-sidebar{
   transform:translate3d(-105%,0,0)!important
  }
- html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-copy{display:initial!important}
- html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-head picture{
+html:where(.at-r25-compact-type).at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-copy{display:initial!important}
+html:where(.at-r25-compact-type).at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-head picture{
   display:block!important
  }
- html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-nav details[hidden]{
+html:where(.at-r25-compact-type).at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-nav details[hidden]{
   display:none!important
  }
- html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-nav details:not([hidden]){
+html:where(.at-r25-compact-type).at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-nav details:not([hidden]){
   display:block!important
  }
- /* Closed details must not cover the following menu buttons on touch screens. */
-html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-nav details:not([open])>.at-side-submenu{display:none!important;visibility:hidden!important;pointer-events:none!important}
-html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-nav details[open]>.at-side-submenu{display:flex!important;flex-direction:column!important;visibility:visible!important;pointer-events:auto!important}
- html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-nav :is(summary,button){
+/* Closed details must not cover the following menu buttons on touch screens. */
+html:where(.at-r25-compact-type).at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-nav details:not([open])>.at-side-submenu{display:none!important;visibility:hidden!important;pointer-events:none!important}
+html:where(.at-r25-compact-type).at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-nav details[open]>.at-side-submenu{display:flex!important;flex-direction:column!important;visibility:visible!important;pointer-events:auto!important}
+html:where(.at-r25-compact-type).at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-nav :is(summary,button){
 position:relative!important;display:flex!important;pointer-events:auto!important;touch-action:manipulation!important;
 box-sizing:border-box!important;width:100%!important;justify-content:flex-start!important;
 padding:10px 14px!important;min-height:46px!important
 }
- html.at-workspace-route:not(.autotax-auth-gated) body #atSidebarBackdrop:not([hidden]){
+html:where(.at-r25-compact-type).at-workspace-route:not(.autotax-auth-gated) body #atSidebarBackdrop:not([hidden]){
   z-index:2147479997!important;display:block!important;
   position:fixed!important;inset:0!important
  }
-}
-@scope (html.at-r25-compact-type){
- html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-nav,
- html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-bottom{
+
+
+html:where(.at-r25-compact-type).at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-nav,
+html:where(.at-r25-compact-type).at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-bottom{
   display:flex!important;flex-direction:column!important
  }
-
- html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar.at-premium-sidebar{
+html:where(.at-r25-compact-type).at-workspace-route:not(.autotax-auth-gated) body #atSidebar.at-premium-sidebar{
   overscroll-behavior:contain!important;background:var(--at-nav)!important
  }
- body.at-mobile-drawer-open{overflow:hidden!important;overscroll-behavior:none!important}
-}
+:where(html.at-r25-compact-type) body.at-mobile-drawer-open{overflow:hidden!important;overscroll-behavior:none!important}
+
 @media(prefers-reduced-motion:reduce){
  #atSidebar.at-premium-sidebar{transition:none!important}
 }
@@ -366,70 +365,70 @@ html.at-lite-workspace-theme body.at-lite-page{
  background:var(--at-liquid-base,var(--at-bg,#f3f5f8))!important
 }
 /* Android WebView/PWA: full-height independent drawer and corner close button. */
-@scope (html.at-r25-compact-type){
- html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar.at-premium-sidebar{
+
+html:where(.at-r25-compact-type).at-workspace-route:not(.autotax-auth-gated) body #atSidebar.at-premium-sidebar{
   display:flex!important;flex-direction:column!important;width:min(310px,88vw)!important;min-width:0!important;
   height:100vh!important;height:100dvh!important;min-height:100dvh!important;max-height:100dvh!important;
   padding:max(8px,env(safe-area-inset-top)) 10px max(12px,env(safe-area-inset-bottom))!important;
   overflow:hidden!important;overscroll-behavior:contain!important;touch-action:auto!important
  }
- html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-head{
+html:where(.at-r25-compact-type).at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-head{
   display:flex!important;position:relative!important;align-items:center!important;flex:0 0 auto!important;
   min-height:60px!important;height:auto!important;padding:7px 49px 11px 4px!important
  }
- html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-head .at-side-brand-link{
+html:where(.at-r25-compact-type).at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-head .at-side-brand-link{
   display:flex!important;align-items:center!important;flex:1 1 auto!important;min-width:0!important;
   text-decoration:none!important;overflow:hidden!important
  }
- html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-head picture{
+html:where(.at-r25-compact-type).at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-head picture{
   display:block!important;flex:1 1 auto!important;min-width:0!important
  }
- html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar #atSidebarToggle{
+html:where(.at-r25-compact-type).at-workspace-route:not(.autotax-auth-gated) body #atSidebar #atSidebarToggle{
   display:flex!important;position:absolute!important;right:5px!important;left:auto!important;top:9px!important;
   width:38px!important;height:38px!important;min-width:38px!important;min-height:38px!important;
   flex:0 0 38px!important;padding:0!important;align-items:center!important;
   justify-content:center!important;z-index:2!important;touch-action:manipulation!important
  }
- html.at-workspace-route[data-at-sidebar="expanded"]:not(.autotax-auth-gated) body #atSidebarTrigger{
+html:where(.at-r25-compact-type).at-workspace-route[data-at-sidebar="expanded"]:not(.autotax-auth-gated) body #atSidebarTrigger{
   display:none!important;visibility:hidden!important;pointer-events:none!important
  }
- html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-nav{
+html:where(.at-r25-compact-type).at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-nav{
   display:flex!important;flex:1 1 auto!important;width:100%!important;min-height:0!important;
   overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;
   -webkit-overflow-scrolling:touch!important;touch-action:pan-y!important;
   position:relative!important;pointer-events:auto!important
  }
- html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-bottom{
+html:where(.at-r25-compact-type).at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-bottom{
   display:flex!important;flex:0 0 auto!important;width:100%!important;
   margin-top:0!important;position:relative!important
  }
- html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-nav :is(button,summary){
+html:where(.at-r25-compact-type).at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-nav :is(button,summary){
   pointer-events:auto!important;touch-action:manipulation!important;
   width:100%!important;min-width:0!important
  }
- html.at-workspace-route:not(.autotax-auth-gated) body>main.wrap{
+html:where(.at-r25-compact-type).at-workspace-route:not(.autotax-auth-gated) body>main.wrap{
   box-sizing:border-box!important;width:100%!important;max-width:100%!important;
   min-width:0!important;margin:0!important;padding-left:8px!important;padding-right:8px!important
  }
- html.at-lite-workspace-theme:not(.autotax-auth-gated) body>main.wrap{
+html:where(.at-r25-compact-type).at-lite-workspace-theme:not(.autotax-auth-gated) body>main.wrap{
   padding-left:6px!important;padding-right:6px!important
  }
- /* Keep the mobile sign-in viewport stationary. Restore internal scrolling
+/* Keep the mobile sign-in viewport stationary. Restore internal scrolling
     only for extremely short screens or an active software keyboard. */
- html.at-signin-framed #webLoginDialog .at-login-form-panel{
+html:where(.at-r25-compact-type).at-signin-framed #webLoginDialog .at-login-form-panel{
   overflow:hidden!important;overscroll-behavior:none!important;
   justify-content:safe center!important
  }
- html.at-signin-framed #webLoginDialog #webLoginForm{
+html:where(.at-r25-compact-type).at-signin-framed #webLoginDialog #webLoginForm{
   flex:0 1 auto!important;min-height:0!important;
   max-height:100%!important;overflow:hidden!important
  }
- /* Static light on narrow devices avoids repainting two fixed compositing layers. */
- html.at-workspace-route body>#atLiquidGlass::before,
- html.at-workspace-route body>#atLiquidGlass::after{
+/* Static light on narrow devices avoids repainting two fixed compositing layers. */
+html:where(.at-r25-compact-type).at-workspace-route body>#atLiquidGlass::before,
+html:where(.at-r25-compact-type).at-workspace-route body>#atLiquidGlass::after{
   animation:none!important;transform:none!important
  }
-}
+
 
 @media(max-height:620px) and (max-width:1100px){
  html.at-signin-framed #webLoginDialog #webLoginForm,

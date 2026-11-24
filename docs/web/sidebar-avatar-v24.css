@@ -33,9 +33,9 @@ html.at-workspace-route #atSidebar .at-side-usage:not([hidden]){
 html.at-workspace-route #atSidebar .at-side-usage-label{font:650 11px/1.3 Inter,Arial,sans-serif;color:var(--at-muted);margin:0}
 html.at-workspace-route #atSidebar #usageMode{box-sizing:border-box;width:100%;min-width:0;min-height:30px;padding:4px 6px;border:1px solid var(--at-border);border-radius:7px;font:650 11px/1.3 Inter,Arial,sans-serif}
 html.at-workspace-route #atSidebar .at-side-usage[hidden]{display:none!important}
-@scope (html:not(.at-r25-compact-type)){
- html.at-workspace-route[data-at-sidebar="collapsed"] #atSidebar .at-side-usage{display:none!important}
-}
+
+html:where(:not(.at-r25-compact-type)).at-workspace-route[data-at-sidebar="collapsed"] #atSidebar .at-side-usage{display:none!important}
+
 html.at-workspace-route #atSidebar .at-side-greeting span {
   display:inline-block!important;width:max-content!important;white-space:nowrap!important;max-width:none!important;
 }
@@ -91,14 +91,14 @@ html.at-workspace-route body > #atSidebarEdgeToggle > span.is-pointing-right{
 }
 html.at-workspace-route.autotax-auth-gated body > #atSidebarEdgeToggle{display:none!important}
 /* Mobile: square opens the drawer; edge chevron closes it. */
-@scope (html.at-r25-compact-type){
- html.at-workspace-route[data-at-sidebar="collapsed"] body > #atSidebarEdgeToggle{
+
+html:where(.at-r25-compact-type).at-workspace-route[data-at-sidebar="collapsed"] body > #atSidebarEdgeToggle{
   display:none!important;visibility:hidden!important;pointer-events:none!important;
  }
- html.at-workspace-route[data-at-sidebar="expanded"]:not(.autotax-auth-gated) body > #atSidebarEdgeToggle{
+html:where(.at-r25-compact-type).at-workspace-route[data-at-sidebar="expanded"]:not(.autotax-auth-gated) body > #atSidebarEdgeToggle{
   left:min(310px,88vw)!important;top:62px!important;display:flex!important;visibility:visible!important;pointer-events:auto!important;
  }
-}
+
 
 /* The Settings list is expanded by default. On rail collapse only the parent
    target remains visible: nested menu actions must not become orphan icons. */
@@ -174,28 +174,28 @@ html.at-workspace-route #atSidebar .at-side-bottom::after{
  content:none!important;display:none!important;
 }
 html.at-workspace-route #atSidebar .at-side-bottom .at-rail-action{display:none!important}
-@scope (html:not(.at-r25-compact-type)){
- html.at-workspace-route[data-at-sidebar="collapsed"]:not(.autotax-auth-gated) body #atSidebar.at-premium-sidebar{
+
+html:where(:not(.at-r25-compact-type)).at-workspace-route[data-at-sidebar="collapsed"]:not(.autotax-auth-gated) body #atSidebar.at-premium-sidebar{
   padding-inline:3px!important;
  }
- html.at-workspace-route[data-at-sidebar="collapsed"] #atSidebar .at-side-nav{
+html:where(:not(.at-r25-compact-type)).at-workspace-route[data-at-sidebar="collapsed"] #atSidebar .at-side-nav{
   align-items:center;padding:4px 0;gap:5px;
  }
- html.at-workspace-route[data-at-sidebar="collapsed"] #atSidebar .at-side-nav>details{width:100%}
- html.at-workspace-route[data-at-sidebar="collapsed"] #atSidebar .at-side-nav :is(button,summary){
+html:where(:not(.at-r25-compact-type)).at-workspace-route[data-at-sidebar="collapsed"] #atSidebar .at-side-nav>details{width:100%}
+html:where(:not(.at-r25-compact-type)).at-workspace-route[data-at-sidebar="collapsed"] #atSidebar .at-side-nav :is(button,summary){
   width:28px!important;max-width:100%!important;min-width:0!important;
   min-height:34px!important;margin:0 auto!important;padding:0!important;
   border-radius:8px!important;box-sizing:border-box!important;
  }
- html.at-workspace-route[data-at-sidebar="collapsed"] #atSidebar .at-side-nav summary::after{
+html:where(:not(.at-r25-compact-type)).at-workspace-route[data-at-sidebar="collapsed"] #atSidebar .at-side-nav summary::after{
   display:none!important;content:none!important;
  }
- html.at-workspace-route[data-at-sidebar="collapsed"] #atSidebar .at-side-bottom{
+html:where(:not(.at-r25-compact-type)).at-workspace-route[data-at-sidebar="collapsed"] #atSidebar .at-side-bottom{
   display:flex!important;align-items:center!important;justify-content:flex-end!important;
   flex-direction:column!important;gap:7px!important;margin-top:auto!important;
   padding:4px 0 8px!important;width:100%!important;
  }
- html.at-workspace-route[data-at-sidebar="collapsed"] #atSidebar .at-side-bottom
+html:where(:not(.at-r25-compact-type)).at-workspace-route[data-at-sidebar="collapsed"] #atSidebar .at-side-bottom
  :is(#atSideLogout,#atSideDownloadBundle,#atRailThemeToggle){
   display:flex!important;position:relative!important;align-items:center!important;
   justify-content:center!important;box-sizing:border-box!important;
@@ -207,16 +207,16 @@ html.at-workspace-route #atSidebar .at-side-bottom .at-rail-action{display:none!
   text-decoration:none!important;overflow:hidden!important;font-size:0!important;
   cursor:pointer;isolation:isolate!important;
  }
- html.at-workspace-route[data-at-sidebar="collapsed"] #atSidebar #atSideLogout .at-side-icon,
- html.at-workspace-route[data-at-sidebar="collapsed"] #atSidebar #atSideDownloadBundle span{
+html:where(:not(.at-r25-compact-type)).at-workspace-route[data-at-sidebar="collapsed"] #atSidebar #atSideLogout .at-side-icon,
+html:where(:not(.at-r25-compact-type)).at-workspace-route[data-at-sidebar="collapsed"] #atSidebar #atSideDownloadBundle span{
   display:grid!important;place-items:center!important;font-size:18px!important;
   line-height:1!important;color:var(--at-ink)!important;
  }
- html.at-workspace-route[data-at-sidebar="collapsed"] #atSidebar #atRailThemeToggle::before{
+html:where(:not(.at-r25-compact-type)).at-workspace-route[data-at-sidebar="collapsed"] #atSidebar #atRailThemeToggle::before{
   content:"◐";font-size:21px;line-height:1;
  }
- html.at-workspace-route[data-at-sidebar="collapsed"] #atSidebar #atSideLogout .at-side-copy{display:none!important}
-}
+html:where(:not(.at-r25-compact-type)).at-workspace-route[data-at-sidebar="collapsed"] #atSidebar #atSideLogout .at-side-copy{display:none!important}
+
 /* Buttons keep their resting palette on hover, including the selected red
    destination. Only the same 1px upward motion as the theme control is used. */
 html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar
@@ -236,22 +236,21 @@ html.at-workspace-route:not(.autotax-auth-gated) body
   flex:1 1 auto!important;min-height:0!important;height:auto!important;
 }
 /* Shared edge chevron remains the only mobile drawer control. */
-@scope (html.at-r25-compact-type){
- html.at-workspace-route #atSidebar #atSideToggleAvatar {display:block!important}
- 
- html.at-workspace-route #atSidebar .at-side-nav details[open]>.at-side-submenu{display:grid!important}
- html.at-workspace-route #atSidebar .at-side-greeting{display:block!important}
- html.at-workspace-route #atSidebar .at-side-quick-actions{
+
+html:where(.at-r25-compact-type).at-workspace-route #atSidebar #atSideToggleAvatar{display:block!important}
+html:where(.at-r25-compact-type).at-workspace-route #atSidebar .at-side-nav details[open]>.at-side-submenu{display:grid!important}
+html:where(.at-r25-compact-type).at-workspace-route #atSidebar .at-side-greeting{display:block!important}
+html:where(.at-r25-compact-type).at-workspace-route #atSidebar .at-side-quick-actions{
    grid-template-columns:repeat(2,minmax(0,1fr));
  }
 
-}
+
 /* Keep the greeting inside the Lite sidebar (not above search). */
-@scope (html.at-r25-compact-type){
- html.at-workspace-route body.at-lite-page #atSidebar .at-side-greeting{
+
+html:where(.at-r25-compact-type).at-workspace-route body.at-lite-page #atSidebar .at-side-greeting{
   display:block!important;
  }
-}
+
 
 /* R52: restore the original reference LED on the light/dark theme switch.
    Exactly the historical 3.8s conic fade and thin ring. Its ::before icon

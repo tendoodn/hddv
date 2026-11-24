@@ -63,13 +63,13 @@ html.at-workspace-route[data-at-sidebar="collapsed"]:not(.autotax-auth-gated)
 }
 /* A compact theme control is accessible even on mobile without a sidebar. */
 
-@scope (html.at-r25-compact-type){
- html.at-account-open:not(.autotax-auth-gated) body>main.wrap>.at-account-panel:not([hidden]),
- html.at-pricing-open:not(.autotax-auth-gated) body>main.wrap>.at-pricing-panel:not([hidden]){
+
+html:where(.at-r25-compact-type).at-account-open:not(.autotax-auth-gated) body>main.wrap>.at-account-panel:not([hidden]),
+html:where(.at-r25-compact-type).at-pricing-open:not(.autotax-auth-gated) body>main.wrap>.at-pricing-panel:not([hidden]){
   inset:0!important;width:100%!important;
  }
- html.at-workspace-route:not(.autotax-auth-gated) #atSideDownloadBundle{display:none!important}
-}
+html:where(.at-r25-compact-type).at-workspace-route:not(.autotax-auth-gated) #atSideDownloadBundle{display:none!important}
+
 
 /* Prevent scrolling of the underlying workspace when one self-contained view is open. */
 html.at-account-open:not(.autotax-auth-gated) body,

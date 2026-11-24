@@ -416,7 +416,7 @@ html.at-workspace-route:not(.autotax-auth-gated) #atSidebar
   animation:none!important;
  }
 }
-html.at-workspace-route #atSidebar #atSettingsSection [data-at-go="settings-team"][hidden]{
+html.at-workspace-route #atSidebar #atSettingsSection [data-at-go="settings-share"][hidden]{
  display:none!important;
 }
 html.at-workspace-route #atSidebar .at-side-nav .at-side-submenu [hidden]{

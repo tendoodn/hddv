@@ -101,3 +101,35 @@ test('admin controls stay wired to one-click account deletion and package admini
  assert.match(admin,/autotax_admin_set_tendoo_price_v126/);
  assert.match(discounts,/autotax_admin_delete_discount_v12304/);
 });
+
+test('Settings owns exactly the four legacy tool controls on Web and Lite',()=>{
+ for(const page of ['index.html','lite/index.html']){
+  const html=read(page);
+  const begin=html.indexOf('<details id="atSettingsSection"');
+  const end=html.indexOf('</details>',begin);
+  const bottom=html.indexOf('<div class="at-side-bottom"',end);
+  assert.ok(begin>=0&&end>begin&&bottom>end,page+' missing Settings structure');
+  const section=html.slice(begin,end);
+  const footer=html.slice(bottom,html.indexOf('</aside>',bottom));
+  assert.match(section,/class="at-side-settings-tools"/);
+  for(const id of ['extensionHeaderDownloadBtn','appsHeaderDownloadBtn',
+   'webLiteHeader','atSidebarThemeToggle']){
+   assert.ok(section.includes('id="'+id+'"'),page+' '+id+' not in Settings');
+   assert.equal((html.match(new RegExp('id="'+id+'"','g'))||[]).length,1);
+   assert.ok(!footer.includes('id="'+id+'"'),page+' duplicate footer control');
+  }
+  assert.match(footer,/id="atSideLogout"/);
+  assert.match(footer,/id="atSideDownloadBundle"/);
+ }
+});
+test('Sidebar menu hover only lifts; the closed folder hides tools and logout has no divider',()=>{
+ const css=read('web/sidebar-avatar-v24.css');
+ const base=read('web/workspace-tendoo-red-v8.css');
+ assert.match(css,/#atSettingsSection:not\(\[open\]\) > \.at-side-submenu/);
+ assert.match(css,/#atSidebarEdgeToggle > span\.is-pointing-right/);
+ assert.match(css,/transform:translateY\(-1px\)!important/);
+ assert.match(css,/details\[open\] > summary:hover/);
+ assert.match(css,/@keyframes atSidebarOriginalLedTravel/);
+ assert.match(base,/\.at-side-bottom \{[\s\S]*?border-top:0!important/);
+ assert.doesNotMatch(base,/\.at-side-logout:hover/);
+});

@@ -217,3 +217,95 @@ test('R85a one chevron only, no retired inner hamburger',()=>{
  const css=read('web/sidebar-avatar-v24.css');
  assert.doesNotMatch(css,/at-side-mobile-toggle-glyph/);
 });
+
+
+test('R87 share panel survives transient auth and retains clickable group buttons',async()=>{
+ const source=read('mst-share-v1.js');
+ class Node {
+  constructor(id){
+   this.id=id;this.hidden=false;this.children=[];this.listeners={};
+   this.style={};this.textContent='';this.attributes={};this.disabled=false;
+   const selected=new Set();
+   this.classList={
+    add:key=>selected.add(key),remove:key=>selected.delete(key),
+    toggle:(key,on)=>{if(on===undefined)on=!selected.has(key);on?selected.add(key):selected.delete(key);return on},
+    contains:key=>selected.has(key)
+   };
+  }
+  addEventListener(name,fn){(this.listeners[name]??=[]).push(fn)}
+  setAttribute(name,value){this.attributes[name]=value}
+  replaceChildren(...nodes){this.children=nodes}
+  append(...nodes){this.children.push(...nodes)}
+  get childElementCount(){return this.children.length}
+  focus(){}
+ }
+ const nodes=new Map();
+ const get=id=>{
+  if(!nodes.has(id))nodes.set(id,new Node(id));
+  return nodes.get(id);
+ };
+ get('autotaxSharePanel').hidden=true;
+ get('atShareTab').hidden=true;
+ get('atShareDetails').hidden=true;
+ const events={};
+ const document={
+  body:get('body'),getElementById:get,createElement:tag=>new Node(tag),
+  addEventListener:(name,fn)=>(events[name]??=[]).push(fn)
+ };
+ const fire=(name,detail)=>{for(const fn of events[name]||[])fn({detail})};
+ let onAuth,session=null;
+ const person='test-owner',group={
+  id:'test-group',owner_id:person,name:'Chia sẻ kế toán',status:'active',shared_msts:[]
+ };
+ const client={
+  auth:{
+   getSession:async()=>({data:{session}}),
+   onAuthStateChange:fn=>{onAuth=fn}
+  },
+  rpc:async name=>({
+   data:name==='autotax_share_capacity_v1'?1:
+    name==='autotax_share_groups_list_v1'?[group]:
+    name==='autotax_share_members_list_v1'?[
+     {user_id:'member',display_name:'Thành viên',email:'example@test.invalid',status:'active',shared_msts:[]}
+    ]:true,
+   error:null
+  }),
+  from:()=>({select:()=>({eq:async()=>({data:[],error:null})})})
+ };
+ const mockedWindow={AutoTaxSharedClient:client};
+ const schedule=callback=>Promise.resolve().then(callback);
+ new Function('window','document','queueMicrotask','CustomEvent','confirm',source)(
+  mockedWindow,document,schedule,class CustomEvent{},()=>true
+ );
+ const flush=async()=>{for(let i=0;i<35;i++)await Promise.resolve()};
+ await flush();
+ fire('autotax:account-panel-change',{panel:'share'});
+ await flush();
+ assert.equal(get('autotaxSharePanel').hidden,false,'Share remains visible while restoring a session');
+ assert.equal(get('atShareTab').hidden,true,'MST tab is gated until entitlement is known');
+ session={user:{id:person}};
+ onAuth('SIGNED_IN');
+ await flush();
+ assert.equal(get('autotaxSharePanel').hidden,false);
+ assert.equal(get('atShareTab').hidden,false);
+ const first=get('atShareGroups').children[0];
+ assert.ok(first?.textContent.includes('Trưởng nhóm'));
+ fire('autotax-web-account-ready');
+ await flush();
+ assert.equal(get('atShareGroups').children[0],first,
+  'Identical entitlement refresh must not replace a button during click');
+ first.listeners.click[0]();
+ await flush();
+ assert.equal(get('atShareDetails').hidden,false);
+ assert.equal(get('atShareGroups').children[0].classList.contains('is-open'),true);
+});
+
+test('R87 mobile drawer only resets on breakpoint transitions',()=>{
+ const mobile=read('mobile-sidebar-start-v19.js');
+ const shell=read('web/premium-shell-v2.js');
+ const account=read('web/account-embedded.html');
+ assert.match(mobile,/if\(nowMobile===wasMobile\)return/);
+ assert.doesNotMatch(shell,/addEventListener\('resize',\(\)=>setExpanded/);
+ assert.match(account,/autotax:account-panel-change/);
+ assert.doesNotMatch(account,/getElementById\('atShareTab'\)\?\.click\(\)/);
+});

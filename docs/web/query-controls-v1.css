@@ -1,0 +1,41 @@
+/* One shared query layout. Scoped to the replacement controls only. */
+#searchForm .at-query-bar{display:grid!important;grid-template-columns:minmax(0,1.45fr) minmax(0,1.5fr) minmax(0,1.1fr) minmax(0,1.5fr) minmax(0,.8fr);gap:12px;align-items:end;width:100%;padding:0;margin:0}
+#searchForm .at-query-group{display:flex;flex-direction:column;gap:6px;min-width:0}
+#searchForm .at-query-group>label{display:block;margin:0;font-weight:650;font-size:13px}
+#searchForm .at-query-control,#searchForm .at-query-submit>button{box-sizing:border-box;width:100%!important;min-width:0!important;height:42px!important;min-height:42px!important;margin:0!important;padding:0 9px!important;border-radius:9px;font:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:relative!important;inset:auto!important}
+#searchForm .at-query-control{background:var(--at-account-modal-bg,Canvas);color:var(--at-account-modal-ink,CanvasText);border:1px solid var(--at-account-modal-border,#cbd5e1)}
+#searchForm .at-query-pair{display:grid;grid-template-columns:1fr 1fr;gap:6px;min-width:0}
+#searchForm #searchBtn,.at-query-red{background:#dc183b!important;color:white!important;border:1px solid #dc183b!important;font-weight:700!important}
+#atSelectedMstText{display:inline-block;max-width:none;white-space:nowrap}
+#atSelectedMstText.at-query-scroll{animation:atQueryMarquee 10s linear infinite alternate}
+@keyframes atQueryMarquee{0%,12%{transform:translateX(0)}88%,100%{transform:translateX(calc(-100% + 115px))}}
+@media(prefers-reduced-motion:reduce){#atSelectedMstText.at-query-scroll{animation:none}}
+#atQueryState[hidden]{display:none!important}
+dialog.at-query-dialog{position:fixed!important;inset:0!important;margin:auto!important;width:min(900px,calc(100vw - 24px));max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);overflow:auto;padding:18px;border:1px solid var(--at-account-modal-border,#cbd5e1);border-radius:14px;background:var(--at-account-modal-bg,Canvas);color:var(--at-account-modal-ink,CanvasText);box-shadow:0 16px 52px #0003;transform:none!important;box-sizing:border-box}
+dialog.at-query-dialog::backdrop{background:#0007}
+dialog.at-query-dialog:not([open]){display:none!important}
+dialog.at-query-small{width:min(460px,calc(100vw - 24px))}
+.at-query-dialog h2{font-size:18px;margin:0}
+.at-query-dialog-head,.at-query-list-tools,.at-query-actions,.at-query-pages{display:flex;align-items:center;gap:8px;justify-content:space-between;margin-bottom:12px}
+.at-query-list-tools input{flex:1;min-width:0}
+.at-query-dialog button,.at-query-dialog input{font:inherit;box-sizing:border-box;min-height:36px;border:1px solid var(--at-account-modal-border,#cbd5e1);border-radius:8px;padding:7px 10px;background:var(--at-account-modal-bg,Canvas);color:var(--at-account-modal-ink,CanvasText)}
+.at-query-dialog button{cursor:pointer;white-space:nowrap}
+.at-query-dialog button:disabled{opacity:.5;cursor:not-allowed}
+.at-mst-row{display:grid;grid-template-columns:minmax(90px,1fr) minmax(0,1.4fr) minmax(0,1.25fr) auto;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--at-account-modal-border,#cbd5e1);font-size:13px;overflow-wrap:anywhere}
+.at-mst-actions{display:flex;gap:5px;flex-wrap:wrap}
+.at-mst-granted{color:#16803c;font-weight:650}
+.at-mst-ungranted{color:#c33737}
+.at-query-pages{justify-content:center;margin:12px 0 0}
+#atMstEditForm{display:grid;gap:8px}
+#atMstEditForm input:not([type=checkbox]){width:100%}
+#atMstEditForm .at-query-grant{display:flex;align-items:center;gap:8px}
+#atMstEditForm .at-query-grant input{width:16px;height:16px;min-height:0}
+.at-query-actions{justify-content:flex-end;margin:8px 0 0}
+.at-range-head{display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:10px}
+.at-range-inputs{display:flex;gap:5px;min-width:0}
+.at-range-inputs input{min-width:0;width:100%}
+.at-range-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0}
+.at-range-row:nth-child(odd){background:color-mix(in srgb,CanvasText 5%,Canvas)}
+.at-range-row button{border:0;background:transparent;white-space:normal;border-radius:0;padding:10px 4px;min-height:44px}
+.at-range-row button:hover{background:color-mix(in srgb,CanvasText 10%,Canvas)}
+@media(max-width:767px),(hover:none) and (pointer:coarse){#searchForm .at-query-bar{grid-template-columns:minmax(0,1fr);gap:10px}.at-mst-row{grid-template-columns:1fr 1fr;gap:5px}.at-mst-actions{grid-column:1/-1}.at-range-head{flex-wrap:wrap}.at-range-inputs{flex:1;min-width:190px}.at-range-row button{font-size:12px;padding:8px 2px}.at-query-dialog{padding:12px!important}}

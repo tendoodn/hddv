@@ -1,0 +1,186 @@
+/* Shared Web/Lite/PWA/APK search controls; no tax credentials in UI persistence. */
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id);
+const valid=m=>/^(?:\d{10}|\d{12}|\d{13})$/.test(m);
+const normalize=v=>String(v||'').replace(/\D/g,'');
+const profiles=()=>window.GdtVault?.getProfiles()||[];
+const active=()=>normalize(window.AutoTaxTier?.free_only&&window.AutoTaxTier?.bound_mst||$('mstFree').value||$('mst').value);
+const owner=()=>window.GdtVault?.getOwner();
+const label=p=>p?.display_name||'Chưa đặt tên hồ sơ';
+const locked=()=>window.AutoTaxTier?.free_only&&!!window.AutoTaxTier?.bound_mst;
+const dateISO=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+const vn=iso=>iso.split('-').reverse().join('/');
+const iso=vnDate=>String(vnDate||'').split('/').reverse().join('-');
+const status=(id,msg)=>{$(id).textContent=msg||''};
+const rpc=async(name,args={})=>{const c=window.AutoTaxSharedClient;if(!c||!owner())throw Error('Vui lòng đăng nhập AutoTax.');const {data,error}=await c.rpc(name,args);if(error)throw Error(error.message);return data};
+let page=1,editing=null,deleting=null,editSeq=0,working=false;
+const button=(text,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.addEventListener('click',fn);return b};
+function refresh(){
+ const m=active(),p=profiles().find(x=>x.mst===m);
+ const title=p?label(p)+' · '+m:m||'Chọn hồ sơ MST';
+ const e=$('atSelectedMstText');e.textContent=title;e.parentElement.title=title;
+ e.classList.remove('at-query-scroll');if(e.scrollWidth>e.parentElement.clientWidth-20)e.classList.add('at-query-scroll');
+ $('atDeleteMst').disabled=!owner()||!p||p.source==='team'||working;
+ $('atManageMst').disabled=!owner()||working;
+ $('atSelectedMst').disabled=!owner()||working;
+ const k=[...document.querySelectorAll('input[name="kind"]:checked')].map(x=>x.value);
+ $('atQueryKind').value=k.length===2?'both':k[0]||'purchase';
+ const a=$('fromDate').value,b=$('toDate').value;
+ $('atQueryRange').textContent=a&&b?a+' - '+b:'Chọn khoảng ngày';
+ if($('atMstList').open)renderList();
+}
+function renderList(){
+ const q=$('atMstFilter').value.trim().toLocaleLowerCase('vi-VN');
+ const filtered=profiles().filter(p=>!q||(p.mst+' '+label(p)).toLocaleLowerCase('vi-VN').includes(q));
+ const pages=Math.max(1,Math.ceil(filtered.length/10));page=Math.min(Math.max(1,page),pages);
+ const target=$('atMstRows');target.replaceChildren();
+ for(const p of filtered.slice((page-1)*10,page*10)){
+  const row=document.createElement('div');row.className='at-mst-row';
+  const id=document.createElement('span');id.textContent=p.mst;
+  const name=document.createElement('span');name.textContent=label(p);
+  const grant=document.createElement('span');grant.textContent=p.mst_allowed?'Đã cấp quyền gói MST':'Chưa cấp quyền gói MST';
+  grant.className=p.mst_allowed?'at-mst-granted':'at-mst-ungranted';
+  const actions=document.createElement('div');actions.className='at-mst-actions';
+  const edit=button('Sửa',()=>openEdit(p)),use=button('Dùng MST này',()=>choose(p.mst)),del=button('Xóa',()=>openDelete(p));
+  edit.disabled=p.source==='team'||working;del.disabled=p.source==='team'||working;
+  use.disabled=working||!!(locked()&&active()!==p.mst);
+  actions.append(edit,use,del);row.append(id,name,grant,actions);target.append(row);
+ }
+ if(!filtered.length){const t=document.createElement('p');t.textContent='Không có hồ sơ MST.';target.append(t)}
+ $('atMstPage').textContent=page+' / '+pages;$('atMstPrev').disabled=page===1;$('atMstNext').disabled=page===pages;
+}
+function manage(){
+ if(!owner())return;
+ page=1;$('atMstFilter').value='';status('atMstListStatus','');renderList();
+ if(!$('atMstList').open)$('atMstList').showModal();
+}
+function choose(mst){
+ if(working||locked()&&mst!==active()||!profiles().some(p=>p.mst===mst))return;
+ $('mst').value=mst;$('mst').dispatchEvent(new Event('change',{bubbles:true}));
+ $('atMstList').close();refresh();
+}
+function openEdit(p=null){
+ if(working||p?.source==='team')return;
+ editing=p;const seq=++editSeq;
+ $('atMstEditTitle').textContent=p?'Sửa hồ sơ MST':'Thêm MST';
+ $('atEditMst').value=p?.mst||'';$('atEditMst').readOnly=!!p;
+ $('atEditName').value=p?.display_name||'';$('atEditPassword').value='';
+ $('atEditPassword').required=!p;$('atEditGrant').checked=!!p?.mst_allowed;
+ status('atMstEditStatus','');$('atMstEdit').showModal();
+ // Leave passwords blank; users enter a replacement only when needed.
+}
+async function saveEdit(e){
+ e.preventDefault();if(working||!owner())return;
+ const currentOwner=owner(),mst=normalize($('atEditMst').value),name=$('atEditName').value.trim(),password=$('atEditPassword').value;
+ const grant=$('atEditGrant').checked,old=editing;
+ if(!valid(mst)||old&&mst!==old.mst)return status('atMstEditStatus','MST phải có 10, 12 hoặc 13 chữ số.');
+ if(!old&&profiles().some(p=>p.mst===mst))return status('atMstEditStatus','Hồ sơ đã tồn tại. Bấm Sửa để cập nhật.');
+ if(!old&&!password)return status('atMstEditStatus','Nhập mật khẩu cổng Thuế.');
+ const same=()=>{if(currentOwner!==owner())throw Error('Tài khoản đã thay đổi. Đăng nhập lại.')};
+ working=true;$('atMstSave').disabled=true;status('atMstEditStatus','Đang lưu…');
+ try{
+  if(!old){await rpc('addon_add_mst_profile_v33',{p_mst:mst});same()}
+  if(name!==(old?.display_name||'')){await rpc('addon_set_mst_profile_name',{p_mst:mst,p_display_name:name});same()}
+  if(password){
+   const saved=await window.AutoTaxProfileVault.save(currentOwner,mst,password);same();
+   if(!saved?.synced)throw Error('Mật khẩu chưa đồng bộ máy chủ. '+(saved?.error||'Đăng nhập lại AutoTax để mở kho mã hóa.'));
+   if(saved.changed)await rpc('addon_mark_mst_password_updated',{p_mst:mst});same();
+  }
+  if(grant!==!!old?.mst_allowed){
+   const rows=await rpc('addon_list_my_mst_assignments');same();
+   const allowed=new Set((rows||[]).filter(x=>x.mst_allowed===true).map(x=>x.mst));
+   if(grant)allowed.add(mst);else allowed.delete(mst);
+   await rpc('addon_set_allowed_msts_v115',{p_msts:[...allowed]});same();
+  }
+  await window.AutoTaxRefreshWebAccount?.({force:true});same();
+  if(active()===mst&&password)await window.GdtVault?.select(mst);
+  $('atMstEdit').close();status('atMstListStatus','Đã lưu hồ sơ MST.');
+ }catch(err){
+  status('atMstEditStatus',String(err.message||err));
+  // RPCs are separate operations: reload any changes already committed,
+  // so the UI never pretends an unsuccessful grant undid the saved profile.
+  if(currentOwner===owner())await window.AutoTaxRefreshWebAccount?.({force:true}).catch(()=>{});
+  editing=profiles().find(p=>p.mst===mst)||editing;
+  if(editing)$('atEditMst').readOnly=true;
+ }finally{working=false;$('atMstSave').disabled=false;refresh()}
+}
+function openDelete(p){
+ if(!p||working||p.source==='team')return;
+ deleting=p;status('atDeleteQuestion','Bạn có muốn xóa hồ sơ '+label(p)+' ('+p.mst+')?');
+ status('atDeleteStatus','');$('atMstDelete').showModal();
+}
+async function deleteProfile(){
+ if(working||!deleting||!owner())return;
+ const p=deleting,currentOwner=owner();working=true;$('atDeleteAgree').disabled=true;
+ try{
+  await rpc('addon_remove_mst_profile_v113',{p_mst:p.mst,p_confirm:true});
+  if(owner()!==currentOwner)throw Error('Tài khoản đã thay đổi.');
+  await window.GdtVault?.forget(p.mst);
+  if(active()===p.mst){$('mst').value='';$('mstFree').value='';$('gdtPassword').value='';$('mst').dispatchEvent(new Event('change',{bubbles:true}))}
+  await window.AutoTaxRefreshWebAccount?.({force:true});
+  $('atMstDelete').close();status('atMstListStatus','Đã xóa hồ sơ MST.');
+ }catch(err){status('atDeleteStatus',String(err.message||err));if(owner()===currentOwner)await window.AutoTaxRefreshWebAccount?.({force:true}).catch(()=>{})}
+ finally{working=false;$('atDeleteAgree').disabled=false;refresh()}
+}
+function rangeRows(now){
+ const y=now.getFullYear(),m=now.getMonth(),d=now.getDate();
+ const dt=(year,month,day)=>new Date(year,month,day);
+ const today=dt(y,m,d),yesterday=dt(y,m,d-1),week=dt(y,m,d-(today.getDay()+6)%7);
+ const before=(date,n)=>dt(date.getFullYear(),date.getMonth(),date.getDate()-n);
+ const interval=(first,last)=>[first,last];
+ const cap=(first,last)=>[first,first<=today&&today<last?today:last];
+ const mon=n=>cap(dt(y,n,1),dt(y,n+1,0));
+ const q=Math.floor(m/3);
+ const quarter=n=>cap(dt(y,n*3,1),dt(y,n*3+3,0));
+ return [
+ [['Hôm nay',interval(today,today)],['Tuần này',interval(week,today)],['Tháng này',mon(m)],['Năm nay',interval(dt(y,0,1),today)]],
+ [['Hôm qua',interval(yesterday,yesterday)],['Tuần trước',interval(before(week,7),before(week,1))],['Tháng trước',interval(dt(y,m-1,1),dt(y,m,0))],['Năm trước',interval(dt(y-1,0,1),dt(y-1,11,31))]],
+ ...[0,4,8].map(start=>Array.from({length:4},(_,i)=>['Tháng '+(start+i+1),mon(start+i)])),
+ ['Quý I','Quý II','Quý III','Quý IV'].map((s,i)=>[s,quarter(i)]),
+ [['Quý này',quarter(q)],['Quý trước',interval(dt(y,(q-1)*3,1),dt(y,q*3,0))],['6 tháng đầu năm',cap(dt(y,0,1),dt(y,6,0))],['6 tháng cuối năm',cap(dt(y,6,1),dt(y,12,0))]]
+ ];
+}
+function setRange(a,b,search=false){
+ if(!a||!b||a>b){status('atRangeStatus','Khoảng ngày chưa hợp lệ.');return}
+ $('fromDate').value=vn(a);$('toDate').value=vn(b);
+ for(const id of ['fromDate','toDate'])$(id).dispatchEvent(new Event('change',{bubbles:true}));
+ $('atRangeDialog').close();refresh();if(search)$('searchBtn').click();
+}
+function openRange(){
+ $('atRangeFrom').value=iso($('fromDate').value);$('atRangeTo').value=iso($('toDate').value);
+ status('atRangeStatus','');const target=$('atRangePresets');target.replaceChildren();
+ for(const entries of rangeRows(new Date())){
+  const row=document.createElement('div');row.className='at-range-row';
+  for(const [name,[a,b]] of entries)row.append(button(name,()=>setRange(dateISO(a),dateISO(b))));
+  target.append(row);
+ }
+ $('atRangeDialog').showModal();
+}
+function init(){
+ for(const b of document.querySelectorAll('[data-at-close]'))b.addEventListener('click',()=>{const d=$(b.dataset.atClose);if(!working)d.close()});
+ $('atSelectedMst').addEventListener('click',manage);$('atManageMst').addEventListener('click',manage);
+ $('atDeleteMst').addEventListener('click',()=>openDelete(profiles().find(p=>p.mst===active())));
+ $('atMstFilter').addEventListener('input',()=>{page=1;renderList()});
+ $('atMstPrev').addEventListener('click',()=>{page--;renderList()});$('atMstNext').addEventListener('click',()=>{page++;renderList()});
+ $('atMstAdd').addEventListener('click',()=>openEdit());$('atMstEditForm').addEventListener('submit',saveEdit);
+ $('atMstEdit').addEventListener('close',()=>{editSeq++;$('atEditPassword').value='';editing=null});
+ $('atMstEdit').addEventListener('cancel',e=>{if(working)e.preventDefault()});
+ $('atMstDelete').addEventListener('cancel',e=>{if(working)e.preventDefault()});
+ $('atDeleteAgree').addEventListener('click',deleteProfile);
+ $('atQueryKind').addEventListener('change',()=>{
+  const k=$('atQueryKind').value;
+  const checks=[...document.querySelectorAll('input[name="kind"]')];
+  for(const check of checks)check.checked=k==='both'||check.value===k;
+  for(const check of checks)check.dispatchEvent(new Event('change',{bubbles:true}));
+ });
+ $('atQueryRange').addEventListener('click',openRange);
+ $('atRangeApply').addEventListener('click',()=>setRange($('atRangeFrom').value,$('atRangeTo').value,true));
+ document.addEventListener('autotax-query-profiles',refresh);
+ document.addEventListener('autotax-tier-change',refresh);
+ window.addEventListener('resize',refresh,{passive:true});
+ refresh();
+}
+window.AutoTaxQueryControls={refresh};
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();

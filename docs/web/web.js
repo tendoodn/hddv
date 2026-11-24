@@ -102,30 +102,8 @@ const formatVnDateInput=value=>{
   (digits.length>4?'/'+digits.slice(4):'');
 };
 const readVnDate=id=>parseVnDate($(id).value);
-const setVnDate=(id,iso)=>{$(id).value=vn(iso);const native=$(id+'Native');if(native)native.value=iso};
-function configureVnDates(){
- for(const id of ['fromDate','toDate']){
-  const text=$(id),native=$(id+'Native');
-  // Keep hidden native value in sync for compatibility, but never open Chrome date UI.
-  native.addEventListener('change',()=>{if(native.value)setVnDate(id,native.value)});
-  text.addEventListener('input',()=>{
-   const raw=text.value,caret=text.selectionStart??raw.length;
-   const before=raw.slice(0,caret).replace(/\D/g,'').length;
-   const formatted=formatVnDateInput(raw);
-   if(raw===formatted)return;
-   text.value=formatted;
-   let position=0,seen=0;
-   while(position<formatted.length&&seen<before){if(/\d/.test(formatted[position]))seen++;position++}
-   text.setSelectionRange(position,position);
-  });
-  text.addEventListener('blur',()=>{const iso=readVnDate(id);if(iso)setVnDate(id,iso)});
- }
- window.AutoTaxWebDatePicker?.attach({
-  from:$('fromDate'),to:$('toDate'),
-  fromButton:$('fromDatePick'),toButton:$('toDatePick'),
-  onSelect:setVnDate
- });
-}
+const setVnDate=(id,iso)=>{$(id).value=vn(iso);window.AutoTaxQueryControls?.refresh()};
+function configureVnDates(){}
 
 const dateOnly=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
 const idOf=r=>JSON.stringify([r.kind,r.form,r.khhdon,r.shdon,r.nbmst,r.nmmst]);
@@ -149,6 +127,7 @@ async function restoreLatestLocalResults(force=false){
  if(Array.isArray(query.kinds)&&query.kinds.length){
   const wanted=new Set(query.kinds);
   for(const el of document.querySelectorAll('input[name="kind"]'))el.checked=wanted.has(el.value);
+  window.AutoTaxQueryControls?.refresh();
  }
  rows=record.rows.map(r=>({...r}));details.clear();
  searchedBothKinds=Array.isArray(query.kinds)&&query.kinds.includes('purchase')&&query.kinds.includes('sold');
@@ -648,8 +627,9 @@ async function refreshAccountCore(epoch){
 }
 async function signIntoTax(mst){
  const username=mst;
+ if(!$('gdtPassword').value)await window.GdtVault?.select(mst);
  const password=$('gdtPassword').value;
- if(!password)throw Error('Hãy nhập mật khẩu cổng Thuế.');
+ if(!password)throw Error('Hồ sơ chưa có mật khẩu cổng Thuế. Mở Quản lý MST → Sửa để cập nhật.');
  if(!captchaKey||Date.now()-captchaIssuedAt>120000)await getCaptcha();
  if(!captchaKey)throw Error('Không lấy được CAPTCHA từ cổng Thuế. Hãy bấm Đổi mã và thử lại.');
  const getValue=()=>$('captchaInput').value.trim()||(captchaMode==='automatic'?captchaValue:'');
@@ -1261,7 +1241,6 @@ function init(){
   const ok=await getCaptcha();
   if(ok)show('Đã lấy CAPTCHA thành công. Nhấn Tìm kiếm hóa đơn để tiếp tục.',true);
  });
- $('clearGdt').addEventListener('click',()=>{clearGov();show('Đã xóa phiên cổng Thuế khỏi bộ nhớ.',true)});
  $('mstFree').addEventListener('input',()=>{
   if(govtToken&&currentSearchMst()!==govtMst)clearGov();
  });
@@ -1280,12 +1259,7 @@ function init(){
    show('Trưởng nhóm đã thu hồi hồ sơ MST. Phiên cổng Thuế liên quan đã được đóng.');
   }
  });
- $('togglePassword').addEventListener('click',()=>{
-  // Tax credentials stay a text field so browser password managers never
-  // associate them with the AutoTax account. Only the CSS mask is toggled.
-  if($('togglePassword').hidden)return;
-  $('gdtPassword').classList.toggle('tax-secret-revealed');
- });
+
  $('closeGdtLoginError').addEventListener('click',()=>$('gdtLoginErrorDialog').close());
  for(const [id,kind] of [['exportAllZip','all'],['exportExcel','excel'],['exportXml','xml'],['exportHtml','html'],['exportPdf','pdf']])
   $(id).addEventListener('click',()=>exportFile(kind));

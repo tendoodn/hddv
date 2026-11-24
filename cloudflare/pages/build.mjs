@@ -410,15 +410,18 @@ assert(uiR54.includes('#results .export-inline-options'),
    existing LED animations and invoice-search logic. */
 for(const route of ['index.html','lite/index.html']){
  const html=readFileSync(join(OUTPUT,route),'utf8');
- assert(/aria-controls="mstPickerMenu">\s*<div id="mstPickerMenu" class="mst-picker-menu"/.test(html),
-  'MST menu must be inside its combobox: '+route);
+ assert(html.includes('class="at-query-bar"')&&html.includes('id="atMstList"')&&
+  html.includes('id="atMstEdit"')&&html.includes('id="atMstDelete"')&&html.includes('id="atRangeDialog"')&&
+  !html.includes('id="mstPickerMenu"')&&!html.includes('autotax-desktop-search-layout'),
+  'Shared five-group search layout missing or old markup retained: '+route);
  assert(html.includes(releaseAsset('premium-shell-v2.js')),
   'Sidebar controls not cache-busted: '+route);
 }
-assert(uiR54.includes('top:calc(100% + 6px)') &&
- uiR54.includes('position:absolute') &&
- !uiR54.includes('.mst-picker-menu{position:relative;z-index:20'),
- 'MST menu regressed to in-flow layout');
+const queryCss=readFileSync(join(OUTPUT,'web/query-controls-v1.css'),'utf8');
+const queryJs=readFileSync(join(OUTPUT,'web/query-controls-v1.js'),'utf8');
+assert(queryCss.includes('grid-template-columns:minmax(0,1.45fr)')&&
+ queryCss.includes('grid-template-columns:minmax(0,1fr)')&&queryJs.includes('(page-1)*10,page*10'),
+ 'Five-group search or ten-profile pagination missing');
 assert(uiR54.includes('body.autotax-web-main #results .table-wrap') &&
  uiR54.includes('min-height:54px!important;height:54px!important'),
  'Result table shadow or Lite-style homepage search button missing');
@@ -438,7 +441,7 @@ for(const route of ['index.html','lite/index.html']){
  const html=readFileSync(join(OUTPUT,route),'utf8');
  assert(!html.includes('webExcelSheetOptions') &&
   html.includes('lazy-modules-v130.js?v=20261123-excel-r63-3') &&
-  html.includes('web.js?v=20261123-excel-r63'),
+  html.includes('web.js?v=20261124-query-v1'),
   'R63 optional Excel sheet UI or stale version: '+route);
 }
 const xmlR63=readFileSync(join(OUTPUT,'web/hddt-api.js'),'utf8');

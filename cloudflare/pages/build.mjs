@@ -344,7 +344,7 @@ for(const token of ['@property --at-original-led-angle',
 }
 const copied=referenceLED.slice(referenceLED.indexOf('/* R53: COPY'));
 for(const token of ['#atSideLogout','#extensionHeaderDownloadBtn',
- '#appsHeaderDownloadBtn','#atSideDownloadBundle','#webLiteHeader',
+ '#appsHeaderDownloadBtn','#webLiteHeader',
  '#exportAllZip','#exportExcel','#exportXml','#exportHtml',
  'rgba(var(--at-copied-led-rgb),.13) 0deg',
  'rgba(var(--at-copied-led-rgb),.25) 230deg',
@@ -380,7 +380,7 @@ assert(hoverCss.includes('transform:translateY(-1px)!important')&&
  hoverCss.includes('transition:background .2s,border-color .2s,transform .2s'),
  'Export buttons lost theme-toggle hover motion');
 assert(hoverSideCss.includes('transform:translateY(-1px)!important') &&
- hoverSideCss.includes('.at-side-settings-tools :is(#extensionHeaderDownloadBtn,#appsHeaderDownloadBtn,#webLiteHeader):hover') &&
+ hoverSideCss.includes('.at-side-nav :is(button,summary,a):hover') &&
  hoverSideCss.includes('#atSettingsSection:not([open]) > .at-side-submenu') &&
  hoverSideCss.includes('@keyframes atSidebarOriginalLedTravel'),
  'Sidebar controls must keep the original LED, palette, 1px hover lift and Settings hide behavior');

@@ -20,7 +20,7 @@
   el.classList.toggle('error',bad);
  };
  const run=async task=>{try{await task()}catch(error){message(String(error?.message||error),true)}};
- let userId='',capacity=0,groups=[],ownMsts=[],active='',currentMember=null,sequence=0;
+ let userId='',capacity=0,groups=[],ownMsts=[],active='',currentMember=null,sequence=0,memberSequence=0;
  let ready=false,requestedShare=false;
  const details=$('atShareDetails'),dialog=$('atShareMstDialog');
  // Invitations must remain actionable even if the invited member owns no MST package.
@@ -45,8 +45,9 @@
    return;
   }
   if(open&&capacity<1){
-   requestedShare=false;panel.hidden=true;
-   dashboard.classList.remove('autotax-share-active');
+   // Keep a visible denial instead of hiding all embedded-account sections.
+   dashboard.classList.add('autotax-share-active');
+   panel.hidden=false;details.hidden=true;
    message('Chỉ tài khoản có gói MST còn hiệu lực được sử dụng mục Chia sẻ MST.',true);
    return;
   }
@@ -110,14 +111,14 @@
  };
  async function openGroup(){
   const group=selectedGroup();if(!group)return;
-  const ticket=++sequence;
+  const ticket=++memberSequence;
   details.hidden=false;
   $('atShareInvite').hidden=!owner(group);
   $('atShareLeave').hidden=owner(group);
   $('atShareDelete').hidden=!owner(group);
   const rows=$('atShareMemberRows');rows.replaceChildren();
   const people=await rpc('autotax_share_members_list_v1',{p_group:group.id});
-  if(ticket!==sequence||details.hidden||active!==group.id)return;
+  if(ticket!==memberSequence||details.hidden||active!==group.id)return;
   for(const p of people||[]){
    const row=element('tr');
    row.append(element('td',p.display_name||'Thành viên'));
@@ -152,7 +153,9 @@
   const req=++sequence;
   const auth=await client.auth.getSession();
   const id=auth.data?.session?.user?.id||'';
-  if(!id){ready=false;requestedShare=false;userId='';capacity=0;groups=[];active='';details.hidden=true;tab.hidden=true;panel.hidden=true;basicInvites.hidden=true;basicInvites.replaceChildren();return}
+  // Refresh-token rotation may yield a momentary empty getSession().
+  // SIGNED_OUT handles actual logout; never erase a visible share view here.
+  if(!id)return;
   const [cap,grp,assign]=await Promise.all([
    client.rpc('autotax_share_capacity_v1'),
    client.rpc('autotax_share_groups_list_v1'),
@@ -167,7 +170,7 @@
   ownMsts=assign.data||[];
   ready=true;
   tab.hidden=capacity<=0;
-  if(capacity<=0){panel.hidden=true;details.hidden=true;active='';}
+  if(capacity<=0){details.hidden=true;active='';if(!requestedShare)panel.hidden=true;}
   putGroups();
   if(requestedShare)setView(true);
   if(active&&groups.some(g=>g.id===active)&&!details.hidden)await openGroup();

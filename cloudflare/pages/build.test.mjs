@@ -278,7 +278,7 @@ test('R87 share panel survives transient auth and retains clickable group button
   }),
   from:()=>({select:()=>({eq:async()=>({data:assignments,error:null})})})
  };
- const mockedWindow={AutoTaxSharedClient:client};
+ const mockedWindow={AutoTaxSharedClient:client,AutoTaxAccountRequirePaid:()=>true,AutoTaxAccountIsFree:()=>false,addEventListener:()=>{}};
  const schedule=callback=>Promise.resolve().then(callback);
  new Function('window','document','queueMicrotask','CustomEvent','confirm',source)(
   mockedWindow,document,schedule,class CustomEvent{},()=>true
@@ -606,4 +606,12 @@ test('R118d paid actions require a verified tier for the current account and emb
  assert.match(account,/window.parent.AutoTaxRequirePaid/);
  assert.match(share,/if\(!paid\(\)\)return/);assert.match(chat,/AutoTaxAccountRequirePaid/);
  assert.match(read('web/pdf-preview-v120a.js'),/AutoTaxPaidReady/);
+});
+
+test('R118d paid-tier identity check rejects Free, unknown, and switched accounts',()=>{
+ const web=read('web/web.js');
+ const a=web.indexOf('const isTracuuOnly='),b=web.indexOf('const isLiteSurface=',a);
+ const window={AutoTaxTier:{free_only:false}};
+ const fixture=new Function('window','let account=null;'+web.slice(a,b)+';return {paidReady,set:(id,verified,free)=>{account=id?{id}:null;verifiedTierOwner=verified;window.AutoTaxTier={free_only:free}}}') (window);
+ for(const [id,verified,free,expected] of [['paid','paid',false,true],['free','free',true,false],['paid','',false,false],['new','old',false,false],['','old',false,false]]){fixture.set(id,verified,free);assert.equal(fixture.paidReady(),expected)}
 });

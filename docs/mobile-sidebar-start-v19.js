@@ -1,7 +1,4 @@
-/* AutoTax sidebar controller R86.
- * Exactly one click owner: mobile red square; desktop boundary chevron.
- * The two controls are never simultaneously visible or active.
- */
+/* Mobile square opens the drawer; the shared edge chevron closes it. */
 (()=>{'use strict';
  const root=document.documentElement;
  const mobile=()=>matchMedia('(max-width:900px), (max-width:1100px) and (pointer:coarse)').matches;
@@ -23,7 +20,7 @@
    element.setAttribute('aria-label',open?'Đóng menu AutoTax':'Mở menu AutoTax');
    element.title=open?'Đóng menu AutoTax':'Mở menu AutoTax';
   }
-  square.textContent=open?'×':'☰';
+  square.textContent='☰';
   edge.querySelector('span')?.classList.toggle('is-pointing-right',!open);
   backdrop.hidden=!onPhone||!open;
   document.body.classList.toggle('at-mobile-drawer-open',onPhone&&open&&!guest());
@@ -36,7 +33,7 @@
   setExpanded(root.dataset.atSidebar!=='expanded');
  });
  edge.addEventListener('click',event=>{
-  if(mobile()||guest())return;
+  if(guest()||(mobile()&&root.dataset.atSidebar!=='expanded'))return;
   event.preventDefault();event.stopPropagation();
   setExpanded(root.dataset.atSidebar!=='expanded');
  });

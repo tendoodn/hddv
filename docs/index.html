@@ -291,7 +291,7 @@ body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-
 <script defer src="/brand-browser-v13.js?v=20261121-brand-icon17"></script>
 <link rel="stylesheet" href="/ui-v15.css?v=20261124-query-clean-v2">
 <link rel="stylesheet" href="/web/liquid-glass-v17.css?v=20261121-glass-login-v17">
-<link rel="stylesheet" href="/web/auth-glass-contrast-v18.css?v=20261121-ux23">
+<link rel="stylesheet" href="/web/auth-glass-contrast-v18.css?v=20261124-ledger-v3">
 <link rel="stylesheet" href="/web/mobile-fit-v20.css?v=20261121-pdf-pinch22">
 <meta name="autotax-ui-build" content="20261121-ux132">
 
@@ -301,12 +301,12 @@ body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-
 <script defer src="/assets/content-protection-v1.js?v=20261123-secure1"></script>
 <link rel="stylesheet" href="/web/ux-fixes-v132.css?v=20261124-query-clean-v2">
 <link rel="stylesheet" href="/web/account-contrast-r31.css?v=20261124-settings-r94">
-<link rel="stylesheet" href="/web/sidebar-avatar-v24.css?v=20261124-sidebar-r93">
+<link rel="stylesheet" href="/web/sidebar-avatar-v24.css?v=20261124-ledger-v3">
 <link rel="stylesheet" href="/web/autotax-splash-r41.css?v=20261123-r41">
 <script defer src="/web/autotax-splash-r41.js?v=20261123-r41"></script>
-<link rel="stylesheet" href="/web/pdf-viewer-center-r45.css?v=20261124-ledger-v1">
+<link rel="stylesheet" href="/web/pdf-viewer-center-r45.css?v=20261124-ledger-v3">
 <link rel="stylesheet" href="/web/query-controls-v1.css?v=20261124-ledger-v1">
-<link rel="stylesheet" href="/web/invoice-ledger-v1.css?v=20261124-ledger-v2">
+<link rel="stylesheet" href="/web/invoice-ledger-v1.css?v=20261124-ledger-v3">
 </head>
 <body class="autotax-web-main">
 <div id="atLiquidGlass" aria-hidden="true"></div>
@@ -375,7 +375,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 </aside>
 <div id="atSidebarBackdrop" class="at-sidebar-backdrop" hidden></div>
 
- <script src="/mobile-sidebar-start-v19.js?v=20261124-sidebar-r87"></script>
+ <script src="/mobile-sidebar-start-v19.js?v=20261124-ledger-v3"></script>
 <dialog id="atInboxDialog" class="at-inbox-dialog" aria-labelledby="atInboxDialogTitle">
   <div class="at-inbox-dialog-head"><h2 id="atInboxDialogTitle">Tin nhắn AutoTax</h2><button id="atInboxClose" type="button" aria-label="Đóng tin nhắn" title="Đóng">✕</button></div>
   <iframe id="atInboxFrame" title="Tin nhắn AutoTax" src="about:blank" loading="lazy" referrerpolicy="same-origin"></iframe>
@@ -523,7 +523,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
       <div><span>Mua vào</span><strong id="purchaseTotal">0 ₫</strong></div>
       <div><span>Tiền thuế</span><strong id="totalVat">0 ₫</strong></div>
       <div><span>Bán ra</span><strong id="salesTotal">0 ₫</strong></div>
-      <div class="k-ratio-card"><div class="k-ratio-heading"><span>Hệ số K (tham khảo)</span><small id="kRatioSource" class="k-ratio-source"></small></div><strong id="kRatio">—</strong></div>
+      <div class="k-ratio-card"><div class="k-ratio-heading"><span>Hệ số K (tham khảo)</span><div class="at-k-options"><small id="kRatioSource" class="k-ratio-source"></small><button id="openingStockToggle" type="button" aria-haspopup="dialog" aria-expanded="false">Thêm giá trị tồn kho</button></div></div><strong id="kRatio">—</strong></div>
     </div>
     <div class="at-ledger-toolbar" id="atLedgerToolbar">
       <div class="at-ledger-tools">
@@ -534,11 +534,11 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
       <div class="at-ledger-tools at-ledger-right">
         <button id="atLedgerCloud" type="button">Lưu trữ đám mây</button>
         <details id="atLedgerActions"><summary>Thêm hành động</summary><div class="at-ledger-menu">
-          <button id="exportHtml" type="button">Tải HTML Zip hàng loạt</button>
           <label><input id="atLedgerImportToggle" type="checkbox"> Nhập hàng</label>
-          <button id="atLedgerExcelConfig" type="button">Tùy chọn cột Excel</button>
           <label><input id="atLedgerTagsToggle" type="checkbox"> Phân loại hóa đơn</label>
           <label><input id="atLedgerExpenseToggle" type="checkbox"> Phân loại chi phí</label>
+          <button id="atLedgerExcelConfig" type="button">Tùy chọn cột Excel</button>
+          <button id="exportHtml" type="button">Tải HTML Zip hàng loạt</button>
           <button id="exportAllZip" type="button">Tải tất cả thành 1 ZIP</button>
           <button id="changeOutputFolderWeb" type="button">Đổi thư mục lưu tệp</button>
           <label>Phạm vi <select id="visibleKind" aria-label="Chọn loại hóa đơn hiển thị"><option value="all">Mua vào + Bán ra</option><option value="purchase">Chỉ mua vào</option><option value="sold">Chỉ bán ra</option></select></label>
@@ -546,17 +546,16 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
         </div></details>
       </div>
     </div>
-    <div id="openingStockControl" class="opening-stock-control" hidden>
-            <button id="openingStockToggle" type="button" class="outline" aria-expanded="false">Nhập giá trị tồn kho đầu kỳ</button>
-            <label id="openingStockEditor" hidden for="openingStockInput">Giá trị tồn kho đầu kỳ (đồng)
-              <input id="openingStockInput" type="text" inputmode="decimal" autocomplete="off" placeholder="Để trống: tồn đầu kỳ = 1">
-            </label>
-            <button id="openingStockSave" type="button" class="outline" hidden>Lưu</button>
-            <label for="kIndustry">Nhóm ngành · ngưỡng K tham khảo
-              <select id="kIndustry"><option value="commerce">Thương mại · cảnh báo K ≥ 2</option><option value="production">Sản xuất · cảnh báo K ≥ 4</option></select>
-            </label>
-            <small id="openingStockHint">Nhập giá trị tồn tại ngày đầu tiên của kỳ tra cứu.</small>
-          </div>
+    <dialog id="openingStockControl" class="at-query-dialog at-query-small" aria-labelledby="openingStockTitle">
+      <div class="at-query-dialog-head"><h2 id="openingStockTitle">Thêm giá trị tồn kho</h2><button id="openingStockCancel" type="button">Đóng</button></div>
+      <label for="openingStockInput">Giá trị tồn kho đầu kỳ (đồng)</label>
+      <input id="openingStockInput" type="text" inputmode="decimal" autocomplete="off" placeholder="Để trống: tồn đầu kỳ = 1">
+      <label for="kIndustry">Nhóm ngành · ngưỡng K tham khảo</label>
+      <select id="kIndustry"><option value="commerce">Thương mại · cảnh báo K ≥ 2</option><option value="production">Sản xuất · cảnh báo K ≥ 4</option></select>
+      <small id="openingStockHint">Nhập giá trị tồn tại ngày đầu tiên của kỳ tra cứu.</small>
+      <p id="openingStockError" role="alert" hidden></p>
+      <div class="at-query-actions"><button id="openingStockSave" type="button">Xác nhận</button></div>
+    </dialog>
     <div class="at-ledger-scroll"><table id="atLedgerTable" aria-label="Danh sách hóa đơn"><colgroup id="atLedgerCols"></colgroup><thead id="atLedgerHead"></thead><tbody id="resultRows"></tbody></table></div>
     <dialog id="atLedgerComingSoon" class="at-query-dialog at-query-small" aria-labelledby="atLedgerComingTitle"><div class="at-query-dialog-head"><h2 id="atLedgerComingTitle">Đang phát triển</h2><button type="button" data-ledger-close="atLedgerComingSoon">Đóng</button></div><p id="atLedgerComingText"></p></dialog>
     <dialog id="atLedgerExcelDialog" class="at-query-dialog" aria-labelledby="atLedgerExcelTitle">
@@ -805,8 +804,8 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 
 <script src="./extension-link-v118.js?v=20261116folder12302"></script>
 
-<script src="/web/invoice-ledger-v1.js?v=20261124-ledger-v2"></script>
-<script src="./web/web-results.js?v=20261124-ledger-v2"></script>
+<script src="/web/invoice-ledger-v1.js?v=20261124-ledger-v3"></script>
+<script src="./web/web-results.js?v=20261124-ledger-v3"></script>
 <script src="./web/pdf-preview-v120a.js?v=20261123-ui-r48"></script>
 <script src="./web/pdf-source.js?v=20261120-web-standalone"></script>
 <script src="./web/issuer-pdf.js?v=20261120-web-standalone"></script>

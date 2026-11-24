@@ -302,8 +302,8 @@ assert(r45SceneJs.includes('at-pdf-stage-preview') &&
 assert(r45PdfViewer.includes('#invoicePdfPreviewDialog[open]') &&
  r45PdfViewer.includes('left:var(--autotax-pdf-center-x,50vw)!important') &&
  r45PdfViewer.includes('transform:translate(-50%,-50%)!important') &&
- r45PdfViewer.includes('var(--autotax-pdf-vw,100vw) - var(--at-pdf-gutter,10px)') &&
- r45PdfViewer.includes('var(--autotax-pdf-vh,100dvh) - var(--at-pdf-gutter,10px)'),
+ r45PdfViewer.includes('var(--autotax-pdf-vw,100vw) - 4px') &&
+ r45PdfViewer.includes('var(--autotax-pdf-vh,100dvh) - 4px'),
  'R64 PDF must center in visual viewport with mobile gutters');
 const pdfJsR48=readFileSync(join(OUTPUT,'web/pdf-preview-v120a.js'),'utf8');
 assert(pdfJsR48.includes('--autotax-pdf-center-x') &&

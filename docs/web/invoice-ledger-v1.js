@@ -140,7 +140,7 @@ function render(rows,ctx){
   const total=td(money(r.tgtttbso),'at-ledger-num');
   if(showTags){const bar=element('div',undefined,'at-ledger-tagbar');const selected=(Array.isArray(record(r).tags)?record(r).tags:[]).filter(t=>tags.some(x=>x[0]===t));if(selected.length){const first=tags.find(t=>t[0]===selected[0]);bar.append(chip(first[0],first[1],()=>openTags(r)));if(selected.length>1)bar.append(chip('+'+(selected.length-1),null,()=>openTags(r),'at-ledger-gray'))}else bar.append(chip('Gắn tag',null,()=>openTags(r),'at-ledger-gray'));total.append(bar)}
   if(showExpense)td(undefined,'at-ledger-center').append(chip(record(r).expense||'Chọn',null,()=>openExpense(r),'at-ledger-expense'));
-  if(showImport){const importedCell=td(undefined,'at-ledger-center');const imported=ctx.imported.has(ctx.importedKey(r));importedCell.append(btn(imported?'Đã nhập':'Nhập hàng','at-ledger-link',()=>comingSoon('Nhập hàng')),btn('Xóa','at-ledger-link',()=>comingSoon('Nhập hàng')))}
+  if(showImport){const importedCell=td(undefined,'at-ledger-center');const imported=ctx.imported.has(ctx.importedKey(r));importedCell.append(chip(imported?'Đã nhập':'Nhập hàng',null,()=>comingSoon('Nhập hàng'),'at-ledger-expense'));if(imported)importedCell.append(chip('Xóa',null,()=>comingSoon('Nhập hàng'),'at-ledger-expense at-ledger-import-delete'))}
   const menu=element('div',undefined,'at-ledger-row-menu'),summary=btn('⋮','at-ledger-more'),actions=element('div',undefined,'at-ledger-menu at-ledger-row-popover');summary.setAttribute('aria-label','Thao tác hóa đơn');
   actions.setAttribute('popover','auto');
   summary.addEventListener('click',()=>anchorPopup(actions,summary));

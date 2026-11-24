@@ -391,8 +391,7 @@ html.at-lite-workspace-theme body.at-lite-page{
   justify-content:center!important;z-index:2!important;touch-action:manipulation!important
  }
  html.at-workspace-route[data-at-sidebar="expanded"]:not(.autotax-auth-gated) body #atSidebarTrigger{
-  left:min(calc(100vw - 50px),calc(min(310px,88vw) - 1px))!important;
-  display:flex!important;pointer-events:auto!important
+  display:none!important;visibility:hidden!important;pointer-events:none!important
  }
  html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-nav{
   display:flex!important;flex:1 1 auto!important;width:100%!important;min-height:0!important;

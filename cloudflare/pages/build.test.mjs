@@ -178,7 +178,7 @@ test('Sidebar geometry and 2x2 controls have one definition, no icon glyphs',()=
  for(const page of ['index.html','lite/index.html']){
   const html=read(page);
   assert.equal((html.match(/id="atSideDownloadBundle"/g)||[]).length,1);
-  assert.ok(html.includes('sidebar-avatar-v24.css?v=20261124-sidebar-r93'));
+  assert.ok(html.includes('sidebar-avatar-v24.css?v=20261124-ledger-v3'));
   assert.ok(html.includes('sidebar-avatar-v24.js?v=20261124-sidebar-r86'));
   assert.ok(html.includes('title="Mua gói sử dụng"'));
   assert.ok(html.includes('>Tạo Shortcut</span>'));
@@ -207,7 +207,7 @@ test('Greeting retains original size with no appended override',()=>{
  assert.ok(!css.includes('margin:10px 0 4px!important'));
  assert.equal(css.split('html.at-workspace-route:not(.autotax-auth-gated) #atSidebar .at-side-greeting{').length-1,0);
  for(const page of ['index.html','lite/index.html'])
-  assert.ok(read(page).includes('sidebar-avatar-v24.css?v=20261124-sidebar-r93'));
+  assert.ok(read(page).includes('sidebar-avatar-v24.css?v=20261124-ledger-v3'));
 });
 
 test('R85a one chevron only, no retired inner hamburger',()=>{
@@ -417,7 +417,7 @@ test('Full ledger replaces old table while preserving pagination and Lite',()=>{
  assert.match(root,/id="atLedgerTable"/);assert.doesNotMatch(lite,/id="atLedgerTable"/);
  assert.match(root,/id="resultPageNav"/);assert.match(root,/id="atLedgerTagSave"/);
  assert.match(root,/id="atLedgerExpenseSave"/);assert.ok(!root.includes('id="autotax-export-five-buttons-v20261119"'));
- assert.match(js,/setPointerCapture/);assert.match(js,/issuerPopup/);assert.match(js,/previewPdf/);assert.match(js,/a\.saveFile/);assert.match(css,/--at-pdf-gutter:6px/);
+ assert.match(js,/setPointerCapture/);assert.match(js,/issuerPopup/);assert.match(js,/previewPdf/);assert.match(js,/a\.saveFile/);assert.match(css,/var\(--autotax-pdf-vh,100dvh\) - 4px/);
  new Function(js);
 });
 
@@ -464,4 +464,13 @@ test('R94 account share stylesheet honors base URL; feedback and quote-only cata
  assert.match(quote,/addon_list_packages/);assert.match(quote,/addon_feedback_submit/);
  assert.doesNotMatch(quote,/addon_create_order|autotax_create_order/);
  new Function(quote);
+});
+
+test('Ledger v3 menu order, import guard, full-screen dialogs and mobile close chevron',()=>{
+ const order=['atLedgerImportToggle','atLedgerTagsToggle','atLedgerExpenseToggle','atLedgerExcelConfig','exportHtml'];const menu=root.slice(root.indexOf('id="atLedgerActions"'),root.indexOf('</details>',root.indexOf('id="atLedgerActions"')));assert.ok(order.every((id,i)=>i===0||menu.indexOf(id)>menu.indexOf(order[i-1])));
+ assert.match(root,/<dialog id="openingStockControl"/);assert.match(root,/Thêm giá trị tồn kho/);assert.doesNotMatch(root,/id="openingStockEditor"/);assert.match(read('web/web-results.js'),/bindOpeningStockDialog/);
+ assert.match(read('web/invoice-ledger-v1.js'),/if\(imported\)importedCell.append/);
+ const pdf=read('web/pdf-viewer-center-r45.css');assert.match(pdf,/height:calc\(var\(--autotax-pdf-vh,100dvh\) - 4px\)/);
+ assert.match(read('web/sidebar-avatar-v24.css'),/left:min\(310px,88vw\)!important/);
+ assert.match(read('mobile-sidebar-start-v19.js'),/if\(guest\(\)\|\|\(mobile\(\)&&root.dataset.atSidebar!=='expanded'\)\)return/);
 });

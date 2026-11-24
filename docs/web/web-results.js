@@ -58,14 +58,14 @@ const stockStatus=(text,error=false)=>{
 const normalSku=product=>window.TendooImport.normalize(product.name);
 let lastStats=null;
 const alertPref='autotax_web_disable_k_popup_v1';
+let committedStock='',committedIndustry='commerce',restoreOpeningStock=()=>{};
 function bothKindsChecked(){
  const all=[...document.querySelectorAll('input[name="kind"]:checked')].map(x=>x.value);
  return all.includes('purchase')&&all.includes('sold');
 }
 function syncOpeningStock(){
  const on=bothKindsChecked(),wrap=$('openingStockControl');
- wrap.hidden=!on;
- if(!on){$('openingStockEditor').hidden=true;$('openingStockToggle').setAttribute('aria-expanded','false')}
+ if(wrap.tagName!=='DIALOG'){wrap.hidden=!on;if(!on){$('openingStockEditor').hidden=true;$('openingStockToggle').setAttribute('aria-expanded','false')}}
  const first=$('fromDate').value;
  if(first&&/^\d{4}-\d{2}-\d{2}$/.test(first)){
   const [year,month,day]=first.split('-');
@@ -144,9 +144,11 @@ function totals(list){
 }
 function kAlert(stats,allowPopup=true){
  lastStats=stats;
+ if($('openingStockControl').tagName==='DIALOG'&&!$('openingStockControl').open)restoreOpeningStock();
  const ready=bothKindsChecked()&&!!app()?.searchedBothKinds?.();
- const k=window.AutoTaxPeriodK?.calculate(stats.buy,stats.sold,$('openingStockInput').value);
- const industry=$('kIndustry').value;
+ const modalStock=$('openingStockControl').tagName==='DIALOG';
+ const k=window.AutoTaxPeriodK?.calculate(stats.buy,stats.sold,modalStock?committedStock:$('openingStockInput').value);
+ const industry=modalStock?committedIndustry:$('kIndustry').value;
  const threshold=window.AutoTaxPeriodK?.threshold(industry)||2;
  const warn=ready&&window.AutoTaxPeriodK?.shouldWarn(k,industry);
  $('kRatio').textContent=ready&&k?.value!==null&&Number.isFinite(k?.value)?k.value.toFixed(2):'—';
@@ -626,6 +628,22 @@ async function exportStock(single=false){
   else await window.AutoTaxZipExport.batch(createFiles,'NhapHang');
  }catch(e){stockStatus('Không xuất được: '+(e.message||e),true)}
 }
+function bindOpeningStockDialog(){
+ const dialog=$('openingStockControl'),toggle=$('openingStockToggle'),input=$('openingStockInput'),industry=$('kIndustry'),error=$('openingStockError');
+ const key=()=>{const user=app()?.getAccount?.()?.id,mst=currentMst(),from=$('fromDate')?.value;return user&&validMst(mst)&&from?'autotax:opening-stock-v2:'+encodeURIComponent(user)+':'+mst+':'+from:''};
+ let openedKey='';
+ const restore=()=>{committedStock='';committedIndustry='commerce';const k=key();try{if(k){const saved=JSON.parse(localStorage.getItem(k)||'null');if(saved&&typeof saved.stock==='string')committedStock=saved.stock;if(saved?.industry==='production')committedIndustry='production'}}catch{}input.value=committedStock;industry.value=committedIndustry};
+ const refresh=()=>{restore();syncOpeningStock();if(lastStats)kAlert(lastStats,false)};
+ toggle.addEventListener('click',()=>{restore();syncOpeningStock();openedKey=key();error.hidden=true;toggle.setAttribute('aria-expanded','true');dialog.showModal()});
+ $('openingStockCancel').addEventListener('click',()=>dialog.close());
+ dialog.addEventListener('close',()=>{toggle.setAttribute('aria-expanded','false');restore()});
+ const save=()=>{const k=key(),value=input.value.trim(),parsed=window.AutoTaxPeriodK?.parseStock(value);if(!k||k!==openedKey){error.textContent='Chọn hồ sơ MST và khoảng thời gian hợp lệ.';error.hidden=false;return}if(Number.isNaN(parsed)){error.textContent='Giá trị tồn kho phải là số không âm.';error.hidden=false;return}
+  try{localStorage.setItem(k,JSON.stringify({stock:value,industry:industry.value}));committedStock=value;committedIndustry=industry.value;dialog.close();if(lastStats)kAlert(lastStats,false)}catch(e){error.textContent='Không lưu được giá trị tồn kho.';error.hidden=false}
+ };
+ $('openingStockSave').addEventListener('click',save);
+ input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();save()}});
+ restoreOpeningStock=restore;$('fromDate').addEventListener('change',refresh);$('mstFree')?.addEventListener('change',refresh);restore();
+}
 function init(){
  window.AutoTaxInvoiceLedger?.init({refresh:()=>{currentResultPage=1;renderVisible()},redraw:()=>{if(!$('results').hidden)renderVisible()},selected:()=>filterRows().filter(r=>checked.has(keyOf(r))),keyOf,app,currentMst});
  $('resultRows').addEventListener('change',event=>{
@@ -735,6 +753,9 @@ function init(){
  $('stockSingleBtn').addEventListener('click',()=>void exportStock(true));
  syncOpeningStock();
  document.querySelectorAll('input[name="kind"]').forEach(el=>el.addEventListener('change',()=>{syncOpeningStock();if(lastStats&&!window.AutoTaxLite)kAlert(lastStats,false)}));
+ if($('openingStockControl').tagName==='DIALOG'){
+  bindOpeningStockDialog();
+ }else{
  const stockSaveButton=$('openingStockSave');
  const stockDesktop=()=>window.matchMedia('(min-width:1024px) and (hover:hover) and (pointer:fine) and (display-mode:browser)').matches&&!window.AutoTaxLite;
  const stockStorageKey=()=>{
@@ -776,6 +797,7 @@ function init(){
  });
  $('openingStockInput').addEventListener('input',()=>{if(lastStats&&!window.AutoTaxLite)kAlert(lastStats,false)});
  $('kIndustry').addEventListener('change',()=>{if(lastStats&&!window.AutoTaxLite)kAlert(lastStats,true)});
+ }
   $('disableKPopup').checked=getPopupDisabled();
  $('closeKWarning').addEventListener('click',()=>{
   setPopupDisabled($('disableKPopup').checked);

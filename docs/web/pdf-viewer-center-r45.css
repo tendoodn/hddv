@@ -1,24 +1,11 @@
-/* R45 consolidated Web/Lite/PWA PDF viewer layout.
- * Replaces superseded embedded v127/v129 geometry. Keep v131 toolbar grid.
- * Dialog frame is centered; PDF canvases remain zoomable and pannable. */
-/* R48: center the top-layer PDF dialog inside the actual visual viewport,
- * including Android desktop-site mode, pinch zoom and keyboard viewport changes.
- * Variables come from pdf-preview-v120a.js; no document transform is applied. */
-#invoicePdfPreviewDialog[open]{
- display:flex!important;flex-direction:column!important;
- position:fixed!important;
- inset:0!important;
- left:0!important;top:0!important;right:0!important;bottom:0!important;
- margin:auto!important;transform:none!important;translate:none!important;
- box-sizing:border-box!important;
- width:min(var(--at-pdf-max-width,1400px),calc(var(--autotax-pdf-vw,100vw) - var(--at-pdf-gutter,24px)))!important;
- height:calc(var(--autotax-pdf-vh,100dvh) - var(--at-pdf-gutter,24px))!important;
- max-width:calc(var(--autotax-pdf-vw,100vw) - var(--at-pdf-gutter,24px))!important;
- max-height:calc(var(--autotax-pdf-vh,100dvh) - var(--at-pdf-gutter,24px))!important;
- min-width:0!important;min-height:0!important;
- padding:8px!important;
- border:1px solid var(--at-border,#53657b)!important;
- border-radius:12px!important;overflow:hidden!important;
+/* Canonical PDF frame: 2px on every edge of the actual visual viewport. */
+html body #invoicePdfPreviewDialog[open]{
+ display:flex!important;flex-direction:column!important;position:fixed!important;
+ inset:auto!important;left:var(--autotax-pdf-center-x,50vw)!important;top:var(--autotax-pdf-center-y,50dvh)!important;right:auto!important;bottom:auto!important;
+ margin:0!important;transform:translate(-50%,-50%)!important;translate:none!important;box-sizing:border-box!important;
+ width:calc(var(--autotax-pdf-vw,100vw) - 4px)!important;height:calc(var(--autotax-pdf-vh,100dvh) - 4px)!important;
+ max-width:calc(var(--autotax-pdf-vw,100vw) - 4px)!important;max-height:calc(var(--autotax-pdf-vh,100dvh) - 4px)!important;
+ min-width:0!important;min-height:0!important;padding:8px!important;border:1px solid var(--at-border,#53657b)!important;border-radius:12px!important;overflow:hidden!important;
 }
 #invoicePdfPreviewDialog .invoice-pdf-toolbar{
  display:grid!important;grid-template-columns:minmax(0,1fr)!important;
@@ -55,20 +42,9 @@
 #invoicePdfCanvasPages canvas{
  max-width:none;display:block;margin-left:auto!important;margin-right:auto!important;
 }
-/* Phones and tablet/PWA touch browsers, including Android "desktop site" mode:
- * the PDF dialog leaves 5 CSS px around all four edges of the visual viewport. */
+/* Compact toolbar on phones and touch devices. */
 @media(max-width:820px),(pointer:coarse){
- #invoicePdfPreviewDialog[open]{
-  inset:0!important;
-  left:0!important;top:0!important;right:0!important;bottom:0!important;
-  transform:none!important;translate:none!important;margin:auto!important;
-  width:calc(var(--autotax-pdf-vw,100vw) - var(--at-pdf-gutter,10px))!important;
-  height:calc(var(--autotax-pdf-vh,100dvh) - var(--at-pdf-gutter,10px))!important;
-  max-width:calc(var(--autotax-pdf-vw,100vw) - var(--at-pdf-gutter,10px))!important;
-  max-height:calc(var(--autotax-pdf-vh,100dvh) - var(--at-pdf-gutter,10px))!important;
-  min-width:0!important;min-height:0!important;
-  padding:5px!important;border-radius:7px!important;
- }
+ #invoicePdfPreviewDialog[open]{padding:5px!important;border-radius:7px!important}
  #invoicePdfPreviewDialog .invoice-pdf-toolbar button{
   min-height:31px!important;padding:5px 7px!important;font-size:11px!important;
  }
@@ -83,22 +59,6 @@
  #invoicePdfCanvasPages{touch-action:pan-x pan-y!important}
 }
 
-/* R64: anchor the top-layer modal to visualViewport center, not the page origin.
-   Fixed usable height and flex:1 content avoid short PDF dialogs on desktop. */
-#invoicePdfPreviewDialog[open]{
- inset:auto!important;
- left:var(--autotax-pdf-center-x,50vw)!important;
- top:var(--autotax-pdf-center-y,50dvh)!important;
- right:auto!important;bottom:auto!important;
- margin:0!important;
- transform:translate(-50%,-50%)!important;
- width:min(var(--at-pdf-max-width,1400px),calc(var(--autotax-pdf-vw,100vw) - var(--at-pdf-gutter,24px)))!important;
- height:calc(var(--autotax-pdf-vh,100dvh) - var(--at-pdf-gutter,24px))!important;
- max-width:calc(var(--autotax-pdf-vw,100vw) - var(--at-pdf-gutter,24px))!important;
- max-height:calc(var(--autotax-pdf-vh,100dvh) - var(--at-pdf-gutter,24px))!important;
- min-height:0!important;
- display:flex!important;flex-direction:column!important;
-}
 #invoicePdfPreviewDialog :is(#invoicePdfCanvasPages,#invoicePdfPreviewFrame):not([hidden]){
  box-sizing:border-box!important;display:block!important;
  flex:1 1 0!important;min-height:0!important;
@@ -107,12 +67,4 @@
 }
 #invoicePdfPreviewDialog :is(#invoicePdfCanvasPages,#invoicePdfPreviewFrame)[hidden]{
  display:none!important;
-}
-@media(max-width:820px),(pointer:coarse){
- #invoicePdfPreviewDialog[open]{
-  width:calc(var(--autotax-pdf-vw,100vw) - var(--at-pdf-gutter,10px))!important;
-  height:calc(var(--autotax-pdf-vh,100dvh) - var(--at-pdf-gutter,10px))!important;
-  max-width:calc(var(--autotax-pdf-vw,100vw) - var(--at-pdf-gutter,10px))!important;
-  max-height:calc(var(--autotax-pdf-vh,100dvh) - var(--at-pdf-gutter,10px))!important;
- }
 }

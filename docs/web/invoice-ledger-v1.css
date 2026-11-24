@@ -1,5 +1,4 @@
 /* Full Web only. Ledger replaces the old table and export toolbar; Lite is untouched. */
-body.autotax-web-main{--at-pdf-gutter:6px;--at-pdf-max-width:100vw}
 #results:has(#atLedgerTable){--ledger-bg:#fff;--ledger-alt:#f3f3f5;--ledger-hover:#fff7be;--ledger-ink:#19232d;--ledger-muted:#777b86;--ledger-line:#dfe1e7;--ledger-action:#cbe1fb;--ledger-action-ink:#095bb9}
 html[data-at-theme="dark"] #results:has(#atLedgerTable){--ledger-bg:#1f2229;--ledger-alt:#292d36;--ledger-hover:#393629;--ledger-ink:#f0f2f7;--ledger-muted:#aeb7c8;--ledger-line:#424957;--ledger-action:#223e61;--ledger-action-ink:#a6d3ff}
 #results .at-ledger-toolbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:12px 0;position:relative;z-index:4}
@@ -58,7 +57,7 @@ html[data-at-theme="dark"] #results:has(#atLedgerTable){--ledger-bg:#1f2229;--le
 #results #atLedgerTable .at-ledger-amount-pop select{min-width:0;width:100%;background:var(--ledger-alt);color:var(--ledger-ink);border:1px solid var(--ledger-line);border-radius:8px;padding:7px}
 #results #atLedgerTable .at-ledger-funnel.is-filtered::before{background:#1677db}
 #results #atLedgerTable .at-ledger-row-popover button{margin:0!important;padding:9px!important}
-#atLedgerExcelDialog[open]{display:flex!important;flex-direction:column;gap:0;width:calc(100vw - 6px)!important;height:calc(100dvh - 6px)!important;max-width:calc(100vw - 6px)!important;max-height:calc(100dvh - 6px)!important;padding:0!important;overflow:hidden!important;box-sizing:border-box}
+html.at-workspace-route:not(.autotax-auth-gated) body #atLedgerExcelDialog[open]{display:flex!important;flex-direction:column;gap:0;position:fixed!important;inset:auto!important;left:var(--autotax-pdf-center-x,50vw)!important;top:var(--autotax-pdf-center-y,50dvh)!important;right:auto!important;bottom:auto!important;margin:0!important;transform:translate(-50%,-50%)!important;translate:none!important;width:calc(var(--autotax-pdf-vw,100vw) - 4px)!important;height:calc(var(--autotax-pdf-vh,100dvh) - 4px)!important;max-width:calc(var(--autotax-pdf-vw,100vw) - 4px)!important;max-height:calc(var(--autotax-pdf-vh,100dvh) - 4px)!important;min-width:0!important;min-height:0!important;padding:0!important;overflow:hidden!important;box-sizing:border-box!important}
 #atLedgerExcelDialog .at-excel-head{display:flex;justify-content:space-between;align-items:flex-start;padding:16px 22px;border-bottom:1px solid var(--at-query-line)}
 #atLedgerExcelDialog h2{margin:0 0 8px}
 #atLedgerExcelDialog p{color:var(--at-query-muted);margin:6px 0}
@@ -77,3 +76,13 @@ html[data-at-theme="dark"] #results:has(#atLedgerTable){--ledger-bg:#1f2229;--le
 #atLedgerExcelDialog .at-excel-footer span{margin-right:auto;color:var(--at-query-muted)}
 #atExcelSave{background:#1677db!important;color:#fff!important}
 @media(max-width:600px){#atLedgerExcelDialog .at-excel-content{padding:8px}#atLedgerExcelDialog .at-excel-columns{grid-template-columns:1fr;grid-template-rows:minmax(100px,.65fr) minmax(160px,1fr);min-height:340px}#atLedgerExcelDialog .at-excel-columns>section{padding:8px}#atLedgerExcelDialog .at-excel-footer span{display:none}#atLedgerExcelDialog .at-excel-footer{justify-content:flex-end}}
+
+#results .at-ledger-chip.at-ledger-import-delete{margin-left:4px}
+#results .at-k-options{display:flex;flex-direction:column;align-items:flex-end;gap:4px;min-width:0}
+#results .at-k-options .k-ratio-source{font-size:10px;line-height:1.3;margin:0;color:var(--ledger-muted)}
+#results #openingStockToggle{min-height:23px!important;padding:3px 8px!important;font-size:11px!important;border:0!important;border-radius:7px;background:var(--ledger-action)!important;color:var(--ledger-action-ink)!important;-webkit-text-fill-color:var(--ledger-action-ink)!important;box-shadow:none!important;white-space:normal}
+#openingStockControl.at-query-dialog label{display:block;margin:12px 0 5px;color:var(--at-query-ink)}
+#openingStockControl.at-query-dialog :is(input,select){box-sizing:border-box;width:100%;min-width:0;min-height:40px;padding:8px;border:1px solid var(--at-query-line);border-radius:9px;background:var(--at-query-input);color:var(--at-query-ink)}
+#openingStockControl.at-query-dialog small{display:block;margin:10px 0;color:var(--at-query-muted)}
+#openingStockControl.at-query-dialog #openingStockSave{display:inline-flex!important;justify-content:center;background:#1677db!important;color:#fff!important}
+#openingStockControl.at-query-dialog #openingStockError:not([hidden]){color:#cf2542}

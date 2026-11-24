@@ -419,6 +419,15 @@ for(const route of ['index.html','lite/index.html']){
 }
 const queryCss=readFileSync(join(OUTPUT,'web/query-controls-v1.css'),'utf8');
 const queryJs=readFileSync(join(OUTPUT,'web/query-controls-v1.js'),'utf8');
+for(const route of ['index.html','lite/index.html']){
+ const html=readFileSync(join(OUTPUT,route),'utf8');
+ for(const id of ['atEditPasswordDate','atEditPasswordToggle','atEditPasswordHelp','atEditGrant'])assert(html.split('id="'+id+'"').length===2,'Missing or duplicate editor control '+id+' in '+route);
+ assert(html.includes('id="atEditPasswordDate" type="text" readonly')&&html.includes('Nhắc đổi mật khẩu sau 80 ngày'),'Password date must remain server-managed');
+}
+assert(queryCss.includes(':root[data-at-theme="dark"]')&&queryCss.includes('--at-query-ink')&&queryCss.includes('--at-query-input'),'Missing two-theme query palette');
+assert(queryJs.includes('prior!==password||!old?.password_updated_at')&&queryJs.includes('resetSecret()')&&queryJs.includes('p?.shared_readonly===true'),'Password date/change guard and shared profile protection missing');
+new Function(queryJs);
+new Function(readFileSync(join(OUTPUT,'web/vault.js'),'utf8'));
 assert(queryCss.includes('grid-template-columns:minmax(0,1.45fr)')&&
  queryCss.includes('grid-template-columns:minmax(0,1fr)')&&queryJs.includes('(page-1)*10,page*10'),
  'Five-group search or ten-profile pagination missing');

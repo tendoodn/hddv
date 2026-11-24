@@ -14,14 +14,18 @@ const vn=iso=>iso.split('-').reverse().join('/');
 const iso=vnDate=>String(vnDate||'').split('/').reverse().join('-');
 const status=(id,msg)=>{$(id).textContent=msg||''};
 const rpc=async(name,args={})=>{const c=window.AutoTaxSharedClient;if(!c||!owner())throw Error('Vui lòng đăng nhập AutoTax.');const {data,error}=await c.rpc(name,args);if(error)throw Error(error.message);return data};
-let page=1,editing=null,deleting=null,editSeq=0,working=false;
+let page=1,editing=null,deleting=null,editingOwner='',working=false;
+const borrowed=p=>p?.shared_readonly===true||p?.source==='share'||p?.source==='team';
+const passwordDate=value=>{if(!value)return '';const d=new Date(value);return Number.isFinite(d.getTime())?new Intl.DateTimeFormat('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',day:'2-digit',month:'2-digit',year:'numeric'}).format(d):''};
+function resetSecret(){const field=$('atEditPassword'),toggle=$('atEditPasswordToggle');field.type='password';field.value='';toggle.setAttribute('aria-pressed','false');toggle.setAttribute('aria-label','Hiện mật khẩu')}
 const button=(text,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.addEventListener('click',fn);return b};
 function refresh(){
+ if($('atMstEdit').open&&editingOwner!==owner()){$('atMstEdit').close();resetSecret()}
  const m=active(),p=profiles().find(x=>x.mst===m);
  const title=p?label(p)+' · '+m:m||'Chọn hồ sơ MST';
  const e=$('atSelectedMstText');e.textContent=title;e.parentElement.title=title;
  e.classList.remove('at-query-scroll');if(e.scrollWidth>e.parentElement.clientWidth-20)e.classList.add('at-query-scroll');
- $('atDeleteMst').disabled=!owner()||!p||p.source==='team'||working;
+ $('atDeleteMst').disabled=!owner()||!p||borrowed(p)||working;
  $('atManageMst').disabled=!owner()||working;
  $('atSelectedMst').disabled=!owner()||working;
  const k=[...document.querySelectorAll('input[name="kind"]:checked')].map(x=>x.value);
@@ -43,7 +47,7 @@ function renderList(){
   grant.className=p.mst_allowed?'at-mst-granted':'at-mst-ungranted';
   const actions=document.createElement('div');actions.className='at-mst-actions';
   const edit=button('Sửa',()=>openEdit(p)),use=button('Dùng MST này',()=>choose(p.mst)),del=button('Xóa',()=>openDelete(p));
-  edit.disabled=p.source==='team'||working;del.disabled=p.source==='team'||working;
+  edit.disabled=borrowed(p)||working;del.disabled=borrowed(p)||working;
   use.disabled=working||!!(locked()&&active()!==p.mst);
   actions.append(edit,use,del);row.append(id,name,grant,actions);target.append(row);
  }
@@ -61,17 +65,20 @@ function choose(mst){
  $('atMstList').close();refresh();
 }
 function openEdit(p=null){
- if(working||p?.source==='team')return;
- editing=p;const seq=++editSeq;
- $('atMstEditTitle').textContent=p?'Sửa hồ sơ MST':'Thêm MST';
+ if(working||borrowed(p)||!owner())return;
+ editing=p;editingOwner=owner();resetSecret();
+ $('atMstEditTitle').textContent=p?'Sửa hồ sơ MST '+p.mst:'Thêm hồ sơ MST';
  $('atEditMst').value=p?.mst||'';$('atEditMst').readOnly=!!p;
- $('atEditName').value=p?.display_name||'';$('atEditPassword').value='';
+ $('atEditName').value=p?.display_name||'';
+ $('atEditPassword').placeholder=p?'Để trống nếu không đổi mật khẩu':'Nhập mật khẩu cổng Thuế';
+ $('atEditPasswordDate').value=passwordDate(p?.password_updated_at)|| (p?'Chưa nhập mật khẩu':'');
  $('atEditPassword').required=!p;$('atEditGrant').checked=!!p?.mst_allowed;
  status('atMstEditStatus','');$('atMstEdit').showModal();
  // Leave passwords blank; users enter a replacement only when needed.
 }
 async function saveEdit(e){
- e.preventDefault();if(working||!owner())return;
+ e.preventDefault();if(working||!owner()||editingOwner!==owner())return;
+ if(editing&&borrowed(profiles().find(p=>p.mst===editing.mst)))return status('atMstEditStatus','Hồ sơ MST chia sẻ không được chỉnh sửa.');
  const currentOwner=owner(),mst=normalize($('atEditMst').value),name=$('atEditName').value.trim(),password=$('atEditPassword').value;
  const grant=$('atEditGrant').checked,old=editing;
  if(!valid(mst)||old&&mst!==old.mst)return status('atMstEditStatus','MST phải có 10, 12 hoặc 13 chữ số.');
@@ -83,9 +90,12 @@ async function saveEdit(e){
   if(!old){await rpc('addon_add_mst_profile_v33',{p_mst:mst});same()}
   if(name!==(old?.display_name||'')){await rpc('addon_set_mst_profile_name',{p_mst:mst,p_display_name:name});same()}
   if(password){
+   const vault=window.AutoTaxSharedMstVault;
+   if(!vault?.get)throw Error('Kho đồng bộ mật khẩu chưa sẵn sàng.');
+   const prior=old?await vault.get(mst):null;same();
    const saved=await window.AutoTaxProfileVault.save(currentOwner,mst,password);same();
    if(!saved?.synced)throw Error('Mật khẩu chưa đồng bộ máy chủ. '+(saved?.error||'Đăng nhập lại AutoTax để mở kho mã hóa.'));
-   if(saved.changed)await rpc('addon_mark_mst_password_updated',{p_mst:mst});same();
+   if(prior!==password||!old?.password_updated_at)await rpc('addon_mark_mst_password_updated',{p_mst:mst});same();
   }
   if(grant!==!!old?.mst_allowed){
    const rows=await rpc('addon_list_my_mst_assignments');same();
@@ -106,12 +116,12 @@ async function saveEdit(e){
  }finally{working=false;$('atMstSave').disabled=false;refresh()}
 }
 function openDelete(p){
- if(!p||working||p.source==='team')return;
+ if(!p||working||borrowed(p))return;
  deleting=p;status('atDeleteQuestion','Bạn có muốn xóa hồ sơ '+label(p)+' ('+p.mst+')?');
  status('atDeleteStatus','');$('atMstDelete').showModal();
 }
 async function deleteProfile(){
- if(working||!deleting||!owner())return;
+ if(working||!deleting||!owner()||borrowed(profiles().find(p=>p.mst===deleting.mst)))return;
  const p=deleting,currentOwner=owner();working=true;$('atDeleteAgree').disabled=true;
  try{
   await rpc('addon_remove_mst_profile_v113',{p_mst:p.mst,p_confirm:true});
@@ -164,7 +174,8 @@ function init(){
  $('atMstFilter').addEventListener('input',()=>{page=1;renderList()});
  $('atMstPrev').addEventListener('click',()=>{page--;renderList()});$('atMstNext').addEventListener('click',()=>{page++;renderList()});
  $('atMstAdd').addEventListener('click',()=>openEdit());$('atMstEditForm').addEventListener('submit',saveEdit);
- $('atMstEdit').addEventListener('close',()=>{editSeq++;$('atEditPassword').value='';editing=null});
+ $('atEditPasswordToggle').addEventListener('click',()=>{const field=$('atEditPassword'),toggle=$('atEditPasswordToggle');const show=field.type==='password';field.type=show?'text':'password';toggle.setAttribute('aria-pressed',String(show));toggle.setAttribute('aria-label',show?'Ẩn mật khẩu':'Hiện mật khẩu')});
+ $('atMstEdit').addEventListener('close',()=>{resetSecret();editing=null;editingOwner=''});
  $('atMstEdit').addEventListener('cancel',e=>{if(working)e.preventDefault()});
  $('atMstDelete').addEventListener('cancel',e=>{if(working)e.preventDefault()});
  $('atDeleteAgree').addEventListener('click',deleteProfile);

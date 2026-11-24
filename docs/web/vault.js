@@ -238,6 +238,8 @@ async function setUser(userId,rows,mode='mst'){
  profiles=[...new Map((rows||[]).map(x=>{
   const mst=normalize(typeof x==='object'?x.mst:x);
   return [mst,{mst,display_name:typeof x==='object'?String(x.display_name||'').slice(0,120):'',
+   password_updated_at:typeof x==='object'&&typeof x.password_updated_at==='string'?x.password_updated_at:null,
+   shared_readonly:typeof x==='object'&&(x.shared_readonly===true||x.source==='share'||x.source==='team'),
    mst_allowed:typeof x==='object'?x.mst_allowed===true:false,
    source:typeof x==='object'&&x.source==='team'?'team':'personal',
    can_use_mst_package:typeof x==='object'&&x.can_use_mst_package===true,

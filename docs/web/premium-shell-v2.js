@@ -4,7 +4,7 @@
  const $=id=>document.getElementById(id),root=document.documentElement;
  const aside=$('atSidebar'),account=$('atAccountPanel'),frame=$('atAccountFrame');
  const pricing=$('atPricingPanel');
- const toggle=$('atSidebarToggle'),trigger=$('atSidebarTrigger'),invoice=$('atInvoiceSection');
+ const invoice=$('atInvoiceSection');
  const inboxDialog=$('atInboxDialog'),inboxFrame=$('atInboxFrame');
  let returnFocus=null;
  const closeInbox=()=>{
@@ -41,7 +41,7 @@
  // APK. Hosting it at body level prevents transformed ancestors from scrolling
  // the fixed drawer and hamburger out of the visible viewport.
  const menuBackdrop=$('atSidebarBackdrop');
- for(const node of [aside,menuBackdrop,trigger]){
+ for(const node of [aside,menuBackdrop]){
   if(node&&node.parentElement!==document.body)document.body.appendChild(node);
  }
  const mobile=()=>matchMedia('(max-width:900px), (max-width:1100px) and (pointer:coarse)').matches;
@@ -90,14 +90,7 @@
  const setExpanded=expanded=>{
   if(window.AutoTaxMobileNav?.setExpanded){window.AutoTaxMobileNav.setExpanded(expanded);return}
   root.dataset.atSidebar=expanded?'expanded':'collapsed';
-  for(const el of [toggle,trigger])if(el)el.setAttribute('aria-expanded',String(expanded));
-  if(toggle)toggle.title=expanded?'Thu gọn menu':'Mở rộng menu';
-   if(trigger){
-    trigger.textContent=expanded?'×':'☰';
-    trigger.setAttribute('aria-label',expanded?'Đóng menu AutoTax':'Mở menu AutoTax');
-    trigger.title=expanded?'Đóng menu':'Mở menu';
-   }
-   document.body.classList.toggle('at-mobile-drawer-open',mobile()&&expanded&&!guest());
+  document.body.classList.toggle('at-mobile-drawer-open',mobile()&&expanded&&!guest());
   const backdrop=$('atSidebarBackdrop');
   if(backdrop)backdrop.hidden=!mobile()||!expanded;
  };
@@ -208,14 +201,8 @@
   // Reuse the existing Supabase signOut logic without retaining a hidden menu.
   if(!guest()){closeMobile();void window.AutoTaxWebAccount?.logout?.()}
  });
- if(!window.AutoTaxMobileNav)trigger?.addEventListener('click',()=>setExpanded(root.dataset.atSidebar!=='expanded'));
  // Search action always returns the sidebar to the compact rail.
  $('searchBtn')?.addEventListener('click',()=>{if(!guest())setExpanded(false)});
- toggle?.addEventListener('click',event=>{
-  if(guest())return;
-  event.preventDefault();
-  setExpanded(root.dataset.atSidebar!=='expanded');
- });
 
  if(!window.AutoTaxMobileNav)$('atSidebarBackdrop')?.addEventListener('click',()=>closeMobile());
  // Sidebar logo must return to the invoice workspace even when current URL

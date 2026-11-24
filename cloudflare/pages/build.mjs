@@ -710,7 +710,7 @@ assert(themeRuntime.includes("root.dataset.atThemeSource=embedded()?'parent':'us
  'R38 embedded parent theme contract missing');
 const accountMarkup=readFileSync(join(OUTPUT,'web/account-embedded.html'),'utf8');
 assert(accountMarkup.includes('window.AutoTaxTheme?.apply?.()') &&
- accountMarkup.includes('/theme-browser-v13.js?v=20261123-theme-r38'),
+ accountMarkup.includes('/theme-browser-v13.js?v=20261124-inbox-r95'),
  'R38 embedded theme message bridge missing');
 const accountR38Css=readFileSync(join(OUTPUT,'web/account-contrast-r31.css'),'utf8');
 const currentShareCss=readFileSync(join(OUTPUT,'web/mst-share-v1.css'),'utf8');

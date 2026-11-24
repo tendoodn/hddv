@@ -9,13 +9,14 @@
  let returnFocus=null;
  const closeInbox=()=>{
   if(!inboxDialog?.open)return;
+  if(inboxDialog.dataset.feedbackOpen==='1'){inboxFrame.contentWindow?.postMessage({type:'autotax:feedback-dismiss'},location.origin);return;}
   inboxDialog.close();
  };
  function openInbox(){
   if(guest()||!inboxDialog||!inboxFrame)return;
   returnFocus=document.activeElement;
   closeMobile();
-  const src='/web/account-embedded.html?build=20261124-settings-r94&embedded=1&panel=inbox&ui_theme='+accountTheme();
+  const src='/web/account-embedded.html?build=20261124-inbox-r95&embedded=1&panel=inbox&ui_theme='+accountTheme();
   if(inboxFrame.getAttribute('src')==='about:blank')inboxFrame.src=src;
   else {
    inboxFrame.contentWindow?.postMessage({type:'autotax:apply-ui-theme',theme:accountTheme()},location.origin);
@@ -31,10 +32,12 @@
    {type:'autotax:apply-ui-theme',theme:accountTheme()},location.origin);
  });
  $('atInboxClose')?.addEventListener('click',closeInbox);
+ inboxDialog?.addEventListener('cancel',event=>{if(inboxDialog.dataset.feedbackOpen==='1'){event.preventDefault();closeInbox();}});
  inboxDialog?.addEventListener('click',event=>{
   if(event.target===inboxDialog)closeInbox();
  });
  inboxDialog?.addEventListener('close',()=>{
+  delete inboxDialog.dataset.feedbackOpen;
   const el=returnFocus;returnFocus=null;
   if(el?.isConnected&&el.getClientRects().length)el.focus();
  });
@@ -135,7 +138,7 @@
   if(next==='settings'){
    selectedAccountPanel=['account','share'].includes(panel)?panel:'account';
    const special=panel&&!['account','share'].includes(panel);
-   const src='/web/account-embedded.html?build=20261124-settings-r94&embedded=1&ui_theme='+accountTheme()
+   const src='/web/account-embedded.html?build=20261124-inbox-r95&embedded=1&ui_theme='+accountTheme()
     +(panel?'&panel='+encodeURIComponent(panel):'');
    if(frame.getAttribute('src')==='about:blank'||(special&&frame.getAttribute('src')!==src)){
     accountFrameLoaded=false;
@@ -262,6 +265,11 @@
  window.addEventListener('message',event=>{
   if(event.origin!==location.origin)return;
   if(event.source===inboxFrame?.contentWindow){
+   if(event.data?.type==='autotax:feedback-dialog'&&inboxDialog.open){
+    if(event.data.open===true)inboxDialog.dataset.feedbackOpen='1';
+    else delete inboxDialog.dataset.feedbackOpen;
+    return;
+   }
    if(event.data?.type==='autotax:close-account-panel')closeInbox();
    if(event.data?.type==='autotax:account-signed-out')location.replace('/');
    return;

@@ -8,7 +8,10 @@
  // Never replace the parent's color with this iframe's stored preference.
  const embedded=()=>root.classList?.contains('at-user-embed')===true;
  const effective=()=>{
-  const inherited=root.dataset.atUiTheme;
+  let inherited=root.dataset.atUiTheme;
+  if(embedded()&&window.parent!==window){try{
+   inherited=window.parent.document.documentElement.dataset.atTheme||inherited;
+  }catch{}}
   return embedded()&&(inherited==='light'||inherited==='dark')?inherited:selected;
  };
  const apply=()=>{
@@ -18,7 +21,9 @@
   root.dataset.atUiTheme=current;
   root.dataset.atThemeChoice=current;
   root.dataset.atThemeSource=embedded()?'parent':'user';
-  root.style.colorScheme=current;
+  root.style.setProperty('color-scheme',current==='light'?'only light':'dark','important');
+  const scheme=document.querySelector('meta[name="color-scheme"]');
+  if(scheme)scheme.content=current==='light'?'only light':'dark';
   const meta=document.querySelector('meta[name="theme-color"]:not([media])');
   if(meta)meta.content=current==='light'?'#f3f5f7':'#101114';
   if(before!==current)window.dispatchEvent(new CustomEvent('autotax-theme-change',{detail:{theme:current}}));

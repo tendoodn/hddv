@@ -6,14 +6,19 @@ html[data-at-ui-theme]{
 }
 html[data-at-ui-theme="light"]{color-scheme:only light!important}
 html[data-at-ui-theme="dark"]{color-scheme:dark!important}
-html[data-at-ui-theme] body .at-inbox-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+html[data-at-ui-theme] body :is(.at-inbox-actions,.at-inbox-tabs){display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+html[data-at-ui-theme] body .at-inbox-tabs{margin:10px 0}
+html[data-at-feedback-open="1"] body main.wrap>*:not(#feedbackDialog){visibility:hidden}
+html[data-at-feedback-open="1"] body main.wrap{padding:0!important}
+html[data-at-feedback-open="1"] body #feedbackDialog{box-sizing:border-box;width:100%;max-width:none;max-height:100dvh;height:auto;margin:auto;padding:20px;border:0;border-radius:0;box-shadow:none;overflow:auto}
+html[data-at-feedback-open="1"] body #feedbackDialog::backdrop{background:var(--at-account-modal-bg)}
 html[data-at-ui-theme] body dialog:not(#paymentArea):not(#paymentSuccessDialog){background:var(--at-account-modal-bg)!important;color:var(--at-account-modal-ink)!important;border-color:var(--at-account-modal-border)!important}
 html[data-at-ui-theme] body dialog :is(h2,h3,label,p,small){color:var(--at-account-modal-ink)!important;-webkit-text-fill-color:var(--at-account-modal-ink)!important}
 html[data-at-ui-theme] body #feedbackDialog textarea{box-sizing:border-box;width:100%;max-width:100%;resize:vertical;border-radius:9px;padding:10px}
 html[data-at-ui-theme] body #feedbackDialog button[type=submit]{background:#e00024!important;color:white!important;-webkit-text-fill-color:white!important}
 html[data-at-ui-theme] body .feedback-thread p{white-space:pre-wrap;overflow-wrap:anywhere}
 html[data-at-ui-theme] body{
- background:var(--at-account-modal-bg)!important;color:var(--at-account-modal-ink)!important;
+ background:var(--at-account-modal-bg)!important;background-image:none!important;color:var(--at-account-modal-ink)!important;
 }
 html[data-at-ui-theme]{
  --tendoo:#e00024;--tendoo-dark:#c40b2a;--tendoo-soft:var(--at-account-modal-inset);--tendoo-line:var(--at-account-modal-border);

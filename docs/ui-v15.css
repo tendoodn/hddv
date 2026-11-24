@@ -174,41 +174,6 @@ html[data-at-ui-theme="light"] .autotax-payment-modal{
  background:#fff!important;color:#1b2533!important;border-color:#cbd5e1!important
 }
 
-/* Override legacy prefers-color-scheme portal sheets: selected theme is authoritative. */
-html.at-glass-portal-v12[data-at-ui-theme="light"] body{
- background-color:#f3f5f8!important;color:#1b2735!important;
- background-image:radial-gradient(ellipse at 13% 24%,rgba(225,45,67,.10),transparent 40%),
- radial-gradient(ellipse at 80% 74%,rgba(103,133,167,.11),transparent 45%)!important
-}
-html.at-glass-portal-v12[data-at-ui-theme="dark"] body{
- background-color:#101114!important;color:#f4f6fa!important;
- background-image:radial-gradient(ellipse at 18% 24%,rgba(188,17,39,.18),transparent 43%),
- radial-gradient(ellipse at 84% 64%,rgba(101,111,145,.13),transparent 46%)!important
-}
-html.at-glass-portal-v12[data-at-ui-theme="light"] body :is(.panel,.plan,.card,.stat,.mode-card,.settings-panel,.section-card){
- background-color:#fff!important;color:#1b2735!important;border-color:#ccd5e0!important
-}
-html.at-glass-portal-v12[data-at-ui-theme="dark"] body :is(.panel,.plan,.card,.stat,.mode-card,.settings-panel,.section-card){
- background-color:#23252b!important;color:#f3f5f9!important;border-color:#535a66!important
-}
-html.at-glass-portal-v12[data-at-ui-theme="light"] body :is(.muted,.sub,.help-text,.hint,.field-help){
- color:#4c5b6e!important;-webkit-text-fill-color:#4c5b6e!important
-}
-html.at-glass-portal-v12[data-at-ui-theme="dark"] body :is(.muted,.sub,.help-text,.hint,.field-help){
- color:#c4ceda!important;-webkit-text-fill-color:#c4ceda!important
-}
-html.at-glass-portal-v12[data-at-ui-theme="light"] body table :is(th,td){
- color:#1d2a3b!important;background-color:#f9fbfd!important;border-color:#cdd6df!important
-}
-html.at-glass-portal-v12[data-at-ui-theme="dark"] body table :is(th,td){
- color:#f1f4f7!important;background-color:#242731!important;border-color:#545d69!important
-}
-html.at-glass-portal-v12[data-at-ui-theme="light"] body :is(input,select,textarea){
- color:#19283c!important;background-color:#fff!important;border-color:#c1ccdb!important;color-scheme:light!important
-}
-html.at-glass-portal-v12[data-at-ui-theme="dark"] body :is(input,select,textarea){
- color:#f7f8fb!important;background-color:#2b3038!important;border-color:#606875!important;color-scheme:dark!important
-}
 
 /* Match the application's authoritative "success" class, not the message text.
  * web.js toggles success=false for errors such as missing tax password. */

@@ -53,23 +53,26 @@
   const {error}=await client.rpc('addon_feedback_delete_thread',{p_feedback_id:row.id});
   if(error)throw error;
  }
+ let feedbackView='all',feedbackSequence=0;
  async function inbox(){
+  const sequence=++feedbackSequence;
   const box=$('feedbackInboxList');if(!box)return;
   const {data:{session}}=await client.auth.getSession();
   if(!session){box.textContent='Đăng nhập để đọc phản hồi từ quản trị.';return}
   const {data,error}=await client.rpc('addon_feedback_my_inbox');
   if(error){box.textContent='Không tải được tin nhắn: '+error.message;return}
+  if(sequence!==feedbackSequence)return;
   box.replaceChildren();
-  const threads=Array.isArray(data)?data:[];
-  if(!threads.length){box.textContent='Chưa có phản ánh hoặc tin nhắn nào.';return}
+  const threads=(Array.isArray(data)?data:[]).filter(row=>feedbackView!=='received'||(row.replies||[]).length);
+  if(!threads.length){box.textContent=feedbackView==='sent'?'Chưa có tin đã gửi.':feedbackView==='received'?'Chưa có tin trả lời.':'Chưa có phản ánh hoặc tin nhắn nào.';return}
   for(const row of threads){
    const article=document.createElement('article');article.className='feedback-thread';
    const header=document.createElement('strong');
    header.textContent=new Date(row.created_at).toLocaleString('vi-VN')+
     (row.status==='answered'?' · Đã được trả lời':' · Đang tiếp nhận');
    const original=document.createElement('p');original.textContent=row.body;
-   article.append(header,original);
-   for(const reply of row.replies||[]){
+   article.append(header,document.createElement('br'),document.createTextNode('Tin đã gửi'),original);
+   for(const reply of feedbackView==='sent'?[]:(row.replies||[])){
     const boxReply=document.createElement('div');boxReply.className='feedback-reply';
     const title=document.createElement('strong');title.textContent='Tin từ quản trị · '+
      new Date(reply.created_at).toLocaleString('vi-VN');
@@ -132,15 +135,38 @@
  function init(){
   if(!$('feedbackOpen'))return;
   $('feedbackOpen').addEventListener('click',()=>{
-   $('feedbackDialog').showModal();$('feedbackBody').focus();
+   const dialog=$('feedbackDialog');
+   if(dialog.open)return;
+   dialog.showModal();
+   if(document.documentElement.dataset.atEmbeddedPanel==='inbox'){
+    document.documentElement.dataset.atFeedbackOpen='1';
+    window.parent.postMessage({type:'autotax:feedback-dialog',open:true},location.origin);
+   }
+   $('feedbackBody').focus();
   });
   $('feedbackClose').addEventListener('click',()=>$('feedbackDialog').close());
+  $('feedbackDialog').addEventListener('close',()=>{
+   if(document.documentElement.dataset.atFeedbackOpen==='1'){
+    delete document.documentElement.dataset.atFeedbackOpen;
+    window.parent.postMessage({type:'autotax:feedback-dialog',open:false},location.origin);
+    $('feedbackOpen').focus();
+   }
+  });
+  document.querySelectorAll('[data-feedback-view]').forEach(button=>button.addEventListener('click',()=>{
+   feedbackView=button.dataset.feedbackView;
+   document.querySelectorAll('[data-feedback-view]').forEach(b=>{
+    const active=b===button;b.classList.toggle('secondary',!active);b.setAttribute('aria-pressed',String(active));
+   });
+   void inbox();
+  }));
   $('feedbackForm').addEventListener('submit',submit);
   $('feedbackBody').addEventListener('input',count);
   $('feedbackImages').addEventListener('change',count);
   $('feedbackInboxRefresh').addEventListener('click',()=>void inbox());
   window.addEventListener('message',event=>{
-   if(event.source===window.parent&&event.origin===location.origin&&event.data?.type==='autotax:feedback-refresh')void inbox();
+   if(event.source!==window.parent||event.origin!==location.origin)return;
+   if(event.data?.type==='autotax:feedback-refresh')void inbox();
+   if(event.data?.type==='autotax:feedback-dismiss'&&$('feedbackDialog').open)$('feedbackDialog').close();
   });
   client.auth.onAuthStateChange(()=>setTimeout(()=>void inbox(),0));
   void inbox();

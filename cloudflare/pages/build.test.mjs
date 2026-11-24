@@ -63,3 +63,21 @@ test('collapsed rail keeps the active chevron, not deleted horizontal bar',()=>{
  assert.match(mobile,/document\.getElementById\('atSidebarEdgeToggle'\)/);
  assert.doesNotMatch(css,/#atSidebarClose\b/);
 });
+
+test('PWA service workers have new cache revisions and no duplicate entries',()=>{
+ for(const [worker,prefix] of [
+  ['sw.js','autotax-root-static-'],
+  ['lite/sw.js','autotax-lite-static-']
+ ]){
+  const js=read(worker);
+  const name=js.match(/const\s+(?:CACHE|STATIC_CACHE)\s*=\s*['"]([^'"]+)['"]/);
+  const revision=name?.[1]?.match(/-v(\d+)-/);
+  assert.ok(name?.[1]?.startsWith(prefix) && revision &&
+   Number(revision[1])>=177,worker+' has an obsolete PWA cache revision');
+  const list=js.match(/const\s+(?:STATIC|STATIC_ASSETS)\s*=\s*\[([\s\S]*?)\]/);
+  assert.ok(list,worker+' missing static assets');
+  const urls=[...list[1].matchAll(/['"]([^'"]+)['"]/g)]
+   .map(x=>x[1].split('?')[0]);
+  assert.equal(new Set(urls).size,urls.length,worker+' duplicate static assets');
+ }
+});

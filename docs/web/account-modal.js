@@ -344,7 +344,7 @@ $('webNewPasswordForm').addEventListener('submit',async e=>{
  finally{btn.disabled=false}
 });
 client.auth.onAuthStateChange((event,session)=>{
- queueMicrotask(()=>{
+ setTimeout(()=>{
   const previousUserId=account?.id||null;
   const nextUserId=session?.user?.id||null;
   // Initial session restoration can finish after a fresh login. Ignore a
@@ -366,9 +366,11 @@ client.auth.onAuthStateChange((event,session)=>{
      !loginSubmitting&&!logoutSubmitting&&!unchangedSignIn)
     void Promise.resolve().then(()=>window.AutoTaxRefreshWebAccount?.({force:true}))
      .catch(error=>console.warn('Không đồng bộ được phiên AutoTax:',error.message||error));
- });
+ },0);
 });
-client.auth.getSession().then(({data:{session}})=>{
+Promise.resolve(window.AutoTaxAuthBridgeReady).catch(()=>{}).then(()=>client.auth.getSession()).then(({data,error})=>{
+ if(error)return;
+ const session=data?.session;
  // The startup getSession() promise may resolve after signInWithPassword().
  // Never replace a newer authenticated user with that older null snapshot.
  if((loginSubmitting||account?.id)&&!session?.user?.id)return;

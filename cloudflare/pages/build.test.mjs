@@ -585,3 +585,20 @@ test('R115 isolated presentation fixes preserve original auth startup',()=>{
  for(const html of [root,lite]){assert.doesNotMatch(html,/atAuthRecovery/);assert.match(html,/<script defer src="\/web\/mobile-display-r25\.js/);assert.match(html,/top:calc\(15px \* var\(--at-top-layer-zoom,1\)\)/);assert.match(html,/HD 1 ·/);assert.match(html,/HD 2 ·/);assert.match(html,/HD 3 ·/)}
  assert.match(read('lite/lite.css'),/#liteStatus:empty,#searchStatusBox:has/);
 });
+
+test('R116 cached session startup never redirects on a timer; missing session still requires sign-in',()=>{
+ const source=read('auth-start-v19.js');
+ for(const hasToken of [true,false])for(const pathname of ['/','/lite/']){
+  let redirect='',timers=0;
+  const loc={pathname,search:'',origin:'https://tracuuhoadon.top',replace:v=>redirect=v};
+  const store={getItem:()=>hasToken?'cached':null};
+  new Function('location','localStorage','sessionStorage','document','setTimeout',source)(loc,store,store,{addEventListener(){}},()=>{timers++});
+  assert.equal(timers,0);assert.equal(redirect,hasToken?'':'/signin/?next='+encodeURIComponent(pathname));
+ }
+ const account=read('web/account-modal.js'),web=read('web/web.js');
+ assert.match(account,/then\(\(\)=>client\.auth\.getSession\(\)\)\.then\(\(\{data,error\}\)=>\{/);
+ assert.match(web,/if\(!account\)\{await refreshAccount\(\);if\(busy\)return;\}/);
+ assert.match(web,/boundedTaxResponse\(op==='captcha'/);
+ assert.match(web,/\}else\{progress\(msg\);show\(/);
+ for(const file of [root,lite,sw,liteSw])for(const asset of ['auth-start-v19.js','account-modal.js','web.js'])assert.ok(file.includes(releaseAsset(asset)));
+});

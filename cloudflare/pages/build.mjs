@@ -618,12 +618,12 @@ for(const route of ['index.html','lite/index.html']){
 }
 const railCss=readFileSync(join(OUTPUT,'web/sidebar-avatar-v24.css'),'utf8');
 assert(railCss.includes('z-index:2000!important') &&
- railCss.includes('#atSidebar :is(#atSideLogout,#atSideDownloadBundle)') &&
+ railCss.includes('#atSidebar #atSideLogout') &&
  railCss.includes('#atSettingsSection:not([open]) > .at-side-submenu') &&
  railCss.includes('#atSidebar #atSettingsSection .at-side-settings-tools') &&
  railCss.includes('--at-copied-led-rgb:34,197,94') &&
  railCss.includes('rgba(234,179,8,1)'),
- 'R78 collapsed rail must preserve signout/download LEDs and Settings auto-hide');
+ 'Collapsed rail must retain logout LED and Settings auto-hide without obsolete download button');
 const r40Shell=readFileSync(join(OUTPUT,'web/premium-shell-v2.js'),'utf8');
 assert(r40Shell.includes("type==='settings-profile'") &&
  r40Shell.includes('AutoTaxWebAccount?.openProfile?.()'),

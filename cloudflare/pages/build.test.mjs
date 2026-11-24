@@ -122,34 +122,51 @@ test('Settings owns exactly the four legacy tool controls on Web and Lite',()=>{
   assert.doesNotMatch(footer,/id="atSideDownloadBundle"/,page+' obsolete download stripe must be absent');
  }
 });
-test('Sidebar menu hover only lifts; the closed folder hides tools and logout has no divider',()=>{
+test('Sidebar uses one raised hover layer and keeps original LED',()=>{
  const css=read('web/sidebar-avatar-v24.css');
  const base=read('web/workspace-tendoo-red-v8.css');
- assert.match(css,/#atSettingsSection:not\(\[open\]\) > \.at-side-submenu/);
- assert.match(css,/#atSidebarEdgeToggle > span\.is-pointing-right/);
- assert.match(css,/transform:translateY\(-1px\)!important/);
- assert.match(css,/details\[open\] > summary:hover/);
- assert.match(css,/@keyframes atSidebarOriginalLedTravel/);
- assert.match(base,/\.at-side-bottom \{[\s\S]*?border-top:0!important/);
- assert.doesNotMatch(base,/\.at-side-logout:hover/);
+ assert.ok(css.includes('#atSettingsSection:not([open]) > .at-side-submenu'));
+ assert.ok(css.includes('#atSidebarEdgeToggle > span.is-pointing-right'));
+ assert.ok(css.includes('transform:translateY(-2px)!important'));
+ assert.ok(css.includes('z-index:501!important'));
+ assert.ok(css.includes('@keyframes atSidebarOriginalLedTravel'));
+ assert.ok(base.includes('border-top:0!important'));
+ assert.ok(!base.includes('.at-side-logout:hover'));
 });
-
-test('R82 sidebar uses no collapsed footer stripe and keeps raised menu + 2x2 marquees',()=>{
+test('Sidebar geometry and 2x2 controls have one definition, no icon glyphs',()=>{
  const css=read('web/sidebar-avatar-v24.css');
  const js=read('web/sidebar-avatar-v24.js');
  for(const page of ['index.html','lite/index.html']){
   const html=read(page);
-  assert.ok(!html.includes('id="atSideDownloadBundle"'),page+' must not render obsolete footer');
-  assert.ok(html.includes('sidebar-avatar-v24.css?v=20261124-sidebar-r82'));
+  assert.ok(!html.includes('id="atSideDownloadBundle"'));
+  assert.ok(html.includes('sidebar-avatar-v24.css?v=20261124-greeting-r84'));
   assert.ok(html.includes('sidebar-avatar-v24.js?v=20261124-sidebar-r82'));
   assert.ok(html.includes('title="Cài đặt tài khoản"'));
   assert.ok(html.includes('>Tạo Shortcut</span>'));
+  for(const id of ['extensionHeaderDownloadBtn','appsHeaderDownloadBtn','webLiteHeader']){
+   const index=html.indexOf('id="'+id+'"',html.indexOf('<aside id="atSidebar"'));
+   const end=html.indexOf('</a>',index);
+   assert.ok(index>=0&&end>index,page+' missing '+id);
+   assert.ok(!html.slice(index,end).includes('at-side-icon'),page+' extraneous icon in '+id);
+  }
  }
- assert.ok(css.includes('R82 · item 1'));
- assert.ok(css.includes('R82 · item 2'));
- assert.ok(css.includes('R82 · item 3'));
  assert.ok(css.includes('grid-template-columns:repeat(2,minmax(0,1fr))'));
- assert.ok(css.includes('z-index:501!important'));
+ assert.equal(css.split('Single source for Sidebar navigation layers').length-1,1);
+ assert.equal(css.split('height:43px!important').length-1,0);
  assert.ok(js.includes('ensureThemeLabel'));
- assert.ok(js.includes("querySelectorAll('.at-side-settings-tools .at-side-copy')"));
+});
+test('Greeting retains original size with no appended override',()=>{
+ const css=read('web/sidebar-avatar-v24.css');
+ const start=css.indexOf('html.at-workspace-route #atSidebar .at-side-greeting{');
+ const end=css.indexOf('\n}',start);
+ assert.ok(start>=0&&end>start);
+ const greeting=css.slice(start,end);
+ assert.ok(greeting.includes('height:33px'));
+ assert.ok(greeting.includes('padding:8px 7px 7px'));
+ assert.ok(greeting.includes('z-index:0'));
+ assert.ok(!css.includes('height:43px!important'));
+ assert.ok(!css.includes('margin:10px 0 4px!important'));
+ assert.equal(css.split('html.at-workspace-route:not(.autotax-auth-gated) #atSidebar .at-side-greeting{').length-1,0);
+ for(const page of ['index.html','lite/index.html'])
+  assert.ok(read(page).includes('sidebar-avatar-v24.css?v=20261124-greeting-r84'));
 });

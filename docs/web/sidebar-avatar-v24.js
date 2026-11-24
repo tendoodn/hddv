@@ -98,7 +98,18 @@
      }
      const cs=getComputedStyle(control);
      const padding=(parseFloat(cs.paddingLeft)||0)+(parseFloat(cs.paddingRight)||0);
-     const excess=Math.max(0,label.scrollWidth-(control.clientWidth-padding-2));
+     // scrollWidth alone may equal the clipped flex width on Android WebView.
+     // A text Range measures actual glyph width without modifying button layout.
+     let textWidth=0;
+     if(document.createRange){
+       const range=document.createRange();
+       range.selectNodeContents(label);
+       textWidth=Math.ceil(range.getBoundingClientRect().width);
+       range.detach?.();
+     }
+     const naturalWidth=Math.max(textWidth,label.scrollWidth,label.offsetWidth);
+     const available=Math.max(1,control.clientWidth-padding-2);
+     const excess=Math.ceil(Math.max(0,naturalWidth-available));
      control.style.setProperty('--at-action-translate',(-excess)+'px');
      control.classList.toggle('is-marquee',excess>2);
    }

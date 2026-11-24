@@ -580,7 +580,7 @@ assert(readFileSync(join(OUTPUT,'mobile-sidebar-start-v19.js'),'utf8').includes(
  'Shared edge button must toggle sidebar; logo must open workspace');
 const mobileR41=readFileSync(join(OUTPUT,'mobile-sidebar-start-v19.js'),'utf8');
 assert(mobileR41.includes("document.getElementById('atSidebarEdgeToggle')") &&
- mobileR41.includes("edge.style.left=") &&
+ mobileR41.includes("edge.style.setProperty('--at-side-edge-x'") &&
  mobileR41.includes('setExpanded(false)'),
  'Mobile drawer must use the original edge chevron instead of a duplicate X button');
 const ledR41=readFileSync(join(OUTPUT,'web/sidebar-avatar-v24.css'),'utf8');

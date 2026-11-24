@@ -560,14 +560,16 @@ assert(navigationR41.includes('setExpanded(root.dataset.atSidebar!==\'expanded\'
  navigationR41.includes("showView('workspace')"),
  'Avatar must toggle sidebar; logo must open workspace');
 const mobileR41=readFileSync(join(OUTPUT,'mobile-sidebar-start-v19.js'),'utf8');
-assert(mobileR41.includes("document.getElementById('atSidebarClose')") &&
- mobileR41.includes('setExpanded(false);trigger.focus'),
- 'Mobile dedicated close button not wired');
+assert(mobileR41.includes("document.getElementById('atSidebarEdgeToggle')") &&
+ mobileR41.includes("edge.style.left=") &&
+ mobileR41.includes('setExpanded(false)'),
+ 'Mobile drawer must use the original edge chevron instead of a duplicate X button');
 const ledR41=readFileSync(join(OUTPUT,'web/sidebar-avatar-v24.css'),'utf8');
 assert(ledR41.includes('atSidebarOriginalLedTravel 3.8s linear infinite') &&
  ledR41.includes('overflow:hidden!important') &&
- ledR41.includes('#atSidebarClose'),
- 'R41 LED motion or mobile close CSS missing');
+ ledR41.includes('#atSidebarEdgeToggle') &&
+ !ledR41.includes('#atSidebarClose'),
+ 'LED motion or unified mobile edge chevron missing');
 const splashCss=readFileSync(join(OUTPUT,'web/autotax-splash-r41.css'),'utf8');
 const splashJs=readFileSync(join(OUTPUT,'web/autotax-splash-r41.js'),'utf8');
 assert(splashCss.includes('#autotaxLaunchSplash') &&

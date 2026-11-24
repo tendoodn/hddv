@@ -6,7 +6,7 @@ const SUPABASE='https://lggtdlxztweyyzdcjkbg.supabase.co';
 const PUBLIC_KEY='sb_publishable_AQwqzKthtToSqBVIVUy7Kw_dzNJMkIn';
 const GATEWAY=SUPABASE+'/functions/v1/autotax-web-gateway';
 // Non-Admin Cloudflare canary is explicit, server-allowlisted and disabled for all users by default.
-// The Worker rechecks MST/Team Mode entitlement for EACH GDT GET. No quota claims run here.
+// The Worker rechecks MST/MST sharing entitlement for EACH GDT GET. No quota claims run here.
 const CF_BETA_ENDPOINT='https://autotax-gdt-gateway-preview.cogio34.workers.dev/';
 const CF_BETA_REQUESTED=new URLSearchParams(location.search).get('autotax_cf_beta')==='1';
 let cfBetaUser='',cfBetaStatusPromise=null;
@@ -25,7 +25,7 @@ window.AutoTaxSharedMstVault?.setAuthProvider(async()=>{
  return {userId:session?.user?.id,token:session?.access_token};
 });
 let account=null,govtToken='',govtMst='',captchaKey='',captchaValue='',captchaUrl='',captchaMode='pending',captchaIssuedAt=0,captchaSession='',captchaRecognitionScore=null,rows=[],details=new Map();
-let busy=false,stopped=false,selectedMode='mst',profileMsts=[],profileAllowedMsts=[],teamAllowedMsts=[],searchedBothKinds=false;
+let busy=false,stopped=false,selectedMode='mst',profileMsts=[],profileAllowedMsts=[],sharedAllowedMsts=[],searchedBothKinds=false;
 let mstGrantReturnPending=false;
 window.AutoTaxTier=window.AutoTaxTier||Object.freeze({free_only:false,free_active:false});
 const isTracuuOnly=()=>window.AutoTaxTier?.free_only===true;
@@ -475,8 +475,8 @@ function maybeRemindTaxPassword(profiles){
  // change invalidate an older response before it can touch the UI.
 let accountRefreshEpoch=0,accountRefreshFlight=null,accountRefreshOwner=null;
 
-async function teamProfilesFromEntitlementsOrFetch(ent,fetchFallback){
- const rows=ent?.error?null:ent?.data?.team_mst_shared_profiles;
+async function shareProfilesFromEntitlementsOrFetch(ent,fetchFallback){
+ const rows=ent?.error?null:ent?.data?.share_profiles;
  if(Array.isArray(rows))return {data:rows,error:null};
  return fetchFallback();
 }
@@ -519,7 +519,7 @@ async function refreshAccountCore(epoch){
   }
   // A valid session must immediately clear any signed-out notice left by the initial boot.
   show('');
-  // A normal account refresh already contains the shared Team Mode rows.
+  // A normal account refresh already contains the shared MST sharing rows.
   // This is a presentation reuse ONLY; entitlement checks still happen live
   // inside every server-side MST/Team RPC and every GDT lookup.
   // Run cache invalidation and account RPCs concurrently: returning to a tab
@@ -531,9 +531,9 @@ async function refreshAccountCore(epoch){
    console.warn('Không kiểm tra được reset cache thành viên:',error.message);
    return null;
   });
-  // The entitlement RPC already invokes autotax_team_shared_mst_profiles_v119
+  // The entitlement RPC already invokes autotax_share_profiles_v1
   // and returns the exact row array. A second RPC repeats the same expensive
-  // team permission work. Fetch separately ONLY on failed/legacy responses.
+  // MST sharing permission work. Fetch separately ONLY on failed/legacy responses.
   let [ent,profiles,invalidated,tier]=await Promise.all([
     client.rpc('autotax_my_entitlements_v118'),
     client.rpc('addon_list_my_mst_assignments'),
@@ -554,17 +554,17 @@ async function refreshAccountCore(epoch){
     fullLink.setAttribute('aria-disabled','true');
     fullLink.title='Gói TRACUU 0Đ chỉ dùng bản Lite';
    }else fullLink?.removeAttribute('aria-disabled');
-  const sharedRows=await teamProfilesFromEntitlementsOrFetch(ent,
-   ()=>client.rpc('autotax_team_shared_mst_profiles_v119'));
+  const sharedRows=await shareProfilesFromEntitlementsOrFetch(ent,
+   ()=>client.rpc('autotax_share_profiles_v1'));
   if(epoch!==accountRefreshEpoch||account?.id!==requestedUserId)return;
   if(invalidated?.cleared&&!busy){
    details.clear();pendingDetails.clear();rows=[];
    window.WebResults?.resetForSearch?.();
-   show('Đã xóa bộ nhớ đệm hóa đơn thành viên trên thiết bị này. Bộ đếm nhóm bắt đầu lại từ 0.',true);
+   show('Đã xóa bộ nhớ đệm hóa đơn thành viên trên thiết bị này. Bộ nhớ quyền chia sẻ đã làm mới.',true);
   }
 
   // MST profiles are critical UI state and must not disappear just because an
-  // unrelated entitlement/team RPC transiently fails. Fall back to the RLS-
+  // unrelated entitlement/MST-sharing RPC transiently fails. Fall back to the RLS-
   // protected table, which exposes only this signed-in user's assignments.
   if(profiles.error||!Array.isArray(profiles.data)){
    console.warn('RPC hồ sơ MST chưa sẵn sàng, dùng bảng RLS dự phòng:',profiles.error?.message||'invalid payload');
@@ -574,7 +574,7 @@ async function refreshAccountCore(epoch){
    if(!fallback.error&&Array.isArray(fallback.data))profiles=fallback;
    else console.warn('Không tải được hồ sơ MST dự phòng:',fallback.error?.message||'empty fallback');
   }
-  if(sharedRows.error)console.warn('Không tải được MST nhóm:',sharedRows.error.message);
+  if(sharedRows.error)console.warn('Không tải được MST chia sẻ:',sharedRows.error.message);
   const shared=Array.isArray(sharedRows.data)?sharedRows.data:[];
   const ownProfiles=Array.isArray(profiles.data)?profiles.data:[];
   const previewMerged=new Map(ownProfiles.map(x=>[normalizedMst(x.mst),{...x,source:'personal'}]));
@@ -582,7 +582,7 @@ async function refreshAccountCore(epoch){
    const mst=normalizedMst(sharedRow.mst);
    if(!mst)continue;
    const original=previewMerged.get(mst)||{};
-   previewMerged.set(mst,{...original,...sharedRow,source:'team',mst,
+   previewMerged.set(mst,{...original,...sharedRow,source:'share',mst,
     mst_allowed:sharedRow.can_use_mst_package===true||
       sharedRow.can_use_invoice_package===true||
       sharedRow.personally_authorized===true||original.mst_allowed===true});
@@ -608,18 +608,18 @@ async function refreshAccountCore(epoch){
    const mst=normalizedMst(sharedRow.mst);
    if(!mst)continue;
    const original=merged.get(mst)||{};
-   merged.set(mst,{...original,...sharedRow,source:'team',mst,
+   merged.set(mst,{...original,...sharedRow,source:'share',mst,
     mst_allowed:sharedRow.can_use_mst_package===true||
       sharedRow.can_use_invoice_package===true||
       sharedRow.personally_authorized===true||original.mst_allowed===true});
   }
   const allProfiles=[...merged.values()];
   profileMsts=allProfiles.map(x=>String(x.mst||'').replace(/\D/g,'')).filter(Boolean);
-  teamAllowedMsts=[...new Set([...(ent.data?.team_mst_allowed_msts||[]),
-    ...shared.filter(x=>x.can_use_invoice_package===true).map(x=>x.mst)]
+  sharedAllowedMsts=[...new Set([...(ent.data?.share_mst_allowed||[]),
+    ...shared.filter(x=>x.shared_readonly===true).map(x=>x.mst)]
     .map(x=>String(x||'').replace(/\D/g,'')).filter(Boolean))];
   profileAllowedMsts=[...new Set([...allProfiles.filter(x=>x.mst_allowed===true)
-   .map(x=>String(x.mst||'').replace(/\D/g,'')).filter(Boolean),...teamAllowedMsts])];
+   .map(x=>String(x.mst||'').replace(/\D/g,'')).filter(Boolean),...sharedAllowedMsts])];
   profileDisplayNames.clear();profileVerifiedNames.clear();
   for(const item of allProfiles){
    profileDisplayNames.set(normalizedMst(item.mst),String(item.display_name||'').trim());
@@ -680,7 +680,7 @@ async function signIntoTax(mst){
     govtToken=token;govtMst=mst;$('captchaBox').hidden=true;
     // Login only saves the MST profile; granting a paid whitelist slot
     // is requested explicitly on the FIRST invoice search, not at GDT login.
-    if(!teamAllowedMsts.includes(mst)&&!profileMsts.includes(mst)){
+    if(!sharedAllowedMsts.includes(mst)&&!profileMsts.includes(mst)){
      const registration=await client.rpc('addon_add_mst_profile_v33',{p_mst:mst});
      if(registration.error)throw Error('Đã vào cổng Thuế nhưng không lưu được hồ sơ MST: '+registration.error.message);
      profileMsts.push(mst);
@@ -786,7 +786,7 @@ async function claimRows(all,mst){
   for(let i=0;i<items.length;i++)if(allowed.has(key(items[i])))accepted.push(batch[i].row);
   scanQuotaCounter?.add(data);
   progress('Lô xác minh: trừ '+Number(data.deducted||0)+' lượt số tờ (nhóm: '+
-   Number(data.team_deducted||0)+', cá nhân: '+Number(data.personal_deducted||0)+'); '+
+   Number(data.shared_reads||0)+', cá nhân: '+Number(data.personal_deducted||0)+'); '+
    Number(data.recorded_without_charge||0)+' hóa đơn dùng gói MST không trừ số tờ; '+
    Number(data.previously_deducted||0)+' hóa đơn đọc lại không trừ; '+
    Number(data.denied||0)+' hóa đơn thiếu quyền hoặc lượt.');
@@ -866,7 +866,7 @@ async function search(e){
   // Consent must precede the first MST-package lookup. No = no whitelist slot.
   const mstGranted=isTracuuOnly()&&isLiteSurface()
      ?true:await ensureFirstTimeMstConsent(mst);
-   if(!isTracuuOnly()&&selectedMode==='mst'&&!mstGranted&&!teamAllowedMsts.includes(mst)){
+   if(!isTracuuOnly()&&selectedMode==='mst'&&!mstGranted&&!sharedAllowedMsts.includes(mst)){
    openMissingMstPermission(mst);
    throw Error('MST '+mst+' chưa được cấp quyền. Bấm Cấp quyền MST trong hộp thoại.');
   }
@@ -1277,7 +1277,7 @@ function init(){
   if(govtToken&&x!==govtMst)clearGov();
   // GdtVault handles the selection event and encrypted credential autofill.
  });
- document.addEventListener('autotax-team-msts-revoked',event=>{
+ document.addEventListener('autotax-share-msts-changed',event=>{
   const revoked=event.detail?.msts||[];
   if(govtMst&&revoked.includes(govtMst)){
    clearGov();

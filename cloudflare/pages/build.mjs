@@ -379,9 +379,11 @@ const hoverSideCss=readFileSync(join(OUTPUT,'web/sidebar-avatar-v24.css'),'utf8'
 assert(hoverCss.includes('transform:translateY(-1px)!important')&&
  hoverCss.includes('transition:background .2s,border-color .2s,transform .2s'),
  'Export buttons lost theme-toggle hover motion');
-assert(hoverSideCss.includes('R56: apply the ORIGINAL theme-toggle')&&
- hoverSideCss.includes('transform:translateY(-1px)!important'),
- 'Sidebar hover animation missing');
+assert(hoverSideCss.includes('transform:translateY(-1px)!important') &&
+ hoverSideCss.includes('.at-side-settings-tools :is(#extensionHeaderDownloadBtn,#appsHeaderDownloadBtn,#webLiteHeader):hover') &&
+ hoverSideCss.includes('#atSettingsSection:not([open]) > .at-side-submenu') &&
+ hoverSideCss.includes('@keyframes atSidebarOriginalLedTravel'),
+ 'Sidebar controls must keep the original LED, palette, 1px hover lift and Settings hide behavior');
 // R54 results toolbar/accessibility/regression checks.
 const uiR54=readFileSync(join(OUTPUT,'web/web.css'),'utf8');
 const webR54=readFileSync(join(OUTPUT,'web/web.js'),'utf8');

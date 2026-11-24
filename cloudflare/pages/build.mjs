@@ -674,19 +674,21 @@ assert(accountMarkup.includes('window.AutoTaxTheme?.apply?.()') &&
  accountMarkup.includes('/theme-browser-v13.js?v=20261123-theme-r38'),
  'R38 embedded theme message bridge missing');
 const accountR38Css=readFileSync(join(OUTPUT,'web/account-contrast-r31.css'),'utf8');
-assert(readFileSync(join(OUTPUT,'web/mst-share-v1.css'),'utf8').includes('#atShareMstChoices') &&
- accountR38Css.includes('input[type=checkbox]:focus-visible'),
+const currentShareCss=readFileSync(join(OUTPUT,'web/mst-share-v1.css'),'utf8');
+assert(currentShareCss.includes('#atShareMstChoices') &&
+ currentShareCss.includes('input[type="checkbox"]:focus-visible'),
  'MST sharing permission/focus CSS missing');
+assert(!/autotaxTeam|autotax-team|team[_-](mst|invoice)/i.test(accountR38Css),
+ 'Retired Team Mode CSS selectors must be physically removed');
 // R37: no fixed white-background purchase popup or permanent green-bordered
 // permission field may ship. All account modes use the same theme tokens.
 const r37Account=readFileSync(join(OUTPUT,'web/account-embedded.html'),'utf8');
-for(const retired of ['id="mst-purchase-choices-v120"','id="autotax-team-permission-contrast-test21"']) {
+for(const retired of ['id="mst-purchase-choices-v120"']) {
  assert(!r37Account.includes(retired),'Legacy modal theme still active: '+retired);
 }
 const r37Css=readFileSync(join(OUTPUT,'web/account-contrast-r31.css'),'utf8');
 for(const selector of ['--at-account-modal-bg','#mstPurchaseModeDialog',
- '#tendoo365MstDialog',
- 'input[type="checkbox"]:focus-visible']) {
+ '#tendoo365MstDialog']) {
  assert(r37Css.includes(selector),'R37 modal color/alignment rule missing: '+selector);
 }
 assert(readFileSync(join(OUTPUT,'web/mst-share-v1.css'),'utf8').includes('.autotax-share-gear'),

@@ -25,20 +25,26 @@ hr{border:0;border-top:1px solid #e5e7eb;margin:22px 0}
 <script defer src="/brand-browser-v13.js?v=20261121-newlogos-v13"></script>
 </head><body>
 <main><a class="at-confirm-brand" href="/" aria-label="Trang chủ AutoTax"><picture class="at-original-brand"><source media="(prefers-color-scheme: light)" srcset="/assets/autotax-logo-supplied-light-v4.svg?v=20261121v4"><img src="/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4" alt="AutoTax" decoding="async"></picture></a><h1>AutoTax – Xác nhận email</h1>
-<p id="help">Mở liên kết từ email hoặc nhập mã xác minh dự phòng.</p>
+<p id="help">Nhập mã xác thực được gửi tới email của bạn.</p>
 <div id="autoArea">
  <p class="note" id="linkSummary">Bấm nút để xác minh. Việc mở trang này không tự sử dụng mã.</p>
  <button id="verifyLink" type="button">Xác nhận liên kết</button>
  <button id="copyLink" type="button" style="background:#e2e8f0;color:#172033">Sao chép liên kết trang này</button>
 </div>
-<hr><h2 style="font-size:18px">Không bấm được liên kết?</h2>
-<p>Nhập email và mã OTP trong thư để xác minh, hoặc sao chép liên kết nguyên văn từ email mở trực tiếp trong trình duyệt.</p>
+<hr><h2 style="font-size:18px">Nhập mã xác thực OTP</h2>
+<p>Nhập mã trong email AutoTax. Kiểm tra thư mục Spam nếu chưa nhận được.</p>
 <form id="otpForm">
  <label for="email">Email đăng ký</label>
  <input id="email" type="email" autocomplete="email" required placeholder="ten@example.com">
  <label for="token">Mã xác minh trong email</label>
- <input id="token" type="text" inputmode="numeric" pattern="[0-9]{6,10}" maxlength="10" autocomplete="one-time-code" required placeholder="6–10 chữ số">
+ <input id="token" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required placeholder="6 chữ số">
  <button id="verifyOtp" type="submit">Xác minh bằng mã OTP</button>
+ <button id="resendOtp" type="button" style="background:#e2e8f0;color:#172033">Gửi lại mã</button>
+</form>
+<form id="passwordForm" hidden>
+<label for="newPassword">Mật khẩu mới</label><input id="newPassword" type="password" minlength="8" maxlength="128" autocomplete="new-password" required>
+<label for="confirmPassword">Xác nhận mật khẩu</label><input id="confirmPassword" type="password" minlength="8" maxlength="128" autocomplete="new-password" required>
+<button id="savePassword" type="submit">Đặt lại mật khẩu</button>
 </form>
 <p id="status" role="status" aria-live="polite" hidden></p>
 <p><a href="/">Về trang chủ AutoTax</a></p>
@@ -53,8 +59,9 @@ hr{border:0;border-top:1px solid #e5e7eb;margin:22px 0}
  const type=params.get("type")==="recovery"?"recovery":"email";
  const hash=params.get("token_hash")||"";
  const recovery=type==="recovery";
+ let sentAt=0;try{$("email").value=sessionStorage.getItem("autotax_otp_email_v1")||"";sentAt=Number(sessionStorage.getItem("autotax_otp_sent_v1")||0);sessionStorage.removeItem("autotax_otp_email_v1");sessionStorage.removeItem("autotax_otp_sent_v1")}catch{}
  $("help").textContent=recovery
-  ?"Khôi phục mật khẩu: xác minh trước, sau đó đặt mật khẩu mới trên trang chủ."
+  ?"Khôi phục mật khẩu: nhập mã OTP rồi đặt mật khẩu mới."
   :"Xác nhận email để hoàn tất đăng ký AutoTax.";
  $("verifyLink").textContent=recovery?"Tiếp tục đặt lại mật khẩu":"Xác nhận email";
  $("autoArea").hidden=!/^[a-f0-9]{32,256}$/i.test(hash);
@@ -67,37 +74,58 @@ hr{border:0;border-top:1px solid #e5e7eb;margin:22px 0}
   const config=window.AutoTaxContract?.supabase;
   if(!window.supabase?.createClient||!config?.url||!config?.publishableKey)
    throw Error("Không tải được cấu hình AutoTax. Hãy kiểm tra kết nối mạng.");
-  client=window.AutoTaxSharedClient||(window.AutoTaxSharedClient=window.supabase.createClient(config.url,config.publishableKey,{
-   auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}
-  }));
+  const auth=recovery?{storageKey:"autotax-otp-recovery-memory",persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false};
+  client=recovery?window.supabase.createClient(config.url,config.publishableKey,{auth}):window.AutoTaxSharedClient||(window.AutoTaxSharedClient=window.supabase.createClient(config.url,config.publishableKey,{auth}));
   return client;
  }
- let busy=false;
+ let busy=false,verifiedRecovery=false,resending=false;
+ function cooldown(){const seconds=Math.max(0,Math.ceil((sentAt+60000-Date.now())/1000));$("resendOtp").disabled=!!seconds||busy||resending;$("resendOtp").textContent=seconds?"Gửi lại sau "+seconds+" giây":"Gửi lại mã";}
+ cooldown();setInterval(cooldown,1000);
  async function verify(options){
-  if(busy)return;busy=true;
+  if(busy||resending||verifiedRecovery)return;busy=true;cooldown();
   $("verifyLink").disabled=true;$("verifyOtp").disabled=true;
-  status("Đang xác minh liên kết với Supabase…");
+  status("Đang xác minh với Supabase…");
   try{
    const {data,error}=await getClient().auth.verifyOtp({...options,type});
    if(error)throw error;
-   if(!data?.user)throw Error("Chưa nhận được tài khoản từ máy chủ.");
-   status(recovery?"Đã xác minh. Đang mở trang đặt mật khẩu mới…":"Xác minh email thành công. Đang mở AutoTax…");
-   // Session is stored on same origin. Recovery status survives navigation through the query.
-   setTimeout(()=>location.replace(recovery?"/?type=recovery":"/?email_confirmed=1"),700);
+   if(!data?.session?.user)throw Error("Chưa nhận được phiên xác thực từ máy chủ.");
+   if(recovery){verifiedRecovery=true;$("otpForm").hidden=true;$("autoArea").hidden=true;$("passwordForm").hidden=false;$("newPassword").focus();status("Đã xác minh. Hãy đặt mật khẩu mới.");return;}
+   status("Xác minh email thành công. Đang mở AutoTax…");
+   try{sessionStorage.setItem("autotax_auth_login_grace_v19",String(Date.now()))}catch{}
+   const destination=["/lite","/lite/"].includes(params.get("next"))?"/lite/":"/";
+   location.replace(destination+"?email_confirmed=1");
   }catch(error){
    status("Không xác minh được: "+String(error?.message||error)+
     "\nNếu mã đã hết hạn, hãy yêu cầu gửi lại email mới.",true);
-  }finally{busy=false;$("verifyLink").disabled=false;$("verifyOtp").disabled=false}
+  }finally{busy=false;$("verifyLink").disabled=false;$("verifyOtp").disabled=false;cooldown()}
  }
  $("verifyLink").addEventListener("click",()=>{if(hash)void verify({token_hash:hash})});
  $("copyLink").addEventListener("click",async()=>{
   try{await navigator.clipboard.writeText(original);status("Đã sao chép liên kết.")}
   catch{status("Hãy sao chép đường dẫn trong email để mở bằng trình duyệt.",true)}
  });
+ $("resendOtp").addEventListener("click",async()=>{
+  const email=$("email").value.trim().toLowerCase();
+  if(busy||resending||Date.now()<sentAt+60000||verifiedRecovery)return;
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return status("Vui lòng nhập email đã đăng ký.",true);
+  resending=true;cooldown();
+  try{const auth=getClient().auth;const result=recovery?await auth.resetPasswordForEmail(email,{redirectTo:location.origin+"/signin/?type=recovery"}):await auth.resend({type:"signup",email,options:{emailRedirectTo:location.origin+"/signin/"}});
+   if(result.error)throw result.error;sentAt=Date.now();$("token").value="";status("Nếu email hợp lệ, mã mới sẽ được gửi. Kiểm tra hộp thư.");
+  }catch(error){status("Chưa gửi được mã. Vui lòng thử lại sau.",true)}finally{resending=false;cooldown()}
+ });
+ $("passwordForm").addEventListener("submit",async event=>{
+  event.preventDefault();if(!verifiedRecovery||busy)return;
+  const password=$("newPassword").value;
+  if(password.length<8||password.length>128||password!==$("confirmPassword").value)return status("Mật khẩu phải từ 8–128 ký tự và hai lần nhập phải khớp.",true);
+  busy=true;$("savePassword").disabled=true;
+  try{const {error}=await getClient().auth.updateUser({password});if(error)throw error;
+   $("newPassword").value="";$("confirmPassword").value="";await getClient().auth.signOut({scope:"local"});location.replace("/signin/?manual=1&otp_reset=done");
+  }catch(error){status("Không đổi được mật khẩu: "+String(error?.message||error),true)}finally{busy=false;$("savePassword").disabled=false}
+ });
  $("otpForm").addEventListener("submit",event=>{
   event.preventDefault();
   const email=$("email").value.trim().toLowerCase(),token=$("token").value.trim();
-  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||!/^\d{6,10}$/.test(token))
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||!/^\d{6}$/.test(token))
    return status("Email hoặc mã OTP không hợp lệ.",true);
   void verify({email,token});
  });

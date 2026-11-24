@@ -623,3 +623,20 @@ test('R120b monthly Free quota filters server results and revalidates cached row
  assert.match(web,/autotax_free_invoice_quota_v120/);assert.match(web,/await claimRows\(record.rows,mst\)/);assert.match(api,/free_quota_limited===true/);
  for(const html of [root,lite])assert.ok(html.includes(releaseAsset('hddt-api.js')));
 });
+
+test('OTP signup/recovery use the existing Auth provider and versioned asset',()=>{
+ const auth=read('signin/r28/signin-auth-v1.js'), page=read('xac-nhan/index.html');
+ assert.match(read('signin/index.html'),/signin-auth-v1\.js\?v=20261125-otp-v1/);
+ assert.match(auth,/openOtp\(email,'email'\)/);
+ assert.match(auth,/openOtp\(email,'recovery'\)/);
+ assert.match(page,/auth\.verifyOtp\(/);
+ assert.match(page,/persistSession:false/);
+ assert.match(page,/auth\.updateUser\(\{password\}\)/);
+ assert.match(page,/sentAt\+60000/);
+ for(const filename of ['confirm-signup.html','reset-password.html']){
+  const template=read('auth-email-templates/'+filename);
+  assert.equal(template.split('{{ .Token }}').length,2);
+  assert.ok(!template.includes('{{ .ConfirmationURL }}'));
+  assert.ok(!template.includes('{{ .TokenHash }}'));
+ }
+});

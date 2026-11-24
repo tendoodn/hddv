@@ -129,6 +129,14 @@
    destination='/?panel=account';
   location.replace(destination);
  }
+ function openOtp(email,type){
+  try{sessionStorage.setItem('autotax_otp_email_v1',email);sessionStorage.setItem('autotax_otp_sent_v1',String(Date.now()))}catch{}
+  const next=new URLSearchParams(location.search).get('next')||'/';
+  const target=new URL('/xac-nhan/',location.origin);
+  target.searchParams.set('type',type);
+  try{const parsed=new URL(next,location.origin);if(parsed.origin===location.origin&&['/','/lite','/lite/'].includes(parsed.pathname))target.searchParams.set('next',parsed.pathname.startsWith('/lite')?'/lite/':'/')}catch{}
+  location.assign(target.pathname+target.search);
+ }
  function saveEmail(email){try{localStorage.setItem('autotax_recent_email',email)}catch{}}
  function recentEmail(){try{return localStorage.getItem('autotax_recent_email')||''}catch{return ''}}
  function resetView(){
@@ -138,7 +146,7 @@
  function displaySession(user){
   if(!user?.id)return false;
   if(passwordRecovery){resetView();return true}
-  if(manualRecovery){message('webLoginStatus','Phiên đăng nhập cũ vẫn được lưu. Anh có thể đăng nhập lại hoặc chọn Đăng xuất phiên bị kẹt bên dưới.');return true}
+  if(manualRecovery){if(new URLSearchParams(location.search).get('otp_reset')!=='done')message('webLoginStatus','Phiên đăng nhập cũ vẫn được lưu. Anh có thể đăng nhập lại hoặc chọn Đăng xuất phiên bị kẹt bên dưới.');return true}
   proceed(user);return true;
  }
  document.querySelectorAll('[data-auth-back]').forEach(btn=>btn.addEventListener('click',()=>{
@@ -210,11 +218,8 @@
    // Signup must not silently authenticate a new account before verification.
    if(data?.session)await client.auth.signOut({scope:'local'});
    saveEmail(email);
-   loginView();
-   $('webLoginEmail').value=email;
-   $('webLoginPassword').value='';
-   message('webLoginStatus','Đã gửi yêu cầu đăng ký. Vui lòng xác minh email rồi đăng nhập.');
-   $('webLoginResend').hidden=false;
+   $('webSignupPassword').value='';$('webSignupConfirm').value='';
+   openOtp(email,'email');
   }catch(e){message('webSignupStatus',errorText(e),true)}
   finally{signupPending=false;btn.disabled=false}
  });
@@ -226,8 +231,7 @@
   try{
    const {error}=await client.auth.resend({type:'signup',email,options:{emailRedirectTo:redirectTo}});
    if(error)throw error;
-   message('webLoginStatus','Hãy kiểm tra email và thư mục Spam để mở liên kết xác minh.');
-   btn.hidden=true;
+   openOtp(email,'email');
   }catch(e){message('webLoginStatus',errorText(e),true)}
   finally{btn.disabled=false}
  });
@@ -239,8 +243,7 @@
   try{
    const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo:redirectTo+'?type=recovery'});
    if(error)throw error;
-   showModal('webResetSentDialog');
-   resetTimeout=setTimeout(loginView,10000);
+   openOtp(email,'recovery');
   }catch(e){message('webForgotStatus',errorText(e),true)}
   finally{btn.disabled=false}
  });
@@ -269,6 +272,7 @@
   });
  });
  loginView();
+ if(new URLSearchParams(location.search).get('otp_reset')==='done')message('webLoginStatus','Đã đổi mật khẩu. Vui lòng đăng nhập bằng mật khẩu mới.');
  client.auth.getSession().then(({data,error})=>{
   if(error){message('webLoginStatus','Không khôi phục được phiên đăng nhập. Anh có thể đăng nhập lại.',true);return}
   if(data?.session?.user&&!loginPending&&!signupPending)displaySession(data.session.user);

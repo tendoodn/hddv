@@ -119,7 +119,7 @@ test('Settings owns exactly the four legacy tool controls on Web and Lite',()=>{
    assert.ok(!footer.includes('id="'+id+'"'),page+' duplicate footer control');
   }
   assert.match(footer,/id="atSideLogout"/);
-  assert.match(footer,/id="atSideDownloadBundle"/);
+  assert.doesNotMatch(footer,/id="atSideDownloadBundle"/,page+' obsolete download stripe must be absent');
  }
 });
 test('Sidebar menu hover only lifts; the closed folder hides tools and logout has no divider',()=>{

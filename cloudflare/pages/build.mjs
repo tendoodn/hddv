@@ -491,8 +491,11 @@ for(const file of ['index.html','lite/index.html']){
  assert(workspace.includes('class="at-side-section--settings" open') ||
   workspace.includes('id="atSettingsSection" class="at-side-section--settings" open'),
   label+' Settings menu must be expanded initially');
- assert(workspace.includes('class="at-side-quick-actions"'),
-  label+' light/dark and Lite/Full controls must share a compact row');
+ assert(workspace.includes('class="at-side-quick-actions"') &&
+  workspace.includes('class="at-side-settings-tools"') &&
+  workspace.indexOf('class="at-side-settings-tools"')>workspace.indexOf('id="atSettingsSection"') &&
+  workspace.indexOf('class="at-side-settings-tools"')<workspace.indexOf('class="at-side-bottom"'),
+  label+' Extension/App/Lite/theme must be nested within Settings');
 }
 const sideCss=readFileSync(join(OUTPUT,'web/sidebar-avatar-v24.css'),'utf8');
 const sideJs=readFileSync(join(OUTPUT,'web/sidebar-avatar-v24.js'),'utf8');
@@ -613,11 +616,12 @@ for(const route of ['index.html','lite/index.html']){
 }
 const railCss=readFileSync(join(OUTPUT,'web/sidebar-avatar-v24.css'),'utf8');
 assert(railCss.includes('z-index:2000!important') &&
- railCss.includes('#atSideLogout,#atSideDownloadBundle,#atSidebarThemeToggle') &&
- railCss.includes('#atSidebar .at-side-quick-actions #webLiteHeader{') &&
+ railCss.includes('#atSidebar :is(#atSideLogout,#atSideDownloadBundle)') &&
+ railCss.includes('#atSettingsSection:not([open]) > .at-side-submenu') &&
+ railCss.includes('#atSidebar #atSettingsSection .at-side-settings-tools') &&
  railCss.includes('--at-copied-led-rgb:34,197,94') &&
  railCss.includes('rgba(234,179,8,1)'),
- 'Collapsed rail must have 3 controls and correct LED colors');
+ 'R78 collapsed rail must preserve signout/download LEDs and Settings auto-hide');
 const r40Shell=readFileSync(join(OUTPUT,'web/premium-shell-v2.js'),'utf8');
 assert(r40Shell.includes("type==='settings-profile'") &&
  r40Shell.includes('AutoTaxWebAccount?.openProfile?.()'),

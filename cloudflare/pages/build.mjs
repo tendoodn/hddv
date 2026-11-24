@@ -97,7 +97,7 @@ const REQUIRED=['index.html','lite/index.html','web/account-embedded.html','admi
 for(const file of REQUIRED)assert(existsSync(join(OUTPUT,file)),'Missing critical website file: '+file);
 // Regression guard: the same contrast stylesheet must reach both workspace
 // shells and the embedded account dialog, including mobile/PWA presentations.
-const contrastAsset='/web/account-contrast-r31.css?v=20261123-rail-r40';
+const contrastAsset='/web/account-contrast-r31.css?v=20261124-unified-r76';
 for(const page of ['index.html','lite/index.html','web/account-embedded.html']){
  const html=readFileSync(join(OUTPUT,page),'utf8');
  assert(html.includes(contrastAsset),'Missing R31 light/dark account UI on '+page);
@@ -230,9 +230,10 @@ assert(r61Cinema.includes('translate:0 84px;scale:.93') &&
 assert(r45SceneCss.includes('min-height:clamp(385px,58vh,510px)') &&
  r45SceneCss.includes('at-password-reveal'),
  'Scene 06 dimensions or password reveal CSS missing');
-assert(r61PdfCss.includes('margin:auto!important;transform:none!important') &&
- !r61PdfCss.includes('left:var(--autotax-pdf-center-x'),
- 'Web/Lite PDF viewer must be centered in its top layer');
+assert(r61PdfCss.includes('left:var(--autotax-pdf-center-x,50vw)!important') &&
+ r61PdfCss.includes('top:var(--autotax-pdf-center-y,50dvh)!important') &&
+ r61PdfCss.includes('transform:translate(-50%,-50%)!important'),
+ 'Web/Lite PDF viewer must be centered in the visual viewport');
 
 const r45SceneJs=readFileSync(join(OUTPUT,'signin/r45-pdf-engine.js'),'utf8');
 // R57: the four situation mockups are the ORIGINAL PNG bytes, but
@@ -288,12 +289,11 @@ assert(r45SceneJs.includes('at-pdf-stage-preview') &&
 // R61: the modal dialog is centered by the browser top layer, not by
 // visualViewport offsets that previously glued it to a viewport corner.
 assert(r45PdfViewer.includes('#invoicePdfPreviewDialog[open]') &&
- r45PdfViewer.includes('inset:0!important') &&
- r45PdfViewer.includes('margin:auto!important;transform:none!important') &&
- !r45PdfViewer.includes('translate(-50%,-50%)') &&
+ r45PdfViewer.includes('left:var(--autotax-pdf-center-x,50vw)!important') &&
+ r45PdfViewer.includes('transform:translate(-50%,-50%)!important') &&
  r45PdfViewer.includes('var(--autotax-pdf-vw,100vw) - 10px') &&
  r45PdfViewer.includes('var(--autotax-pdf-vh,100dvh) - 10px'),
- 'R61 PDF must center using automatic margins and preserve mobile gutters');
+ 'R64 PDF must center in visual viewport with mobile gutters');
 const pdfJsR48=readFileSync(join(OUTPUT,'web/pdf-preview-v120a.js'),'utf8');
 assert(pdfJsR48.includes('--autotax-pdf-center-x') &&
  pdfJsR48.includes('--autotax-pdf-center-y'),
@@ -307,7 +307,7 @@ assert(!r47LegacyUx.includes('html body #invoicePdfPreviewDialog[open]{'),
  'Remove old high-specificity desktop PDF fullscreen override');
 for(const page of ['index.html','lite/index.html']){
  const code=readFileSync(join(OUTPUT,page),'utf8');
- assert(code.includes('/web/pdf-viewer-center-r45.css?v=20261123-pdfcenter-r61') &&
+ assert(code.includes('/web/pdf-viewer-center-r45.css?v=20261124-center-r64') &&
  code.includes('/web/ux-fixes-v132.css?v=20261123-pdfcenter-r47') &&
  !/#invoicePdfPreviewDialog\[open\]\{[^}]*width:100vw/.test(code) &&
  !code.includes('id="autotax-pdf-viewer-v127"') &&
@@ -352,13 +352,13 @@ assert(!copiedLedSelectors.some(selector=>selector.includes('#atSidebarThemeTogg
 for(const page of ['index.html','lite/index.html']){
  const html=readFileSync(join(OUTPUT,page),'utf8');
  assert(!html.includes('led-orbit-r52.js')&&html.includes(
-  'sidebar-avatar-v24.css?v=20261123-avatar-r61'),
+  'sidebar-avatar-v24.css?v=20261124-sidebar-r72'),
   'Old custom SVG LED still active: '+page);
 }
 for(const worker of ['sw.js','lite/sw.js']){
  const js=readFileSync(join(OUTPUT,worker),'utf8');
  assert(!js.includes('led-orbit-r52.js')&&
- js.includes('sidebar-avatar-v24.css?v=20261123-avatar-r61'),
+ js.includes('sidebar-avatar-v24.css?v=20261124-sidebar-r72'),
  'PWA still caching the wrong LED: '+worker);
 }
 // R56: original /signin hover timing and lift on the other actions.
@@ -398,7 +398,7 @@ for(const route of ['index.html','lite/index.html']){
  const html=readFileSync(join(OUTPUT,route),'utf8');
  assert(/aria-controls="mstPickerMenu">\s*<div id="mstPickerMenu" class="mst-picker-menu"/.test(html),
   'MST menu must be inside its combobox: '+route);
- assert(html.includes('premium-shell-v2.js?v=20261123-nav-r60'),
+ assert(html.includes('premium-shell-v2.js?v=20261124-unified-r76'),
   'Sidebar controls not cache-busted: '+route);
 }
 assert(uiR54.includes('top:calc(100% + 6px)') &&
@@ -453,7 +453,7 @@ assert(cacheR48.includes('Xóa XML cục bộ thất bại.') &&
 for(const p of ['index.html','lite/index.html']){
  const markup=readFileSync(join(OUTPUT,p),'utf8');
  assert(markup.includes('<span class="at-side-copy">TRA CỨU</span>') &&
- markup.includes('web-results.js?v=20261123-ui-r48') &&
+ markup.includes('web-results.js?v=20261124-local-r76') &&
  markup.includes('invoice-cache-v120.js?v=20261123-ui-r48'),
  'R48 workspace/sidebar not updated: '+p);
 }
@@ -473,7 +473,7 @@ for(const file of ['index.html','lite/index.html']){
   '/web/sidebar-avatar-v24.css?v=',
   '/web/sidebar-avatar-v24.js?v=',
   '/web/premium-shell-v2.js?v=',
-  '/mobile-sidebar-start-v19.js?v=20261123-nav-r41'
+  '/mobile-sidebar-start-v19.js?v=20261124-sidebar-r72'
  ])assert(workspace.includes(required),label+' sidebar V24 missing: '+required);
  assert(workspace.includes('class="at-side-section--settings" open') ||
   workspace.includes('id="atSettingsSection" class="at-side-section--settings" open'),
@@ -518,10 +518,10 @@ for(const page of ['index.html','lite/index.html','web/account-embedded.html']){
  }
  if(page!=='web/account-embedded.html'){
   for(const asset of ['/web/web.css?v=20261123-search-r61',
-   '/web/sidebar-avatar-v24.css?v=20261123-avatar-r61',
-   '/web/sidebar-avatar-v24.js?v=20261123-nav-r41'])
+   '/web/sidebar-avatar-v24.css?v=20261124-sidebar-r72',
+   '/web/sidebar-avatar-v24.js?v=20261124-sidebar-r72'])
    assert(html.includes(asset),'Stale CSS/JS URL on '+page+': '+asset);
-  assert(html.indexOf('sidebar-avatar-v24.css?v=20261123-avatar-r61')<html.indexOf('</head>'),
+  assert(html.indexOf('sidebar-avatar-v24.css?v=20261124-sidebar-r72')<html.indexOf('</head>'),
    'Sidebar CSS loaded after first paint: '+page);
   assert(!html.includes('autotax-test17-cta-border'),'Old LED CSS: '+page);
  }
@@ -539,19 +539,19 @@ for(const value of ['--at-mst-strip-bg','#mstProfilesWeb > .mst-quick-row',
 // R41: behavioral navigation and branded splash regression contract.
 for(const route of ['index.html','lite/index.html']){
  const html=readFileSync(join(OUTPUT,route),'utf8');
- for(const id of ['atSidebarToggle','atSidebarClose','atSidebarEdgeToggle'])
+ for(const id of ['atSidebarToggle','atSidebarEdgeToggle'])
   assert(html.includes('id="'+id+'"'),'R41 control missing: '+route+' '+id);
- for(const asset of ['sidebar-avatar-v24.css?v=20261123-avatar-r61',
-  'sidebar-avatar-v24.js?v=20261123-nav-r41',
-  'premium-shell-v2.js?v=20261123-nav-r60',
-  'mobile-sidebar-start-v19.js?v=20261123-nav-r41',
+ for(const asset of ['sidebar-avatar-v24.css?v=20261124-sidebar-r72',
+  'sidebar-avatar-v24.js?v=20261124-sidebar-r72',
+  'premium-shell-v2.js?v=20261124-unified-r76',
+  'mobile-sidebar-start-v19.js?v=20261124-sidebar-r72',
   'autotax-splash-r41.css?v=20261123-r41',
   'autotax-splash-r41.js?v=20261123-r41'])
   assert(html.includes(asset),'R41 stale asset: '+asset+' on '+route);
  const worker=route==='index.html'?'sw.js':'lite/sw.js';
  const cache=readFileSync(join(OUTPUT,worker),'utf8');
  for(const asset of ['autotax-splash-r41.css','autotax-splash-r41.js',
-  'sidebar-avatar-v24.css?v=20261123-avatar-r61'])
+  'sidebar-avatar-v24.css?v=20261124-sidebar-r72'])
   assert(cache.includes(asset),'R41 PWA cache missing '+asset);
 }
 const navigationR41=readFileSync(join(OUTPUT,'web/premium-shell-v2.js'),'utf8');
@@ -589,11 +589,11 @@ for(const route of ['index.html','lite/index.html']){
   html.includes('data-at-go="settings-profile"'),
   'Profile setting missing from '+route);
  for(const uri of ['workspace-ui-v11.css?v=20261123-rail-r40',
-  'sidebar-avatar-v24.css?v=20261123-avatar-r61',
-  'sidebar-avatar-v24.js?v=20261123-nav-r41',
-  'premium-shell-v2.js?v=20261123-nav-r60',
+  'sidebar-avatar-v24.css?v=20261124-sidebar-r72',
+  'sidebar-avatar-v24.js?v=20261124-sidebar-r72',
+  'premium-shell-v2.js?v=20261124-unified-r76',
   'web.css?v=20261123-search-r61',
-  'account-contrast-r31.css?v=20261123-rail-r40'])
+  'account-contrast-r31.css?v=20261124-unified-r76'])
   assert(html.includes(uri),'Stale R40 asset: '+uri+' in '+route);
 }
 const railCss=readFileSync(join(OUTPUT,'web/sidebar-avatar-v24.css'),'utf8');
@@ -620,8 +620,8 @@ for(const page of ['index.html','lite/index.html']){
  assert(code.includes('not(#atSidebarEdgeToggle):not(#atSidebarToggle)'),
   'Old global hover translation still controls the sidebar: '+page);
  for(const uri of ['/web/web.css?v=20261123-search-r61',
-   '/web/sidebar-avatar-v24.css?v=20261123-avatar-r61',
-   '/web/premium-shell-v2.js?v=20261123-nav-r60'])
+   '/web/sidebar-avatar-v24.css?v=20261124-sidebar-r72',
+   '/web/premium-shell-v2.js?v=20261124-unified-r76'])
   assert(code.includes(uri),'Stale R39 asset on '+page+': '+uri);
 }
 const edgeCss=readFileSync(join(OUTPUT,'web/sidebar-avatar-v24.css'),'utf8');

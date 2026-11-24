@@ -481,7 +481,7 @@ for(const file of ['index.html','lite/index.html']){
   '/web/sidebar-avatar-v24.css?v=',
   '/web/sidebar-avatar-v24.js?v=',
   '/web/premium-shell-v2.js?v=',
-  '/mobile-sidebar-start-v19.js?v=20261124-sidebar-r72'
+  '/'+releaseAsset('mobile-sidebar-start-v19.js')
  ])assert(workspace.includes(required),label+' sidebar V24 missing: '+required);
  assert(workspace.includes('class="at-side-section--settings" open') ||
   workspace.includes('id="atSettingsSection" class="at-side-section--settings" open'),

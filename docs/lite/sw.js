@@ -21,7 +21,7 @@ const STATIC_ASSETS=['/web/cta-led-mobile-r25.css?v=20261123-clean-r33','/web/mo
  '/web/hddt-api.js?v=20261118fastgdt12',
  '/web/zip.js?v=20261118zip12',
  '/mst-sync.js?v=118',
- '/team-shared-v119.js?v=20261106teamsync',
+
  '/web/vault.js?v=20261123-mst-r33',
  '/web/invoice-cache-v120.js?v=20261123-ui-r48',
  '/web/date-slide-picker.js?v=20261121-anchor-v12',

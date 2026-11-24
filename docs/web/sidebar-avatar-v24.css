@@ -22,10 +22,10 @@ html.at-workspace-route #atSidebar #atSideToggleAvatar {
   background:transparent!important;
 }
 html.at-workspace-route #atSidebar .at-side-greeting{
-  display:block;min-width:0;width:100%;height:14px;
+  display:block;min-width:0;width:100%;height:15px;align-self:end;
   overflow:hidden;white-space:nowrap;position:relative;z-index:0;
   padding:0;border:0;margin:0!important;
-  color:var(--at-ink);font:650 11px/1.2 Inter,Arial,sans-serif;
+  color:var(--at-ink);font:650 12.1px/1.15 Inter,Arial,sans-serif;
 }
 html.at-workspace-route #atSidebar .at-side-usage:not([hidden]){
  display:grid;gap:2px;padding:2px 7px 5px;min-width:0;margin:0!important;border-bottom:1px solid var(--at-border);

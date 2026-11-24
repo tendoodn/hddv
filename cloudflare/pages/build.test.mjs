@@ -178,8 +178,8 @@ test('Sidebar geometry and 2x2 controls have one definition, no icon glyphs',()=
  for(const page of ['index.html','lite/index.html']){
   const html=read(page);
   assert.equal((html.match(/id="atSideDownloadBundle"/g)||[]).length,1);
-  assert.ok(html.includes('sidebar-avatar-v24.css?v=20261124-mobile-r107'));
-  assert.ok(html.includes('sidebar-avatar-v24.js?v=20261124-layout-r106'));
+  assert.ok(html.includes(releaseAsset('sidebar-avatar-v24.css')));
+  assert.ok(html.includes(releaseAsset('sidebar-avatar-v24.js')));
   assert.ok(html.includes('title="Mua gói sử dụng"'));
   assert.ok(html.includes('>Tạo Shortcut</span>'));
   for(const id of ['extensionHeaderDownloadBtn','appsHeaderDownloadBtn','webLiteHeader']){
@@ -200,14 +200,14 @@ test('Greeting retains original size with no appended override',()=>{
  const end=css.indexOf('\n}',start);
  assert.ok(start>=0&&end>start);
  const greeting=css.slice(start,end);
- assert.ok(greeting.includes('height:14px'));
+ assert.ok(greeting.includes('height:15px'));
  assert.ok(greeting.includes('padding:0'));
  assert.ok(greeting.includes('z-index:0'));
  assert.ok(!css.includes('height:43px!important'));
  assert.ok(!css.includes('margin:10px 0 4px!important'));
  assert.equal(css.split('html.at-workspace-route:not(.autotax-auth-gated) #atSidebar .at-side-greeting{').length-1,0);
  for(const page of ['index.html','lite/index.html'])
-  assert.ok(read(page).includes('sidebar-avatar-v24.css?v=20261124-mobile-r107'));
+  assert.ok(read(page).includes(releaseAsset('sidebar-avatar-v24.css')));
 });
 
 test('R85a one chevron only, no retired inner hamburger',()=>{
@@ -515,8 +515,8 @@ test('R99 friends use authenticated username RPC and separate inline conversatio
 });
 
 test('Greeting and MST marquee animate between measured bounds; fixed password toggles',()=>{
- assert.match(read('web/sidebar-avatar-v24.css'),/font:650 11px/);
- assert.match(read('web/sidebar-pricing-v14.css'),/grid-template-rows:minmax\(0,1fr\) 14px/);
+ assert.match(read('web/sidebar-avatar-v24.css'),/font:650 12\.1px/);
+ assert.match(read('web/sidebar-pricing-v14.css'),/grid-template-rows:minmax\(0,1fr\) 16px/);
  assert.match(read('web/query-controls-v1.css'),/transform:translate3d\(var\(--at-mst-travel/);
  assert.match(read('password-toggle.js'),/grid-area:1\/2/);
  assert.match(read('password-toggle.js'),/transform:none!important/);
@@ -576,7 +576,12 @@ test('R107 mobile toolbar, sidebar footer and guide',()=>{
  const menu=root.slice(root.indexOf('id="atLedgerActions"'),root.indexOf('</details>',root.indexOf('id="atLedgerActions"')));
  const order=['exportXml','exportHtml','exportAllZip'];assert.ok(order.every((id,i)=>menu.includes(id)&&(i===0||menu.indexOf(id)>menu.indexOf(order[i-1]))));
  assert.match(root,/class="at-ledger-primary"/);assert.match(menu,/popover="auto"/);assert.match(read('web/invoice-ledger-v1.css'),/grid-template-columns:minmax\(0,1\.15fr\)/);
- assert.match(read('web/web.css'),/clamp\(27px,2\.88vw,36px\)/);
- for(const html of [root,lite]){assert.match(html,/href="\/huongdan\//);assert.match(html,/title="Thiết lập tài khoản"/)}
- assert.match(read('huongdan/index.html'),/Chưa có dữ liệu, chờ cập nhật/);assert.match(read('web/account-theme-v11.css'),/grid-template-columns:minmax\(0,34%\) minmax\(0,1fr\)/);
+ assert.match(read('web/web.css'),/clamp\(18px,1\.5vw,24px\)/);
+ for(const html of [root,lite]){assert.match(html,/data-at-go="settings-guide"/);assert.doesNotMatch(html,/href="\/huongdan\//);assert.match(html,/title="Thiết lập tài khoản"/)}
+ assert.match(root,/HD 3 · Mua gói cước AutoTax/);assert.match(read('web/account-theme-v11.css'),/grid-template-columns:minmax\(0,34%\) minmax\(0,1fr\)/);
+});
+
+test('R115 isolated presentation fixes preserve original auth startup',()=>{
+ for(const html of [root,lite]){assert.doesNotMatch(html,/atAuthRecovery/);assert.match(html,/<script defer src="\/web\/mobile-display-r25\.js/);assert.match(html,/top:calc\(15px \* var\(--at-top-layer-zoom,1\)\)/);assert.match(html,/HD 1 ·/);assert.match(html,/HD 2 ·/);assert.match(html,/HD 3 ·/)}
+ assert.match(read('lite/lite.css'),/#liteStatus:empty,#searchStatusBox:has/);
 });

@@ -48,10 +48,10 @@ function measureMstMarquee(){
   const style=getComputedStyle(p),available=p.clientWidth-parseFloat(style.paddingLeft||0)-parseFloat(style.paddingRight||0);
   const travel=Math.max(0,Math.ceil(Math.max(e.scrollWidth,e.offsetWidth)-available));
   if(available<=0)return;
+  e.classList.toggle('at-query-scroll',travel>1);
   if(e.dataset.travel===String(travel))return;e.dataset.travel=String(travel);
   e.style.setProperty('--at-mst-travel',(-travel)+'px');
   e.style.setProperty('--at-mst-duration',Math.max(5,travel/24+2)+'s');
-  e.classList.toggle('at-query-scroll',travel>1);
  });
 }
 function refresh(){
@@ -230,8 +230,8 @@ function init(){
  $('atRangeApply').addEventListener('click',()=>setRange($('atRangeFrom').value,$('atRangeTo').value,true));
  document.addEventListener('autotax-query-profiles',refresh);
  document.addEventListener('autotax-tier-change',refresh);
- window.addEventListener('resize',refresh,{passive:true});
- if(window.ResizeObserver)new ResizeObserver(measureMstMarquee).observe($('atSelectedMst'));
+ window.addEventListener('resize',measureMstMarquee,{passive:true});
+ if(window.ResizeObserver){const observer=new ResizeObserver(measureMstMarquee);observer.observe($('atSelectedMst'));observer.observe($('atSelectedMstText'));}
  document.fonts?.ready?.then(measureMstMarquee);
  refresh();
 }

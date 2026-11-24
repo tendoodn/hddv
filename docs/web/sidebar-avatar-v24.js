@@ -48,10 +48,11 @@
   const available=greet.clientWidth;if(available<=0)return;
   const needed=Math.max(text.scrollWidth,text.offsetWidth);
   const excess=Math.max(0,needed-Math.max(0,available));
+  greet.classList.toggle('is-long',excess>1);
   if(greet.dataset.travel!==String(excess)){greet.dataset.travel=String(excess);
   greet.style.setProperty('--at-side-greet-translate',(-excess)+'px');
   greet.style.setProperty('--at-side-greet-duration',Math.max(5,excess/24+2)+'s');
-  greet.classList.toggle('is-long',excess>1);}
+  }
   greet.title=text.textContent;
  };
  const scheduleMeasure=()=>{
@@ -73,7 +74,7 @@
  });
  window.addEventListener('autotax-theme-change',syncAvatar);
  window.addEventListener('resize',scheduleMeasure,{passive:true});
- if('ResizeObserver'in window)new ResizeObserver(scheduleMeasure).observe(greet);
+ if('ResizeObserver'in window){const observer=new ResizeObserver(scheduleMeasure);observer.observe(greet);observer.observe(text);}
  if(document.fonts?.ready)document.fonts.ready.then(scheduleMeasure).catch(()=>{});
  syncAvatar();syncName();
  // HTML default open keeps the original native <details> interaction.

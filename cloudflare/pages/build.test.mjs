@@ -615,3 +615,5 @@ test('R118d paid-tier identity check rejects Free, unknown, and switched account
  const fixture=new Function('window','let account=null;'+web.slice(a,b)+';return {paidReady,set:(id,verified,free)=>{account=id?{id}:null;verifiedTierOwner=verified;window.AutoTaxTier={free_only:free}}}') (window);
  for(const [id,verified,free,expected] of [['paid','paid',false,true],['free','free',true,false],['paid','',false,false],['new','old',false,false],['','old',false,false]]){fixture.set(id,verified,free);assert.equal(fixture.paidReady(),expected)}
 });
+
+test('R120a hidden account iframe cannot reserve height above guide on mobile',()=>{const mobile=read('web/mobile-fit-v20.css');assert.match(mobile,/#atAccountFrame:not\(\[hidden\]\)/);assert.match(read('web/premium-workspace-v2.css'),/#atAccountPanel #atAccountFrame\[hidden\]/);});

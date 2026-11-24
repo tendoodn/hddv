@@ -146,8 +146,8 @@ html.at-account-open body > main.wrap > .search-card,html.at-account-open body >
  .at-account-head {padding-left:12px}
 }
 
-#atAccountFrame[hidden],#atGuideCard[hidden]{display:none!important}
-#atGuideCard{margin:0;padding:16px;color:var(--at-ink);display:grid;gap:12px;min-width:0;overflow:auto;min-height:0;flex:1}
+#atAccountPanel #atAccountFrame[hidden],#atAccountPanel #atGuideCard[hidden]{display:none!important}
+#atGuideCard{margin:0;padding:16px;color:var(--at-ink);display:grid;align-content:start;gap:12px;min-width:0;overflow:auto;min-height:0;flex:1 1 0}
 #atGuideCard article{padding:16px;border:1px solid var(--at-border);border-radius:12px;background:var(--at-surface);min-width:0;overflow-wrap:anywhere}
 #atGuideCard h3{margin:0 0 10px;font-size:1.05em;line-height:1.4;color:var(--at-ink)}
 #atGuideCard ol{margin:0;padding-inline-start:1.5em;line-height:1.65}

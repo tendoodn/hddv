@@ -48,7 +48,7 @@
     line-height:1.2!important;white-space:normal!important;
     overflow-wrap:break-word!important;
   }
-  html.at-workspace-route:not(.autotax-auth-gated) body #atAccountPanel #atAccountFrame {
+  html.at-workspace-route:not(.autotax-auth-gated) body #atAccountPanel #atAccountFrame:not([hidden]) {
     display:block!important;flex:1 1 auto!important;
     width:100%!important;max-width:100%!important;min-width:0!important;
     height:auto!important;min-height:0!important;

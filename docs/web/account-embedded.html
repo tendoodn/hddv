@@ -846,8 +846,11 @@ html.at-user-embed #dashboard #autotaxAccountSummary{margin-top:0!important}
   root.dataset.atEmbeddedPanel=selected;
   if(dash.hidden||applied===selected)return;
   applied=selected;
-  if(selected==='share')document.getElementById('atShareTab')?.click();
-  else document.getElementById('autotaxBasicTab')?.click();
+  // Parent navigation uses a semantic event, never a synthetic click on
+  // a hidden tab while MST entitlements are still loading.
+  document.dispatchEvent(new CustomEvent('autotax:account-panel-change',{
+   detail:{panel:selected}
+  }));
   if(selected==='inbox')requestAnimationFrame(()=>{
    const inbox=document.getElementById('customerInbox');
    if(inbox)inbox.scrollTop=0;

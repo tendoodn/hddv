@@ -53,7 +53,35 @@ for(const cat of categoryNames){
  b.type='button';b.dataset.cat=cat;b.setAttribute('aria-pressed',String(cat===filter));
  b.addEventListener('click',()=>{filter=cat;if(cat==='sub_hoadon')invoiceGroup='hkd';drawTabs();drawInvoiceSubtabs();drawCatalog()});tabs.append(b);
 }}
-const itemId=i=>String(i);
+const itemId=i=>String(i),quotePlans=new Map();
+const lookupItem=id=>String(id).startsWith('plan:')?quotePlans.get(String(id)):catalog[Number(id)];
+const status=text=>{const e=$('atCartStatus');if(e)e.textContent=text};
+let planFlight=null,planLoaded=false;
+async function loadQuotePlans(){
+ const list=$('atQuotePlanList'),client=window.AutoTaxSharedClient;
+ if(!list||planFlight||planLoaded||!client)return;
+ planFlight=(async()=>{
+  try{
+   const {data,error}=await client.rpc('addon_list_packages');
+   if(error)throw error;
+   if(!Array.isArray(data))throw Error('Dữ liệu bảng giá không hợp lệ.');
+   const rows=data.filter(x=>['mst','invoice'].includes(x.family)&&x.code!=='TRACUU'&&x.code&&!x.is_combo&&Number(x.price_vnd)>0)
+    .sort((a,b)=>a.family===b.family?Number(a.quantity)-Number(b.quantity):a.family==='mst'?-1:1);
+   quotePlans.clear();list.replaceChildren();
+   for(const x of rows){
+    const id='plan:'+x.code,price=Number(x.price_vnd);
+    quotePlans.set(id,{name:'AutoTax · '+x.name,price});
+    const row=create('div','at-quote-plan-row');
+    row.append(create('span','',x.name+(x.validity_days?' · '+x.validity_days+' ngày':'')),create('strong','',currency(price)));
+    const addBtn=create('button','at-catalog-add','+ Thêm vào giỏ');addBtn.type='button';addBtn.addEventListener('click',()=>add(id));row.append(addBtn);list.append(row);
+   }
+   if(!rows.length)list.textContent='Chưa có gói MST hoặc số tờ để báo giá.';
+   planLoaded=true;drawCart();
+  }catch(e){list.textContent='Không tải được bảng giá. Mở lại Báo giá để thử lại.';}
+  finally{planFlight=null;}
+ })();
+ return planFlight;
+}
 function add(i){const id=itemId(i);cart[id]=Math.max(0,Math.min(999,Number(cart[id])||0))+1;persist();drawCart();cartBtn.classList.add('at-cart-pulse');setTimeout(()=>cartBtn.classList.remove('at-cart-pulse'),360)}
 const productDialog=create('dialog','at-product-dialog');
 productDialog.id='atProductDetailDialog';productDialog.setAttribute('aria-label','Chi tiết sản phẩm');
@@ -100,21 +128,21 @@ function drawCatalog(){
 function drawCart(){
  cartList.replaceChildren();let count=0,total=0;
  for(const [id,amount] of Object.entries(cart)){
-  const x=catalog[Number(id)],qty=Math.max(0,Math.min(999,Math.floor(Number(amount)||0)));
+  const x=lookupItem(id),qty=Math.max(0,Math.min(999,Math.floor(Number(amount)||0)));
   if(!x||!qty)continue;
   count+=qty;total+=x.price*qty;
   const row=create('div','at-cart-row');
   const info=create('div','at-cart-info');info.append(create('strong','',x.name));info.append(create('span','',currency(x.price)+' × '+qty));row.append(info);
   const controls=create('div','at-cart-controls');
   const less=create('button','','−');less.type='button';less.setAttribute('aria-label','Giảm số lượng '+x.name);less.addEventListener('click',()=>{cart[id]=qty-1;if(cart[id]===0)delete cart[id];persist();drawCart()});
-  const n=create('span','',qty);const more=create('button','','+');more.type='button';more.setAttribute('aria-label','Tăng số lượng '+x.name);more.addEventListener('click',()=>add(Number(id)));
+  const n=create('span','',qty);const more=create('button','','+');more.type='button';more.setAttribute('aria-label','Tăng số lượng '+x.name);more.addEventListener('click',()=>add(id));
   controls.append(less,n,more);row.append(controls);cartList.append(row);
  }
  if(!count)cartList.append(create('p','at-cart-empty','Giỏ hàng chưa có sản phẩm.'));
  cartCount.textContent=String(count);cartTotal.textContent=currency(total);
  cartBtn.setAttribute('aria-label','Giỏ hàng, '+count+' sản phẩm');
 }
-const open=()=>{drawCart();if(typeof cartDialog.showModal==='function'&&!cartDialog.open)cartDialog.showModal();else cartDialog.setAttribute('open','')};
+const open=()=>{void loadQuotePlans();drawCart();if(typeof cartDialog.showModal==='function'&&!cartDialog.open)cartDialog.showModal();else cartDialog.setAttribute('open','')};
 const close=()=>{if(typeof cartDialog.close==='function'&&cartDialog.open)cartDialog.close();else cartDialog.removeAttribute('open')};
 cartBtn.addEventListener('click',open);
 $('atCartClose')?.addEventListener('click',close);
@@ -124,7 +152,7 @@ function buildQuote(){
  const phone=$('atCartPhone')?.value.trim()||'Chưa cung cấp';
  const lines=['YÊU CẦU BÁO GIÁ AUTOTAX','Số điện thoại: '+phone];let total=0,count=0;
  for(const [id,amount] of Object.entries(cart)){
-  const x=catalog[Number(id)],qty=Math.max(0,Math.floor(Number(amount)||0));
+  const x=lookupItem(id),qty=Math.max(0,Math.floor(Number(amount)||0));
   if(!x||!qty)continue;
   count+=qty;lines.push('- '+x.name+' × '+qty+': '+currency(x.price*qty));total+=x.price*qty;
  }
@@ -142,11 +170,36 @@ async function copyQuote(){
  return true;
 }
 $('atCartCopy')?.addEventListener('click',()=>void copyQuote());
-$('atCartZalo')?.addEventListener('click',event=>{
- if(!buildQuote()){event.preventDefault();return}
- void copyQuote(); // Paste the copied quotation in Zalo chat.
+$('atCartAdmin')?.addEventListener('click',async()=>{
+ const button=$('atCartAdmin'),quote=buildQuote(),client=window.AutoTaxSharedClient;
+ if(!quote){status('Giỏ hàng chưa có sản phẩm.');return}
+ if(quote.length>7000||quote.trim().split(/\s+/u).length>1000){status('Báo giá quá dài, vui lòng giảm số mục.');return}
+ button.disabled=true;status('Đang gửi báo giá…');
+ try{
+  const {data:{session}}=await client.auth.getSession();
+  if(!session?.user?.id)throw Error('Vui lòng đăng nhập AutoTax.');
+  const {error}=await client.rpc('addon_feedback_submit',{p_body:quote});
+  if(error)throw error;
+  status('Đã gửi báo giá vào hộp thư admin.');
+  void copyQuote();
+ }catch(e){status('Không gửi được báo giá: '+e.message)}
+ finally{button.disabled=false}
+});
+$('atCartZalo')?.addEventListener('click',async event=>{
+ event.preventDefault();
+ if(!buildQuote()){status('Giỏ hàng chưa có sản phẩm.');return}
+ const target=window.open('about:blank','_blank');
+ if(target)target.opener=null;
+ try{
+  if(!await copyQuote()){target?.close();status('Không sao chép được báo giá.');return}
+  status('Đã sao chép báo giá. Dán vào ô chat Zalo bằng Ctrl+V hoặc Dán.');
+  if(target)target.location.href='https://zalo.me/0393906086';
+  else location.href='https://zalo.me/0393906086';
+ }catch(e){target?.close();status('Không mở được Zalo: '+e.message)}
 });
 search.addEventListener('input',drawCatalog);
 drawTabs();drawInvoiceSubtabs();drawCatalog();drawCart();syncFee();
+ new MutationObserver(()=>{if(!panel.hidden)void loadQuotePlans()}).observe(panel,{attributes:true,attributeFilter:['hidden']});
+ if(!panel.hidden)void loadQuotePlans();
 window.AutoTaxPricingCatalog={getCount:()=>catalog.length,openCart:open};
 })();

@@ -15,10 +15,13 @@
   if(guest()||!inboxDialog||!inboxFrame)return;
   returnFocus=document.activeElement;
   closeMobile();
-  const src='/web/account-embedded.html?build=20261124-settings-r93&embedded=1&panel=inbox&ui_theme='+accountTheme();
+  const src='/web/account-embedded.html?build=20261124-settings-r94&embedded=1&panel=inbox&ui_theme='+accountTheme();
   if(inboxFrame.getAttribute('src')==='about:blank')inboxFrame.src=src;
-  else inboxFrame.contentWindow?.postMessage(
-   {type:'autotax:show-account-panel',panel:'inbox'},location.origin);
+  else {
+   inboxFrame.contentWindow?.postMessage({type:'autotax:apply-ui-theme',theme:accountTheme()},location.origin);
+   inboxFrame.contentWindow?.postMessage({type:'autotax:show-account-panel',panel:'inbox'},location.origin);
+   inboxFrame.contentWindow?.postMessage({type:'autotax:feedback-refresh'},location.origin);
+  }
   if(!inboxDialog.open)inboxDialog.showModal();
   $('atInboxClose')?.focus();
  }
@@ -46,8 +49,7 @@
  }
  const mobile=()=>matchMedia('(max-width:900px), (max-width:1100px) and (pointer:coarse)').matches;
  const guest=()=>root.classList.contains('autotax-auth-gated');
- const colorQuery=matchMedia('(prefers-color-scheme:light)');
- const accountTheme=()=>window.AutoTaxTheme?.effective?.() || (colorQuery.matches?'light':'dark');
+ const accountTheme=()=>window.AutoTaxTheme?.effective?.() || (root.dataset.atTheme==='dark'?'dark':'light');
  const updateTheme=()=>{if(window.AutoTaxTheme?.apply)window.AutoTaxTheme.apply();else root.dataset.atTheme=accountTheme()};
  updateTheme();
  const sendAccountTheme=()=>{
@@ -60,7 +62,6 @@
    inboxFrame.contentWindow.postMessage(
     {type:'autotax:apply-ui-theme',theme:accountTheme()},location.origin);
  };
- colorQuery.addEventListener?.('change',broadcastTheme);
  window.addEventListener('autotax-theme-change',broadcastTheme);
  // Reuse one authenticated iframe for all three sidebar account views.
  let accountFrameLoaded=false,selectedAccountPanel='account';
@@ -134,12 +135,12 @@
   if(next==='settings'){
    selectedAccountPanel=['account','share'].includes(panel)?panel:'account';
    const special=panel&&!['account','share'].includes(panel);
-   const src='/web/account-embedded.html?build=20261124-settings-r93&embedded=1&ui_theme='+accountTheme()
+   const src='/web/account-embedded.html?build=20261124-settings-r94&embedded=1&ui_theme='+accountTheme()
     +(panel?'&panel='+encodeURIComponent(panel):'');
    if(frame.getAttribute('src')==='about:blank'||(special&&frame.getAttribute('src')!==src)){
     accountFrameLoaded=false;
     frame.src=src;
-   }else updateAccountPanel();
+   }else {sendAccountTheme();updateAccountPanel();}
   }
   closeMobile();
   window.scrollTo({top:0,behavior:'instant'});

@@ -124,38 +124,6 @@ html[data-at-theme="dark"] #notice.is-success:not([hidden]){
 /* Manual scheme for the embedded /user view. Keep existing transaction nodes. */
 html[data-at-ui-theme="light"] body,html[data-at-ui-theme="light"] #dashboard{background-color:#f5f7fa!important;color:#1e2938!important}
 html[data-at-ui-theme="dark"] body,html[data-at-ui-theme="dark"] #dashboard{background-color:#101114!important;color:#f5f6f8!important}
-html[data-at-ui-theme="light"] #autotaxTeamPermissionDialog{
- color-scheme:light!important;background:#fff!important;color:#192435!important;border-color:#cbd5e1!important
-}
-html[data-at-ui-theme="dark"] #autotaxTeamPermissionDialog{
- color-scheme:dark!important;background:#1c1d23!important;color:#f5f7fa!important;border-color:#555a64!important
-}
-html[data-at-ui-theme="light"] #autotaxTeamPermissionDialog :is(.autotax-permission-field,.autotax-permission-field *){
- color:#1d3045!important;-webkit-text-fill-color:#1d3045!important
-}
-html[data-at-ui-theme="light"] #autotaxTeamPermissionDialog .autotax-permission-field{
- background:#eef4f8!important;border-color:#bacbd9!important
-}
-html[data-at-ui-theme="dark"] #autotaxTeamPermissionDialog .autotax-permission-field{
- background:#272e36!important;border-color:#596675!important
-}
-html[data-at-ui-theme="dark"] #autotaxTeamPermissionDialog :is(.autotax-permission-field,.autotax-permission-field *){
- color:#ecf1f5!important;-webkit-text-fill-color:#ecf1f5!important
-}
-html[data-at-ui-theme] #autotaxTeamPermissionDialog input[type="checkbox"]{
- accent-color:#08a759!important;width:19px!important;height:19px!important
-}
-html[data-at-ui-theme] #autotaxTeamMembersBody .autotax-permission-gear{
- border:0!important;border-radius:0!important;
- background:transparent!important;box-shadow:none!important;
- color:var(--at-accent,#cf1234)!important;-webkit-text-fill-color:var(--at-accent,#cf1234)!important;
- font-size:26px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;
- width:38px!important;height:38px!important;min-width:38px!important;padding:0!important
-}
-html[data-at-ui-theme] #autotaxTeamMembersBody td:nth-child(3){text-align:center!important;vertical-align:middle!important}
-html[data-at-ui-theme] #autotaxTeamPermissionDialog :is(h2,h3,strong,small,p,span,div,label){
- opacity:1!important;text-shadow:none!important
-}
 html[data-at-ui-theme="dark"] #modeSection label{color:#e5e9f0!important}
 html[data-at-ui-theme="light"] #modeSection label{color:#25374c!important}
 html[data-at-ui-theme="dark"] #usageMode,html[data-at-ui-theme="dark"] #usageMode option{

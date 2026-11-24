@@ -336,7 +336,7 @@ test('R89 physically removes legacy group CSS while keeping new sharing controls
  for(const page of ['index.html','lite/index.html']){
   assert.ok(read(page).includes(releaseAsset('account-contrast-r31.css')));
  }
- assert.match(read('web/account-embedded.html'),/mst-share-v1\.css\?v=20261124-share-r93/);
+ assert.match(read('web/account-embedded.html'),/\/web\/mst-share-v1\.css\?v=20261124-share-r94/);
 });
 
 test('R90 compact rail preserves direct actions and one scroll surface',()=>{
@@ -452,4 +452,16 @@ test('XML fault tag distinguishes unavailable original from unknown or non-appli
  const js=read('web/invoice-ledger-v1.js');const start=js.indexOf('const originalXml='),end=js.indexOf('function comingSoon',start);
  const fault=new Function(js.slice(start,end)+';return xmlFailed')();
  assert.equal(fault(null),false);assert.equal(fault({diagnostics:{xml:'not_applicable'}}),false);assert.equal(fault({diagnostics:{xml:'HTTP_404'}}),true);assert.equal(fault({xml:new Uint8Array([1]),diagnostics:{xml:'lines'}}),false);assert.equal(fault({xml:new Uint8Array([1]),error:'retry failed'}),true);
+});
+
+test('R94 account share stylesheet honors base URL; feedback and quote-only catalog',()=>{
+ const portal=read('web/account-embedded.html'),theme=read('web/account-theme-v11.css'),quote=read('web/pricing-native-v12.js');
+ assert.match(portal,/<base href="\/"/);assert.match(portal,/href="\/web\/mst-share-v1\.css\?/);
+ assert.match(portal,/id="feedbackOpen"[^>]*>Gửi phản hồi/);
+ assert.match(theme,/color-scheme:only light!important/);
+ assert.match(read('signin/index.html'),/\.monitor-base \{\s*height: 14px;\s*width: 100%;/);
+ for(const page of [root,lite]){assert.match(page,/id="atQuotePlanList"/);assert.match(page,/id="atCartAdmin"/);}
+ assert.match(quote,/addon_list_packages/);assert.match(quote,/addon_feedback_submit/);
+ assert.doesNotMatch(quote,/addon_create_order|autotax_create_order/);
+ new Function(quote);
 });

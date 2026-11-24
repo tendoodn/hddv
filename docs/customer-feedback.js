@@ -139,6 +139,9 @@
   $('feedbackBody').addEventListener('input',count);
   $('feedbackImages').addEventListener('change',count);
   $('feedbackInboxRefresh').addEventListener('click',()=>void inbox());
+  window.addEventListener('message',event=>{
+   if(event.source===window.parent&&event.origin===location.origin&&event.data?.type==='autotax:feedback-refresh')void inbox();
+  });
   client.auth.onAuthStateChange(()=>setTimeout(()=>void inbox(),0));
   void inbox();
  }

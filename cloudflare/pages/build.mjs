@@ -564,7 +564,9 @@ for(const page of ['index.html','lite/index.html','web/account-embedded.html']){
  for(const m of html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi))
   assert(!retiredStyle.test(m[1]),'Retired inline CSS on '+page);
  for(const m of html.matchAll(/<link\b[^>]*href="([^"]+\.css(?:\?[^"]*)?)"[^>]*>/gi)){
-  const file=new URL(m[1],'https://tracuuhoadon.top/'+page).pathname.slice(1);
+  const documentUrl='https://tracuuhoadon.top/'+page;
+  const baseUrl=new URL(html.match(/<base\b[^>]*href="([^"]+)"/i)?.[1]||documentUrl,documentUrl);
+  const file=new URL(m[1],baseUrl).pathname.slice(1);
   assert(existsSync(join(OUTPUT,file)),'CSS not found: '+file);
   if(auditedStyles.has(file))continue;
   auditedStyles.add(file);

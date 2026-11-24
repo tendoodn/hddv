@@ -1,21 +1,24 @@
 <!doctype html>
-<html lang="vi" class="at-liquid-glass-v17">
+<html lang="vi" class="at-user-embed">
 <head>
 <script id="at-user-embedded-marker">
 (()=>{
  try{
   const query=new URLSearchParams(location.search);
   if(window.self===window.top){location.replace('/?panel=account');return}
-   if(query.get('embedded')!=='1')return;
   const root=document.documentElement;
   root.classList.add('at-user-embed');
   const applyTheme=theme=>{
    if(theme!=='light'&&theme!=='dark')return;
    root.dataset.atUiTheme=theme;
+   root.dataset.atTheme=theme;
+   root.style.setProperty('color-scheme',theme==='light'?'only light':'dark','important');
    // Synchronize the actual browser scheme after parent postMessage.
    window.AutoTaxTheme?.apply?.();
   };
-  applyTheme(query.get('ui_theme'));
+  let inherited=query.get('ui_theme');
+   try{inherited=window.parent.document.documentElement.dataset.atUiTheme||window.parent.document.documentElement.dataset.atTheme||inherited}catch{}
+   applyTheme(inherited==='dark'?'dark':'light');
   window.addEventListener('message',event=>{
    if(event.source!==window.parent||event.origin!==location.origin)return;
    if(event.data?.type==='autotax:apply-ui-theme')applyTheme(event.data.theme);
@@ -30,7 +33,7 @@
 <base href="/">
 <!-- Supabase Auth verifies the session before displaying account data.
      No synchronous localStorage redirect: tokens may be rotating between tabs. --><noscript><meta http-equiv="refresh" content="0;url=/"></noscript>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style id="autotax-early-zoom-v12410">/* Apply the intended 80% zoom before first paint, not after other portal styles. */
+<meta charset="utf-8"><meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width,initial-scale=1"><style id="autotax-early-zoom-v12410">/* Apply the intended 80% zoom before first paint, not after other portal styles. */
 @supports (zoom:.8){body{zoom:.8}}
 @supports not (zoom:.8){body{transform:scale(.8);transform-origin:top left;width:125%}}
 header>a.brand{color:inherit;text-decoration:none;cursor:pointer}
@@ -370,7 +373,6 @@ html.at-user-embed .portal-account-head {margin-top:0!important}
 <style id="at-no-admin-discovery-v8">#adminLink,#adminFooterLink{display:none!important}</style>
 <script defer src="/brand-browser-v13.js?v=20261121-brand-icon17"></script>
 <link rel="stylesheet" href="/ui-v15.css?v=20261124-unified-r76">
-<link rel="stylesheet" href="/web/liquid-glass-v17.css?v=20261121-glass-login-v17">
 <meta name="autotax-ui-build" content="20261121-ux132">
 
 <!-- AutoTax R25: route-wide interaction guard and responsive type. -->
@@ -378,11 +380,10 @@ html.at-user-embed .portal-account-head {margin-top:0!important}
 <script defer src="/web/mobile-display-r25.js?v=20261123-r25"></script>
 <script defer src="/assets/content-protection-v1.js?v=20261123-r25"></script>
 <link rel="stylesheet" href="/web/ux-fixes-v132.css?v=20261121-ux132">
-<link rel="stylesheet" href="/web/account-contrast-r31.css?v=20261124-settings-r93">
-<link rel="stylesheet" href="/web/account-theme-v11.css?v=20261124-settings-r93">
+<link rel="stylesheet" href="/web/account-contrast-r31.css?v=20261124-settings-r94">
+<link rel="stylesheet" href="/web/account-theme-v11.css?v=20261124-settings-r94">
 </head>
 <body>
-<div id="atLiquidGlass" aria-hidden="true"></div>
 <main class="wrap"><h1 class="autotax-page-title" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">Thông tin tài khoản AutoTax</h1>
 <header>
   <a class="brand" href="/" aria-label="Về trang chủ AutoTax"><picture><source media="(prefers-color-scheme: light)" srcset="/assets/autotax-logo-supplied-light-v4.svg?v=20261121v4"><img class="autotax-wordmark" src="/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4" alt="AutoTax" width="185" height="36" decoding="async"></picture><span>WEB</span></a>
@@ -444,7 +445,6 @@ html.at-user-embed .portal-account-head {margin-top:0!important}
   </div>
   <div class="autotax-hidden-actions" hidden>
    <a id="extensionDownloadBtn" href="https://drive.google.com/drive/folders/1q8l5pDqb0UzxFF2ma7Nm6KQyGX9UB0WF" target="_blank" rel="noopener noreferrer">Tải Extension Chrome</a>
-   <button id="feedbackOpen" type="button">Phản hồi</button>
    <button id="logoutBtn" type="button">Đăng xuất</button>
 <button id="passwordOpenBtn" type="button">Đổi mật khẩu</button>
   </div>
@@ -545,7 +545,7 @@ html.at-user-embed .portal-account-head {margin-top:0!important}
  </div>
  <section id="customerInbox" class="panel">
   <div class="row"><h2>Tin nhắn từ quản trị</h2>
-   <button id="feedbackInboxRefresh" type="button" class="secondary">Làm mới hộp thư</button></div>
+   <div class="at-inbox-actions"><button id="feedbackOpen" type="button">Gửi phản hồi</button><button id="feedbackInboxRefresh" type="button" class="secondary">Làm mới hộp thư</button></div></div>
   <p class="muted">Tin trả lời từ quản trị sẽ tự biến mất sau 7 ngày. Bạn có thể xóa tin ngay sau khi đọc.</p>
   <div id="feedbackInboxList" aria-live="polite">Đang tải hộp thư…</div>
  </section>
@@ -589,17 +589,17 @@ html.at-user-embed .portal-account-head {margin-top:0!important}
 <script src="./profile-credential.js?v=20261108password12454"></script>
 
 <script src="./account-flow.js?v=20261107pass8"></script>
-<script src="./customer.js?v=20261124-settings-r93&amp;payment=20261124-session-r69&amp;success=20261116autoclose1&amp;gift=off&amp;ui=manualv15&amp;auth=forcechange-r62"></script>
+<script src="./customer.js?v=20261124-settings-r94&amp;payment=20261124-session-r69&amp;success=20261116autoclose1&amp;gift=off&amp;ui=manualv15&amp;auth=forcechange-r62"></script>
  <script src="/tendoo365-checkout-v126.js?v=20261124-unified-r76" defer></script>
 <script src="./account-settings-v120.js?v=20261123-avatar-r28"></script>
 <script src="./combo-portal-v118.js?v=1118combo3"></script>
-<link rel="stylesheet" href="./mst-share-v1.css?v=20261124-share-r93">
-<script src="../mst-share-v1.js?v=20261124-share-r93"></script>
+<link rel="stylesheet" href="/web/mst-share-v1.css?v=20261124-share-r94">
+<script src="/mst-share-v1.js?v=20261124-share-r94"></script>
 <script src="./extension-link-v118.js?v=20261116folder12302"></script>
-<script src="./customer-feedback.js?v=116"></script>
-<script src="./password-toggle.js?v=20261124-settings-r93"></script>
+<script src="/customer-feedback.js?v=20261124-feedback-r94"></script>
+<script src="./password-toggle.js?v=20261124-settings-r94"></script>
 <script src="/site-footer-v124.js?v=20261121-ux23"></script>
-<script src="/web/account-route-panels.js?v=20261124-settings-r93"></script>
+<script src="/web/account-route-panels.js?v=20261124-settings-r94"></script>
 <script src="./release-notice-v128.js?v=20261111cost1"></script>
 <script src="../dialog-lock-v122.js?v=1220"></script><script src="/autotax-brand-contrast-v126.js?v=20261121-originalkeep-v15"></script>
 <script id="at-user-embed-bridge">(()=>{

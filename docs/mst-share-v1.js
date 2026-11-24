@@ -163,7 +163,7 @@
   if(ent.error)throw ent.error;
   userId=id;groups=gr.data||[];members=mb.data||[];ownMsts=ms.data||[];
   capacity=Number(ent.data?.packages?.mst?.active_quantity||0);
-  tab.hidden=capacity<=0;
+  tab.hidden=capacity<=0&&!members.some(m=>['invited','active'].includes(m.status));
   if(capacity<=0&&isOwner(groupById(active))){detail.hidden=true;active=''}
   lastRefresh=Date.now();groupButtons();
   if(active&&groupById(active))await showGroup(active);

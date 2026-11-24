@@ -447,3 +447,135 @@ html.at-workspace-route.autotax-auth-gated #atSidebarEdgeToggle{display:none!imp
   border-bottom:1.5px solid currentColor!important;background:transparent!important;
  }
 }
+
+
+/* R80 — sidebar-only geometry. Preserve existing palette, LED orbit and theme. */
+html.at-workspace-route:not(.autotax-auth-gated) #atSidebar .at-side-greeting{
+  margin:10px 0 4px!important;
+  padding:12px 7px 8px!important;
+  height:43px!important;
+  z-index:0!important;
+}
+html.at-workspace-route:not(.autotax-auth-gated) #atSidebar .at-side-nav{
+  position:relative;z-index:2;overflow-x:visible;
+}
+html.at-workspace-route:not(.autotax-auth-gated) #atSidebar .at-side-nav > details{
+  position:relative;z-index:1;
+}
+html.at-workspace-route:not(.autotax-auth-gated) #atSidebar .at-side-nav > details:hover,
+html.at-workspace-route:not(.autotax-auth-gated) #atSidebar .at-side-nav > details:focus-within{
+  z-index:8;
+}
+/* R81 regression correction: lift/outline without replacing native LED
+   borders, hover palette, glass effect or the original motion. */
+html.at-workspace-route:not(.autotax-auth-gated) #atSidebar
+ .at-side-nav :is(button,summary,a):hover{
+  position:relative;z-index:9!important;
+  translate:0 -2px;
+  outline:1px solid var(--at-border,currentColor);
+  outline-offset:1px;
+  box-shadow:0 6px 14px rgba(0,0,0,.18)!important;
+}
+html.at-workspace-route:not(.autotax-auth-gated) #atSidebar
+ .at-side-nav :is(button,summary,a):focus-visible{
+  outline:2px solid var(--at-accent,currentColor);
+  outline-offset:2px;
+}
+/* Four controls: Extension | Shortcut, Lite/Full | Light/Dark.
+   The original DOM order is retained, and Settings folding hides all four. */
+html.at-workspace-route:not(.autotax-auth-gated) #atSidebar #atSettingsSection .at-side-settings-tools{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:8px 7px!important;
+  align-items:stretch!important;
+  padding:6px 0 2px!important;
+}
+html.at-workspace-route:not(.autotax-auth-gated) #atSidebar #atSettingsSection
+ :is(.at-side-downloads,.at-side-quick-actions){
+  display:contents!important;
+}
+html.at-workspace-route:not(.autotax-auth-gated) #atSidebar #atSettingsSection
+ :is(#extensionHeaderDownloadBtn,#appsHeaderDownloadBtn,#webLiteHeader,#atSidebarThemeToggle){
+  box-sizing:border-box!important;
+  min-width:0!important;width:100%!important;
+  min-height:38px!important;height:38px!important;
+  margin:0!important;padding:6px 5px!important;
+  display:flex!important;gap:4px!important;
+  align-items:center!important;justify-content:center!important;
+  overflow:hidden!important;
+  white-space:nowrap!important;text-align:center!important;
+}
+html.at-workspace-route:not(.autotax-auth-gated) #atSidebar
+ #appsHeaderDownloadBtn[hidden]{display:none!important}
+html.at-workspace-route:not(.autotax-auth-gated) #atSidebar #atSettingsSection
+ .at-side-theme-control{
+  width:100%!important;min-width:0!important;
+  margin:0!important;padding:0!important;
+}
+/* Marquee runs only when JS measures that the visible label overflows. */
+html.at-workspace-route:not(.autotax-auth-gated) #atSidebar
+ .at-side-settings-tools .at-side-copy{
+  flex:0 0 auto!important;
+  display:inline-block!important;
+  white-space:nowrap!important;
+  width:max-content!important;max-width:none!important;
+  overflow:visible!important;text-overflow:clip!important;
+}
+html.at-workspace-route:not(.autotax-auth-gated) #atSidebar
+ .at-side-settings-tools .is-marquee .at-side-copy{
+  animation:atSidebarActionTicker 8s ease-in-out infinite alternate;
+}
+@keyframes atSidebarActionTicker{
+  0%,12%{transform:translate3d(0,0,0)}
+  88%,100%{transform:translate3d(calc(-1 * var(--at-action-overflow,0px)),0,0)}
+}
+@media(prefers-reduced-motion:reduce){
+ html.at-workspace-route #atSidebar .at-side-settings-tools .is-marquee .at-side-copy{
+  animation:none!important;
+ }
+}
+/* No bundled-download placeholder remains above the sign-out action. */
+html.at-workspace-route #atSidebar #atSideDownloadBundle{display:none!important}
+
+html.at-workspace-route #atSidebar #atSettingsSection [data-at-go="settings-team"][hidden]{
+ display:none!important;
+}
+html.at-workspace-route #atSidebar .at-side-nav .at-side-submenu [hidden]{
+ display:none!important;
+}
+
+/* R80: a folded Settings section must suppress its whole 2x2 grid. */
+html.at-workspace-route:not(.autotax-auth-gated) #atSidebar
+ #atSettingsSection:not([open]) .at-side-settings-tools{
+ display:none!important;
+}
+html.at-workspace-route:not(.autotax-auth-gated)[data-at-sidebar="collapsed"]
+ #atSidebar #atSettingsSection .at-side-settings-tools{
+ display:none!important;
+}
+
+/* R81: on compact rails, do not let mobile legacy footer breakpoints
+   reveal the divider that appears above the log-out tile. */
+html.at-workspace-route[data-at-sidebar="collapsed"] #atSidebar .at-side-bottom{
+ border:0!important;border-top:0!important;
+ background-image:none!important;box-shadow:none!important;
+}
+html.at-workspace-route[data-at-sidebar="collapsed"] #atSidebar .at-side-bottom::before,
+html.at-workspace-route[data-at-sidebar="collapsed"] #atSidebar .at-side-bottom::after{
+ display:none!important;content:none!important;border:0!important;
+}
+html.at-workspace-route[data-at-sidebar="collapsed"] #atSidebar
+ .at-side-bottom .at-side-foot{
+ display:none!important;border:0!important;
+}
+html.at-workspace-route #atSidebar #atSideDownloadBundle[hidden]{
+ display:none!important;visibility:hidden!important;
+}
+html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar
+ .at-side-nav :is(button,summary,a):hover{
+ position:relative;z-index:100!important;
+ outline:1px solid var(--at-border,currentColor)!important;
+ outline-offset:1px!important;
+ box-shadow:0 6px 14px #0003!important;
+ translate:0 -2px;
+}

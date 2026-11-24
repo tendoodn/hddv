@@ -444,7 +444,7 @@ test('Ledger numeric operators, single invoice tasks and 52-column configuration
  const win={};new Function('window',report)(win);const R=win.Report;assert.equal(R.detailHeaders().length,52);
  const original=R.detailHeaders().map(header=>({header,type:'text'}));const data=[{name:'Chi tiết mua vào',columns:original,rows:[original.map((_,i)=>i)]},{name:'Mua vào',columns:original,rows:[]}];
  R.projectDetailColumns(data,[{id:12,name:'MST bán'},{id:2,name:'Số HĐ'}]);assert.deepEqual(data[0].rows,[[12,2]]);assert.equal(data[0].columns[0].header,'MST bán');assert.equal(data[1].columns.length,52);
- assert.match(web,/await HDDT.fetchInvoice\(row,\(\)=>!current\(\)\)/);assert.match(web,/await search\(null,\{forceXml:true\}\)/);assert.match(web,/Zip.writeZip\(\[\{name:p.name/);
+ assert.match(web,/await HDDT.fetchInvoice\(row,\(\)=>!current\(\)\)/);assert.match(web,/primeInvoiceXml\(targets,scope,\{force:true\}\)/);assert.match(web,/Zip.writeZip\(\[\{name:p.name/);
  assert.match(root,/id="atLedgerExcelDialog"/);assert.doesNotMatch(lite,/id="atLedgerExcelDialog"/);assert.doesNotMatch(root,/id="atLedgerAudit"/);
 });
 
@@ -582,3 +582,9 @@ test('R107 mobile toolbar, sidebar footer and guide',()=>{
 });
 
 test('R117c all three illustrated guides live inside settings',()=>{for(const html of [root,lite]){assert.match(html,/HD 1 ·/);assert.match(html,/HD 2 ·/);assert.match(html,/HD 3 ·/);assert.equal((html.match(/class="at-guide-figure"/g)||[]).length,3)}});
+
+test('R117d only explicit resync bypasses XML cache and preserves date controls',()=>{
+ const web=read('web/web.js'),sync=web.slice(web.indexOf('async function resyncInvoices('),web.indexOf('async function resyncInvoice('));
+ assert.match(web,/if\(validOriginalXml\(cached\)\)\{summary.cached\+\+;summarize\(row,cached\);continue;\}/);
+ assert.doesNotMatch(sync,/setVnDate|await search\(/);assert.match(sync,/await ensurePermission\(mst\)/);assert.match(sync,/primeInvoiceXml\(targets,scope,\{force:true\}\)/);assert.match(sync,/day>=range.from&&day<=range.to/);
+});

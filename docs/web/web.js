@@ -1211,8 +1211,23 @@ async function resyncInvoices(items){
  for(const row of items)rowTaskGuard(row);
  const range=invoiceRange(items,invoiceIssueDay);
  if(!range)throw Error('Có hóa đơn chưa xác định được ngày phát hành. Không thể đồng bộ sai khoảng ngày.');
- setVnDate('fromDate',range.from);setVnDate('toDate',range.to);
- await search(null,{forceXml:true});
+ const mst=normalizedMst(currentSearchMst()||govtMst),scope=localSearchScope(mst);
+ const targets=rows.filter(row=>{const day=invoiceIssueDay(row);return day&&day>=range.from&&day<=range.to});
+ if(!targets.length)throw Error('Không có hóa đơn trong khoảng ngày đồng bộ.');
+ const sameScope=()=>!stopped&&account?.id===scope.userId&&normalizedMst(currentSearchMst())===mst;
+ stopped=false;busyState(true);let success=false;
+ try{
+  if(govtMst!==mst||!govtToken)await signIntoTax(mst);
+  if(!sameScope())throw Error('Phiên đồng bộ đã thay đổi.');
+  await ensurePermission(mst);
+  const info=await HDDT.getSessionInfo();
+  if(!sameScope()||!info?.ready||normalizedMst(info.mst)!==mst)throw Error('Phiên cổng Thuế hết hạn hoặc MST không khớp.');
+  progress('Đồng bộ XML cục bộ · '+vn(range.from)+' – '+vn(range.to)+' · '+targets.length+' hóa đơn');
+  const summary=await primeInvoiceXml(targets,scope,{force:true});
+  if(!sameScope())throw Error('Đã dừng đồng bộ.');
+  success=!summary.failed&&!summary.unsaved;
+  show('Đồng bộ XML: '+summary.saved+' đã lưu · '+summary.failed+' lỗi · '+summary.unsaved+' chưa lưu.',success);
+ }finally{busyState(false,true,success)}
 }
 async function resyncInvoice(row){return resyncInvoices([row]);}
 async function exportInvoicePair(row){return exportInvoicePairs([row])}

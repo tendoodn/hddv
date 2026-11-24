@@ -177,7 +177,7 @@ test('Sidebar geometry and 2x2 controls have one definition, no icon glyphs',()=
   const html=read(page);
   assert.ok(!html.includes('id="atSideDownloadBundle"'));
   assert.ok(html.includes('sidebar-avatar-v24.css?v=20261124-sidebar-r86'));
-  assert.ok(html.includes('sidebar-avatar-v24.js?v=20261124-sidebar-r86'));
+  assert.ok(html.includes('sidebar-avatar-v24.js?v=20261124-sidebar-r87'));
   assert.ok(html.includes('title="Cài đặt tài khoản"'));
   assert.ok(html.includes('>Tạo Shortcut</span>'));
   for(const id of ['extensionHeaderDownloadBtn','appsHeaderDownloadBtn','webLiteHeader']){
@@ -216,4 +216,65 @@ test('R85a one chevron only, no retired inner hamburger',()=>{
  }
  const css=read('web/sidebar-avatar-v24.css');
  assert.doesNotMatch(css,/at-side-mobile-toggle-glyph/);
+});
+
+
+test('R87 sidebar controller preserves user toggle through same-width resize',()=>{
+ const code=read('mobile-sidebar-start-v19.js');
+ const callbacks={};let phone=true;
+ const node=id=>{
+  const handlers={};
+  const el={
+   id,hidden:false,parentElement:null,attributes:{},
+   classList:{contains:()=>false,toggle:()=>{}},
+   addEventListener:(name,fn)=>{handlers[name]=fn},
+   setAttribute:(k,v)=>{el.attributes[k]=v},
+   contains:target=>target===el,
+   querySelector:selector=>selector==='span'?{classList:{toggle:()=>{}}}:null,
+   get handlers(){return handlers}
+  };
+  return el;
+ };
+ const body=node('body'),rootNode={dataset:{},classList:{contains:()=>false}};
+ const elements=Object.fromEntries(['atSidebar','atSidebarEdgeToggle',
+   'atSidebarTrigger','atSidebarBackdrop'].map(id=>[id,node(id)]));
+ for(const el of Object.values(elements))el.parentElement=body;
+ const documentMock={
+  documentElement:rootNode,body,
+  getElementById:id=>elements[id]||null,
+  addEventListener:(name,fn)=>{callbacks['document:'+name]=fn}
+ };
+ const windowMock={addEventListener:(name,fn)=>{callbacks[name]=fn}};
+ new Function('document','window','matchMedia',code)(
+  documentMock,windowMock,()=>({matches:phone}));
+ const state=()=>rootNode.dataset.atSidebar;
+ const click=id=>elements[id].handlers.click({
+  preventDefault(){},stopPropagation(){}
+ });
+ assert.equal(state(),'collapsed');
+ click('atSidebarTrigger');assert.equal(state(),'expanded');
+ callbacks.resize();assert.equal(state(),'expanded','Same mobile breakpoint must not close an open drawer');
+ click('atSidebarTrigger');assert.equal(state(),'collapsed');
+ phone=false;callbacks.resize();assert.equal(state(),'expanded');
+ click('atSidebarEdgeToggle');assert.equal(state(),'collapsed');
+ callbacks.resize();assert.equal(state(),'collapsed','Same desktop breakpoint must not reopen rail');
+ phone=true;callbacks.resize();assert.equal(state(),'collapsed');
+ phone=false;callbacks.resize();assert.equal(state(),'collapsed',
+  'Desktop preference must survive a mobile breakpoint roundtrip');
+});
+test('R87 original CSS selector and no horizontal logout separator regressions',()=>{
+ const base=read('web/premium-workspace-v2.css');
+ const nav=read('web/workspace-tendoo-red-v8.css');
+ const shell=read('web/premium-shell-v2.js');
+ const share=read('mst-share-v1.js');
+ const controls=read('web/sidebar-avatar-v24.js');
+ assert.doesNotMatch(base,/html\[data-at-sidebar="collapsed"\] html\[data-at-sidebar="collapsed"\]/);
+ assert.match(base,/\.at-side-nav summary::after \{display:none!important\}/);
+ assert.match(nav,/overflow-x:hidden!important;overflow-y:auto!important/);
+ assert.doesNotMatch(shell,/window\.addEventListener\('resize',[^\n]*setExpanded/);
+ assert.match(controls,/document\.createRange\(/);
+ assert.match(controls,/if\(!id\)return;[\s\S]*?if\(id!==knownUser\)/);
+ assert.match(share,/if\(!id\)return;[\s\S]*?client\.rpc\('autotax_share_capacity_v1'\)/);
+ assert.match(share,/const ticket=\+\+memberSequence/);
+ assert.match(share,/if\(ticket!==memberSequence/);
 });

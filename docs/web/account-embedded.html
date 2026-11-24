@@ -635,8 +635,8 @@ html.at-user-embed[data-at-ui-theme="dark"] #tendoo365MstDialog button{
  </details>
   <div class="portal-mode-toolbar"><h2 id="licenseTitle" class="autotax-license-notice" hidden>Đang tải quyền sử dụng…</h2></div>
   <div class="grid">
-   <div class="plan stat" id="invoicePlanCard" data-plan-family="invoice"><small>Hóa đơn còn lại / tổng đã mua</small><strong id="invoiceBalance">—</strong><small>Các lần mua được cộng dồn</small><small id="invoiceTeamLimit">Hạn mức nhóm. SL: 0</small><small id="rereadNote" hidden>Hết lượt mới vẫn được đọc lại hóa đơn đã khấu trừ.</small></div>
-   <div class="plan stat" id="mstPlanCard" data-plan-family="mst"><small>Số MST đang được quản lý</small><strong id="mstCapacity">—</strong><small id="mstTeamLimit">Hạn mức nhóm. SL: 0</small><small id="mstExpiry">—</small></div>
+   <div class="plan stat" id="invoicePlanCard" data-plan-family="invoice"><small>Hóa đơn còn lại / tổng đã mua</small><strong id="invoiceBalance">—</strong><small>Các lần mua được cộng dồn</small><small id="invoiceTeamLimit" hidden></small><small id="rereadNote" hidden>Hết lượt mới vẫn được đọc lại hóa đơn đã khấu trừ.</small></div>
+   <div class="plan stat" id="mstPlanCard" data-plan-family="mst"><small>Số MST đang được quản lý</small><strong id="mstCapacity">—</strong><small id="mstTeamLimit" hidden></small><small id="mstExpiry">—</small></div>
   </div>
   <p id="trialStatus" class="muted"></p><div id="accountMessage" class="notice" hidden></div>
  </div>
@@ -813,7 +813,7 @@ html.at-user-embed[data-at-ui-theme="dark"] #tendoo365MstDialog button{
 .autotax-team-shared-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid #e5e7eb}
 .autotax-team-shared-row span{font-size:12px;overflow-wrap:anywhere}
 .autotax-team-shared-row small{font-size:11px;line-height:1.4}
-#invoiceTeamLimit,#mstTeamLimit{color:#047857;font-weight:750}
+#invoiceTeamLimit,#mstTeamLimit{display:none!important}
 </style>
 <style id="autotax-mst-share-r80">
 .autotax-share-panel .autotax-team-list .autotax-team-button{

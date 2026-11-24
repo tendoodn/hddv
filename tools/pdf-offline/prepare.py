@@ -18,7 +18,7 @@ replace("workerPromise=lib.createWorker('vie+eng');", """workerPromise=lib.creat
 });""")
 # The online shell has global device rules and footer scripts. The offline ZIP
 # is self-contained; drop these external script references in packaged HTML.
-html=re.sub(r'<script\s+src=["\x27](?:/mobile-rules-v126\.js|\.\./site-footer(?:-v124)?\.js)(?:\?[^"\x27]*)?["\x27]\s*></script>', '', html)
+html=re.sub(r'<script(?:\s+defer)?\s+src=["\x27](?:/mobile-rules-v126\.js|\.\./site-footer(?:-v124)?\.js|/web/mobile-display-r25\.js|/assets/content-protection-v1\.js)(?:\?[^"\x27]*)?["\x27]\s*></script>', '', html, flags=re.I)
 html=html.replace("</head>",'<script src="./pdfjs/pdf.min.js"></script>\n<script src="./tesseract.min.js"></script>\n</head>',1)
 html=html.replace("Không tải được OCR. Hãy kết nối Internet để đọc tên, hoặc nhập thủ công.","Không tải được thư viện OCR cục bộ. Hãy khởi chạy bằng start-linux.sh hoặc start-windows.bat.")
 p.write_text(html,encoding="utf-8")

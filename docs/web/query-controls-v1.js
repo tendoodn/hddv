@@ -122,6 +122,7 @@ async function saveEdit(e){
  if(editing&&borrowed(profiles().find(p=>p.mst===editing.mst)))return status('atMstEditStatus','Hồ sơ MST chia sẻ không được chỉnh sửa.');
  const currentOwner=owner(),mst=normalize($('atEditMst').value),name=$('atEditName').value.trim(),password=$('atEditPassword').value;
  const grant=$('atEditGrant').checked,old=editing;
+ if(grant!==!!old?.mst_allowed&&window.AutoTaxRequirePaid?.()===false)return;
  if(!valid(mst)||old&&mst!==old.mst)return status('atMstEditStatus','MST phải có 10, 12 hoặc 13 chữ số.');
  if(!old&&profiles().some(p=>p.mst===mst))return status('atMstEditStatus','Hồ sơ đã tồn tại. Bấm Sửa để cập nhật.');
  if(!old&&!password)return status('atMstEditStatus','Nhập mật khẩu cổng Thuế.');

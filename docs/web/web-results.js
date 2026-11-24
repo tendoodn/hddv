@@ -48,6 +48,7 @@ function updateSkuDialog(){
  $('stockSkuChoose').disabled=!user||!validMst(mst);
 }
 function openSkuConfig(){
+ if(window.AutoTaxRequirePaid?.()===false)return;
  updateSkuDialog();skuFeedback();
  const dialog=$('stockSkuDialog');if(!dialog.open)dialog.showModal();
 }
@@ -449,6 +450,7 @@ async function loadCatalog(event){
  updateSkuDialog();
 }
 function updateStock(){
+ if(window.AutoTaxTier?.free_only===true)return;
  stockPlatform=$('stockPlatform').value;
  activeMst=currentMst();
  $('warehouseWrap').hidden=stockPlatform!=='misa';
@@ -559,6 +561,7 @@ function renderMappings(missing){
  }
 }
 async function openMapping(){
+ if(window.AutoTaxRequirePaid?.()===false)return;
  try{
   stockStatus('Đang đọc chi tiết để xác định các SKU thiếu…');
   await withPurchaseDetails(async(target,detailMap)=>{
@@ -571,6 +574,7 @@ async function openMapping(){
  }catch(e){stockStatus(e.message,true)}
 }
 async function createMissingProductsFile(){
+ if(window.AutoTaxRequirePaid?.()===false)return;
  try{
   if(stockPlatform!=='tendoo')throw Error('Tạo thêm sản phẩm hiện dùng mẫu Tendoo.');
   await window.AutoTaxHeavy?.ensureExport('excel');
@@ -594,6 +598,7 @@ async function persistMappings(){
  scheduleMismatchCheck();
 }
 async function exportStock(single=false){
+ if(window.AutoTaxRequirePaid?.()===false)return;
  try{
   await window.AutoTaxHeavy?.ensureExport('stock');
   if(!globalThis.Xlsx?.buildXlsx)throw Error('Bộ tạo Excel chưa tải được.');
@@ -690,7 +695,7 @@ function init(){
  updateDateSortHeader();
  $('visibleKind')?.addEventListener('change',event=>setKind(event.target.value));
  $('resyncInvoices')?.addEventListener('click',async()=>{
-  if(app()?.busy()||window.AutoTaxTier?.free_only)return;
+  if(app()?.busy()||window.AutoTaxRequirePaid?.()===false)return;
   const menu=$('atLedgerActions');if(menu)menu.open=false;
   try{await app().resyncInvoices(syncRows());}catch(error){app()?.show(error.message||String(error));}
  });

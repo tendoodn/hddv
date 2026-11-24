@@ -94,7 +94,7 @@ function render(){
  const display=visible.slice((page-1)*pageSize,page*pageSize);
  // Read details only for the displayed page; use canonical authenticated cache.
  const app=window.WebInvoiceApp;
- if(!app?.busy?.()&&display.length){
+ if(window.AutoTaxTier?.free_only!==true&&!app?.busy?.()&&display.length){
   const needed=display.filter(row=>{
    const id=JSON.stringify([row.kind,row.form,row.khhdon,row.shdon,row.nbmst,row.nmmst]);
    if(requestedDetails.has(id)||app.peekDetail?.(row))return false;
@@ -191,6 +191,7 @@ function build(){
  $('liteRows').addEventListener('change',e=>{
   const check=e.target.closest('input[data-imported-key]');
   if(!check)return;
+  if(window.AutoTaxRequirePaid?.()===false){check.checked=imported.has(check.dataset.importedKey);return;}
   const key=String(check.dataset.importedKey||'');
   if(!key)return;
   if(check.checked)imported.add(key);else imported.delete(key);

@@ -588,3 +588,12 @@ test('R117d only explicit resync bypasses XML cache and preserves date controls'
  assert.match(web,/if\(validOriginalXml\(cached\)\)\{summary.cached\+\+;summarize\(row,cached\);continue;\}/);
  assert.doesNotMatch(sync,/setVnDate|await search\(/);assert.match(sync,/await ensurePermission\(mst\)/);assert.match(sync,/primeInvoiceXml\(targets,scope,\{force:true\}\)/);assert.match(sync,/day>=range.from&&day<=range.to/);
 });
+
+test('R118c free web navigation is not redirected; paid exports and PDF controls remain gated',()=>{
+ const web=read('web/web.js'),pdf=read('web/pdf-preview-v120a.js');
+ assert.doesNotMatch(web,/warnTracuuHome|chỉ tra cứu tại bản Lite/);
+ assert.match(web,/window.AutoTaxRequirePaid=requirePaid/);assert.match(web,/Tài khoản chưa có gói sử dụng chỉ có thể xem trước hoá đơn/);
+ assert.match(web,/if\(!requirePaid\(\)\)return;/);
+ assert.match(web,/if\(isTracuuOnly\(\)\)throw Error\('Gói TRACUU 0Đ không có quyền tải tệp/);
+ assert.match(pdf,/button.hidden=free/);assert.match(pdf,/!mobile&&!freeOnly\(\)/);
+});

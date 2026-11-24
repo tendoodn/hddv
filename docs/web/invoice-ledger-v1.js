@@ -160,16 +160,16 @@ function drawTags(){
 function link(text,data,key,cls=''){const b=btn(text,'at-ledger-link '+cls);b.dataset[data]=key;return b}
 const originalXml=d=>d?.xml instanceof Uint8Array&&d.xml.length?d.xml:null;
 const xmlFailed=d=>!!d&&(!!d.error||(!d.xmlCached&&!originalXml(d)&&!!d.diagnostics?.xml&&d.diagnostics.xml!=='not_applicable'));
-function comingSoon(title){$('atLedgerComingTitle').textContent=title;$('atLedgerComingText').textContent='Tính năng đang phát triển.';$('atLedgerComingSoon').showModal()}
+function comingSoon(title){if(window.AutoTaxRequirePaid?.()===false)return;$('atLedgerComingTitle').textContent=title;$('atLedgerComingText').textContent='Tính năng đang phát triển.';$('atLedgerComingSoon').showModal()}
 async function rowTask(row,button,kind){
- const a=api.app();if(!a||a.busy()||window.AutoTaxTier?.free_only)return;
+ const a=api.app();if(!a||a.busy()||window.AutoTaxRequirePaid?.()===false)return;
  button.disabled=true;
  try{if(kind==='sync')await a.resyncInvoice(row);else await a.exportInvoicePair(row)}
  catch(e){a.show(e.message||String(e))}
  finally{button.disabled=false;api.redraw()}
 }
 async function xml(row,button){
- const a=api.app();if(!a||a.busy()||window.AutoTaxTier?.free_only)return;
+ const a=api.app();if(!a||a.busy()||window.AutoTaxRequirePaid?.()===false)return;
  const requestScope=scopeId();button.disabled=true;
  try{
   const detail=await a.fetchDetail(row);if(!requestScope||requestScope!==scopeId())throw Error('Tài khoản hoặc MST đã thay đổi.');const file=originalXml(detail);
@@ -223,6 +223,7 @@ function syncExcelViewport(){
  dialog.style.setProperty('--autotax-pdf-center-y',(v.top+v.height/2)+'px');
 }
 async function openExcel(){
+ if(window.AutoTaxRequirePaid?.()===false)return;
  try{await window.AutoTaxHeavy.ensureExport('excel');excelHeaders=window.Report.detailHeaders();excelOwner=configKey();if(!excelOwner)throw Error('Cần đăng nhập.');
  excelDraft=cleanExcel(savedExcelColumns());$('atExcelSearch').value='';drawExcel();syncExcelViewport();$('atLedgerExcelDialog').showModal()}
  catch(e){api.app()?.show('Không mở được cấu hình Excel: '+e.message)}
@@ -281,7 +282,7 @@ function init(callbacks){
  $('atLedgerClearFilters').addEventListener('click',()=>{reset();api.refresh()});
  $('atLedgerBulkExpense').addEventListener('click',()=>{const picked=api.picked();$('atLedgerActions').open=false;if(!showExpense){$('atLedgerExpenseToggle').checked=true;showExpense=true;optionalCol('expense',true)}openExpense(picked)});
  $('atLedgerBulkTags').addEventListener('click',()=>{const picked=api.picked();$('atLedgerActions').open=false;if(!showTags){$('atLedgerTagsToggle').checked=true;showTags=true;api.refresh()}openTags(picked)});
- $('exportPdfXmlPairs').addEventListener('click',async()=>{if(api.app()?.busy()||window.AutoTaxTier?.free_only)return;$('atLedgerActions').open=false;try{await api.app().exportInvoicePairs(api.picked())}catch(e){api.app()?.show(e.message||String(e))}});
+ $('exportPdfXmlPairs').addEventListener('click',async()=>{if(api.app()?.busy()||window.AutoTaxRequirePaid?.()===false)return;$('atLedgerActions').open=false;try{await api.app().exportInvoicePairs(api.picked())}catch(e){api.app()?.show(e.message||String(e))}});
  bindExcel();
  const viewportChanged=()=>{placePopover();if($('atLedgerExcelDialog').open)syncExcelViewport()};
  window.addEventListener('resize',viewportChanged,{passive:true});window.addEventListener('scroll',viewportChanged,{passive:true,capture:true});

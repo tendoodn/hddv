@@ -8,6 +8,7 @@
    for(const id of ['downloadInvoicePdfPreview','quickCaptureInvoicePdf']){
      const button=$(id);if(!button)continue;
      button.hidden=free;
+     if(free)button.style.setProperty('display','none','important');else button.style.removeProperty('display');
      button.setAttribute('aria-hidden',String(free));
      if(free)button.disabled=true;
    }
@@ -232,10 +233,10 @@
     canvasHost.hidden=true;
     const mobile=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)||
       window.matchMedia('(pointer:coarse)').matches;
-    if(!mobile){frame.src=url+'#view=FitH';frame.hidden=false;}
+    if(!mobile&&!freeOnly()){frame.src=url+'#view=FitH';frame.hidden=false;}
     else{frame.removeAttribute('src');frame.hidden=true;}
     status.hidden=false;
-    status.textContent=mobile?
+    status.textContent=freeOnly()?'Không tải được bộ xem PDF. Vui lòng thử lại.':mobile?
       'Chế độ xem PDF chưa tải được. Bạn có thể bấm “Tải PDF” để xem bằng trình đọc tệp trên điện thoại, không cần cài plugin.' :
       'Bộ xem PDF trực tiếp chưa tải được; đang thử bộ xem tích hợp hoặc tải PDF phía trên.';
     console.warn('PDF.js preview unavailable:',pdfError);

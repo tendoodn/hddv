@@ -73,7 +73,7 @@ export async function onRequestPost({request}){
    const permitted=await check.json().catch(()=>null);
    let freeOnlyAuthorized=false;
    if(permitted?.allowed!==true){
-    if(input?.appSurface!=='lite')return reply({error:permitted?.reason||'mst_not_authorized'},403);
+    if(!['lite','full'].includes(input?.appSurface))return reply({error:permitted?.reason||'mst_not_authorized'},403);
     const free=await fetch(SUPABASE+'/rest/v1/rpc/autotax_tracuu_verify_v1',{
       method:'POST',headers:{authorization,apikey:APIKEY,'content-type':'application/json'},
       body:JSON.stringify({p_mst:mst}),redirect:'manual',signal:AbortSignal.timeout(9000)

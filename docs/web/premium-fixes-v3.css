@@ -92,6 +92,7 @@ html:not(.autotax-auth-gated) .search-card :is(.field input,.field select),
 html:not(.autotax-auth-gated) .result-card :is(input:not([type=checkbox]),select) {
  color:var(--at-ink)!important;background:var(--at-field)!important;border-color:var(--at-border)!important;
 }
+html:not(.autotax-auth-gated) .invoice-stats>div {background:var(--at-raised)!important}
 /* Recreate the intended visual ornament using a local vector invoice composition. */
 #webLoginDialog .at-invoice-art {
  height:clamp(110px,24vh,255px)!important;min-height:0!important;

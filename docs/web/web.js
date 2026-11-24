@@ -240,36 +240,7 @@ async function cfBetaAllowed(token,user,signal){
  }
  return cfBetaStatusPromise;
 }
-// Authentication has its own bounded, cancellable lifecycle. Invoice GET retains its existing transport policy.
-let taxLoginController=null;
-function boundedTaxStep(label,work,parentSignal,ms=30000){
- return new Promise((resolve,reject)=>{
-  const controller=new AbortController();
-  let settled=false,timer;
-  const finish=(error,value)=>{
-   if(settled)return;settled=true;clearTimeout(timer);
-   parentSignal?.removeEventListener('abort',cancel);
-   if(error){controller.abort();reject(error)}else resolve(value);
-  };
-  const cancel=()=>finish(Error('Đã dừng xác thực cổng Thuế.'));
-  if(parentSignal?.aborted){cancel();return}
-  parentSignal?.addEventListener('abort',cancel,{once:true});
-  timer=setTimeout(()=>finish(Error(label+' quá thời gian chờ ('+Math.round(ms/1000)+' giây). Vui lòng thử lại.')),ms);
-  Promise.resolve().then(()=>{if(controller.signal.aborted)throw Error('Đã dừng xác thực cổng Thuế.');return work(controller.signal)}).then(value=>finish(null,value),error=>finish(error));
- });
-}
-async function boundedTaxResponse(label,request,signal){
- return boundedTaxStep(label,async activeSignal=>{
-  const response=await request(activeSignal);
-  const body=await response.text();
-  return new Response([204,205,304].includes(response.status)?null:body,{status:response.status,statusText:response.statusText,headers:response.headers});
- },signal);
-}
 async function authedRequest(op,data={},signal){
- if(op==='captcha'||op==='authenticate')return boundedTaxResponse(op==='captcha'?'Lấy CAPTCHA':'Xác thực cổng Thuế',s=>authedRequestCore(op,data,s),signal);
- return authedRequestCore(op,data,signal);
-}
-async function authedRequestCore(op,data={},signal){
  const {data:sessionData}=await client.auth.getSession();
  const token=sessionData?.session?.access_token;
  if(!token)throw Error('Phiên AutoTax đã hết hạn. Vui lòng đăng nhập lại ở trang tài khoản.');
@@ -401,34 +372,31 @@ async function getCaptcha(options={}){
   captchaGateway='supabase';
   let res=null,lastMessage='';
   try{
-   res=await authedRequest('captcha',{},options.signal);
+   res=await authedRequest('captcha');
    if(!res.ok)lastMessage=await messageOf(res.clone());
   }catch(error){lastMessage=String(error?.message||error)}
-  if(options.signal?.aborted)throw Error('Đã dừng xác thực cổng Thuế.');
   // Use the same Cloudflare edge for CAPTCHA and matching authentication.
   // Do not try the fallback on revoked/unauthorized AutoTax sessions.
   if(!res?.ok&&(!res||[502,503,504].includes(res.status))){
    try{
-    const {data:{session}}=await boundedTaxStep('Kiểm tra phiên AutoTax',()=>client.auth.getSession(),options.signal,10000);
+    const {data:{session}}=await client.auth.getSession();
     const token=session?.access_token;
     if(token){
-     const alternative=await boundedTaxResponse('Lấy CAPTCHA qua Cloudflare',signal=>fetch(CF_GDT_AUTH,{method:'POST',cache:'no-store',signal,
+     const alternative=await fetch(CF_GDT_AUTH,{method:'POST',cache:'no-store',
       headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
-      body:JSON.stringify({op:'captcha'})}),options.signal);
+      body:JSON.stringify({op:'captcha'})});
      if(alternative.ok){res=alternative;captchaGateway='cloudflare';}
      else lastMessage=await messageOf(alternative.clone());
     }
    }catch(error){lastMessage=String(error?.message||error)}
   }
-  if(options.signal?.aborted)throw Error('Đã dừng xác thực cổng Thuế.');
   if(!res?.ok)throw Error(lastMessage||'Không lấy được CAPTCHA từ cổng Thuế.');
   const data=await res.json().catch(()=>null);if(!data?.key||!data?.content)throw Error('Cổng Thuế chưa trả mã xác nhận hoặc ảnh CAPTCHA.');
   const svg=normalizeCaptchaSvg(data.content);captchaUrl=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));
   const img=$('captchaImage');img.src=captchaUrl;await img.decode();if(!img.naturalWidth)throw Error('Không hiển thị được ảnh CAPTCHA nhận từ cổng Thuế.');
   captchaKey=String(data.key);captchaSession=String(data.session||'').slice(0,3500);captchaIssuedAt=Date.now();$('captchaInput').value='';
   $('captchaImage').hidden=true;$('captchaBox').hidden=true;
-  let result=null;try{const solver=await boundedTaxStep('Nạp bộ nhận dạng CAPTCHA',()=>window.HDDT?.ensureCaptchaSolver?.(),options.signal,10000);result=solver?.solve?.(svg)||window.SvgCaptcha?.solve?.(svg)||null}catch(error){console.warn('Không nạp được bộ giải CAPTCHA tự động:',error?.message||error)}
-  if(options.signal?.aborted)throw Error('Đã dừng xác thực cổng Thuế.');
+  let result=null;try{const solver=await window.HDDT?.ensureCaptchaSolver?.();result=solver?.solve?.(svg)||window.SvgCaptcha?.solve?.(svg)||null}catch(error){console.warn('Không nạp được bộ giải CAPTCHA tự động:',error?.message||error)}
   const text=String(result?.text||'').trim(),confidence=Number(result?.confidence||0);
   captchaRecognitionScore=result&&Number.isFinite(Number(result.confidence))?
    Math.max(0,Math.min(100,Math.round(confidence))):null;
@@ -677,19 +645,11 @@ async function refreshAccountCore(epoch){
  }
 }
 async function signIntoTax(mst){
- const controller=new AbortController();taxLoginController=controller;
- try{return await signIntoTaxCore(mst,controller.signal)}
- finally{if(taxLoginController===controller)taxLoginController=null;}
-}
-async function signIntoTaxCore(mst,signal){
- const check=()=>{if(signal.aborted||stopped)throw Error('Đã dừng xác thực cổng Thuế.');};
  const username=mst;
- if(!$('gdtPassword').value)await boundedTaxStep('Đọc hồ sơ MST',()=>window.GdtVault?.select(mst),signal,15000);
- check();
+ if(!$('gdtPassword').value)await window.GdtVault?.select(mst);
  const password=$('gdtPassword').value;
  if(!password)throw Error('Hồ sơ chưa có mật khẩu cổng Thuế. Mở Quản lý MST → Sửa để cập nhật.');
- if(!captchaKey||Date.now()-captchaIssuedAt>120000){progress('Đang lấy CAPTCHA cổng Thuế…');await getCaptcha({signal});}
- check();
+ if(!captchaKey||Date.now()-captchaIssuedAt>120000)await getCaptcha();
  if(!captchaKey)throw Error('Không lấy được CAPTCHA từ cổng Thuế. Hãy bấm Đổi mã và thử lại.');
  const getValue=()=>$('captchaInput').value.trim()||(captchaMode==='automatic'?captchaValue:'');
  if(!getValue()){
@@ -706,28 +666,23 @@ async function signIntoTaxCore(mst,signal){
    const key=captchaKey;
    captchaKey='';captchaValue='';
    const session=captchaSession;captchaSession='';
-   const res=await authedRequest('authenticate',{username,password,ckey:key,cvalue,session},signal);
-   check();
+   const res=await authedRequest('authenticate',{username,password,ckey:key,cvalue,session});
    if(res.ok){
     const json=await res.json().catch(()=>({}));
     const token=extractToken(json),sub=tokenMst(token);
     if(!token||!sub)throw Error('Cổng Thuế chưa trả phiên đăng nhập hợp lệ. Vui lòng kiểm tra tên đăng nhập và dịch vụ kết nối.');
     if(sub!==mst)throw Error('MST đăng nhập cổng Thuế khác MST hồ sơ AutoTax đang chọn.');
-    check();govtToken=token;govtMst=mst;$('captchaBox').hidden=true;
-    progress('Cổng Thuế đã xác thực · đang cập nhật hồ sơ MST…');
+    govtToken=token;govtMst=mst;$('captchaBox').hidden=true;
     // Login only saves the MST profile; granting a paid whitelist slot
     // is requested explicitly on the FIRST invoice search, not at GDT login.
     if(!sharedAllowedMsts.includes(mst)&&!profileMsts.includes(mst)){
-     const registration=await boundedTaxStep('Lưu hồ sơ MST',s=>client.rpc('addon_add_mst_profile_v33',{p_mst:mst}).abortSignal(s),signal,15000);
-     check();
+     const registration=await client.rpc('addon_add_mst_profile_v33',{p_mst:mst});
      if(registration.error)throw Error('Đã vào cổng Thuế nhưng không lưu được hồ sơ MST: '+registration.error.message);
      profileMsts.push(mst);
     }
-    const vaultSaved=await boundedTaxStep('Đồng bộ mật khẩu MST',()=>window.GdtVault?.saveAfterLogin(mst,password),signal,20000);
-    check();
+    const vaultSaved=await window.GdtVault?.saveAfterLogin(mst,password);
     if(vaultSaved?.changed&&profileMsts.includes(mst)){
-     const {error:stampError}=await boundedTaxStep('Lưu mốc mật khẩu MST',s=>client.rpc('addon_mark_mst_password_updated',{p_mst:mst}).abortSignal(s),signal,15000);
-     check();
+     const {error:stampError}=await client.rpc('addon_mark_mst_password_updated',{p_mst:mst});
      if(stampError)console.warn('Chưa lưu được mốc mật khẩu:',stampError.message);
     }
     $('gdtStatus').textContent='Đã xác thực cổng Thuế cho MST '+mst+' · phiên chỉ ở bộ nhớ tab.';
@@ -736,17 +691,15 @@ async function signIntoTaxCore(mst,signal){
      'CAPTCHA nhập thủ công đã được cổng Thuế chấp nhận.',true);
     // A first-time grant decision is shared across Web and Chrome Add-on.
     // Do not automatically grant an MST simply because login succeeded.
-    progress('Đang cập nhật quyền sử dụng AutoTax…');
-    await boundedTaxStep('Cập nhật quyền sử dụng',()=>refreshAccount(),signal,20000);
-    check();
+    await refreshAccount();
     // TRACUU Lite does not consume a paid MST slot or ask for one.
     if(!isTracuuOnly()&&!sharedAllowedMsts.includes(mst))await ensureFirstTimeMstConsent(mst);
     return;
    }
    const message=await messageOf(res);
-   const captchaRejected=/captcha|mã xác nhận|mã kiểm tra|cvalue|ckey/i.test(message)&&![502,503,504].includes(res.status);
+   const captchaRejected=/captcha|mã xác nhận|mã kiểm tra|cvalue|ckey/i.test(message);
    const retry=usingAuto&&captchaRejected&&attempt===0;
-   if(captchaRejected){await getCaptcha({signal});check();}
+   await getCaptcha();
    if(retry&&captchaMode==='automatic'){
     progress('CAPTCHA chưa được chấp nhận, đang thử lại một lần với mã mới…');
     continue;
@@ -1023,7 +976,7 @@ async function search(e,{forceXml=false}={}){
     openMissingMstPermission(mst)){
    // Dialog with the grant action replaces the passive error banner.
    progress('MST '+mst+' cần được cấp quyền trước khi tra cứu.');
-  }else {progress(msg);show(quotaExceededDuringSearch?QUOTA_MESSAGE:msg);}
+  }else show(quotaExceededDuringSearch?QUOTA_MESSAGE:msg);
  }
  finally{
   // Even on Stop/Error, successfully authorized batches may have consumed
@@ -1418,10 +1371,10 @@ function init(){
   catch(error){if(error.name!=='AbortError')show(error.message)}
  });
  $('searchBtn').addEventListener('click',()=>{
-  if(busy){stopped=true;taxLoginController?.abort();progress('Đã yêu cầu dừng tra cứu…');return}
+  if(busy){stopped=true;progress('Đã yêu cầu dừng tra cứu…');return}
   $('searchBtn').closest('form').requestSubmit();
  });
- $('stopBtn').addEventListener('click',()=>{if(!busy){$('progress').hidden=true;return}stopped=true;taxLoginController?.abort();progress('Đang dừng sau yêu cầu hiện tại…')});
+ $('stopBtn').addEventListener('click',()=>{if(!busy){$('progress').hidden=true;return}stopped=true;progress('Đang dừng sau yêu cầu hiện tại…')});
  $('reloadCaptcha').addEventListener('click',getCaptcha);
  $('retryConnectionBtn').addEventListener('click',async()=>{
   // A user-requested retry tries a different supported Supabase Edge region once.

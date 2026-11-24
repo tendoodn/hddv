@@ -54,7 +54,7 @@ html.at-liquid-glass-v17 body>#atLiquidGlass::after{
  50%{transform:translate3d(-5%,5%,0) scale(1)}
  100%{transform:translate3d(8%,1%,0) scale(1.09)}
 }
-@media(prefers-reduced-motion:reduce),(pointer:coarse){
+@media(prefers-reduced-motion:reduce){
  html.at-liquid-glass-v17 body>#atLiquidGlass::before,
  html.at-liquid-glass-v17 body>#atLiquidGlass::after{
   animation:none!important;will-change:auto!important;transform:none!important

@@ -449,7 +449,9 @@ html[data-at-theme="dark"] body .result-page-nav :is(.result-page-size-label,#re
 /* Desktop compact density. Viewport-sized top-layer controls cancel this zoom
    exactly once, so their geometry uses real CSS viewport coordinates. */
 @supports (zoom: .8) {
- html:where(:not(.at-r25-compact-type)).at-workspace-route:not(.autotax-auth-gated) body:is(.autotax-web-main,.at-lite-page) {zoom:.8!important;--at-top-layer-zoom:1.25;min-height:125dvh!important}
+ @media (min-width:1101px) and (pointer:fine) {
+  html.at-workspace-route:not(.autotax-auth-gated) body:is(.autotax-web-main,.at-lite-page) {zoom:.8!important;--at-top-layer-zoom:1.25;min-height:125dvh!important}
+ }
 }
 .password-wrap{height:49px!important;min-height:49px!important}
 #searchBtn.search-btn{
@@ -569,7 +571,7 @@ body.autotax-web-main::after{content:none!important}
 
 /* 2026-11-10 desktop homepage v3: left credentials split into MST/password,
    right search column. All mobile, Lite, PWA and APK rules remain untouched. */
-@media (hover:hover) and (pointer:fine) {
+@media (min-width:1024px) and (hover:hover) and (pointer:fine) and (display-mode:browser) {
 
   /* Tighten the four search totals without hiding any numeric data. */
   body.autotax-web-main #results .invoice-stats {
@@ -577,13 +579,13 @@ body.autotax-web-main::after{content:none!important}
   }
   body.autotax-web-main #results .invoice-stats > div {
     min-height:0!important;height:auto!important;
-    padding:7px 10px!important;
+    padding:9px 11px!important;
   }
   body.autotax-web-main #results .invoice-stats span {
     font-size:11px!important;margin:0 0 4px!important;line-height:1.25!important;
   }
   body.autotax-web-main #results .invoice-stats strong {
-    font-size:clamp(20px,1.9vw,28px)!important;line-height:1.12!important;
+    font-size:clamp(27px,2.88vw,36px)!important;line-height:1.12!important;
     margin:0!important;
   }
   body.autotax-web-main #results .invoice-stats .k-ratio-source {
@@ -607,6 +609,7 @@ body.autotax-web-main::after{content:none!important}
 }
 
 /* Visibility guard: an author-level flex/grid rule must never reveal a hidden field. */
+#openingStockControl[hidden]{display:none!important}
 /* The K formula belongs on the same heading line as the K label. */
 #results .invoice-stats .k-ratio-heading {
   display:flex!important;align-items:baseline!important;
@@ -618,8 +621,14 @@ body.autotax-web-main::after{content:none!important}
   display:inline!important;flex:0 0 auto!important;
   margin:0!important;font-size:11px!important;line-height:1.3!important;
 }
+#results .invoice-stats .k-ratio-heading > .k-ratio-source {
+  display:inline!important;flex:0 1 auto!important;
+  margin:0!important;min-width:0!important;
+  color:#aeb2bd!important;font-size:10px!important;
+  line-height:1.3!important;overflow-wrap:normal!important;
+}
 #results .invoice-stats .k-ratio-card {
-  padding-block:7px!important;
+  padding-block:8px!important;
 }
 #results .invoice-stats .k-ratio-card > strong {
   margin:0!important;
@@ -646,17 +655,17 @@ body.autotax-web-main::after{content:none!important}
 
 /* Mobile/PWA/APK readability: scale readable Web copy without squeezing wide tables. */
 @media (max-width:900px), (pointer:coarse) {
- html.at-r25-compact-type body.autotax-web-main .search-card,
- html.at-r25-compact-type body.autotax-web-main .result-card {font-size:14px!important;line-height:1.4!important}
+ body.autotax-web-main .search-card,
+ body.autotax-web-main .result-card {font-size:17px!important;line-height:1.48!important}
 body.autotax-web-main .field>label,
  body.autotax-web-main .result-help,
  body.autotax-web-main .result-head p,
  body.autotax-web-main .captcha-info span,
- body.autotax-web-main #notice:not([hidden]){font-size:14px!important;line-height:1.4!important}
+ body.autotax-web-main #notice:not([hidden]){font-size:16px!important;line-height:1.45!important}
  body.autotax-web-main .field input:not([type=checkbox]),
- body.autotax-web-main .captcha-row input {font-size:16px!important}
+ body.autotax-web-main .captcha-row input {font-size:18px!important}
  body.autotax-web-main .exports button,
- body.autotax-web-main .result-card button {font-size:13px!important;min-height:34px}
+ body.autotax-web-main .result-card button {font-size:16px!important;min-height:42px}
  body.autotax-web-main #results .table-wrap {
    max-width:100%;overflow-x:auto!important;overflow-y:auto;
    -webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;
@@ -984,4 +993,4 @@ html[data-at-theme="light"] body.autotax-web-main #results .table-wrap{
  box-shadow:0 18px 44px rgba(33,48,76,.18),0 4px 12px rgba(33,48,76,.08);
 }
 
-@media(max-width:1023px),(pointer:coarse){html.at-r25-compact-type body.autotax-web-main #results .invoice-stats strong{font-size:clamp(16.8px,4.8vw,21.6px)!important;line-height:1.2!important}}
+@media(max-width:1023px),(pointer:coarse){body.autotax-web-main #results .invoice-stats strong{font-size:clamp(16.8px,4.8vw,21.6px)!important;line-height:1.2!important}}

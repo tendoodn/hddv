@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="vi" class="at-liquid-glass-v17 autotax-auth-gated at-workspace-route at-lite-workspace-theme">
 <head>
-<script src="/auth-start-v19.js?v=20261121-account-routes20"></script>
+<script src="/auth-start-v19.js?v=20261124-r114"></script>
 <script src="/theme-browser-v13.js?v=20261124-inbox-r95"></script>
 <script src="/autotax-contract.js?v=1.3.0.1"></script>
 <meta name="application-version" content="1.3.0.1">
@@ -63,9 +63,9 @@
 <link rel="preload" href="../web/hddt-api.js?v=20261123-xml-r63" as="script">
 <link rel="preload" href="../web/vault.js?v=20261124-query-share-v6" as="script">
 <link rel="preload" href="../web/invoice-cache-v120.js?v=20261124-xmlsync-r103" as="script">
-<link rel="preload" href="../web/web.js?v=20261124-r113" as="script">
+<link rel="preload" href="../web/web.js?v=20261124-r114" as="script">
 <link rel="preload" href="../lite/lite.js?v=20261109clamp1249" as="script">
-<link rel="stylesheet" href="../web/web.css?v=20261124-r112">
+<link rel="stylesheet" href="../web/web.css?v=20261124-r114">
 <link rel="preconnect" href="https://img.vietqr.io">
 <link rel="dns-prefetch" href="//img.vietqr.io">
 <style>
@@ -81,7 +81,7 @@ html.autotax-lite-no-pinch #autotaxPwaLaunch{position:fixed;inset:0;z-index:2147
 #autotaxPwaLaunch span{font:700 19px/1.25 system-ui,-apple-system,Segoe UI,sans-serif;color:#dbeafe}
 #autotaxPwaLaunch.autotax-launch-hide{opacity:0;visibility:hidden;transition:opacity .22s ease,visibility .22s ease}
 </style><style>.topbar .logo{font-size:18px!important;font-weight:900;letter-spacing:.04em}.topbar .logo span{font-size:15px!important;font-weight:900}@media(max-width:600px){.topbar .logo{font-size:16px!important}.topbar .logo span{font-size:12px!important}.topbar .logo img{width:36px;height:36px}}</style><script>window.AutoTaxLite=true;</script>
-<link rel="stylesheet" href="../lite/lite.css?v=20261124-r111">
+<link rel="stylesheet" href="../lite/lite.css?v=20261124-r114">
 <style id="autotax-pdf-preview-mobile-v120">
 #invoicePdfPreviewDialog{background:#101a28;color:#f8fafc;border:1px solid #53657b;border-radius:12px;overflow:hidden}
 #invoicePdfPreviewDialog::backdrop{background:#030712c9}
@@ -343,17 +343,14 @@ body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-
 @media(max-width:600px){body .topbar a.logo img.autotax-wordmark,body header a.brand img.autotax-wordmark{width:clamp(118px,32vw,155px)!important;max-height:38px!important}body .topbar a.logo>span,body header a.brand>span{font-size:10px!important}}
 </style>
 <link rel="stylesheet" href="../web/login-redesign-v1.css?v=20261120-layoutv2">
-<link rel="stylesheet" href="../web/workspace-theme-v1.css?v=20261124-r112">
-<link rel="stylesheet" href="../web/premium-workspace-v2.css?v=20261124-r112">
+<link rel="stylesheet" href="../web/workspace-theme-v1.css?v=20261124-r114">
+<link rel="stylesheet" href="../web/premium-workspace-v2.css?v=20261124-r114">
 <link rel="stylesheet" href="../web/premium-auth-v2.css?v=20261120-layoutv2">
-<link rel="stylesheet" href="../web/premium-fixes-v3.css?v=20261124-r112">
+<link rel="stylesheet" href="../web/premium-fixes-v3.css?v=20261124-r114">
 <link rel="stylesheet" href="../web/visual-hotfix-v4.css?v=20261124-query-clean-v2">
 <style id="at-protected-route-v19">
  html.at-workspace-route.autotax-auth-gated body>main.wrap{display:none!important}
  html.at-workspace-route.autotax-auth-gated body>.autotax-public-footer{display:none!important}
- #atAuthRecovery{display:none}
- html.at-workspace-route.autotax-auth-gated #atAuthRecovery{display:grid;position:fixed;inset:0;z-index:2;place-content:center;justify-items:center;gap:12px;text-align:center;padding:20px;color:var(--at-ink,#17202e);font:14px/1.5 system-ui}
- #atAuthRecovery a{color:#fff;background:#b40d27;padding:9px 18px;border-radius:9px;text-decoration:none}
  </style>
 <link rel="stylesheet" href="../web/workspace-refine-v6.css?v=20261123-cssr35">
 <link rel="stylesheet" href="../web/ui-clean-v10.css?v=20261124-query-clean-v2">
@@ -363,29 +360,28 @@ body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-
 <link rel="stylesheet" href="/web/sidebar-pricing-v14.css?v=20261124-pricing-r102">
 <script defer src="/brand-browser-v13.js?v=20261121-brand-icon17"></script>
 <link rel="stylesheet" href="/ui-v15.css?v=20261124-inbox-r95">
-<link rel="stylesheet" href="/web/liquid-glass-v17.css?v=20261124-r112">
+<link rel="stylesheet" href="/web/liquid-glass-v17.css?v=20261124-r114">
 <link rel="stylesheet" href="/web/auth-glass-contrast-v18.css?v=20261124-ledger-v3">
 <link rel="stylesheet" href="/web/mobile-fit-v20.css?v=20261121-pdf-pinch22">
 <meta name="autotax-ui-build" content="20261121-ux132">
 
 <!-- AutoTax R25: route-wide browser interaction guard and responsive type. -->
 <link rel="stylesheet" href="/web/cta-led-mobile-r25.css?v=20261123-clean-r33">
-<script src="/web/mobile-display-r25.js?v=20261124-r112"></script>
+<script defer src="/web/mobile-display-r25.js?v=20261124-r114"></script>
 <script defer src="/assets/content-protection-v1.js?v=20261123-secure1"></script>
 <link rel="stylesheet" href="/web/ux-fixes-v132.css?v=20261124-query-clean-v2">
 <link rel="stylesheet" href="/web/account-contrast-r31.css?v=20261124-chat-r97">
-<link rel="stylesheet" href="/web/sidebar-avatar-v24.css?v=20261124-r113">
+<link rel="stylesheet" href="/web/sidebar-avatar-v24.css?v=20261124-r114">
 <link rel="stylesheet" href="/web/autotax-splash-r41.css?v=20261123-r41">
 <script defer src="/web/autotax-splash-r41.js?v=20261123-r41"></script>
 <link rel="stylesheet" href="/web/pdf-viewer-center-r45.css?v=20261124-filters-r104">
-<link rel="stylesheet" href="/web/query-controls-v1.css?v=20261124-r113">
+<link rel="stylesheet" href="/web/query-controls-v1.css?v=20261124-r114">
 </head>
 <body class="at-lite-page">
 <div id="atLiquidGlass" aria-hidden="true"></div>
-<div id="atAuthRecovery" role="status"><span>Đang xác minh phiên AutoTax…</span><a href="/signin/?manual=1&amp;next=%2Flite%2F">Mở trang đăng nhập</a></div>
 
 <style>
-#autotaxZaloDock{position:fixed;z-index:80;top:calc(15px * var(--at-top-layer-zoom,1));right:12px;display:flex;align-items:flex-start;gap:6px;transition:transform .22s ease}
+#autotaxZaloDock{position:fixed;z-index:80;top:78px;right:12px;display:flex;align-items:flex-start;gap:6px;transition:transform .22s ease}
 #autotaxZaloDock.collapsed{transform:translateX(calc(100% - 47px))}
 #autotaxZaloDock>a{background:#0564dc;border:1px solid #c0e7ff;color:white;text-decoration:none;padding:10px 12px;border-radius:12px;font-size:13px;font-weight:700;box-shadow:0 2px 14px #0002}
 #autotaxZaloSlide{background:#0564dc;color:#fff;border:1px solid #fff6;border-radius:12px;padding:9px;cursor:pointer;min-width:47px}
@@ -434,6 +430,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
   <details id="atCatalogSection"><summary title="Danh mục"><span class="at-side-icon" aria-hidden="true">▦</span><span class="at-side-copy">Danh mục</span></summary><div class="at-side-submenu">
    <button type="button" data-at-go="utils" title="Tiện ích"><span class="at-side-copy">Tiện ích</span></button>
    <button type="button" data-at-go="pricing" title="Báo giá"><span class="at-side-copy">Báo giá</span></button>
+   
   </div></details>
   <details id="atSettingsSection" class="at-side-section--settings" open><summary title="Thiết lập tài khoản"><span class="at-side-icon" aria-hidden="true">⚙</span><span class="at-side-copy">Thiết lập tài khoản</span></summary><div class="at-side-submenu">
     <button type="button" data-at-go="settings-profile" title="Cập nhật thông tin"><span class="at-side-copy">Cập nhật thông tin</span></button>
@@ -870,10 +867,10 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 <script src="../web/invoice-cache-v120.js?v=20261124-xmlsync-r103"></script>
 <script src="../member-cache-reset-v122.js?v=1127cache"></script>
 <script src="/profile-credential.js?v=20261108password12454"></script>
-<script src="/web/query-controls-v1.js?v=20261124-r113"></script>
+<script src="/web/query-controls-v1.js?v=20261124-r114"></script>
 <script src="../web/pdf-name-v121.js?v=20261120-test23-pngname"></script>
 <script src="../web/lazy-modules-v130.js?v=20261124-ledger-v2"></script>
-<script src="../web/web.js?v=20261124-r113"></script>
+<script src="../web/web.js?v=20261124-r114"></script>
 
 <script src="../web/web-results.js?v=20261124-layout-r106"></script>
 <script src="../web/pdf-source.js?v=20261120-web-standalone"></script>
@@ -890,10 +887,10 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 </dialog>
 <script src="/site-footer-v124.js?v=20261121-ux23"></script>
 <script src="/autotax-brand-contrast-v126.js?v=20261121-originalkeep-v15"></script>
-<script src="/web/premium-shell-v2.js?v=20261124-r111"></script>
+<script src="/web/premium-shell-v2.js?v=20261124-r114"></script>
 <script src="/web/pricing-native-v12.js?v=20261124-pricing-r102"></script>
 
 
  
- <script src="/web/sidebar-avatar-v24.js?v=20261124-r113"></script>
+ <script src="/web/sidebar-avatar-v24.js?v=20261124-r114"></script>
 </body></html>

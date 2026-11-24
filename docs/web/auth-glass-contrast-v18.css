@@ -275,9 +275,7 @@ padding:10px 14px!important;min-height:46px!important
  html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-bottom{
   display:flex!important;flex-direction:column!important
  }
- html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-foot{
-  display:block!important
- }
+
  html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar.at-premium-sidebar{
   overscroll-behavior:contain!important;background:var(--at-nav)!important
  }

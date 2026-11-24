@@ -1,6 +1,6 @@
 /* Canonical PDF frame: 2px on every edge of the actual visual viewport. */
 html body #invoicePdfPreviewDialog[open]{
- display:flex!important;flex-direction:column!important;position:fixed!important;
+ display:flex!important;flex-direction:column!important;position:fixed!important;zoom:var(--at-top-layer-zoom,1)!important;
  inset:auto!important;left:var(--autotax-pdf-center-x,50vw)!important;top:var(--autotax-pdf-center-y,50dvh)!important;right:auto!important;bottom:auto!important;
  margin:0!important;transform:translate(-50%,-50%)!important;translate:none!important;box-sizing:border-box!important;
  width:calc(var(--autotax-pdf-vw,100vw) - 4px)!important;height:calc(var(--autotax-pdf-vh,100dvh) - 4px)!important;

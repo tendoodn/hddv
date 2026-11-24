@@ -476,11 +476,11 @@ html[data-at-theme="dark"] body .result-page-nav :is(.result-page-size-label,#re
 #invoicePdfZoomValue{min-width:48px;text-align:center;font:700 11px/1.2 system-ui;color:#f8fafc}
 @media(max-width:640px){#invoicePdfCanvasPages{padding:8px}.invoice-pdf-zoom{order:-1;width:100%;justify-content:center}.invoice-pdf-actions{flex-wrap:wrap;justify-content:flex-end}}
 
-/* Desktop-only compact density (80% of previous effective CSS size).
-   Never zoom on Android/WebView/mobile where this damages fixed drawer positions. */
+/* Desktop compact density. Viewport-sized top-layer controls cancel this zoom
+   exactly once, so their geometry uses real CSS viewport coordinates. */
 @supports (zoom: .8) {
  @media (min-width:1101px) and (pointer:fine) {
-  html.at-workspace-route:not(.autotax-auth-gated) body:is(.autotax-web-main,.at-lite-page) {zoom:.8!important;min-height:125dvh!important}
+  html.at-workspace-route:not(.autotax-auth-gated) body:is(.autotax-web-main,.at-lite-page) {zoom:.8!important;--at-top-layer-zoom:1.25;min-height:125dvh!important}
  }
 }
 .password-wrap{height:49px!important;min-height:49px!important}

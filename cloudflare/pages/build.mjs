@@ -574,7 +574,7 @@ for(const page of ['index.html','lite/index.html','web/account-embedded.html']){
    'Retired selectors in '+file);
  }
  if(page!=='web/account-embedded.html'){
-  for(const asset of ['/web/web.css?v=20261124-query-clean-v2',
+  for(const asset of ['/web/web.css?v=20261124-viewport-r96',
    '/web/'+releaseAsset('sidebar-avatar-v24.css'),
    '/web/'+releaseAsset('sidebar-avatar-v24.js')])
    assert(html.includes(asset),'Stale CSS/JS URL on '+page+': '+asset);
@@ -655,7 +655,7 @@ for(const route of ['index.html','lite/index.html']){
   releaseAsset('sidebar-avatar-v24.css'),
   releaseAsset('sidebar-avatar-v24.js'),
   releaseAsset('premium-shell-v2.js'),
-  'web.css?v=20261124-query-clean-v2',
+  'web.css?v=20261124-viewport-r96',
   releaseAsset('account-contrast-r31.css')])
   assert(html.includes(uri),'Stale R40 asset: '+uri+' in '+route);
 }
@@ -683,7 +683,7 @@ for(const page of ['index.html','lite/index.html']){
  assert(code.includes('data-at-go="settings-profile"'),'Missing profile entry on '+page);
  assert(code.includes('not(#atSidebarEdgeToggle):not(#atSidebarToggle)'),
   'Old global hover translation still controls the sidebar: '+page);
- for(const uri of ['/web/web.css?v=20261124-query-clean-v2',
+ for(const uri of ['/web/web.css?v=20261124-viewport-r96',
    '/web/'+releaseAsset('sidebar-avatar-v24.css'),
    '/web/'+releaseAsset('premium-shell-v2.js')])
   assert(code.includes(uri),'Stale R39 asset on '+page+': '+uri);

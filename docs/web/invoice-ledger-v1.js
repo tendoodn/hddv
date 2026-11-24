@@ -50,11 +50,29 @@ function inputFilter(k,placeholder){
  const i=element('input');i.type='search';i.placeholder=placeholder;i.setAttribute('aria-label','Lọc '+placeholder);i.value=filters[k]||'';
  i.addEventListener('input',()=>{filters[k]=i.value;api.refresh()});return i;
 }
+let activePopover=null;
+function viewportBounds(){
+ const vv=window.visualViewport;
+ return {left:vv?.offsetLeft||0,top:vv?.offsetTop||0,width:vv?.width||innerWidth,height:vv?.height||innerHeight};
+}
+function popupPosition(anchor,box,view){
+ const minX=view.left+4,minY=view.top+4;
+ return {x:Math.max(minX,Math.min(view.left+view.width-box.width-4,anchor.right-box.width)),
+  y:Math.max(minY,Math.min(view.top+view.height-box.height-4,anchor.top))};
+}
+function placePopover(){
+ if(!activePopover)return;
+ const {popup,anchor}=activePopover;
+ if(!popup.isConnected||!anchor.isConnected||!popup.matches(':popover-open')){activePopover=null;return}
+ const view=viewportBounds(),r=anchor.getBoundingClientRect();
+ if(r.bottom<view.top||r.top>view.top+view.height||r.right<view.left||r.left>view.left+view.width){popup.hidePopover();activePopover=null;return}
+ const pos=popupPosition(r,popup.getBoundingClientRect(),view);
+ popup.style.setProperty('--at-ledger-pop-x',pos.x+'px');
+ popup.style.setProperty('--at-ledger-pop-y',pos.y+'px');
+}
 function anchorPopup(popup,anchor){
- if(popup.matches(':popover-open')){popup.hidePopover();return}
- popup.showPopover();const r=anchor.getBoundingClientRect(),w=popup.offsetWidth,h=popup.offsetHeight;
- popup.style.left=Math.max(4,Math.min(innerWidth-w-4,r.right-w))+'px';
- popup.style.top=Math.max(4,Math.min(innerHeight-h-4,r.top))+'px';
+ if(popup.matches(':popover-open')){popup.hidePopover();activePopover=null;return}
+ popup.showPopover();activePopover={popup,anchor};placePopover();
 }
 function amountFilter(k,title){
  const wrap=element('div',undefined,'at-ledger-filter');
@@ -158,9 +176,16 @@ function savedExcelColumns(){
 }
 function defaultExcel(){return excelHeaders.map((name,id)=>({id,name}))}
 function cleanExcel(raw){const seen=new Set();return (Array.isArray(raw)?raw:defaultExcel()).filter(x=>Number.isInteger(x?.id)&&x.id>=0&&x.id<excelHeaders.length&&!seen.has(x.id)&&seen.add(x.id)).map(x=>({id:x.id,name:String(x.name||excelHeaders[x.id]).trim().slice(0,200)||excelHeaders[x.id]}))}
+function syncExcelViewport(){
+ const dialog=$('atLedgerExcelDialog'),v=viewportBounds();
+ dialog.style.setProperty('--autotax-pdf-vw',v.width+'px');
+ dialog.style.setProperty('--autotax-pdf-vh',v.height+'px');
+ dialog.style.setProperty('--autotax-pdf-center-x',(v.left+v.width/2)+'px');
+ dialog.style.setProperty('--autotax-pdf-center-y',(v.top+v.height/2)+'px');
+}
 async function openExcel(){
  try{await window.AutoTaxHeavy.ensureExport('excel');excelHeaders=window.Report.detailHeaders();excelOwner=configKey();if(!excelOwner)throw Error('Cần đăng nhập.');
- excelDraft=cleanExcel(savedExcelColumns());$('atExcelSearch').value='';drawExcel();$('atLedgerExcelDialog').showModal()}
+ excelDraft=cleanExcel(savedExcelColumns());$('atExcelSearch').value='';drawExcel();syncExcelViewport();$('atLedgerExcelDialog').showModal()}
  catch(e){api.app()?.show('Không mở được cấu hình Excel: '+e.message)}
 }
 function moveExcel(id,before=null){
@@ -214,6 +239,9 @@ function init(callbacks){
  $('atLedgerCloud').addEventListener('click',()=>comingSoon('Lưu trữ đám mây'));
  $('atLedgerExcelConfig').addEventListener('click',()=>{ $('atLedgerActions').open=false;void openExcel() });
  bindExcel();
+ const viewportChanged=()=>{placePopover();if($('atLedgerExcelDialog').open)syncExcelViewport()};
+ window.addEventListener('resize',viewportChanged,{passive:true});window.addEventListener('scroll',viewportChanged,{passive:true,capture:true});
+ window.visualViewport?.addEventListener('resize',viewportChanged,{passive:true});window.visualViewport?.addEventListener('scroll',viewportChanged,{passive:true});
  let redrawPending=false;document.addEventListener('autotax-invoice-detail-changed',()=>{if(redrawPending)return;redrawPending=true;requestAnimationFrame(()=>{redrawPending=false;api.redraw()})});
  document.addEventListener('click',e=>{if(!$('atLedgerActions').contains(e.target))$('atLedgerActions').open=false});
 }

@@ -38,7 +38,9 @@ html[data-at-theme="dark"] #results:has(#atLedgerTable){--ledger-bg:#1f2229;--le
 #results #atLedgerTable .at-ledger-center{text-align:center!important}
 #results #atLedgerTable .at-ledger-row-menu{position:relative}
 #results #atLedgerTable .at-ledger-more{display:block!important;margin:auto!important;padding:2px 4px!important;border:0!important;box-shadow:none!important;background:transparent!important;color:var(--ledger-muted)!important;-webkit-text-fill-color:var(--ledger-muted)!important;font-size:20px!important;min-width:0!important;cursor:pointer}
-#results #atLedgerTable .at-ledger-row-popover{position:fixed;inset:auto;margin:0;width:190px;max-width:calc(100vw - 8px);max-height:calc(100dvh - 8px);overflow:auto;box-sizing:border-box}
+/* One viewport coordinate system for both anchored native popovers. */
+#results #atLedgerTable :is(.at-ledger-row-popover,.at-ledger-amount-pop){position:fixed!important;zoom:var(--at-top-layer-zoom,1)!important;inset:auto!important;left:var(--at-ledger-pop-x,4px)!important;top:var(--at-ledger-pop-y,4px)!important;right:auto!important;bottom:auto!important;margin:0!important;transform:none!important;translate:none!important;box-sizing:border-box;max-width:calc(100vw - 8px);max-height:calc(100dvh - 8px);overflow:auto}
+#results #atLedgerTable .at-ledger-row-popover{width:190px}
 #results #atLedgerTable .at-ledger-row-popover:not(:popover-open){display:none!important}
 #results #atLedgerTable .at-ledger-row-popover:popover-open{display:grid!important}
 .at-ledger-chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 20px}
@@ -52,12 +54,12 @@ html[data-at-theme="dark"] #results:has(#atLedgerTable){--ledger-bg:#1f2229;--le
 @media(max-width:767px){#results .at-ledger-toolbar{align-items:flex-start}#results .at-ledger-right{margin-left:0}#results #atLedgerTable{font-size:12px}}
 
 /* Native top-layer numeric comparison and full-screen Excel configuration. */
-#results #atLedgerTable .at-ledger-amount-pop{position:fixed;inset:auto;margin:0;padding:8px;border:1px solid var(--ledger-line);border-radius:12px;background:var(--ledger-bg);color:var(--ledger-ink);box-shadow:0 8px 28px #0003;width:min(230px,calc(100vw - 8px));box-sizing:border-box}
+ #results #atLedgerTable .at-ledger-amount-pop{padding:8px;border:1px solid var(--ledger-line);border-radius:12px;background:var(--ledger-bg);color:var(--ledger-ink);box-shadow:0 8px 28px #0003;width:min(230px,calc(100vw - 8px));box-sizing:border-box}
 #results #atLedgerTable .at-ledger-amount-pop:popover-open{display:grid;grid-template-columns:64px minmax(0,1fr);gap:7px}
 #results #atLedgerTable .at-ledger-amount-pop select{min-width:0;width:100%;background:var(--ledger-alt);color:var(--ledger-ink);border:1px solid var(--ledger-line);border-radius:8px;padding:7px}
 #results #atLedgerTable .at-ledger-funnel.is-filtered::before{background:#1677db}
 #results #atLedgerTable .at-ledger-row-popover button{margin:0!important;padding:9px!important}
-html.at-workspace-route:not(.autotax-auth-gated) body #atLedgerExcelDialog[open]{display:flex!important;flex-direction:column;gap:0;position:fixed!important;inset:auto!important;left:var(--autotax-pdf-center-x,50vw)!important;top:var(--autotax-pdf-center-y,50dvh)!important;right:auto!important;bottom:auto!important;margin:0!important;transform:translate(-50%,-50%)!important;translate:none!important;width:calc(var(--autotax-pdf-vw,100vw) - 4px)!important;height:calc(var(--autotax-pdf-vh,100dvh) - 4px)!important;max-width:calc(var(--autotax-pdf-vw,100vw) - 4px)!important;max-height:calc(var(--autotax-pdf-vh,100dvh) - 4px)!important;min-width:0!important;min-height:0!important;padding:0!important;overflow:hidden!important;box-sizing:border-box!important}
+html.at-workspace-route:not(.autotax-auth-gated) body #atLedgerExcelDialog[open]{display:flex!important;flex-direction:column;gap:0;position:fixed!important;zoom:var(--at-top-layer-zoom,1)!important;inset:auto!important;left:var(--autotax-pdf-center-x,50vw)!important;top:var(--autotax-pdf-center-y,50dvh)!important;right:auto!important;bottom:auto!important;margin:0!important;transform:translate(-50%,-50%)!important;translate:none!important;width:calc(var(--autotax-pdf-vw,100vw) - 4px)!important;height:calc(var(--autotax-pdf-vh,100dvh) - 4px)!important;max-width:calc(var(--autotax-pdf-vw,100vw) - 4px)!important;max-height:calc(var(--autotax-pdf-vh,100dvh) - 4px)!important;min-width:0!important;min-height:0!important;padding:0!important;overflow:hidden!important;box-sizing:border-box!important}
 #atLedgerExcelDialog .at-excel-head{display:flex;justify-content:space-between;align-items:flex-start;padding:16px 22px;border-bottom:1px solid var(--at-query-line)}
 #atLedgerExcelDialog h2{margin:0 0 8px}
 #atLedgerExcelDialog p{color:var(--at-query-muted);margin:6px 0}

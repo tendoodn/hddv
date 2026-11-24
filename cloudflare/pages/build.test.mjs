@@ -481,3 +481,16 @@ test('R95 feedback view transition, sent history, explicit theme and sidebar foo
  for(const page of [root,lite])assert.match(page,/AutoTax - Không gian làm việc/);
  new Function(feedback);new Function(shell);
 });
+
+test('R96 viewport geometry cancels desktop body zoom and anchors the real row button',()=>{
+ const css=read('web/web.css'),pdf=read('web/pdf-viewer-center-r45.css'),ledger=read('web/invoice-ledger-v1.css'),js=read('web/invoice-ledger-v1.js');
+ assert.match(css,/zoom:\.8!important;--at-top-layer-zoom:1\.25/);
+ for(const source of [pdf,ledger])assert.match(source,/zoom:var\(--at-top-layer-zoom,1\)!important/);
+ assert.match(ledger,/left:var\(--at-ledger-pop-x,4px\)!important/);
+ assert.match(js,/popup\.getBoundingClientRect\(\)/);
+ assert.match(js,/syncExcelViewport\(\);\$\('atLedgerExcelDialog'\)\.showModal/);
+ const pos=new Function(js.slice(js.indexOf('function popupPosition('),js.indexOf('function placePopover('))+';return popupPosition')();
+ assert.deepEqual(pos({right:620,top:180},{width:190,height:164},{left:0,top:0,width:725,height:359}),{x:430,y:180});
+ assert.deepEqual(pos({right:30,top:330},{width:190,height:164},{left:0,top:0,width:725,height:359}),{x:4,y:191});
+ assert.deepEqual(pos({right:600,top:300},{width:190,height:164},{left:100,top:50,width:500,height:400}),{x:406,y:282});
+});

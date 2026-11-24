@@ -179,7 +179,7 @@ test('Sidebar geometry and 2x2 controls have one definition, no icon glyphs',()=
   const html=read(page);
   assert.equal((html.match(/id="atSideDownloadBundle"/g)||[]).length,1);
   assert.ok(html.includes('sidebar-avatar-v24.css?v=20261124-mobile-r107'));
-  assert.ok(html.includes('sidebar-avatar-v24.js?v=20261124-layout-r106'));
+  assert.ok(html.includes(releaseAsset('sidebar-avatar-v24.js')));
   assert.ok(html.includes('title="Mua gói sử dụng"'));
   assert.ok(html.includes('>Tạo Shortcut</span>'));
   for(const id of ['extensionHeaderDownloadBtn','appsHeaderDownloadBtn','webLiteHeader']){

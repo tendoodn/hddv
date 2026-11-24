@@ -83,7 +83,7 @@ html.at-lite-workspace-theme:not(.autotax-auth-gated) #liteResults th {backgroun
 html.at-lite-workspace-theme:not(.autotax-auth-gated) #liteResults td {color:var(--at-ink)!important;border-bottom-color:var(--at-border)!important}
 html.at-lite-workspace-theme:not(.autotax-auth-gated) #liteResults .lite-pdf {background:var(--at-accent)!important;border-color:var(--at-accent)!important;color:#fff!important}
 html.at-lite-workspace-theme:not(.autotax-auth-gated) #liteResults :is(select,.lite-pages button) {background:var(--at-raised)!important;color:var(--at-ink)!important;border-color:var(--at-border)!important}
-html.at-lite-workspace-theme:not(.autotax-auth-gated) #liteStatus {background:var(--at-raised)!important;color:var(--at-ink)!important;border-color:var(--at-border)!important}
+html.at-lite-workspace-theme:not(.autotax-auth-gated) #liteStatus {color:var(--at-ink)!important}
 /* Workspace navigation: fixed desktop sidebar; collapsible rail or mobile drawer. */
 .at-premium-sidebar,.at-premium-sidebar * {box-sizing:border-box}
 .at-premium-sidebar {

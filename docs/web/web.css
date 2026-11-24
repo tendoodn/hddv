@@ -179,32 +179,7 @@ td.audit-info{color:#c6c6db}
 .opening-stock-control input{margin-top:6px;width:100%;min-height:42px;border-radius:9px;border:1px solid #68686f;background:#17171b;color:#fff;padding:8px 10px;outline:none}
 .opening-stock-control small,.k-ratio-source{display:block;font-size:11px;color:#babac6;line-height:1.45}
 
-/* AutoTax V1.1.18: bounded five-line terminal-style progress console. */
-.autotax-terminal{display:block!important;padding:0!important;overflow:hidden;border:1px solid #30536b!important;border-radius:13px!important;background:#081321!important;color:#bcead9!important;box-shadow:0 12px 28px #00182c30;font-family:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace}
-.autotax-terminal[hidden]{display:none!important}
-.autotax-terminal-bar{display:flex;align-items:center;gap:10px;padding:9px 12px;background:#13283b;border-bottom:1px solid #2c4b60;color:#e2f7ff;font-size:12px}
-.autotax-terminal-bar strong{font-weight:700;letter-spacing:.04em}
-.autotax-terminal-bar button{margin-left:auto}
-.autotax-terminal-dots{color:#f2a56c;letter-spacing:2px;white-space:nowrap}
-.autotax-terminal-log{height:132px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;padding:10px 13px;gap:5px;font-size:12px;line-height:1.35}
-.autotax-terminal-line{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#9ce8c0}
-.autotax-terminal-line::before{content:"> ";color:#54c9ff}
-.autotax-terminal-line:last-child{color:#f4fbc7}
-@media(max-width:550px){.autotax-terminal-bar strong{font-size:11px}.autotax-terminal-log{font-size:11px}}
-
-.autotax-terminal{position:fixed!important;right:16px;bottom:16px;z-index:1000;width:min(560px,calc(100vw - 32px))}
-
-/* Severity-aware streaming console: never retains more than five entries. */
 .opening-stock-control select{margin-top:6px;width:100%;min-height:42px;border:1px solid #68686f;border-radius:9px;background:#17171b;color:#fff;padding:8px 10px}
-.autotax-terminal-line.terminal-error,.autotax-terminal-line.terminal-error:last-child{color:#ff8798}
-.autotax-terminal-line.terminal-warn,.autotax-terminal-line.terminal-warn:last-child{color:#ffd17d}
-.autotax-terminal-line.terminal-success,.autotax-terminal-line.terminal-success:last-child{color:#73f5bc}
-.autotax-terminal-line.terminal-info{color:#9de3ff}
-
-/* v120: console is part of the form and never floats above another control. */
-#progress.autotax-terminal{position:static!important;inset:auto!important;right:auto!important;bottom:auto!important;z-index:auto!important;width:100%!important;max-width:100%!important;margin:10px 0 12px;box-shadow:none!important}
-#progress .autotax-terminal-log{height:auto;min-height:90px;max-height:115px}
-#progress #stopBtn{display:none!important}
 
 /* New MST consent and inline plan selector in the former session strip. */
 .web-consent-dialog{width:min(390px,calc(100vw - 24px));border:1px solid #a7d0b9;border-radius:12px;padding:17px;color:#14212a;background:#fff;box-shadow:0 18px 48px #0003}
@@ -242,9 +217,6 @@ td.audit-info{color:#c6c6db}
 .hero .sync{display:none!important}
 
 
-/* Small green completion mark replaces the spinner only for successful runs. */
-#downloadConsoleSpinner[hidden],#downloadConsoleDone[hidden]{display:none!important}
-.autotax-console-done{display:inline-flex;align-items:center;color:#71f3a6;font-weight:800;font-size:11px;gap:3px;white-space:nowrap}
 .invoice-row-actions{grid-template-columns:repeat(2,minmax(0,1fr))!important;min-width:192px!important;max-width:240px;gap:5px}
 .invoice-row-actions .table-detail-btn{margin:0!important;grid-column:auto!important;white-space:normal!important;min-height:31px;line-height:1.25}
 @media(max-width:780px){.invoice-row-actions{min-width:174px!important}}
@@ -307,8 +279,6 @@ html[data-at-theme="dark"] body .result-page-nav :is(.result-page-size-label,#re
 .web-profile-avatar input{max-width:165px;font-size:11px}
 .web-profile-avatar label{font-size:12px}
 
-#downloadConsoleActive[hidden]{display:none!important}
-#downloadConsoleActive{font-size:11px;font-weight:800;color:#fef08a}
 
 /* Quota warning for both MST and invoice plans; keeps renew action discoverable. */
 .autotax-quota-dialog{
@@ -725,24 +695,65 @@ body.autotax-web-main #resultRows td.autotax-partner-cell .autotax-seller-text {
   }
 }
 
-/* TEST28: Web scan console mirrors the numbered 20-step Add-on terminal. */
-
-#progress.autotax-terminal{background:#0b1220!important;border:1px solid #38546a!important;border-radius:14px!important}
-#progress .autotax-terminal-bar{background:#152031!important;border-bottom:1px solid #314358!important;gap:9px}
-#progress .autotax-terminal-bar strong{color:#b0dbfa!important;font:700 12px/1.3 ui-monospace,Consolas,monospace!important;letter-spacing:.01em!important}
-#progress .autotax-terminal-count{margin-left:auto;color:#a8d0ff;font:600 12px/1.2 ui-monospace,Consolas,monospace;white-space:nowrap}
-#progress .autotax-terminal-dots{letter-spacing:1px;color:#74e7b3}
-#progress .autotax-terminal-log{height:225px!important;min-height:140px!important;max-height:45dvh!important;overflow-y:auto!important;display:block!important;padding:10px 12px!important}
-#progress .autotax-terminal-line{display:grid!important;grid-template-columns:28px minmax(0,1fr)!important;gap:8px!important;
- white-space:normal!important;text-overflow:clip!important;overflow-wrap:anywhere!important;
- font:500 12px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace!important;margin:5px 0!important}
-#progress .autotax-terminal-line:before{content:none!important}
-#progress .autotax-terminal-line .autotax-terminal-line-number{color:#748ca3;font-variant-numeric:tabular-nums;text-align:right}
-#progress .autotax-terminal-line.terminal-info{color:#91d4ff!important}
-#progress .autotax-terminal-line.terminal-success{color:#6ce6a5!important}
-#progress .autotax-terminal-line.terminal-warn{color:#ffd078!important}
-#progress .autotax-terminal-line.terminal-error{color:#ff8393!important}
-@media(max-width:550px){#progress .autotax-terminal-line{font-size:11px!important;grid-template-columns:23px minmax(0,1fr)!important}}
+/* AutoTax R105: one console stylesheet; explicit AutoTax theme, not OS preference.
+   Five numbered rows and existing scan controller remain shared by Web and Lite. */
+#progress.autotax-terminal{
+ --at-console-bg:#0b1220;--at-console-header:#152031;--at-console-border:#38546a;
+ --at-console-divider:#314358;--at-console-title:#b0dbfa;--at-console-muted:#a8d0ff;
+ --at-console-number:#8ca3b9;--at-console-info:#91d4ff;--at-console-success:#6ce6a5;
+ --at-console-warn:#ffd078;--at-console-error:#ff8393;--at-console-dots:#74e7b3;
+ --at-console-active:#fef08a;--at-console-spinner:#43556b;
+ display:block!important;position:static!important;inset:auto!important;z-index:auto!important;
+ width:100%!important;max-width:100%!important;margin:10px 0 12px;padding:0!important;
+ overflow:hidden;border:1px solid var(--at-console-border)!important;border-radius:14px!important;
+ background:var(--at-console-bg)!important;color:var(--at-console-info)!important;
+ box-shadow:none!important;font-family:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;
+}
+html[data-at-theme="light"] #progress.autotax-terminal{
+ --at-console-bg:#f8fafc;--at-console-header:#e9edf2;--at-console-border:#c5cfdd;
+ --at-console-divider:#cdd6e1;--at-console-title:#243244;--at-console-muted:#43536a;
+ --at-console-number:#536378;--at-console-info:#243e58;--at-console-success:#08713e;
+ --at-console-warn:#855300;--at-console-error:#b40d27;--at-console-dots:#c21835;
+ --at-console-active:#855300;--at-console-spinner:#c5cfdd;
+}
+#progress.autotax-terminal[hidden],#progress :is(#downloadConsoleSpinner,#downloadConsoleDone,#downloadConsoleActive)[hidden]{display:none!important}
+#progress .autotax-terminal-bar{
+ display:flex;align-items:center;gap:9px;padding:9px 12px;font-size:12px;
+ background:var(--at-console-header)!important;border-bottom:1px solid var(--at-console-divider)!important;
+ color:var(--at-console-title)!important;
+}
+html body #progress.autotax-terminal .autotax-terminal-bar strong{
+ color:var(--at-console-title)!important;-webkit-text-fill-color:var(--at-console-title)!important;
+ font:700 12px/1.3 ui-monospace,Consolas,monospace!important;letter-spacing:.01em!important;
+ min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:1!important;
+}
+#progress .autotax-terminal-count{margin-left:auto;color:var(--at-console-muted)!important;font:600 12px/1.2 ui-monospace,Consolas,monospace;white-space:nowrap}
+#progress .autotax-terminal-dots{letter-spacing:1px;color:var(--at-console-dots)!important;white-space:nowrap}
+#progress .autotax-terminal-log{
+ box-sizing:border-box;height:151px!important;min-height:151px!important;max-height:151px!important;
+ overflow:hidden!important;display:flex!important;flex-direction:column;justify-content:flex-end;
+ padding:8px 11px!important;gap:2px;
+}
+#progress .autotax-terminal-line{
+ display:grid!important;grid-template-columns:25px minmax(0,1fr)!important;gap:8px!important;
+ flex:0 0 25px;min-height:25px;max-height:25px;align-items:center;overflow:hidden!important;
+ color:var(--at-console-info)!important;font:500 12px/20px ui-monospace,SFMono-Regular,Consolas,monospace!important;
+ margin:0!important;white-space:normal!important;overflow-wrap:anywhere!important;
+}
+#progress .autotax-terminal-line>span:last-child{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:inherit!important;-webkit-text-fill-color:currentColor!important}
+#progress .autotax-terminal-line .autotax-terminal-line-number{color:var(--at-console-number)!important;-webkit-text-fill-color:var(--at-console-number)!important;font-variant-numeric:tabular-nums;text-align:right}
+#progress .autotax-terminal-line.terminal-info{color:var(--at-console-info)!important}
+#progress .autotax-terminal-line.terminal-success{color:var(--at-console-success)!important}
+#progress .autotax-terminal-line.terminal-warn{color:var(--at-console-warn)!important}
+#progress .autotax-terminal-line.terminal-error{color:var(--at-console-error)!important}
+#progress #downloadConsoleSpinner{border-color:var(--at-console-spinner);border-top-color:#e00024}
+#progress #downloadConsoleActive{font-size:11px;font-weight:800;color:var(--at-console-active)!important;white-space:nowrap}
+#progress .autotax-console-done{display:inline-flex;align-items:center;color:var(--at-console-success)!important;font-weight:800;font-size:11px;gap:3px;white-space:nowrap}
+#progress #stopBtn{display:none!important}
+@media(max-width:550px){
+ #progress .autotax-terminal-log{height:139px!important;min-height:139px!important;max-height:139px!important}
+ #progress .autotax-terminal-line{flex-basis:23px;min-height:23px;max-height:23px;font-size:11px!important}
+}
 
 
 /* AutoTax SKU mapping: shared light/dark dialog palette + 5 balanced actions. */

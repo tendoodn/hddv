@@ -553,3 +553,15 @@ test('R104 typed filters, date comparison, bulk classification and desktop PDF w
  for(const id of ['atLedgerSettings','atLedgerClearFilters','atLedgerBulkExpense','atLedgerBulkTags','atLedgerClearTags'])assert.match(root,new RegExp('id="'+id+'"'));
  assert.match(js,/dateRelation\(r\)/);assert.match(js,/expenseFilter/);assert.match(js,/applyClassification/);assert.match(web,/getSignedDay:invoiceSignedDay/);assert.match(pdf,/var\(--autotax-pdf-vw,100vw\) \* \.75/);
 });
+
+
+test('R105 scan console follows the explicit AutoTax theme and has one geometry source',()=>{
+ const css=read('web/web.css'),premium=read('web/premium-workspace-v2.css');
+ assert.match(css,/html\[data-at-theme="light"\] #progress\.autotax-terminal\{/);
+ assert.match(css,/--at-console-bg:#f8fafc/);
+ assert.match(css,/--at-console-bg:#0b1220/);
+ assert.match(css,/-webkit-text-fill-color:var\(--at-console-title\)!important/);
+ for(const role of ['info','success','warn','error'])assert.ok(css.includes('color:var(--at-console-'+role+')!important'));
+ assert.doesNotMatch(premium,/#progress\b|autotax-terminal/);
+ for(const asset of ['web.css','premium-workspace-v2.css']){const version=releaseAsset(asset);assert.ok(root.includes(version));assert.ok(lite.includes(version));assert.ok(sw.includes(version));assert.ok(liteSw.includes(version));}
+});

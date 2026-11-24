@@ -145,11 +145,3 @@ html.at-account-open body > main.wrap > .search-card,html.at-account-open body >
  .at-account-panel {inset:0!important}
  .at-account-head {padding-left:12px}
 }
-/* Five rows only: JS discards older messages; CSS prevents variable-height console. */
-#progress .autotax-terminal-log {height:151px!important;min-height:151px!important;max-height:151px!important;overflow:hidden!important;padding:8px 11px!important}
-#progress .autotax-terminal-line {min-height:25px;max-height:25px;overflow:hidden!important;line-height:20px!important;font-size:12px!important;grid-template-columns:25px minmax(0,1fr)!important}
-#progress .autotax-terminal-line>span:last-child {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-@media(max-width:550px) {
- #progress .autotax-terminal-log {height:139px!important;min-height:139px!important;max-height:139px!important}
- #progress .autotax-terminal-line {min-height:23px;max-height:23px;font-size:11px!important}
-}

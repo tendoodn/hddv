@@ -1,5 +1,5 @@
 /* AutoTax Sidebar V24 – scoped to Web/Lite authenticated workspaces.
-   Desktop avatar + two-way edge chevron; mobile keeps the original hamburger.
+   Desktop/mobile share one edge chevron; avatar remains decorative.
    All color and size choices respect the existing theme tokens. */
 html.at-workspace-route:not(.autotax-auth-gated) #atSidebar .at-side-head {
   gap:7px!important;
@@ -21,7 +21,6 @@ html.at-workspace-route #atSidebar #atSideToggleAvatar {
   border-radius:50%!important;object-fit:cover;object-position:center;
   background:transparent!important;
 }
-html.at-workspace-route #atSidebar .at-side-mobile-toggle-glyph {display:none}
 html.at-workspace-route #atSidebar .at-side-greeting{
   display:block;min-width:0;width:100%;height:33px;
   overflow:hidden;white-space:nowrap;position:relative;z-index:0;
@@ -209,12 +208,8 @@ html.at-workspace-route:not(.autotax-auth-gated) body
   display:block;flex:1 1 auto;width:100%;min-height:0;border:0;
   background:var(--at-surface);
 }
-/* The external mobile trigger remains a hamburger. Within the open
-   sidebar, display the user's glowing avatar instead of a second hamburger. */
+/* Shared edge chevron remains the only mobile drawer control. */
 @media (max-width:900px),(max-width:1100px) and (pointer:coarse) {
- html.at-workspace-route #atSidebar .at-side-mobile-toggle-glyph{
-   display:none!important;
- }
  html.at-workspace-route #atSidebar #atSideToggleAvatar {display:block!important}
  
  html.at-workspace-route #atSidebar .at-side-nav details[open]>.at-side-submenu{display:grid!important}

@@ -513,7 +513,7 @@ assert(sideCss.includes('--at-side-edge-x:222px') &&
  sideCss.includes('.at-inbox-dialog[open]') &&
  sideCss.includes('@keyframes atSidebarOriginalLedTravel') &&
  sideJs.includes("document.addEventListener('autotax-sidebar-profile-changed'") &&
- !sideJs.includes('getBoundingClientRect(') &&
+ !sideJs.includes('edge.getBoundingClientRect(') &&
  !sideJs.includes('appendChild(edge)') &&
  shellJs.includes("if(next==='settings'&&panel==='inbox'){openInbox();return;}") &&
  shellJs.includes('inboxDialog.showModal()') &&

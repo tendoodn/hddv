@@ -132,4 +132,31 @@
  document.fonts?.ready?.then(scheduleTools).catch(()=>{});
  scheduleTools();
 
-  })();
+   // Only accounts owning an active MST package see the sidebar sharing entry.
+ // Invitation membership alone never grants access to this menu.
+ const shareEntry=document.querySelector('#atSettingsSection [data-at-go="settings-share"]');
+ let shareGateSequence=0;
+ const refreshShareEntry=async()=>{
+   if(!shareEntry)return;
+   const ticket=++shareGateSequence;
+   shareEntry.hidden=true;
+   const client=window.AutoTaxSharedClient;
+   if(!client)return;
+   try{
+     const {data:{session}}=await client.auth.getSession();
+     if(!session?.user?.id)return;
+     const {data,error}=await client.rpc('autotax_share_capacity_v1');
+     if(ticket!==shareGateSequence||error)return;
+     shareEntry.hidden=!(Number(data)>0);
+   }catch{shareEntry.hidden=true}
+ };
+ shareEntry&&(shareEntry.hidden=true);
+ document.addEventListener('autotax-web-account-ready',()=>void refreshShareEntry());
+ document.addEventListener('autotax-share-entitlement-changed',()=>void refreshShareEntry());
+ window.addEventListener('focus',()=>void refreshShareEntry());
+ window.AutoTaxSharedClient?.auth?.onAuthStateChange(event=>{
+   if(event==='SIGNED_OUT'){shareGateSequence++;if(shareEntry)shareEntry.hidden=true}
+   else if(event==='SIGNED_IN'||event==='TOKEN_REFRESHED')void refreshShareEntry();
+ });
+ void refreshShareEntry();
+})();

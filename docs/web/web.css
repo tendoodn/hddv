@@ -17,6 +17,7 @@ a{color:inherit}.topbar{display:flex;align-items:center;justify-content:space-be
 .hero p{color:#b5b5bb;font-size:clamp(15px,2vw,19px);margin:0 0 12px}
 .sync{display:inline-flex;gap:8px;align-items:center;font-size:12px;color:#9ca3af}.dot{height:7px;width:7px;display:inline-block;border-radius:50%;background:#48c897}
 .search-card,.result-card{background:#101012;border:1px solid var(--stroke);border-radius:23px;padding:24px}
+.search-card:has(#progress:not([hidden])){padding-bottom:12px!important}
 .fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px;row-gap:21px}
 .field{min-width:0}.field>label,.checks legend,.captcha-info label{display:block;font-size:14px;font-weight:700;margin:0 0 12px;color:#f8fafc}
 .field em,.captcha-info em{color:#ff3f4a;font-style:normal;margin-left:4px}
@@ -579,13 +580,13 @@ body.autotax-web-main::after{content:none!important}
   }
   body.autotax-web-main #results .invoice-stats > div {
     min-height:0!important;height:auto!important;
-    padding:9px 11px!important;
+    padding:6px 9px!important;
   }
   body.autotax-web-main #results .invoice-stats span {
     font-size:11px!important;margin:0 0 4px!important;line-height:1.25!important;
   }
   body.autotax-web-main #results .invoice-stats strong {
-    font-size:clamp(27px,2.88vw,36px)!important;line-height:1.12!important;
+    font-size:clamp(18.9px,2.016vw,25.2px)!important;line-height:1.12!important;
     margin:0!important;
   }
   body.autotax-web-main #results .invoice-stats .k-ratio-source {
@@ -621,14 +622,8 @@ body.autotax-web-main::after{content:none!important}
   display:inline!important;flex:0 0 auto!important;
   margin:0!important;font-size:11px!important;line-height:1.3!important;
 }
-#results .invoice-stats .k-ratio-heading > .k-ratio-source {
-  display:inline!important;flex:0 1 auto!important;
-  margin:0!important;min-width:0!important;
-  color:#aeb2bd!important;font-size:10px!important;
-  line-height:1.3!important;overflow-wrap:normal!important;
-}
 #results .invoice-stats .k-ratio-card {
-  padding-block:8px!important;
+  padding-block:6px!important;
 }
 #results .invoice-stats .k-ratio-card > strong {
   margin:0!important;
@@ -704,7 +699,7 @@ body.autotax-web-main #resultRows td.autotax-partner-cell .autotax-seller-text {
  --at-console-warn:#ffd078;--at-console-error:#ff8393;--at-console-dots:#74e7b3;
  --at-console-active:#fef08a;--at-console-spinner:#43556b;
  display:block!important;position:static!important;inset:auto!important;z-index:auto!important;
- width:100%!important;max-width:100%!important;margin:10px 0 12px;padding:0!important;
+ width:100%!important;max-width:100%!important;margin:8px 0 0;padding:0!important;
  overflow:hidden;border:1px solid var(--at-console-border)!important;border-radius:14px!important;
  background:var(--at-console-bg)!important;color:var(--at-console-info)!important;
  box-shadow:none!important;font-family:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;

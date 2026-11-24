@@ -569,14 +569,14 @@ test('R105 scan console follows the explicit AutoTax theme and has one geometry 
 test('R106 action placement and small filter text',()=>{
  const menu=root.slice(root.indexOf('id="atLedgerActions"'),root.indexOf('</details>',root.indexOf('id="atLedgerActions"'))),settings=root.slice(root.indexOf('id="atLedgerSettings"'),root.indexOf('</details>',root.indexOf('id="atLedgerSettings"')));
  assert.doesNotMatch(menu,/selectionCount|changeOutputFolderWeb/);assert.match(settings,/changeOutputFolderWeb/);assert.match(menu,/exportPdfXmlPairs/);
- const js=read('web/invoice-ledger-v1.js');assert.match(js,/atLedgerExpenseToggle'\)\.checked=true/);assert.match(js,/atLedgerTagsToggle'\)\.checked=true/);assert.match(read('web/web.js'),/async function exportInvoicePairs/);assert.match(read('web/invoice-ledger-v1.css'),/font-size:8\.4px!important;font-weight:400!important/);
+ const js=read('web/invoice-ledger-v1.js');assert.match(js,/atLedgerExpenseToggle'\)\.checked=true/);assert.match(js,/atLedgerTagsToggle'\)\.checked=true/);assert.match(read('web/web.js'),/async function exportInvoicePairs/);assert.match(read('web/invoice-ledger-v1.css'),/font-size:13px!important;font-weight:400!important/);
 });
 
 test('R107 mobile toolbar, sidebar footer and guide',()=>{
  const menu=root.slice(root.indexOf('id="atLedgerActions"'),root.indexOf('</details>',root.indexOf('id="atLedgerActions"')));
  const order=['exportXml','exportHtml','exportAllZip'];assert.ok(order.every((id,i)=>menu.includes(id)&&(i===0||menu.indexOf(id)>menu.indexOf(order[i-1]))));
  assert.match(root,/class="at-ledger-primary"/);assert.match(menu,/popover="auto"/);assert.match(read('web/invoice-ledger-v1.css'),/grid-template-columns:minmax\(0,1\.15fr\)/);
- assert.match(read('web/web.css'),/clamp\(27px,2\.88vw,36px\)/);
+ assert.match(read('web/web.css'),/clamp\(18\.9px,2\.016vw,25\.2px\)/);
  for(const html of [root,lite]){assert.match(html,/href="\/huongdan\//);assert.match(html,/title="Thiết lập tài khoản"/)}
  assert.match(read('huongdan/index.html'),/Chưa có dữ liệu, chờ cập nhật/);assert.match(read('web/account-theme-v11.css'),/grid-template-columns:minmax\(0,34%\) minmax\(0,1fr\)/);
 });

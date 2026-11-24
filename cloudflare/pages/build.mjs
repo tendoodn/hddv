@@ -390,9 +390,12 @@ for(const page of ['index.html','lite/index.html']){
  const h=readFileSync(join(OUTPUT,page),'utf8');
  assert(!h.includes('Lọc hiển thị')&&!h.includes('class="k-description"'),
   'Obsolete filter label or K explanation on '+page);
- assert(h.includes(page==='index.html'?'id="atLedgerActions"':'class="export-inline-options"')&&
-  h.includes('aria-label="Chọn loại hóa đơn hiển thị"'),
-  'Invoice kind filter must remain available: '+page);
+ const full=page==='index.html';
+ assert(h.includes(full?'id="atLedgerActions"':'class="export-inline-options"')&&
+  h.includes('id="resyncInvoices"')&&(full
+   ?!h.includes('id="visibleKind"')&&h.includes('data-at-go="purchase"')&&h.includes('data-at-go="sold"')
+   :h.includes('aria-label="Chọn loại hóa đơn hiển thị"')),
+  'Invoice synchronization or kind navigation missing: '+page);
  assert(h.includes('<details id="stockExport"')&&
   h.includes('<summary>Xuất phiếu nhập kho'),
   'Stock export must be collapsed by default: '+page);

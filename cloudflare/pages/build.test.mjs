@@ -81,3 +81,23 @@ test('PWA service workers have new cache revisions and no duplicate entries',()=
   assert.equal(new Set(urls).size,urls.length,worker+' duplicate static assets');
  }
 });
+
+test('all package checkout scripts use one QR dialog and one template',()=>{
+ const customer=read('customer.js');
+ const tendoo=read('tendoo365-checkout-v126.js');
+ assert.equal((account.match(/id="paymentArea"/g)||[]).length,1);
+ assert.equal((account.match(/id="paymentCheckoutLayout"/g)||[]).length,1);
+ assert.match(customer,/paymentCheckoutLayout/);
+ assert.match(tendoo,/getElementById\('paymentArea'\)/);
+ assert.doesNotMatch(tendoo,/cloneNode\(false\)/);
+ assert.doesNotMatch(account,/id="tendoo365CheckoutDialog"/);
+});
+test('admin controls stay wired to one-click account deletion and package administration',()=>{
+ const admin=read('admin/index.html');
+ const discounts=read('admin-discounts-v119.js');
+ assert.match(admin,/p_confirmation:email,p_execute:true/);
+ assert.doesNotMatch(admin,/Nhập ok để xóa/);
+ assert.match(admin,/data\.temporary_password!=='123@aA'/);
+ assert.match(admin,/autotax_admin_set_tendoo_price_v126/);
+ assert.match(discounts,/autotax_admin_delete_discount_v12304/);
+});

@@ -467,7 +467,7 @@ test('R94 account share stylesheet honors base URL; feedback and quote-only cata
 });
 
 test('Ledger v3 menu order, import guard, full-screen dialogs and mobile close chevron',()=>{
- const order=['atLedgerImportToggle','atLedgerTagsToggle','atLedgerExpenseToggle','atLedgerExcelConfig','exportHtml'];const menu=root.slice(root.indexOf('id="atLedgerActions"'),root.indexOf('</details>',root.indexOf('id="atLedgerActions"')));assert.ok(order.every((id,i)=>i===0||menu.indexOf(id)>menu.indexOf(order[i-1])));
+ const order=['atLedgerImportToggle','atLedgerTagsToggle','atLedgerExpenseToggle','atLedgerExcelConfig'];const menu=root.slice(root.indexOf('id="atLedgerSettings"'),root.indexOf('</details>',root.indexOf('id="atLedgerSettings"')));assert.ok(order.every((id,i)=>menu.includes(id)&&(i===0||menu.indexOf(id)>menu.indexOf(order[i-1]))));
  assert.match(root,/<dialog id="openingStockControl"/);assert.match(root,/Thêm giá trị tồn kho/);assert.doesNotMatch(root,/id="openingStockEditor"/);assert.match(read('web/web-results.js'),/bindOpeningStockDialog/);
  assert.match(read('web/invoice-ledger-v1.js'),/if\(imported\)importedCell.append/);
  const pdf=read('web/pdf-viewer-center-r45.css');assert.match(pdf,/height:calc\(var\(--autotax-pdf-vh,100dvh\) - 10px\)/);
@@ -544,6 +544,12 @@ test('R103 invoice range uses calendar dates and resync bypasses XML cache',()=>
  assert.match(results,/return selected.length\?selected:dataset.slice\(\)/);
  assert.doesNotMatch(root,/<label>Phạm vi/);assert.doesNotMatch(root,/id="visibleKind"/);
  assert.match(root,/id="resyncInvoices"/);assert.match(lite,/id="resyncInvoices"/);
- assert.match(ledger,/Ngày phát hành/);
+ assert.match(ledger,/Ngày lập/);
  for(const js of [web,cache,results,ledger])new Function(js);
+});
+
+test('R104 typed filters, date comparison, bulk classification and desktop PDF width',()=>{
+ const js=read('web/invoice-ledger-v1.js'),web=read('web/web.js'),pdf=read('web/pdf-viewer-center-r45.css');
+ for(const id of ['atLedgerSettings','atLedgerClearFilters','atLedgerBulkExpense','atLedgerBulkTags','atLedgerClearTags'])assert.match(root,new RegExp('id="'+id+'"'));
+ assert.match(js,/dateRelation\(r\)/);assert.match(js,/expenseFilter/);assert.match(js,/applyClassification/);assert.match(web,/getSignedDay:invoiceSignedDay/);assert.match(pdf,/var\(--autotax-pdf-vw,100vw\) \* \.75/);
 });

@@ -89,7 +89,7 @@ function sortInvoiceRows(rows){
 }
 function updateDateSortHeader(){
  const btn=$('sortInvoiceDate');if(!btn)return;
- btn.textContent='Ngày phát hành '+(dateSortAsc?'↑':'↓');
+ btn.textContent=(window.AutoTaxInvoiceLedger?'Ngày lập ':'Ngày phát hành ')+(dateSortAsc?'↑':'↓');
  btn.title=dateSortAsc?'Đang xếp ngày xa nhất → gần nhất. Bấm để đảo.':
   'Đang xếp ngày gần nhất → xa nhất. Bấm để đảo.';
  btn.setAttribute('aria-sort',dateSortAsc?'ascending':'descending');
@@ -640,7 +640,7 @@ function bindOpeningStockDialog(){
  restoreOpeningStock=restore;$('fromDate').addEventListener('change',refresh);$('mstFree')?.addEventListener('change',refresh);restore();
 }
 function init(){
- window.AutoTaxInvoiceLedger?.init({refresh:()=>{currentResultPage=1;renderVisible()},redraw:()=>{if(!$('results').hidden)renderVisible()},selected:()=>filterRows().filter(r=>checked.has(keyOf(r))),keyOf,app,currentMst});
+ window.AutoTaxInvoiceLedger?.init({refresh:()=>{currentResultPage=1;renderVisible()},redraw:()=>{if(!$('results').hidden)renderVisible()},selected:()=>filterRows().filter(r=>checked.has(keyOf(r))),picked:pickedRows,keyOf,app,currentMst});
  $('resultRows').addEventListener('change',event=>{
   const importedBox=event.target.closest('input.invoice-imported');
   if(importedBox){

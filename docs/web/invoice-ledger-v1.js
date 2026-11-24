@@ -8,26 +8,31 @@ const tags=[
  ['Hóa đơn hàng trong nước','#df3e43'],['Hóa đơn hàng hóa','#d73688'],['Chưa thanh toán','#6157dc'],['Đã thanh toán','#008f85']
 ];
 const expenses=['Tiếp khách','Lưu trú','Tiếp thị, quảng cáo','Phí gửi xe','Chi phí tài chính','Phí đường bộ','Bảo hiểm','Thuê mặt bằng','Xăng, dầu','Điện','Nước','Viễn thông','Bưu phí','Không phân loại'];
-const columns=[['index','#',52],['symbol','Ký hiệu',126],['number','Số HĐ',115],['date','Ngày phát hành',118],['seller','Thông tin người bán',330],['type','Loại HĐ',146],['net','Chưa thuế',124],['tax','Tiền thuế',116],['total','Thanh toán',150],['expense','Loại chi phí',145],['import','Nhập hàng',180],['menu','',58]];
+const columns=[['index','#',52],['symbol','Ký hiệu',126],['number','Số HĐ',115],['date','Ngày lập',118],['seller','Thông tin người bán',330],['type','Loại HĐ',146],['net','Chưa thuế',124],['tax','Tiền thuế',116],['total','Thanh toán',150],['expense','Loại chi phí',145],['import','Nhập hàng',180],['menu','',58]];
 let api,scope='',meta=Object.create(null),filters={},widths={},showTags=false,showExpense=false,showImport=false,dialogTarget=null,draftTags=[],initialFit=false;
 const element=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e};
 const btn=(text,cls,handler)=>{const b=element('button',text,cls);b.type='button';if(handler)b.addEventListener('click',handler);return b};
 const normalized=v=>String(v??'').toLocaleLowerCase('vi-VN').trim();
 const money=v=>v===undefined||v===null||v===''?'—':Number.isFinite(Number(v))?Number(v).toLocaleString('vi-VN'):'—';
 const date=r=>{const day=api?.app()?.getIssueDay?.(r);return day?day.split('-').reverse().join('/'):'—';};
+const signed=r=>{const day=api?.app()?.getSignedDay?.(r);return day?day.split('-').reverse().join('/'):'—';};
 const type=r=>window.HDDT?.TTHAI?.[r.tthai]||'—';
+const invoiceTypes=['Hóa đơn mới','Hóa đơn thay thế','Hóa đơn điều chỉnh','Hóa đơn đã bị thay thế','Hóa đơn đã bị xóa bỏ/hủy bỏ','Hóa đơn đã bị điều chỉnh'];
+const normalizedType=s=>{const n=normalized(s);return /xóa bỏ|hủy bỏ|huỷ bỏ/.test(n)?invoiceTypes[4]:invoiceTypes.find(x=>normalized(x)===n)||s};
+const dateRelation=r=>date(r)==='—'||signed(r)==='—'?'':date(r)===signed(r)?'same':'different';
 const activeCols=()=>columns.filter(c=>(c[0]!=='expense'||showExpense)&&(c[0]!=='import'||showImport));
 const scopeId=()=>{const u=api?.app()?.getAccount?.()?.id,m=api?.currentMst()||api?.app()?.getMst?.();return u&&m?'autotax-ledger-v1:'+u+':'+m:''};
 function ensureScope(){
  const next=scopeId();if(next===scope)return;
  scope=next;meta=Object.create(null);filters={};
+ for(const b of $('atLedgerHead').querySelectorAll('.is-filtered'))b.classList.remove('is-filtered');
  for(const input of $('atLedgerHead').querySelectorAll('input[type=search]'))input.value='';
  if(scope)try{const v=JSON.parse(localStorage.getItem(scope)||'{}');if(v&&typeof v==='object'&&!Array.isArray(v))Object.assign(meta,v)}catch{}
 }
 function saveMeta(){if(!scope||scope!==scopeId())return false;try{localStorage.setItem(scope,JSON.stringify(meta));return true}catch(e){api.app()?.show('Không lưu được phân loại: '+e.message);return false}}
 function record(r){const v=meta[api.keyOf(r)];return v&&typeof v==='object'?v:{}}
 function update(r,value){const k=api.keyOf(r),old=meta[k];meta[k]={...record(r),...value};if(saveMeta())return true;if(old===undefined)delete meta[k];else meta[k]=old;return false}
-const values=r=>({symbol:r.khhdon,number:r.shdon,date:date(r),seller:r.nbten,mst:r.nbmst,type:type(r),net:money(r.tgtcthue),tax:money(r.tgtthue),total:money(r.tgtttbso),expense:record(r).expense||''});
+const values=r=>({symbol:r.khhdon,number:r.shdon,date:date(r),seller:r.nbten,mst:r.nbmst,type:normalizedType(type(r)),net:money(r.tgtcthue),tax:money(r.tgtthue),total:money(r.tgtttbso),expense:record(r).expense||''});
 const amountFields={net:'tgtcthue',tax:'tgtthue',total:'tgtttbso'};
 function numericMatch(value,condition){
  if(!condition||condition.value==='')return true;
@@ -35,7 +40,12 @@ function numericMatch(value,condition){
  const a=Number(value),b=Number(condition.value);if(!Number.isFinite(a)||!Number.isFinite(b))return false;
  switch(condition.op){case '=':return a===b;case '>':return a>b;case '≥':return a>=b;case '<':return a<b;case '≤':return a<=b;default:return false}
 }
-function filter(list){ensureScope();return list.filter(r=>{const v=values(r);return Object.entries(filters).every(([k,q])=>Object.hasOwn(amountFields,k)?numericMatch(r[amountFields[k]],q):!q||normalized(v[k]).includes(normalized(q)))})}
+function filter(list){ensureScope();return list.filter(r=>{const v=values(r);return Object.entries(filters).every(([k,q])=>{
+ if(Object.hasOwn(amountFields,k))return numericMatch(r[amountFields[k]],q);
+ if(k==='dateRelation')return !q||dateRelation(r)===q;
+ if(Array.isArray(q))return !q.length||q.includes(v[k]||'');
+ return !q||normalized(v[k]).includes(normalized(q));
+})})}
 function resize(key,value){
  widths[key]=Math.max(46,Math.min(1000,Math.round(value)));
  const c=$('atLedgerCols').querySelector('[data-column="'+key+'"]');if(c)c.style.width=widths[key]+'px';
@@ -87,6 +97,22 @@ function amountFilter(k,title){
  value.addEventListener('keydown',e=>{if(e.key==='Enter'){apply();pop.hidePopover()}});
  pop.append(op,value);wrap.append(trigger,pop);return wrap;
 }
+function choiceFilter(k,title,options,{single=false,compact=false}={}){
+ const wrap=element('div',undefined,'at-ledger-filter'),pop=element('div',undefined,'at-ledger-choice-pop'+(compact?' is-compact':''));
+ pop.setAttribute('popover','auto');
+ const trigger=btn('','at-ledger-link at-ledger-funnel',()=>{
+  for(const input of pop.querySelectorAll('input'))input.checked=single?filters[k]===input.value:(filters[k]||[]).includes(input.value);
+  anchorPopup(pop,trigger);
+ });
+ trigger.setAttribute('aria-label','Bộ lọc '+title);
+ for(const [value,label] of options){
+  const line=element('label',undefined,'at-ledger-choice'),input=element('input');input.type=single?'radio':'checkbox';input.name='at-ledger-choice-'+k;input.value=value;
+  line.append(input,element('span',label));pop.append(line);
+  input.addEventListener('change',()=>{if(single){filters[k]=value;pop.hidePopover()}else{const picked=[...pop.querySelectorAll('input:checked')].map(x=>x.value);if(picked.length)filters[k]=picked;else delete filters[k]}trigger.classList.toggle('is-filtered',!!filters[k]);api.refresh()});
+ }
+ wrap.append(trigger,pop);return wrap;
+}
+const expenseFilter=()=>choiceFilter('expense','Loại chi phí',[['','Chưa phân loại'],...expenses.map(x=>[x,x])],{compact:true});
 function buildHeader(){
  const cg=$('atLedgerCols'),head=$('atLedgerHead');cg.replaceChildren();head.replaceChildren();
  const titles=element('tr'),search=element('tr');
@@ -94,11 +120,14 @@ function buildHeader(){
   const col=element('col');col.dataset.column=k;col.style.width=(widths[k]||w)+'px';cg.append(col);
   const th=element('th');th.scope='col';
   if(k==='index'){th.append(element('span','# '));const box=element('input');box.type='checkbox';box.id='selectAllInvoices';box.title='Chọn trang hiện tại';box.setAttribute('aria-label',box.title);th.append(box)}
-  else if(k==='date'){const b=btn('Ngày phát hành ↓','at-ledger-link');b.id='sortInvoiceDate';th.append(b)}
+  else if(k==='date'){const b=btn('Ngày lập ↓','at-ledger-link');b.id='sortInvoiceDate';th.append(b)}
   else th.append(element('span',title));
   resizeHandle(th,k,w);titles.append(th);
   const cell=element('th'),wrap=element('div',undefined,'at-ledger-filter');
   if(Object.hasOwn(amountFields,k)){cell.append(amountFilter(k,title));search.append(cell);continue}
+  if(k==='type'){cell.append(choiceFilter('type',title,invoiceTypes.map(x=>[x,x])));search.append(cell);continue}
+  if(k==='date'){cell.append(choiceFilter('dateRelation','Ngày lập',[['different','Ngày lập khác ngày ký'],['same','Ngày lập trùng ngày ký']],{single:true}));search.append(cell);continue}
+  if(k==='expense'){cell.append(expenseFilter());search.append(cell);continue}
   if(k==='seller')wrap.append(inputFilter('seller','Tên'),inputFilter('mst','MST'));
   else if(!['index','menu','import'].includes(k)){
    const i=inputFilter(k,title);i.hidden=!filters[k];const toggle=btn('','at-ledger-link at-ledger-funnel',()=>{i.hidden=!i.hidden;if(!i.hidden)i.focus();else{i.value='';delete filters[k];api.refresh()}});toggle.setAttribute('aria-label','Bộ lọc '+title);wrap.append(toggle,i);
@@ -109,9 +138,18 @@ function buildHeader(){
  table.style.width=activeCols().reduce((n,[k,,w])=>n+(widths[k]||w),0)+'px';
 }
 function chip(text,color,handler,cls=''){const b=btn(text,'at-ledger-chip '+cls,handler);if(color)b.style.setProperty('--chip',color);return b}
-function openExpense(r){ensureScope();dialogTarget={row:r,scope};const select=$('atLedgerExpenseSelect');select.value=record(r).expense||'';expenseText();$('atLedgerExpenseDialog').showModal()}
-function expenseText(){const value=$('atLedgerExpenseSelect').value;$('atLedgerExpenseConfirm').textContent=value?'Gắn loại chi phí “'+value+'” cho 1 hóa đơn?':'Bỏ loại chi phí của hóa đơn?'}
-function openTags(r){ensureScope();dialogTarget={row:r,scope};draftTags=(Array.isArray(record(r).tags)?record(r).tags:[]).filter(t=>tags.some(x=>x[0]===t));drawTags();$('atLedgerTagDialog').showModal()}
+function targetRows(input){return Array.isArray(input)?input:[input]}
+function openExpense(r){ensureScope();const rows=targetRows(r);if(!rows.length)return api.app()?.show('Chưa có hóa đơn để phân loại.');dialogTarget={rows,scope};const select=$('atLedgerExpenseSelect');select.value=rows.length===1?record(rows[0]).expense||'':'';$('atLedgerExpenseCount').textContent='Đã chọn '+rows.length+' hóa đơn';expenseText();$('atLedgerExpenseDialog').showModal()}
+function expenseText(){const value=$('atLedgerExpenseSelect').value,count=dialogTarget?.rows?.length||1;$('atLedgerExpenseConfirm').textContent=value?'Gắn loại chi phí “'+value+'” cho '+count+' hóa đơn?':'Bỏ loại chi phí của '+count+' hóa đơn?'}
+let bulkTagInitial=[],bulkTagClear=false;
+const existingTags=r=>(Array.isArray(record(r).tags)?record(r).tags:[]).filter(t=>tags.some(x=>x[0]===t));
+function openTags(r){ensureScope();const rows=targetRows(r);if(!rows.length)return api.app()?.show('Chưa có hóa đơn để phân loại.');dialogTarget={rows,scope};bulkTagInitial=existingTags(rows[0]).filter(t=>rows.every(row=>existingTags(row).includes(t)));bulkTagClear=false;draftTags=[...bulkTagInitial];drawTags();$('atLedgerTagTitle').textContent=rows.length===1?'Tag hóa đơn':'Tag hóa đơn ('+rows.length+')';$('atLedgerTagDialog').showModal()}
+function applyClassification(changes){
+ if(!dialogTarget?.rows?.length||dialogTarget.scope!==scopeId())return false;
+ const old=new Map();for(const row of dialogTarget.rows){const key=api.keyOf(row);old.set(key,meta[key]);meta[key]={...record(row),...changes(row)}}
+ if(saveMeta())return true;
+ for(const [key,value] of old)if(value===undefined)delete meta[key];else meta[key]=value;return false;
+}
 function drawTags(){
  const a=$('atLedgerCurrentTags'),b=$('atLedgerAvailableTags');a.replaceChildren();b.replaceChildren();
  if(!draftTags.length)a.append(element('span','Chưa gắn tag'));
@@ -151,7 +189,7 @@ function render(rows,ctx){
   const n=td(String(ctx.offset+i+1),'at-ledger-center');const check=element('input');check.type='checkbox';check.className='invoice-select';check.dataset.key=key;check.checked=ctx.checked.has(key);check.setAttribute('aria-label','Chọn hóa đơn '+r.shdon);n.append(element('br'),check);
   td(r.khhdon||'—','at-ledger-center').append(link('Tra cứu','issuerPopup',key,'at-ledger-lookup'));
   td(String(r.shdon||'—'),'at-ledger-center').append(link('Xem','previewPdf',key));
-  const day=td(date(r),'at-ledger-center');if(xmlFailed(api.app()?.peekDetail(r))){const retry=chip('HĐ lỗi, tải lại','#c80029',()=>void rowTask(r,retry,'sync'));day.append(element('br'),retry)}
+  const day=td(date(r),'at-ledger-center');day.append(element('small','Ký: '+signed(r),'at-ledger-sign-day'));if(xmlFailed(api.app()?.peekDetail(r))){const retry=chip('HĐ lỗi, tải lại','#c80029',()=>void rowTask(r,retry,'sync'));day.append(element('br'),retry)}
   td((r.nbten||'—')+(r.nbmst?' ('+r.nbmst+')':''));
   const status=td(type(r),'at-ledger-center');const xb=btn('XML','at-ledger-link at-ledger-xml',()=>void xml(r,xb));status.append(xb);
   td(money(r.tgtcthue),'at-ledger-num');td(money(r.tgtthue),'at-ledger-num');
@@ -167,7 +205,7 @@ function render(rows,ctx){
   actions.append(sync,link('Chi tiết','detail',key),link('Tính hợp lệ','audit',key),pair);menu.append(summary,actions);td().append(menu);body.append(tr);
  });
 }
-function reset(){filters={};for(const b of $('atLedgerHead').querySelectorAll('.at-ledger-funnel.is-filtered'))b.classList.remove('is-filtered');for(const i of $('atLedgerHead').querySelectorAll('input[type=search]')){i.value='';if(i.parentElement.querySelector('.at-ledger-funnel'))i.hidden=true}ensureScope()}
+function reset(){filters={};if(activePopover?.popup.matches(':popover-open'))activePopover.popup.hidePopover();activePopover=null;for(const i of $('atLedgerHead').querySelectorAll('.at-ledger-choice-pop input'))i.checked=false;for(const b of $('atLedgerHead').querySelectorAll('.at-ledger-funnel.is-filtered'))b.classList.remove('is-filtered');for(const i of $('atLedgerHead').querySelectorAll('input[type=search]')){i.value='';if(i.parentElement.querySelector('.at-ledger-funnel'))i.hidden=true}ensureScope()}
 let excelDraft=[],excelHeaders=[],excelOwner='',excelDrag=null;
 const configKey=()=>{const id=api?.app()?.getAccount?.()?.id;return id?'autotax-excel-detail-v1:'+id:''};
 function savedExcelColumns(){
@@ -226,24 +264,28 @@ function init(callbacks){
  api=callbacks;ensureScope();buildHeader();
  // Header nodes remain stable so existing WebResults sorting/selection listeners survive.
  const optionalCol=(key,enabled)=>{const existing=$('atLedgerCols').querySelector('[data-column="'+key+'"]');if(!enabled&&existing){const index=[...$('atLedgerCols').children].indexOf(existing);existing.remove();for(const tr of $('atLedgerHead').rows)tr.cells[index].remove();delete filters[key]}
- else if(enabled&&!existing){const [k,title,w]=columns.find(x=>x[0]===key);const col=element('col');col.dataset.column=k;col.style.width=(widths[k]||w)+'px';const next=key==='expense'?$('atLedgerCols').querySelector('[data-column="import"]')||$('atLedgerCols').lastElementChild:$('atLedgerCols').lastElementChild;const index=[...$('atLedgerCols').children].indexOf(next);$('atLedgerCols').insertBefore(col,next);const th=element('th',title);resizeHandle(th,k,w);const tr=$('atLedgerHead').rows[0];tr.insertBefore(th,tr.cells[index]);const f=element('th'),wrap=element('div',undefined,'at-ledger-filter');if(k==='expense')wrap.append(inputFilter(k,title));f.append(wrap);const row=$('atLedgerHead').rows[1];row.insertBefore(f,row.cells[index])}
+ else if(enabled&&!existing){const [k,title,w]=columns.find(x=>x[0]===key);const col=element('col');col.dataset.column=k;col.style.width=(widths[k]||w)+'px';const next=key==='expense'?$('atLedgerCols').querySelector('[data-column="import"]')||$('atLedgerCols').lastElementChild:$('atLedgerCols').lastElementChild;const index=[...$('atLedgerCols').children].indexOf(next);$('atLedgerCols').insertBefore(col,next);const th=element('th',title);resizeHandle(th,k,w);const tr=$('atLedgerHead').rows[0];tr.insertBefore(th,tr.cells[index]);const f=element('th'),wrap=element('div',undefined,'at-ledger-filter');if(k==='expense')f.append(expenseFilter());else f.append(wrap);const row=$('atLedgerHead').rows[1];row.insertBefore(f,row.cells[index])}
  table.style.width=activeCols().reduce((n,[k,,w])=>n+(widths[k]||w),0)+'px';api.refresh()};
  $('atLedgerTagsToggle').addEventListener('change',e=>{showTags=e.target.checked;api.refresh()});
  $('atLedgerExpenseToggle').addEventListener('change',e=>{showExpense=e.target.checked;optionalCol('expense',showExpense)});
  const select=$('atLedgerExpenseSelect');for(const name of ['',...expenses]){const o=element('option',name||'Bỏ loại chi phí');o.value=name;select.append(o)}
  select.addEventListener('change',expenseText);
- $('atLedgerExpenseSave').addEventListener('click',()=>{if(dialogTarget?.scope===scopeId()&&update(dialogTarget.row,{expense:select.value})){$('atLedgerExpenseDialog').close();api.refresh()}});
- $('atLedgerTagSave').addEventListener('click',()=>{if(dialogTarget?.scope===scopeId()&&update(dialogTarget.row,{tags:[...draftTags]})){$('atLedgerTagDialog').close();api.refresh()}});
+ $('atLedgerExpenseSave').addEventListener('click',()=>{if(applyClassification(()=>({expense:select.value}))){$('atLedgerExpenseDialog').close();api.refresh()}});
+ $('atLedgerTagSave').addEventListener('click',()=>{if(applyClassification(row=>({tags:bulkTagClear||dialogTarget.rows.length===1?[...draftTags]:[...new Set([...existingTags(row).filter(t=>!bulkTagInitial.includes(t)||draftTags.includes(t)),...draftTags])]}))){$('atLedgerTagDialog').close();api.refresh()}});
  for(const b of document.querySelectorAll('[data-ledger-close]'))b.addEventListener('click',()=>$(b.dataset.ledgerClose).close());
  $('atLedgerImportToggle').addEventListener('change',e=>{showImport=e.target.checked;optionalCol('import',showImport)});
  $('atLedgerCloud').addEventListener('click',()=>comingSoon('Lưu trữ đám mây'));
- $('atLedgerExcelConfig').addEventListener('click',()=>{ $('atLedgerActions').open=false;void openExcel() });
+ $('atLedgerExcelConfig').addEventListener('click',()=>{ $('atLedgerSettings').open=false;void openExcel() });
+ $('atLedgerClearTags').addEventListener('click',()=>{bulkTagClear=true;draftTags=[];drawTags()});
+ $('atLedgerClearFilters').addEventListener('click',()=>{reset();api.refresh()});
+ $('atLedgerBulkExpense').addEventListener('click',()=>{$('atLedgerActions').open=false;openExpense(api.picked())});
+ $('atLedgerBulkTags').addEventListener('click',()=>{$('atLedgerActions').open=false;openTags(api.picked())});
  bindExcel();
  const viewportChanged=()=>{placePopover();if($('atLedgerExcelDialog').open)syncExcelViewport()};
  window.addEventListener('resize',viewportChanged,{passive:true});window.addEventListener('scroll',viewportChanged,{passive:true,capture:true});
  window.visualViewport?.addEventListener('resize',viewportChanged,{passive:true});window.visualViewport?.addEventListener('scroll',viewportChanged,{passive:true});
  let redrawPending=false;document.addEventListener('autotax-invoice-detail-changed',()=>{if(redrawPending)return;redrawPending=true;requestAnimationFrame(()=>{redrawPending=false;api.redraw()})});
- document.addEventListener('click',e=>{if(!$('atLedgerActions').contains(e.target))$('atLedgerActions').open=false});
+ document.addEventListener('click',e=>{for(const id of ['atLedgerActions','atLedgerSettings'])if(!$(id).contains(e.target))$(id).open=false});
 }
 window.AutoTaxInvoiceLedger={init,filter,render,reset,savedExcelColumns};
 })();

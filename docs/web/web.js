@@ -116,6 +116,7 @@ function invoiceCalendarDay(value){
  return m?parseVnDate(m[1].padStart(2,'0')+'/'+m[2].padStart(2,'0')+'/'+m[3]):'';
 }
 const invoiceIssueDay=row=>invoiceCalendarDay(details.get(idOf(row))?.head?.nlap)||invoiceCalendarDay(row?.issueDay)||invoiceCalendarDay(row?.tdlap)||invoiceCalendarDay(row?.nlap);
+const invoiceSignedDay=row=>{const head=details.get(idOf(row))?.head;return invoiceCalendarDay(head?.seller?.time)||invoiceCalendarDay(head?.signatureTime)||invoiceCalendarDay(row?.signedDay)||invoiceCalendarDay(row?.nky);};
 function invoiceRange(items,dayOf){
  if(!items.length)return null;
  const dates=items.map(dayOf);
@@ -991,9 +992,9 @@ async function primeInvoiceXml(items,scope,{force=false}={}){
  const epoch=detailEpoch,cache=window.AutoTaxInvoiceCache;
  const current=()=>!stopped&&epoch===detailEpoch&&account?.id===scope.userId&&normalizedMst(currentSearchMst())===scope.mst&&govtMst===scope.mst;
  const summary={cached:0,saved:0,failed:0,unsaved:0,notApplicable:0};let next=0,done=0;
- const summarize=(row,d)=>{const day=invoiceCalendarDay(d?.head?.nlap);if(day)row.issueDay=day;
+ const summarize=(row,d)=>{const day=invoiceCalendarDay(d?.head?.nlap);if(day)row.issueDay=day;const signed=invoiceCalendarDay(d?.head?.seller?.time)||invoiceCalendarDay(d?.head?.signatureTime);if(signed)row.signedDay=signed;
   // Keep the date and XML status in RAM; the full payload is read from IndexedDB on demand.
-  details.set(idOf(row),{cachedOnly:true,xmlCached:validOriginalXml(d),head:{nlap:d?.head?.nlap||''},diagnostics:d?.diagnostics||{},...(d?.error?{error:d.error}:{})});};
+  details.set(idOf(row),{cachedOnly:true,xmlCached:validOriginalXml(d),head:{nlap:d?.head?.nlap||'',signatureTime:d?.head?.seller?.time||d?.head?.signatureTime||''},diagnostics:d?.diagnostics||{},...(d?.error?{error:d.error}:{})});};
  const worker=async()=>{while(current()){
   const i=next++;if(i>=items.length)return;const row=items[i];
   try{
@@ -1236,7 +1237,7 @@ window.WebInvoiceApp={
  getRows:()=>rows,
  getMst:()=>govtMst||currentSearchMst(),
  getPeriod:()=>({from:readVnDate('fromDate'),to:readVnDate('toDate')}),
- getIssueDay:invoiceIssueDay,
+ getIssueDay:invoiceIssueDay,getSignedDay:invoiceSignedDay,
  getAccount:()=>account,
  getClient:()=>client,
  peekDetail:row=>row?details.get(idOf(row)):null,

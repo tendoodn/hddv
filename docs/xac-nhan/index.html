@@ -25,7 +25,7 @@ hr{border:0;border-top:1px solid #e5e7eb;margin:22px 0}
 <script defer src="/brand-browser-v13.js?v=20261121-newlogos-v13"></script>
 </head><body>
 <main><a class="at-confirm-brand" href="/" aria-label="Trang chủ AutoTax"><picture class="at-original-brand"><source media="(prefers-color-scheme: light)" srcset="/assets/autotax-logo-supplied-light-v4.svg?v=20261121v4"><img src="/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4" alt="AutoTax" decoding="async"></picture></a><h1>AutoTax – Xác nhận email</h1>
-<p id="help">Mở liên kết từ email hoặc nhập mã xác minh dự phòng.</p>
+<p id="help">Nhập mã xác thực được gửi tới email của bạn.</p>
 <div id="autoArea">
  <p class="note" id="linkSummary">Bấm nút để xác minh. Việc mở trang này không tự sử dụng mã.</p>
  <button id="verifyLink" type="button">Xác nhận liên kết</button>
@@ -37,7 +37,7 @@ hr{border:0;border-top:1px solid #e5e7eb;margin:22px 0}
  <label for="email">Email đăng ký</label>
  <input id="email" type="email" autocomplete="email" required placeholder="ten@example.com">
  <label for="token">Mã xác minh trong email</label>
- <input id="token" type="text" inputmode="numeric" pattern="[0-9]{6,10}" maxlength="10" autocomplete="one-time-code" required placeholder="6–10 chữ số">
+ <input id="token" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required placeholder="6 chữ số">
  <button id="verifyOtp" type="submit">Xác minh bằng mã OTP</button>
  <button id="resendOtp" type="button" style="background:#e2e8f0;color:#172033">Gửi lại mã</button>
 </form>
@@ -92,7 +92,8 @@ hr{border:0;border-top:1px solid #e5e7eb;margin:22px 0}
    if(recovery){verifiedRecovery=true;$("otpForm").hidden=true;$("autoArea").hidden=true;$("passwordForm").hidden=false;$("newPassword").focus();status("Đã xác minh. Hãy đặt mật khẩu mới.");return;}
    status("Xác minh email thành công. Đang mở AutoTax…");
    try{sessionStorage.setItem("autotax_auth_login_grace_v19",String(Date.now()))}catch{}
-   location.replace("/?email_confirmed=1");
+   const destination=["/lite","/lite/"].includes(params.get("next"))?"/lite/":"/";
+   location.replace(destination+"?email_confirmed=1");
   }catch(error){
    status("Không xác minh được: "+String(error?.message||error)+
     "\nNếu mã đã hết hạn, hãy yêu cầu gửi lại email mới.",true);
@@ -118,13 +119,13 @@ hr{border:0;border-top:1px solid #e5e7eb;margin:22px 0}
   if(password.length<8||password.length>128||password!==$("confirmPassword").value)return status("Mật khẩu phải từ 8–128 ký tự và hai lần nhập phải khớp.",true);
   busy=true;$("savePassword").disabled=true;
   try{const {error}=await getClient().auth.updateUser({password});if(error)throw error;
-   $("newPassword").value="";$("confirmPassword").value="";await getClient().auth.signOut({scope:"local"});location.replace("/signin/?manual=1");
+   $("newPassword").value="";$("confirmPassword").value="";await getClient().auth.signOut({scope:"local"});location.replace("/signin/?manual=1&otp_reset=done");
   }catch(error){status("Không đổi được mật khẩu: "+String(error?.message||error),true)}finally{busy=false;$("savePassword").disabled=false}
  });
  $("otpForm").addEventListener("submit",event=>{
   event.preventDefault();
   const email=$("email").value.trim().toLowerCase(),token=$("token").value.trim();
-  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||!/^\d{6,10}$/.test(token))
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||!/^\d{6}$/.test(token))
    return status("Email hoặc mã OTP không hợp lệ.",true);
   void verify({email,token});
  });

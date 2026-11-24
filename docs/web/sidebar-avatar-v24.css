@@ -556,3 +556,13 @@ html.at-workspace-route #atSidebar #atSettingsSection [data-at-go="settings-team
 html.at-workspace-route #atSidebar .at-side-nav .at-side-submenu [hidden]{
  display:none!important;
 }
+
+/* R80: a folded Settings section must suppress its whole 2x2 grid. */
+html.at-workspace-route:not(.autotax-auth-gated) #atSidebar
+ #atSettingsSection:not([open]) .at-side-settings-tools{
+ display:none!important;
+}
+html.at-workspace-route:not(.autotax-auth-gated)[data-at-sidebar="collapsed"]
+ #atSidebar #atSettingsSection .at-side-settings-tools{
+ display:none!important;
+}

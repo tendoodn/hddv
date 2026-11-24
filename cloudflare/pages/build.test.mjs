@@ -640,3 +640,5 @@ test('OTP signup/recovery use the existing Auth provider and versioned asset',()
   assert.ok(!template.includes('{{ .TokenHash }}'));
  }
 });
+
+test('R121a trial is automatic and old activation block/listener is removed',()=>{const portal=read('web/account-embedded.html'),customer=read('customer.js');assert.doesNotMatch(portal,/id="trial(?:Btn|Area|Mst)"/);assert.doesNotMatch(customer,/addon_start_dual_trial|\$\("trial(?:Btn|Area|Mst)"\)/);assert.match(customer,/Dùng thử 7 ngày đã tự động kích hoạt/);assert.match(read('web/web.js'),/if\(tier.free_only===true\)progress\('Gói Free:/);});

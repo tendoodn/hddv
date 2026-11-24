@@ -70,9 +70,6 @@ button.secondary{background:var(--at-account-modal-secondary);color:var(--at-acc
 .notice{margin:12px 0;padding:12px;border-radius:9px;background:var(--tendoo-soft);color:#9f1239;white-space:pre-wrap}
 .error{background:#fef2f2;color:#991b1b}a{color:var(--tendoo-dark)}
 .stat strong{display:block;font-size:23px;margin:8px 0}.stat small{display:block}
-.activation-grid{display:flex;gap:14px;align-items:stretch;flex-wrap:wrap}
-.activation-grid>.panel{flex:1 1 360px;min-width:0;margin:14px 0}
-@media(max-width:700px){.activation-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:0}.activation-grid>.panel{width:100%}}
 footer{padding:16px 0 28px;color:#64748b;font-size:12px}
 .payment-success-modal{max-width:min(460px,92vw);padding:26px;border-radius:16px;border:1px solid var(--at-account-modal-border,#d1d5db);background:var(--at-account-modal-bg,#fff);color:var(--at-account-modal-ink,#172033);box-shadow:0 24px 80px #0f172a44}
 .payment-success-modal::backdrop{background:#0f172a99}
@@ -472,15 +469,7 @@ html.at-user-embed .portal-account-head {margin-top:0!important}
   </form>
  </dialog>
 </section>
-<div class="activation-grid">
- <div id="trialArea" class="panel" hidden>
-  <h2>Dùng thử 7 ngày · 1 MST + 100 hóa đơn</h2>
-  <p class="muted">Kích hoạt mà không cần nhập MST. Bạn có thể tra cứu ngay theo số tờ hoặc thêm 1 hồ sơ MST sau khi chuyển chế độ. Mỗi email chỉ có một lượt dùng thử.</p>
-  <input id="trialMst" hidden aria-hidden="true">
-  <div class="actions"><button id="trialBtn">Kích hoạt dùng thử</button></div>
- </div>
 
- </div>
 
 
 
@@ -592,7 +581,7 @@ html.at-user-embed .portal-account-head {margin-top:0!important}
 <script src="./profile-credential.js?v=20261108password12454"></script>
 
 <script src="./account-flow.js?v=20261107pass8"></script>
-<script src="./customer.js?v=20261124-settings-r94&amp;payment=20261124-session-r69&amp;success=20261116autoclose1&amp;gift=off&amp;ui=manualv15&amp;auth=forcechange-r62"></script>
+<script src="./customer.js?v=20261125-r121a&amp;payment=20261124-session-r69&amp;success=20261116autoclose1&amp;gift=off&amp;ui=manualv15&amp;auth=forcechange-r62"></script>
  <script src="/tendoo365-checkout-v126.js?v=20261124-unified-r76" defer></script>
 <script src="./account-settings-v120.js?v=20261123-avatar-r28"></script>
 <script src="./combo-portal-v118.js?v=1118combo3"></script>

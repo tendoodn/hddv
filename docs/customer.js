@@ -261,8 +261,8 @@ async function refresh(){
   $('invoicePlanCard').classList.toggle('is-exhausted',!spendableInvoice);
   $('mstPlanCard').classList.toggle('is-exhausted',!spendableMst);
   selectedCard.setAttribute('aria-current','true');otherCard.removeAttribute('aria-current');
-  $("trialArea").hidden=!!license.ever_had_package||!!license.trial_used||!!license.allowed;
-  $("trialStatus").textContent=license.trial_used?"Email đã nhận dùng thử trước đây.":"";
+  const trialEnds=Date.parse(license.trial_expires_at||'');
+  $("trialStatus").textContent=Number.isFinite(trialEnds)&&trialEnds>Date.now()?"Dùng thử 7 ngày đã tự động kích hoạt · Hạn đến "+vnDate(license.trial_expires_at):"";
   await loadPackages(session.user.id);
   lastQuotaSnapshot=entitlementSnapshot(license);
   if($("accountMessage").textContent.includes("Chưa đồng bộ được dữ liệu Supabase V3.2"))showMessage("");
@@ -279,7 +279,6 @@ async function refresh(){
   }
   // Background/transient failures should not blank the existing dashboard.
   if(!state){
-   $("trialArea").hidden=true;
    $("packageList").replaceChildren();
   }
   if(isPendingV32Backend(error)){
@@ -658,11 +657,6 @@ $("passwordOpenBtn").addEventListener("click",()=>{
 });
 $("passwordCloseBtn").addEventListener("click",()=>{$("passwordPanel").hidden=true});
 
-$("trialBtn").addEventListener("click",()=>action("trialBtn",async()=>{
- const granted=await rpc("addon_start_dual_trial");
- await refresh();
- showMessage("Dùng thử 7 ngày đã kích hoạt: 1 MST + 100 hóa đơn. Hạn đến "+vnDate(granted.expires_at));
-}));
 window.addEventListener('message',event=>{
  if(event.source!==window.parent||event.origin!==location.origin||event.data?.type!=='autotax:usage-mode-changed')return;
  void refresh();

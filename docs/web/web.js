@@ -960,7 +960,7 @@ async function search(e,{forceXml=false}={}){
   });
   if(isTracuuOnly()){
    const {data:tier,error:tierError}=await client.rpc('autotax_tracuu_access_v1');
-   if(!tierError&&tier){syncTierUi(tier);progress('Gói Free: '+Number(tier.monthly_invoice_used||0)+'/20 hóa đơn tháng này · còn '+Number(tier.monthly_invoice_remaining??20)+' tờ.');}
+   if(!tierError&&tier){syncTierUi(tier);if(tier.free_only===true)progress('Gói Free: '+Number(tier.monthly_invoice_used||0)+'/20 hóa đơn tháng này · còn '+Number(tier.monthly_invoice_remaining??20)+' tờ.');}
   }
   timingState.list={totalMs:listReadyMs,portalMs,rows:rows.length,
    restoredFromCache,recordedAt:new Date().toISOString()};

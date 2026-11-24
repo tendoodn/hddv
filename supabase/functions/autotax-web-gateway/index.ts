@@ -208,12 +208,12 @@ Deno.serve(async(req) => {
     for(const k of ['ckey','cvalue']) if(extra[k]) h[k]=String(extra[k]).slice(0,150);
     stage='gdt_invoice_api';
     const r=await upstream(url.toString(),{headers:h},90000);
-    if(freeOnlyAuthorized&&r.ok&&/\/invoices\/(?:purchase|sold)$/.test(url.pathname)){
+    if(r.ok&&/\/invoices\/(?:purchase|sold)$/.test(url.pathname)){
        const commit=await upstream(supaUrl+'/rest/v1/rpc/autotax_tracuu_record_lookup_v2',{
          method:'POST',headers:{apikey:supaKey,Authorization:'Bearer '+autoToken,'Content-Type':'application/json'},
          body:JSON.stringify({p_mst:requestedMst})},9000).catch(()=>null);
        const saved=commit?.ok?await commit.json().catch(()=>null):null;
-       if(saved?.allowed!==true){
+       if(freeOnlyAuthorized&&saved?.allowed!==true){
          try{await r.body?.cancel()}catch{}
          return response({error:saved?.reason||'tracuu_mst_lock_failed',
            bound_mst:saved?.bound_mst||null},403,origin);

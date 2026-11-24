@@ -107,13 +107,13 @@ export async function onRequestPost({request}){
    const invoice=await fetch(url.toString(),{
     headers:h,redirect:'manual',signal:AbortSignal.timeout(60000)
    });
-   if(freeOnlyAuthorized&&invoice.ok&&/\/invoices\/(?:purchase|sold)$/.test(url.pathname)){
+   if(invoice.ok&&/\/invoices\/(?:purchase|sold)$/.test(url.pathname)){
      const commit=await fetch(SUPABASE+'/rest/v1/rpc/autotax_tracuu_record_lookup_v2',{
        method:'POST',headers:{authorization,apikey:APIKEY,'content-type':'application/json'},
        body:JSON.stringify({p_mst:mst}),redirect:'manual',signal:AbortSignal.timeout(9000)
      }).catch(()=>null);
      const saved=commit?.ok?await commit.json().catch(()=>null):null;
-     if(saved?.allowed!==true){
+     if(freeOnlyAuthorized&&saved?.allowed!==true){
        try{await invoice.body?.cancel()}catch{}
        return reply({error:saved?.reason||'tracuu_mst_lock_failed',bound_mst:saved?.bound_mst||null},403);
      }

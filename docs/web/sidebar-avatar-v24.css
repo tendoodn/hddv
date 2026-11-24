@@ -213,6 +213,8 @@ html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar
 html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar
  .at-side-nav > details > summary:hover,
 html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar
+ .at-side-nav > details[open] > summary:hover,
+html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar
  .at-side-nav > details > .at-side-submenu > button[data-at-go]:not(.is-active):hover{
  background:transparent!important;border-color:transparent!important;
  color:var(--at-ink)!important;-webkit-text-fill-color:var(--at-ink)!important;

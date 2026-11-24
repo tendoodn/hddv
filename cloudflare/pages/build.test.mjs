@@ -42,3 +42,24 @@ test('single QR popup and mobile edge chevron are the only active controls',()=>
   assert.doesNotMatch(html,/id="atSidebarClose"/,page+' still has legacy X');
  }
 });
+
+test('mandatory password flow and QR fallback use current canonical modules',()=>{
+ const auth=read('signin/r28/signin-auth-v1.js');
+ const customer=read('customer.js');
+ const contrast=read('web/account-contrast-r31.css');
+ assert.match(auth,/destination='\/\?panel=account'/);
+ assert.match(auth,/proceed\(session\.user\)/);
+ assert.match(customer,/password\.length<10\|\|password\.length>128/);
+ assert.match(customer,/function qrFallbackLink\(/);
+ assert.match(customer,/function hideQrFallback\(/);
+ assert.match(contrast,/#paymentArea \.at-qr-fallback\[hidden\]/);
+ assert.match(account,/id="paymentArea"/);
+});
+test('collapsed rail keeps the active chevron, not deleted horizontal bar',()=>{
+ const css=read('web/sidebar-avatar-v24.css');
+ const mobile=read('mobile-sidebar-start-v19.js');
+ assert.match(css,/#atSidebarEdgeToggle > span\.is-pointing-right/);
+ assert.match(css,/border-left:1\.5px solid currentColor/);
+ assert.match(mobile,/document\.getElementById\('atSidebarEdgeToggle'\)/);
+ assert.doesNotMatch(css,/#atSidebarClose\b/);
+});

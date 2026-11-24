@@ -598,3 +598,15 @@ html.at-workspace-route[data-at-sidebar="collapsed"]:not(.autotax-auth-gated)
  #atSidebar .at-side-bottom #atSideLogout{
   margin-top:0!important;
 }
+
+/* R82 · item 2: greeting remains below every active sidebar item. */
+html.at-workspace-route:not(.autotax-auth-gated) #atSidebar .at-side-greeting{
+ position:relative!important;
+ z-index:0!important;
+ isolation:auto!important;
+}
+html.at-workspace-route:not(.autotax-auth-gated) #atSidebar .at-side-nav{
+ position:relative!important;
+ z-index:20!important;
+ overflow:visible!important;
+}

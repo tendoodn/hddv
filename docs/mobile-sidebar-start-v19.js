@@ -29,6 +29,12 @@
    document.body.classList.toggle('at-mobile-drawer-open',onPhone&&open&&!isGuest());
  }
  window.AutoTaxMobileNav=Object.freeze({setExpanded,mobile});
+ // One physical chevron is the only open/close control on desktop and mobile.
+ edge.addEventListener('click',event=>{
+  event.preventDefault();event.stopPropagation();
+  if(isGuest())return;
+  setExpanded(root.dataset.atSidebar!=='expanded');
+ });
  if(mobile())setExpanded(false);
  document.addEventListener('click',event=>{
    const target=event.target;

@@ -28,13 +28,8 @@ let lastQuotaSnapshot='',quotaProbeBusy=false;
 function entitlementSnapshot(license){
  if(!license)return '';
  const keys=['mode','usage_mode','active_mode','selected_mode','allowed',
-  'packages','can_reread_charged_invoices','team_invoice_remaining',
-  'team_invoice_spendable_remaining','team_invoice_purchased',
-  'team_mst_package_capacity','team_mst_count','team_invoice_shared_mst_count',
-  'team_shared_msts','team_memberships','team_mode','team_id',
-  // A leader can swap/revoke shared MST rights without changing quota totals.
+  'packages','can_reread_charged_invoices','share_profiles',// A leader can swap/revoke shared MST rights without changing quota totals.
   // Entitlement snapshots must detect that permission change and refresh UI.
-  'team_mst_allowed_msts','team_mst_shared_profiles',
   'trial_used','trial_expires_at','ever_had_package'];
  return JSON.stringify(keys.map(key=>license[key]??null));
 }
@@ -132,7 +127,7 @@ function setMstGrantUnlocked(value){
  if(help){
   help.hidden=!mstGrantUnlocked;
   help.textContent=cap>0?
-   'Chọn MST cá nhân được cấp phép, tối đa '+cap+' MST. Hồ sơ trưởng nhóm chia sẻ chỉ được xem, không thể sửa/xóa tại đây.':
+   'Chọn MST cá nhân được cấp phép, tối đa '+cap+' MST. Hồ sơ chủ MST chia sẻ chỉ được xem, không thể sửa/xóa tại đây.':
    'Tài khoản hiện không có hạn mức MST cá nhân để điều chỉnh. Quyền MST nhóm được cấp riêng; muốn cấp thêm quyền MST cá nhân, vui lòng gia hạn gói MST.';
  }
  for(const box of document.querySelectorAll('#mstList .mst-allow-checkbox'))
@@ -302,33 +297,27 @@ async function refresh(){
   const license=entitlement.data;
   const modeChoice=accountFlow.quotaModes(license);
   const hasInvoice=Number(license.packages?.invoice?.purchased||0)>0||
-    Number(license.team_invoice_purchased||0)>0||modeChoice.invoiceUsable||
-    !!license.can_reread_charged_invoices;
+    modeChoice.invoiceUsable||!!license.can_reread_charged_invoices;
   const hasMst=modeChoice.mstUsable;
   const canInvoice=modeChoice.invoiceUsable;
   const canMst=modeChoice.mstUsable;
   state=license;
   const invoice=license.packages?.invoice||{};
   const mst=license.packages?.mst||{};
-  const teamInvoice=Number(license.team_invoice_remaining||0);
-  const teamInvoiceUsable=Number(license.team_invoice_spendable_remaining||0);
-  const teamMst=Number(license.team_mst_package_capacity||0);
-  const teamMstShared=Number(license.team_mst_count||0);
-  const teamInvoiceShared=Number(license.team_invoice_shared_mst_count||0);
-  const invRemaining=Number(invoice.remaining||0)+teamInvoice;
-  const invTotal=Number(invoice.purchased||0)+Number(license.team_invoice_purchased||0);
-  const mstCapacity=Number(mst.active_quantity||0)+teamMst;
+  const shareProfiles=Array.isArray(license.share_profiles)?license.share_profiles:[];
+  const invRemaining=Number(invoice.remaining||0);
+  const invTotal=Number(invoice.purchased||0);
+  const mstCapacity=Number(mst.active_quantity||0);
   const selected=modeChoice.selected;
-  $("licenseTitle").textContent=selected==="invoice"&&(Number(invoice.remaining||0)+teamInvoiceUsable)===0&&license.can_reread_charged_invoices?"Hết lượt mới · được đọc lại hóa đơn cũ":license.allowed?"":(teamInvoice>0||teamMst>0)?"Đã nhận gói nhóm · chờ trưởng nhóm chia sẻ MST":"Chưa có gói hiệu lực";
+  $("licenseTitle").textContent=selected==="invoice"&&invRemaining===0&&license.can_reread_charged_invoices?
+    "Hết lượt mới · được đọc lại hóa đơn cũ":license.allowed?"":
+    shareProfiles.length?"Đã nhận MST chia sẻ":"Chưa có gói hiệu lực";
   $("licenseTitle").hidden=!!license.allowed&&!(selected==="invoice"&&invRemaining===0&&license.can_reread_charged_invoices);
   $("invoiceBalance").textContent=invRemaining.toLocaleString("vi-VN")+" / "+invTotal.toLocaleString("vi-VN");
-  $("invoiceTeamLimit").textContent="Cá nhân: "+Number(invoice.remaining||0).toLocaleString("vi-VN")+" · Nhóm: "+teamInvoice.toLocaleString("vi-VN")+
-   (teamInvoice>0&&teamInvoiceShared===0?" (chưa có MST được chia sẻ)":"");
   $("mstCapacity").textContent=mstCapacity.toLocaleString("vi-VN")+" MST";
-  $("mstTeamLimit").textContent="Cá nhân: "+Number(mst.active_quantity||0).toLocaleString("vi-VN")+" MST · Nhóm: "+teamMst.toLocaleString("vi-VN")+" MST (đã chia sẻ "+teamMstShared+" MST)";
   $("mstExpiry").textContent=mstExpiryText(mst);
   $("rereadNote").hidden=!license.can_reread_charged_invoices;
-  const modeCounts={invoice:Number(invoice.remaining||0)+teamInvoiceUsable,mst:Number(mst.active_quantity||0)+teamMstShared};
+  const modeCounts={invoice:Number(invoice.remaining||0),mst:Number(mst.active_quantity||0)+shareProfiles.length};
   const spendableInvoice=modeCounts.invoice>0,spendableMst=modeCounts.mst>0;
   $("modeSection").hidden=false;
   for(const option of $("usageMode").options){
@@ -347,18 +336,18 @@ async function refresh(){
   $("usageMode").value=selected;
 
   $("usageMode").title=modeChoice.options.length===2?
-    'Có gói MST và số tờ (gồm quyền trưởng nhóm). Hai chế độ không chạy đồng thời.':
+    'Có quyền MST và số tờ. Hai chế độ không chạy đồng thời.':
     'Chế độ được chọn tự động theo gói hiện có.';
   // Personal MST whitelist configuration is available even when the invoice mode is active.
   $("mstAllowControls").hidden=false;
   setMstGrantUnlocked(false);
   $("trialArea").hidden=!!license.ever_had_package||!!license.trial_used||!!license.allowed;
   $("trialStatus").textContent=license.trial_used?"Email đã nhận dùng thử trước đây.":"";
-  // Reuse the fresh Team Mode snapshot from the entitlement response here.
+  // Reuse the fresh MST sharing snapshot from the entitlement response here.
   // Explicit MST edits call loadMstAssignments() without a snapshot and still
   // query Supabase, so they never reuse an old permission decision.
   await Promise.all([
-   loadMstAssignments(session.user.id,Array.isArray(license.team_mst_shared_profiles)?license.team_mst_shared_profiles:null),
+   loadMstAssignments(session.user.id,Array.isArray(license.share_profiles)?license.share_profiles:null),
    loadPackages(session.user.id)
   ]);
   lastQuotaSnapshot=entitlementSnapshot(license);
@@ -549,7 +538,7 @@ async function loadMstAssignments(expectedUserId='',freshSharedFromEntitlements=
   // An empty array is valid. All other callers get fresh team permissions.
   Array.isArray(freshSharedFromEntitlements)
    ? Promise.resolve(freshSharedFromEntitlements)
-   : rpc("autotax_team_shared_mst_profiles_v119")
+   : rpc("autotax_share_profiles_v1")
  ]);
  const shared=Array.isArray(borrowed)?borrowed:[];
  const sharedByMst=new Map(shared.map(row=>[String(row.mst||''),row]));
@@ -572,7 +561,7 @@ async function loadMstAssignments(expectedUserId='',freshSharedFromEntitlements=
   const borrowedMeta=sharedByMst.get(item.mst);
   if(borrowedMeta)check.dataset.sharedReadonly='true';
   check.disabled=!!borrowedMeta||!mstGrantUnlocked||personalMstCapacity()<1;
-  if(borrowedMeta)allow.title='MST thuộc kho được trưởng nhóm chia sẻ, không thể sửa hồ sơ hoặc mật khẩu.';
+  if(borrowedMeta)allow.title='MST thuộc kho được chủ MST chia sẻ, không thể sửa hồ sơ hoặc mật khẩu.';
   const caption=document.createElement("span");
   caption.className='mst-permission-status';
   const syncCaption=()=>{
@@ -612,7 +601,7 @@ async function loadMstAssignments(expectedUserId='',freshSharedFromEntitlements=
    edit.type='button';edit.addEventListener('click',()=>openMstEditor(item));
    if(userId)enqueueLegacyMstMigration(userId,item.mst);
   }else{
-   addText(actions,"span","MST trưởng nhóm chia sẻ · chỉ xem","muted");
+   addText(actions,"span","MST chủ MST chia sẻ · chỉ xem","muted");
    if(!borrowedMeta.can_use_mst_package&&!item.mst_allowed&&!borrowedMeta.personally_authorized&&personalMstCapacity()>0){
     const grant=addText(actions,"button","Cấp quyền MST cá nhân");grant.className="secondary";grant.type="button";
     grant.addEventListener("click",async()=>{
@@ -625,7 +614,7 @@ async function loadMstAssignments(expectedUserId='',freshSharedFromEntitlements=
     });
    }else if(!borrowedMeta.can_use_mst_package&&!borrowedMeta.personally_authorized&&!item.mst_allowed){
     addText(actions,"small",borrowedMeta.can_use_invoice_package?
-     "Được dùng gói số tờ của nhóm. Chưa được cấp gói MST của nhóm.":
+     "Được dùng gói số tờ cá nhân. Chưa được cấp quyền MST chia sẻ.":
      "Trưởng nhóm chưa cấp quyền gói MST; tài khoản không có lượt MST cá nhân.", "muted");
    }
   }
@@ -746,19 +735,10 @@ async function finishPaidOrder(order){
   const licenses=await rpc("autotax_my_entitlements_v118");
   state=licenses;
   const inv=licenses.packages?.invoice||{},mst=licenses.packages?.mst||{};
-  const teamSheets=Number(licenses.team_invoice_remaining||0);
-  const teamInvoiceShared=Number(licenses.team_invoice_shared_mst_count||0);
-  const teamPurchased=Number(licenses.team_invoice_purchased||0);
-  const teamMsts=Number(licenses.team_mst_package_capacity||0);
-  const teamMstShared=Number(licenses.team_mst_count||0);
-  const remaining=Number(inv.remaining||0)+teamSheets,purchased=Number(inv.purchased||0)+teamPurchased;
-  const capacity=Number(mst.active_quantity||0)+teamMsts;
-  // Update the visible counters from the same authoritative response.
+  const remaining=Number(inv.remaining||0),purchased=Number(inv.purchased||0);
+  const capacity=Number(mst.active_quantity||0);
   $("invoiceBalance").textContent=remaining.toLocaleString("vi-VN")+" / "+purchased.toLocaleString("vi-VN");
   $("mstCapacity").textContent=capacity.toLocaleString("vi-VN")+" MST";
-  $("invoiceTeamLimit").textContent="Cá nhân: "+Number(inv.remaining||0).toLocaleString("vi-VN")+" · Nhóm: "+teamSheets.toLocaleString("vi-VN")+
-   (teamSheets>0&&teamInvoiceShared===0?" (chưa có MST được chia sẻ)":"");
-  $("mstTeamLimit").textContent="Cá nhân: "+Number(mst.active_quantity||0).toLocaleString("vi-VN")+" MST · Nhóm: "+teamMsts.toLocaleString("vi-VN")+" MST (đã chia sẻ "+teamMstShared+" MST)";
   $("mstExpiry").textContent=mstExpiryText(mst);
   balancesText="Hóa đơn: "+remaining.toLocaleString("vi-VN")+" / "+purchased.toLocaleString("vi-VN")+
    " lượt\nMST hiện có: "+capacity.toLocaleString("vi-VN")+

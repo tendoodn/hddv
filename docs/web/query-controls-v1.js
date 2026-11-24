@@ -46,9 +46,11 @@ function measureMstMarquee(){
   marqueeFrame=0;
   const e=$('atSelectedMstText'),p=e.parentElement;
   const style=getComputedStyle(p),available=p.clientWidth-parseFloat(style.paddingLeft||0)-parseFloat(style.paddingRight||0);
-  const travel=Math.max(0,Math.ceil(Math.max(e.scrollWidth,e.offsetWidth)-available));
+  const travel=Math.max(0,Math.ceil(Math.max(e.scrollWidth,e.offsetWidth,e.getBoundingClientRect().width/(p.getBoundingClientRect().width/p.offsetWidth||1))-available));
   if(available<=0)return;
   e.classList.toggle('at-query-scroll',travel>1);
+  if(travel>1&&getComputedStyle(e).animationName==='none'&&!matchMedia('(prefers-reduced-motion: reduce)').matches)e.style.setProperty('animation','atQueryMarquee var(--at-mst-duration,10s) ease-in-out infinite alternate','important');
+  else if(travel<=1)e.style.removeProperty('animation');
   if(e.dataset.travel===String(travel))return;e.dataset.travel=String(travel);
   e.style.setProperty('--at-mst-travel',(-travel)+'px');
   e.style.setProperty('--at-mst-duration',Math.max(5,travel/24+2)+'s');

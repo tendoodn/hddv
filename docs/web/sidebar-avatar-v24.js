@@ -46,13 +46,14 @@
   measurePending=false;
   // Only run when name/width changes, never during the marquee animation.
   const available=greet.clientWidth;if(available<=0)return;
-  const needed=Math.max(text.scrollWidth,text.offsetWidth);
+  const needed=Math.max(text.scrollWidth,text.offsetWidth,Math.ceil(text.getBoundingClientRect().width/(greet.getBoundingClientRect().width/available||1)));
   const excess=Math.max(0,needed-Math.max(0,available));
   greet.classList.toggle('is-long',excess>1);
   if(greet.dataset.travel!==String(excess)){greet.dataset.travel=String(excess);
   greet.style.setProperty('--at-side-greet-translate',(-excess)+'px');
   greet.style.setProperty('--at-side-greet-duration',Math.max(5,excess/24+2)+'s');
   }
+  if(excess>1&&text.animate&&getComputedStyle(text).animationName==='none'&&!matchMedia('(prefers-reduced-motion: reduce)').matches){text.style.setProperty('animation','atSideGreetingMarquee var(--at-side-greet-duration,11s) ease-in-out infinite alternate','important');}else if(excess<=1)text.style.removeProperty('animation');
   greet.title=text.textContent;
  };
  const scheduleMeasure=()=>{

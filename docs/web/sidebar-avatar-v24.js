@@ -84,4 +84,36 @@
  // HTML default open keeps the original native <details> interaction.
  // If other menus were initialized first, reopen settings once on startup.
  if(settings&&!settings.open)settings.open=true;
-})();
+  /* R80: scroll only labels that do not fit inside their 2-column buttons. */
+  const toolLabels=[...settings?.querySelectorAll('.at-side-settings-tools a .at-side-copy')||[]];
+  let toolMeasureScheduled=false;
+  const measureTools=()=>{
+    toolMeasureScheduled=false;
+    for(const label of toolLabels){
+      const control=label.closest('a,button');
+      if(!control)continue;
+      const cs=getComputedStyle(control);
+      const left=parseFloat(cs.paddingLeft)||0,right=parseFloat(cs.paddingRight)||0;
+      const icon=control.querySelector('.at-side-icon');
+      const iconWidth=icon?.offsetWidth||0;
+      const gap=iconWidth?parseFloat(cs.columnGap||cs.gap)||4:0;
+      const available=Math.max(0,control.clientWidth-left-right-iconWidth-gap-2);
+      const overflow=Math.max(0,label.scrollWidth-available);
+      control.style.setProperty('--at-action-overflow',overflow+'px');
+      control.classList.toggle('is-marquee',overflow>3);
+    }
+  };
+  const scheduleTools=()=>{
+    if(toolMeasureScheduled)return;
+    toolMeasureScheduled=true;
+    requestAnimationFrame(measureTools);
+  };
+  window.addEventListener('resize',scheduleTools,{passive:true});
+  if('ResizeObserver' in window&&settings)
+    new ResizeObserver(scheduleTools).observe(settings);
+  new MutationObserver(scheduleTools).observe(settings,{childList:true,subtree:true,characterData:true});
+  settings?.addEventListener('toggle',scheduleTools);
+  document.fonts?.ready?.then(scheduleTools).catch(()=>{});
+  scheduleTools();
+
+  })();

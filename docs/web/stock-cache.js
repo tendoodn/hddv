@@ -1,4 +1,4 @@
-/* AutoTax: encrypted, MST-scoped device-local SKU catalog. No DATA365 or cloud copy. */
+/* AutoTax: encrypted, MST-scoped device-local SKU catalog. No cloud licensing or remote SKU copy. */
 (()=>{
 'use strict';
 const DB='autotax_web_stock_catalog_v113';

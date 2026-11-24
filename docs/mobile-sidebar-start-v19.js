@@ -58,5 +58,13 @@
  document.addEventListener('keydown',event=>{
   if(event.key==='Escape'&&mobile()&&root.dataset.atSidebar==='expanded')setExpanded(false);
  });
- window.addEventListener('resize',()=>setExpanded(!mobile()));
+ // Mobile address bars and soft keyboards emit resize repeatedly.
+ // Preserve an open drawer unless the actual desktop/mobile breakpoint changes.
+ let wasMobile=mobile();
+ window.addEventListener('resize',()=>{
+  const nowMobile=mobile();
+  if(nowMobile===wasMobile)return;
+  wasMobile=nowMobile;
+  setExpanded(!nowMobile);
+ },{passive:true});
 })();

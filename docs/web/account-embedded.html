@@ -795,7 +795,7 @@ html.at-user-embed[data-at-ui-theme="dark"] #tendoo365MstDialog button{
 <script src="./account-settings-v120.js?v=20261123-avatar-r28"></script>
 <script src="./combo-portal-v118.js?v=1118combo3"></script>
 <link rel="stylesheet" href="./mst-share-v1.css?v=20261124-share-r85">
-<script src="../mst-share-v1.js?v=20261124-share-r86"></script>
+<script src="../mst-share-v1.js?v=20261124-share-r87"></script>
 <script src="./extension-link-v118.js?v=20261116folder12302"></script>
 <script src="./customer-feedback.js?v=116"></script>
 <script src="./password-toggle.js?v=116"></script>
@@ -846,8 +846,11 @@ html.at-user-embed #dashboard #autotaxAccountSummary{margin-top:0!important}
   root.dataset.atEmbeddedPanel=selected;
   if(dash.hidden||applied===selected)return;
   applied=selected;
-  if(selected==='share')document.getElementById('atShareTab')?.click();
-  else document.getElementById('autotaxBasicTab')?.click();
+  // Parent navigation uses a semantic event, never a synthetic click on
+  // a hidden tab while MST entitlements are still loading.
+  document.dispatchEvent(new CustomEvent('autotax:account-panel-change',{
+   detail:{panel:selected}
+  }));
   if(selected==='inbox')requestAnimationFrame(()=>{
    const inbox=document.getElementById('customerInbox');
    if(inbox)inbox.scrollTop=0;

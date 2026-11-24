@@ -13,13 +13,13 @@
 
  if('serviceWorker' in navigator&&isSecureContext&&!apk)
   window.addEventListener('DOMContentLoaded',()=>navigator.serviceWorker.register(
-    base+'sw.js'+(scope==='lite'?'?v=20261124-sidebar-r86':scope===''?'?v=20261124-sidebar-r86':''),
+    base+'sw.js'+(scope==='lite'?'?v=20261124-sidebar-r87':scope===''?'?v=20261124-sidebar-r87':''),
     {scope:base,updateViaCache:'none'}
   ).then(reg=>{
    if(scope==='lite'||scope==='')void reg.update().catch(()=>{});
    // Reload once after a newly activated worker takes control, only when the
    // user is not entering information or performing a scan/payment.
-   const marker='autotax-updated-sw-r86-sidebar';
+   const marker='autotax-updated-sw-r87-sidebar';
    navigator.serviceWorker.addEventListener('controllerchange',()=>{
     try{
      if(sessionStorage.getItem(marker)||document.hidden||document.querySelector('dialog[open]')||

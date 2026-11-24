@@ -16,37 +16,6 @@ html.at-workspace-route:not(.autotax-auth-gated) body>main.wrap>.hero {
   font-size:clamp(37px,8vw,52px)!important;line-height:1.06!important;
  }
 }
-/* Date field click target and monthly popup work with both themes. */
-#searchForm .autotax-vn-dates .vn-date-field>input:not([type=date]){
- cursor:pointer!important;
-}
-#searchForm .autotax-vn-dates .vn-date-field>input:not([type=date]):focus-visible{
- outline:2px solid var(--at-accent)!important;
- outline-offset:1px!important;
-}
-#searchForm .autotax-slide-calendar{
- background:var(--at-card)!important;color:var(--at-ink)!important;
- border-color:var(--at-border)!important;box-shadow:0 16px 35px #0005!important;
- z-index:1200!important;
-}
-#searchForm .autotax-slide-calendar :is(.autotax-calendar-arrow,.autotax-calendar-title,.autotax-calendar-day,
- .autotax-calendar-weekday,.autotax-calendar-link,.autotax-calendar-apply){
- color:var(--at-ink)!important;-webkit-text-fill-color:var(--at-ink)!important;
-}
-#searchForm .autotax-slide-calendar .autotax-calendar-day.selected,
-#searchForm .autotax-slide-calendar .autotax-calendar-apply {
- background:#e00024!important;color:#fff!important;-webkit-text-fill-color:#fff!important;
-}
-#searchForm .autotax-slide-calendar .autotax-calendar-day.outside{
- color:var(--at-muted)!important;-webkit-text-fill-color:var(--at-muted)!important;
-}
-#searchForm .autotax-slide-calendar .autotax-calendar-day:hover:not(:disabled) {
- background:var(--at-soft)!important;
-}
-#searchForm .autotax-slide-calendar :is(select,.autotax-calendar-chooser select){
- background:var(--at-raised)!important;border-color:var(--at-border)!important;
- color:var(--at-ink)!important;-webkit-text-fill-color:var(--at-ink)!important;
-}
 /* When the whole account/pricing workspace is open, hide the two SEO cards
    and root footer behind it; no accidental "image 1" content bleeding in. */
 html.at-account-open :is(.autotax-guide,.autotax-public-footer),

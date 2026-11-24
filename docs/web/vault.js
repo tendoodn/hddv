@@ -141,111 +141,21 @@ async function decryptPassword(record){
  return new TextDecoder().decode(plain);
 }
 const mstName=profile=>profile.display_name||profile.name||'Chưa đặt tên hồ sơ';
-function closePicker(){
- $('mstPickerMenu').hidden=true;
- $('mstPickerToggle')?.setAttribute('aria-expanded','false');
-}
-function filterPicker(){
- const query=$('mstFree').value.trim().toLocaleLowerCase('vi-VN');
- const numeric=normalize(query);
- for(const card of $('mstPickerMenu').querySelectorAll('.mst-picker-card')){
-  const text=card.textContent.toLocaleLowerCase('vi-VN');
-  card.hidden=!!query&&!text.includes(query)&&(!numeric||!text.includes(numeric));
- }
-}
-function openPicker(showAll=false){
- $('mstPickerMenu').hidden=false;
- $('mstPickerToggle')?.setAttribute('aria-expanded','true');
- if(showAll)$('mstPickerMenu').querySelectorAll('.mst-picker-card').forEach(card=>card.hidden=false);
- else filterPicker();
-}
+function emitProfiles(){document.dispatchEvent(new CustomEvent('autotax-query-profiles'))}
 function renderPicker(){
- const select=$('mst'),input=$('mstFree'),typed=input.value.trim(),old=select.value;
+ const select=$('mst'),input=$('mstFree'),old=normalize(input.value||select.value);
  let remembered='',lastSearched='';
- try{
-  if(owner){
-   remembered=normalize(localStorage.getItem(lastKey())||'');
-   lastSearched=normalize(localStorage.getItem(searchedKey())||'');
-  }
- }catch{}
- select.replaceChildren();
- const empty=document.createElement('option');empty.value='';empty.textContent='MST đã lưu';select.append(empty);
- const menu=$('mstPickerMenu');menu.replaceChildren();
- // MST mới được nhập trực tiếp vào ô tìm kiếm, không thêm mục lựa chọn riêng.
- const ordered=[...profiles].sort((a,b)=>{
-  if(a.mst===remembered)return -1;
-  if(b.mst===remembered)return 1;
-  return mstName(a).localeCompare(mstName(b),'vi',{sensitivity:'base'})||
-   a.mst.localeCompare(b.mst);
- });
- for(const p of ordered){
-  const mst=p.mst;
-  const option=document.createElement('option');
-  option.value=mst;option.textContent=mst+' — '+mstName(p);select.append(option);
-  const card=document.createElement('div');card.className='mst-picker-card';
-  const pick=document.createElement('button');pick.type='button';pick.className='mst-picker-choice';
-  const head=document.createElement('span');head.className='mst-picker-head';
-  const number=document.createElement('strong');number.className='mst-picker-tax-id';number.textContent=mst;
-  head.append(number);
-  if(!invoiceMode){
-   const permission=document.createElement('small');
-   permission.className='mst-picker-permission';
-   permission.append(document.createTextNode(
-    p.mst_allowed?'Đã cấp quyền ':'Chưa cấp quyền '
-   ));
-   const mark=document.createElement('strong');
-   mark.className=p.mst_allowed?'mst-permission-tick':'mst-permission-cross';
-   mark.textContent=p.mst_allowed?'✓':'✕';
-   mark.setAttribute('aria-label',p.mst_allowed?'Đã được cấp quyền':'Chưa được cấp quyền');
-   permission.append(mark);
-   head.append(permission);
-  }
-  const alias=document.createElement('small');alias.textContent=mstName(p);
-  pick.append(head,alias);
-  pick.addEventListener('click',()=>{
-   input.value=mst;select.value=mst;closePicker();
-   select.dispatchEvent(new Event('change',{bubbles:true}));
-  });
-  card.append(pick);
-  if(p.source==='share'){
-   const readonly=document.createElement('small');
-   readonly.className='mst-picker-readonly';readonly.textContent='MST chia sẻ · chỉ xem';
-   card.append(readonly);
-  }
-  menu.append(card);
- }
+ try{if(owner){remembered=normalize(localStorage.getItem(lastKey())||'');lastSearched=normalize(localStorage.getItem(searchedKey())||'')}}catch{}
  const valid=m=>profiles.some(p=>p.mst===m);
- const typedMst=normalize(typed);
- // Restore the last completed lookup, including arbitrary IDs in invoice mode.
- // Never replace a new ID that the user is actively typing.
- const recent=validMst(lastSearched)&&(valid(lastSearched)||invoiceMode)?lastSearched:'';
- const wanted=valid(typedMst)?typedMst:valid(old)?old:
-  (recent||(valid(remembered)?remembered:ordered[0]?.mst||''));
- select.value=valid(wanted)?wanted:'';
- input.hidden=false;
- if(!typed||valid(typedMst))input.value=wanted;
- $('mstProfileCount').textContent=profiles.length+' hồ sơ đã lưu';
- updateChosen();
- if(!menu.hidden)filterPicker();
+ const ordered=[...profiles].sort((a,b)=>mstName(a).localeCompare(mstName(b),'vi',{sensitivity:'base'})||a.mst.localeCompare(b.mst));
+ select.replaceChildren(new Option('MST đã lưu',''));
+ for(const p of ordered)select.add(new Option(mstName(p)+' — '+p.mst,p.mst));
+ const locked=window.AutoTaxTier?.free_only&&window.AutoTaxTier?.bound_mst;
+ const wanted=locked&&valid(locked)?locked:valid(old)?old:valid(lastSearched)?lastSearched:valid(remembered)?remembered:ordered[0]?.mst||'';
+ select.value=wanted;input.value=wanted;
+ emitProfiles();
 }
-function updateChosen(){
- const mst=$('mst').value;
- let lastSearched='';
- try{lastSearched=owner?normalize(localStorage.getItem(searchedKey())||''):''}catch{}
- for(const card of $('mstPickerMenu').querySelectorAll('.mst-picker-card')){
-  const profileId=card.querySelector('.mst-picker-tax-id')?.textContent||'';
-  card.classList.toggle('selected',profileId===mst);
-  card.querySelector('.mst-picker-selected')?.remove();
-  card.querySelector('.mst-picker-recent')?.remove();
-  if(profileId&&profileId===lastSearched){
-   const badge=document.createElement('span');
-   badge.className='mst-picker-recent';badge.textContent='Gần đây';
-   badge.title='MST đã tra cứu gần nhất';
-   const head=card.querySelector('.mst-picker-head');
-   if(head)head.append(badge);
-  }
- }
-}
+function updateChosen(){emitProfiles()}
 async function select(mst,{userAction=false}={}){
  if(owner&&validMst(mst)&&userAction&&!mutingMstSync){
   document.dispatchEvent(new CustomEvent('autotax-web-mst-selected',{
@@ -255,9 +165,6 @@ async function select(mst,{userAction=false}={}){
  const input=$('gdtPassword');input.value='';input.classList.remove('tax-secret-revealed');
  const borrowed=profiles.some(p=>p.mst===mst&&p.source==='share');
  input.readOnly=borrowed;
- const eye=$('togglePassword'),forget=$('mstForgetPassword');
- if(eye)eye.hidden=borrowed;
- if(forget)forget.hidden=borrowed;
  const stamp=++requestSeq;
  updateChosen();
  if(!owner||!(/^(?:\d{10}|\d{12}|\d{13})$/.test(mst))||
@@ -326,19 +233,20 @@ async function setUser(userId,rows,mode='mst'){
  const epoch=++profileSetEpoch;
  const wasInvoiceMode=invoiceMode,wasOwner=owner,previousProfilesJson=JSON.stringify(profiles);
  invoiceMode=mode==='invoice';
- $('mstFree').placeholder=invoiceMode?'Nhập hoặc tìm MST (gói số tờ)':'Nhập MST hoặc tìm theo tên hồ sơ';
  const changed=(userId||'')!==owner;
  if(changed){
   owner=userId||'';deviceKey=null;deviceKeyPromise=null;keyEpoch++;requestSeq++;$('gdtPassword').value='';$('gdtPassword').readOnly=false;$('mstFree').value='';
-  $('mstPickerMenu').hidden=true;
  }
  const previous=changed?[]:[...profiles];
  profiles=[...new Map((rows||[]).map(x=>{
   const mst=normalize(typeof x==='object'?x.mst:x);
   return [mst,{mst,display_name:typeof x==='object'?String(x.display_name||'').slice(0,120):'',
+   password_updated_at:typeof x==='object'&&typeof x.password_updated_at==='string'?x.password_updated_at:null,
+   shared_readonly:typeof x==='object'&&(x.shared_readonly===true||x.source==='share'),
    mst_allowed:typeof x==='object'?x.mst_allowed===true:false,
    source:typeof x==='object'&&(x.source==='share'||x.shared_readonly===true)?'share':'personal',
-   shared_readonly:typeof x==='object'&&(x.source==='share'||x.shared_readonly===true)}];
+   can_use_mst_package:typeof x==='object'&&x.can_use_mst_package===true,
+   personally_authorized:typeof x==='object'&&x.personally_authorized===true}];
  }).filter(([mst])=>/^(?:\d{10}|\d{12}|\d{13})$/.test(mst))).values()];
  const currentSharedIds=new Set(profiles.filter(p=>p.source==='share').map(p=>p.mst));
  const revoked=previous.filter(p=>p.source==='share'&&!currentSharedIds.has(p.mst)).map(p=>p.mst);
@@ -346,8 +254,7 @@ async function setUser(userId,rows,mode='mst'){
   const activeMst=normalize($('mstFree').value||$('mst').value);
   if(revoked.includes(activeMst)){
    $('mstFree').value='';$('mst').value='';$('gdtPassword').value='';
-   $('gdtPassword').classList.remove('tax-secret-revealed');$('gdtPassword').readOnly=false;
-   const eye=$('togglePassword');if(eye)eye.hidden=false;
+   $('gdtPassword').classList.remove('tax-secret-revealed');
   }
   document.dispatchEvent(new CustomEvent('autotax-share-msts-changed',{detail:{msts:revoked}}));
  }
@@ -425,7 +332,7 @@ async function forget(mst=normalize($('mstFree').value||$('mst').value)){
  if(!owner||!mst||profiles.some(p=>p.mst===mst&&p.source==='share'))return;
  await window.AutoTaxSharedMstVault?.remove(mst);
  await deleteStore('credentials',entryKey(mst));
- $('gdtPassword').value='';notify('Đã xóa mật khẩu MST '+mst+' trên kho đồng bộ và thiết bị.');
+ if(normalize($('mstFree').value||$('mst').value)===mst)$('gdtPassword').value='';notify('Đã xóa mật khẩu MST '+mst+' trên kho đồng bộ và thiết bị.');
 }
 const hasSaved=async mst=>!!owner&&!!await readStore('credentials',entryKey(mst)).catch(()=>null);
 function rememberSearch(mst){
@@ -446,7 +353,7 @@ function claimPasswordReminder(mst){
 function lock(){requestSeq++;keyEpoch++;deviceKey=null;deviceKeyPromise=null;$('gdtPassword').value=''}
 function applySyncedMst(mst){
  const value=normalize(mst);
- if(!owner||!validMst(value)||normalize($('mstFree').value||$('mst').value)===value)return;
+ if(!owner||!validMst(value)||!profiles.some(p=>p.mst===value)||normalize($('mstFree').value||$('mst').value)===value)return;
  mutingMstSync=true;
  try{
   const input=$('mstFree'),selector=$('mst');
@@ -471,57 +378,13 @@ function init(){
   if(event.detail?.userId===owner&&/^(?:\d{10}|\d{12}|\d{13})$/.test(mst)&&!$('gdtPassword').value)
    void select(mst).catch(error=>notify('Kho MST chưa tự điền lại được: '+error.message,true));
  });
- const input=$('mstFree'),selector=$('mst'),toggle=$('mstPickerToggle');
- if(toggle)toggle.addEventListener('click',event=>{
-  event.preventDefault();event.stopPropagation();
-  if($('mstPickerMenu').hidden){openPicker(true);input.focus({preventScroll:true})}
-  else closePicker();
- });
- input.addEventListener('focus',()=>openPicker(true));
- input.addEventListener('click',()=>openPicker(true));
- input.addEventListener('input',()=>{
-  const typed=normalize(input.value);
-  const exact=profiles.find(p=>p.mst===typed);
-  if(typed&&/^(?:\d{10}|\d{12}|\d{13})$/.test(typed)){
-   if(exact){
-    if(selector.value!==exact.mst)selector.value=exact.mst
-   }else selector.value='';
-  }else selector.value='';
-  requestSeq++;$('gdtPassword').value='';
-  openPicker();updateChosen();
-  if(exact&&selector.value===exact.mst)void select(exact.mst,{userAction:true});
- });
- input.addEventListener('keydown',event=>{
-  if(event.key==='ArrowDown'){openPicker(true);event.preventDefault();return}
-  if(event.key==='Escape'){closePicker();return}
-  if(event.key==='Enter'&&!$('mstPickerMenu').hidden){
-   const typed=normalize(input.value);
-   if(/^(?:\d{10}|\d{12}|\d{13})$/.test(typed)){closePicker();return}
-   const first=[...$('mstPickerMenu').querySelectorAll('.mst-picker-card:not([hidden]) .mst-picker-choice')][0];
-   if(first){event.preventDefault();first.click()}
-  }
- });
- document.addEventListener('pointerdown',event=>{
-  if(!$('mstPickerMenu').hidden&&!$('mstPickerMenu').contains(event.target)&&
-   !input.contains(event.target)&&!toggle?.contains(event.target))closePicker();
- },{capture:true});
- document.addEventListener('keydown',event=>{if(event.key==='Escape')closePicker()});
+ const input=$('mstFree'),selector=$('mst');
  selector.addEventListener('change',()=>{
-  input.value=selector.value;input.hidden=false;closePicker();
+  input.value=selector.value;
   void select(selector.value,{userAction:true});
  });
- input.addEventListener('change',()=>{
-  const mst=normalize(input.value);
-  if(/^(?:\d{10}|\d{12}|\d{13})$/.test(mst)&&selector.value!==mst){
-   selector.value=profiles.some(p=>p.mst===mst)?mst:'';
-   void select(mst,{userAction:true});
-  }
- });
- $('mstForgetPassword').addEventListener('click',()=>{
-  if(confirm('Xóa mật khẩu cổng Thuế đã lưu của MST đang nhập?'))
-   void forget().catch(e=>notify(e.message,true));
- });
+
 }
-window.GdtVault={setUser,select,saveAfterLogin,exportCredential,rememberSearch,forget,lock,hasSaved,claimPasswordReminder,getOwner:()=>owner};
+window.GdtVault={setUser,select,saveAfterLogin,exportCredential,rememberSearch,forget,lock,hasSaved,claimPasswordReminder,getOwner:()=>owner,getProfiles:()=>profiles.map(p=>({...p}))};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();

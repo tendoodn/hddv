@@ -167,20 +167,6 @@ function build(){
  status.setAttribute('role','status');status.setAttribute('aria-live','polite');
  const statusBox=$('searchStatusBox');
  if(statusBox)statusBox.append(status);else btn.insertAdjacentElement('afterend',status);
- // A wide MST drawer is positioned underneath the half-width input.
- const repositionPicker=()=>{
-  const menu=$('mstPickerMenu'),field=$('mstFree');
-  if(!menu||!field||menu.hidden)return;
-  const rect=field.getBoundingClientRect();
-  const top=Math.min(window.innerHeight-160,Math.max(65,rect.bottom+8));
-  document.documentElement.style.setProperty('--lite-picker-top',top+'px');
- };
- const picker=$('mstPickerMenu');
- if(picker){
-  new MutationObserver(repositionPicker).observe(picker,{attributes:true,attributeFilter:['hidden']});
-  window.addEventListener('resize',repositionPicker,{passive:true});
-  window.addEventListener('scroll',repositionPicker,{passive:true});
- }
  $('liteDateSort').addEventListener('click',()=>{
   dateSortAsc=!dateSortAsc;page=1;
   $('liteDateSort').textContent='Ngày ký '+(dateSortAsc?'↑':'↓');
@@ -224,7 +210,7 @@ function build(){
   }
  });
  document.addEventListener('autotax-lite-busy',e=>{
-  btn.innerHTML=e.detail?.busy?'Dừng':'<span>⌕</span> Tìm kiếm hóa đơn';
+  btn.textContent=e.detail?.busy?'Dừng':'Tìm kiếm';
   if(e.detail?.busy){page=1;detailEpoch++;requestedDetails.clear();lastSummary='';$('liteStatus').textContent='Đang bắt đầu tra cứu…'}
   else queueRender();
  });
@@ -242,6 +228,7 @@ function build(){
    if(valid.test(remembered.from||''))$('fromDate').value=remembered.from;
    if(valid.test(remembered.to||''))$('toDate').value=remembered.to;
   }
+  window.AutoTaxQueryControls?.refresh();
   queueRender();
  });
  updateFilter(false);

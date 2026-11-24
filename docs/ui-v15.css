@@ -306,12 +306,6 @@ html.at-workspace-route[data-at-sidebar="collapsed"]:not(.autotax-auth-gated) bo
  html.at-workspace-route:not(.autotax-auth-gated) body>main.wrap :is(.search-card,.result-card) h2{
   font-size:clamp(15px,4vw,19px)!important
  }
- html.at-workspace-route:not(.autotax-auth-gated) body>main.wrap #searchForm :is(.mst-combobox input,.password-wrap,#gdtPassword){
-  min-height:42px!important;height:42px!important
- }
- html.at-workspace-route:not(.autotax-auth-gated) body>main.wrap .date-pair :is(input:not([type=date]),button){
-  min-height:42px!important;max-height:42px!important
- }
  html.at-workspace-route:not(.autotax-auth-gated) body>main.wrap .search-card :is(button,select){
   border-radius:9px!important
  }

@@ -320,7 +320,7 @@ assert(!r47LegacyUx.includes('html body #invoicePdfPreviewDialog[open]{'),
 for(const page of ['index.html','lite/index.html']){
  const code=readFileSync(join(OUTPUT,page),'utf8');
  assert(code.includes('/web/'+releaseAsset('pdf-viewer-center-r45.css')) &&
- code.includes('/web/ux-fixes-v132.css?v=20261123-pdfcenter-r47') &&
+ code.includes('/web/ux-fixes-v132.css?v=20261124-query-clean-v2') &&
  !/#invoicePdfPreviewDialog\[open\]\{[^}]*width:100vw/.test(code) &&
  !code.includes('id="autotax-pdf-viewer-v127"') &&
  !code.includes('id="autotax-pdf-viewer-final-v129"') &&
@@ -410,17 +410,51 @@ assert(uiR54.includes('#results .export-inline-options'),
    existing LED animations and invoice-search logic. */
 for(const route of ['index.html','lite/index.html']){
  const html=readFileSync(join(OUTPUT,route),'utf8');
- assert(/aria-controls="mstPickerMenu">\s*<div id="mstPickerMenu" class="mst-picker-menu"/.test(html),
-  'MST menu must be inside its combobox: '+route);
+ assert(html.includes('class="at-query-bar"')&&html.includes('id="atMstList"')&&
+  html.includes('id="atMstEdit"')&&html.includes('id="atMstDelete"')&&html.includes('id="atRangeDialog"')&&
+  !html.includes('id="mstPickerMenu"')&&!html.includes('autotax-desktop-search-layout'),
+  'Shared five-group search layout missing or old markup retained: '+route);
  assert(html.includes(releaseAsset('premium-shell-v2.js')),
   'Sidebar controls not cache-busted: '+route);
 }
-assert(uiR54.includes('top:calc(100% + 6px)') &&
- uiR54.includes('position:absolute') &&
- !uiR54.includes('.mst-picker-menu{position:relative;z-index:20'),
- 'MST menu regressed to in-flow layout');
+const queryCss=readFileSync(join(OUTPUT,'web/query-controls-v1.css'),'utf8');
+const queryJs=readFileSync(join(OUTPUT,'web/query-controls-v1.js'),'utf8');
+for(const route of ['index.html','lite/index.html']){
+ const html=readFileSync(join(OUTPUT,route),'utf8');
+ for(const id of ['atEditPasswordDate','atEditPasswordToggle','atEditPasswordHelp','atEditGrant'])assert(html.split('id="'+id+'"').length===2,'Missing or duplicate editor control '+id+' in '+route);
+ assert(html.includes('id="atEditPasswordDate" type="text" readonly')&&html.includes('Nhắc đổi mật khẩu sau 80 ngày'),'Password date must remain server-managed');
+}
+assert(queryCss.includes(':root[data-at-theme="dark"]')&&queryCss.includes('--at-query-ink')&&queryCss.includes('--at-query-input'),'Missing two-theme query palette');
+assert(queryJs.includes('prior!==password||!old?.password_updated_at')&&queryJs.includes('resetSecret()')&&queryJs.includes('p?.shared_readonly===true'),'Password date/change guard and shared profile protection missing');
+new Function(queryJs);
+
+// Run the same modal flow implementation against deterministic dialog doubles.
+{
+ const start=queryJs.indexOf('function createMstDialogFlow('),end=queryJs.indexOf('let page=1,editing=',start);
+ assert(start>=0&&end>start,'Missing exclusive MST dialog flow');
+ const factory=new Function(queryJs.slice(start,end)+';return createMstDialogFlow')();
+ let account='owner-a',rendered=0;
+ const mockDialog=()=>({open:false,scrollTop:0,events:{},showModal(){assert(!this.open);this.open=true},close(){if(!this.open)return;this.open=false;this.events.close?.()},addEventListener(name,fn){this.events[name]=fn}});
+ const list=mockDialog(),editor=mockDialog(),del=mockDialog();
+ const modal=factory(list,[editor,del],()=>account,()=>{rendered++});
+ list.showModal();list.scrollTop=76;
+ assert(modal.open(editor));assert(!list.open&&editor.open&&!del.open);
+ assert(!modal.open(del),'Cannot open second child while editing');
+ editor.close();assert(list.open&&!editor.open&&list.scrollTop===76&&rendered===1);
+ assert(modal.open(del));assert(!list.open&&del.open);
+ del.close();assert(list.open&&!del.open&&rendered===2);
+ list.close();assert(modal.open(del));del.close();assert(!list.open,'Direct delete must not open list');
+ list.showModal();assert(modal.open(editor));account='owner-b';editor.close();assert(!list.open,'Never restore another account list');
+ list.showModal();assert(modal.open(editor));modal.clear();editor.close();assert(!list.open,'Cleared flow cannot restore list');
+ assert(queryCss.includes('box-shadow:var(--at-query-shadow)')&&queryCss.split('--at-query-shadow:').length===3,'Missing two-theme modal shadow');
+}
+
+new Function(readFileSync(join(OUTPUT,'web/vault.js'),'utf8'));
+assert(queryCss.includes('grid-template-columns:minmax(0,1.45fr)')&&
+ queryCss.includes('grid-template-columns:minmax(0,1fr)')&&queryJs.includes('(page-1)*10,page*10'),
+ 'Five-group search or ten-profile pagination missing');
 assert(uiR54.includes('body.autotax-web-main #results .table-wrap') &&
- uiR54.includes('min-height:54px!important;height:54px!important'),
+ queryCss.includes('height:42px!important'),
  'Result table shadow or Lite-style homepage search button missing');
 const sideR60=readFileSync(join(OUTPUT,'web/sidebar-avatar-v24.css'),'utf8');
 const navR60=readFileSync(join(OUTPUT,'web/premium-shell-v2.js'),'utf8');
@@ -438,7 +472,7 @@ for(const route of ['index.html','lite/index.html']){
  const html=readFileSync(join(OUTPUT,route),'utf8');
  assert(!html.includes('webExcelSheetOptions') &&
   html.includes('lazy-modules-v130.js?v=20261123-excel-r63-3') &&
-  html.includes('web.js?v=20261123-excel-r63'),
+  html.includes('web.js?v=20261124-query-share-v5'),
   'R63 optional Excel sheet UI or stale version: '+route);
 }
 const xmlR63=readFileSync(join(OUTPUT,'web/hddt-api.js'),'utf8');
@@ -537,7 +571,7 @@ for(const page of ['index.html','lite/index.html','web/account-embedded.html']){
    'Retired selectors in '+file);
  }
  if(page!=='web/account-embedded.html'){
-  for(const asset of ['/web/web.css?v=20261123-search-r61',
+  for(const asset of ['/web/web.css?v=20261124-query-clean-v2',
    '/web/'+releaseAsset('sidebar-avatar-v24.css'),
    '/web/'+releaseAsset('sidebar-avatar-v24.js')])
    assert(html.includes(asset),'Stale CSS/JS URL on '+page+': '+asset);
@@ -612,11 +646,11 @@ for(const route of ['index.html','lite/index.html']){
  assert(!html.includes('id="atAccountProfileOpen"') &&
   html.includes('data-at-go="settings-profile"'),
   'Profile setting missing from '+route);
- for(const uri of ['workspace-ui-v11.css?v=20261123-rail-r40',
+ for(const uri of ['workspace-ui-v11.css?v=20261124-query-clean-v2',
   releaseAsset('sidebar-avatar-v24.css'),
   releaseAsset('sidebar-avatar-v24.js'),
   releaseAsset('premium-shell-v2.js'),
-  'web.css?v=20261123-search-r61',
+  'web.css?v=20261124-query-clean-v2',
   releaseAsset('account-contrast-r31.css')])
   assert(html.includes(uri),'Stale R40 asset: '+uri+' in '+route);
 }
@@ -644,7 +678,7 @@ for(const page of ['index.html','lite/index.html']){
  assert(code.includes('data-at-go="settings-profile"'),'Missing profile entry on '+page);
  assert(code.includes('not(#atSidebarEdgeToggle):not(#atSidebarToggle)'),
   'Old global hover translation still controls the sidebar: '+page);
- for(const uri of ['/web/web.css?v=20261123-search-r61',
+ for(const uri of ['/web/web.css?v=20261124-query-clean-v2',
    '/web/'+releaseAsset('sidebar-avatar-v24.css'),
    '/web/'+releaseAsset('premium-shell-v2.js')])
   assert(code.includes(uri),'Stale R39 asset on '+page+': '+uri);

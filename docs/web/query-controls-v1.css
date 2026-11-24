@@ -62,7 +62,7 @@ dialog.at-query-small{width:min(564px,calc(100vw - 24px))}
 .at-range-row:nth-child(odd){background:var(--at-query-alt)}
 .at-range-row button{border:0;background:transparent;white-space:normal;border-radius:0;padding:10px 4px;min-height:44px}
 .at-range-row button:hover{background:var(--at-query-hover)}
-@media(max-width:767px),(hover:none) and (pointer:coarse){
+@scope (html.at-r25-compact-type){
  #searchForm .at-query-bar{grid-template-columns:minmax(0,1fr);gap:10px}
  .at-mst-row{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 5px}
  .at-mst-row>span:nth-child(2){text-align:right}

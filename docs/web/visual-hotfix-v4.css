@@ -52,7 +52,7 @@ html.autotax-auth-gated #webLoginDialog #webLoginForm {
  width:100%!important;max-width:460px!important;min-width:0!important;margin:auto!important;
 }
 /* Mobile/PWA/Android: avoid inherited zoom, desktop-site width and 138% font boost. */
-@media(max-width:760px), (max-width:1080px) and (pointer:coarse) {
+@scope (html.at-r25-compact-type){
  html.autotax-auth-gated,
  html.autotax-auth-gated body {
   width:100%!important;min-width:0!important;
@@ -307,7 +307,7 @@ html:not(.autotax-auth-gated) body:is(.autotax-web-main,.at-lite-page)
 /* Desktop-site mode on phones may report 980 CSS pixels, although its sidebar
    already changes into a drawer via (pointer:coarse). Footer must follow the
    same breakpoint as that drawer, not the old max-width:900 breakpoint. */
-@media (max-width:900px), (max-width:1100px) and (pointer:coarse) {
+@scope (html.at-r25-compact-type){
   html:not(.autotax-auth-gated)
     body.autotax-footer-web > .autotax-public-footer,
   html[data-at-sidebar="collapsed"]:not(.autotax-auth-gated)

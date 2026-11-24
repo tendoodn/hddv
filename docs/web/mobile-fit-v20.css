@@ -1,6 +1,6 @@
 /* AutoTax mobile viewports v20 — shared Web/Lite, including Android PWA/APK WebView.
  * Presentation-only: invoice PDF bytes, sources and rebuilt template are untouched. */
-@media (max-width:900px), (max-width:1100px) and (pointer:coarse) {
+@scope (html.at-r25-compact-type){
   html.at-workspace-route:not(.autotax-auth-gated),
   html.at-workspace-route:not(.autotax-auth-gated) body {
     max-width:100%!important;
@@ -381,7 +381,7 @@ html[data-at-theme] body #invoicePdfPreviewDialog[open] #invoicePdfCanvasPages c
 /* Desktop reference typography uses an 8px compact control baseline.
    Handset controls use exactly 110% of that compact desktop reference,
    with no page-level or PDF-level font zoom. */
-@media(max-width:900px),(max-width:1100px) and (pointer:coarse){
+@scope (html.at-r25-compact-type){
  html[data-at-theme] body #invoicePdfPreviewDialog[open]{
   --at-pdf-pc-control-font:8px;
   --at-pdf-handset-font-factor:1.10;

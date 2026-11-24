@@ -140,8 +140,11 @@ html[data-at-sidebar="collapsed"] .at-side-nav .at-side-submenu button {font-siz
 .at-account-panel iframe {width:100%;height:calc(100% - 58px);border:0;background:var(--at-surface)}
 html[data-at-sidebar="collapsed"] .at-account-panel {--at-nav-width:var(--at-side-edge-x,36px)}
 html.at-account-open body > main.wrap > .search-card,html.at-account-open body > main.wrap > .result-card {visibility:hidden}
-@media(max-width:900px) {
+@scope (html.at-r25-compact-type) {
  html:not(.autotax-auth-gated) body > main.wrap {--at-nav-width:0px!important;width:100%!important;margin:0!important;padding:64px 9px 35px!important}
  .at-account-panel {inset:0!important}
  .at-account-head {padding-left:12px}
 }
+
+#atAccountFrame[hidden],#atGuideCard[hidden]{display:none!important}
+#atGuideCard{margin:16px;padding:18px;border:1px solid var(--at-border);border-radius:12px;background:var(--at-surface);color:var(--at-ink)}

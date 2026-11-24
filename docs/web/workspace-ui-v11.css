@@ -11,7 +11,7 @@ html.at-workspace-route:not(.autotax-auth-gated) body>main.wrap>.hero {
  padding-top:clamp(7px,1vw,12px)!important;
  padding-bottom:clamp(7px,1vw,12px)!important;
 }
-@media(max-width:600px){
+@media (max-width:600px){
  html.at-workspace-route:not(.autotax-auth-gated) body>main.wrap>.hero h1{
   font-size:clamp(37px,8vw,52px)!important;line-height:1.06!important;
  }
@@ -63,7 +63,7 @@ html.at-workspace-route[data-at-sidebar="collapsed"]:not(.autotax-auth-gated)
 }
 /* A compact theme control is accessible even on mobile without a sidebar. */
 
-@media(max-width:900px), (max-width:1100px) and (pointer:coarse){
+@scope (html.at-r25-compact-type){
  html.at-account-open:not(.autotax-auth-gated) body>main.wrap>.at-account-panel:not([hidden]),
  html.at-pricing-open:not(.autotax-auth-gated) body>main.wrap>.at-pricing-panel:not([hidden]){
   inset:0!important;width:100%!important;

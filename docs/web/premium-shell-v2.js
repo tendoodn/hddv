@@ -13,7 +13,7 @@
  for(const node of [aside,menuBackdrop]){
   if(node&&node.parentElement!==document.body)document.body.appendChild(node);
  }
- const mobile=()=>matchMedia('(max-width:900px), (max-width:1100px) and (pointer:coarse)').matches;
+ const mobile=()=>window.AutoTaxDisplay?.mobile()??root.classList.contains('at-r25-compact-type');
  const guest=()=>root.classList.contains('autotax-auth-gated');
  const accountTheme=()=>window.AutoTaxTheme?.effective?.() || (root.dataset.atTheme==='dark'?'dark':'light');
  const updateTheme=()=>{if(window.AutoTaxTheme?.apply)window.AutoTaxTheme.apply();else root.dataset.atTheme=accountTheme()};
@@ -82,16 +82,17 @@
   root.classList.toggle('at-pricing-open',next==='pricing');
   account.hidden=next!=='settings';
   pricing.hidden=next!=='pricing';
+  const guide=next==='settings'&&panel==='guide';$('atGuideCard').hidden=!guide;frame.hidden=guide;
   const active=next==='pricing'?'pricing':next==='settings'
-   ?(panel==='share'?'settings-share':panel==='inbox'?'settings-inbox':'settings-account')
+   ?(panel==='guide'?'settings-guide':panel==='share'?'settings-share':panel==='inbox'?'settings-inbox':'settings-account')
    :'overview';
   setActive(active);
   if(next==='settings'){
-   const headings={share:'Chia sẻ MST',account:'Mua gói sử dụng',inbox:'Tin nhắn',feedback:'Tin nhắn'};
+   const headings={share:'Chia sẻ MST',account:'Mua gói sử dụng',inbox:'Tin nhắn',feedback:'Tin nhắn',guide:'Hướng dẫn'};
    const title=$('atAccountPanelTitle');
    if(title)title.textContent=headings[panel]||'Mua gói sử dụng';
   }
-  if(next==='settings'){
+  if(next==='settings'&&!guide){
    selectedAccountPanel=panel==='feedback'?'inbox':['account','share','inbox'].includes(panel)?panel:'account';
    const special=panel&&!['account','share','inbox','feedback'].includes(panel);
    const src='/web/account-embedded.html?build=20261124-mobile-r107&embedded=1&ui_theme='+accountTheme()
@@ -193,6 +194,7 @@
    else if(type==='settings'||type==='settings-account')showView('settings','account');
    else if(type==='settings-share')showView('settings','share');
    else if(type==='settings-inbox')showView('settings','inbox');
+   else if(type==='settings-guide')showView('settings','guide');
    else if(type==='pricing')showView('pricing');
    else if(type==='profile')showView('settings','mst');
    else if(type==='purchase'){goResults('purchase');setActive('purchase')}
@@ -231,7 +233,7 @@
  // Direct links now open the relevant account panel within the Web/Lite
  // workspace. Authentication is still verified before the panels can render.
  const requestedPanel=new URLSearchParams(location.search).get('panel');
- const knownPanel=new Set(['account','share','inbox','mst','plans','feedback','pricing','profile']);
+ const knownPanel=new Set(['account','share','inbox','mst','plans','feedback','pricing','profile','guide']);
  let initializedDeepLink=false;
  const openRequestedPanel=()=>{
    if(initializedDeepLink||guest()||!knownPanel.has(requestedPanel))return;

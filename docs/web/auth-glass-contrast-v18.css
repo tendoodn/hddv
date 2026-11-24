@@ -50,7 +50,7 @@ html.at-workspace-route.autotax-auth-gated body>#atLiquidGlass::before,
 html.at-workspace-route.autotax-auth-gated body>#atLiquidGlass::after{
   animation:none!important;transform:none!important
 }
-@media(max-width:700px){
+@media (max-width:700px){
   html.at-liquid-glass-v17 body>#atLiquidGlass::before,
   html.at-liquid-glass-v17 body>#atLiquidGlass::after{
     width:78vw!important;height:56vh!important
@@ -109,7 +109,7 @@ html.at-workspace-route #atRouteChecking .at-auth-recovery-help{
   font-size:13px;line-height:1.55;color:inherit;opacity:1
 }
 html.at-workspace-route #atRouteChecking .at-auth-recovery-help[hidden]{display:none!important}
-@media(max-width:450px){
+@media (max-width:450px){
   html.at-workspace-route #atRouteChecking{padding:18px!important}
 }
 
@@ -160,7 +160,7 @@ html.at-signin-framed #webLoginDialog .at-login-legal-row>[data-at-theme-toggle]
  flex:0 0 auto!important;margin:0!important;
  opacity:1!important;visibility:visible!important;
 }
-@media(max-width:420px){
+@media (max-width:420px){
  html.at-signin-framed #webLoginDialog .at-login-legal-row>a,
  html.at-signin-framed #webLoginDialog .at-login-legal-row>[data-at-theme-toggle]{
   font-size:clamp(10px,2.55vw,12px)!important;
@@ -209,7 +209,7 @@ html.at-workspace-route:not(.autotax-auth-gated)[data-at-theme="dark"] body #sea
 html.at-workspace-route:not(.autotax-auth-gated)[data-at-theme="dark"] body #searchForm .autotax-kind-options>label.check:has(input:checked){
  background:#3b1b25!important;border-color:#fb2b44!important
 }
-@media(max-width:380px){
+@media (max-width:380px){
  html.at-workspace-route:not(.autotax-auth-gated) body #searchForm .autotax-kind-options>label.check{
   gap:5px!important;padding:0 6px!important
  }
@@ -220,7 +220,7 @@ html.at-workspace-route:not(.autotax-auth-gated)[data-at-theme="dark"] body #sea
 
 /* Mobile drawer remains usable even when expensive pricing/PDF modules have
  * not loaded. The launcher is mounted early by mobile-sidebar-start-v19.js. */
-@media(max-width:900px),(max-width:1100px) and (pointer:coarse){
+@scope (html.at-r25-compact-type){
  html.at-workspace-route:not(.autotax-auth-gated) body #atSidebarTrigger.at-sidebar-trigger{
   display:flex!important;visibility:visible!important;opacity:1!important;
   align-items:center!important;justify-content:center!important;
@@ -270,7 +270,7 @@ padding:10px 14px!important;min-height:46px!important
   position:fixed!important;inset:0!important
  }
 }
-@media(max-width:900px),(max-width:1100px) and (pointer:coarse){
+@scope (html.at-r25-compact-type){
  html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-nav,
  html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-bottom{
   display:flex!important;flex-direction:column!important
@@ -307,7 +307,7 @@ html.at-workspace-route :is(#atAccountPanel .at-account-head,#atPricingPanel .at
 html.at-workspace-route :is(#atAccountPanel .at-account-head,#atPricingPanel .at-pricing-head) h2{
  flex:1;min-width:0!important;overflow-wrap:anywhere
 }
-@media(max-width:460px){
+@media (max-width:460px){
  html.at-workspace-route .at-panel-heading-logo{width:90px;height:31px}
  html.at-workspace-route .at-panel-heading-logo img{max-height:30px}
  html.at-workspace-route :is(#atAccountPanel .at-account-head,#atPricingPanel .at-pricing-head) h2{
@@ -366,7 +366,7 @@ html.at-lite-workspace-theme body.at-lite-page{
  background:var(--at-liquid-base,var(--at-bg,#f3f5f8))!important
 }
 /* Android WebView/PWA: full-height independent drawer and corner close button. */
-@media(max-width:900px),(max-width:1100px) and (pointer:coarse){
+@scope (html.at-r25-compact-type){
  html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar.at-premium-sidebar{
   display:flex!important;flex-direction:column!important;width:min(310px,88vw)!important;min-width:0!important;
   height:100vh!important;height:100dvh!important;min-height:100dvh!important;max-height:100dvh!important;

@@ -1,5 +1,5 @@
 
-@media(min-width:821px) and (hover:hover) and (pointer:fine){
+@scope (html:not(.at-r25-compact-type)){
  /* R47: PDF modal position/size is owned solely by pdf-viewer-center-r45.css.
   * Keep the existing toolbar and scroll viewport behavior below. */
  html body #invoicePdfPreviewDialog[open] .invoice-pdf-toolbar{
@@ -83,7 +83,7 @@ html body #skuMapDialog .stock-actions :is(#saveSkuMap,#stockCatalogUpdate){
  background:var(--sku-red)!important;border-color:var(--sku-red)!important;
  color:#fff!important;-webkit-text-fill-color:#fff!important
 }
-@media(max-width:850px){
+@scope (html.at-r25-compact-type){
  html body #skuMapDialog[open]{padding:12px!important}
  html body #skuMapDialog .sku-map-sticky-head{margin:-12px -12px 8px!important;padding:10px 12px!important}
  html body #skuMapDialog .stock-actions{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important}

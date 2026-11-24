@@ -135,7 +135,7 @@ body.autotax-footer-web>.autotax-public-footer :is(.autotax-footer-title,.autota
 body.autotax-footer-web>.autotax-public-footer :is(.autotax-footer-contact,.autotax-footer-emails,.autotax-footer-copy) {color:var(--at-muted)!important}
 body.autotax-footer-web>.autotax-public-footer a {color:var(--at-accent)!important}
 body.autotax-footer-web>.autotax-public-footer .autotax-footer-bottom {border-color:var(--at-border)!important}
-@media(max-width:900px){
+@scope (html.at-r25-compact-type){
  html:not(.autotax-auth-gated) body.autotax-footer-web>.autotax-public-footer {margin:0!important;width:100%!important}
  .at-account-note {display:none}
  html:not(.autotax-auth-gated) body>main.wrap>:is(.at-account-panel,.at-pricing-panel) {

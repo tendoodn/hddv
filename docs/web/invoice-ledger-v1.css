@@ -11,13 +11,13 @@ html[data-at-theme="dark"] #results:has(#atLedgerTable){--ledger-bg:#1f2229;--le
 #atLedgerActions>summary::after{content:"⌄";margin-left:12px}
 #atLedgerSettings>summary{font-size:21px!important;line-height:1;min-width:36px;list-style:none}
 #atLedgerSettings>summary::-webkit-details-marker{display:none}
-#results .at-ledger-menu{width:min(320px,85vw);background:var(--ledger-bg);border:1px solid var(--ledger-line);box-shadow:0 10px 30px #0003;border-radius:10px;padding:6px;display:grid;gap:3px}
-#results .at-ledger-menu :is(button,label){display:flex!important;align-items:center;gap:8px;width:100%;justify-content:flex-start!important;text-align:left;color:var(--ledger-ink)!important;-webkit-text-fill-color:var(--ledger-ink)!important;background:transparent!important;border-radius:6px;padding:9px!important;white-space:normal}
+ #results .at-ledger-menu{width:min(248px,85vw);background:var(--ledger-bg);border:1px solid var(--ledger-line);box-shadow:0 10px 30px #0003;border-radius:9px;padding:4px;display:grid;gap:1px}
+#results .at-ledger-menu :is(button,label){display:flex!important;align-items:center;gap:8px;width:100%;justify-content:flex-start!important;text-align:left;color:var(--ledger-ink)!important;-webkit-text-fill-color:var(--ledger-ink)!important;background:transparent!important;border-radius:5px;padding:5px 8px!important;white-space:normal;font-size:12px!important;font-weight:400!important;line-height:1.25!important;min-height:27px!important;height:auto!important;margin:0!important;box-sizing:border-box!important}
 #results .at-ledger-toolbar-pop{position:fixed!important;zoom:var(--at-top-layer-zoom,1)!important;inset:auto!important;left:var(--at-ledger-pop-x,4px)!important;top:var(--at-ledger-pop-y,4px)!important;margin:0!important;transform:none!important;translate:none!important;box-sizing:border-box;max-width:calc(100vw - 8px)!important;max-height:calc(100dvh - 8px)!important;overflow:auto}
 #results .at-ledger-toolbar-pop:not(:popover-open){display:none!important}
 #results .at-ledger-toolbar-pop:popover-open{display:grid!important}
 #results .at-ledger-menu button:hover{background:var(--ledger-alt)!important}
-#results .at-ledger-menu input[type=checkbox]{width:16px;height:16px;accent-color:#1673d1}
+#results .at-ledger-menu input[type=checkbox]{width:14px!important;height:14px!important;min-width:14px!important;margin:0!important;accent-color:#1673d1}
 #results .at-ledger-menu select{min-width:0;max-width:100%;color:var(--ledger-ink);background:var(--ledger-bg)}
 #results .at-ledger-scroll{overflow-x:auto;max-width:100%;overscroll-behavior-x:contain}
 #results #atLedgerTable{table-layout:fixed!important;border-collapse:separate!important;border-spacing:0!important;width:100%;background:var(--ledger-bg)!important;color:var(--ledger-ink)!important;font-size:13px}
@@ -56,7 +56,7 @@ html[data-at-theme="dark"] #results:has(#atLedgerTable){--ledger-bg:#1f2229;--le
 #atLedgerExpenseDialog select{display:block;width:100%;margin:8px 0 14px;padding:10px;border-radius:8px;background:var(--at-query-input);color:var(--at-query-ink);border:1px solid var(--at-query-line)}
 #atLedgerTagDialog .at-ledger-chips button{font-size:14px!important}
 #atLedgerExpenseDialog #atLedgerExpenseSave,#atLedgerTagDialog #atLedgerTagSave{background:#1677db!important;color:white!important}
-@media(max-width:767px),(pointer:coarse) and (max-width:1100px){
+@scope (html.at-r25-compact-type){
  #results .at-ledger-toolbar{align-items:flex-start}
  #results .at-ledger-right{margin-left:0;width:100%;min-width:0;gap:6px}
  #results .at-ledger-primary{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.75fr) minmax(0,1.2fr);width:100%;gap:5px}

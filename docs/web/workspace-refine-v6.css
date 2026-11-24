@@ -188,7 +188,7 @@ html[data-at-theme="dark"] body :is(#visibleKind,#fromDate,#toDate) {
 }
 /* The mobile workspace retains its width/spacing rules here. Drawer and avatar
    controls are maintained in auth-glass-contrast-v18.css and sidebar-avatar-v24.css. */
-@media(max-width:900px), (max-width:1100px) and (pointer:coarse) {
+@scope (html.at-r25-compact-type){
  html:not(.autotax-auth-gated) body>main.wrap {
   --at-nav-width:0px!important;width:100%!important;margin:0!important;
   padding:64px 10px 38px!important;

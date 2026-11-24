@@ -15,7 +15,7 @@
   if(guest()||!inboxDialog||!inboxFrame)return;
   returnFocus=document.activeElement;
   closeMobile();
-  const src='/web/account-embedded.html?build=20261124-unified-r76&embedded=1&panel=inbox&ui_theme='+accountTheme();
+  const src='/web/account-embedded.html?build=20261124-mst-share-r80&embedded=1&panel=inbox&ui_theme='+accountTheme();
   if(inboxFrame.getAttribute('src')==='about:blank')inboxFrame.src=src;
   else inboxFrame.contentWindow?.postMessage(
    {type:'autotax:show-account-panel',panel:'inbox'},location.origin);
@@ -129,16 +129,16 @@
    :'overview';
   setActive(active);
   if(next==='settings'){
-   const headings={team:'Chế độ nhóm',account:'Mua gói & cấp quyền'};
+   const headings={team:'Chia sẻ MST',account:'Cài đặt tài khoản'};
    const title=$('atAccountPanelTitle');
-   if(title)title.textContent=headings[panel]||'Mua gói & cấp quyền';
+   if(title)title.textContent=headings[panel]||'Cài đặt tài khoản';
   }
   if(next==='settings'){
    const mst=new URLSearchParams(location.search).get('mst');
    const safeMst=panel==='mst'&&/^(?:[0-9]{10}|[0-9]{12}|[0-9]{13})$/.test(mst||'')?mst:'';
    selectedAccountPanel=['account','team'].includes(panel)?panel:'account';
    const special=panel&&!['account','team'].includes(panel);
-   const src='/web/account-embedded.html?build=20261124-unified-r76&embedded=1&ui_theme='+accountTheme()
+   const src='/web/account-embedded.html?build=20261124-mst-share-r80&embedded=1&ui_theme='+accountTheme()
     +(panel?'&panel='+encodeURIComponent(panel):'')
     +(safeMst?'&mst='+encodeURIComponent(safeMst):'');
    if(frame.getAttribute('src')==='about:blank'||(special&&frame.getAttribute('src')!==src)){

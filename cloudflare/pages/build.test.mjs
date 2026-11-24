@@ -178,8 +178,8 @@ test('Sidebar geometry and 2x2 controls have one definition, no icon glyphs',()=
  for(const page of ['index.html','lite/index.html']){
   const html=read(page);
   assert.equal((html.match(/id="atSideDownloadBundle"/g)||[]).length,1);
-  assert.ok(html.includes('sidebar-avatar-v24.css?v=20261124-chat-r97'));
-  assert.ok(html.includes('sidebar-avatar-v24.js?v=20261124-sidebar-r86'));
+  assert.ok(html.includes('sidebar-avatar-v24.css?v=20261124-layout-r100'));
+  assert.ok(html.includes('sidebar-avatar-v24.js?v=20261124-layout-r100'));
   assert.ok(html.includes('title="Mua gói sử dụng"'));
   assert.ok(html.includes('>Tạo Shortcut</span>'));
   for(const id of ['extensionHeaderDownloadBtn','appsHeaderDownloadBtn','webLiteHeader']){
@@ -207,7 +207,7 @@ test('Greeting retains original size with no appended override',()=>{
  assert.ok(!css.includes('margin:10px 0 4px!important'));
  assert.equal(css.split('html.at-workspace-route:not(.autotax-auth-gated) #atSidebar .at-side-greeting{').length-1,0);
  for(const page of ['index.html','lite/index.html'])
-  assert.ok(read(page).includes('sidebar-avatar-v24.css?v=20261124-chat-r97'));
+  assert.ok(read(page).includes('sidebar-avatar-v24.css?v=20261124-layout-r100'));
 });
 
 test('R85a one chevron only, no retired inner hamburger',()=>{
@@ -512,4 +512,13 @@ test('R99 friends use authenticated username RPC and separate inline conversatio
  for(const id of ['atChatFindForm','atChatUsername','atChatFriends','atChatPrivatePane','atChatPrivateForm'])assert.ok(portal.includes('id="'+id+'"'));
  assert.match(chat,/autotax_chat_v1/);assert.match(chat,/rpc\('send'/);assert.match(chat,/rpc\('history'/);assert.doesNotMatch(chat,/innerHTML|localStorage|sessionStorage/);
  new Function(chat);
+});
+
+test('R100 greeting and MST marquee travel only right to left; fixed password toggles',()=>{
+ assert.match(read('web/sidebar-avatar-v24.css'),/font:650 11px/);
+ assert.match(read('web/sidebar-pricing-v14.css'),/grid-template-rows:minmax\(0,1fr\) 14px/);
+ assert.match(read('web/query-controls-v1.css'),/translate:var\(--at-mst-travel/);
+ assert.match(read('password-toggle.js'),/grid-area:1\/2/);
+ assert.match(read('password-toggle.js'),/transform:none!important/);
+ assert.doesNotMatch(read('web/account-embedded.html'),/#forcedPasswordDialog \.autotax-password-eye/);
 });

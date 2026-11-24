@@ -39,7 +39,7 @@ html[data-at-theme="dark"] #results:has(#atLedgerTable){--ledger-bg:#1f2229;--le
 #results #atLedgerTable .at-ledger-center{text-align:center!important}
 #results #atLedgerTable .at-ledger-row-menu{position:relative}
 #results #atLedgerTable .at-ledger-more{display:block!important;margin:auto!important;padding:2px 4px!important;border:0!important;box-shadow:none!important;background:transparent!important;color:var(--ledger-muted)!important;-webkit-text-fill-color:var(--ledger-muted)!important;font-size:20px!important;min-width:0!important;cursor:pointer}
-#results #atLedgerTable .at-ledger-row-popover{position:fixed;inset:auto;margin:0;width:160px;max-width:calc(100vw - 8px);max-height:calc(100dvh - 8px);overflow:auto;box-sizing:border-box}
+#results #atLedgerTable .at-ledger-row-popover{position:fixed;inset:auto;margin:0;width:190px;max-width:calc(100vw - 8px);max-height:calc(100dvh - 8px);overflow:auto;box-sizing:border-box}
 #results #atLedgerTable .at-ledger-row-popover:not(:popover-open){display:none!important}
 #results #atLedgerTable .at-ledger-row-popover:popover-open{display:grid!important}
 .at-ledger-chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 20px}
@@ -51,3 +51,29 @@ html[data-at-theme="dark"] #results:has(#atLedgerTable){--ledger-bg:#1f2229;--le
 #atLedgerTagDialog .at-ledger-chips button{font-size:14px!important}
 #atLedgerExpenseDialog #atLedgerExpenseSave,#atLedgerTagDialog #atLedgerTagSave{background:#1677db!important;color:white!important}
 @media(max-width:767px){#results .at-ledger-toolbar{align-items:flex-start}#results .at-ledger-right{margin-left:0}#results #atLedgerTable{font-size:12px}}
+
+/* Native top-layer numeric comparison and full-screen Excel configuration. */
+#results #atLedgerTable .at-ledger-amount-pop{position:fixed;inset:auto;margin:0;padding:8px;border:1px solid var(--ledger-line);border-radius:12px;background:var(--ledger-bg);color:var(--ledger-ink);box-shadow:0 8px 28px #0003;width:min(230px,calc(100vw - 8px));box-sizing:border-box}
+#results #atLedgerTable .at-ledger-amount-pop:popover-open{display:grid;grid-template-columns:64px minmax(0,1fr);gap:7px}
+#results #atLedgerTable .at-ledger-amount-pop select{min-width:0;width:100%;background:var(--ledger-alt);color:var(--ledger-ink);border:1px solid var(--ledger-line);border-radius:8px;padding:7px}
+#results #atLedgerTable .at-ledger-funnel.is-filtered::before{background:#1677db}
+#results #atLedgerTable .at-ledger-row-popover button{margin:0!important;padding:9px!important}
+#atLedgerExcelDialog[open]{display:flex!important;flex-direction:column;gap:0;width:calc(100vw - 6px)!important;height:calc(100dvh - 6px)!important;max-width:calc(100vw - 6px)!important;max-height:calc(100dvh - 6px)!important;padding:0!important;overflow:hidden!important;box-sizing:border-box}
+#atLedgerExcelDialog .at-excel-head{display:flex;justify-content:space-between;align-items:flex-start;padding:16px 22px;border-bottom:1px solid var(--at-query-line)}
+#atLedgerExcelDialog h2{margin:0 0 8px}
+#atLedgerExcelDialog p{color:var(--at-query-muted);margin:6px 0}
+#atLedgerExcelDialog .at-excel-content{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;padding:14px 20px;overflow:auto}
+#atLedgerExcelDialog .at-excel-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#atLedgerExcelDialog .at-excel-tools input{flex:1;min-width:150px}
+#atLedgerExcelDialog .at-excel-columns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);flex:1;min-height:0;border:1px solid var(--at-query-line);border-radius:12px;overflow:hidden}
+#atLedgerExcelDialog .at-excel-columns>section{display:flex;flex-direction:column;min-height:0;min-width:0;padding:12px 16px;overflow:hidden}
+#atLedgerExcelDialog .at-excel-columns>section+section{background:var(--at-query-alt);border-left:1px solid var(--at-query-line)}
+#atLedgerExcelDialog .at-excel-columns h3{font-size:14px;margin:0}
+#atLedgerExcelDialog .at-excel-list{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:7px;padding:5px}
+#atLedgerExcelDialog .at-excel-item{display:flex;align-items:center;gap:5px;flex:0 0 auto;border:1px solid var(--at-query-line);border-radius:9px;padding:4px 7px;background:var(--at-query-bg);color:var(--at-query-ink);text-align:left;cursor:grab}
+#atLedgerExcelDialog .at-excel-item input{flex:1;min-width:0;border:0;background:transparent;padding:5px;font-size:14px}
+#atLedgerExcelDialog .at-excel-item button{min-width:0;padding:4px 6px;min-height:28px}
+#atLedgerExcelDialog .at-excel-footer{display:flex;align-items:center;gap:10px;padding:14px 20px;border-top:1px solid var(--at-query-line)}
+#atLedgerExcelDialog .at-excel-footer span{margin-right:auto;color:var(--at-query-muted)}
+#atExcelSave{background:#1677db!important;color:#fff!important}
+@media(max-width:600px){#atLedgerExcelDialog .at-excel-content{padding:8px}#atLedgerExcelDialog .at-excel-columns{grid-template-columns:1fr;grid-template-rows:minmax(100px,.65fr) minmax(160px,1fr);min-height:340px}#atLedgerExcelDialog .at-excel-columns>section{padding:8px}#atLedgerExcelDialog .at-excel-footer span{display:none}#atLedgerExcelDialog .at-excel-footer{justify-content:flex-end}}

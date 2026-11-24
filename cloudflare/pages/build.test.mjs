@@ -436,3 +436,20 @@ test('R93 one sidebar mode selector and no retired account toolbar',()=>{
  assert.match(read('web/web.js'),/usage-mode-changed/);
  assert.doesNotMatch(read('autotax-ui-v1249.css'),/#mstProfilesWeb/);
 });
+
+test('Ledger numeric operators, single invoice tasks and 52-column configuration',()=>{
+ const js=read('web/invoice-ledger-v1.js'),web=read('web/web.js'),report=read('web/report.js');
+ const fn=new Function(js.slice(js.indexOf('function numericMatch('),js.indexOf('function filter(list)'))+';return numericMatch')();
+ for(const [v,op,q,expected] of [[20,'=',20,true],[20,'>',20,false],[20,'≥',20,true],[20,'<',21,true],[20,'≤',19,false],[null,'=',0,false]])assert.equal(fn(v,{op,value:String(q)}),expected);
+ const win={};new Function('window',report)(win);const R=win.Report;assert.equal(R.detailHeaders().length,52);
+ const original=R.detailHeaders().map(header=>({header,type:'text'}));const data=[{name:'Chi tiết mua vào',columns:original,rows:[original.map((_,i)=>i)]},{name:'Mua vào',columns:original,rows:[]}];
+ R.projectDetailColumns(data,[{id:12,name:'MST bán'},{id:2,name:'Số HĐ'}]);assert.deepEqual(data[0].rows,[[12,2]]);assert.equal(data[0].columns[0].header,'MST bán');assert.equal(data[1].columns.length,52);
+ assert.match(web,/await HDDT.fetchInvoice\(row,\(\)=>!current\(\)\)/);assert.match(web,/Zip.writeZip\(\[\{name:p.name/);
+ assert.match(root,/id="atLedgerExcelDialog"/);assert.doesNotMatch(lite,/id="atLedgerExcelDialog"/);assert.doesNotMatch(root,/id="atLedgerAudit"/);
+});
+
+test('XML fault tag distinguishes unavailable original from unknown or non-applicable',()=>{
+ const js=read('web/invoice-ledger-v1.js');const start=js.indexOf('const originalXml='),end=js.indexOf('function comingSoon',start);
+ const fault=new Function(js.slice(start,end)+';return xmlFailed')();
+ assert.equal(fault(null),false);assert.equal(fault({diagnostics:{xml:'not_applicable'}}),false);assert.equal(fault({diagnostics:{xml:'HTTP_404'}}),true);assert.equal(fault({xml:new Uint8Array([1]),diagnostics:{xml:'lines'}}),false);assert.equal(fault({xml:new Uint8Array([1]),error:'retry failed'}),true);
+});

@@ -224,5 +224,5 @@ async function create(rows,mode='original'){
   issuerProviderCount:issuerCounts.size,issuerByProvider:Object.fromEntries(issuerCounts),errors};
 }
 
-window.WebPdfExport={create,attachUserPdf,hasUserPdf};
+window.WebPdfExport={create,attachUserPdf,hasUserPdf,one:row=>pdfForInvoice(row,0,1,'original')};
 })();

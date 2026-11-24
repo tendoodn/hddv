@@ -1053,5 +1053,16 @@
   }
   const buildWorkbook = (rows, details, opts) => Xlsx.buildXlsx(buildSheets(rows, details, opts));
 
-  window.Report = { buildWorkbook, buildSheets, dateVN, isAdjusting, refKey, indexByRef };
+  function projectDetailColumns(sheets,config){
+    if(!Array.isArray(config)||!config.length)return sheets;
+    const seen=new Set(),selected=config.filter(c=>Number.isInteger(c?.id)&&c.id>=0&&c.id<DETAIL_TEMPLATE_HEADERS.length&&!seen.has(c.id)&&seen.add(c.id));
+    if(!selected.length)return sheets;
+    for(const sheet of sheets){
+      if(!['Chi tiết mua vào','Chi tiết bán ra'].includes(sheet.name)||sheet.columns.length!==DETAIL_TEMPLATE_HEADERS.length)continue;
+      const old=sheet.columns;sheet.columns=selected.map(c=>({...old[c.id],header:String(c.name||old[c.id].header).trim().slice(0,200)||old[c.id].header}));
+      sheet.rows=sheet.rows.map(row=>selected.map(c=>row[c.id]));
+    }
+    return sheets;
+  }
+  window.Report = { buildWorkbook, buildSheets, dateVN, isAdjusting, refKey, indexByRef,detailHeaders:()=>DETAIL_TEMPLATE_HEADERS.slice(),projectDetailColumns };
 })();

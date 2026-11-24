@@ -1003,6 +1003,7 @@ async function loadDetails(scopeRows=rows,{quiet=false,retryIncomplete=false,inc
   }
  };
  await Promise.all(Array.from({length:Math.min(3,queue.length)},()=>worker()));
+ if(queue.length&&epoch===detailEpoch)document.dispatchEvent(new CustomEvent('autotax-invoice-detail-changed'));
  const good=new Map();
  for(const row of scopeRows){
   const result=details.get(idOf(row));
@@ -1053,6 +1054,7 @@ async function exportFileCore(kind){
     // Default all supporting sheets except 01/GTGT; no selector UI.
     sheets:{reduction:true,hdkd:true,risk:true,seller:true,adjust:true,gtgt:false}
    });
+   window.Report.projectDetailColumns?.(book,window.AutoTaxInvoiceLedger?.savedExcelColumns());
    await saveFile('Bang_ke_chi_tiet_'+safe(govtMst)+'_'+stamp+'.xlsx',await window.AutoTaxFastWorkbook.build(book),
     'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
    show('Đã tạo Excel '+book.length+' sheet.'+
@@ -1143,6 +1145,49 @@ async function exportFile(kind){
   busyState(false,true,success);
  }
 }
+// Single-row tasks reuse the authorized search result and current GDT session.
+function rowTaskGuard(row){
+ if(isTracuuOnly())throw Error('Gói TRACUU không có quyền tải tệp.');
+ if(busy)throw Error('Đang xử lý hóa đơn khác.');
+ const mst=normalizedMst(currentSearchMst()||govtMst);
+ if(!account?.id||!mst||!rows.some(r=>idOf(r)===idOf(row)))throw Error('Hóa đơn không thuộc phiên tra cứu hiện tại.');
+ const epoch=detailEpoch,user=account.id;
+ return ()=>!stopped&&epoch===detailEpoch&&account?.id===user&&normalizedMst(currentSearchMst()||govtMst)===mst;
+}
+async function resyncInvoice(row){
+ const current=rowTaskGuard(row);
+ if(!govtToken||govtMst!==normalizedMst(currentSearchMst()||govtMst))throw Error('Bấm Tìm kiếm để đăng nhập lại cổng Thuế trước khi đồng bộ XML.');
+ stopped=false;busyState(true);let success=false;
+ const id=idOf(row),scope=localSearchScope(govtMst),prior=details.get(id);
+ try{
+  // Wait for a pending reader before forcing a new network fetch. Do not read cache.
+  if(pendingDetails.has(id))await pendingDetails.get(id);
+  if(!current())throw Error('Phiên tra cứu đã thay đổi.');
+  const fresh=await HDDT.fetchInvoice(row,()=>!current());
+  if(!current())throw Error('Phiên tra cứu đã thay đổi.');
+  if(!(fresh?.xml instanceof Uint8Array)||!fresh.xml.length)throw Error('Cổng Thuế chưa trả XML hợp lệ.');
+  details.set(id,fresh);await window.AutoTaxInvoiceCache?.put(scope,row,fresh);
+  if(!current())throw Error('Phiên tra cứu đã thay đổi.');
+  success=true;show('Đã đồng bộ lại XML hóa đơn '+row.shdon,true);
+ }catch(e){if(current())details.set(id,{...(prior||{}),error:e.message,diagnostics:{...prior?.diagnostics,xml:'xml_transport_or_parse_error'}});throw e}
+ finally{busyState(false,true,success);document.dispatchEvent(new CustomEvent('autotax-invoice-detail-changed'))}
+}
+async function exportInvoicePair(row){
+ const current=rowTaskGuard(row);stopped=false;busyState(true);let success=false;
+ try{
+  await window.AutoTaxHeavy.ensureExport('pdf');
+  const d=await window.WebInvoiceApp.fetchDetail(row);
+  if(!(d?.xml instanceof Uint8Array)||!d.xml.length)throw Error('Chưa có XML gốc hợp lệ, hãy đồng bộ lại.');
+  if(!current())throw Error('Phiên tra cứu đã thay đổi.');
+  const p=await window.WebPdfExport.one(row);
+  if(!current())throw Error('Phiên tra cứu đã thay đổi.');
+  const seller=String(d.head?.nbmst||row.nbmst||'').replace(/\D/g,''),series=String(d.head?.khhdon||row.khhdon||'').replace(/[^0-9A-Za-z]/g,''),number=String(d.head?.shdon??row.shdon??'').replace(/\D/g,'');
+  if(!/^(?:\d{10}|\d{12}|\d{13})$/.test(seller)||!series||!number)throw Error('Thiếu ký hiệu, số hóa đơn hoặc MST người bán.');
+  const name=series+number+'_'+seller;
+  const zip=window.Zip.writeZip([{name:p.name.split('/').pop(),data:p.data},{name:name+'.xml',data:d.xml}]);
+  await saveFile(name+'.zip',zip,'application/zip');success=true;show('Đã tải PDF+XML: '+name+'.zip',true);
+ }finally{busyState(false,true,success)}
+}
 // Shared in-page adapter: export and stock tools use the exact same invoice rows
 // and fetchInvoice() implementation as the extension.
 window.WebInvoiceApp={
@@ -1155,7 +1200,7 @@ window.WebInvoiceApp={
  refreshAccount,
  searchedBothKinds:()=>searchedBothKinds,
  busy:()=>busy,
- busyState,progress,show,download,saveFile,loadDetails,
+ busyState,progress,show,download,saveFile,loadDetails,resyncInvoice,exportInvoicePair,
  startTask:()=>{stopped=false;busyState(true);show('')},
  async fetchDetail(row){
   if(!row)throw Error('Không tìm thấy hóa đơn.');

@@ -627,7 +627,7 @@ async function exportStock(single=false){
  }catch(e){stockStatus('Không xuất được: '+(e.message||e),true)}
 }
 function init(){
- window.AutoTaxInvoiceLedger?.init({refresh:()=>{currentResultPage=1;renderVisible()},selected:()=>filterRows().filter(r=>checked.has(keyOf(r))),keyOf,app,currentMst});
+ window.AutoTaxInvoiceLedger?.init({refresh:()=>{currentResultPage=1;renderVisible()},redraw:()=>{if(!$('results').hidden)renderVisible()},selected:()=>filterRows().filter(r=>checked.has(keyOf(r))),keyOf,app,currentMst});
  $('resultRows').addEventListener('change',event=>{
   const importedBox=event.target.closest('input.invoice-imported');
   if(importedBox){

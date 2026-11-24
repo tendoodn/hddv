@@ -306,7 +306,7 @@ body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-
 <script defer src="/web/autotax-splash-r41.js?v=20261123-r41"></script>
 <link rel="stylesheet" href="/web/pdf-viewer-center-r45.css?v=20261124-ledger-v1">
 <link rel="stylesheet" href="/web/query-controls-v1.css?v=20261124-ledger-v1">
-<link rel="stylesheet" href="/web/invoice-ledger-v1.css?v=20261124-ledger-v1">
+<link rel="stylesheet" href="/web/invoice-ledger-v1.css?v=20261124-ledger-v2">
 </head>
 <body class="autotax-web-main">
 <div id="atLiquidGlass" aria-hidden="true"></div>
@@ -531,10 +531,11 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
         <button id="exportXml" type="button">Tải XML</button>
       </div>
       <div class="at-ledger-tools at-ledger-right">
-        <button id="atLedgerCloud" type="button" disabled title="Chưa kích hoạt dịch vụ lưu trữ đám mây">Lưu trữ đám mây</button>
+        <button id="atLedgerCloud" type="button">Lưu trữ đám mây</button>
         <details id="atLedgerActions"><summary>Thêm hành động</summary><div class="at-ledger-menu">
           <button id="exportHtml" type="button">Tải HTML Zip hàng loạt</button>
-          <button id="atLedgerAudit" type="button">Kiểm tra rủi ro NCC, hóa đơn</button>
+          <label><input id="atLedgerImportToggle" type="checkbox"> Nhập hàng</label>
+          <button id="atLedgerExcelConfig" type="button">Tùy chọn cột Excel</button>
           <label><input id="atLedgerTagsToggle" type="checkbox"> Phân loại hóa đơn</label>
           <label><input id="atLedgerExpenseToggle" type="checkbox"> Phân loại chi phí</label>
           <button id="exportAllZip" type="button">Tải tất cả thành 1 ZIP</button>
@@ -556,6 +557,13 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
             <small id="openingStockHint">Nhập giá trị tồn tại ngày đầu tiên của kỳ tra cứu.</small>
           </div>
     <div class="at-ledger-scroll"><table id="atLedgerTable" aria-label="Danh sách hóa đơn"><colgroup id="atLedgerCols"></colgroup><thead id="atLedgerHead"></thead><tbody id="resultRows"></tbody></table></div>
+    <dialog id="atLedgerComingSoon" class="at-query-dialog at-query-small" aria-labelledby="atLedgerComingTitle"><div class="at-query-dialog-head"><h2 id="atLedgerComingTitle">Đang phát triển</h2><button type="button" data-ledger-close="atLedgerComingSoon">Đóng</button></div><p id="atLedgerComingText"></p></dialog>
+    <dialog id="atLedgerExcelDialog" class="at-query-dialog" aria-labelledby="atLedgerExcelTitle">
+      <header class="at-excel-head"><div><h2 id="atLedgerExcelTitle">Tùy chỉnh cột Excel chi tiết</h2><p id="atExcelCount"></p><p>Đang sửa cấu hình: Mặc định</p></div><button type="button" data-ledger-close="atLedgerExcelDialog" aria-label="Đóng">×</button></header>
+      <div class="at-excel-content"><div class="at-excel-tools"><input id="atExcelSearch" type="search" placeholder="Tìm kiếm tên cột…" aria-label="Tìm kiếm tên cột"><button id="atExcelAll" type="button">Chọn tất cả</button><button id="atExcelNone" type="button">Bỏ chọn</button><button id="atExcelDefault" type="button">Sử dụng mặc định</button></div>
+      <div class="at-excel-columns"><section><h3 id="atExcelUnselectedTitle">CỘT CHƯA CHỌN</h3><p>Bấm hoặc kéo sang phải</p><div id="atExcelUnselected" class="at-excel-list"></div></section><section><h3 id="atExcelSelectedTitle">CỘT ĐÃ CHỌN</h3><p>Kéo thả để sắp xếp · Ấn đúp để đổi tên cột</p><div id="atExcelSelected" class="at-excel-list"></div></section></div></div>
+      <footer class="at-excel-footer"><span>Thứ tự cột trong file Excel theo danh sách bên phải</span><button type="button" data-ledger-close="atLedgerExcelDialog">Hủy</button><button id="atExcelSave" type="button">Lưu cấu hình</button></footer>
+    </dialog>
     <dialog id="atLedgerExpenseDialog" class="at-query-dialog at-query-small" aria-labelledby="atLedgerExpenseTitle">
       <div class="at-query-dialog-head"><h2 id="atLedgerExpenseTitle">Loại chi phí</h2><button type="button" data-ledger-close="atLedgerExpenseDialog">Đóng</button></div>
       <p id="atLedgerExpenseCount">Đã chọn 1 hóa đơn</p>
@@ -778,7 +786,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 <script src="./web/stock-cache.js?v=20261124-settings-r92"></script>
 <script src="./web/download-folder.js?v=1230release"></script>
 <script src="./web/pdf-name-v121.js?v=20261120-test23-pngname"></script>
-<script src="./web/lazy-modules-v130.js?v=20261123-excel-r63-3"></script>
+<script src="./web/lazy-modules-v130.js?v=20261124-ledger-v2"></script>
 <script src="./mst-sync.js?v=1.2.30.4.12"></script>
 
 <script src="./web/vault.js?v=20261124-query-share-v6"></script>
@@ -792,12 +800,12 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 <script src="/profile-credential.js?v=20261108password12454"></script>
 <script src="/web/query-controls-v1.js?v=20261124-ledger-v1"></script>
 <script src="./issuer-reference-v1.js?v=20261106footer134"></script>
-<script src="./web/web.js?v=20261124-query-share-v6"></script>
+<script src="./web/web.js?v=20261124-ledger-v2"></script>
 
 <script src="./extension-link-v118.js?v=20261116folder12302"></script>
 
-<script src="/web/invoice-ledger-v1.js?v=20261124-ledger-v1"></script>
-<script src="./web/web-results.js?v=20261124-ledger-v1"></script>
+<script src="/web/invoice-ledger-v1.js?v=20261124-ledger-v2"></script>
+<script src="./web/web-results.js?v=20261124-ledger-v2"></script>
 <script src="./web/pdf-preview-v120a.js?v=20261123-ui-r48"></script>
 <script src="./web/pdf-source.js?v=20261120-web-standalone"></script>
 <script src="./web/issuer-pdf.js?v=20261120-web-standalone"></script>

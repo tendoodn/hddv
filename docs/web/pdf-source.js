@@ -154,7 +154,9 @@ async function resolveInvoice(row,app,context,{useAddon=false}={}){
   // short lookup code; Bách Khoa uses the seller/template/series/number.
   if(!['bachkhoa','minhkhang','vinhhy'].includes(provider)&&!lookup.code)return null;
   if(['minhkhang','vinhhy'].includes(provider)&&!lookup.providerInvoiceId)return null;
-  const key=JSON.stringify([provider,lookup.code,lookup.templateCode,lookup.providerInvoiceId]);
+  const invoice=sourceRow();
+  const key=JSON.stringify([provider,lookup.code,lookup.templateCode,lookup.providerInvoiceId,
+   invoice.nbmst,invoice.khhdon,invoice.shdon]);
   if(triedStandalone.has(key))return null;
   triedStandalone.add(key);
   const pdf=await trySource('Web độc lập không cần Add-on',()=>api.fetchOriginal(sourceRow(),app,lookup));

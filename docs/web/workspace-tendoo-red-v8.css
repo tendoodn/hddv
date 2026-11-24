@@ -1,6 +1,6 @@
 /* AutoTax sidebar-specific layout. Palette and button colors are centralized in theme-unified-v12.css. */
 /* Bottom/sidebar actions with exactly one existing sign-out logic. */
-html:not(.autotax-auth-gated) .at-premium-sidebar .at-side-nav {min-height:0!important;overflow-y:auto!important}
+html:not(.autotax-auth-gated) .at-premium-sidebar .at-side-nav {min-height:0!important;overflow-x:hidden!important;overflow-y:auto!important}
 html:not(.autotax-auth-gated) .at-premium-sidebar .at-side-bottom {
   display:flex!important;flex-direction:column!important;gap:7px!important;
   flex:0 0 auto!important;

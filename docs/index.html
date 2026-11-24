@@ -329,12 +329,12 @@ body .export-toolbar .exports>#exportPdf{
 <script defer src="/web/mobile-display-r25.js?v=20261123-r25"></script>
 <script defer src="/assets/content-protection-v1.js?v=20261123-secure1"></script>
 <link rel="stylesheet" href="/web/ux-fixes-v132.css?v=20261124-query-clean-v2">
-<link rel="stylesheet" href="/web/account-contrast-r31.css?v=20261124-clean-r89">
+<link rel="stylesheet" href="/web/account-contrast-r31.css?v=20261124-settings-r92">
 <link rel="stylesheet" href="/web/sidebar-avatar-v24.css?v=20261124-sidebar-r90">
 <link rel="stylesheet" href="/web/autotax-splash-r41.css?v=20261123-r41">
 <script defer src="/web/autotax-splash-r41.js?v=20261123-r41"></script>
 <link rel="stylesheet" href="/web/pdf-viewer-center-r45.css?v=20261124-center-r64">
-<link rel="stylesheet" href="/web/query-controls-v1.css?v=20261124-query-layout-v7">
+<link rel="stylesheet" href="/web/query-controls-v1.css?v=20261124-settings-r92">
 </head>
 <body class="autotax-web-main">
 <div id="atLiquidGlass" aria-hidden="true"></div>
@@ -377,7 +377,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
   </div></details>
   <details id="atSettingsSection" class="at-side-section--settings" open><summary title="Thiết lập"><span class="at-side-icon" aria-hidden="true">⚙</span><span class="at-side-copy">Thiết lập</span></summary><div class="at-side-submenu">
     <button type="button" data-at-go="settings-profile" title="Cập nhật thông tin"><span class="at-side-copy">Cập nhật thông tin</span></button>
-    <button type="button" data-at-go="settings-account" title="Cài đặt tài khoản"><span class="at-side-copy">Cài đặt tài khoản</span></button>
+    <button type="button" data-at-go="settings-account" title="Mua gói sử dụng"><span class="at-side-copy">Mua gói sử dụng</span></button>
     <button type="button" data-at-go="settings-share" title="Chia sẻ MST" hidden><span class="at-side-copy">Chia sẻ MST</span></button>
     <button type="button" data-at-go="settings-inbox" title="Tin nhắn"><span class="at-side-copy">Tin nhắn</span></button>
    <div class="at-side-settings-tools" aria-label="Tải ứng dụng và giao diện">
@@ -408,7 +408,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
   <iframe id="atInboxFrame" title="Tin nhắn AutoTax" src="about:blank" loading="lazy" referrerpolicy="same-origin"></iframe>
  </dialog>
  <section id="atAccountPanel" class="at-account-panel" hidden aria-label="Thiết lập tài khoản">
- <div class="at-account-head"><a class="at-panel-heading-logo" href="/" aria-label="Về trang chủ AutoTax"><img class="at-brand-for-light" src="/assets/autotax-logo-browser-light-v13.png" alt=""><img class="at-brand-for-dark" src="/assets/autotax-logo-browser-dark-v13.png" alt=""></a><h2 id="atAccountPanelTitle">Mua gói &amp; cấp quyền</h2></div>
+ <div class="at-account-head"><a class="at-panel-heading-logo" href="/" aria-label="Về trang chủ AutoTax"><img class="at-brand-for-light" src="/assets/autotax-logo-browser-light-v13.png" alt=""><img class="at-brand-for-dark" src="/assets/autotax-logo-browser-dark-v13.png" alt=""></a><h2 id="atAccountPanelTitle">Mua gói sử dụng</h2></div>
  <iframe id="atAccountFrame" title="Thiết lập tài khoản AutoTax" src="about:blank" loading="eager" referrerpolicy="same-origin"></iframe>
 </section>
 <section id="atPricingPanel" class="at-pricing-panel" hidden aria-label="Báo giá dịch vụ, thiết bị và hóa đơn điện tử">
@@ -531,7 +531,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
       <form id="atMstEditForm" autocomplete="off">
         <div class="at-edit-field"><label for="atEditName">Tên người nộp thuế</label><input id="atEditName" type="text" maxlength="120" autocomplete="organization" placeholder="Tự cập nhật khi đăng nhập cổng Thuế"></div>
         <div class="at-edit-field"><label for="atEditMst">Mã số thuế</label><input id="atEditMst" type="text" inputmode="numeric" maxlength="13" required></div>
-        <div class="at-edit-field"><label for="atEditPassword">Mật khẩu cổng hóa đơn điện tử</label><div class="at-edit-secret"><input id="atEditPassword" type="password" autocomplete="new-password" maxlength="256" data-lpignore="true" data-1p-ignore="true" placeholder="Để trống nếu không đổi mật khẩu"><button type="button" id="atEditPasswordToggle" aria-label="Hiện mật khẩu" aria-pressed="false"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="at-eye-slash" d="m3 3 18 18"/></svg></button></div></div>
+        <div class="at-edit-field"><label for="atEditPassword">Mật khẩu cổng hóa đơn điện tử</label><div class="at-edit-secret"><input id="atEditPassword" type="password" autocomplete="new-password" maxlength="256" data-lpignore="true" data-1p-ignore="true" placeholder="Để trống nếu không đổi mật khẩu"><button type="button" id="atEditPasswordToggle" aria-label="Hiện mật khẩu" aria-pressed="false">Hiện</button></div></div>
         <div class="at-edit-field"><label for="atEditPasswordDate">Ngày nhập / sửa mật khẩu</label><input id="atEditPasswordDate" type="text" readonly aria-describedby="atEditPasswordHelp" placeholder="Tự cập nhật khi lưu mật khẩu"><small id="atEditPasswordHelp">Nhắc đổi mật khẩu sau 80 ngày. Không thay đổi ngày khi chỉ sửa tên NNT. Nếu cổng Thuế không cung cấp ngày đổi gần nhất, hệ thống tính từ ngày bạn lưu mật khẩu.</small></div>
         <label class="at-query-grant"><input type="checkbox" id="atEditGrant">Cấp quyền sử dụng gói MST</label>
         <p id="atMstEditStatus" role="status" aria-live="polite"></p><div class="at-query-actions"><button type="submit" id="atMstSave" class="at-query-red">Lưu hồ sơ</button><button type="button" data-at-close="atMstEdit">Hủy</button></div>
@@ -757,7 +757,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
   <div class="web-dialog-head"><h2 id="webProfileTitle">Cập nhật thông tin</h2><button type="button" data-web-close="webProfileDialog" aria-label="Đóng">✕</button></div>
   <div class="web-profile-avatar"><img id="webProfileAvatar" src="/assets/autotax-favicon-browser-light-v13.png?v=20261123-avatar-r28" alt="Ảnh đại diện" width="54" height="54"><label for="webProfileAvatarFile">Thay ảnh đại diện</label><input id="webProfileAvatarFile" type="file" accept="image/png,image/jpeg,image/webp"></div>
   <label for="webProfileName">Tên người dùng</label><input id="webProfileName" type="text" required minlength="2" maxlength="100">
-  <label for="webProfileUsername">User đăng nhập (không thể thay đổi)</label><input id="webProfileUsername" type="text" readonly disabled aria-readonly="true" autocomplete="off" spellcheck="false" title="User đăng nhập cố định từ khi đăng ký" style="background:#e5e7eb;color:#64748b;cursor:not-allowed">
+  <label for="webProfileUsername">User đăng nhập (không thể thay đổi)</label><input id="webProfileUsername" type="text" readonly disabled aria-readonly="true" autocomplete="off" spellcheck="false" title="User đăng nhập cố định từ khi đăng ký">
   <label for="webProfileEmail">Email đăng ký (không thay đổi)</label><input id="webProfileEmail" type="email" readonly>
   <label for="webProfileOld">Mật khẩu cũ (để trống nếu không đổi)</label><input id="webProfileOld" type="password" autocomplete="current-password">
   <label for="webProfileNew">Mật khẩu mới</label><input id="webProfileNew" type="password" minlength="8" autocomplete="new-password">
@@ -800,7 +800,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 <script src="./web/invoice-cache-v120.js?v=20261123-ui-r48"></script>
 <script src="./member-cache-reset-v122.js?v=1127cache"></script>
 <script src="/profile-credential.js?v=20261108password12454"></script>
-<script src="/web/query-controls-v1.js?v=20261124-query-layout-v7"></script>
+<script src="/web/query-controls-v1.js?v=20261124-settings-r92"></script>
 <script src="./issuer-reference-v1.js?v=20261106footer134"></script>
 <script src="./web/web.js?v=20261124-query-share-v5"></script>
 
@@ -812,7 +812,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 <script src="./web/issuer-pdf.js?v=20261120-web-standalone"></script>
 <script src="./web/audit.js?v=20261108audit1"></script>
 <script src="./dialog-lock-v122.js?v=1220"></script>
-<script src="./password-toggle.js?v=116"></script>
+<script src="./password-toggle.js?v=20261124-settings-r92"></script>
 <script src="/site-footer-v124.js?v=20261121-ux23"></script>
 <script src="./release-notice-v128.js?v=20261111cost1"></script><dialog id="invoicePdfPreviewDialog" aria-labelledby="invoicePdfPreviewTitle">
  <div class="invoice-pdf-toolbar"><h2 id="invoicePdfPreviewTitle">Xem PDF hóa đơn</h2><div class="invoice-pdf-actions"><button id="downloadInvoicePdfPreview" type="button" disabled>Tải PDF</button><button id="closeInvoicePdfPreview" type="button">Đóng</button></div></div>
@@ -822,7 +822,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
  <iframe id="invoicePdfPreviewFrame" title="Bản xem PDF hóa đơn" hidden></iframe>
 </dialog>
 <script src="/autotax-brand-contrast-v126.js?v=20261121-originalkeep-v15"></script>
-<script src="./web/premium-shell-v2.js?v=20261124-share-r91"></script>
+<script src="./web/premium-shell-v2.js?v=20261124-settings-r92"></script>
 <script src="./web/pricing-native-v12.js?v=20261121-detailsmodal-v15"></script>
 
 

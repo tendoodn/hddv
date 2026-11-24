@@ -63,83 +63,11 @@ async function refreshAdminVisibility(userId){
 let paymentCountdownTimer=null,paymentChannel=null,paymentOrder=null;
 let paymentCreating=false,paymentRequestEpoch=0;
 let paymentStatusPromise=null,postExpiryTimer=null;
-let mstEditing='',mstEditOriginalName='',mstEditPasswordLoaded='',mstGrantUnlocked=false,canDeleteMstProfiles=false;
-let mstPage=1;
-function applyMstPagination(){
- const list=$('mstList');if(!list)return;
- const perPage=Number($('mstPageSize')?.value)||3;
- const allRows=Array.from(list.querySelectorAll(':scope > .mst-row'));
- const keyword=String($('mstPermissionSearch')?.value||'').trim().normalize('NFD')
-  .replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('vi-VN');
- const rows=keyword?allRows.filter(row=>(row.dataset.searchText||row.dataset.mst||'').normalize('NFD')
-  .replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('vi-VN').includes(keyword)):allRows;
- const pages=Math.max(1,Math.ceil(rows.length/perPage));
- mstPage=Math.min(Math.max(1,mstPage),pages);
- const visible=new Set(rows.slice((mstPage-1)*perPage,mstPage*perPage));
- allRows.forEach(row=>{row.hidden=!visible.has(row)});
- const noResults=$('mstSearchEmpty');if(noResults)noResults.hidden=!keyword||rows.length>0;
- $('mstPageInfo').textContent='Trang '+mstPage+' / '+pages+' · '+rows.length+
-  (keyword?' MST phù hợp':' MST');
- $('mstPagePrev').disabled=mstPage<=1;
- $('mstPageNext').disabled=mstPage>=pages;
-}
-
-// Search changes only the visible MST cards, never their checked/selected state.
-$('mstPermissionSearch')?.addEventListener('input',()=>{mstPage=1;applyMstPagination()});
-$('mstPermissionSearch')?.addEventListener('search',()=>{mstPage=1;applyMstPagination()});
-
-// Limit old MST migration to 2 concurrent background reads to keep the UI responsive.
-const legacyMstQueue=[],legacyMstQueued=new Set();
-let legacyMstActive=0;
-function enqueueLegacyMstMigration(userId,mst){
- const key=userId+':'+mst;
- if(legacyMstQueued.has(key))return;
- legacyMstQueued.add(key);legacyMstQueue.push({userId,mst});
- drainLegacyMstQueue();
-}
-function drainLegacyMstQueue(){
- while(legacyMstActive<2&&legacyMstQueue.length){
-  const {userId,mst}=legacyMstQueue.shift();
-  legacyMstActive++;
-  Promise.resolve(window.AutoTaxProfileVault?.migrate(userId,mst))
-   .catch(e=>{legacyMstQueued.delete(userId+':'+mst);console.warn('Khôi phục mật khẩu MST '+mst+':',e.message)})
-   .finally(()=>{legacyMstActive--;drainLegacyMstQueue()});
- }
-}
-const personalMstCapacity=()=>Math.max(0,Number(state?.packages?.mst?.active_quantity)||0);
 const uniqueSharedMsts=license=>[...new Map((Array.isArray(license?.share_profiles)?license.share_profiles:[]).filter(p=>p.shared_readonly===true&&p.mst).map(p=>[String(p.mst),p])).values()];
 const displayMstCapacity=license=>{
  const own=Math.max(0,Number(license?.packages?.mst?.active_quantity)||0),shared=uniqueSharedMsts(license).length;
  return {own,shared,total:own+shared,label:(own+shared).toLocaleString('vi-VN')+' MST'+(shared?' ('+own+' cá nhân + '+shared+' chia sẻ)':'')};
 };
-function updateMstGrantPreview(){
- const cap=personalMstCapacity();
- const granted=document.querySelectorAll('#mstList .mst-allow-checkbox:checked').length;
- const shared=uniqueSharedMsts(state).length;
- $('mstAllowedSummary').textContent=(mstGrantUnlocked?'Đang chọn (chưa lưu): ':'Đã cấp quyền ')+granted+' / '+cap+' MST cá nhân'+(shared?' · '+shared+' MST chia sẻ cố định':'');
- $('mstAllowedSummary').classList.toggle('error',granted>cap);
-}
-function setMstGrantUnlocked(value){
- // The user can always open settings. Zero personal slots must not make the
- // settings button unclickable; group grants stay read-only and independent.
- const cap=personalMstCapacity();
- mstGrantUnlocked=!!value;
- $('mstGrantAllow').hidden=!mstGrantUnlocked;
- $('mstGrantAllow').disabled=!mstGrantUnlocked||cap<1;
- $('mstGrantCancel').hidden=!mstGrantUnlocked;
- $('mstGrantUnlock').hidden=mstGrantUnlocked;
- $('mstGrantUnlock').disabled=false;
- const help=$('mstAllowHelp');
- if(help){
-  help.hidden=!mstGrantUnlocked;
-  help.textContent=cap>0?
-   'Chọn MST cá nhân được cấp phép, tối đa '+cap+' MST. Hồ sơ chủ MST chia sẻ chỉ được xem, không thể sửa/xóa tại đây.':
-   'Tài khoản hiện không có hạn mức MST cá nhân để điều chỉnh. Quyền MST nhóm được cấp riêng; muốn cấp thêm quyền MST cá nhân, vui lòng gia hạn gói MST.';
- }
- for(const box of document.querySelectorAll('#mstList .mst-allow-checkbox'))
-  box.disabled=!mstGrantUnlocked||cap<1||box.dataset.sharedReadonly==='true';
- updateMstGrantPreview();
-}
 function showMessage(text,bad=false,target="accountMessage"){
  const el=$(target);el.textContent=text;el.hidden=!text;el.classList.toggle("error",bad);
 }
@@ -344,18 +272,9 @@ async function refresh(){
   $("usageMode").title=modeChoice.options.length===2?
     'Có quyền MST và số tờ. Hai chế độ không chạy đồng thời.':
     'Chế độ được chọn tự động theo gói hiện có.';
-  // Personal MST whitelist configuration is available even when the invoice mode is active.
-  $("mstAllowControls").hidden=false;
-  setMstGrantUnlocked(false);
   $("trialArea").hidden=!!license.ever_had_package||!!license.trial_used||!!license.allowed;
   $("trialStatus").textContent=license.trial_used?"Email đã nhận dùng thử trước đây.":"";
-  // Reuse the fresh MST sharing snapshot from the entitlement response here.
-  // Explicit MST edits call loadMstAssignments() without a snapshot and still
-  // query Supabase, so they never reuse an old permission decision.
-  await Promise.all([
-   loadMstAssignments(session.user.id,Array.isArray(license.share_profiles)?license.share_profiles:null),
-   loadPackages(session.user.id)
-  ]);
+  await loadPackages(session.user.id);
   lastQuotaSnapshot=entitlementSnapshot(license);
   if($("accountMessage").textContent.includes("Chưa đồng bộ được dữ liệu Supabase V3.2"))showMessage("");
  }catch(error){
@@ -374,7 +293,6 @@ async function refresh(){
    $("trialArea").hidden=true;
    $("modeSection").hidden=true;
    $("packageList").replaceChildren();
-   $("mstList").replaceChildren();
   }
   if(isPendingV32Backend(error)){
    if(!state)$("licenseTitle").textContent="Đang chuyển đổi sang AutoTax V3.2";
@@ -488,167 +406,6 @@ async function loadPackages(userId){
  }
  if(!list.children.length)addText(list,"p","Hiện chưa mở bán gói nào.","muted");
 }
-function passwordAgeDays(when){
- if(!when)return null;
- const days=Math.floor((Date.now()-new Date(when).getTime())/86400000);
- return Number.isFinite(days)?Math.max(0,days):null;
-}
-function maybeRemindMstPassword(profile,userId){
- const days=passwordAgeDays(profile.password_updated_at);
- if(days===null||days<80||!userId)return;
- const tag='autotax-password-80-'+userId+':'+profile.mst;
- const today=new Date().toISOString().slice(0,10);
- try{if(localStorage.getItem(tag)===today)return;localStorage.setItem(tag,today)}catch{}
- const dlg=$('mstPassword80Dialog');
- if(!dlg.open){
-  $('mstPassword80Text').textContent='MST '+profile.mst+
-   ' đã '+days+' ngày kể từ lần lưu/sửa mật khẩu. Vui lòng kiểm tra và đổi mật khẩu nếu cần.';
-  dlg.showModal();
- }
-}
-function openMstEditor(profile=null){
- mstEditing=profile?.mst||'';
- mstEditPasswordLoaded='';
- mstEditOriginalName=String(profile?.display_name||'').trim();
- $('mstProfileTitle').textContent=mstEditing?'Sửa hồ sơ MST '+mstEditing:'Thêm hồ sơ MST';
- $('mstProfileName').value=mstEditOriginalName;
- $('mstProfileNumber').value=mstEditing;
- $('mstProfileNumber').readOnly=!!mstEditing;
- $('mstProfilePassword').value='';
- $('mstProfilePassword').placeholder=mstEditing?'Để trống nếu không đổi mật khẩu':'Mật khẩu cổng Thuế (không bắt buộc lúc tạo)';
- $('mstProfilePasswordDate').value=profile?.password_updated_at?
-  vnDate(profile.password_updated_at):'Chưa nhập mật khẩu';
- $('mstProfileDialog').showModal();
- (mstEditing?$('mstProfileName'):$('mstProfileNumber')).focus();
- if(mstEditing){
-  const target=mstEditing;
-  void (async()=>{
-   const {data:{session}}=await client.auth.getSession();
-   if(!session?.user?.id)return;
-   const saved=await window.AutoTaxProfileVault?.get?.(session.user.id,target);
-   // Never replace a password the user has already started typing.
-   if(saved&&mstEditing===target&&$('mstProfileDialog').open&&!$('mstProfilePassword').value){
-    mstEditPasswordLoaded=saved;
-    $('mstProfilePassword').value=saved;
-    $('mstProfilePassword').placeholder='Mật khẩu đã đồng bộ · sửa để thay đổi';
-   }
-  })().catch(error=>console.warn('Chưa đọc được mật khẩu MST để sửa:',error.message));
- }
-}
-async function loadMstAssignments(expectedUserId='',freshSharedFromEntitlements=null){
- const list=$("mstList");
- const [rows,deletePermission,borrowed]=await Promise.all([
-  rpc("addon_list_my_mst_assignments"),
-  rpc("addon_my_mst_deletion_allowed_v115"),
-  // Only the same refresh() call may supply this already-authorized result.
-  // An empty array is valid. All other callers get fresh team permissions.
-  Array.isArray(freshSharedFromEntitlements)
-   ? Promise.resolve(freshSharedFromEntitlements)
-   : rpc("autotax_share_profiles_v1")
- ]);
- const shared=uniqueSharedMsts({share_profiles:borrowed});
- const sharedByMst=new Map(shared.map(row=>[String(row.mst||''),row]));
- canDeleteMstProfiles=deletePermission===true;
- $("mstWebCount").textContent=String(new Set([...(rows||[]).map(x=>x.mst),...shared.map(x=>x.mst)]).size);
- const {data:{session}}=await client.auth.getSession();
- const userId=session?.user?.id;
- if(!userId||(expectedUserId&&userId!==expectedUserId))return;
- // Keep the existing MST cards visible until all three RPCs have completed.
- // Failed/slow refreshes must not blank the list during tab navigation.
- list.replaceChildren();
- for(const item of rows||[]){
-  const line=document.createElement("div");line.className="mst-row";
-  line.dataset.mst=String(item.mst);
-  line.dataset.searchText=String(item.mst||'')+' '+String(item.display_name||'');
-  const allow=document.createElement("label");allow.className="mst-allow-check";
-  allow.title="Chọn MST này để được tra cứu trong chế độ gói MST";
-  const check=document.createElement("input");check.type="checkbox";check.className="mst-allow-checkbox";
-  check.value=item.mst;check.checked=item.mst_allowed===true;
-  const borrowedMeta=sharedByMst.get(item.mst);
-  if(borrowedMeta)check.dataset.sharedReadonly='true';
-  check.disabled=!!borrowedMeta||!mstGrantUnlocked||personalMstCapacity()<1;
-  if(borrowedMeta)allow.title='MST thuộc kho được chủ MST chia sẻ, không thể sửa hồ sơ hoặc mật khẩu.';
-  const caption=document.createElement("span");
-  caption.className='mst-permission-status';
-  const syncCaption=()=>{
-   const granted=check.checked;
-   caption.textContent=granted?'Cho phép':'Không cấp phép';
-   caption.classList.toggle('is-granted',granted);
-   caption.classList.toggle('is-denied',!granted);
-   check.setAttribute('aria-label',(granted?'Cho phép':'Không cấp phép')+' tra cứu MST '+item.mst);
-  };
-  check.addEventListener('change',()=>{syncCaption();updateMstGrantPreview()});
-  syncCaption();
-  if(borrowedMeta?.shared_readonly===true){
-   caption.textContent="✓ MST chia sẻ · chỉ xem";
-   caption.classList.add('is-granted');caption.classList.remove('is-denied');
-  }
-  allow.append(check,caption);line.append(allow);
-  const name=document.createElement("div");name.className="mst-name";
-  addText(name,"strong",item.mst);
-  addText(name,"div",item.display_name||"Tên NNT chưa được xác minh","mst-name");
-  addText(name,"small","Liên kết: "+vnDate(item.assigned_at),"muted");
-  const days=passwordAgeDays(item.password_updated_at);
-  addText(name,"small",
-   item.password_updated_at?
-    'Mật khẩu cập nhật: '+vnDate(item.password_updated_at)+
-    ' · '+(days>=80?'Đã đến hạn nhắc đổi':(80-days)+' ngày đến mốc nhắc đổi'):
-    'Chưa ghi nhận ngày nhập/sửa mật khẩu',"muted");
-  const actions=document.createElement("div");actions.className="mst-row-actions";
-  const isBorrowed=sharedByMst.has(item.mst);
-  if(!isBorrowed){
-   const edit=addText(actions,"button","Sửa");edit.className="secondary";
-   edit.type='button';edit.addEventListener('click',()=>openMstEditor(item));
-   if(userId)enqueueLegacyMstMigration(userId,item.mst);
-  }else{
-   addText(actions,"span","MST chia sẻ · không được sửa mật khẩu","muted");
-  }
-  const button=addText(actions,"button","Xóa MST");button.className="secondary";
-  button.type='button';button.hidden=isBorrowed;button.disabled=isBorrowed||!canDeleteMstProfiles;
-  if(!canDeleteMstProfiles){
-   button.title='Tài khoản dùng thử hoặc đã hết hạn không được xóa MST. Chỉ tài khoản có gói hợp lệ không phải dùng thử được xóa.';
-   button.textContent='Không thể xóa';
-  }
-  button.addEventListener("click",async()=>{
-   if(!canDeleteMstProfiles)return;
-   const warning='Xóa hồ sơ '+item.mst+' sẽ xóa dữ liệu quản lý và lịch sử các hóa đơn đã ghi nhận của MST này trên AutoTax. '+
-    'Lượt đã trừ KHÔNG được hoàn. Nếu thêm lại, các hóa đơn cũ có thể bị trừ lượt mới. '+
-    'Các tệp đã tải về ổ đĩa KHÔNG thể tự xóa; bạn cần tự xóa trong thư mục đã lưu. Tiếp tục?';
-   if(!confirm(warning))return;
-   button.disabled=true;
-   try{
-    await rpc("addon_remove_mst_profile_v113",{p_mst:item.mst,p_confirm:true});
-    if(userId)await window.AutoTaxProfileVault?.forget(userId,item.mst);
-    showMessage("Đã xóa dữ liệu máy chủ của MST "+item.mst+
-      ". Các file đã lưu trên ổ đĩa phải xóa thủ công.");
-    await loadMstAssignments();
-   }catch(e){showMessage(prettyError(e),true);button.disabled=false}
-  });
-  line.append(name,actions);list.append(line);
-  if(state?.mode==='mst'&&!isBorrowed)maybeRemindMstPassword(item,userId);
- }
- // Borrowed profiles are displayed in the same MST vault but never get edit/delete controls.
- const ownSet=new Set((rows||[]).map(x=>x.mst));
- for(const borrowedMst of shared){
-  if(ownSet.has(borrowedMst.mst))continue;
-  const line=document.createElement("div");line.className="mst-row";
-  line.dataset.mst=String(borrowedMst.mst);
-  line.dataset.searchText=String(borrowedMst.mst||'')+' '+String(borrowedMst.display_name||'');
-  const flag=document.createElement("span");flag.className="mst-permission-status is-granted";
-  flag.textContent="✓ MST chia sẻ";
-  line.append(flag);
-  const info=document.createElement("div");info.className="mst-name";
-  addText(info,"strong",borrowedMst.mst);
-  addText(info,"div",borrowedMst.display_name||"MST được chia sẻ","mst-name");
-  addText(info,"small","MST chia sẻ · chỉ xem; không được sửa hoặc xóa mật khẩu","muted");
-  const actions=document.createElement("div");actions.className="mst-row-actions";
-  line.append(info,actions);list.append(line);
- }
- if(!list.children.length)addText(list,"p","Chưa có hồ sơ. Bấm Thêm MST để quản lý.","muted");
- applyMstPagination();
- updateMstGrantPreview();
-}
-
 // Bank QR is valid for ten minutes, based on the server-issued deadline.
 // A transfer cannot be technically revoked at the bank; late confirmation
 // continues to be accepted and reflected in the entitlement balance.
@@ -906,89 +663,6 @@ async function action(id,fn){
 // The customer portal does not accept credentials. Sign in/up/reset on / only.
 $("logoutBtn").addEventListener("click",()=>action("logoutBtn",async()=>{closePayment();await Promise.resolve(window.AutoTaxAuthBridgeExplicitLogout?.()).catch(()=>false);await client.auth.signOut({scope:'local'}).catch(()=>null);location.replace('/')}));
 
-// Paging only hides DOM rows: selected MSTs from other pages remain checked
-// and are still sent as the complete authorization list on Save.
-$('mstPageSize').addEventListener('change',()=>{mstPage=1;applyMstPagination()});
-$('mstPagePrev').addEventListener('click',()=>{mstPage--;applyMstPagination()});
-$('mstPageNext').addEventListener('click',()=>{mstPage++;applyMstPagination()});
-$("webAddMstForm").addEventListener("submit",e=>{
- e.preventDefault();
- openMstEditor();
-});
-$("mstGrantUnlock").addEventListener("click",()=>{
- setMstGrantUnlocked(true);
- if(personalMstCapacity()<1){
-  showMessage("Đã mở phần thiết lập. Tài khoản chưa có hạn mức MST cá nhân; quyền MST trưởng nhóm vẫn được giữ nguyên.");
- }else{
-  showMessage("Đã mở cấu hình. Chọn các MST cá nhân được cấp phép, sau đó bấm Lưu cấu hình.");
- }
-});
-$("mstGrantCancel").addEventListener("click",()=>{
- setMstGrantUnlocked(false);void loadMstAssignments();
-});
-$("mstGrantAllow").addEventListener("click",async()=>{
- if(!mstGrantUnlocked)return showMessage("Bấm Thiết lập lại quyền sử dụng để chọn MST.",true);
- if(personalMstCapacity()<1)
-  return showMessage("Bạn chưa có hạn mức MST cá nhân để lưu cấu hình. Quyền MST của trưởng nhóm không bị thay đổi.",true);
- const all=[...document.querySelectorAll("#mstList .mst-allow-checkbox:checked")].map(x=>x.value);
- const capacity=personalMstCapacity();
- if(all.length>capacity){
-  if(!$("mstProfileLimitDialog").open)$("mstProfileLimitDialog").showModal();
-  return showMessage("Bạn chọn "+all.length+" MST nhưng gói chỉ cho phép "+capacity+". Bỏ tick hoặc mua thêm gói MST.",true);
- }
- const button=$("mstGrantAllow");button.disabled=true;
- try{
-  const result=await rpc("addon_set_allowed_msts_v115",{p_msts:all});
-  showMessage("Đã lưu và khóa danh sách "+result.count+" / "+result.capacity+
-   " MST. Nếu cần chỉnh sửa, hãy bấm Thiết lập lại quyền sử dụng.");
-  setMstGrantUnlocked(false);
-  await loadMstAssignments();
- }catch(error){
-  if(/mst_capacity_reached|mst_package_expired|trial_mst_already_used/i.test(String(error.message||error)))
-   if(!$("mstProfileLimitDialog").open)$("mstProfileLimitDialog").showModal();
-  showMessage(prettyError(error),true);
- }finally{button.disabled=!mstGrantUnlocked||personalMstCapacity()<1}
-});
-$("mstProfileCancel").addEventListener("click",()=>$("mstProfileDialog").close());
-$("mstProfileLimitClose").addEventListener("click",()=>$("mstProfileLimitDialog").close());
-$("mstPassword80Close").addEventListener("click",()=>$("mstPassword80Dialog").close());
-$("mstProfileEditorForm").addEventListener("submit",async e=>{
- e.preventDefault();
- const mst=$("mstProfileNumber").value.replace(/\D/g,''),name=$("mstProfileName").value.trim(),
-  enteredPassword=$("mstProfilePassword").value,
-  password=mstEditing&&enteredPassword===mstEditPasswordLoaded?'':enteredPassword;
- if(!/^(?:\d{10}|\d{12}|\d{13})$/.test(mst))return showMessage("MST phải có 10, 12 hoặc 13 chữ số.",true);
- if(name.length>120)return showMessage("Tên NNT tối đa 120 ký tự.",true);
- const submit=$("mstProfileSave");submit.disabled=true;
- try{
-  let trialWarning='';
-  if(!mstEditing){
-   const status=await rpc('addon_trial_mst_status_v115',{p_mst:mst});
-   if(status?.trial_conflict)
-    trialWarning='MST này đã liên kết dùng thử với hồ sơ khác. Tài khoản chỉ được dùng thử 100 hóa đơn; muốn sử dụng gói MST hãy liên hệ quản trị hoặc mua gói.';
-   await rpc("addon_add_mst_profile_v33",{p_mst:mst});
-  }
-  if(name!==mstEditOriginalName)
-   await rpc("addon_set_mst_profile_name",{p_mst:mst,p_display_name:name});
-  if(password){
-   const {data:{session}}=await client.auth.getSession();
-   if(!session?.user?.id)throw Error('Đăng nhập lại để mã hóa mật khẩu.');
-   const result=await window.AutoTaxProfileVault.save(session.user.id,mst,password);
-   if(result.changed)await rpc("addon_mark_mst_password_updated",{p_mst:mst});
-   if(!result.synced)showMessage('Mật khẩu lưu cục bộ nhưng chưa đồng bộ MST: '+(result.error||'Đăng nhập lại AutoTax.'),true);
-  }
-  $("mstProfileDialog").close();await loadMstAssignments();
-  showMessage(trialWarning||((mstEditing?'Đã sửa':'Đã thêm')+' hồ sơ MST '+mst+
-    '. Chờ chọn cấp quyền ở lần đăng nhập/tra cứu đầu tiên.'+
-    ' Chỉ mật khẩu được thay đổi mới cập nhật bộ đếm 80 ngày.'),!!trialWarning);
- }catch(error){
-  const text=prettyError(error);
-  if(/mst_capacity_reached|mst_profile_limit_reached|mst_package_expired|trial_mst_already_used/i.test(String(error.message||''))){
-   if(!$("mstProfileLimitDialog").open)$("mstProfileLimitDialog").showModal();
-  }
-  showMessage(text,true);
- }finally{submit.disabled=false}
-});
 $("passwordOpenBtn").addEventListener("click",()=>{
  $("passwordPanel").hidden=false;
  $("passwordPanel").scrollIntoView({behavior:"smooth",block:"center"});
@@ -1001,9 +675,6 @@ $("trialBtn").addEventListener("click",()=>action("trialBtn",async()=>{
  await refresh();
  showMessage("Dùng thử 7 ngày đã kích hoạt: 1 MST + 100 hóa đơn. Hạn đến "+vnDate(granted.expires_at));
 }));
-// A select nested in <summary> must not accidentally toggle MST panel.
-$('modeSection').addEventListener('click',event=>event.stopPropagation());
-$('modeSection').addEventListener('keydown',event=>event.stopPropagation());
 $("usageMode").addEventListener("change",async e=>{
  const selected=e.target.value;
  try{await rpc("autotax_set_usage_mode_v118",{p_mode:selected});await refresh()}
@@ -1106,7 +777,7 @@ client.auth.onAuthStateChange((event)=>{if(event==="PASSWORD_RECOVERY")location.
 let lastQuotaRefresh=0;
 async function refreshShareBalances(){
  if(document.hidden||$("dashboard").hidden||checking||quotaProbeBusy||
-   mstGrantUnlocked||document.querySelector('dialog[open]')||
+   document.querySelector('dialog[open]')||
    document.activeElement?.matches('input,select,textarea,[contenteditable="true"]'))return;
  const now=Date.now();
  if(now-lastQuotaRefresh<12000)return;

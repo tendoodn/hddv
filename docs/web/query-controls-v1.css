@@ -40,10 +40,8 @@ dialog.at-query-small{width:min(564px,calc(100vw - 24px))}
 #atMstEditForm input:not([type=checkbox]){width:100%;min-width:0;min-height:47px;font-size:16px;padding:10px 12px}
 #atMstEditForm input[readonly]{color:var(--at-query-ink);cursor:default}
 #atMstEditForm .at-edit-secret{position:relative;min-width:0}
-#atMstEditForm .at-edit-secret input{padding-right:46px}
-#atEditPasswordToggle{position:absolute;top:50%;right:5px;transform:translateY(-50%);height:36px;min-height:36px;width:36px;display:grid;place-items:center;padding:0;background:transparent;border:0;color:var(--at-query-ink)}
-#atEditPasswordToggle .at-eye-slash{display:none}
-#atEditPasswordToggle[aria-pressed="true"] .at-eye-slash{display:block}
+#atMstEditForm .at-edit-secret input{padding-right:64px}
+#atEditPasswordToggle{position:absolute;top:50%;right:5px;transform:translateY(-50%);height:36px;min-height:36px;width:54px;min-width:54px;display:grid;place-items:center;padding:0;background:transparent;border:0;color:var(--at-query-ink);font-size:13px;font-weight:700;white-space:nowrap}
 #atEditPasswordHelp{font-size:13px;line-height:1.55;color:var(--at-query-muted)}
 #atMstEditForm .at-query-grant{display:flex;align-items:center;gap:9px;margin:0;font-size:14px;font-weight:650;color:var(--at-query-ink)}
 #atMstEditForm .at-query-grant input{width:17px;height:17px;min-height:0;padding:0;margin:0;accent-color:var(--at-query-red)}

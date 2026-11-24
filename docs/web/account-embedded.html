@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="vi" class="at-liquid-glass-v17 at-glass-portal-v12">
+<html lang="vi" class="at-liquid-glass-v17">
 <head>
 <script id="at-user-embedded-marker">
 (()=>{
@@ -44,7 +44,7 @@ header>a.brand:focus-visible{outline:2px solid #e11d48;outline-offset:3px;border
 <style>
 :root{font-family:Roboto,Inter,system-ui,-apple-system,Segoe UI,sans-serif;color:#291b1f;background:#fff8f8;--tendoo:#e60012;--tendoo-dark:#ba0010;--tendoo-soft:#fff1f2;--tendoo-line:#fecdd3}
 *{box-sizing:border-box}body{margin:0}.wrap{max-width:1100px;margin:auto;padding:28px 16px}
-header,.row,.mst-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 header{margin-bottom:24px;position:sticky;top:0;z-index:5;background:#fff;border:1px solid var(--tendoo-line);border-radius:12px;padding:10px 16px;box-shadow:0 2px 12px #ae000f0d}.brand{font-size:21px;font-weight:850}.brand span{color:var(--tendoo)}
 h1{font-size:26px;margin:10px 0}h2{font-size:18px;margin:0 0 14px}h3{font-size:16px;margin:10px 0}
 .panel,.plan{background:#fff;border:1px solid #f1c7cc;border-radius:15px;padding:18px;margin:14px 0;box-shadow:0 6px 20px #1e293b09}
@@ -66,7 +66,6 @@ button.secondary{background:#fff1f2;color:#991b1b;border:1px solid #fecdd3}butto
 .actions{display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin:12px 0}
 .notice{margin:12px 0;padding:12px;border-radius:9px;background:var(--tendoo-soft);color:#9f1239;white-space:pre-wrap}
 .error{background:#fef2f2;color:#991b1b}a{color:var(--tendoo-dark)}
-.mst-row{padding:11px 0;border-bottom:1px solid #e2e8f0}.mst-row small{display:block;margin-top:4px}
 .stat strong{display:block;font-size:23px;margin:8px 0}.stat small{display:block}
 .activation-grid{display:flex;gap:14px;align-items:stretch;flex-wrap:wrap}
 .activation-grid>.panel{flex:1 1 360px;min-width:0;margin:14px 0}
@@ -86,13 +85,6 @@ button:hover:not(:disabled){filter:brightness(.97)}
 .panel,.plan{box-shadow:0 3px 15px #8000120b}
 .portal-account-head{padding-bottom:8px;border-bottom:1px solid var(--tendoo-line)}
 .portal-account-head strong{color:#930013;overflow-wrap:anywhere}
-.mst-accordion{padding:0 16px}
-.mst-accordion h2{font-size:19px;margin:0 0 8px}.mst-row .mst-name{color:#4b5563;font-size:12px;margin-top:4px;font-weight:600}.mst-row .mst-row-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.mst-accordion summary{cursor:pointer;list-style:none;font-weight:800;color:#b00014;padding:15px 0;display:flex;gap:10px;align-items:center}
-.mst-accordion summary::-webkit-details-marker{display:none}
-.mst-accordion summary span#mstWebCount{padding:1px 9px;border-radius:15px;background:#fff1f2}
-.mst-accordion summary small{margin-left:auto}
-#webAddMstForm input{width:auto;flex:1 1 200px}
-#webAddMstForm button{white-space:nowrap}
 input:not([type=checkbox]):focus,select:focus{outline:2px solid #e6001240;border-color:#e60012}
 .license-token{color:#b00014}
 
@@ -122,7 +114,7 @@ input:not([type=checkbox]):focus,select:focus{outline:2px solid #e6001240;border
 .portal-mode-toolbar{margin:12px 0;border-top:1px solid var(--tendoo-line);padding-top:10px}
 #modeSection{display:grid;grid-template-columns:auto minmax(130px,250px);align-items:center;gap:6px 12px}
 #modeSection[hidden]{display:none!important}
-#modeSection label{margin:0;font-weight:750;color:#9f1239}
+#modeSection label{margin:0;font-weight:750;color:inherit}
 #modeSection p{grid-column:1/-1;font-size:12px;margin:0 0 4px}
 .portal-quick-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
 .portal-quick-actions button{min-width:0;white-space:nowrap;padding:9px 5px}
@@ -137,23 +129,10 @@ input:not([type=checkbox]):focus,select:focus{outline:2px solid #e6001240;border
 #forcedPasswordDialog button{width:100%;margin-top:13px}
 #forcedPasswordDialog .notice[hidden]{display:none!important}
 #forcedPasswordDialog .autotax-password-eye{display:block!important;position:relative!important;width:100%!important;max-width:100%!important}
-#forcedPasswordDialog .autotax-password-eye>input{display:block!important;width:100%!important;max-width:100%!important;padding-right:48px!important}
-#forcedPasswordDialog .autotax-password-eye>button.autotax-eye-button{position:absolute!important;right:6px!important;top:50%!important;transform:translateY(-50%)!important;display:flex!important;align-items:center;justify-content:center;width:36px!important;min-width:36px!important;height:34px!important;min-height:0!important;padding:0!important;margin:0!important;border:0!important;background:transparent!important;box-shadow:none!important;z-index:2}
+#forcedPasswordDialog .autotax-password-eye>input{display:block!important;width:100%!important;max-width:100%!important;padding-right:62px!important}
+#forcedPasswordDialog .autotax-password-eye>button.autotax-eye-button{width:54px!important;min-width:54px!important;margin:0!important}
 @media(max-width:450px){.portal-quick-actions{gap:5px}.portal-quick-actions button{font-size:11px;padding:8px 3px}}
 
-/* V1.2.2: explicit MST grant checkboxes in the customer portal. */
-#mstProfilesWeb summary{display:flex;align-items:center;gap:10px;cursor:pointer}
-#mstProfilesWeb summary strong{font-size:16px}
-#mstProfilesWeb summary small{font-size:12px}
-#mstAllowControls{margin:12px 0;padding:12px;border-radius:10px}
-#mstAllowControls[hidden]{display:none!important}
-.mst-allow-check{display:inline-flex;align-items:center;gap:8px;cursor:pointer;flex:0 0 auto;padding:7px}
-.mst-allow-check input{width:19px;height:19px;accent-color:#16a34a}
-.mst-permission-status{font-size:12px;font-weight:800;transition:color .12s ease}
-.mst-permission-status.is-granted{color:#15803d}
-.mst-permission-status.is-denied{color:#dc2626}
-.mst-row{display:flex;gap:10px;align-items:flex-start}
-.mst-row>.mst-name{flex:1}
 .feedback-thread{margin:12px 0;padding:13px 15px;border:1px solid var(--tendoo-line);border-radius:11px;background:#fff}
 .feedback-thread p{white-space:pre-wrap;overflow-wrap:anywhere;margin:9px 0}
 .feedback-reply{padding:11px;margin-top:9px;border-left:4px solid var(--tendoo);background:#fff1f2;border-radius:7px}
@@ -170,14 +149,6 @@ header .portal-header-actions{display:flex;align-items:center;gap:8px;width:auto
 .portal-header-download:hover{background:#830213;color:#fff}
 @media(max-width:520px){header{padding:9px 10px;gap:6px;flex-wrap:nowrap}header .brand{font-size:15px;white-space:nowrap}header .brand img{width:25px;height:25px;margin-right:3px!important}header .portal-header-actions{display:flex;grid-template-columns:none;width:auto;min-width:0;gap:5px}header .portal-header-download{font-size:10px;padding:7px 6px;text-align:center;white-space:normal;line-height:1.2;max-width:130px}header #adminLink:not([hidden]){font-size:10px;padding:7px 5px}}
 
-/* MST vault: compact client-side paging (checkbox state remains in all DOM rows). */
-.mst-pager{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap;padding:10px 4px 4px;margin-top:8px;border-top:1px solid #f1c7cc;font-size:12px;color:#475569}
-.mst-pager label,.mst-page-buttons{display:inline-flex;align-items:center;gap:7px}
-.mst-pager select{width:auto;min-width:62px;padding:5px 6px;border:1px solid #e4aeb7;border-radius:7px;background:#fff;color:#1f2937}
-.mst-pager button{min-width:59px;padding:6px 9px}
-.mst-pager button:disabled{opacity:.45;cursor:not-allowed}
-#mstList>.mst-row[hidden]{display:none!important}
-@media(max-width:520px){.mst-pager{justify-content:space-between;gap:8px}.mst-pager label{font-size:11px}.mst-page-buttons{margin-left:auto}}
 </style>
 <style>
 .autotax-account-safety{font-size:12px;line-height:1.5;color:#475569;margin:9px 0 13px;padding:10px 12px;border:1px solid #e2e8f0;border-radius:9px;background:#f8fafc}.autotax-account-safety strong{color:#1f2937}.autotax-account-safety a{font-weight:700}
@@ -242,22 +213,8 @@ header .portal-header-actions{display:flex;align-items:center;gap:8px;width:auto
 @media(prefers-reduced-motion:reduce){.web-search-blink{animation:none}}
 @media(max-width:640px){.portal-head-tools{width:100%;justify-content:flex-end}.portal-head-tools .autotax-primary-nav button{font-size:10px;padding:7px 6px}.portal-header-actions{flex-wrap:wrap}.portal-header-actions a{white-space:normal;font-size:11px}}
 
-.mst-quick-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0}
-.mst-quick-row form{margin:0;flex:0 0 auto}.mst-quick-row #mstAllowControls{margin:0;flex:1;min-width:260px}.mst-quick-row .actions{align-items:center;gap:5px;flex-wrap:wrap}
-.mst-quick-row button{min-height:34px;padding:7px 10px}
-#mstProfilesWeb summary{justify-content:space-between;flex-wrap:wrap}
-#mstSummaryModeSlot{margin-left:auto}#mstSummaryModeSlot #modeSection{display:inline-flex;gap:5px;align-items:center;margin:0;padding:0;min-width:0}
-#mstSummaryModeSlot #modeSection select{max-width:185px;min-width:0;font-size:12px;padding:5px 7px}
-#mstSummaryModeSlot #modeSection label{font-size:11px}
-#mstSummaryModeSlot #modeSection[hidden]{display:none!important}
 .portal-mode-toolbar{display:flex;align-items:center;justify-content:flex-end;gap:9px;flex-wrap:wrap}
 .portal-mode-toolbar #licenseTitle{font-size:12px;line-height:1.3;min-width:0;margin:0}
-@media(max-width:480px){#mstSummaryModeSlot{width:100%}#mstSummaryModeSlot #modeSection{width:100%}.mst-quick-row #mstAllowControls{min-width:0}}
-#accountProfileEmail,#accountProfileUsername{background:#e5e7eb!important;color:#64748b!important;opacity:.85;cursor:not-allowed}
-#mstGrantAllow[hidden],#mstGrantUnlock[hidden]{display:none!important}
-/* Permissions editor: keep the control clickable; hide only inactive actions. */
-#mstGrantCancel[hidden],#mstGrantAllow[hidden],#mstGrantUnlock[hidden],#mstAllowHelp[hidden]{display:none!important}
-#mstGrantUnlock:not(:disabled){cursor:pointer}
 
 
 #headerLogoutBtn[hidden]{display:none!important}
@@ -294,8 +251,6 @@ header .portal-header-actions{display:flex;align-items:center;gap:8px;width:auto
 .portal-return-search{background:#a9071b;color:#fff;border-color:#a9071b;white-space:nowrap}
 .portal-return-search:hover{background:#830213;color:#fff}
 @media(max-width:520px){header .portal-header-actions{flex-wrap:wrap;justify-content:flex-end}header .portal-return-search{font-size:11px;padding:8px 9px;white-space:normal;text-align:center}header #adminLink:not([hidden]){font-size:11px;padding:8px 9px}}
-.mst-row.mst-grant-target{border:2px solid #e11d48!important;border-radius:12px;padding:11px!important;background:#fff1f2!important;scroll-margin-block:110px}
-.mst-row.mst-grant-target .mst-allow-checkbox{outline-offset:3px;outline:2px solid #e11d48}
 </style><style id="autotax-user-mobile-head-tight-v120">
 @media(max-width:640px){
  .portal-account-head{display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto!important;align-items:center!important;row-gap:6px!important;column-gap:0!important;position:relative!important;padding-right:0!important}
@@ -423,96 +378,10 @@ html.at-user-embed body>main.wrap>header,
 html.at-user-embed .autotax-public-footer {display:none!important}
 html.at-user-embed #dashboard {margin:0!important;max-width:none!important}
 html.at-user-embed .portal-account-head {margin-top:0!important}
-@media(prefers-color-scheme:light){
- html.at-user-embed,html.at-user-embed body{background:#f9fafc!important;color:#172033!important}
- html.at-user-embed .panel {background:#fff!important;border-color:#e3e8ef!important;color:#172033!important}
- html.at-user-embed .plan.stat {background:#f6f8fc!important;border-color:#e3e8ef!important;color:#172033!important}
- html.at-user-embed .plan.stat :is(strong,small){color:#172033!important}
- html.at-user-embed .plan.stat small{color:#627085!important}
-}
-@media(prefers-color-scheme:dark){
- html.at-user-embed,html.at-user-embed body{background:#100d11!important;color:#f5f1f4!important}
- html.at-user-embed .panel {background:#201a20!important;border-color:#493b46!important;color:#f5f1f4!important}
- html.at-user-embed .panel :is(h2,h3),html.at-user-embed .portal-account-head strong{color:#f5f1f4!important}
- html.at-user-embed .plan.stat {background:#2b242c!important;color:#f5f1f4!important;border:1px solid #574851!important}
- html.at-user-embed .plan.stat :is(strong,small) {color:#f5f1f4!important}
- html.at-user-embed .plan.stat small {color:#c7bcc7!important}
- html.at-user-embed .panel :is(input,select,textarea) {background:#28232b!important;color:#fff!important;border-color:#574851!important}
- html.at-user-embed .autotax-tab,html.at-user-embed .secondary {background:#30252e!important;color:#f5f1f4!important;border-color:#685260!important}
- html.at-user-embed .autotax-tab.is-active {background:#bb3e62!important;color:#fff!important}
- html.at-user-embed table th {background:#30262f!important;color:#f5f1f4!important}
- html.at-user-embed table td {color:#e9dfe7!important;border-color:#564550!important}
- html.at-user-embed :is(.package-grid .plan,.package-grid .card) {background:#241c23!important;color:#f5f1f4!important;border-color:#53414c!important}
- html.at-user-embed :is(.package-grid .plan,.package-grid .card) :is(h3,small,strong,p,span){color:#f5f1f4!important}
-}
 </style>
-<style id="at-user-parent-color-v4">
-/* Parent-controlled color scheme: iframe prefers-color-scheme can differ from
-   the browser theme in Android PWA/Cốc Cốc, so trust ui_theme + same-origin postMessage. */
-html.at-user-embed[data-at-ui-theme="light"],
-html.at-user-embed[data-at-ui-theme="light"] body {
- color-scheme:light!important;background:#f9fafc!important;color:#172033!important;
-}
-html.at-user-embed[data-at-ui-theme="light"] :is(#dashboard,.panel,.portal-account-head,.autotax-account-tabs,.plan,.stat,.package-grid>*) {
- background-color:#fff!important;background-image:none!important;
- color:#172033!important;border-color:#d9e2ed!important;
-}
-html.at-user-embed[data-at-ui-theme="light"] .plan.stat,
-html.at-user-embed[data-at-ui-theme="light"] :is(.package-grid .plan,.package-grid .card) {
- background:#f5f8fc!important;color:#182b43!important;border:1px solid #d9e2ed!important;
-}
-html.at-user-embed[data-at-ui-theme="light"] :is(.panel,.plan.stat,.portal-account-head,.package-grid .plan,.package-grid .card) :is(h2,h3,h4,strong,small,p,span,label) {
- color:#25364e!important;
-}
-html.at-user-embed[data-at-ui-theme="light"] :is(.panel,.plan.stat,.portal-account-head) .muted,
-html.at-user-embed[data-at-ui-theme="light"] .plan.stat small {color:#52647c!important}
-html.at-user-embed[data-at-ui-theme="light"] :is(input,select,textarea) {
- background:#fff!important;border-color:#c7d4e3!important;color:#20324c!important;
-}
-html.at-user-embed[data-at-ui-theme="light"] :is(.secondary,.autotax-tab,.account-link-btn) {
- background:#f6f8fb!important;color:#243651!important;border-color:#d5dfeb!important;
-}
-html.at-user-embed[data-at-ui-theme="light"] .autotax-tab.is-active {
- background:#ffe6ed!important;color:#ad2850!important;border-color:#efa6bd!important;
-}
-html.at-user-embed[data-at-ui-theme="light"] table th {
- background:#edf2f8!important;color:#23354e!important;border-color:#d7e0eb!important;
-}
-html.at-user-embed[data-at-ui-theme="light"] table td {
- background:#fff!important;color:#243651!important;border-color:#d7e0eb!important;
-}
-html.at-user-embed[data-at-ui-theme="dark"],
-html.at-user-embed[data-at-ui-theme="dark"] body {
- color-scheme:dark!important;background:#100d11!important;color:#f5f1f4!important;
-}
-html.at-user-embed[data-at-ui-theme="dark"] :is(.panel,.portal-account-head,.plan.stat,.package-grid .plan,.package-grid .card) {
- background:#201a20!important;color:#f5f1f4!important;border-color:#493b46!important;
-}
-html.at-user-embed[data-at-ui-theme="dark"] :is(.panel,.plan.stat,.package-grid .plan,.package-grid .card) :is(h2,h3,h4,p,small,strong,span,label) {
- color:#f5f1f4!important;
-}
-html.at-user-embed[data-at-ui-theme="dark"] :is(input,select,textarea) {
- background:#28232b!important;color:#fff!important;border-color:#564550!important;
-}
-html.at-user-embed[data-at-ui-theme="dark"] table th {
- background:#30262f!important;color:#fff!important;
-}
-html.at-user-embed[data-at-ui-theme="dark"] table td {color:#efe9ee!important}
-/* TENDOO365 MST selection only; QR uses the original #paymentArea. */
-html.at-user-embed[data-at-ui-theme="dark"] #tendoo365MstDialog{
- background:#201a20!important;color:#f5f1f4!important;
- border-color:#564550!important;color-scheme:dark!important;
-}
-html.at-user-embed[data-at-ui-theme="dark"] #tendoo365MstDialog :is(h2,p,small,strong,label,.muted){
- color:#f5f1f4!important;-webkit-text-fill-color:#f5f1f4!important;
-}
-html.at-user-embed[data-at-ui-theme="dark"] #tendoo365MstDialog button{
- border-color:#725460!important;background:#30252d!important;color:#fff!important;
-}
-</style>
+
 <style id="at-no-admin-discovery-v8">#adminLink,#adminFooterLink{display:none!important}</style>
-<link rel="stylesheet" href="/web/account-theme-v11.css?v=20261123-cssr34">
-<link rel="stylesheet" href="/site-glass-v12.css?v=20261121-v12">
+<link rel="stylesheet" href="/web/account-theme-v11.css?v=20261124-settings-r92">
 <script defer src="/brand-browser-v13.js?v=20261121-brand-icon17"></script>
 <link rel="stylesheet" href="/ui-v15.css?v=20261124-unified-r76">
 <link rel="stylesheet" href="/web/liquid-glass-v17.css?v=20261121-glass-login-v17">
@@ -523,7 +392,7 @@ html.at-user-embed[data-at-ui-theme="dark"] #tendoo365MstDialog button{
 <script defer src="/web/mobile-display-r25.js?v=20261123-r25"></script>
 <script defer src="/assets/content-protection-v1.js?v=20261123-r25"></script>
 <link rel="stylesheet" href="/web/ux-fixes-v132.css?v=20261121-ux132">
-<link rel="stylesheet" href="/web/account-contrast-r31.css?v=20261124-clean-r89">
+<link rel="stylesheet" href="/web/account-contrast-r31.css?v=20261124-settings-r92">
 </head>
 <body>
 <div id="atLiquidGlass" aria-hidden="true"></div>
@@ -592,36 +461,8 @@ html.at-user-embed[data-at-ui-theme="dark"] #tendoo365MstDialog button{
    <button id="logoutBtn" type="button">Đăng xuất</button>
 <button id="passwordOpenBtn" type="button">Đổi mật khẩu</button>
   </div>
-   <details id="mstProfilesWeb" class="panel mst-accordion">
-  <summary><strong>👉 Bấm vào đây để cấu hình danh sách MST được phép sử dụng</strong> <span id="mstWebCount">0</span><span id="mstSummaryModeSlot"><span id="modeSection" hidden><label for="usageMode">Chế độ sử dụng</label><select id="usageMode"><option value="mst">Chỉ sử dụng MST</option><option value="invoice">Chỉ sử dụng số tờ</option></select></span></span></summary>
-  
    
-  <div class="mst-quick-row"><form id="webAddMstForm" class="actions">
-   <input id="webAddMst" hidden>
-   <button type="submit">+ Thêm MST</button>
-  </form>
-  <div id="mstAllowControls" hidden>
-
-   <p id="mstAllowHelp" class="muted mst-allow-help" role="status" hidden>Chọn MST cá nhân được phép, không vượt hạn mức còn hiệu lực.</p>
-   <div class="actions">
-    <button id="mstGrantUnlock" type="button" class="secondary">Thiết lập lại quyền sử dụng</button>
-    <button id="mstGrantAllow" type="button" hidden>Lưu cấu hình</button>
-    <button id="mstGrantCancel" type="button" class="secondary" hidden>Hủy chỉnh sửa</button>
-    <span id="mstAllowedSummary" class="muted" role="status"></span>
-    <input id="mstPermissionSearch" class="mst-permission-search" type="search"
-      placeholder="Tìm MST hoặc tên đơn vị…" aria-label="Tìm MST hoặc tên đơn vị"
-      autocomplete="off" spellcheck="false">
-   </div>
-  </div></div>
-  <div id="mstList"></div>
-  <p id="mstSearchEmpty" class="muted mst-search-empty" role="status" hidden>Không tìm thấy MST phù hợp.</p>
-  <nav id="mstPager" class="mst-pager" aria-label="Phân trang hồ sơ MST">
-   <label for="mstPageSize">Số MST mỗi trang <select id="mstPageSize" aria-label="Hiển thị số MST mỗi trang"><option value="3" selected>3</option><option value="5">5</option><option value="10">10</option></select></label>
-   <span id="mstPageInfo" role="status">Trang 1 / 1</span>
-   <div class="mst-page-buttons"><button type="button" class="secondary" id="mstPagePrev" aria-label="Trang trước">‹ Trước</button><button type="button" class="secondary" id="mstPageNext" aria-label="Trang sau">Sau ›</button></div>
-  </nav>
- </details>
-  <div class="portal-mode-toolbar"><h2 id="licenseTitle" class="autotax-license-notice" hidden>Đang tải quyền sử dụng…</h2></div>
+  <div class="portal-mode-toolbar"><span id="modeSection" hidden><label for="usageMode">Chế độ sử dụng</label><select id="usageMode"><option value="mst">Chỉ sử dụng MST</option><option value="invoice">Chỉ sử dụng số tờ</option></select></span><h2 id="licenseTitle" class="autotax-license-notice" hidden>Đang tải quyền sử dụng…</h2></div>
   <div class="grid">
    <div class="plan stat" id="invoicePlanCard" data-plan-family="invoice"><small>Hóa đơn còn lại / tổng đã mua</small><strong id="invoiceBalance">—</strong><small>Các lần mua được cộng dồn</small><small id="rereadNote" hidden>Hết lượt mới vẫn được đọc lại hóa đơn đã khấu trừ.</small></div>
    <div class="plan stat" id="mstPlanCard" data-plan-family="mst"><small>Số MST đang được quản lý</small><strong id="mstCapacity">—</strong><small id="mstExpiry">—</small></div>
@@ -705,7 +546,7 @@ html.at-user-embed[data-at-ui-theme="dark"] #tendoo365MstDialog button{
   <small>Tăng số lượng dùng: giữ quy tắc mua gói trước đây. Tăng thời gian dùng: gia hạn các suất MST đang còn hiệu lực trước; chỉ các suất còn dư mới được cộng thêm số lượng. Không thay đổi hóa đơn đã đọc hay thời gian của gói mua trước khi thanh toán.</small>
  </dialog>
  <div class="panel" id="planSection">
-  <div class="row"><h2>Mua gói mới</h2></div>
+  <div class="row"><h2>Mua gói sử dụng</h2></div>
   <div id="packageList" class="grid package-grid"></div>
   <div id="tendoo365SaleContainer" class="grid package-grid" hidden aria-label="Gói TENDOO365 đồng bộ nhập hàng"></div>
  </div>
@@ -722,38 +563,9 @@ html.at-user-embed[data-at-ui-theme="dark"] #tendoo365MstDialog button{
   <div id="feedbackInboxList" aria-live="polite">Đang tải hộp thư…</div>
  </section>
 </section>
-<dialog id="mstProfileDialog" class="payment-success-modal" aria-labelledby="mstProfileTitle">
- <h2 id="mstProfileTitle">Thêm hồ sơ MST</h2>
- <form id="mstProfileEditorForm">
-  <label for="mstProfileName">Tên người nộp thuế</label>
-  <input id="mstProfileName" type="text" maxlength="120" autocomplete="organization" placeholder="Tên NNT (sẽ xác nhận lại sau lần đăng nhập Thuế)">
-  <label for="mstProfileNumber">Mã số thuế</label>
-  <input id="mstProfileNumber" type="text" inputmode="numeric" maxlength="14" required placeholder="MST 10 / 12 / 13 số">
-  <label for="mstProfilePassword">Mật khẩu cổng hóa đơn điện tử</label>
-  <input id="mstProfilePassword" type="password" maxlength="256" autocomplete="off" placeholder="Mật khẩu (chỉ lưu mã hóa trên thiết bị này)">
-  <label for="mstProfilePasswordDate">Ngày nhập / sửa mật khẩu</label>
-  <input id="mstProfilePasswordDate" type="text" readonly placeholder="Tự cập nhật khi lưu mật khẩu">
-  <small>Nhắc đổi mật khẩu sau 80 ngày. Không thay đổi ngày khi chỉ sửa tên NNT. Nếu cổng Thuế không cung cấp ngày đổi gần nhất, hệ thống tính từ ngày bạn lưu mật khẩu.</small>
-  <div class="actions">
-   <button id="mstProfileSave" type="submit">Lưu hồ sơ</button>
-   <button id="mstProfileCancel" type="button" class="secondary">Hủy</button>
-  </div>
- </form>
- </dialog>
- <dialog id="mstProfileLimitDialog" class="payment-success-modal">
-  <h2>Đã đạt giới hạn MST</h2>
-  <p>Bạn đã hết hạn mức. Vui lòng chọn gói phù hợp</p>
-  <div class="actions"><button id="mstProfileLimitClose" type="button">Đóng</button></div>
- </dialog>
- <dialog id="mstPassword80Dialog" class="payment-success-modal">
-  <h2>Nhắc đổi mật khẩu cổng Thuế</h2>
-  <p id="mstPassword80Text"></p>
-  <p class="muted">Mốc 80 ngày được tính từ lần lưu/sửa mật khẩu gần nhất, không khẳng định mật khẩu đã hết hạn theo quy định của cơ quan thuế.</p>
-  <div class="actions">
-   <a href="https://hoadondientu.gdt.gov.vn/" target="_blank" rel="noopener noreferrer">Đổi mật khẩu cổng Thuế</a>
-   <button id="mstPassword80Close" type="button" class="secondary">Để sau</button>
-  </div>
- </dialog>
+
+ 
+ 
 <dialog id="feedbackDialog" class="payment-success-modal" aria-labelledby="feedbackTitle">
  <h2 id="feedbackTitle">Gửi phản hồi AutoTax</h2>
  <form id="feedbackForm">
@@ -790,7 +602,7 @@ html.at-user-embed[data-at-ui-theme="dark"] #tendoo365MstDialog button{
 <script src="./profile-credential.js?v=20261108password12454"></script>
 
 <script src="./account-flow.js?v=20261107pass8"></script>
-<script src="./customer.js?v=20261124-share-r91&amp;payment=20261124-session-r69&amp;success=20261116autoclose1&amp;gift=off&amp;ui=manualv15&amp;auth=forcechange-r62"></script>
+<script src="./customer.js?v=20261124-settings-r92&amp;payment=20261124-session-r69&amp;success=20261116autoclose1&amp;gift=off&amp;ui=manualv15&amp;auth=forcechange-r62"></script>
  <script src="/tendoo365-checkout-v126.js?v=20261124-unified-r76" defer></script>
 <script src="./account-settings-v120.js?v=20261123-avatar-r28"></script>
 <script src="./combo-portal-v118.js?v=1118combo3"></script>
@@ -798,9 +610,9 @@ html.at-user-embed[data-at-ui-theme="dark"] #tendoo365MstDialog button{
 <script src="../mst-share-v1.js?v=20261124-share-r91"></script>
 <script src="./extension-link-v118.js?v=20261116folder12302"></script>
 <script src="./customer-feedback.js?v=116"></script>
-<script src="./password-toggle.js?v=116"></script>
+<script src="./password-toggle.js?v=20261124-settings-r92"></script>
 <script src="/site-footer-v124.js?v=20261121-ux23"></script>
-<script src="/web/account-route-panels.js?v=20261121-routeless20"></script>
+<script src="/web/account-route-panels.js?v=20261124-settings-r92"></script>
 <script src="./release-notice-v128.js?v=20261111cost1"></script>
 <script src="../dialog-lock-v122.js?v=1220"></script><script src="/autotax-brand-contrast-v126.js?v=20261121-originalkeep-v15"></script>
 <script id="at-user-embed-bridge">(()=>{

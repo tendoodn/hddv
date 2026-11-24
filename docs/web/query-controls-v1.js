@@ -37,7 +37,7 @@ function createMstDialogFlow(list,children,getOwner,render){
 let page=1,editing=null,deleting=null,editingOwner='',deletingOwner='',working=false,mstDialogs=null;
 const borrowed=p=>p?.shared_readonly===true||p?.source==='share'||p?.source==='team';
 const passwordDate=value=>{if(!value)return '';const d=new Date(value);return Number.isFinite(d.getTime())?new Intl.DateTimeFormat('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',day:'2-digit',month:'2-digit',year:'numeric'}).format(d):''};
-function resetSecret(){const field=$('atEditPassword'),toggle=$('atEditPasswordToggle');field.type='password';field.value='';toggle.setAttribute('aria-pressed','false');toggle.setAttribute('aria-label','Hiện mật khẩu')}
+function resetSecret(){const field=$('atEditPassword'),toggle=$('atEditPasswordToggle');field.type='password';field.value='';toggle.textContent='Hiện';toggle.setAttribute('aria-pressed','false');toggle.setAttribute('aria-label','Hiện mật khẩu')}
 const button=(text,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.addEventListener('click',fn);return b};
 function refresh(){
  if($('atMstEdit').open&&editingOwner!==owner()){mstDialogs?.clear();$('atMstEdit').close();resetSecret()}
@@ -199,7 +199,7 @@ function init(){
  $('atMstFilter').addEventListener('input',()=>{page=1;renderList()});
  $('atMstPrev').addEventListener('click',()=>{page--;renderList()});$('atMstNext').addEventListener('click',()=>{page++;renderList()});
  $('atMstAdd').addEventListener('click',()=>openEdit());$('atMstEditForm').addEventListener('submit',saveEdit);
- $('atEditPasswordToggle').addEventListener('click',()=>{const field=$('atEditPassword'),toggle=$('atEditPasswordToggle');const show=field.type==='password';field.type=show?'text':'password';toggle.setAttribute('aria-pressed',String(show));toggle.setAttribute('aria-label',show?'Ẩn mật khẩu':'Hiện mật khẩu')});
+ $('atEditPasswordToggle').addEventListener('click',()=>{const field=$('atEditPassword'),toggle=$('atEditPasswordToggle');const show=field.type==='password';field.type=show?'text':'password';toggle.textContent=show?'Ẩn':'Hiện';toggle.setAttribute('aria-pressed',String(show));toggle.setAttribute('aria-label',show?'Ẩn mật khẩu':'Hiện mật khẩu')});
  $('atMstEdit').addEventListener('close',()=>{resetSecret();editing=null;editingOwner=''});
  $('atMstEdit').addEventListener('cancel',e=>{if(working)e.preventDefault()});
  $('atMstDelete').addEventListener('close',()=>{deleting=null;deletingOwner=''});
@@ -218,6 +218,20 @@ function init(){
  window.addEventListener('resize',refresh,{passive:true});
  refresh();
 }
-window.AutoTaxQueryControls={refresh};
+function openMst(mst=''){
+ const number=normalize(mst);
+ if(!owner()){
+  const retry=()=>{if(!owner())return;document.removeEventListener('autotax-query-profiles',retry);openMst(number)};
+  document.addEventListener('autotax-query-profiles',retry);
+  return;
+ }
+ manage();
+ if(!number||!$('atMstList').open)return;
+ $('atMstFilter').value=number;
+ renderList();
+ const profile=profiles().find(p=>p.mst===number);
+ if(profile&&!borrowed(profile))openEdit(profile);
+}
+window.AutoTaxQueryControls={refresh,openMst};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();

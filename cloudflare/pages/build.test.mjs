@@ -334,7 +334,7 @@ test('R89 physically removes legacy group CSS while keeping new sharing controls
  assert.match(old,/#mstPurchaseModeDialog/);
  assert.match(old,/#tendoo365MstDialog/);
  for(const page of ['index.html','lite/index.html']){
-  assert.match(read(page),/account-contrast-r31\.css\?v=20261124-clean-r89/);
+  assert.ok(read(page).includes(releaseAsset('account-contrast-r31.css')));
  }
  assert.match(read('web/account-embedded.html'),/mst-share-v1\.css\?v=20261124-share-r91/);
 });
@@ -357,14 +357,14 @@ test('R91 independent shared MST profiles remain read-only and do not consume pe
  assert.match(vault,/autotax_share_password_read_v1/);
  assert.match(vault,/autotax_share_owner_password_sync_v1/);
  assert.match(customer,/total:own\+shared/);
- assert.match(customer,/const personalMstCapacity=.*active_quantity/);
+ assert.doesNotMatch(customer,/loadMstAssignments|mstGrantUnlocked/);
  assert.match(share,/autotax:share-refresh/);
  assert.match(css,/#autotaxSharePanel :is\(th,td\)/);
 });
 
 test('R91 quota example 5 personal + 5 fixed shared, deduplicated',()=>{
  const source=read('customer.js');
- const a=source.indexOf('const uniqueSharedMsts='),b=source.indexOf('function updateMstGrantPreview()',a);
+ const a=source.indexOf('const uniqueSharedMsts='),b=source.indexOf('function showMessage(',a);
  assert.ok(a>=0&&b>a);
  const calc=Function(source.slice(a,b)+';return displayMstCapacity;')();
  const share_profiles=Array.from({length:5},(_,i)=>({mst:String(i+1).padStart(10,'0'),shared_readonly:true}));
@@ -379,6 +379,21 @@ test('Excel and MST release versions follow checked-in root; no retired sheet se
   for(const name of ['lazy-modules-v130.js','web.js','vault.js'])
    assert.ok(html.includes(releaseAsset(name)),'Stale release asset '+name);
  }
+});
+
+ test('R92 old account MST management removed and replaced with one parent popup',()=>{
+ const portal=read('web/account-embedded.html'),customer=read('customer.js'),css=read('web/account-contrast-r31.css'),query=read('web/query-controls-v1.js'),nav=read('web/premium-shell-v2.js');
+ for(const old of ['mstProfilesWeb','mstGrantUnlock','mstList','mstProfileDialog','mstPermissionSearch']){
+  assert.ok(!portal.includes(old)&&!customer.includes(old)&&!css.includes(old),old);
+ }
+ assert.match(portal,/id="usageMode"/);
+ assert.match(nav,/AutoTaxQueryControls\?\.openMst/);
+ assert.match(query,/openMst\}/);
+ for(const p of ['index.html','lite/index.html']){
+  assert.match(read(p),/id="atEditPasswordToggle"[^>]*>Hiện<\/button>/);
+  assert.match(read(p),/data-at-go="settings-account" title="Mua gói sử dụng"/);
+ }
+ assert.doesNotMatch(read('web/account-theme-v11.css'),/@media\(prefers-color-scheme/);
 });
 
 test('Mobile date header and MST action strip preserve the requested layout',()=>{

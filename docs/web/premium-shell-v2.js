@@ -15,7 +15,7 @@
   if(guest()||!inboxDialog||!inboxFrame)return;
   returnFocus=document.activeElement;
   closeMobile();
-  const src='/web/account-embedded.html?build=20261124-share-r91&embedded=1&panel=inbox&ui_theme='+accountTheme();
+  const src='/web/account-embedded.html?build=20261124-settings-r92&embedded=1&panel=inbox&ui_theme='+accountTheme();
   if(inboxFrame.getAttribute('src')==='about:blank')inboxFrame.src=src;
   else inboxFrame.contentWindow?.postMessage(
    {type:'autotax:show-account-panel',panel:'inbox'},location.origin);
@@ -61,7 +61,7 @@
     {type:'autotax:apply-ui-theme',theme:accountTheme()},location.origin);
  };
  colorQuery.addEventListener?.('change',broadcastTheme);
- window.addEventListener('autotax-theme-change',sendAccountTheme);
+ window.addEventListener('autotax-theme-change',broadcastTheme);
  // Reuse one authenticated iframe for all three sidebar account views.
  let accountFrameLoaded=false,selectedAccountPanel='account';
  const updateAccountPanel=()=>{
@@ -107,7 +107,12 @@
   });
  });
  let view='workspace';
+ function openMst(mst=''){
+  showView('workspace');
+  window.AutoTaxQueryControls?.openMst(mst);
+ }
  function showView(next='workspace',panel=''){
+  if(next==='settings'&&panel==='mst'){openMst(new URLSearchParams(location.search).get('mst')||'');return}
   if(guest()&&next!=='workspace')return;
   if(next==='settings'&&panel==='inbox'){openInbox();return;}
   if(inboxDialog?.open)closeInbox();
@@ -122,18 +127,15 @@
    :'overview';
   setActive(active);
   if(next==='settings'){
-   const headings={share:'Chia sẻ MST',account:'Cài đặt tài khoản'};
+   const headings={share:'Chia sẻ MST',account:'Mua gói sử dụng'};
    const title=$('atAccountPanelTitle');
-   if(title)title.textContent=headings[panel]||'Cài đặt tài khoản';
+   if(title)title.textContent=headings[panel]||'Mua gói sử dụng';
   }
   if(next==='settings'){
-   const mst=new URLSearchParams(location.search).get('mst');
-   const safeMst=panel==='mst'&&/^(?:[0-9]{10}|[0-9]{12}|[0-9]{13})$/.test(mst||'')?mst:'';
    selectedAccountPanel=['account','share'].includes(panel)?panel:'account';
    const special=panel&&!['account','share'].includes(panel);
-   const src='/web/account-embedded.html?build=20261124-share-r91&embedded=1&ui_theme='+accountTheme()
-    +(panel?'&panel='+encodeURIComponent(panel):'')
-    +(safeMst?'&mst='+encodeURIComponent(safeMst):'');
+   const src='/web/account-embedded.html?build=20261124-settings-r92&embedded=1&ui_theme='+accountTheme()
+    +(panel?'&panel='+encodeURIComponent(panel):'');
    if(frame.getAttribute('src')==='about:blank'||(special&&frame.getAttribute('src')!==src)){
     accountFrameLoaded=false;
     frame.src=src;
@@ -252,7 +254,8 @@
     ?url.searchParams.get('panel'):null;
   if(url.origin!==location.origin||!panelRoute||guest())return;
   event.preventDefault();
-  if(panelRoute==='pricing')showView('pricing');
+  if(panelRoute==='mst')openMst(url.searchParams.get('mst')||'');
+  else if(panelRoute==='pricing')showView('pricing');
   else showView('settings',panelRoute);
  },true);
  window.addEventListener('message',event=>{

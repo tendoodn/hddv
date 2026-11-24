@@ -143,8 +143,7 @@ assert(avatarCss.includes('@keyframes atSidebarOriginalLedTravel') &&
  avatarCss.includes('#atSidebarThemeToggle') &&
  avatarCss.includes('#webLiteHeader'),
  'Missing consolidated sidebar CTA LED borders');
-for(const token of ['#mstProfilesWeb','#mstWebCount','#modeSection',
-  '#paymentArea']){
+for(const token of ['#webProfileDialog','#paymentArea']){
  assert(contrastCss.includes(token),'R31 contrast rule missing: '+token);
 }
 // The right-click guard must load for every rendered AutoTax route. It
@@ -582,15 +581,17 @@ for(const page of ['index.html','lite/index.html','web/account-embedded.html']){
  }
 }
 assert(auditedStyles.size>=20,'Incomplete Web/Lite CSS audit');
-// R36: theme-colored MST toolbar must not load the legacy white search CSS.
+// R92: old account MST UI must be physically absent, not hidden by CSS.
 const embeddedAccount=readFileSync(join(OUTPUT,'web/account-embedded.html'),'utf8');
-assert(!embeddedAccount.includes('id="autotax-mst-search-v12416"'),
- 'Legacy hard-coded white MST search CSS reintroduced into embedded account');
 const accountContrast=readFileSync(join(OUTPUT,'web/account-contrast-r31.css'),'utf8');
-for(const value of ['--at-mst-strip-bg','#mstProfilesWeb > .mst-quick-row',
- '#mstPermissionSearch::placeholder','#mstGrantUnlock']) {
- assert(accountContrast.includes(value),'R36 MST toolbar theme missing: '+value);
+const accountCustomer=readFileSync(join(OUTPUT,'customer.js'),'utf8');
+for(const retired of ['mstProfilesWeb','mstWebCount','mstGrantUnlock','mstPermissionSearch','mstProfileDialog','mstSummaryModeSlot','mstList']) {
+ assert(!embeddedAccount.includes(retired),'Retired MST account HTML: '+retired);
+ assert(!accountContrast.includes(retired),'Retired MST account CSS: '+retired);
+ assert(!accountCustomer.includes(retired),'Retired MST account JS: '+retired);
 }
+assert(embeddedAccount.includes('id="usageMode"'),'Standalone usage mode missing');
+assert(!accountCustomer.includes('loadMstAssignments'),'Old account MST RPC/render flow still active');
 // R41: behavioral navigation and branded splash regression contract.
 for(const route of ['index.html','lite/index.html']){
  const html=readFileSync(join(OUTPUT,route),'utf8');
@@ -692,7 +693,7 @@ assert(navigation.includes("type==='settings-profile'") &&
  navigation.includes('window.AutoTaxWebAccount?.openProfile?.()'),
  'Profile settings should open the original avatar profile popup');
 const accountThemeCss=readFileSync(join(OUTPUT,'web/account-contrast-r31.css'),'utf8');
-for(const token of ['#mstAllowHelp:not([hidden])',
+for(const token of ['#webProfileDialog',
  '#paymentArea #paymentInfo.notice',
  '#paymentArea .autotax-coupon-box'])
  assert(accountThemeCss.includes(token),'Missing R39 account theme rule: '+token);

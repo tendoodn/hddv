@@ -1,181 +1,10 @@
 /* AutoTax account, QR, and team contrast: one scoped light/dark source.
  * Retired workspace account toolbar was deleted from Web/Lite HTML. */
 
-/* Account panel: MST configuration header and mode controls. */
-html[data-at-ui-theme="dark"] #mstProfilesWeb > summary,
-html[data-at-ui-theme="dark"] #mstProfilesWeb > summary strong {
-  color:#f1f5fb!important;
-  opacity:1!important;
-  -webkit-text-fill-color:#f1f5fb!important;
-}
-html[data-at-ui-theme="dark"] #mstProfilesWeb > summary #mstWebCount {
-  display:inline-flex;align-items:center;justify-content:center;
-  min-width:29px;min-height:29px;padding:3px 8px;
-  border:1px solid #a5acb9!important;border-radius:999px;
-  background:#353b46!important;color:#fff!important;
-  -webkit-text-fill-color:#fff!important;opacity:1!important;font-weight:800!important;
-  box-shadow:none!important;
-}
-html[data-at-ui-theme="dark"] #mstSummaryModeSlot #modeSection {
-  opacity:1!important;color:#e7eaf1!important;
-  -webkit-text-fill-color:#e7eaf1!important;
-  background:transparent!important;border:0!important;
-  border-radius:0!important;padding:0!important;box-shadow:none!important;
-}
-html[data-at-ui-theme="dark"] #mstSummaryModeSlot #modeSection label {
-  opacity:1!important;color:#e7eaf1!important;
-  -webkit-text-fill-color:#e7eaf1!important;
-}
-html[data-at-ui-theme="dark"] #mstSummaryModeSlot #modeSection select {
-  color:#f8fafc!important;-webkit-text-fill-color:#f8fafc!important;
-  background:#252a34!important;border:1px solid #737b8c!important;
-  opacity:1!important;color-scheme:dark!important;
-}
-html[data-at-ui-theme="dark"] #mstSummaryModeSlot #modeSection option {
-  background:#252a34!important;color:#f8fafc!important;
-}
-html[data-at-ui-theme="light"] #mstProfilesWeb > summary,
-html[data-at-ui-theme="light"] #mstProfilesWeb > summary strong {
-  color:#172335!important;-webkit-text-fill-color:#172335!important;opacity:1!important;
-}
-html[data-at-ui-theme="light"] #mstProfilesWeb > summary #mstWebCount {
-  display:inline-flex;align-items:center;justify-content:center;
-  min-width:29px;min-height:29px;padding:3px 8px;border-radius:999px;
-  background:#fff1f3!important;color:#a60a2c!important;
-  -webkit-text-fill-color:#a60a2c!important;
-  border:1px solid #edb8c4!important;opacity:1!important;font-weight:800!important;
-}
-html[data-at-ui-theme="light"] #mstSummaryModeSlot #modeSection {
-  background:transparent!important;border:0!important;
-  border-radius:0!important;padding:0!important;box-shadow:none!important;
-}
-html[data-at-ui-theme="light"] #mstSummaryModeSlot #modeSection label {
-  opacity:1!important;color:#303b4a!important;-webkit-text-fill-color:#303b4a!important;
-}
-html[data-at-ui-theme="light"] #mstSummaryModeSlot #modeSection select {
-  background:#fff!important;border:1px solid #b4becb!important;
-  color:#182333!important;-webkit-text-fill-color:#182333!important;
-  color-scheme:light!important;opacity:1!important;
-}
-
-
-/* Readable authorized MST names and quick-permission editor on both themes. */
-html[data-at-ui-theme="dark"] #mstList .mst-row,
-html[data-at-ui-theme="dark"] #mstList .mst-row :is(.mst-name,small,span,div) {
- color:#e4ebf5!important;-webkit-text-fill-color:#e4ebf5!important;
- opacity:1!important;
-}
-html[data-at-ui-theme="dark"] #mstList .mst-row .mst-name {
- color:#dbe5f3!important;-webkit-text-fill-color:#dbe5f3!important;
-}
-html[data-at-ui-theme="dark"] #mstAllowControls {
- background:transparent!important;color:#f3f6fa!important;
- border:0!important;box-shadow:none!important;padding:0!important;
-}
-html[data-at-ui-theme="dark"] #mstAllowControls :is(label,span,p,.muted){
- color:#e9eff9!important;-webkit-text-fill-color:#e9eff9!important;opacity:1!important;
-}
-html[data-at-ui-theme="dark"] #mstAllowControls :is(input,select){
- background:#1d242f!important;color:#fff!important;-webkit-text-fill-color:#fff!important;
- border-color:#8895a8!important;
-}
-html[data-at-ui-theme="light"] #mstList .mst-row .mst-name {
- color:#405069!important;-webkit-text-fill-color:#405069!important;opacity:1!important;
-}
-html[data-at-ui-theme="light"] #mstAllowControls {
- background:transparent!important;color:#223249!important;
- border:0!important;box-shadow:none!important;padding:0!important;
-}
-
-/* R36 — one theme-owned MST action strip. No white/pink legacy shell in dark UI.
- * Applies to the embedded account iframe; do not change grant/paging events. */
-html.at-user-embed[data-at-ui-theme="dark"] #mstProfilesWeb {
- --at-mst-strip-bg:#26272d;--at-mst-strip-border:#50545f;
- --at-mst-strip-ink:#f2f5fa;--at-mst-strip-secondary:#35313a;
- --at-mst-strip-input:#1d242f;--at-mst-strip-input-border:#69778b;
- --at-mst-strip-placeholder:#b5bfcd;
-}
-html.at-user-embed[data-at-ui-theme="light"] #mstProfilesWeb {
- --at-mst-strip-bg:#fff;--at-mst-strip-border:#d4dbe5;
- --at-mst-strip-ink:#223249;--at-mst-strip-secondary:#f6f8fb;
- --at-mst-strip-input:#fff;--at-mst-strip-input-border:#b8c5d4;
- --at-mst-strip-placeholder:#627085;
-}
-html.at-user-embed[data-at-ui-theme] #mstProfilesWeb > .mst-quick-row {
- background:var(--at-mst-strip-bg)!important;
- color:var(--at-mst-strip-ink)!important;
- border:1px solid var(--at-mst-strip-border)!important;
- border-radius:12px!important;padding:8px 10px!important;
- box-shadow:none!important;
-}
-html.at-user-embed[data-at-ui-theme] #mstProfilesWeb .mst-quick-row #webAddMstForm,
-html.at-user-embed[data-at-ui-theme] #mstProfilesWeb .mst-quick-row #mstAllowControls {
- background:transparent!important;border:0!important;
- box-shadow:none!important;
-}
-html.at-user-embed[data-at-ui-theme] #mstProfilesWeb .mst-quick-row #mstAllowControls {
- padding:0!important;margin:0!important;
-}
-html.at-user-embed[data-at-ui-theme] #mstAllowControls .actions {
- display:flex!important;align-items:center!important;gap:8px!important;
- flex-wrap:wrap;
-}
-html.at-user-embed[data-at-ui-theme] #mstProfilesWeb #mstGrantUnlock,
-html.at-user-embed[data-at-ui-theme] #mstProfilesWeb #mstGrantCancel {
- background:var(--at-mst-strip-secondary)!important;
- border:1px solid var(--at-mst-strip-border)!important;
- color:var(--at-mst-strip-ink)!important;
- -webkit-text-fill-color:var(--at-mst-strip-ink)!important;
-}
-html.at-user-embed[data-at-ui-theme] #mstProfilesWeb #mstAllowedSummary,
-html.at-user-embed[data-at-ui-theme] #mstProfilesWeb .mst-quick-row .muted {
- color:var(--at-mst-strip-ink)!important;
- -webkit-text-fill-color:var(--at-mst-strip-ink)!important;
- opacity:1!important;
-}
-html.at-user-embed[data-at-ui-theme] #mstPermissionSearch {
- margin-left:auto!important;flex:0 1 250px!important;
- min-width:170px!important;width:250px!important;max-width:100%!important;
- box-sizing:border-box!important;min-height:36px!important;height:36px!important;
- padding:7px 12px!important;border-radius:10px!important;
- border:1px solid var(--at-mst-strip-input-border)!important;
- background:var(--at-mst-strip-input)!important;
- color:var(--at-mst-strip-ink)!important;
- -webkit-text-fill-color:var(--at-mst-strip-ink)!important;
- font:inherit!important;font-size:13px!important;line-height:1.3!important;
- color-scheme:inherit!important;
-}
-html.at-user-embed[data-at-ui-theme] #mstPermissionSearch::placeholder {
- color:var(--at-mst-strip-placeholder)!important;
- -webkit-text-fill-color:var(--at-mst-strip-placeholder)!important;opacity:1!important;
-}
-html.at-user-embed[data-at-ui-theme] #mstPermissionSearch:focus-visible {
- border-color:#e00024!important;outline:2px solid rgba(224,0,36,.3)!important;
- outline-offset:1px!important;
-}
-html.at-user-embed[data-at-ui-theme] #mstSearchEmpty {
- margin:10px 4px 14px;text-align:center;
-}
-html.at-user-embed[data-at-ui-theme] #mstSearchEmpty[hidden] {display:none!important}
-@media(max-width:650px) {
- html.at-user-embed[data-at-ui-theme] #mstPermissionSearch {
-  margin-left:0!important;flex:1 1 100%!important;width:100%!important;
- }
-}
-/* The query-string theme is assigned before first paint. When a standalone
- * embedded iframe has not received it yet, default to the OS color scheme. */
-@media(prefers-color-scheme:dark) {
- html.at-user-embed:not([data-at-ui-theme]) #mstProfilesWeb > .mst-quick-row {
-  background:#26272d!important;color:#f2f5fa!important;
-  border-color:#50545f!important;
- }
-}
-
-
-/* R37 — shared color/geometry contract for customer-account dialogs and team
+/* Shared color/geometry contract for customer-account dialogs and sharing
  * controls. Parent Web/Lite theme drives data-at-ui-theme on the same-origin iframe.
  * Controls retain their existing IDs, submit actions, keyboard behavior and states. */
-html.at-user-embed[data-at-ui-theme="dark"] {
+html[data-at-ui-theme="dark"] {
  --at-account-modal-bg:#202229;
  --at-account-modal-ink:#f3f5fa;
  --at-account-modal-muted:#c7cfdb;
@@ -186,7 +15,7 @@ html.at-user-embed[data-at-ui-theme="dark"] {
  --at-account-modal-placeholder:#b7c2d0;
  --at-account-modal-focus:#27b377;
 }
-html.at-user-embed[data-at-ui-theme="light"] {
+html[data-at-ui-theme="light"] {
  --at-account-modal-bg:#ffffff;
  --at-account-modal-ink:#182537;
  --at-account-modal-muted:#526176;
@@ -214,8 +43,7 @@ html.at-user-embed[data-at-ui-theme] :is(
 }
 html.at-user-embed[data-at-ui-theme] :is(
  #mstPurchaseModeDialog,#tendoo365MstDialog,
- #mstProfileDialog,#feedbackDialog,
- #mstProfileLimitDialog,#mstPassword80Dialog) :is(h2,h3,p,label,strong,small) {
+ #feedbackDialog,#accountProfileDialog,#forcedPasswordDialog) :is(h2,h3,p,label,strong,small) {
  color:var(--at-account-modal-ink)!important;
  -webkit-text-fill-color:var(--at-account-modal-ink)!important;
  text-shadow:none!important;opacity:1!important;
@@ -227,7 +55,7 @@ html.at-user-embed[data-at-ui-theme] :is(
 }
 html.at-user-embed[data-at-ui-theme] :is(
  #mstPurchaseModeDialog,#tendoo365MstDialog,
- #mstProfileDialog,#feedbackDialog) :is(input,select,textarea) {
+ #feedbackDialog,#accountProfileDialog,#forcedPasswordDialog) :is(input,select,textarea) {
  color:var(--at-account-modal-ink)!important;
  -webkit-text-fill-color:var(--at-account-modal-ink)!important;
  background:var(--at-account-modal-field)!important;
@@ -322,20 +150,6 @@ html.at-user-embed[data-at-ui-theme] #tendoo365CheckoutMst {
   font-size:clamp(12px,3vw,14px)!important;
  }
 }
-/* R39: permission helper no longer contains a hard-coded blue/white legacy tile. */
-html.at-user-embed[data-at-ui-theme] #mstAllowHelp:not([hidden]){
- display:block!important;margin:8px 0 12px!important;padding:9px 11px!important;
- line-height:1.5!important;font-size:12px!important;border-radius:8px!important;
- box-shadow:none!important
-}
-html.at-user-embed[data-at-ui-theme="dark"] #mstAllowHelp:not([hidden]){
- background:#29313b!important;color:#edf2fa!important;
- -webkit-text-fill-color:#edf2fa!important;border-left:3px solid #4b91c4!important
-}
-html.at-user-embed[data-at-ui-theme="light"] #mstAllowHelp:not([hidden]){
- background:#edf3f9!important;color:#27394d!important;
- -webkit-text-fill-color:#27394d!important;border-left:3px solid #3d79ad!important
-}
 /* R40 authoritative checkout palette. It replaces the previous R31/R39
  * duplicate light/dark rules; the original VietQR image is left untouched. */
 html.at-user-embed[data-at-ui-theme="dark"] #paymentArea{
@@ -412,4 +226,32 @@ html.at-user-embed #paymentArea .payment-qr:not([hidden]){display:block!importan
 html.at-user-embed #paymentArea .at-qr-fallback:not([hidden]){
  display:inline-flex;justify-content:center;padding:6px 9px;margin:4px auto;
  color:inherit;text-decoration:underline;font-size:12px
+}
+
+/* Account profile on Web and Lite; explicit theme, fixed text toggle. */
+html[data-at-ui-theme] body #webProfileDialog{
+ background:var(--at-account-modal-bg)!important;color:var(--at-account-modal-ink)!important;
+ border-color:var(--at-account-modal-border)!important;box-shadow:0 22px 70px #0006!important;
+ color-scheme:inherit!important;
+}
+html[data-at-ui-theme] body #webProfileDialog :is(h2,label,p){
+ color:var(--at-account-modal-ink)!important;-webkit-text-fill-color:var(--at-account-modal-ink)!important;
+}
+html[data-at-ui-theme] body #webProfileDialog input:not([type=file]){
+ background:var(--at-account-modal-field)!important;color:var(--at-account-modal-ink)!important;
+ -webkit-text-fill-color:var(--at-account-modal-ink)!important;border-color:var(--at-account-modal-border)!important;
+}
+html[data-at-ui-theme] body #webProfileDialog input:is([readonly],[disabled]){
+ background:var(--at-account-modal-inset)!important;color:var(--at-account-modal-muted)!important;
+ -webkit-text-fill-color:var(--at-account-modal-muted)!important;opacity:1!important;cursor:not-allowed;
+}
+html[data-at-ui-theme] body #webProfileDialog :is(.outline,.web-dialog-head button){
+ background:var(--at-account-modal-secondary)!important;color:var(--at-account-modal-ink)!important;
+ -webkit-text-fill-color:var(--at-account-modal-ink)!important;border-color:var(--at-account-modal-border)!important;
+}
+html[data-at-ui-theme] body #webProfileDialog #webProfileSave{
+ background:#e00024!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border-color:#e00024!important;
+}
+html[data-at-ui-theme] body #webProfileDialog .autotax-eye-button{
+ color:var(--at-account-modal-ink)!important;-webkit-text-fill-color:var(--at-account-modal-ink)!important;
 }

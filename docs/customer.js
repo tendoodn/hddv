@@ -573,14 +573,8 @@ async function loadMstAssignments(expectedUserId='',freshSharedFromEntitlements=
   };
   check.addEventListener('change',()=>{syncCaption();updateMstGrantPreview()});
   syncCaption();
-  if(borrowedMeta?.can_use_mst_package){
-   caption.textContent="✓ Hạn mức MST trưởng nhóm";
-   caption.classList.add('is-granted');caption.classList.remove('is-denied');
-  }else if(borrowedMeta?.personally_authorized){
-   caption.textContent="✓ Hạn mức MST cá nhân";
-   caption.classList.add('is-granted');caption.classList.remove('is-denied');
-  }else if(borrowedMeta?.can_use_invoice_package){
-   caption.textContent="✓ Được tra cứu bằng số tờ của nhóm";
+  if(borrowedMeta?.shared_readonly===true){
+   caption.textContent="✓ MST chia sẻ · chỉ xem";
    caption.classList.add('is-granted');caption.classList.remove('is-denied');
   }
   allow.append(check,caption);line.append(allow);
@@ -601,22 +595,7 @@ async function loadMstAssignments(expectedUserId='',freshSharedFromEntitlements=
    edit.type='button';edit.addEventListener('click',()=>openMstEditor(item));
    if(userId)enqueueLegacyMstMigration(userId,item.mst);
   }else{
-   addText(actions,"span","MST chủ MST chia sẻ · chỉ xem","muted");
-   if(!borrowedMeta.can_use_mst_package&&!item.mst_allowed&&!borrowedMeta.personally_authorized&&personalMstCapacity()>0){
-    const grant=addText(actions,"button","Cấp quyền MST cá nhân");grant.className="secondary";grant.type="button";
-    grant.addEventListener("click",async()=>{
-     grant.disabled=true;
-     try{
-      await rpc("autotax_member_authorize_shared_mst_v120",{p_mst:item.mst});
-      showMessage("Đã cấp quyền MST "+item.mst+" bằng hạn mức cá nhân.");
-      await loadMstAssignments();
-     }catch(error){showMessage(prettyError(error),true);grant.disabled=false}
-    });
-   }else if(!borrowedMeta.can_use_mst_package&&!borrowedMeta.personally_authorized&&!item.mst_allowed){
-    addText(actions,"small",borrowedMeta.can_use_invoice_package?
-     "Được dùng gói số tờ cá nhân. Chưa được cấp quyền MST chia sẻ.":
-     "Trưởng nhóm chưa cấp quyền gói MST; tài khoản không có lượt MST cá nhân.", "muted");
-   }
+   addText(actions,"span","MST chia sẻ · không được sửa mật khẩu","muted");
   }
   const button=addText(actions,"button","Xóa MST");button.className="secondary";
   button.type='button';button.hidden=isBorrowed;button.disabled=isBorrowed||!canDeleteMstProfiles;
@@ -649,37 +628,14 @@ async function loadMstAssignments(expectedUserId='',freshSharedFromEntitlements=
   const line=document.createElement("div");line.className="mst-row";
   line.dataset.mst=String(borrowedMst.mst);
   line.dataset.searchText=String(borrowedMst.mst||'')+' '+String(borrowedMst.display_name||'');
-  const flag=document.createElement("span");flag.className="mst-permission-status";
-  const sourceAllowed=borrowedMst.can_use_mst_package===true;
-  const personalAllowed=borrowedMst.personally_authorized===true;
-  flag.textContent=sourceAllowed?"✓ Hạn mức MST trưởng nhóm":
-   personalAllowed?"✓ Hạn mức MST cá nhân":
-   borrowedMst.can_use_invoice_package?"✓ Được dùng số tờ của nhóm":"✕ Chưa cấp quyền MST";
-  flag.classList.toggle('is-granted',sourceAllowed||personalAllowed||borrowedMst.can_use_invoice_package);
-  flag.classList.toggle('is-denied',!sourceAllowed&&!personalAllowed&&!borrowedMst.can_use_invoice_package);
+  const flag=document.createElement("span");flag.className="mst-permission-status is-granted";
+  flag.textContent="✓ MST chia sẻ";
   line.append(flag);
   const info=document.createElement("div");info.className="mst-name";
   addText(info,"strong",borrowedMst.mst);
   addText(info,"div",borrowedMst.display_name||"MST được chia sẻ","mst-name");
-  addText(info,"small","Trưởng nhóm chia sẻ · chỉ xem; không được sửa hoặc xóa mật khẩu","muted");
+  addText(info,"small","MST chia sẻ · chỉ xem; không được sửa hoặc xóa mật khẩu","muted");
   const actions=document.createElement("div");actions.className="mst-row-actions";
-  if(!sourceAllowed&&(personalAllowed||personalMstCapacity()>0)){
-   const toggle=addText(actions,"button",personalAllowed?"Thu hồi quyền cá nhân":"Cấp quyền MST cá nhân");
-   toggle.className="secondary";toggle.type="button";
-   toggle.addEventListener("click",async()=>{
-    toggle.disabled=true;
-    try{
-     await rpc(personalAllowed?"autotax_member_revoke_shared_mst_v120":
-       "autotax_member_authorize_shared_mst_v120",{p_mst:borrowedMst.mst});
-     showMessage(personalAllowed?"Đã thu hồi quyền MST cá nhân.":"Đã cấp quyền cho MST "+borrowedMst.mst+" bằng hạn mức cá nhân.");
-     await loadMstAssignments();
-    }catch(e){showMessage(prettyError(e),true);toggle.disabled=false}
-   });
-  }else if(!sourceAllowed){
-   addText(actions,"small",borrowedMst.can_use_invoice_package?
-    "Có thể dùng lượt số tờ của trưởng nhóm. Không có hạn mức MST cá nhân để cấp.":
-    "Chưa được trưởng nhóm cấp gói MST. Không có hạn mức MST cá nhân.","muted");
-  }
   line.append(info,actions);list.append(line);
  }
  if(!list.children.length)addText(list,"p","Chưa có hồ sơ. Bấm Thêm MST để quản lý.","muted");

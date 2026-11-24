@@ -506,3 +506,10 @@ test('PDF and Excel share the exact viewport rule and 5px margins',()=>{
  assert.doesNotMatch(js,/document\.documentElement\.style/);
  for(const h of [root,lite])assert.doesNotMatch(h,/#invoicePdfPreviewDialog\{[^}]*width:/);
 });
+
+test('R99 friends use authenticated username RPC and separate inline conversation',()=>{
+ const portal=read('web/account-embedded.html'),chat=read('web/chat-friends-v1.js');
+ for(const id of ['atChatFindForm','atChatUsername','atChatFriends','atChatPrivatePane','atChatPrivateForm'])assert.ok(portal.includes('id="'+id+'"'));
+ assert.match(chat,/autotax_chat_v1/);assert.match(chat,/rpc\('send'/);assert.match(chat,/rpc\('history'/);assert.doesNotMatch(chat,/innerHTML|localStorage|sessionStorage/);
+ new Function(chat);
+});

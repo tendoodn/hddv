@@ -83,7 +83,7 @@ html.at-lite-workspace-theme:not(.autotax-auth-gated) #liteResults th {backgroun
 html.at-lite-workspace-theme:not(.autotax-auth-gated) #liteResults td {color:var(--at-ink)!important;border-bottom-color:var(--at-border)!important}
 html.at-lite-workspace-theme:not(.autotax-auth-gated) #liteResults .lite-pdf {background:var(--at-accent)!important;border-color:var(--at-accent)!important;color:#fff!important}
 html.at-lite-workspace-theme:not(.autotax-auth-gated) #liteResults :is(select,.lite-pages button) {background:var(--at-raised)!important;color:var(--at-ink)!important;border-color:var(--at-border)!important}
-html.at-lite-workspace-theme:not(.autotax-auth-gated) #liteStatus {background:var(--at-raised)!important;color:var(--at-ink)!important;border-color:var(--at-border)!important}
+html.at-lite-workspace-theme:not(.autotax-auth-gated) #liteStatus {color:var(--at-ink)!important}
 /* Workspace navigation: fixed desktop sidebar; collapsible rail or mobile drawer. */
 .at-premium-sidebar,.at-premium-sidebar * {box-sizing:border-box}
 .at-premium-sidebar {
@@ -147,4 +147,8 @@ html.at-account-open body > main.wrap > .search-card,html.at-account-open body >
 }
 
 #atAccountFrame[hidden],#atGuideCard[hidden]{display:none!important}
-#atGuideCard{margin:16px;padding:18px;border:1px solid var(--at-border);border-radius:12px;background:var(--at-surface);color:var(--at-ink)}
+#atGuideCard{margin:16px;padding:0;color:var(--at-ink);display:grid;gap:12px;min-width:0}
+#atGuideCard article{padding:16px;border:1px solid var(--at-border);border-radius:12px;background:var(--at-surface);min-width:0;overflow-wrap:anywhere}
+#atGuideCard h3{margin:0 0 10px;font-size:1.05em;line-height:1.4;color:var(--at-ink)}
+#atGuideCard ol{margin:0;padding-inline-start:1.5em;line-height:1.65}
+#atGuideCard li+li{margin-top:7px}

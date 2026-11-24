@@ -263,19 +263,12 @@ html.at-lite-workspace-theme:not(.autotax-auth-gated) #searchBtn {
   background:linear-gradient(110deg,#e93459,#f35b79)!important;
   border:1px solid #f16b89!important;
   color:#fff!important;
-  border-radius:26px!important;
   box-shadow:0 9px 21px rgba(237,56,96,.21)!important;
 }
 html.at-lite-workspace-theme:not(.autotax-auth-gated) #searchBtn:hover:not(:disabled) {
   background:linear-gradient(110deg,#d62c51,#ed476b)!important;
   border-color:#f87d98!important;
   box-shadow:0 11px 23px rgba(237,56,96,.27)!important;
-}
-html.at-lite-workspace-theme:not(.autotax-auth-gated) #liteStatus {
-  background:rgba(29,48,73,.94)!important;
-  color:#b9d8fd!important;
-  border:1px solid #405a83!important;
-  border-radius:10px;
 }
 html.at-lite-workspace-theme:not(.autotax-auth-gated) #liteResults .lite-scroll {
   background:#141e30!important;

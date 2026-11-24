@@ -81,7 +81,7 @@ html.autotax-lite-no-pinch #autotaxPwaLaunch{position:fixed;inset:0;z-index:2147
 #autotaxPwaLaunch span{font:700 19px/1.25 system-ui,-apple-system,Segoe UI,sans-serif;color:#dbeafe}
 #autotaxPwaLaunch.autotax-launch-hide{opacity:0;visibility:hidden;transition:opacity .22s ease,visibility .22s ease}
 </style><style>.topbar .logo{font-size:18px!important;font-weight:900;letter-spacing:.04em}.topbar .logo span{font-size:15px!important;font-weight:900}@media(max-width:600px){.topbar .logo{font-size:16px!important}.topbar .logo span{font-size:12px!important}.topbar .logo img{width:36px;height:36px}}</style><script>window.AutoTaxLite=true;</script>
-<link rel="stylesheet" href="../lite/lite.css?v=20261124-query-clean-v2">
+<link rel="stylesheet" href="../lite/lite.css?v=20261124-r111">
 <style id="autotax-pdf-preview-mobile-v120">
 #invoicePdfPreviewDialog{background:#101a28;color:#f8fafc;border:1px solid #53657b;border-radius:12px;overflow:hidden}
 #invoicePdfPreviewDialog::backdrop{background:#030712c9}
@@ -343,8 +343,8 @@ body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-
 @media(max-width:600px){body .topbar a.logo img.autotax-wordmark,body header a.brand img.autotax-wordmark{width:clamp(118px,32vw,155px)!important;max-height:38px!important}body .topbar a.logo>span,body header a.brand>span{font-size:10px!important}}
 </style>
 <link rel="stylesheet" href="../web/login-redesign-v1.css?v=20261120-layoutv2">
-<link rel="stylesheet" href="../web/workspace-theme-v1.css?v=20261124-query-clean-v2">
-<link rel="stylesheet" href="../web/premium-workspace-v2.css?v=20261124-r110">
+<link rel="stylesheet" href="../web/workspace-theme-v1.css?v=20261124-r111">
+<link rel="stylesheet" href="../web/premium-workspace-v2.css?v=20261124-r111">
 <link rel="stylesheet" href="../web/premium-auth-v2.css?v=20261120-layoutv2">
 <link rel="stylesheet" href="../web/premium-fixes-v3.css?v=20261123-cssr34">
 <link rel="stylesheet" href="../web/visual-hotfix-v4.css?v=20261124-query-clean-v2">
@@ -464,14 +464,33 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 <section id="atAccountPanel" class="at-account-panel" hidden aria-label="Thiết lập tài khoản">
  <div class="at-account-head"><a class="at-panel-heading-logo" aria-label="AutoTax Lite"><img class="at-brand-for-light" src="/assets/autotax-logo-browser-light-v13.png" alt=""><img class="at-brand-for-dark" src="/assets/autotax-logo-browser-dark-v13.png" alt=""></a><h2 id="atAccountPanelTitle">Mua gói sử dụng</h2></div>
  <iframe id="atAccountFrame" title="Thiết lập tài khoản AutoTax" src="about:blank" loading="eager" referrerpolicy="same-origin"></iframe>
- <section id="atGuideCard" class="at-guide-card" hidden><p>Chưa có dữ liệu, chờ cập nhật.</p></section>
+ <section id="atGuideCard" class="at-guide-card" hidden aria-label="Hướng dẫn sử dụng AutoTax">
+  <article><h3>HD 1 · Tạo, quản lý, cấp quyền và xóa hồ sơ MST</h3>
+   <ol><li>Vào <strong>Tra cứu → Quản lý MST → Thêm MST</strong>. Nhập mã số thuế, tên người nộp thuế và mật khẩu đăng nhập cổng hóa đơn điện tử (không phải mật khẩu AutoTax).</li>
+   <li>Nếu đã mua gói MST và còn suất sử dụng, tích <strong>Cấp quyền sử dụng gói MST</strong>, sau đó lưu. Kiểm tra trạng thái đã cấp quyền trong danh sách hồ sơ.</li>
+   <li>Chọn <strong>Dùng MST này</strong> hoặc chọn hồ sơ tại ô Hồ sơ MST để tra cứu. Muốn cập nhật tên, mật khẩu hoặc quyền, mở Quản lý MST, bấm <strong>Sửa</strong> và lưu. Bỏ tích cấp quyền nếu cần thu hồi quyền và hệ thống cho phép.</li>
+   <li>Để xóa, chọn đúng hồ sơ và bấm <strong>Xóa MST</strong> hoặc Xóa trong danh sách, đọc thông báo rồi xác nhận. Hồ sơ được nhóm chia sẻ không thể sửa hoặc xóa như hồ sơ cá nhân.</li></ol>
+  </article>
+  <article><h3>HD 2 · Tra cứu, tải file, tùy chọn cột Excel và đồng bộ lại hóa đơn lỗi</h3>
+   <ol><li>Chọn hồ sơ MST và loại hóa đơn: Mua vào, Bán ra hoặc Mua vào + Bán ra. Ví dụ: chọn từ <strong>01/11/2026 đến 15/11/2026</strong> tại ô Khoảng thời gian, bấm Tìm kiếm. Nhập CAPTCHA nếu được yêu cầu.</li>
+   <li>Kiểm tra danh sách kết quả. Tích chọn các hóa đơn cần tải hoặc để trống lựa chọn để tải theo phạm vi mặc định của hệ thống. Trên bản đầy đủ, dùng các nút Tải Excel chi tiết, Tải XML, Tải PDF, Tải HTML hoặc tải chung ZIP theo quyền sử dụng.</li>
+   <li>Để lọc cột Excel, trên bản đầy đủ mở bánh răng của bảng kết quả → <strong>Tùy chọn cột Excel</strong>. Tìm tên cột, chọn hoặc bỏ chọn các cột cần dùng, sắp xếp thứ tự theo nhu cầu, lưu cấu hình rồi tải Excel chi tiết. Trong Excel có thể dùng Data → Filter để lọc theo giá trị từng cột.</li>
+   <li>Khi hóa đơn thiếu XML hoặc dữ liệu lỗi, tích các hóa đơn cần cập nhật → <strong>Thêm hành động → Đồng bộ lại hóa đơn</strong>. Không chọn: đồng bộ toàn bộ danh sách; chọn một: theo ngày phát hành của hóa đơn đó; chọn nhiều: theo khoảng ngày phát hành từ sớm nhất đến muộn nhất. AutoTax đồng bộ XML về bộ nhớ cục bộ, giữ nguyên danh sách đã tra cứu. Khi hoàn tất, thử tải lại file.</li></ol>
+  </article>
+  <article><h3>HD 3 · Mua gói cước AutoTax</h3>
+   <ol><li>Đăng nhập → mở <strong>Thiết lập → Mua gói sử dụng</strong>. Kiểm tra số MST còn hiệu lực và số hóa đơn còn lại.</li>
+   <li>Chọn gói MST hoặc gói tờ theo nhu cầu; kiểm tra số lượng, thời hạn và giá hiển thị. Nếu mua thêm gói MST và hệ thống hỏi, chọn tăng số lượng dùng hoặc tăng thời gian dùng.</li>
+   <li>Chọn mua gói, kiểm tra số tiền và quét mã QR thanh toán. Chuyển đúng số tiền và nội dung được cung cấp, không tự sửa nội dung giao dịch.</li>
+   <li>Chờ hệ thống xác nhận thanh toán, kiểm tra lại hạn mức và thời hạn gói. Với gói MST, quay lại Quản lý MST để cấp quyền cho hồ sơ cần sử dụng. Nếu chưa cập nhật, kiểm tra trạng thái giao dịch trước khi thanh toán lại.</li></ol>
+  </article>
+ </section>
 </section>
 <section id="atPricingPanel" class="at-pricing-panel" hidden aria-label="Báo giá dịch vụ, thiết bị và hóa đơn điện tử">
  <div class="at-pricing-head"><a class="at-panel-heading-logo" aria-label="AutoTax Lite"><img class="at-brand-for-light" src="/assets/autotax-logo-browser-light-v13.png" alt=""><img class="at-brand-for-dark" src="/assets/autotax-logo-browser-dark-v13.png" alt=""></a><h2>Báo giá dịch vụ &amp; thiết bị</h2></div>
  <div class="at-pricing-body">
    <section class="at-fee-card" aria-labelledby="atFeeTitle">
-    <div class="at-fee-content"><h3 id="atFeeTitle">Phí khởi tạo hồ sơ HĐĐT</h3><div class="at-fee-fields"><label for="atFeeKind">Đối tượng</label><select id="atFeeKind"><option value="hkd">Hộ kinh doanh (HKD)</option><option value="cty">Doanh nghiệp (CTY)</option></select><strong id="atFeePrice"></strong></div></div>
     <button id="atFeeAdd" class="at-catalog-add" type="button">+ Thêm vào giỏ</button>
+    <div class="at-fee-content"><h3 id="atFeeTitle">Phí khởi tạo hồ sơ HĐĐT</h3><div class="at-fee-fields"><label for="atFeeKind">Đối tượng</label><select id="atFeeKind"><option value="hkd">Hộ kinh doanh (HKD)</option><option value="cty">Doanh nghiệp (CTY)</option></select><strong id="atFeePrice"></strong></div></div>
    </section>
    <div id="atPricingTabs" class="at-pricing-tabs" role="group" aria-label="Lọc nhóm sản phẩm"></div>
   <div id="atInvoicePricingSubtabs" class="at-pricing-subtabs" role="group" aria-label="Loại hóa đơn" hidden></div>
@@ -867,7 +886,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 </dialog>
 <script src="/site-footer-v124.js?v=20261121-ux23"></script>
 <script src="/autotax-brand-contrast-v126.js?v=20261121-originalkeep-v15"></script>
-<script src="/web/premium-shell-v2.js?v=20261124-r110"></script>
+<script src="/web/premium-shell-v2.js?v=20261124-r111"></script>
 <script src="/web/pricing-native-v12.js?v=20261124-pricing-r102"></script>
 
 

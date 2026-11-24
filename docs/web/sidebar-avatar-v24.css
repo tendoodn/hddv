@@ -466,33 +466,20 @@ html.at-workspace-route:not(.autotax-auth-gated) #atSidebar .at-side-nav > detai
 html.at-workspace-route:not(.autotax-auth-gated) #atSidebar .at-side-nav > details:focus-within{
   z-index:8;
 }
-html.at-workspace-route:not(.autotax-auth-gated) #atSidebar .at-side-nav :is(button,summary,a){
-  box-sizing:border-box;
-  position:relative;
-  border:1px solid transparent!important;
-  transition:transform .19s ease,box-shadow .19s ease,border-color .19s ease!important;
+/* R81 regression correction: lift/outline without replacing native LED
+   borders, hover palette, glass effect or the original motion. */
+html.at-workspace-route:not(.autotax-auth-gated) #atSidebar
+ .at-side-nav :is(button,summary,a):hover{
+  position:relative;z-index:9!important;
+  translate:0 -2px;
+  outline:1px solid var(--at-border,currentColor);
+  outline-offset:1px;
+  box-shadow:0 6px 14px rgba(0,0,0,.18)!important;
 }
-html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-nav
- :is(button,summary,a):hover{
-  z-index:9!important;
-  transform:translateY(-2px)!important;
-  border:1px solid var(--at-border)!important;
-  box-shadow:0 6px 14px rgba(0,0,0,.19),0 1px 2px rgba(0,0,0,.12)!important;
-  filter:none!important;
-}
-html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-nav
- :is(button,summary,a):focus-visible{
-  z-index:9;
-  border-color:var(--at-accent)!important;
-}
-html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar
- .at-side-nav [data-at-go].is-active:hover{
-  background:#c20b2b!important;
-  color:#fff!important;-webkit-text-fill-color:#fff!important;
-}
-html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar
- .at-side-nav [data-at-go].is-active:hover :is(.at-side-copy,.at-side-icon){
-  color:#fff!important;-webkit-text-fill-color:#fff!important;
+html.at-workspace-route:not(.autotax-auth-gated) #atSidebar
+ .at-side-nav :is(button,summary,a):focus-visible{
+  outline:2px solid var(--at-accent,currentColor);
+  outline-offset:2px;
 }
 /* Four controls: Extension | Shortcut, Lite/Full | Light/Dark.
    The original DOM order is retained, and Settings folding hides all four. */

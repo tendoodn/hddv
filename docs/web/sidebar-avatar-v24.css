@@ -158,88 +158,84 @@ html.at-workspace-route #atSidebar .at-side-quick-actions .at-side-theme-control
 html.at-workspace-route #atSidebar .at-side-quick-actions #webLiteHeader .at-side-icon{
   flex:0 0 16px!important;width:16px!important;min-width:16px!important;font-size:14px!important;
 }
-/* R40: collapsed desktop rail has logout, one green-LED download,
-   and one yellow-LED theme action. Lite/full is available only expanded. */
+/* The original four application/display controls live in the native
+   Settings submenu. Closing Settings (or the entire sidebar) hides them. */
+html.at-workspace-route #atSidebar #atSettingsSection .at-side-settings-tools{
+ display:grid;gap:8px;width:100%;min-width:0;margin:8px 0 0;padding:5px 0 1px;
+}
+html.at-workspace-route #atSidebar #atSettingsSection:not([open]) > .at-side-submenu,
+html.at-workspace-route #atSidebar #atSettingsSection:not([open]) .at-side-settings-tools{
+ display:none!important;
+}
+/* Keep the historical combined-download LED only on the collapsed rail,
+   while sign-out remains pinned at the bottom in both layouts. */
+html.at-workspace-route[data-at-sidebar="expanded"] #atSidebar #atSideDownloadBundle{
+ display:none!important;
+}
 html.at-workspace-route[data-at-sidebar="collapsed"]:not(.autotax-auth-gated)
  #atSidebar .at-side-bottom{
-  box-sizing:border-box!important;display:flex!important;
-  flex-direction:column!important;align-items:center!important;
-  justify-content:flex-end!important;gap:7px!important;
-  padding:5px 0 8px!important;margin:0!important;width:100%!important;
-  min-width:0!important;overflow:visible!important;
+ display:flex!important;flex-direction:column!important;align-items:center!important;
+ justify-content:flex-end!important;gap:7px!important;
+ padding:5px 0 8px!important;margin:0!important;width:100%!important;
+ min-width:0!important;overflow:visible!important;border-top:0!important;
 }
 html.at-workspace-route[data-at-sidebar="collapsed"]:not(.autotax-auth-gated)
- #atSidebar :is(.at-side-downloads,.at-side-quick-actions,.at-side-theme-control){
-  box-sizing:border-box!important;display:flex!important;
-  flex-direction:column!important;align-items:center!important;
-  justify-content:center!important;width:100%!important;
-  min-width:0!important;max-width:100%!important;
-  padding:0!important;margin:0!important;gap:0!important;
-  overflow:visible!important;
+ #atSidebar :is(#atSideLogout,#atSideDownloadBundle){
+ box-sizing:border-box!important;display:flex!important;position:relative!important;
+ width:30px!important;min-width:30px!important;max-width:30px!important;
+ height:32px!important;min-height:32px!important;max-height:32px!important;
+ padding:0!important;margin:0 auto!important;
+ align-items:center!important;justify-content:center!important;gap:0!important;
+ border-radius:8px!important;border:1px solid var(--at-border)!important;
+ background:var(--at-raised)!important;color:var(--at-ink)!important;
+ -webkit-text-fill-color:var(--at-ink)!important;
+ font-size:0!important;text-decoration:none!important;line-height:1!important;
+ box-shadow:none!important;overflow:hidden!important;cursor:pointer!important;
 }
 html.at-workspace-route[data-at-sidebar="collapsed"]:not(.autotax-auth-gated)
- #atSidebar .at-side-quick-actions #webLiteHeader{
-  display:none!important;visibility:hidden!important;pointer-events:none!important;
+ #atSidebar :is(#atSideLogout,#atSideDownloadBundle) .at-side-icon{
+ display:grid!important;place-items:center!important;
+ flex:0 0 auto!important;width:22px!important;height:25px!important;
+ font-size:18px!important;line-height:1!important;
+ color:var(--at-ink)!important;-webkit-text-fill-color:var(--at-ink)!important;
 }
 html.at-workspace-route[data-at-sidebar="collapsed"]:not(.autotax-auth-gated)
- #atSidebar :is(#atSideLogout,#atSideDownloadBundle,#atSidebarThemeToggle){
-  box-sizing:border-box!important;display:flex!important;position:relative!important;
-  width:30px!important;min-width:30px!important;max-width:30px!important;
-  height:32px!important;min-height:32px!important;max-height:32px!important;
-  padding:0!important;margin:0 auto!important;
-  align-items:center!important;justify-content:center!important;gap:0!important;
-  border-radius:8px!important;border:1px solid var(--at-border)!important;
-  background:var(--at-raised)!important;color:var(--at-ink)!important;
-  -webkit-text-fill-color:var(--at-ink)!important;
-  font-size:0!important;text-decoration:none!important;line-height:1!important;
-  box-shadow:none!important;transform:none!important;
-  overflow:visible!important;cursor:pointer!important;
-}
-html.at-workspace-route[data-at-sidebar="collapsed"]:not(.autotax-auth-gated)
- #atSidebar #atSideLogout .at-side-icon,
-html.at-workspace-route[data-at-sidebar="collapsed"]:not(.autotax-auth-gated)
- #atSidebar #atSideDownloadBundle .at-side-icon{
-  display:grid!important;place-items:center!important;
-  flex:0 0 auto!important;width:22px!important;min-width:22px!important;
-  height:25px!important;font-size:18px!important;line-height:1!important;
-  color:var(--at-ink)!important;-webkit-text-fill-color:var(--at-ink)!important;
-}
-html.at-workspace-route[data-at-sidebar="collapsed"]:not(.autotax-auth-gated)
- #atSidebar #atSidebarThemeToggle::before{
-  content:"◐"!important;display:block!important;font-size:18px!important;
-  line-height:1!important;color:var(--at-ink)!important;
-  -webkit-text-fill-color:var(--at-ink)!important;
-}
-html.at-workspace-route[data-at-sidebar="collapsed"]:not(.autotax-auth-gated)
- #atSidebar #atSideDownloadBundle{
-  background:var(--at-raised)!important;border-color:#159d55!important;
-}
-html.at-workspace-route[data-at-sidebar="collapsed"]:not(.autotax-auth-gated)
- #atSidebar #atSidebarThemeToggle{
-  background:var(--at-raised)!important;border-color:#d6b21d!important;
-}
-html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-nav :is(button,summary){
- border:1px solid transparent!important;
- transition:background-color .16s,border-color .16s,color .16s,box-shadow .16s!important;
+ #atSidebar #atSideDownloadBundle{border-color:#159d55!important}
+/* Buttons keep their resting palette on hover, including the selected red
+   destination. Only the same 1px upward motion as the theme control is used. */
+html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar
+ .at-side-nav :is(button,summary){
+ transition:transform .18s ease,background-color .18s ease,border-color .18s ease!important;
  cursor:pointer!important;
 }
-html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-nav :is(button,summary):hover{
- background:var(--at-soft)!important;
- color:var(--at-accent)!important;-webkit-text-fill-color:var(--at-accent)!important;
- border-color:var(--at-accent)!important;
- box-shadow:inset 3px 0 0 var(--at-accent)!important;
+html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar
+ .at-side-nav > button:not(.is-active):hover,
+html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar
+ .at-side-nav > details > summary:hover,
+html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar
+ .at-side-nav > details > .at-side-submenu > button[data-at-go]:not(.is-active):hover{
+ background:transparent!important;border-color:transparent!important;
+ color:var(--at-ink)!important;-webkit-text-fill-color:var(--at-ink)!important;
+ box-shadow:none!important;
 }
-html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-nav :is(button,summary):hover :is(.at-side-copy,.at-side-icon){
- color:var(--at-accent)!important;-webkit-text-fill-color:var(--at-accent)!important;
+html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar
+ .at-side-nav > button:hover,
+html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar
+ .at-side-nav > details > summary:hover,
+html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar
+ .at-side-nav > details > .at-side-submenu > button[data-at-go]:hover{
+ transform:translateY(-1px)!important;filter:none!important;
 }
-html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-bottom :is(button,a):hover:not(:disabled){
- background:var(--at-soft)!important;border-color:var(--at-accent)!important;
- color:var(--at-accent)!important;-webkit-text-fill-color:var(--at-accent)!important;
- box-shadow:0 0 0 1px var(--at-accent)!important;
-}
-html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar .at-side-bottom #atSideLogout:hover{
- background:#b70b2b!important;border-color:#ff536c!important;
+html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar
+ .at-side-bottom #atSideLogout:hover{
+ background:#e00024!important;border-color:#e00024!important;
  color:#fff!important;-webkit-text-fill-color:#fff!important;
+ box-shadow:none!important;filter:none!important;
+}
+html.at-workspace-route[data-at-sidebar="collapsed"]:not(.autotax-auth-gated) body
+ #atSidebar .at-side-bottom #atSideLogout:hover{
+ background:var(--at-raised)!important;border-color:var(--at-border)!important;
+ color:var(--at-ink)!important;-webkit-text-fill-color:var(--at-ink)!important;
 }
 /* Account iframe fills its panel without an extra profile action row. */
 html.at-workspace-route:not(.autotax-auth-gated) body
@@ -374,35 +370,26 @@ html.at-workspace-route body #results .exports :is(
  filter:drop-shadow(0 0 3px rgba(var(--at-copied-led-rgb),.7))!important;
 }
 
-/* R56: apply the ORIGINAL theme-toggle's 1px hover lift to the other
-   sidebar actions. The reference (#atSidebarThemeToggle) is untouched. */
+/* Existing LED borders and theme animation stay unchanged. Every migrated
+   control lifts one pixel without switching to white/raised hover fill. */
 html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar
- :is(.at-side-nav button,.at-side-nav summary,
- .at-side-bottom #atSideLogout,.at-side-bottom #extensionHeaderDownloadBtn,
- .at-side-bottom #appsHeaderDownloadBtn,.at-side-bottom #atSideDownloadBundle,
- .at-side-bottom #webLiteHeader){
- transition:background .2s,border-color .2s,transform .2s,color .2s!important;
+ :is(#atSideLogout,#atSideDownloadBundle,
+ #extensionHeaderDownloadBtn,#appsHeaderDownloadBtn,#webLiteHeader,#atSidebarThemeToggle){
+ transition:transform .18s ease,background-color .18s ease,border-color .18s ease!important;
 }
 html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar
- :is(.at-side-nav button,.at-side-nav summary,
- .at-side-bottom #atSideLogout,.at-side-bottom #extensionHeaderDownloadBtn,
- .at-side-bottom #appsHeaderDownloadBtn,.at-side-bottom #atSideDownloadBundle,
- .at-side-bottom #webLiteHeader):hover{
- transform:translateY(-1px)!important;
+ :is(#atSideLogout,#atSideDownloadBundle,
+ #extensionHeaderDownloadBtn,#appsHeaderDownloadBtn,#webLiteHeader,#atSidebarThemeToggle):hover{
+ transform:translateY(-1px)!important;filter:none!important;
 }
-
-/* R59: the reference hover's soft surface and accent border on other actions.
-   Do not override the red logout hover or any approved LED animation. */
 html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar
- :is(.at-side-nav button,.at-side-nav summary,
- .at-side-bottom #extensionHeaderDownloadBtn,
- .at-side-bottom #appsHeaderDownloadBtn,
- .at-side-bottom #atSideDownloadBundle,
- .at-side-bottom #webLiteHeader):hover:not(:disabled){
- background:var(--at-soft)!important;
- border-color:var(--at-accent)!important;
+ .at-side-settings-tools :is(#extensionHeaderDownloadBtn,#appsHeaderDownloadBtn,#webLiteHeader):hover{
+ background:var(--at-raised)!important;color:var(--at-ink)!important;
+ -webkit-text-fill-color:var(--at-ink)!important;
+ border-color:var(--at-border)!important;box-shadow:none!important;
 }
-
+html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar
+ #atSideDownloadBundle:hover{background:var(--at-raised)!important}
 /* R62: the HTML edge trigger lives under main.wrap, not directly under body.
    Use its actual id so placement/chevron rules reach the rendered element. */
 html.at-workspace-route #atSidebarEdgeToggle{

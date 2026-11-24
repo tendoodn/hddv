@@ -129,9 +129,9 @@
    :'overview';
   setActive(active);
   if(next==='settings'){
-   const headings={team:'Chế độ nhóm',account:'Mua gói & cấp quyền'};
+   const headings={team:'Chế độ nhóm',account:'Cài đặt tài khoản'};
    const title=$('atAccountPanelTitle');
-   if(title)title.textContent=headings[panel]||'Mua gói & cấp quyền';
+   if(title)title.textContent=headings[panel]||'Cài đặt tài khoản';
   }
   if(next==='settings'){
    const mst=new URLSearchParams(location.search).get('mst');

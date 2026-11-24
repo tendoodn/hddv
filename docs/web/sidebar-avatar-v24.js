@@ -84,4 +84,65 @@
  // HTML default open keeps the original native <details> interaction.
  // If other menus were initialized first, reopen settings once on startup.
  if(settings&&!settings.open)settings.open=true;
+
+  /* R80: scroll only labels that do not fit inside their 2-column buttons. */
+  const toolLabels=[...settings?.querySelectorAll('.at-side-settings-tools a .at-side-copy')||[]];
+  let toolMeasureScheduled=false;
+  const measureTools=()=>{
+    toolMeasureScheduled=false;
+    for(const label of toolLabels){
+      const control=label.closest('a,button');
+      if(!control)continue;
+      const cs=getComputedStyle(control);
+      const left=parseFloat(cs.paddingLeft)||0,right=parseFloat(cs.paddingRight)||0;
+      const icon=control.querySelector('.at-side-icon');
+      const iconWidth=icon?.offsetWidth||0;
+      const gap=iconWidth?parseFloat(cs.columnGap||cs.gap)||4:0;
+      const available=Math.max(0,control.clientWidth-left-right-iconWidth-gap-2);
+      const overflow=Math.max(0,label.scrollWidth-available);
+      control.style.setProperty('--at-action-overflow',overflow+'px');
+      control.classList.toggle('is-marquee',overflow>3);
+    }
+  };
+  const scheduleTools=()=>{
+    if(toolMeasureScheduled)return;
+    toolMeasureScheduled=true;
+    requestAnimationFrame(measureTools);
+  };
+  window.addEventListener('resize',scheduleTools,{passive:true});
+  if('ResizeObserver' in window&&settings)
+    new ResizeObserver(scheduleTools).observe(settings);
+  new MutationObserver(scheduleTools).observe(settings,{childList:true,subtree:true,characterData:true});
+  settings?.addEventListener('toggle',scheduleTools);
+  document.fonts?.ready?.then(scheduleTools).catch(()=>{});
+  scheduleTools();
+
+  /* The share editor is offered to holders of a currently active MST package.
+     It is not a security boundary; server RPCs also check permissions. */
+  const shareAction=settings?.querySelector('[data-at-go="settings-team"]');
+  let shareRequest=0,lastShareChecked=0,shareUser='';
+  const refreshShareEntitlement=async(force=false)=>{
+    if(!shareAction)return;
+    const client=window.AutoTaxSharedClient;
+    if(!client)return;
+    const user=(await client.auth.getSession())?.data?.session?.user;
+    const id=user?.id||'';
+    if(!id){
+      shareUser='';lastShareChecked=0;shareAction.hidden=true;
+      return;
+    }
+    if(!force&&shareUser===id&&Date.now()-lastShareChecked<60000)return;
+    const request=++shareRequest;
+    const {data,error}=await client.rpc('autotax_my_entitlements_v118');
+    if(request!==shareRequest)return;
+    shareUser=id;lastShareChecked=Date.now();
+    const capacity=Number(data?.packages?.mst?.active_quantity||0);
+    // Only accounts with an active MST package may see this navigation entry.
+    // Authenticated operations still require server-side entitlement checks.
+    shareAction.hidden=!!error||capacity<=0;
+  };
+  document.addEventListener('autotax-web-user-ready',()=>void refreshShareEntitlement(true));
+  document.addEventListener('autotax-sidebar-profile-changed',()=>void refreshShareEntitlement(false));
+  window.addEventListener('focus',()=>void refreshShareEntitlement(false));
+  void refreshShareEntitlement();
 })();

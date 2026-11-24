@@ -483,7 +483,7 @@ for(const file of ['index.html','lite/index.html']){
  for(const required of [
   'id="atSideToggleAvatar"','id="atSideGreeting"',
   'id="atSidebarEdgeToggle"','id="atSettingsSection"',
-  'Mua gói &amp; cấp quyền','id="atInboxDialog"',
+  'Cài đặt tài khoản','id="atInboxDialog"',
   'id="atInboxFrame"','id="atInboxClose"',
   '/web/sidebar-avatar-v24.css?v=',
   '/web/sidebar-avatar-v24.js?v=',

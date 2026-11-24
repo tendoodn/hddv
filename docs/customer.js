@@ -69,6 +69,7 @@ let paymentCountdownTimer=null,paymentChannel=null,paymentOrder=null;
 let paymentCreating=false,paymentRequestEpoch=0;
 let paymentStatusPromise=null,postExpiryTimer=null;
 let mstEditing='',mstEditOriginalName='',mstEditPasswordLoaded='',mstGrantUnlocked=false,canDeleteMstProfiles=false;
+let sharedReadonlyMsts=new Set();
 let mstPage=1;
 function applyMstPagination(){
  const list=$('mstList');if(!list)return;
@@ -325,7 +326,7 @@ async function refresh(){
   $("invoiceTeamLimit").textContent="Cá nhân: "+Number(invoice.remaining||0).toLocaleString("vi-VN")+" · Nhóm: "+teamInvoice.toLocaleString("vi-VN")+
    (teamInvoice>0&&teamInvoiceShared===0?" (chưa có MST được chia sẻ)":"");
   $("mstCapacity").textContent=mstCapacity.toLocaleString("vi-VN")+" MST";
-  $("mstTeamLimit").textContent="Cá nhân: "+Number(mst.active_quantity||0).toLocaleString("vi-VN")+" MST · Nhóm: "+teamMst.toLocaleString("vi-VN")+" MST (đã chia sẻ "+teamMstShared+" MST)";
+  $("mstTeamLimit").textContent="MST cá nhân: "+Number(mst.active_quantity||0).toLocaleString("vi-VN")+" · MST được chia sẻ: "+teamMstShared;
   $("mstExpiry").textContent=mstExpiryText(mst);
   $("rereadNote").hidden=!license.can_reread_charged_invoices;
   const modeCounts={invoice:Number(invoice.remaining||0)+teamInvoiceUsable,mst:Number(mst.active_quantity||0)+teamMstShared};
@@ -512,6 +513,10 @@ function maybeRemindMstPassword(profile,userId){
  }
 }
 function openMstEditor(profile=null){
+ if(profile?.mst&&sharedReadonlyMsts.has(String(profile.mst))){
+  showMessage('MST này được chia sẻ. Thành viên không được sửa hồ sơ hoặc mật khẩu.',true);
+  return;
+ }
  mstEditing=profile?.mst||'';
  mstEditPasswordLoaded='';
  mstEditOriginalName=String(profile?.display_name||'').trim();
@@ -552,6 +557,7 @@ async function loadMstAssignments(expectedUserId='',freshSharedFromEntitlements=
    : rpc("autotax_team_shared_mst_profiles_v119")
  ]);
  const shared=Array.isArray(borrowed)?borrowed:[];
+ sharedReadonlyMsts=new Set(shared.map(row=>String(row.mst||'')));
  const sharedByMst=new Map(shared.map(row=>[String(row.mst||''),row]));
  canDeleteMstProfiles=deletePermission===true;
  $("mstWebCount").textContent=String(new Set([...(rows||[]).map(x=>x.mst),...shared.map(x=>x.mst)]).size);
@@ -585,7 +591,7 @@ async function loadMstAssignments(expectedUserId='',freshSharedFromEntitlements=
   check.addEventListener('change',()=>{syncCaption();updateMstGrantPreview()});
   syncCaption();
   if(borrowedMeta?.can_use_mst_package){
-   caption.textContent="✓ Hạn mức MST trưởng nhóm";
+   caption.textContent="✓ MST được chia sẻ";
    caption.classList.add('is-granted');caption.classList.remove('is-denied');
   }else if(borrowedMeta?.personally_authorized){
    caption.textContent="✓ Hạn mức MST cá nhân";
@@ -612,7 +618,7 @@ async function loadMstAssignments(expectedUserId='',freshSharedFromEntitlements=
    edit.type='button';edit.addEventListener('click',()=>openMstEditor(item));
    if(userId)enqueueLegacyMstMigration(userId,item.mst);
   }else{
-   addText(actions,"span","MST trưởng nhóm chia sẻ · chỉ xem","muted");
+   addText(actions,"span","MST được chia sẻ · chỉ xem","muted");
    if(!borrowedMeta.can_use_mst_package&&!item.mst_allowed&&!borrowedMeta.personally_authorized&&personalMstCapacity()>0){
     const grant=addText(actions,"button","Cấp quyền MST cá nhân");grant.className="secondary";grant.type="button";
     grant.addEventListener("click",async()=>{
@@ -663,7 +669,7 @@ async function loadMstAssignments(expectedUserId='',freshSharedFromEntitlements=
   const flag=document.createElement("span");flag.className="mst-permission-status";
   const sourceAllowed=borrowedMst.can_use_mst_package===true;
   const personalAllowed=borrowedMst.personally_authorized===true;
-  flag.textContent=sourceAllowed?"✓ Hạn mức MST trưởng nhóm":
+  flag.textContent=sourceAllowed?"✓ MST được chia sẻ":
    personalAllowed?"✓ Hạn mức MST cá nhân":
    borrowedMst.can_use_invoice_package?"✓ Được dùng số tờ của nhóm":"✕ Chưa cấp quyền MST";
   flag.classList.toggle('is-granted',sourceAllowed||personalAllowed||borrowedMst.can_use_invoice_package);
@@ -672,7 +678,7 @@ async function loadMstAssignments(expectedUserId='',freshSharedFromEntitlements=
   const info=document.createElement("div");info.className="mst-name";
   addText(info,"strong",borrowedMst.mst);
   addText(info,"div",borrowedMst.display_name||"MST được chia sẻ","mst-name");
-  addText(info,"small","Trưởng nhóm chia sẻ · chỉ xem; không được sửa hoặc xóa mật khẩu","muted");
+  addText(info,"small","MST chia sẻ · chỉ xem; không được sửa hoặc xóa mật khẩu","muted");
   const actions=document.createElement("div");actions.className="mst-row-actions";
   if(!sourceAllowed&&(personalAllowed||personalMstCapacity()>0)){
    const toggle=addText(actions,"button",personalAllowed?"Thu hồi quyền cá nhân":"Cấp quyền MST cá nhân");
@@ -1017,6 +1023,7 @@ $("mstProfileEditorForm").addEventListener("submit",async e=>{
   password=mstEditing&&enteredPassword===mstEditPasswordLoaded?'':enteredPassword;
  if(!/^(?:\d{10}|\d{12}|\d{13})$/.test(mst))return showMessage("MST phải có 10, 12 hoặc 13 chữ số.",true);
  if(name.length>120)return showMessage("Tên NNT tối đa 120 ký tự.",true);
+ if(sharedReadonlyMsts.has(mst))return showMessage('MST được chia sẻ không cho phép thay tên hoặc mật khẩu.',true);
  const submit=$("mstProfileSave");submit.disabled=true;
  try{
   let trialWarning='';

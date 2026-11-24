@@ -585,7 +585,7 @@ html.at-user-embed[data-at-ui-theme="dark"] #tendoo365MstDialog button{
    <div class="portal-head-tools">
     <nav class="autotax-account-tabs autotax-primary-nav" aria-label="Trang tài khoản">
       
-      <button type="button" id="autotaxTeamTab" class="autotax-tab" aria-selected="false">Chế độ làm việc nhóm</button>
+      <button type="button" id="autotaxTeamTab" class="autotax-tab" aria-selected="false" hidden>Chia sẻ MST</button>
       <button type="button" id="autotaxBasicTab" class="autotax-tab is-active" aria-selected="true">Thông tin tài khoản</button>
     </nav>
     <div class="autotax-settings-wrap">
@@ -635,37 +635,32 @@ html.at-user-embed[data-at-ui-theme="dark"] #tendoo365MstDialog button{
  </details>
   <div class="portal-mode-toolbar"><h2 id="licenseTitle" class="autotax-license-notice" hidden>Đang tải quyền sử dụng…</h2></div>
   <div class="grid">
-   <div class="plan stat" id="invoicePlanCard" data-plan-family="invoice"><small>Hóa đơn còn lại / tổng đã mua</small><strong id="invoiceBalance">—</strong><small>Các lần mua được cộng dồn</small><small id="invoiceTeamLimit">Hạn mức nhóm. SL: 0</small><small id="rereadNote" hidden>Hết lượt mới vẫn được đọc lại hóa đơn đã khấu trừ.</small></div>
-   <div class="plan stat" id="mstPlanCard" data-plan-family="mst"><small>Số MST đang được quản lý</small><strong id="mstCapacity">—</strong><small id="mstTeamLimit">Hạn mức nhóm. SL: 0</small><small id="mstExpiry">—</small></div>
+   <div class="plan stat" id="invoicePlanCard" data-plan-family="invoice"><small>Hóa đơn còn lại / tổng đã mua</small><strong id="invoiceBalance">—</strong><small>Các lần mua được cộng dồn</small><small id="invoiceTeamLimit" hidden></small><small id="rereadNote" hidden>Hết lượt mới vẫn được đọc lại hóa đơn đã khấu trừ.</small></div>
+   <div class="plan stat" id="mstPlanCard" data-plan-family="mst"><small>Số MST đang được quản lý</small><strong id="mstCapacity">—</strong><small id="mstTeamLimit" hidden></small><small id="mstExpiry">—</small></div>
   </div>
   <p id="trialStatus" class="muted"></p><div id="accountMessage" class="notice" hidden></div>
  </div>
- <section class="panel autotax-team-panel" id="autotaxTeamPanel" hidden>
-  <div class="row"><h2>Chế độ làm việc nhóm</h2><button type="button" id="autotaxTeamRefresh" class="secondary">Làm mới</button></div>
-  <p class="muted">Mỗi tài khoản có thể tạo tối đa 50 nhóm. Trưởng nhóm quản lý thành viên và quyền sử dụng; thành viên có thể xem thông tin nhóm và rời nhóm.</p>
+ <section class="panel autotax-team-panel autotax-share-panel" id="autotaxTeamPanel" hidden>
+  <div class="row"><h2>Chia sẻ MST</h2><button type="button" id="autotaxTeamRefresh" class="secondary">Làm mới</button></div>
+  <p class="muted">Trưởng nhóm chia sẻ các MST thuộc gói MST còn hiệu lực. Thành viên chỉ sử dụng MST được cấp, không được sửa, xóa hoặc thay mật khẩu. Không có quản lý gói hay lịch sử tiêu dùng theo nhóm.</p>
   <div id="autotaxTeamMessage" class="notice" role="status" hidden></div>
-  <div class="actions"><button id="autotaxTeamNew" type="button">+ Tạo thêm nhóm</button><span id="autotaxTeamCount" class="muted"></span></div>
+  <div class="actions"><button id="autotaxTeamNew" type="button">+ Tạo nhóm</button><span id="autotaxTeamCount" class="muted"></span></div>
   <form id="autotaxTeamCreateForm" class="actions" hidden><label>Tên nhóm <input id="autotaxTeamName" maxlength="100" required placeholder="Ví dụ: Kế toán chi nhánh A"></label><button type="submit">Lưu nhóm</button><button type="button" class="secondary" id="autotaxTeamCancel">Hủy</button></form>
   <div id="autotaxTeamInvitations"></div>
   <div id="autotaxTeamList" class="autotax-team-list"></div>
   <section id="autotaxTeamDetail" hidden>
-   <h3 id="autotaxTeamDetailTitle"></h3>
-   <nav class="autotax-team-subtabs" aria-label="Quản lý nhóm"><button type="button" id="autotaxTeamMembersTab" class="secondary">Quản lý thành viên nhóm</button><button type="button" id="autotaxTeamUsageTab" class="secondary">Lịch sử tiêu dùng thành viên</button></nav>
+   <h3 id="autotaxTeamDetailTitle" hidden></h3>
    <dialog id="autotaxTeamPermissionDialog" class="autotax-signup-dialog autotax-team-permissions-dialog" aria-labelledby="autotaxTeamPermissionTitle">
- <form id="autotaxTeamPermissionForm">
-  <h2 id="autotaxTeamPermissionTitle">Phân quyền thành viên</h2>
-  <p id="autotaxTeamPermissionHelp" class="muted"></p>
-  <div class="autotax-permission-field"><strong>Hình thức sử dụng</strong><div id="autotaxTeamPermissionModes"></div></div>
-  <div class="autotax-permission-field"><strong>MST được phép dùng</strong><div id="autotaxTeamPermissionMsts"></div></div>
-  <p id="autotaxTeamPermissionStatus" class="notice" hidden></p>
-  <div class="actions"><button type="submit" id="autotaxTeamPermissionSave">Lưu</button><button type="button" class="secondary" id="autotaxTeamPermissionClose">Đóng</button></div>
- </form>
-</dialog>
-<div id="autotaxTeamMembersPanel">
-    <form id="autotaxTeamInviteForm" class="actions" hidden><label>Email thành viên <input type="email" id="autotaxTeamInviteEmail" required placeholder="email@gmail.com"></label><button type="submit">+ Thêm thành viên</button></form>
-    <div class="table-wrap"><table><thead><tr><th>Tên người dùng</th><th>Gmail</th><th>Phân quyền</th><th>Thao tác</th></tr></thead><tbody id="autotaxTeamMembersBody"></tbody></table></div>
-   </div>
-   <div id="autotaxTeamUsagePanel" hidden><p class="muted">Lịch sử hiển thị số hóa đơn và MST thành viên đã tra cứu bằng quyền của nhóm. Lượt nhóm được ưu tiên trước gói cá nhân; các lượt đã cấp riêng vẫn được giữ nguyên.</p><div class="table-wrap"><table><thead><tr><th>Tên</th><th>Email</th><th>Đã sử dụng bao nhiêu tờ hóa đơn</th><th>Đã sử dụng bao nhiêu MST</th></tr></thead><tbody id="autotaxTeamUsageBody"></tbody></table></div></div>
+    <form id="autotaxTeamPermissionForm">
+     <h2 id="autotaxTeamPermissionTitle">Chia sẻ MST</h2>
+     <p id="autotaxTeamPermissionHelp" class="muted"></p>
+     <div class="autotax-permission-field"><strong>MST được chia sẻ</strong><div id="autotaxTeamPermissionMsts"></div></div>
+     <p id="autotaxTeamPermissionStatus" class="notice" hidden></p>
+     <div class="actions"><button type="submit" id="autotaxTeamPermissionSave">Lưu</button><button type="button" class="secondary" id="autotaxTeamPermissionClose">Đóng</button></div>
+    </form>
+   </dialog>
+   <form id="autotaxTeamInviteForm" class="actions" hidden><label>Email thành viên <input type="email" id="autotaxTeamInviteEmail" required placeholder="email@gmail.com"></label><button type="submit">+ Thêm thành viên</button></form>
+   <div class="table-wrap"><table><thead><tr><th>Tên người dùng</th><th>Gmail</th><th>Phân quyền</th><th>Thao tác</th></tr></thead><tbody id="autotaxTeamMembersBody"></tbody></table></div>
    <div class="actions"><button id="autotaxTeamLeave" type="button" class="secondary" hidden>Rời nhóm</button></div>
   </section>
  </section>
@@ -818,10 +813,32 @@ html.at-user-embed[data-at-ui-theme="dark"] #tendoo365MstDialog button{
 .autotax-team-shared-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid #e5e7eb}
 .autotax-team-shared-row span{font-size:12px;overflow-wrap:anywhere}
 .autotax-team-shared-row small{font-size:11px;line-height:1.4}
-#invoiceTeamLimit,#mstTeamLimit{color:#047857;font-weight:750}
+#invoiceTeamLimit,#mstTeamLimit{display:none!important}
+</style>
+<style id="autotax-mst-share-r80">
+#autotaxTeamTab[hidden]{display:none!important}
+
+.autotax-share-panel .autotax-team-list .autotax-team-button{
+ color:#bd132e!important;-webkit-text-fill-color:#bd132e!important;background:transparent!important;
+ border:1px solid #bd132e88!important;box-shadow:0 1px 2px #0001!important;
+ transition:transform .18s,box-shadow .18s!important;
+}
+.autotax-share-panel .autotax-team-list .autotax-team-button.is-active{
+ color:#129452!important;-webkit-text-fill-color:#129452!important;background:transparent!important;
+ border-color:#129452!important
+}
+.autotax-share-panel .autotax-team-list .autotax-team-button:hover{
+ transform:translateY(-2px)!important;box-shadow:0 6px 15px #0002!important
+}
+.autotax-share-panel .autotax-share-mst-check{display:flex;align-items:center;gap:7px;padding:7px 2px;overflow-wrap:anywhere}
+.autotax-share-panel .autotax-share-mst-check input{flex:0 0 auto}
+.autotax-share-panel .autotax-permission-gear{
+ border:1px solid #cbd5e1!important;border-radius:9px!important;
+ background:transparent!important;color:inherit!important;min-width:34px;min-height:34px
+}
 </style>
 <script src="./team-shared-v119.js?v=20261106teamsync"></script>
-<script src="./team-v118.js?v=20261106teamstable141"></script>
+<script src="./mst-share-v1.js?v=20261124-mst-share-r80"></script>
 <script src="./extension-link-v118.js?v=20261116folder12302"></script>
 <script src="./customer-feedback.js?v=116"></script>
 <script src="./password-toggle.js?v=116"></script>

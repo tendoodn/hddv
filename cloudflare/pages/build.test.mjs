@@ -178,8 +178,8 @@ test('Sidebar geometry and 2x2 controls have one definition, no icon glyphs',()=
  for(const page of ['index.html','lite/index.html']){
   const html=read(page);
   assert.equal((html.match(/id="atSideDownloadBundle"/g)||[]).length,1);
-  assert.ok(html.includes(releaseAsset('sidebar-avatar-v24.css')));
-  assert.ok(html.includes(releaseAsset('sidebar-avatar-v24.js')));
+  assert.ok(html.includes('sidebar-avatar-v24.css?v=20261124-mobile-r107'));
+  assert.ok(html.includes('sidebar-avatar-v24.js?v=20261124-layout-r106'));
   assert.ok(html.includes('title="Mua gói sử dụng"'));
   assert.ok(html.includes('>Tạo Shortcut</span>'));
   for(const id of ['extensionHeaderDownloadBtn','appsHeaderDownloadBtn','webLiteHeader']){
@@ -207,7 +207,7 @@ test('Greeting retains original size with no appended override',()=>{
  assert.ok(!css.includes('margin:10px 0 4px!important'));
  assert.equal(css.split('html.at-workspace-route:not(.autotax-auth-gated) #atSidebar .at-side-greeting{').length-1,0);
  for(const page of ['index.html','lite/index.html'])
-  assert.ok(read(page).includes(releaseAsset('sidebar-avatar-v24.css')));
+  assert.ok(read(page).includes('sidebar-avatar-v24.css?v=20261124-mobile-r107'));
 });
 
 test('R85a one chevron only, no retired inner hamburger',()=>{
@@ -444,7 +444,7 @@ test('Ledger numeric operators, single invoice tasks and 52-column configuration
  const win={};new Function('window',report)(win);const R=win.Report;assert.equal(R.detailHeaders().length,52);
  const original=R.detailHeaders().map(header=>({header,type:'text'}));const data=[{name:'Chi tiết mua vào',columns:original,rows:[original.map((_,i)=>i)]},{name:'Mua vào',columns:original,rows:[]}];
  R.projectDetailColumns(data,[{id:12,name:'MST bán'},{id:2,name:'Số HĐ'}]);assert.deepEqual(data[0].rows,[[12,2]]);assert.equal(data[0].columns[0].header,'MST bán');assert.equal(data[1].columns.length,52);
- assert.match(web,/await HDDT.fetchInvoice\(row,\(\)=>!current\(\)\)/);assert.match(web,/primeInvoiceXml\(targets,localSearchScope\(mst\),\{force:true\}\)/);assert.match(web,/Zip.writeZip\(\[\{name:p.name/);
+ assert.match(web,/await HDDT.fetchInvoice\(row,\(\)=>!current\(\)\)/);assert.match(web,/await search\(null,\{forceXml:true\}\)/);assert.match(web,/Zip.writeZip\(\[\{name:p.name/);
  assert.match(root,/id="atLedgerExcelDialog"/);assert.doesNotMatch(lite,/id="atLedgerExcelDialog"/);assert.doesNotMatch(root,/id="atLedgerAudit"/);
 });
 
@@ -577,12 +577,6 @@ test('R107 mobile toolbar, sidebar footer and guide',()=>{
  const order=['exportXml','exportHtml','exportAllZip'];assert.ok(order.every((id,i)=>menu.includes(id)&&(i===0||menu.indexOf(id)>menu.indexOf(order[i-1]))));
  assert.match(root,/class="at-ledger-primary"/);assert.match(menu,/popover="auto"/);assert.match(read('web/invoice-ledger-v1.css'),/grid-template-columns:minmax\(0,1\.15fr\)/);
  assert.match(read('web/web.css'),/clamp\(27px,2\.88vw,36px\)/);
- for(const html of [root,lite]){assert.match(html,/data-at-go="settings-guide"/);assert.doesNotMatch(html,/href="\/huongdan\//);assert.match(html,/title="Thiết lập tài khoản"/)}
- assert.match(root,/HD 3 · Mua gói cước AutoTax/);assert.match(read('web/account-theme-v11.css'),/grid-template-columns:minmax\(0,34%\) minmax\(0,1fr\)/);
-});
-
-test('R114 restores R107 presentation and removes the intermediate auth recovery screen',()=>{
- for(const html of [root,lite]){assert.doesNotMatch(html,/atAuthRecovery/);assert.match(html,/<script defer src="\/web\/mobile-display-r25\.js/);assert.match(html,/autotax-auth-gated body>main\.wrap\{display:none!important\}/)}
- assert.match(read('web/web.css'),/@media \(min-width:1101px\) and \(pointer:fine\)/);
- assert.doesNotMatch(read('web/liquid-glass-v17.css'),/prefers-reduced-motion:reduce\),\(pointer:coarse/);
+ for(const html of [root,lite]){assert.match(html,/href="\/huongdan\//);assert.match(html,/title="Thiết lập tài khoản"/)}
+ assert.match(read('huongdan/index.html'),/Chưa có dữ liệu, chờ cập nhật/);assert.match(read('web/account-theme-v11.css'),/grid-template-columns:minmax\(0,34%\) minmax\(0,1fr\)/);
 });

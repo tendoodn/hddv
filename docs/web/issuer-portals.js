@@ -6,6 +6,7 @@
 (()=>{
 'use strict';
 const SOURCES=Object.freeze([
+ {id:'minhkhang',name:'Minh Khang Group',portal:'https://www.hoadondientuvat.com/Tracuu.aspx',domain:'hoadondientuvat.com'},
 
  {id:'thaison-source',name:'E-Invoice (ThaiSon)',portal:'https://einvoice.vn/tra-cuu',domain:'einvoice.vn'},
  {id:'vnpt-main-source',name:'VNPT portal',portal:'https://invoice.vnpt.vn/',domain:'invoice.vnpt.vn'},

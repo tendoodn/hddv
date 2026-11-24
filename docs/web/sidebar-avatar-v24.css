@@ -450,12 +450,7 @@ html.at-workspace-route.autotax-auth-gated #atSidebarEdgeToggle{display:none!imp
 
 
 /* R80 — sidebar-only geometry. Preserve existing palette, LED orbit and theme. */
-html.at-workspace-route:not(.autotax-auth-gated) #atSidebar .at-side-greeting{
-  margin:10px 0 4px!important;
-  padding:12px 7px 8px!important;
-  height:43px!important;
-  z-index:0!important;
-}
+/* Use R79 greeting geometry: height 33px, padding 8px 7px 7px, no extra margins. */
 html.at-workspace-route:not(.autotax-auth-gated) #atSidebar .at-side-nav{
   position:relative;z-index:2;overflow-x:visible;
 }

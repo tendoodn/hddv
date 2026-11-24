@@ -335,7 +335,7 @@ test('R89 physically removes legacy group CSS while keeping new sharing controls
  for(const page of ['index.html','lite/index.html']){
   assert.match(read(page),/account-contrast-r31\.css\?v=20261124-clean-r89/);
  }
- assert.match(read('web/account-embedded.html'),/mst-share-v1\.css\?v=20261124-clean-r89/);
+ assert.match(read('web/account-embedded.html'),/mst-share-v1\.css\?v=20261124-share-r91/);
 });
 
 test('R90 compact rail preserves direct actions and one scroll surface',()=>{
@@ -347,4 +347,27 @@ test('R90 compact rail preserves direct actions and one scroll surface',()=>{
  assert.match(css,/scrollbar-width:none!important/);
  assert.match(css,/width:28px!important;max-width:100%!important/);
  assert.ok(shell.includes("!event.target.closest('button,a[href],summary')"));
+});
+
+test('R91 independent shared MST profiles remain read-only and do not consume personal capacity',()=>{
+ const vault=read('web/vault.js'),customer=read('customer.js'),share=read('mst-share-v1.js'),css=read('web/mst-share-v1.css');
+ assert.doesNotMatch(vault,/AutoTaxTeamShared|autotax_member_authorize_shared_mst|source==='team'/);
+ assert.match(vault,/input\.readOnly=borrowed/);
+ assert.match(vault,/autotax_share_password_read_v1/);
+ assert.match(vault,/autotax_share_owner_password_sync_v1/);
+ assert.match(customer,/total:own\+shared/);
+ assert.match(customer,/const personalMstCapacity=.*active_quantity/);
+ assert.match(share,/autotax:share-refresh/);
+ assert.match(css,/#autotaxSharePanel :is\(th,td\)/);
+});
+
+test('R91 quota example 5 personal + 5 fixed shared, deduplicated',()=>{
+ const source=read('customer.js');
+ const a=source.indexOf('const uniqueSharedMsts='),b=source.indexOf('function updateMstGrantPreview()',a);
+ assert.ok(a>=0&&b>a);
+ const calc=Function(source.slice(a,b)+';return displayMstCapacity;')();
+ const share_profiles=Array.from({length:5},(_,i)=>({mst:String(i+1).padStart(10,'0'),shared_readonly:true}));
+ const e={packages:{mst:{active_quantity:5}},share_profiles:[...share_profiles,share_profiles[0]]};
+ assert.deepEqual(calc(e),{own:5,shared:5,total:10,label:'10 MST (5 cá nhân + 5 chia sẻ)'});
+ assert.equal(e.packages.mst.active_quantity,5);
 });

@@ -107,10 +107,16 @@ function drainLegacyMstQueue(){
  }
 }
 const personalMstCapacity=()=>Math.max(0,Number(state?.packages?.mst?.active_quantity)||0);
+const uniqueSharedMsts=license=>[...new Map((Array.isArray(license?.share_profiles)?license.share_profiles:[]).filter(p=>p.shared_readonly===true&&p.mst).map(p=>[String(p.mst),p])).values()];
+const displayMstCapacity=license=>{
+ const own=Math.max(0,Number(license?.packages?.mst?.active_quantity)||0),shared=uniqueSharedMsts(license).length;
+ return {own,shared,total:own+shared,label:(own+shared).toLocaleString('vi-VN')+' MST'+(shared?' ('+own+' cá nhân + '+shared+' chia sẻ)':'')};
+};
 function updateMstGrantPreview(){
  const cap=personalMstCapacity();
  const granted=document.querySelectorAll('#mstList .mst-allow-checkbox:checked').length;
- $('mstAllowedSummary').textContent=(mstGrantUnlocked?'Đang chọn (chưa lưu): ':'Đã cấp quyền ')+granted+' / '+cap+' MST cá nhân';
+ const shared=uniqueSharedMsts(state).length;
+ $('mstAllowedSummary').textContent=(mstGrantUnlocked?'Đang chọn (chưa lưu): ':'Đã cấp quyền ')+granted+' / '+cap+' MST cá nhân'+(shared?' · '+shared+' MST chia sẻ cố định':'');
  $('mstAllowedSummary').classList.toggle('error',granted>cap);
 }
 function setMstGrantUnlocked(value){
@@ -304,7 +310,7 @@ async function refresh(){
   state=license;
   const invoice=license.packages?.invoice||{};
   const mst=license.packages?.mst||{};
-  const shareProfiles=Array.isArray(license.share_profiles)?license.share_profiles:[];
+  const shareProfiles=uniqueSharedMsts(license);
   const invRemaining=Number(invoice.remaining||0);
   const invTotal=Number(invoice.purchased||0);
   const mstCapacity=Number(mst.active_quantity||0);
@@ -314,7 +320,7 @@ async function refresh(){
     shareProfiles.length?"Đã nhận MST chia sẻ":"Chưa có gói hiệu lực";
   $("licenseTitle").hidden=!!license.allowed&&!(selected==="invoice"&&invRemaining===0&&license.can_reread_charged_invoices);
   $("invoiceBalance").textContent=invRemaining.toLocaleString("vi-VN")+" / "+invTotal.toLocaleString("vi-VN");
-  $("mstCapacity").textContent=mstCapacity.toLocaleString("vi-VN")+" MST";
+  $("mstCapacity").textContent=displayMstCapacity(license).label;
   $("mstExpiry").textContent=mstExpiryText(mst);
   $("rereadNote").hidden=!license.can_reread_charged_invoices;
   const modeCounts={invoice:Number(invoice.remaining||0),mst:Number(mst.active_quantity||0)+shareProfiles.length};
@@ -540,7 +546,7 @@ async function loadMstAssignments(expectedUserId='',freshSharedFromEntitlements=
    ? Promise.resolve(freshSharedFromEntitlements)
    : rpc("autotax_share_profiles_v1")
  ]);
- const shared=Array.isArray(borrowed)?borrowed:[];
+ const shared=uniqueSharedMsts({share_profiles:borrowed});
  const sharedByMst=new Map(shared.map(row=>[String(row.mst||''),row]));
  canDeleteMstProfiles=deletePermission===true;
  $("mstWebCount").textContent=String(new Set([...(rows||[]).map(x=>x.mst),...shared.map(x=>x.mst)]).size);
@@ -694,7 +700,7 @@ async function finishPaidOrder(order){
   const remaining=Number(inv.remaining||0),purchased=Number(inv.purchased||0);
   const capacity=Number(mst.active_quantity||0);
   $("invoiceBalance").textContent=remaining.toLocaleString("vi-VN")+" / "+purchased.toLocaleString("vi-VN");
-  $("mstCapacity").textContent=capacity.toLocaleString("vi-VN")+" MST";
+  $("mstCapacity").textContent=displayMstCapacity(licenses).label;
   $("mstExpiry").textContent=mstExpiryText(mst);
   balancesText="Hóa đơn: "+remaining.toLocaleString("vi-VN")+" / "+purchased.toLocaleString("vi-VN")+
    " lượt\nMST hiện có: "+capacity.toLocaleString("vi-VN")+
@@ -1098,7 +1104,7 @@ client.auth.onAuthStateChange((event)=>{if(event==="PASSWORD_RECOVERY")location.
 // Re-query the server when returning to the page, so removal from a team drops its
 // contributed quota without touching the member's personal quota or history.
 let lastQuotaRefresh=0;
-async function refreshTeamBalances(){
+async function refreshShareBalances(){
  if(document.hidden||$("dashboard").hidden||checking||quotaProbeBusy||
    mstGrantUnlocked||document.querySelector('dialog[open]')||
    document.activeElement?.matches('input,select,textarea,[contenteditable="true"]'))return;
@@ -1111,20 +1117,24 @@ async function refreshTeamBalances(){
   if(error)throw error;
   // A tab focus or periodic check must not re-create MST checkboxes, plans,
   // scroll position and active settings when nothing actually changed.
-  if(entitlementSnapshot(data)!==lastQuotaSnapshot)await refresh();
+  if(entitlementSnapshot(data)!==lastQuotaSnapshot){
+   await refresh();
+   if(window.parent!==window)window.parent.postMessage({type:'autotax:share-refresh'},location.origin);
+  }
  }catch(error){
   console.warn('AutoTax: chưa cập nhật được quyền sử dụng nền:',error.message||error);
  }finally{quotaProbeBusy=false}
 }
 // Focusing another browser tab is NOT a request to reload the User portal.
 // Keep a low-frequency background quota check, skipping hidden pages and edits.
-setInterval(()=>{void refreshTeamBalances()},60000);
-window.addEventListener('focus',()=>{void refreshTeamBalances()});
+setInterval(()=>{void refreshShareBalances()},30000);
+document.addEventListener('autotax-share-msts-changed',()=>{lastQuotaRefresh=0;void refreshShareBalances()});
+window.addEventListener('focus',()=>{void refreshShareBalances()});
 // Reconcile pending payments immediately when returning to this tab.
 document.addEventListener('visibilitychange',()=>{
  if(!document.hidden&&paymentOrder&&!paymentOrder.completed)void checkPaymentStatus();
 });
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refreshTeamBalances()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refreshShareBalances()});
 // A cross-tab SIGNED_OUT event must not force a full-page redirect or leave
 // account details exposed. Confirm the session, then hide the workspace only.
 client.auth.onAuthStateChange((event,session)=>{

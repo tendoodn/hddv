@@ -24,7 +24,8 @@ test('Web/Lite/PWA share exact current CSS and JavaScript revisions',()=>{
  for(const asset of [
   'account-contrast-r31.css','pdf-viewer-center-r45.css',
   'sidebar-avatar-v24.css','sidebar-avatar-v24.js',
-  'premium-shell-v2.js','mobile-sidebar-start-v19.js','web-results.js'
+  'premium-shell-v2.js','mobile-sidebar-start-v19.js','web-results.js',
+  'web.js','vault.js','query-controls-v1.js'
  ]){
   const versioned=releaseAsset(asset);
   for(const [page,html] of [
@@ -370,4 +371,12 @@ test('R91 quota example 5 personal + 5 fixed shared, deduplicated',()=>{
  const e={packages:{mst:{active_quantity:5}},share_profiles:[...share_profiles,share_profiles[0]]};
  assert.deepEqual(calc(e),{own:5,shared:5,total:10,label:'10 MST (5 cá nhân + 5 chia sẻ)'});
  assert.equal(e.packages.mst.active_quantity,5);
+});
+
+test('Excel and MST release versions follow checked-in root; no retired sheet selector',()=>{
+ for(const html of [root,lite]){
+  assert.ok(!html.includes('webExcelSheetOptions'));
+  for(const name of ['lazy-modules-v130.js','web.js','vault.js'])
+   assert.ok(html.includes(releaseAsset(name)),'Stale release asset '+name);
+ }
 });

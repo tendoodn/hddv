@@ -368,6 +368,7 @@
         if(newRows.length)onBatch(newRows);
         onPage(map.size);
         pageCount++;
+        if(response?.free_quota_limited===true)return {rows:[...map.values()],total,freeQuotaLimited:true};
         const next=typeof response?.state==='object'?(response.state&&JSON.stringify(response.state)):response?.state;
         if(!page.length||!next||seen.has(String(next)))break;
         seen.add(String(next));state=next;
@@ -411,6 +412,7 @@
       }
       rows.push(...r.rows);
       if (r.stopped) return { rows, stopped: true };
+      if(r.freeQuotaLimited){const warning='Gói Free giới hạn 20 hóa đơn/tháng (giờ Việt Nam).';if(!skipped.includes(warning)){skipped.push(warning);onWarn(warning);}continue;}
       if (r.rows.length < r.total){
         const warning=label+': Cổng Thuế báo '+r.total+' hóa đơn nhưng mới đọc '+r.rows.length;
         onWarn(warning);skipped.push(warning);

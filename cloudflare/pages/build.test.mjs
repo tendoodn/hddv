@@ -617,3 +617,9 @@ test('R118d paid-tier identity check rejects Free, unknown, and switched account
 });
 
 test('R120a hidden account iframe cannot reserve height above guide on mobile',()=>{const mobile=read('web/mobile-fit-v20.css');assert.match(mobile,/#atAccountFrame:not\(\[hidden\]\)/);assert.match(read('web/premium-workspace-v2.css'),/#atAccountPanel #atAccountFrame\[hidden\]/);});
+
+test('R120b monthly Free quota filters server results and revalidates cached rows',()=>{
+ const web=read('web/web.js'),api=read('web/hddt-api.js');
+ assert.match(web,/autotax_free_invoice_quota_v120/);assert.match(web,/await claimRows\(record.rows,mst\)/);assert.match(api,/free_quota_limited===true/);
+ for(const html of [root,lite])assert.ok(html.includes(releaseAsset('hddt-api.js')));
+});

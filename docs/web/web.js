@@ -141,7 +141,10 @@ async function restoreLatestLocalResults(force=false){
   for(const el of document.querySelectorAll('input[name="kind"]'))el.checked=wanted.has(el.value);
   window.AutoTaxQueryControls?.refresh();
  }
- rows=record.rows.map(r=>({...r}));details.clear();
+ if(!paidReady()&&!isTracuuOnly())return false;
+ const authorizedRows=isTracuuOnly()?await claimRows(record.rows,mst):record.rows;
+ if(!authorizedRows.length)return false;
+ rows=authorizedRows.map(r=>({...r}));details.clear();
  searchedBothKinds=Array.isArray(query.kinds)&&query.kinds.includes('purchase')&&query.kinds.includes('sold');
  if(window.WebResults?.finish)window.WebResults.finish(rows,record.meta?.skipped||[]);
  else renderResults(rows,record.meta?.skipped||[]);
@@ -742,7 +745,20 @@ async function claimRows(all,mst){
  if(!all.length)return all;
   // Free-only Lite never consumes a paid invoice quota.
   // Each GDT GET is still checked at the server using the taxpayer token.
-  if(isTracuuOnly())return all;
+  if(isTracuuOnly()){
+   const accepted=[];
+   for(let i=0;i<all.length;i+=250){
+    const batch=all.slice(i,i+250),keys=batch.map(row=>[row.nbmst,row.khmshdon,row.khhdon,row.shdon].map(v=>String(v??'').trim()));
+    const {data,error}=await client.rpc('autotax_free_invoice_quota_v120',{p_mst:mst,p_keys:keys,p_claim:true});
+    if(error)throw Error('Không xác minh được hạn mức Free.');
+    if(!Array.isArray(data?.allowed_indexes))throw Error('Không xác minh được hạn mức Free.');
+    if(data.reason)continue;
+    const allowed=new Set(data.allowed_indexes);
+    accepted.push(...batch.filter((_,j)=>allowed.has(j)));
+    if(allowed.size<batch.length)progress('Gói Free: đã đạt giới hạn 20 hóa đơn/tháng.');
+   }
+   return accepted;
+  }
  const accepted=[],max=250;
  // Stable canonical key: authenticated account + queried MST + invoice form,
  // template/series and invoice number. Display name is mutable; using it
@@ -944,7 +960,7 @@ async function search(e,{forceXml=false}={}){
   });
   if(isTracuuOnly()){
    const {data:tier,error:tierError}=await client.rpc('autotax_tracuu_access_v1');
-   if(!tierError&&tier)syncTierUi(tier);
+   if(!tierError&&tier){syncTierUi(tier);progress('Gói Free: '+Number(tier.monthly_invoice_used||0)+'/20 hóa đơn tháng này · còn '+Number(tier.monthly_invoice_remaining??20)+' tờ.');}
   }
   timingState.list={totalMs:listReadyMs,portalMs,rows:rows.length,
    restoredFromCache,recordedAt:new Date().toISOString()};

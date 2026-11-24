@@ -8,6 +8,14 @@ const GDT='https://hoadondientu.gdt.gov.vn';
 const JSON_HEADERS={'content-type':'application/json; charset=utf-8',
   'cache-control':'no-store','x-content-type-options':'nosniff'};
 const reply=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:JSON_HEADERS});
+const freeInvoiceKey=row=>[row?.nbmst,row?.khmshdon,row?.khhdon,row?.shdon].map(v=>String(v??'').trim());
+function filterFreePage(data,allowed,remaining){
+ const field=Array.isArray(data?.datas)?'datas':Array.isArray(data?.data)?'data':null;
+ if(!field)return null;
+ const before=data[field].length, selected=new Set(allowed);
+ const rows=data[field].filter((_,i)=>selected.has(i));
+ return {...data,[field]:rows,free_quota_limited:rows.length<before,free_quota_remaining:remaining};
+}
 const mstValid=v=>/^(?:\d{10}|\d{12}|\d{13})$/.test(v);
 const validCookie=s=>typeof s==='string'&&s.length<=3500&&
   /^[\x20-\x7E]*$/.test(s)&&!/\r|\n/.test(s)?s:'';
@@ -86,6 +94,11 @@ export async function onRequestPost({request}){
       return reply({error:'tracuu_mst_not_bound'},403);
     freeOnlyAuthorized=true;
    }
+   const freeQuota=async(keys,claim)=>{const rr=await fetch(SUPABASE+'/rest/v1/rpc/autotax_free_invoice_quota_v120',{method:'POST',headers:{authorization,apikey:APIKEY,'content-type':'application/json'},body:JSON.stringify({p_mst:mst,p_keys:keys,p_claim:claim}),redirect:'manual',signal:AbortSignal.timeout(9000)});return rr.ok?await rr.json():null;};
+   if(freeOnlyAuthorized&&/\/invoices\/(?:detail|export-xml)$/.test(url.pathname)){
+    const quota=await freeQuota([freeInvoiceKey(Object.fromEntries(url.searchParams))],false);
+    if(!quota?.allowed_indexes?.includes(0))return reply({error:'tracuu_monthly_invoice_limit'},403);
+   }
    const extra=input.headers&&typeof input.headers==='object'&&!Array.isArray(input.headers)?input.headers:{};
    const h=upstreamHeaders('/tra-cuu/tra-cuu-hoa-don');
    h.authorization='Bearer '+taxToken;
@@ -104,6 +117,13 @@ export async function onRequestPost({request}){
        try{await invoice.body?.cancel()}catch{}
        return reply({error:saved?.reason||'tracuu_mst_lock_failed',bound_mst:saved?.bound_mst||null},403);
      }
+   }
+   if(freeOnlyAuthorized&&invoice.ok&&/\/invoices\/(?:purchase|sold)$/.test(url.pathname)){
+    const data=await invoice.json(),list=Array.isArray(data?.datas)?data.datas:data?.data;
+    if(!Array.isArray(list))return reply({error:'tracuu_invoice_response_invalid'},502);
+    const quota=await freeQuota(list.map(freeInvoiceKey),true);
+    if(!Array.isArray(quota?.allowed_indexes)||quota.reason)return reply({error:'tracuu_quota_unavailable'},403);
+    return reply(filterFreePage(data,quota.allowed_indexes,quota.remaining));
    }
    return new Response(invoice.body,{status:invoice.status,headers:{
     ...JSON_HEADERS,'content-type':invoice.headers.get('content-type')||'application/octet-stream'

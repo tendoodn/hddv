@@ -1,0 +1,250 @@
+/* AutoTax Chia sẻ MST v1: new independent component.
+ * No consumption histories, invoice quota sharing or legacy group RPCs.
+ */
+(()=>{'use strict';
+ const $=id=>document.getElementById(id);
+ const client=window.AutoTaxSharedClient;
+ const panel=$('autotaxSharePanel'),tab=$('atShareTab');
+ if(!client||!panel||!tab)return;
+ const element=(tag,txt,cls)=>{
+  const el=document.createElement(tag);if(txt!=null)el.textContent=String(txt);
+  if(cls)el.className=cls;return el;
+ };
+ const rpc=async(fn,args)=>{
+  const {data,error}=await client.rpc(fn,args);
+  if(error)throw error;
+  return data;
+ };
+ const message=(text,bad=false)=>{
+  const el=$('atShareNotice');el.hidden=!text;el.textContent=text||'';
+  el.classList.toggle('error',bad);
+ };
+ const run=async task=>{try{await task()}catch(error){message(String(error?.message||error),true)}};
+ let userId='',capacity=0,groups=[],ownMsts=[],active='',currentMember=null,sequence=0;
+ const details=$('atShareDetails'),dialog=$('atShareMstDialog');
+ // Invitations must remain actionable even if the invited member owns no MST package.
+ // The Chia sẻ MST tab itself stays hidden unless that member purchases an MST package.
+ const basicInvites=document.createElement('div');
+ basicInvites.id='atShareBasicInvitations';
+ basicInvites.setAttribute('aria-live','polite');
+ basicInvites.hidden=true;
+ $('autotaxAccountSummary')?.append(basicInvites);
+
+ const selectedGroup=()=>groups.find(g=>g.id===active);
+ const owner=g=>g?.owner_id===userId;
+ const setView=open=>{
+  if(open&&capacity<1){message('Chỉ tài khoản có gói MST còn hiệu lực được sử dụng mục Chia sẻ MST.',true);return}
+  const dashboard=$('dashboard');if(!dashboard||dashboard.hidden)return;
+  dashboard.classList.toggle('autotax-share-active',open);
+  panel.hidden=!open;
+  tab.classList.toggle('is-active',open);
+  $('autotaxBasicTab')?.classList.toggle('is-active',!open);
+  tab.setAttribute('aria-selected',String(open));
+  $('autotaxBasicTab')?.setAttribute('aria-selected',String(!open));
+  if(open)void run(refresh);
+ };
+ const closeDialog=()=>{if(dialog?.open)dialog.close();currentMember=null};
+ const putGroups=()=>{
+  const container=$('atShareGroups');container.replaceChildren();
+  const count=groups.filter(owner).length;
+  $('atShareCount').textContent=count+' / 50 nhóm';
+  $('atShareNew').disabled=capacity<1||count>=50;
+  for(const group of groups){
+   if(group.status==='invited'&&!owner(group))continue;
+   const expanded=group.id===active&&!details.hidden;
+   const btn=element('button',group.name+' - '+(owner(group)?'Trưởng nhóm':'Thành viên'),'autotax-share-group');
+   btn.type='button';btn.classList.toggle('is-open',expanded);
+   btn.setAttribute('aria-expanded',String(expanded));btn.setAttribute('aria-controls','atShareDetails');
+   btn.addEventListener('click',()=>void run(async()=>{
+    if(expanded){active='';details.hidden=true;closeDialog();putGroups();return}
+    active=group.id;await openGroup();putGroups();
+   }));
+   container.append(btn);
+  }
+  if(!container.children.length)container.append(element('p','Chưa có nhóm chia sẻ MST.','muted'));
+  const invites=$('atShareInvitations');invites.replaceChildren();
+  basicInvites.replaceChildren();
+  for(const group of groups.filter(g=>!owner(g)&&g.status==='invited')){
+   const row=element('div',null,'notice');
+   row.append(element('span','Lời mời tham gia '+group.name+' '));
+   const accept=element('button','Chấp nhận');accept.type='button';
+   accept.addEventListener('click',()=>void run(async()=>{
+    await rpc('autotax_share_accept_v1',{p_group:group.id});
+    message('Đã tham gia nhóm '+group.name);await refresh();
+   }));
+   row.append(accept);
+   const destination=capacity>0?invites:basicInvites;
+   destination.append(row);
+  }
+  basicInvites.hidden=!basicInvites.childElementCount;
+ };
+ const grantDialog=member=>{
+  const group=selectedGroup();if(!owner(group))return;
+  currentMember=member;
+  $('atShareMstTitle').textContent='Quản lý MST chia sẻ · '+(member.display_name||member.email||'Thành viên');
+  const choices=$('atShareMstChoices');choices.replaceChildren();
+  const already=new Set(member.shared_msts||[]);
+  for(const item of ownMsts.filter(m=>m.mst_allowed===true)){
+   const label=element('label');
+   const input=element('input');input.type='checkbox';input.value=item.mst;input.checked=already.has(item.mst);
+   label.append(input,element('span',item.mst+(item.display_name?' · '+item.display_name:'')));
+   choices.append(label);
+  }
+  if(!choices.children.length)choices.append(element('p','Hãy cấp quyền MST cho hồ sơ của trưởng nhóm trước.','muted'));
+  $('atShareMstStatus').hidden=true;dialog.showModal();
+ };
+ async function openGroup(){
+  const group=selectedGroup();if(!group)return;
+  const ticket=++sequence;
+  details.hidden=false;
+  $('atShareInvite').hidden=!owner(group);
+  $('atShareLeave').hidden=owner(group);
+  $('atShareDelete').hidden=!owner(group);
+  const rows=$('atShareMemberRows');rows.replaceChildren();
+  const people=await rpc('autotax_share_members_list_v1',{p_group:group.id});
+  if(ticket!==sequence||details.hidden||active!==group.id)return;
+  for(const p of people||[]){
+   const row=element('tr');
+   row.append(element('td',p.display_name||'Thành viên'));
+   row.append(element('td',owner(group)?(p.email||'—'):'—'));
+   const grant=element('td');
+   if(owner(group)){
+    const gear=element('button','⚙','autotax-share-gear');
+    gear.type='button';gear.title='Chỉ quản lý MST được chia sẻ';
+    gear.setAttribute('aria-label','Chọn MST chia sẻ cho '+(p.display_name||p.email));
+    gear.addEventListener('click',()=>grantDialog(p));
+    grant.append(gear);
+   }else grant.textContent=(p.user_id===userId?(p.shared_msts||[]).join(', '):'')||'—';
+   row.append(grant);
+   const action=element('td');
+   if(owner(group)){
+    const remove=element('button','Xóa thành viên','secondary');remove.type='button';
+    remove.addEventListener('click',()=>void run(async()=>{
+     if(!confirm('Thu hồi toàn bộ quyền MST của thành viên này?'))return;
+     await rpc('autotax_share_remove_v1',{p_group:group.id,p_user:p.user_id});
+     await openGroup();
+    }));
+    action.append(remove);
+   }
+   row.append(action);rows.append(row);
+  }
+  if(!rows.children.length){
+   const row=element('tr'),td=element('td','Chưa có thành viên.','muted');
+   td.colSpan=4;row.append(td);rows.append(row);
+  }
+ }
+ async function refresh(){
+  const req=++sequence;
+  const auth=await client.auth.getSession();
+  const id=auth.data?.session?.user?.id||'';
+  if(!id){userId='';capacity=0;groups=[];active='';details.hidden=true;tab.hidden=true;basicInvites.hidden=true;basicInvites.replaceChildren();return}
+  const [cap,grp,assign]=await Promise.all([
+   client.rpc('autotax_share_capacity_v1'),
+   client.rpc('autotax_share_groups_list_v1'),
+   client.from('addon_mst_assignments').select('mst,display_name,mst_allowed').eq('user_id',id)
+  ]);
+  if(req!==sequence)return;
+  if(cap.error)throw cap.error;
+  if(grp.error)throw grp.error;
+  if(assign.error)throw assign.error;
+  userId=id;capacity=Number(cap.data||0);
+  groups=Array.isArray(grp.data)?grp.data:[];
+  ownMsts=assign.data||[];
+  tab.hidden=capacity<=0;
+  if(capacity<=0){panel.hidden=true;details.hidden=true;active='';}
+  putGroups();
+  if(active&&groups.some(g=>g.id===active)&&!details.hidden)await openGroup();
+ }
+ const passwordDialog=mst=>new Promise(resolve=>{
+  const dlg=element('dialog');dlg.className='autotax-signup-dialog';
+  const form=element('form');form.method='dialog';
+  const label=element('label','Mật khẩu cổng Thuế của MST '+mst);
+  const input=element('input');input.type='password';input.maxLength=256;input.required=true;
+  input.autocomplete='off';label.append(input);
+  const actions=element('div',null,'actions');
+  const yes=element('button','Cấp mật khẩu');yes.type='submit';
+  const no=element('button','Bỏ qua','secondary');no.type='button';
+  no.addEventListener('click',()=>dlg.close('cancel'));
+  actions.append(yes,no);form.append(label,actions);dlg.append(form);document.body.append(dlg);
+  let password=null;
+  form.addEventListener('submit',event=>{
+   event.preventDefault();if(!input.value)return;
+   password=input.value;input.value='';dlg.close('save');
+  });
+  dlg.addEventListener('close',()=>{dlg.remove();resolve(password)},{once:true});
+  dlg.showModal();input.focus();
+ });
+ async function writePasswords(group,msts){
+  const missing=await rpc('autotax_share_passwords_pending_v1');
+  let skipped=0;
+  for(const mst of msts.filter(x=>Array.isArray(missing)&&missing.includes(x))){
+   let password=null;
+   try{password=await window.AutoTaxProfileVault?.get?.(userId,mst)}catch{}
+   if(!password)password=await passwordDialog(mst);
+   if(!password){skipped++;continue}
+   await rpc('autotax_share_password_write_v1',{
+    p_group:group,p_mst:mst,p_password:password
+   });
+  }
+  return skipped;
+ }
+ $('autotaxBasicTab')?.addEventListener('click',()=>setView(false));
+ tab.addEventListener('click',()=>setView(true));
+ $('atShareRefresh').addEventListener('click',()=>void run(refresh));
+ $('atShareNew').addEventListener('click',()=>{
+  if(capacity<1){message('Cần gói MST còn hiệu lực.',true);return}
+  $('atShareCreate').hidden=false;$('atShareName').focus();
+ });
+ $('atShareCancel').addEventListener('click',()=>{$('atShareCreate').hidden=true});
+ $('atShareCreate').addEventListener('submit',event=>{
+  event.preventDefault();void run(async()=>{
+   const id=await rpc('autotax_share_create_v1',{p_name:$('atShareName').value.trim()});
+   $('atShareName').value='';$('atShareCreate').hidden=true;
+   message('Đã tạo nhóm chia sẻ MST.');await refresh();active=id;await openGroup();putGroups();
+  });
+ });
+ $('atShareInvite').addEventListener('submit',event=>{
+  event.preventDefault();void run(async()=>{
+   await rpc('autotax_share_invite_v1',{p_group:active,p_email:$('atShareInviteEmail').value.trim()});
+   $('atShareInviteEmail').value='';message('Đã gửi lời mời tham gia nhóm.');await openGroup();
+  });
+ });
+ $('atShareLeave').addEventListener('click',()=>void run(async()=>{
+  if(!confirm('Rời nhóm và thu hồi quyền MST chia sẻ?'))return;
+  await rpc('autotax_share_leave_v1',{p_group:active});
+  active='';details.hidden=true;await refresh();
+ }));
+ $('atShareDelete').addEventListener('click',()=>void run(async()=>{
+  if(!confirm('Xóa vĩnh viễn nhóm chia sẻ MST và mọi quyền thành viên?'))return;
+  await rpc('autotax_share_delete_v1',{p_group:active});
+  active='';details.hidden=true;await refresh();
+ }));
+ $('atShareMstClose').addEventListener('click',closeDialog);
+ $('atShareMstForm').addEventListener('submit',event=>{
+  event.preventDefault();if(!currentMember||!active)return;
+  void run(async()=>{
+   const save=$('atShareMstSave');save.disabled=true;
+   try{
+    const msts=[...$('atShareMstChoices').querySelectorAll('input:checked')].map(x=>x.value);
+    const saved=await rpc('autotax_share_set_msts_v1',{
+     p_group:active,p_user:currentMember.user_id,p_msts:msts
+    });
+    if(!saved)throw Error('Không lưu được quyền MST.');
+    const group=active;
+    closeDialog();await openGroup();
+    const skipped=await writePasswords(group,msts);
+    message(skipped?'Đã lưu MST nhưng có '+skipped+' mật khẩu chưa chia sẻ.':'Đã lưu MST chia sẻ.');
+    document.dispatchEvent(new CustomEvent('autotax-share-msts-changed'));
+   }finally{save.disabled=false}
+  });
+ });
+ document.addEventListener('autotax-web-account-ready',()=>void run(refresh));
+ document.addEventListener('autotax-web-user-ready',()=>void run(refresh));
+ client.auth.onAuthStateChange(event=>{
+  if(event==='SIGNED_OUT'){
+   sequence++;userId='';groups=[];ownMsts=[];capacity=0;active='';
+   details.hidden=true;tab.hidden=true;panel.hidden=true;basicInvites.hidden=true;basicInvites.replaceChildren();
+  }
+ });
+ tab.hidden=true;void run(refresh);
+})();

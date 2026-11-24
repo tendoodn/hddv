@@ -34,10 +34,6 @@ html:not(.autotax-auth-gated) .at-premium-sidebar :is(.at-side-logout,.at-side-d
   color:inherit!important;-webkit-text-fill-color:inherit!important;
   flex:0 0 20px!important;width:20px!important;font-size:16px!important;
 }
-html:not(.autotax-auth-gated) .at-premium-sidebar .at-side-bottom .at-side-foot {
-  font-size:10.5px!important;padding:9px 5px 2px!important;margin:0!important;
-  text-align:left!important;border-top:1px solid var(--at-border)!important;
-}
 html:not(.autotax-auth-gated) .at-premium-sidebar #extensionHeaderDownloadBtn[aria-disabled="true"] {
   opacity:.65!important;cursor:not-allowed!important;pointer-events:none!important;
 }
@@ -54,23 +50,11 @@ html[data-at-sidebar="collapsed"]:not(.autotax-auth-gated) .at-premium-sidebar
 }
 html[data-at-sidebar="collapsed"]:not(.autotax-auth-gated) .at-premium-sidebar
  .at-side-bottom .at-side-copy {display:none!important}
-html[data-at-sidebar="collapsed"]:not(.autotax-auth-gated) .at-premium-sidebar
- .at-side-bottom .at-side-foot {display:none!important}
-html[data-at-sidebar="collapsed"]:not(.autotax-auth-gated) .at-premium-sidebar
- .at-side-bottom {padding-top:7px!important}
 @media(max-width:900px), (max-width:1100px) and (pointer:coarse){
   html:not(.autotax-auth-gated) .at-premium-sidebar .at-side-bottom .at-side-copy {
     display:inline!important;
   }
-  html:not(.autotax-auth-gated) .at-premium-sidebar .at-side-bottom .at-side-foot {
-    display:block!important;
-  }
-  html:not(.autotax-auth-gated) .at-premium-sidebar :is(.at-side-logout,.at-side-downloads a) {
-    width:100%!important;height:auto!important;min-height:38px!important;
-    padding:8px 10px!important;justify-content:flex-start!important;gap:10px!important;
-  }
-}
-
+  
 /* Supersede legacy ID selectors that positioned download controls in the header. */
 html:not(.autotax-auth-gated) .at-premium-sidebar :is(#webLiteHeader,#extensionHeaderDownloadBtn,#appsHeaderDownloadBtn):not([hidden]) {
   display:flex!important;position:relative!important;inset:auto!important;

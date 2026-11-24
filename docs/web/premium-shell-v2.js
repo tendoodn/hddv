@@ -4,7 +4,7 @@
  const $=id=>document.getElementById(id),root=document.documentElement;
  const aside=$('atSidebar'),account=$('atAccountPanel'),frame=$('atAccountFrame');
  const pricing=$('atPricingPanel');
- const toggle=$('atSidebarToggle'),trigger=$('atSidebarTrigger'),invoice=$('atInvoiceSection');
+ const invoice=$('atInvoiceSection');
  const inboxDialog=$('atInboxDialog'),inboxFrame=$('atInboxFrame');
  let returnFocus=null;
  const closeInbox=()=>{
@@ -15,7 +15,7 @@
   if(guest()||!inboxDialog||!inboxFrame)return;
   returnFocus=document.activeElement;
   closeMobile();
-  const src='/web/account-embedded.html?build=20261124-unified-r76&embedded=1&panel=inbox&ui_theme='+accountTheme();
+  const src='/web/account-embedded.html?build=20261124-share-r85&embedded=1&panel=inbox&ui_theme='+accountTheme();
   if(inboxFrame.getAttribute('src')==='about:blank')inboxFrame.src=src;
   else inboxFrame.contentWindow?.postMessage(
    {type:'autotax:show-account-panel',panel:'inbox'},location.origin);
@@ -41,7 +41,7 @@
  // APK. Hosting it at body level prevents transformed ancestors from scrolling
  // the fixed drawer and hamburger out of the visible viewport.
  const menuBackdrop=$('atSidebarBackdrop');
- for(const node of [aside,menuBackdrop,trigger]){
+ for(const node of [aside,menuBackdrop]){
   if(node&&node.parentElement!==document.body)document.body.appendChild(node);
  }
  const mobile=()=>matchMedia('(max-width:900px), (max-width:1100px) and (pointer:coarse)').matches;
@@ -90,14 +90,7 @@
  const setExpanded=expanded=>{
   if(window.AutoTaxMobileNav?.setExpanded){window.AutoTaxMobileNav.setExpanded(expanded);return}
   root.dataset.atSidebar=expanded?'expanded':'collapsed';
-  for(const el of [toggle,trigger])if(el)el.setAttribute('aria-expanded',String(expanded));
-  if(toggle)toggle.title=expanded?'Thu gọn menu':'Mở rộng menu';
-   if(trigger){
-    trigger.textContent=expanded?'×':'☰';
-    trigger.setAttribute('aria-label',expanded?'Đóng menu AutoTax':'Mở menu AutoTax');
-    trigger.title=expanded?'Đóng menu':'Mở menu';
-   }
-   document.body.classList.toggle('at-mobile-drawer-open',mobile()&&expanded&&!guest());
+  document.body.classList.toggle('at-mobile-drawer-open',mobile()&&expanded&&!guest());
   const backdrop=$('atSidebarBackdrop');
   if(backdrop)backdrop.hidden=!mobile()||!expanded;
  };
@@ -125,20 +118,20 @@
   account.hidden=next!=='settings';
   pricing.hidden=next!=='pricing';
   const active=next==='pricing'?'pricing':next==='settings'
-   ?(panel==='team'?'settings-team':panel==='inbox'?'settings-inbox':'settings-account')
+   ?(panel==='share'?'settings-share':panel==='inbox'?'settings-inbox':'settings-account')
    :'overview';
   setActive(active);
   if(next==='settings'){
-   const headings={team:'Chế độ nhóm',account:'Cài đặt tài khoản'};
+   const headings={share:'Chia sẻ MST',account:'Cài đặt tài khoản'};
    const title=$('atAccountPanelTitle');
    if(title)title.textContent=headings[panel]||'Cài đặt tài khoản';
   }
   if(next==='settings'){
    const mst=new URLSearchParams(location.search).get('mst');
    const safeMst=panel==='mst'&&/^(?:[0-9]{10}|[0-9]{12}|[0-9]{13})$/.test(mst||'')?mst:'';
-   selectedAccountPanel=['account','team'].includes(panel)?panel:'account';
-   const special=panel&&!['account','team'].includes(panel);
-   const src='/web/account-embedded.html?build=20261124-unified-r76&embedded=1&ui_theme='+accountTheme()
+   selectedAccountPanel=['account','share'].includes(panel)?panel:'account';
+   const special=panel&&!['account','share'].includes(panel);
+   const src='/web/account-embedded.html?build=20261124-share-r85&embedded=1&ui_theme='+accountTheme()
     +(panel?'&panel='+encodeURIComponent(panel):'')
     +(safeMst?'&mst='+encodeURIComponent(safeMst):'');
    if(frame.getAttribute('src')==='about:blank'||(special&&frame.getAttribute('src')!==src)){
@@ -208,14 +201,8 @@
   // Reuse the existing Supabase signOut logic without retaining a hidden menu.
   if(!guest()){closeMobile();void window.AutoTaxWebAccount?.logout?.()}
  });
- if(!window.AutoTaxMobileNav)trigger?.addEventListener('click',()=>setExpanded(root.dataset.atSidebar!=='expanded'));
  // Search action always returns the sidebar to the compact rail.
  $('searchBtn')?.addEventListener('click',()=>{if(!guest())setExpanded(false)});
- toggle?.addEventListener('click',event=>{
-  if(guest())return;
-  event.preventDefault();
-  setExpanded(root.dataset.atSidebar!=='expanded');
- });
 
  if(!window.AutoTaxMobileNav)$('atSidebarBackdrop')?.addEventListener('click',()=>closeMobile());
  // Sidebar logo must return to the invoice workspace even when current URL
@@ -246,7 +233,7 @@
    const type=btn.dataset.atGo;
    if(type==='settings-profile'){closeMobile();if(!guest())window.AutoTaxWebAccount?.openProfile?.();}
    else if(type==='settings'||type==='settings-account')showView('settings','account');
-   else if(type==='settings-team')showView('settings','team');
+   else if(type==='settings-share')showView('settings','share');
    else if(type==='settings-inbox')showView('settings','inbox');
    else if(type==='pricing')showView('pricing');
    else if(type==='profile')showView('settings','mst');
@@ -290,7 +277,7 @@
  // Direct links now open the relevant account panel within the Web/Lite
  // workspace. Authentication is still verified before the panels can render.
  const requestedPanel=new URLSearchParams(location.search).get('panel');
- const knownPanel=new Set(['account','team','inbox','mst','plans','feedback','pricing','profile']);
+ const knownPanel=new Set(['account','share','inbox','mst','plans','feedback','pricing','profile']);
  let initializedDeepLink=false;
  const openRequestedPanel=()=>{
    if(initializedDeepLink||guest()||!knownPanel.has(requestedPanel))return;

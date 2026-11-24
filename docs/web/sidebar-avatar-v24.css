@@ -50,51 +50,38 @@ html.at-workspace-route{
 html.at-workspace-route[data-at-sidebar="collapsed"]{
   --at-side-edge-x:36px;
 }
-html.at-workspace-route body > #atSidebarEdgeToggle {
-  display:flex;align-items:center;justify-content:center;
-  position:fixed;
-  left:var(--at-side-edge-x);top:var(--at-side-divider-y);
-  transform:translate(-50%,-50%)!important;
-  animation:none!important;
-  width:30px;height:30px;z-index:2000!important;
-  pointer-events:auto!important;touch-action:manipulation!important;
-  padding:0;border-radius:50%;border:1px solid var(--at-border);
-  background:var(--at-nav);color:var(--at-ink);
-  box-shadow:0 2px 8px #0002;cursor:pointer;
-  appearance:none;isolation:isolate;overflow:hidden;
-  font:400 12px/1 Inter,Arial,sans-serif;
-  /* No left transition: the button stays attached during sidebar animations. */
-  transition:background-color .15s,border-color .15s;
+/* One edge chevron for PC/phone; open and close share identical size and hover. */
+html.at-workspace-route body > #atSidebarEdgeToggle{
+ display:flex!important;align-items:center!important;justify-content:center!important;
+ position:fixed!important;left:var(--at-side-edge-x);top:62px!important;
+ transform:translate(-50%,-50%)!important;
+ width:30px!important;height:30px!important;min-width:30px!important;min-height:30px!important;
+ box-sizing:border-box!important;padding:0!important;z-index:2147480002!important;
+ visibility:visible!important;opacity:1!important;pointer-events:auto!important;
+ border:1px solid var(--at-border)!important;border-radius:50%!important;
+ background:var(--at-nav)!important;color:var(--at-ink)!important;
+ box-shadow:0 2px 8px #0002!important;cursor:pointer!important;touch-action:manipulation!important;
+ transition:background-color .18s,border-color .18s,box-shadow .18s!important;
 }
-/* One thin, CSS-drawn chevron: no thick typographic «/» or stray pseudo layers. */
+html.at-workspace-route body > #atSidebarEdgeToggle:is(:hover,:focus-visible){
+ border-color:var(--at-accent)!important;background:var(--at-soft)!important;
+ box-shadow:0 4px 14px #0004!important;
+}
 html.at-workspace-route body > #atSidebarEdgeToggle::before,
 html.at-workspace-route body > #atSidebarEdgeToggle::after{
-  content:none!important;display:none!important;
+ content:none!important;display:none!important;
 }
 html.at-workspace-route body > #atSidebarEdgeToggle > span{
-  display:block;width:9px;height:9px;flex:0 0 9px;
-  box-sizing:border-box;font-size:0!important;
-  border-left:1.5px solid currentColor;
-  border-bottom:1.5px solid currentColor;
-  transform:rotate(45deg);margin-left:4px;
-  pointer-events:none;
+ display:block!important;width:9px!important;height:9px!important;flex:0 0 9px!important;
+ margin-left:4px!important;background:transparent!important;border:0!important;
+ border-left:1.5px solid currentColor!important;border-bottom:1.5px solid currentColor!important;
+ transform:rotate(45deg)!important;pointer-events:none!important;
+ transition:transform .18s ease!important;
 }
 html.at-workspace-route body > #atSidebarEdgeToggle > span.is-pointing-right{
-  transform:rotate(225deg);margin-left:-4px;
+ transform:rotate(225deg)!important;margin-left:-4px!important;
 }
-html.at-workspace-route body > #atSidebarEdgeToggle:hover {
-  transform:translate(-50%,-50%)!important;
-  background:var(--at-soft);border-color:var(--at-accent);
-}
-html.at-workspace-route #atSidebar .at-side-toggle:hover {
-  background:transparent!important;border-color:#fa4663!important;
-}
-html.at-workspace-route body > #atSidebarEdgeToggle:focus-visible,
-html.at-workspace-route #atSidebar .at-side-toggle:focus-visible,
-html.at-workspace-route #atSidebar .at-side-quick-actions :is(a,button):focus-visible{
-  outline:2px solid var(--at-accent);outline-offset:2px;
-}
-html.autotax-auth-gated body > #atSidebarEdgeToggle {display:none!important}
+html.at-workspace-route.autotax-auth-gated body > #atSidebarEdgeToggle{display:none!important}
 /* The Settings list is expanded by default. On rail collapse only the parent
    target remains visible: nested menu actions must not become orphan icons. */
 html[data-at-sidebar="collapsed"].at-workspace-route #atSidebar .at-side-greeting{
@@ -107,26 +94,6 @@ html[data-at-sidebar="collapsed"].at-workspace-route #atSidebar .at-side-head .a
   margin:0!important;flex:0 0 31px!important;width:31px!important;height:31px!important;
   padding:1px!important;position:relative!important;overflow:hidden!important;
   background:transparent!important;
-}
-/* R62: keep a real, accessible chevron toggle when the rail is collapsed.
-   Never flatten it to a dark horizontal line. */
-html.at-workspace-route[data-at-sidebar="collapsed"] #atSidebarEdgeToggle{
- display:flex!important;align-items:center!important;justify-content:center!important;
- position:fixed!important;left:36px!important;top:62px!important;
- transform:translate(-50%,-50%)!important;z-index:2000!important;
- width:26px!important;height:26px!important;padding:0!important;
- border:1px solid var(--at-border)!important;
- border-radius:50%!important;background:var(--at-nav)!important;
- color:var(--at-ink)!important;box-shadow:0 2px 8px #0002!important;
- opacity:1!important;visibility:visible!important;pointer-events:auto!important;
-}
-html.at-workspace-route[data-at-sidebar="collapsed"] #atSidebarEdgeToggle > span{
- display:block!important;width:9px!important;height:9px!important;
- flex:0 0 9px!important;margin-left:-4px!important;
- background:transparent!important;border:0!important;
- border-left:1.5px solid currentColor!important;
- border-bottom:1.5px solid currentColor!important;
- border-radius:0!important;transform:rotate(225deg)!important;
 }
 html[data-at-sidebar="collapsed"].at-workspace-route #atSidebar #atSideToggleAvatar{
   width:27px!important;height:27px!important;max-height:27px!important;
@@ -155,9 +122,6 @@ html.at-workspace-route #atSidebar .at-side-quick-actions .at-side-theme-control
   margin:0!important;padding:0!important;min-width:0;width:100%;
   border:0!important;background:transparent!important;
 }
-html.at-workspace-route #atSidebar .at-side-quick-actions #webLiteHeader .at-side-icon{
-  flex:0 0 16px!important;width:16px!important;min-width:16px!important;font-size:14px!important;
-}
 /* The original four application/display controls live in the native
    Settings submenu. Closing Settings (or the entire sidebar) hides them. */
 html.at-workspace-route #atSidebar #atSettingsSection .at-side-settings-tools{
@@ -176,9 +140,12 @@ html.at-workspace-route[data-at-sidebar="collapsed"]:not(.autotax-auth-gated) #a
  overflow:visible!important;border:0!important;box-shadow:none!important;
  background:transparent!important;background-image:none!important;
 }
-html.at-workspace-route[data-at-sidebar="collapsed"] #atSidebar .at-side-bottom :is(.at-side-foot,#atSideDownloadBundle){
- display:none!important;
+html.at-workspace-route[data-at-sidebar="collapsed"] #atSidebar .at-side-bottom::before,
+html.at-workspace-route[data-at-sidebar="collapsed"] #atSidebar .at-side-bottom::after{
+ content:none!important;display:none!important;
 }
+
+
 html.at-workspace-route[data-at-sidebar="collapsed"] #atSidebar .at-side-bottom > :not(#atSideLogout){
  display:none!important;
 }
@@ -305,18 +272,18 @@ html.at-workspace-route #atSidebar #atSidebarThemeToggle:hover::after{
    The reference selector above is never edited or overridden. */
 html.at-workspace-route #atSidebar :is(
  #atSideLogout,#extensionHeaderDownloadBtn,#appsHeaderDownloadBtn,
- #atSideDownloadBundle,#webLiteHeader),
+ #webLiteHeader),
 html.at-workspace-route body #results .exports :is(
  #exportAllZip,#exportExcel,#exportXml,#exportHtml){
  position:relative!important;isolation:isolate!important;
  overflow:hidden!important;--at-copied-led-rgb:239,68,68;
 }
-html.at-workspace-route #atSidebar :is(#atSideDownloadBundle,#webLiteHeader){
+html.at-workspace-route #atSidebar :is(#webLiteHeader){
  --at-copied-led-rgb:34,197,94;
 }
 html.at-workspace-route #atSidebar :is(
  #atSideLogout,#extensionHeaderDownloadBtn,#appsHeaderDownloadBtn,
- #atSideDownloadBundle,#webLiteHeader)::after,
+ #webLiteHeader)::after,
 html.at-workspace-route body #results .exports :is(
  #exportAllZip,#exportExcel,#exportXml,#exportHtml)::after{
  content:""!important;display:block!important;
@@ -338,7 +305,7 @@ html.at-workspace-route body #results .exports :is(
 }
 html.at-workspace-route #atSidebar :is(
  #atSideLogout,#extensionHeaderDownloadBtn,#appsHeaderDownloadBtn,
- #atSideDownloadBundle,#webLiteHeader):hover::after,
+ #webLiteHeader):hover::after,
 html.at-workspace-route body #results .exports :is(
  #exportAllZip,#exportExcel,#exportXml,#exportHtml):hover::after{
  animation-duration:2.6s!important;
@@ -348,77 +315,14 @@ html.at-workspace-route body #results .exports :is(
 /* Existing LED borders and theme animation stay unchanged. Every migrated
    control lifts one pixel without switching to white/raised hover fill. */
 html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar
- :is(#atSideLogout,#atSideDownloadBundle,
+ :is(#atSideLogout,
  #extensionHeaderDownloadBtn,#appsHeaderDownloadBtn,#webLiteHeader,#atSidebarThemeToggle){
  transition:transform .18s ease,background-color .18s ease,border-color .18s ease!important;
 }
 html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar
- :is(#atSideLogout,#atSideDownloadBundle,
+ :is(#atSideLogout,
  #extensionHeaderDownloadBtn,#appsHeaderDownloadBtn,#webLiteHeader,#atSidebarThemeToggle):hover{
  transform:translateY(-1px)!important;filter:none!important;
-}
-html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar
- .at-side-settings-tools :is(#extensionHeaderDownloadBtn,#appsHeaderDownloadBtn,#webLiteHeader):hover{
- background:var(--at-raised)!important;color:var(--at-ink)!important;
- -webkit-text-fill-color:var(--at-ink)!important;
- border-color:var(--at-border)!important;box-shadow:none!important;
-}
-html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar
- #atSideDownloadBundle:hover{background:var(--at-raised)!important}
-/* R62: the HTML edge trigger lives under main.wrap, not directly under body.
-   Use its actual id so placement/chevron rules reach the rendered element. */
-html.at-workspace-route #atSidebarEdgeToggle{
- display:flex;align-items:center;justify-content:center;
- position:fixed;left:var(--at-side-edge-x);top:var(--at-side-divider-y);
- transform:translate(-50%,-50%)!important;
- width:30px;height:30px;padding:0;z-index:2000;
- border:1px solid var(--at-border);border-radius:50%;
- background:var(--at-nav);color:var(--at-ink);
- box-shadow:0 2px 8px #0002;cursor:pointer;
-}
-html.at-workspace-route #atSidebarEdgeToggle::before,
-html.at-workspace-route #atSidebarEdgeToggle::after{content:none!important;display:none!important}
-html.at-workspace-route #atSidebarEdgeToggle > span{
- display:block;width:9px;height:9px;flex:0 0 9px;
- font-size:0!important;border-left:1.5px solid currentColor;
- border-bottom:1.5px solid currentColor;transform:rotate(45deg);
- margin-left:4px;background:transparent;pointer-events:none;
-}
-html.at-workspace-route #atSidebarEdgeToggle > span.is-pointing-right{
- transform:rotate(225deg);margin-left:-4px;
-}
-/* Remove leftover individual download controls: only the combined green
-   download action is shown when the desktop rail is collapsed. */
-html.at-workspace-route[data-at-sidebar="collapsed"] #atSidebar
- :is(#extensionHeaderDownloadBtn,#appsHeaderDownloadBtn){
- display:none!important;visibility:hidden!important;pointer-events:none!important;
-}
-/* Keep the existing mobile drawer trigger; suppress the desktop edge control. */
-@media (max-width:900px),(max-width:1100px) and (pointer:coarse){
- 
-}
-html.at-workspace-route.autotax-auth-gated #atSidebarEdgeToggle{display:none!important}
-
-/* R71: reuse the desktop edge chevron on mobile, no separate X button. */
-@media (max-width:900px),(max-width:1100px) and (pointer:coarse){
- html.at-workspace-route:not(.autotax-auth-gated)[data-at-sidebar="expanded"] #atSidebarEdgeToggle{
-  display:flex!important;visibility:visible!important;opacity:1!important;
-  position:fixed!important;z-index:2000!important;pointer-events:auto!important;
-  width:30px!important;height:30px!important;padding:0!important;
-  align-items:center!important;justify-content:center!important;
-  transform:translate(-50%,-50%)!important;border-radius:50%!important;
-  background:var(--at-nav)!important;color:var(--at-ink)!important;
-  border:1px solid var(--at-border)!important;box-shadow:0 2px 10px #0004!important;
- }
- html.at-workspace-route[data-at-sidebar="collapsed"] #atSidebarEdgeToggle{
-  display:none!important;pointer-events:none!important;
- }
- html.at-workspace-route[data-at-sidebar="expanded"] #atSidebarEdgeToggle > span{
-  display:block!important;width:9px!important;height:9px!important;
-  transform:rotate(45deg)!important;margin-left:4px!important;
-  border:0!important;border-left:1.5px solid currentColor!important;
-  border-bottom:1.5px solid currentColor!important;background:transparent!important;
- }
 }
 
 
@@ -451,6 +355,11 @@ html.at-workspace-route:not(.autotax-auth-gated) #atSidebar #atSettingsSection .
   align-items:stretch!important;
   padding:6px 0 2px!important;
 }
+/* When Shortcut is already installed, Extension occupies the freed full row. */
+html.at-workspace-route:not(.autotax-auth-gated) #atSidebar
+ #atSettingsSection .at-side-settings-tools:has(#appsHeaderDownloadBtn[hidden])
+ #extensionHeaderDownloadBtn{grid-column:1 / -1!important}
+
 html.at-workspace-route:not(.autotax-auth-gated) #atSidebar #atSettingsSection
  :is(.at-side-downloads,.at-side-quick-actions){
   display:contents!important;
@@ -483,6 +392,10 @@ html.at-workspace-route:not(.autotax-auth-gated) #atSidebar
   overflow:visible!important;text-overflow:clip!important;
 }
 html.at-workspace-route:not(.autotax-auth-gated) #atSidebar
+ .at-side-settings-tools .is-marquee{
+ justify-content:flex-start!important;
+}
+html.at-workspace-route:not(.autotax-auth-gated) #atSidebar
  .at-side-settings-tools .is-marquee .at-side-copy{
   animation:atSidebarActionTicker 8s ease-in-out infinite alternate;
 }
@@ -495,7 +408,7 @@ html.at-workspace-route:not(.autotax-auth-gated) #atSidebar
   animation:none!important;
  }
 }
-html.at-workspace-route #atSidebar #atSettingsSection [data-at-go="settings-team"][hidden]{
+html.at-workspace-route #atSidebar #atSettingsSection [data-at-go="settings-share"][hidden]{
  display:none!important;
 }
 html.at-workspace-route #atSidebar .at-side-nav .at-side-submenu [hidden]{

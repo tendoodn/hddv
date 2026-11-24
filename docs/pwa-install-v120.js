@@ -32,6 +32,12 @@
   })
    .catch(error=>console.warn('Không thể đăng ký cài ứng dụng:',error.message)),{once:true});
 
+ const shortcutFlag='autotax-shortcut-installed-v1';
+ const knownInstalled=()=>{
+   if(standalone())return true;
+   try{return localStorage.getItem(shortcutFlag)==='1'}catch{return false}
+ };
+ const persistInstalled=()=>{try{localStorage.setItem(shortcutFlag,'1')}catch{}};
  const showInstallButton=scope===''||scope==='lite';
  if(!showInstallButton)return;
  let deferred=null;
@@ -50,7 +56,7 @@
   for(const control of controls)setHidden(control,true);
  }
  async function install(){
-  if(standalone())return;
+  if(knownInstalled())return;
   if(deferred){
    const event=deferred;deferred=null;
    try{await event.prompt();await event.userChoice}catch{}
@@ -90,7 +96,7 @@
   controls.add(control);
  }
  function attach(){
-  if(standalone()){hideAll();return}
+  if(knownInstalled()){if(standalone())persistInstalled();hideAll();return}
   const header=document.getElementById('appsHeaderDownloadBtn');
   if(header){
    const copy=header.querySelector('.at-side-copy');
@@ -100,8 +106,10 @@
  }
  window.addEventListener('beforeinstallprompt',event=>{
   event.preventDefault();deferred=event;
+  // A new install prompt after an uninstall proves the previous marker is stale.
+  try{localStorage.removeItem(shortcutFlag)}catch{}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',attach,{once:true});else attach();
  });
- window.addEventListener('appinstalled',()=>{deferred=null;hideAll()});
+ window.addEventListener('appinstalled',()=>{deferred=null;persistInstalled();hideAll()});
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',attach,{once:true});else attach();
 })();

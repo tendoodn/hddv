@@ -144,7 +144,7 @@ assert(avatarCss.includes('@keyframes atSidebarOriginalLedTravel') &&
  avatarCss.includes('#webLiteHeader'),
  'Missing consolidated sidebar CTA LED borders');
 for(const token of ['#mstProfilesWeb','#mstWebCount','#modeSection',
-  '#paymentArea','#autotaxTeamMembersPanel','#autotaxTeamUsagePanel']){
+  '#paymentArea']){
  assert(contrastCss.includes(token),'R31 contrast rule missing: '+token);
 }
 // The right-click guard must load for every rendered AutoTax route. It
@@ -344,7 +344,7 @@ for(const token of ['@property --at-original-led-angle',
 }
 const copied=referenceLED.slice(referenceLED.indexOf('/* R53: COPY'));
 for(const token of ['#atSideLogout','#extensionHeaderDownloadBtn',
- '#appsHeaderDownloadBtn','#atSideDownloadBundle','#webLiteHeader',
+ '#appsHeaderDownloadBtn','#webLiteHeader',
  '#exportAllZip','#exportExcel','#exportXml','#exportHtml',
  'rgba(var(--at-copied-led-rgb),.13) 0deg',
  'rgba(var(--at-copied-led-rgb),.25) 230deg',
@@ -380,7 +380,7 @@ assert(hoverCss.includes('transform:translateY(-1px)!important')&&
  hoverCss.includes('transition:background .2s,border-color .2s,transform .2s'),
  'Export buttons lost theme-toggle hover motion');
 assert(hoverSideCss.includes('transform:translateY(-1px)!important') &&
- hoverSideCss.includes('.at-side-settings-tools :is(#extensionHeaderDownloadBtn,#appsHeaderDownloadBtn,#webLiteHeader):hover') &&
+ hoverSideCss.includes('.at-side-nav :is(button,summary,a):hover') &&
  hoverSideCss.includes('#atSettingsSection:not([open]) > .at-side-submenu') &&
  hoverSideCss.includes('@keyframes atSidebarOriginalLedTravel'),
  'Sidebar controls must keep the original LED, palette, 1px hover lift and Settings hide behavior');
@@ -517,7 +517,8 @@ assert(sideCss.includes('--at-side-edge-x:222px') &&
  !sideJs.includes('appendChild(edge)') &&
  shellJs.includes("if(next==='settings'&&panel==='inbox'){openInbox();return;}") &&
  shellJs.includes('inboxDialog.showModal()') &&
- mobileJs.includes("inner.querySelector('.at-side-mobile-toggle-glyph')"),
+ mobileJs.includes("edge.addEventListener('click'") &&
+  mobileJs.includes("setExpanded(root.dataset.atSidebar!=='expanded')"),
  'R34 sidebar anchor, avatar update, LED or inbox behavior missing');
 // R34: fail the build if removed Web/Lite toolbar selectors return in CSS.
 const retiredStyle=/#(?:webAccountModeSlot|webAccountTools|webUserBlock|webAvatar|webGreeting|webSettingsToggle|webSettingsMenu|webRenewNow|webMstGrantNow|webModeControls|webUsageMode|webUsageModeHint|webTeamQuotaSummary|webLiteNow)\b|\.account-line\b|\.web-mode-controls\b/;
@@ -557,7 +558,7 @@ for(const value of ['--at-mst-strip-bg','#mstProfilesWeb > .mst-quick-row',
 // R41: behavioral navigation and branded splash regression contract.
 for(const route of ['index.html','lite/index.html']){
  const html=readFileSync(join(OUTPUT,route),'utf8');
- for(const id of ['atSidebarToggle','atSidebarEdgeToggle'])
+ for(const id of ['atSideToggleAvatar','atSidebarEdgeToggle'])
   assert(html.includes('id="'+id+'"'),'R41 control missing: '+route+' '+id);
  for(const asset of [releaseAsset('sidebar-avatar-v24.css'),
   releaseAsset('sidebar-avatar-v24.js'),
@@ -573,13 +574,13 @@ for(const route of ['index.html','lite/index.html']){
   assert(cache.includes(asset),'R41 PWA cache missing '+asset);
 }
 const navigationR41=readFileSync(join(OUTPUT,'web/premium-shell-v2.js'),'utf8');
-assert(navigationR41.includes('setExpanded(root.dataset.atSidebar!==\'expanded\')') &&
+assert(readFileSync(join(OUTPUT,'mobile-sidebar-start-v19.js'),'utf8').includes("edge.addEventListener('click'") &&
  navigationR41.includes("aside.querySelector('.at-side-brand-link')") &&
  navigationR41.includes("showView('workspace')"),
- 'Avatar must toggle sidebar; logo must open workspace');
+ 'Shared edge button must toggle sidebar; logo must open workspace');
 const mobileR41=readFileSync(join(OUTPUT,'mobile-sidebar-start-v19.js'),'utf8');
 assert(mobileR41.includes("document.getElementById('atSidebarEdgeToggle')") &&
- mobileR41.includes("edge.style.left=") &&
+ mobileR41.includes("edge.style.setProperty('--at-side-edge-x'") &&
  mobileR41.includes('setExpanded(false)'),
  'Mobile drawer must use the original edge chevron instead of a duplicate X button');
 const ledR41=readFileSync(join(OUTPUT,'web/sidebar-avatar-v24.css'),'utf8');
@@ -617,7 +618,7 @@ for(const route of ['index.html','lite/index.html']){
   assert(html.includes(uri),'Stale R40 asset: '+uri+' in '+route);
 }
 const railCss=readFileSync(join(OUTPUT,'web/sidebar-avatar-v24.css'),'utf8');
-assert(railCss.includes('z-index:2000!important') &&
+assert(railCss.includes('z-index:2147480002!important') &&
  railCss.includes('#atSidebar #atSideLogout') &&
  railCss.includes('#atSettingsSection:not([open]) > .at-side-submenu') &&
  railCss.includes('#atSidebar #atSettingsSection .at-side-settings-tools') &&
@@ -670,9 +671,9 @@ assert(accountMarkup.includes('window.AutoTaxTheme?.apply?.()') &&
  accountMarkup.includes('/theme-browser-v13.js?v=20261123-theme-r38'),
  'R38 embedded theme message bridge missing');
 const accountR38Css=readFileSync(join(OUTPUT,'web/account-contrast-r31.css'),'utf8');
-assert(accountR38Css.includes('#autotaxTeamCreateForm:not([hidden])') &&
+assert(readFileSync(join(OUTPUT,'web/mst-share-v1.css'),'utf8').includes('#atShareMstChoices') &&
  accountR38Css.includes('input[type=checkbox]:focus-visible'),
- 'R38 group form / permission focus CSS missing');
+ 'MST sharing permission/focus CSS missing');
 // R37: no fixed white-background purchase popup or permanent green-bordered
 // permission field may ship. All account modes use the same theme tokens.
 const r37Account=readFileSync(join(OUTPUT,'web/account-embedded.html'),'utf8');
@@ -681,10 +682,12 @@ for(const retired of ['id="mst-purchase-choices-v120"','id="autotax-team-permiss
 }
 const r37Css=readFileSync(join(OUTPUT,'web/account-contrast-r31.css'),'utf8');
 for(const selector of ['--at-account-modal-bg','#mstPurchaseModeDialog',
- '#tendoo365MstDialog','#autotaxTeamInviteForm','#autotaxTeamPermissionDialog',
+ '#tendoo365MstDialog',
  'input[type="checkbox"]:focus-visible']) {
  assert(r37Css.includes(selector),'R37 modal color/alignment rule missing: '+selector);
 }
+assert(readFileSync(join(OUTPUT,'web/mst-share-v1.css'),'utf8').includes('.autotax-share-gear'),
+ 'MST sharing settings must retain keyboard accessible member permission gear');
 // R35: the previous mobile drawer CSS duplicated and contradicted V18/V24.
 // Reject its return rather than hiding it under another late !important rule.
 for(const asset of ['web/workspace-refine-v6.css','web/visual-hotfix-v4.css',

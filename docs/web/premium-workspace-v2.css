@@ -127,12 +127,10 @@ html[data-at-sidebar="collapsed"] .at-premium-sidebar {--at-nav-width:var(--at-s
 .at-side-nav summary::-webkit-details-marker {display:none}
 .at-side-nav summary {list-style:none}
 .at-side-nav summary::after {content:"⌄";margin-left:auto;color:var(--at-muted)}
-.at-side-foot {padding:11px 9px;border-top:1px solid var(--at-border);font-size:11px;color:var(--at-muted);white-space:nowrap}
 html[data-at-sidebar="collapsed"] .at-side-head img,
 html[data-at-sidebar="collapsed"] .at-side-copy,
 html[data-at-sidebar="collapsed"] .at-side-nav summary::after,
-html[data-at-sidebar="collapsed"] .at-side-foot {display:none!important}
-html[data-at-sidebar="collapsed"] .at-side-head {justify-content:center}
+html[data-at-sidebar="collapsed"] html[data-at-sidebar="collapsed"] .at-side-head {justify-content:center}
 html[data-at-sidebar="collapsed"] .at-side-toggle {margin:0;padding:7px}
 html[data-at-sidebar="collapsed"] .at-side-nav :is(button,summary) {justify-content:center;padding:11px 6px}
 html[data-at-sidebar="collapsed"] .at-side-nav .at-side-submenu {padding-left:0}

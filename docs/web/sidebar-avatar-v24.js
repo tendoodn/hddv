@@ -84,46 +84,79 @@
  // HTML default open keeps the original native <details> interaction.
  // If other menus were initialized first, reopen settings once on startup.
  if(settings&&!settings.open)settings.open=true;
-  /* R80: scroll only labels that do not fit inside their 2-column buttons. */
-  let toolMeasureScheduled=false;
-   const ensureThemeLabel=()=>{
-     // Theme script replaces button text on mode change; restore wrapping.
-     const theme=$('atSidebarThemeToggle');
-     if(!theme||theme.querySelector(':scope > .at-side-copy'))return;
-     const label=document.createElement('span');
-     label.className='at-side-copy';
-     label.textContent=theme.textContent||'Chế độ tối';
-     theme.replaceChildren(label);
-   };
-   const measureTools=()=>{
-     toolMeasureScheduled=false;
-     ensureThemeLabel();
-     const toolLabels=[...settings?.querySelectorAll('.at-side-settings-tools .at-side-copy')||[]];
-     for(const label of toolLabels){
-      const control=label.closest('a,button');
-      if(!control)continue;
-      const cs=getComputedStyle(control);
-      const left=parseFloat(cs.paddingLeft)||0,right=parseFloat(cs.paddingRight)||0;
-      const icon=control.querySelector('.at-side-icon');
-      const iconWidth=icon?.offsetWidth||0;
-      const gap=iconWidth?parseFloat(cs.columnGap||cs.gap)||4:0;
-      const available=Math.max(0,control.clientWidth-left-right-iconWidth-gap-2);
-      const overflow=Math.max(0,label.scrollWidth-available);
-      control.style.setProperty('--at-action-overflow',overflow+'px');
-      control.classList.toggle('is-marquee',overflow>3);
-    }
-  };
-  const scheduleTools=()=>{
-    if(toolMeasureScheduled)return;
-    toolMeasureScheduled=true;
-    requestAnimationFrame(measureTools);
-  };
-  window.addEventListener('resize',scheduleTools,{passive:true});
-  if('ResizeObserver' in window&&settings)
-    new ResizeObserver(scheduleTools).observe(settings);
-  new MutationObserver(scheduleTools).observe(settings,{childList:true,subtree:true,characterData:true});
-  settings?.addEventListener('toggle',scheduleTools);
-  document.fonts?.ready?.then(scheduleTools).catch(()=>{});
-  scheduleTools();
+ // One measurement loop for all four text-only Settings buttons.
+ // Measure each button independently: long text moves only if clipped.
+ let toolMeasureScheduled=false;
+ const ensureThemeLabel=()=>{
+   const theme=$('atSidebarThemeToggle');
+   if(!theme||theme.querySelector(':scope > .at-side-copy'))return;
+   const label=document.createElement('span');
+   label.className='at-side-copy';
+   label.textContent=theme.textContent||'Chế độ tối';
+   theme.replaceChildren(label);
+ };
+ const measureTools=()=>{
+   toolMeasureScheduled=false;
+   ensureThemeLabel();
+   for(const control of settings?.querySelectorAll('.at-side-settings-tools a,.at-side-settings-tools button')||[]){
+     const label=control.querySelector('.at-side-copy');
+     if(!label||!control.clientWidth){
+       control.classList.remove('is-marquee');
+       continue;
+     }
+     const cs=getComputedStyle(control);
+     const padding=(parseFloat(cs.paddingLeft)||0)+(parseFloat(cs.paddingRight)||0);
+     const excess=Math.max(0,label.scrollWidth-(control.clientWidth-padding-2));
+     control.style.setProperty('--at-action-overflow',excess+'px');
+     control.classList.toggle('is-marquee',excess>2);
+   }
+ };
+ const scheduleTools=()=>{
+   if(toolMeasureScheduled)return;
+   toolMeasureScheduled=true;
+   requestAnimationFrame(measureTools);
+ };
+ window.addEventListener('resize',scheduleTools,{passive:true});
+ if('ResizeObserver' in window&&settings){
+   const observer=new ResizeObserver(scheduleTools);
+   observer.observe(settings);
+   for(const button of settings.querySelectorAll('.at-side-settings-tools a,.at-side-settings-tools button'))
+     observer.observe(button);
+ }
+ if(settings)new MutationObserver(scheduleTools).observe(settings,{
+   childList:true,subtree:true,characterData:true,
+   attributes:true,attributeFilter:['hidden','aria-hidden']
+ });
+ settings?.addEventListener('toggle',scheduleTools);
+ document.addEventListener('autotax-shortcut-installed',scheduleTools);
+ document.fonts?.ready?.then(scheduleTools).catch(()=>{});
+ scheduleTools();
 
-  })();
+   // Only accounts owning an active MST package see the sidebar sharing entry.
+ // Invitation membership alone never grants access to this menu.
+ const shareEntry=document.querySelector('#atSettingsSection [data-at-go="settings-share"]');
+ let shareGateSequence=0;
+ const refreshShareEntry=async()=>{
+   if(!shareEntry)return;
+   const ticket=++shareGateSequence;
+   shareEntry.hidden=true;
+   const client=window.AutoTaxSharedClient;
+   if(!client)return;
+   try{
+     const {data:{session}}=await client.auth.getSession();
+     if(!session?.user?.id)return;
+     const {data,error}=await client.rpc('autotax_share_capacity_v1');
+     if(ticket!==shareGateSequence||error)return;
+     shareEntry.hidden=!(Number(data)>0);
+   }catch{shareEntry.hidden=true}
+ };
+ shareEntry&&(shareEntry.hidden=true);
+ document.addEventListener('autotax-web-account-ready',()=>void refreshShareEntry());
+ document.addEventListener('autotax-share-entitlement-changed',()=>void refreshShareEntry());
+ window.addEventListener('focus',()=>void refreshShareEntry());
+ window.AutoTaxSharedClient?.auth?.onAuthStateChange(event=>{
+   if(event==='SIGNED_OUT'){shareGateSequence++;if(shareEntry)shareEntry.hidden=true}
+   else if(event==='SIGNED_IN'||event==='TOKEN_REFRESHED')void refreshShareEntry();
+ });
+ void refreshShareEntry();
+})();

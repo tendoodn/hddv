@@ -460,7 +460,7 @@ test('R94 account share stylesheet honors base URL; feedback and quote-only cata
  assert.match(portal,/id="feedbackOpen"[^>]*>Gửi phản hồi/);
  assert.match(theme,/color-scheme:only light!important/);
  assert.match(read('signin/index.html'),/\.monitor-base \{\s*height: 14px;\s*width: 100%;/);
- for(const page of [root,lite]){assert.match(page,/id="atQuotePlanList"/);assert.match(page,/id="atCartAdmin"/);}
+ for(const page of [root,lite]){assert.doesNotMatch(page,/id="atQuotePlanList"/);assert.match(page,/id="atCartAdmin"/);}
  assert.match(quote,/addon_list_packages/);assert.match(quote,/addon_feedback_submit/);
  assert.doesNotMatch(quote,/addon_create_order|autotax_create_order/);
  new Function(quote);
@@ -524,3 +524,5 @@ test('R100 greeting and MST marquee travel only right to left; fixed password to
 });
 
 test('R101 chat display names and avatars keep username as peer identity',()=>{const chat=read('web/chat-friends-v1.js');assert.match(chat,/display_name/);assert.match(chat,/avatarSrc/);assert.match(chat,/rpc\('history',p\)/);assert.match(read('web/account-embedded.html'),/Tin nhắn tự xóa sau 7 ngày/);new Function(chat);});
+
+test('R102 quote plans are a dedicated category and Viettel CA uses a local image',()=>{const js=read('web/pricing-native-v12.js');assert.match(js,/autotax_plans:'Gói AutoTax'/);assert.match(js,/\.\.\.quotePlans\.values\(\)/);assert.equal((js.match(/\/assets\/viettel-ca-quote-r102\.webp/g)||[]).length,6);assert.doesNotMatch(js,/atQuotePlanList|at-quote-plan-row/);new Function(js);});

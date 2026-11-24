@@ -33,13 +33,38 @@
 }
 .autotax-share-groups>.muted{grid-column:1/-1}
 .autotax-share-panel .table-wrap{overflow-x:auto}
-.autotax-share-panel td{vertical-align:middle}
-.autotax-share-panel td button{margin:3px}
-.autotax-share-gear{
- width:35px;min-width:35px;height:35px;
- padding:0!important;border:1px solid #a6b3c6!important;
- border-radius:9px!important;background:transparent!important;
- color:inherit!important;cursor:pointer;
+html.at-user-embed[data-at-ui-theme] #autotaxSharePanel table{
+ border-collapse:separate;border-spacing:0;
+ background:var(--at-account-modal-bg)!important;
+ color:var(--at-account-modal-ink)!important;
+}
+html.at-user-embed[data-at-ui-theme] #autotaxSharePanel :is(th,td){
+ vertical-align:middle;padding:10px 8px!important;
+ color:var(--at-account-modal-ink)!important;
+ -webkit-text-fill-color:var(--at-account-modal-ink)!important;
+ background:var(--at-account-modal-bg)!important;
+ border-color:var(--at-account-modal-border)!important;
+}
+html.at-user-embed[data-at-ui-theme] #autotaxSharePanel th{
+ background:var(--at-account-modal-inset)!important;
+}
+html.at-user-embed[data-at-ui-theme] #autotaxSharePanel .autotax-share-gear{
+ display:inline-grid!important;place-items:center;
+ width:36px!important;min-width:36px!important;height:36px!important;
+ padding:0!important;margin:0!important;border:0!important;
+ border-radius:0!important;background:transparent!important;
+ color:var(--at-account-modal-muted)!important;
+ -webkit-text-fill-color:var(--at-account-modal-muted)!important;
+ box-shadow:none!important;outline:none;font:24px/1 Arial,sans-serif!important;
+ cursor:pointer;
+}
+html.at-user-embed[data-at-ui-theme] #autotaxSharePanel .autotax-share-gear::before,
+html.at-user-embed[data-at-ui-theme] #autotaxSharePanel .autotax-share-gear::after{
+ content:none!important;display:none!important;
+}
+html.at-user-embed[data-at-ui-theme] #autotaxSharePanel .autotax-share-gear:focus-visible{
+ outline:2px solid var(--at-account-modal-focus)!important;
+ outline-offset:2px;
 }
 #atShareMstChoices{
  display:grid;gap:7px;max-height:230px;overflow-y:auto;padding:8px 0;

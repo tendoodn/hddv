@@ -156,7 +156,8 @@ test('Settings owns exactly the four legacy tool controls on Web and Lite',()=>{
    assert.ok(!footer.includes('id="'+id+'"'),page+' duplicate footer control');
   }
   assert.match(footer,/id="atSideLogout"/);
-  assert.doesNotMatch(footer,/id="atSideDownloadBundle"/,page+' obsolete download stripe must be absent');
+  assert.equal((footer.match(/id="atSideDownloadBundle"/g)||[]).length,1);
+  assert.equal((footer.match(/id="atRailThemeToggle"/g)||[]).length,1);
  }
 });
 test('Sidebar uses one raised hover layer and keeps original LED',()=>{
@@ -175,8 +176,8 @@ test('Sidebar geometry and 2x2 controls have one definition, no icon glyphs',()=
  const js=read('web/sidebar-avatar-v24.js');
  for(const page of ['index.html','lite/index.html']){
   const html=read(page);
-  assert.ok(!html.includes('id="atSideDownloadBundle"'));
-  assert.ok(html.includes('sidebar-avatar-v24.css?v=20261124-sidebar-r86'));
+  assert.equal((html.match(/id="atSideDownloadBundle"/g)||[]).length,1);
+  assert.ok(html.includes('sidebar-avatar-v24.css?v=20261124-sidebar-r90'));
   assert.ok(html.includes('sidebar-avatar-v24.js?v=20261124-sidebar-r86'));
   assert.ok(html.includes('title="Cài đặt tài khoản"'));
   assert.ok(html.includes('>Tạo Shortcut</span>'));
@@ -205,7 +206,7 @@ test('Greeting retains original size with no appended override',()=>{
  assert.ok(!css.includes('margin:10px 0 4px!important'));
  assert.equal(css.split('html.at-workspace-route:not(.autotax-auth-gated) #atSidebar .at-side-greeting{').length-1,0);
  for(const page of ['index.html','lite/index.html'])
-  assert.ok(read(page).includes('sidebar-avatar-v24.css?v=20261124-sidebar-r86'));
+  assert.ok(read(page).includes('sidebar-avatar-v24.css?v=20261124-sidebar-r90'));
 });
 
 test('R85a one chevron only, no retired inner hamburger',()=>{
@@ -334,5 +335,39 @@ test('R89 physically removes legacy group CSS while keeping new sharing controls
  for(const page of ['index.html','lite/index.html']){
   assert.match(read(page),/account-contrast-r31\.css\?v=20261124-clean-r89/);
  }
- assert.match(read('web/account-embedded.html'),/mst-share-v1\.css\?v=20261124-clean-r89/);
+ assert.match(read('web/account-embedded.html'),/mst-share-v1\.css\?v=20261124-share-r91/);
+});
+
+test('R90 compact rail preserves direct actions and one scroll surface',()=>{
+ const css=read('web/sidebar-avatar-v24.css');
+ const base=read('web/workspace-tendoo-red-v8.css');
+ const shell=read('web/premium-shell-v2.js');
+ assert.match(base,/overflow:visible!important/);
+ assert.doesNotMatch(base,/overflow-y:auto!important/);
+ assert.match(css,/scrollbar-width:none!important/);
+ assert.match(css,/width:28px!important;max-width:100%!important/);
+ assert.ok(shell.includes("!event.target.closest('button,a[href],summary')"));
+});
+
+test('R91 independent shared MST profiles remain read-only and do not consume personal capacity',()=>{
+ const vault=read('web/vault.js'),customer=read('customer.js'),share=read('mst-share-v1.js'),css=read('web/mst-share-v1.css');
+ assert.doesNotMatch(vault,/AutoTaxTeamShared|autotax_member_authorize_shared_mst|source==='team'/);
+ assert.match(vault,/input\.readOnly=borrowed/);
+ assert.match(vault,/autotax_share_password_read_v1/);
+ assert.match(vault,/autotax_share_owner_password_sync_v1/);
+ assert.match(customer,/total:own\+shared/);
+ assert.match(customer,/const personalMstCapacity=.*active_quantity/);
+ assert.match(share,/autotax:share-refresh/);
+ assert.match(css,/#autotaxSharePanel :is\(th,td\)/);
+});
+
+test('R91 quota example 5 personal + 5 fixed shared, deduplicated',()=>{
+ const source=read('customer.js');
+ const a=source.indexOf('const uniqueSharedMsts='),b=source.indexOf('function updateMstGrantPreview()',a);
+ assert.ok(a>=0&&b>a);
+ const calc=Function(source.slice(a,b)+';return displayMstCapacity;')();
+ const share_profiles=Array.from({length:5},(_,i)=>({mst:String(i+1).padStart(10,'0'),shared_readonly:true}));
+ const e={packages:{mst:{active_quantity:5}},share_profiles:[...share_profiles,share_profiles[0]]};
+ assert.deepEqual(calc(e),{own:5,shared:5,total:10,label:'10 MST (5 cá nhân + 5 chia sẻ)'});
+ assert.equal(e.packages.mst.active_quantity,5);
 });

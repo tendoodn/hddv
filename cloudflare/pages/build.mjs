@@ -472,7 +472,7 @@ for(const route of ['index.html','lite/index.html']){
  const html=readFileSync(join(OUTPUT,route),'utf8');
  assert(!html.includes('webExcelSheetOptions') &&
   html.includes('lazy-modules-v130.js?v=20261123-excel-r63-3') &&
-  html.includes('web.js?v=20261124-query-v1'),
+  html.includes('web.js?v=20261124-query-share-v5'),
   'R63 optional Excel sheet UI or stale version: '+route);
 }
 const xmlR63=readFileSync(join(OUTPUT,'web/hddt-api.js'),'utf8');

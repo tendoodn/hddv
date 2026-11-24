@@ -15,7 +15,7 @@
   if(guest()||!inboxDialog||!inboxFrame)return;
   returnFocus=document.activeElement;
   closeMobile();
-  const src='/web/account-embedded.html?build=20261124-clean-r89&embedded=1&panel=inbox&ui_theme='+accountTheme();
+  const src='/web/account-embedded.html?build=20261124-share-r91&embedded=1&panel=inbox&ui_theme='+accountTheme();
   if(inboxFrame.getAttribute('src')==='about:blank')inboxFrame.src=src;
   else inboxFrame.contentWindow?.postMessage(
    {type:'autotax:show-account-panel',panel:'inbox'},location.origin);
@@ -131,7 +131,7 @@
    const safeMst=panel==='mst'&&/^(?:[0-9]{10}|[0-9]{12}|[0-9]{13})$/.test(mst||'')?mst:'';
    selectedAccountPanel=['account','share'].includes(panel)?panel:'account';
    const special=panel&&!['account','share'].includes(panel);
-   const src='/web/account-embedded.html?build=20261124-clean-r89&embedded=1&ui_theme='+accountTheme()
+   const src='/web/account-embedded.html?build=20261124-share-r91&embedded=1&ui_theme='+accountTheme()
     +(panel?'&panel='+encodeURIComponent(panel):'')
     +(safeMst?'&mst='+encodeURIComponent(safeMst):'');
    if(frame.getAttribute('src')==='about:blank'||(special&&frame.getAttribute('src')!==src)){
@@ -221,9 +221,10 @@
   window.scrollTo({top:0,behavior:'instant'});
  });
  document.addEventListener('click',event=>{
-  // Run at the existing document-capture entry, BEFORE any nested rail actions.
-  // The first click anywhere on collapsed sidebar expands it and does nothing else.
-  if(!mobile()&&!guest()&&root.dataset.atSidebar==='collapsed'&&aside.contains(event.target)){
+  // In compact mode only the blank rail or avatar expands the menu.
+  // Real links, buttons and summary destinations retain their own action.
+  if(!mobile()&&!guest()&&root.dataset.atSidebar==='collapsed'&&aside.contains(event.target)&&
+     !event.target.closest('button,a[href],summary')){
    event.preventDefault();event.stopPropagation();setExpanded(true);return;
   }
   const btn=event.target.closest('[data-at-go]');
@@ -262,6 +263,7 @@
    return;
   }
   if(event.source===frame.contentWindow){
+   if(event.data?.type==='autotax:share-refresh')void window.AutoTaxRefreshWebAccount?.({force:true});
    if(event.data?.type==='autotax:close-account-panel')showView('workspace');
    if(event.data?.type==='autotax:account-signed-out')location.replace('/');
   }

@@ -59,6 +59,10 @@
   $('autotaxBasicTab')?.setAttribute('aria-selected',String(!open));
   if(open)message('');
  };
+ const notifyShareChanged=()=>{
+  document.dispatchEvent(new CustomEvent('autotax-share-msts-changed'));
+  if(window.parent!==window)window.parent.postMessage({type:'autotax:share-refresh'},location.origin);
+ };
  const closeDialog=()=>{if(dialog?.open)dialog.close();currentMember=null};
  const putGroups=()=>{
   const container=$('atShareGroups');container.replaceChildren();
@@ -86,7 +90,7 @@
    const accept=element('button','Chấp nhận');accept.type='button';
    accept.addEventListener('click',()=>void run(async()=>{
     await rpc('autotax_share_accept_v1',{p_group:group.id});
-    message('Đã tham gia nhóm '+group.name);await refresh();
+    message('Đã tham gia nhóm '+group.name);await refresh();notifyShareChanged();
    }));
    row.append(accept);
    const destination=capacity>0?invites:basicInvites;
@@ -125,7 +129,7 @@
    row.append(element('td',owner(group)?(p.email||'—'):'—'));
    const grant=element('td');
    if(owner(group)){
-    const gear=element('button','⚙','autotax-share-gear');
+    const gear=element('button','⚙︎','autotax-share-gear');
     gear.type='button';gear.title='Chỉ quản lý MST được chia sẻ';
     gear.setAttribute('aria-label','Chọn MST chia sẻ cho '+(p.display_name||p.email));
     gear.addEventListener('click',()=>grantDialog(p));
@@ -138,7 +142,7 @@
     remove.addEventListener('click',()=>void run(async()=>{
      if(!confirm('Thu hồi toàn bộ quyền MST của thành viên này?'))return;
      await rpc('autotax_share_remove_v1',{p_group:group.id,p_user:p.user_id});
-     await openGroup();
+     await openGroup();notifyShareChanged();
     }));
     action.append(remove);
    }
@@ -250,12 +254,12 @@
  $('atShareLeave').addEventListener('click',()=>void run(async()=>{
   if(!confirm('Rời nhóm và thu hồi quyền MST chia sẻ?'))return;
   await rpc('autotax_share_leave_v1',{p_group:active});
-  active='';details.hidden=true;await refresh();
+  active='';details.hidden=true;await refresh();notifyShareChanged();
  }));
  $('atShareDelete').addEventListener('click',()=>void run(async()=>{
   if(!confirm('Xóa vĩnh viễn nhóm chia sẻ MST và mọi quyền thành viên?'))return;
   await rpc('autotax_share_delete_v1',{p_group:active});
-  active='';details.hidden=true;await refresh();
+  active='';details.hidden=true;await refresh();notifyShareChanged();
  }));
  $('atShareMstClose').addEventListener('click',closeDialog);
  $('atShareMstForm').addEventListener('submit',event=>{
@@ -272,7 +276,7 @@
     closeDialog();await openGroup();
     const skipped=await writePasswords(group,msts);
     message(skipped?'Đã lưu MST nhưng có '+skipped+' mật khẩu chưa chia sẻ.':'Đã lưu MST chia sẻ.');
-    document.dispatchEvent(new CustomEvent('autotax-share-msts-changed'));
+    notifyShareChanged();
    }finally{save.disabled=false}
   });
  });

@@ -163,7 +163,8 @@ async function select(mst,{userAction=false}={}){
   }));
  }
  const input=$('gdtPassword');input.value='';input.classList.remove('tax-secret-revealed');
- const borrowed=profiles.some(p=>p.mst===mst&&p.source==='team');
+ const borrowed=profiles.some(p=>p.mst===mst&&p.source==='share');
+ input.readOnly=borrowed;
  const stamp=++requestSeq;
  updateChosen();
  if(!owner||!(/^(?:\d{10}|\d{12}|\d{13})$/.test(mst))||
@@ -174,8 +175,10 @@ async function select(mst,{userAction=false}={}){
   // Team password is served only for the MST currently granted to this
   // member; do not save a personal copy to local IndexedDB or user vault.
   const profile=profiles.find(p=>p.mst===mst);
-  if(profile?.source==='team'){
-   const sharedPassword=await window.AutoTaxTeamShared?.getPassword?.(mst);
+  if(profile?.source==='share'){
+   const {data,error}=await window.AutoTaxSharedClient.rpc('autotax_share_password_read_v1',{p_mst:mst});
+   if(error)throw error;
+   const sharedPassword=data?.available===true&&typeof data.password==='string'?data.password:null;
    if(stamp!==requestSeq||normalize($('mstFree').value||$('mst').value)!==mst)return;
    if(sharedPassword&&!input.value){
     input.value=sharedPassword;
@@ -232,28 +235,28 @@ async function setUser(userId,rows,mode='mst'){
  invoiceMode=mode==='invoice';
  const changed=(userId||'')!==owner;
  if(changed){
-  owner=userId||'';deviceKey=null;deviceKeyPromise=null;keyEpoch++;requestSeq++;$('gdtPassword').value='';$('mstFree').value='';
+  owner=userId||'';deviceKey=null;deviceKeyPromise=null;keyEpoch++;requestSeq++;$('gdtPassword').value='';$('gdtPassword').readOnly=false;$('mstFree').value='';
  }
  const previous=changed?[]:[...profiles];
  profiles=[...new Map((rows||[]).map(x=>{
   const mst=normalize(typeof x==='object'?x.mst:x);
   return [mst,{mst,display_name:typeof x==='object'?String(x.display_name||'').slice(0,120):'',
    password_updated_at:typeof x==='object'&&typeof x.password_updated_at==='string'?x.password_updated_at:null,
-   shared_readonly:typeof x==='object'&&(x.shared_readonly===true||x.source==='share'||x.source==='team'),
+   shared_readonly:typeof x==='object'&&(x.shared_readonly===true||x.source==='share'),
    mst_allowed:typeof x==='object'?x.mst_allowed===true:false,
-   source:typeof x==='object'&&x.source==='team'?'team':'personal',
+   source:typeof x==='object'&&(x.source==='share'||x.shared_readonly===true)?'share':'personal',
    can_use_mst_package:typeof x==='object'&&x.can_use_mst_package===true,
    personally_authorized:typeof x==='object'&&x.personally_authorized===true}];
  }).filter(([mst])=>/^(?:\d{10}|\d{12}|\d{13})$/.test(mst))).values()];
- const currentIds=new Set(profiles.map(p=>p.mst));
- const revoked=previous.filter(p=>p.source==='team'&&!currentIds.has(p.mst)).map(p=>p.mst);
+ const currentSharedIds=new Set(profiles.filter(p=>p.source==='share').map(p=>p.mst));
+ const revoked=previous.filter(p=>p.source==='share'&&!currentSharedIds.has(p.mst)).map(p=>p.mst);
  if(revoked.length){
   const activeMst=normalize($('mstFree').value||$('mst').value);
   if(revoked.includes(activeMst)){
    $('mstFree').value='';$('mst').value='';$('gdtPassword').value='';
    $('gdtPassword').classList.remove('tax-secret-revealed');
   }
-  document.dispatchEvent(new CustomEvent('autotax-team-msts-revoked',{detail:{msts:revoked}}));
+  document.dispatchEvent(new CustomEvent('autotax-share-msts-changed',{detail:{msts:revoked}}));
  }
  if(owner&&!invoiceMode){
   const allowed=new Set(profiles.map(p=>p.mst));
@@ -278,8 +281,8 @@ async function setUser(userId,rows,mode='mst'){
 async function saveAfterLogin(mst,password){
  // Borrowed group credentials must not become a permanent personal copy:
  // membership revocation also revokes the right to retrieve them.
- if(profiles.some(p=>p.mst===mst&&p.source==='team'))
-  return {stored:false,source:'team',shared:true};
+ if(profiles.some(p=>p.mst===mst&&p.source==='share'))
+  return {stored:false,source:'share',shared:true};
  if(!owner||
     !/^(?:\d{10}|\d{12}|\d{13})$/.test(mst)||!password||password.length>MAX_PASS)return {stored:false};
  try{
@@ -294,7 +297,7 @@ async function saveAfterLogin(mst,password){
   document.dispatchEvent(new CustomEvent('autotax-web-mst-selected',{
    detail:{userId:owner,mst}
   }));
-  try{await window.AutoTaxTeamShared?.syncOwnedPassword?.(mst,password)}
+  try{const {error}=await window.AutoTaxSharedClient.rpc('autotax_share_owner_password_sync_v1',{p_mst:mst,p_password:password});if(error)throw error;}
   catch(e){console.warn('Chưa đồng bộ mật khẩu cho nhóm:',e.message)}
   try{
    await window.AutoTaxSharedMstVault?.save(mst,password);
@@ -308,7 +311,7 @@ async function saveAfterLogin(mst,password){
 }
 async function exportCredential(mst){
  const number=normalize(mst);
- if(!owner||!validMst(number)||profiles.some(p=>p.mst===number&&p.source==='team'))return null;
+ if(!owner||!validMst(number)||profiles.some(p=>p.mst===number&&p.source==='share'))return null;
  // The encrypted device vault is committed before Web emits MST selection.
  // An older cloud copy must NEVER overwrite the freshly saved Web password
  // when the Add-on asks for that same account's selected MST.
@@ -326,7 +329,7 @@ async function exportCredential(mst){
  return null;
 }
 async function forget(mst=normalize($('mstFree').value||$('mst').value)){
- if(!owner||!mst||profiles.some(p=>p.mst===mst&&p.source==='team'))return;
+ if(!owner||!mst||profiles.some(p=>p.mst===mst&&p.source==='share'))return;
  await window.AutoTaxSharedMstVault?.remove(mst);
  await deleteStore('credentials',entryKey(mst));
  if(normalize($('mstFree').value||$('mst').value)===mst)$('gdtPassword').value='';notify('Đã xóa mật khẩu MST '+mst+' trên kho đồng bộ và thiết bị.');

@@ -61,9 +61,9 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"AutoTax Lite","applicationCategory":"BusinessApplication","operatingSystem":"Web","url":"https://tracuuhoadon.top/lite/","description":"Tra cứu hóa đơn mua vào, bán ra và xem PDF nhanh trên điện thoại; không xuất file.","inLanguage":"vi","offers":{"@type":"Offer","url":"https://tracuuhoadon.top/lite/?panel=plans"}}</script>
 <meta name="description" content="AutoTax Lite: tra cứu hóa đơn điện tử mua vào, bán ra trên điện thoại. Xem PDF, ngày ký, tên đối tác, tổng thanh toán; phân trang 10–30 hóa đơn.">
 <link rel="preload" href="../web/hddt-api.js?v=20261123-xml-r63" as="script">
-<link rel="preload" href="../web/vault.js?v=20261124-query-editor-v3" as="script">
+<link rel="preload" href="../web/vault.js?v=20261124-query-share-v5" as="script">
 <link rel="preload" href="../web/invoice-cache-v120.js?v=20261123-ui-r48" as="script">
-<link rel="preload" href="../web/web.js?v=20261124-query-v1" as="script">
+<link rel="preload" href="../web/web.js?v=20261124-query-share-v5" as="script">
 <link rel="preload" href="../lite/lite.js?v=20261109clamp1249" as="script">
 <link rel="stylesheet" href="../web/web.css?v=20261124-query-clean-v2">
 <link rel="preconnect" href="https://img.vietqr.io">
@@ -354,7 +354,7 @@ body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-
  </style>
 <link rel="stylesheet" href="../web/workspace-refine-v6.css?v=20261123-cssr35">
 <link rel="stylesheet" href="../web/ui-clean-v10.css?v=20261124-query-clean-v2">
-<link rel="stylesheet" href="../web/workspace-tendoo-red-v8.css?v=20261124-sidebar-r79">
+<link rel="stylesheet" href="../web/workspace-tendoo-red-v8.css?v=20261124-sidebar-r90">
 <link rel="stylesheet" href="../web/workspace-ui-v11.css?v=20261124-query-clean-v2">
 <link rel="stylesheet" href="/web/theme-unified-v12.css?v=20261124-query-clean-v2">
 <link rel="stylesheet" href="/web/sidebar-pricing-v14.css?v=20261121-sidebarv14">
@@ -371,7 +371,7 @@ body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-
 <script defer src="/assets/content-protection-v1.js?v=20261123-secure1"></script>
 <link rel="stylesheet" href="/web/ux-fixes-v132.css?v=20261124-query-clean-v2">
 <link rel="stylesheet" href="/web/account-contrast-r31.css?v=20261124-clean-r89">
-<link rel="stylesheet" href="/web/sidebar-avatar-v24.css?v=20261124-sidebar-r86">
+<link rel="stylesheet" href="/web/sidebar-avatar-v24.css?v=20261124-sidebar-r90">
 <link rel="stylesheet" href="/web/autotax-splash-r41.css?v=20261123-r41">
 <script defer src="/web/autotax-splash-r41.js?v=20261123-r41"></script>
 <link rel="stylesheet" href="/web/pdf-viewer-center-r45.css?v=20261124-center-r64">
@@ -449,6 +449,8 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
    </div></details>
  </nav>
  <div class="at-side-bottom" aria-label="Ứng dụng và tài khoản">
+  <a id="atSideDownloadBundle" class="at-rail-action" href="https://drive.google.com/drive/u/3/folders/1q8l5pDqb0UzxFF2ma7Nm6KQyGX9UB0WF" target="_blank" rel="noopener noreferrer" title="Tải xuống AutoTax" aria-label="Tải xuống AutoTax"><span aria-hidden="true">⬇</span></a>
+  <button type="button" id="atRailThemeToggle" class="at-rail-action" data-at-theme-toggle title="Chế độ sáng/tối" aria-label="Chế độ sáng/tối">Chế độ tối</button>
 
   <button type="button" id="atSideLogout" class="at-side-logout" title="Đăng xuất khỏi AutoTax"><span class="at-side-icon" aria-hidden="true">⏻</span><span class="at-side-copy">Đăng xuất</span></button>
   
@@ -840,7 +842,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 <script src="../web/stock-cache.js?v=20261124-local-r75"></script>
 <script src="../mst-sync.js?v=1.2.30.4.12"></script>
 
-<script src="../web/vault.js?v=20261124-query-editor-v3"></script>
+<script src="../web/vault.js?v=20261124-query-share-v5"></script>
 <script src="../web/pdf.js?v=20261120-test19-green-tick-always"></script>
 <script src="../web/invoice-cache-v120.js?v=20261123-ui-r48"></script>
 <script src="../member-cache-reset-v122.js?v=1127cache"></script>
@@ -848,7 +850,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 <script src="/web/query-controls-v1.js?v=20261124-query-dialog-v4"></script>
 <script src="../web/pdf-name-v121.js?v=20261120-test23-pngname"></script>
 <script src="../web/lazy-modules-v130.js?v=20261123-excel-r63-3"></script>
-<script src="../web/web.js?v=20261124-query-v1"></script>
+<script src="../web/web.js?v=20261124-query-share-v5"></script>
 
 <script src="../web/web-results.js?v=20261124-local-r76"></script>
 <script src="../web/pdf-source.js?v=20261120-web-standalone"></script>
@@ -865,7 +867,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 </dialog>
 <script src="/site-footer-v124.js?v=20261121-ux23"></script>
 <script src="/autotax-brand-contrast-v126.js?v=20261121-originalkeep-v15"></script>
-<script src="/web/premium-shell-v2.js?v=20261124-clean-r89"></script>
+<script src="/web/premium-shell-v2.js?v=20261124-share-r91"></script>
 <script src="/web/pricing-native-v12.js?v=20261121-detailsmodal-v15"></script>
 
 

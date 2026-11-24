@@ -409,7 +409,7 @@ const validProfileLabel=v=>{
 async function assignAutoMstName(mst,candidate,source){
  const label=validProfileLabel(candidate),id=normalizedMst(mst);
  const verifiedSource=source==='cổng Thuế đã đăng nhập';
- if(!label||!account||!profileMsts.includes(id))return false;
+ if(!label||!account||!profileMsts.includes(id)||sharedAllowedMsts.includes(id))return false;
  if(verifiedSource?profileVerifiedNames.has(id):!!profileDisplayNames.get(id))return false;
  try{
   const {error}=await client.rpc(
@@ -419,8 +419,7 @@ async function assignAutoMstName(mst,candidate,source){
   profileDisplayNames.set(id,label);
   if(verifiedSource)profileVerifiedNames.add(id);
   // Reload account-scoped labels in the MST picker, preserving the selection.
-  const {data}=await client.rpc('addon_list_my_mst_assignments');
-  if(data)await window.GdtVault?.setUser(account.id,data,selectedMode);
+  await refreshAccount({force:true});
   $('gdtStatus').textContent='Tên hồ sơ '+id+' được nhận từ '+source+': '+label;
   return true;
  }catch(e){console.warn('Không đồng bộ được tên hồ sơ MST:',e.message);return false}
@@ -488,7 +487,7 @@ async function refreshAccountCore(epoch){
    window.AutoTaxWebAccount?.sync(account);
   if(!account){
    syncTierUi({free_only:false,free_active:false});
-   profileMsts=[];profileAllowedMsts=[];profileDisplayNames.clear();
+   profileMsts=[];profileAllowedMsts=[];sharedAllowedMsts=[];profileDisplayNames.clear();
    void window.GdtVault?.setUser(null,[])?.catch(error=>
     console.warn('Chưa khóa được bộ chọn MST:',error.message));
    // Clear catalog from the previous user's in-memory UI immediately after sign-out.
@@ -619,7 +618,7 @@ async function refreshAccountCore(epoch){
   else if(!profileAllowedMsts.length)
    setPlanStatusLine('Gói MST: chưa có MST được cấp quyền. Khi tra cứu MST đầu tiên, AutoTax sẽ hỏi cấp phép.');
   else
-   setPlanStatusLine('Gói MST: đã cấp quyền '+profileAllowedMsts.length+' MST.');
+   setPlanStatusLine('Gói MST: '+(Number(ent.data?.packages?.mst?.active_quantity||0)+sharedAllowedMsts.length)+' MST ('+Number(ent.data?.packages?.mst?.active_quantity||0)+' cá nhân + '+sharedAllowedMsts.length+' chia sẻ). Đã cấp quyền '+profileAllowedMsts.length+' MST.');
   if($('notice')?.textContent==='Đã tải hồ sơ MST. Trạng thái gói AutoTax đang được tải lại.')show('');
  }catch(e){
   if(epoch===accountRefreshEpoch)show('Không đồng bộ được quyền AutoTax: '+e.message);
@@ -674,7 +673,7 @@ async function signIntoTax(mst){
     // Do not automatically grant an MST simply because login succeeded.
     await refreshAccount();
     // TRACUU Lite does not consume a paid MST slot or ask for one.
-    if(!isTracuuOnly())await ensureFirstTimeMstConsent(mst);
+    if(!isTracuuOnly()&&!sharedAllowedMsts.includes(mst))await ensureFirstTimeMstConsent(mst);
     return;
    }
    const message=await messageOf(res);
@@ -1224,6 +1223,7 @@ function init(){
   if(!document.hidden)void refreshVisibleProfiles()
  });
  window.addEventListener('focus',()=>void refreshVisibleProfiles());
+ setInterval(()=>{if(account?.id)void refreshVisibleProfiles()},45000);
  $('changeOutputFolderWeb').addEventListener('click',async()=>{
   try{show('Đã chọn thư mục '+await AutoTaxDownloadFolder.change(),true)}
   catch(error){if(error.name!=='AbortError')show(error.message)}

@@ -16,7 +16,7 @@ const reply=(error,status=400)=>new Response(JSON.stringify({ok:false,error}),{
  status,headers:{...HEADERS,'content-type':'application/json; charset=utf-8'}});
 const ms=v=>String(v??'').replace(/\D/g,'').slice(0,13);
 const codeValid=v=>/^[a-zA-Z0-9_-]{6,120}$/.test(v);
-async function boundedPdf(response){
+async function boundedPdf(response,onEmpty){
  if(!response?.ok)return null;
  const cap=24*1024*1024;
  if(Number(response.headers.get('content-length')||0)>cap)return null;
@@ -32,6 +32,7 @@ async function boundedPdf(response){
   const part=new Uint8Array(await response.arrayBuffer());
   if(part.length>cap)return null;parts.push(part);size=part.length;
  }
+ if(size===0)onEmpty?.();
  const bytes=new Uint8Array(size);let offset=0;
  for(const part of parts){bytes.set(part,offset);offset+=part.length}
  const pdf=bytes.length>=5&&bytes[0]===37&&bytes[1]===80&&
@@ -73,7 +74,38 @@ async function retrieve(payload){
   if(!codeValid(code))return null;
   const source=new URL('/tra-cuu/DownloadHandler.ashx',BASE.misa);
   source.searchParams.set('Type','pdf');source.searchParams.set('Code',code);
-  return boundedPdf(await getUpstream(source.href));
+  const direct=await getUpstream(source.href);
+  let empty=false;
+  const pdf=await boundedPdf(direct,()=>{empty=true});
+  if(pdf)return pdf;
+  // MISA documents a separate time-token download URL. Only retry an
+  // empty successful response; never retry a CAPTCHA page, denial or 429.
+  if(!empty||direct.status!==200||/html/i.test(direct.headers.get('content-type')||''))return null;
+  const tokenResponse=await getUpstream('https://meinvoice.vn/tra-cuu/GetRequestTimeEnCode',{
+   headers:{accept:'text/plain,application/json'},signal:AbortSignal.timeout(5000)
+  });
+  if(!tokenResponse.ok||Number(tokenResponse.headers.get('content-length')||0)>4096||
+     /html/i.test(tokenResponse.headers.get('content-type')||''))return null;
+  const reader=tokenResponse.body?.getReader();
+  if(!reader)return null;
+  const decoder=new TextDecoder();let raw='',size=0;
+  for(;;){
+   const {done,value}=await reader.read();if(done)break;
+   size+=value.byteLength;
+   if(size>4096){await reader.cancel();return null}
+   raw+=decoder.decode(value,{stream:true});
+  }
+  raw+=decoder.decode();
+  // Official ViewInvoice browser example: Substring(55,8).
+  // https://doc.meinvoice.vn/ticket/Document/ViewInvoice.html
+  const ext=raw.slice(55,63);
+  if(!/^[A-Za-z0-9_-]{8}$/.test(ext)||/<\\s*(?:html|!doctype|script)\\b|captcha/i.test(raw))return null;
+  const documented=new URL('https://download.meinvoice.vn/downloadhandler.ashx');
+  documented.searchParams.set('type','pdf');
+  documented.searchParams.set('code',code);
+  documented.searchParams.set('viewer','1');
+  documented.searchParams.set('ext',ext);
+  return boundedPdf(await getUpstream(documented.href,{signal:AbortSignal.timeout(8000)}));
  }
  if(provider==='minvoice'){
   if(!codeValid(code)||!/^\d{10}(?:\d{2,3})?$/.test(seller))return null;

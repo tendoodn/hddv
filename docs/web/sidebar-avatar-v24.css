@@ -145,9 +145,7 @@ html.at-workspace-route[data-at-sidebar="collapsed"] #atSidebar .at-side-bottom:
  content:none!important;display:none!important;
 }
 
-html.at-workspace-route[data-at-sidebar="collapsed"] #atSidebar .at-side-bottom :is(.at-side-foot,#atSideDownloadBundle){
- display:none!important;
-}
+
 html.at-workspace-route[data-at-sidebar="collapsed"] #atSidebar .at-side-bottom > :not(#atSideLogout){
  display:none!important;
 }
@@ -274,18 +272,18 @@ html.at-workspace-route #atSidebar #atSidebarThemeToggle:hover::after{
    The reference selector above is never edited or overridden. */
 html.at-workspace-route #atSidebar :is(
  #atSideLogout,#extensionHeaderDownloadBtn,#appsHeaderDownloadBtn,
- #atSideDownloadBundle,#webLiteHeader),
+ #webLiteHeader),
 html.at-workspace-route body #results .exports :is(
  #exportAllZip,#exportExcel,#exportXml,#exportHtml){
  position:relative!important;isolation:isolate!important;
  overflow:hidden!important;--at-copied-led-rgb:239,68,68;
 }
-html.at-workspace-route #atSidebar :is(#atSideDownloadBundle,#webLiteHeader){
+html.at-workspace-route #atSidebar :is(#webLiteHeader){
  --at-copied-led-rgb:34,197,94;
 }
 html.at-workspace-route #atSidebar :is(
  #atSideLogout,#extensionHeaderDownloadBtn,#appsHeaderDownloadBtn,
- #atSideDownloadBundle,#webLiteHeader)::after,
+ #webLiteHeader)::after,
 html.at-workspace-route body #results .exports :is(
  #exportAllZip,#exportExcel,#exportXml,#exportHtml)::after{
  content:""!important;display:block!important;
@@ -307,7 +305,7 @@ html.at-workspace-route body #results .exports :is(
 }
 html.at-workspace-route #atSidebar :is(
  #atSideLogout,#extensionHeaderDownloadBtn,#appsHeaderDownloadBtn,
- #atSideDownloadBundle,#webLiteHeader):hover::after,
+ #webLiteHeader):hover::after,
 html.at-workspace-route body #results .exports :is(
  #exportAllZip,#exportExcel,#exportXml,#exportHtml):hover::after{
  animation-duration:2.6s!important;
@@ -317,23 +315,17 @@ html.at-workspace-route body #results .exports :is(
 /* Existing LED borders and theme animation stay unchanged. Every migrated
    control lifts one pixel without switching to white/raised hover fill. */
 html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar
- :is(#atSideLogout,#atSideDownloadBundle,
+ :is(#atSideLogout,
  #extensionHeaderDownloadBtn,#appsHeaderDownloadBtn,#webLiteHeader,#atSidebarThemeToggle){
  transition:transform .18s ease,background-color .18s ease,border-color .18s ease!important;
 }
 html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar
- :is(#atSideLogout,#atSideDownloadBundle,
+ :is(#atSideLogout,
  #extensionHeaderDownloadBtn,#appsHeaderDownloadBtn,#webLiteHeader,#atSidebarThemeToggle):hover{
  transform:translateY(-1px)!important;filter:none!important;
 }
-html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar
- .at-side-settings-tools :is(#extensionHeaderDownloadBtn,#appsHeaderDownloadBtn,#webLiteHeader):hover{
- background:var(--at-raised)!important;color:var(--at-ink)!important;
- -webkit-text-fill-color:var(--at-ink)!important;
- border-color:var(--at-border)!important;box-shadow:none!important;
-}
-html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar
- #atSideDownloadBundle:hover{background:var(--at-raised)!important}
+
+
 /* Single source for Sidebar navigation layers and raised hover.
    Xin chào uses the original 33px geometry defined above — only its layer is lower. */
 html.at-workspace-route:not(.autotax-auth-gated) #atSidebar .at-side-nav{

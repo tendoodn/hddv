@@ -153,3 +153,15 @@ test('R82 sidebar uses no collapsed footer stripe and keeps raised menu + 2x2 ma
  assert.ok(js.includes('ensureThemeLabel'));
  assert.ok(js.includes("querySelectorAll('.at-side-settings-tools .at-side-copy')"));
 });
+
+test('R84 greeting retains original dimensions; only layering may change',()=>{
+ const css=read('web/sidebar-avatar-v24.css');
+ const original=css.match(/html\\.at-workspace-route #atSidebar \\.at-side-greeting\\{([\\s\\S]*?)\\}/);
+ assert.ok(original,'Original greeting style must remain intact');
+ assert.match(original[1],/height:33px/);
+ assert.match(original[1],/padding:8px 7px 7px/);
+ assert.doesNotMatch(css,/height:43px!important/);
+ assert.doesNotMatch(css,/margin:10px 0 4px!important/);
+ for(const page of ['index.html','lite/index.html'])
+  assert.match(read(page),/sidebar-avatar-v24\\.css\\?v=20261124-greeting-r84/);
+});

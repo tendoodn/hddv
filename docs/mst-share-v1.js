@@ -152,6 +152,7 @@
  async function refresh(){
   const req=++refreshSequence;
   const auth=await client.auth.getSession();
+  if(req!==refreshSequence)return;
   const id=auth.data?.session?.user?.id||'';
   if(!id){
    // A temporarily empty session during token restoration is not sign-out.
@@ -171,7 +172,13 @@
   const newCapacity=Number(cap.data||0);
   const newGroups=Array.isArray(grp.data)?grp.data:[];
   const newMsts=assign.data||[];
-  const signature=JSON.stringify([id,newCapacity,newGroups,newMsts]);
+  // Reordering server rows or refreshing a personal MST catalog must not
+  // replace group buttons while a member is clicking them.
+  const normalizedGroups=newGroups.map(g=>({
+   id:g.id,name:g.name,owner_id:g.owner_id,status:g.status,
+   shared_msts:[...(g.shared_msts||[])].sort()
+  })).sort((a,b)=>String(a.id).localeCompare(String(b.id)));
+  const signature=JSON.stringify([id,newCapacity,normalizedGroups]);
   const changed=!ready||signature!==renderSignature;
   if(userId&&userId!==id){active='';details.hidden=true;closeDialog();}
   userId=id;capacity=newCapacity;groups=newGroups;ownMsts=newMsts;
@@ -276,7 +283,8 @@
    refreshSequence++;detailsSequence++;renderSignature='';
    ready=false;requestedShare=false;userId='';groups=[];ownMsts=[];capacity=0;active='';
    details.hidden=true;tab.hidden=true;panel.hidden=true;basicInvites.hidden=true;basicInvites.replaceChildren();
-  }else if(event==='SIGNED_IN'){
+  }else if(['SIGNED_IN','INITIAL_SESSION','TOKEN_REFRESHED','USER_UPDATED'].includes(event)){
+   // Initial session restoration can complete without a SIGNED_IN event.
    queueMicrotask(()=>void run(refresh));
   }
  });

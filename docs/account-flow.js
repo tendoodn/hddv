@@ -22,8 +22,8 @@
   if(/same_password|new password should be different/.test(str))return 'Mật khẩu mới phải khác mật khẩu cũ.';
   if(/session_not_found|session expired|jwt expired|auth session missing|refresh token/.test(str))return 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.';
   if(/network|failed to fetch|fetch failed|timeout/.test(str))return 'Không kết nối được máy chủ. Vui lòng kiểm tra mạng và thử lại.';
-  if(/not_team_owner/.test(str))return 'Chỉ trưởng nhóm được thực hiện thao tác này.';
-  if(/team_access_denied/.test(str))return 'Bạn không có quyền truy cập nhóm.';
+  if(/not_share_owner/.test(str))return 'Chỉ trưởng nhóm chia sẻ MST được thực hiện thao tác này.';
+  if(/not_share_member/.test(str))return 'Bạn không có quyền truy cập MST chia sẻ.';
   if(/[À-ỹ]/.test(raw))return String(error?.message||error||fallback);
   return fallback;
  }
@@ -50,8 +50,8 @@
  // Khi cả hai loại đều hết, chỉ giữ loại đã chọn cuối cùng.
  function quotaModes(entitlements){
   const e=entitlements||{},invoice=e.packages?.invoice||{},mst=e.packages?.mst||{};
-  const invoiceUsable=Number(invoice.remaining||0)+Number(e.team_invoice_spendable_remaining||0)>0;
-  const mstUsable=Number(mst.active_quantity||0)+Number(e.team_mst_count||0)>0;
+  const invoiceUsable=Number(invoice.remaining||0)>0;
+  const mstUsable=Number(mst.active_quantity||0)+(Array.isArray(e.share_profiles)?e.share_profiles.length:0)>0;
   const last=e.mode==='invoice'?'invoice':'mst';
   const options=invoiceUsable&&mstUsable?['mst','invoice']:
    mstUsable?['mst']:invoiceUsable?['invoice']:[last];
@@ -62,28 +62,24 @@
  // Lấy số liệu từ RPC xác nhận giao dịch, không tính từ số hóa đơn tìm thấy
  // hoặc chênh lệch số dư có thể thay đổi vì những phiên khác.
  function createScanQuotaCounter(){
-  const totals={group:0,personal:0,charged:0,reread:0,mst:0,groupMst:0,denied:0,batches:0};
+  const totals={personal:0,charged:0,reread:0,mst:0,shared:0,denied:0,batches:0};
   const safe=v=>{const n=Number(v);return Number.isFinite(n)&&n>0?Math.floor(n):0};
   function add(data){
    if(!data||typeof data!=='object')return;
-   const group=safe(data.team_deducted);
    const charged=safe(data.deducted);
-   const personal=data.personal_deducted===undefined?Math.max(0,charged-group):safe(data.personal_deducted);
-   totals.group+=group;
-   totals.personal+=personal;
+   totals.personal+=safe(data.personal_deducted??charged);
    totals.charged+=charged;
    totals.reread+=safe(data.previously_deducted);
+   totals.shared+=safe(data.shared_reads);
    totals.mst+=safe(data.recorded_without_charge);
-   totals.groupMst+=safe(data.team_mst_reads);
    totals.denied+=safe(data.denied);
    totals.batches++;
   }
   function summary(){
-   return 'TỔNG KẾT PHIÊN QUÉT: Trừ '+totals.charged+' lượt số tờ'+
-    ' (hạn mức nhóm: '+totals.group+', cá nhân: '+totals.personal+'). '+
+   return 'TỔNG KẾT PHIÊN QUÉT: Trừ '+totals.charged+' lượt số tờ cá nhân. '+
     'Đọc lại không trừ: '+totals.reread+' hóa đơn. '+
-    'Đọc bằng gói MST (không trừ số tờ): '+totals.mst+' hóa đơn'+
-    (totals.groupMst?', trong đó MST nhóm: '+totals.groupMst:'')+
+    'Đọc bằng MST không trừ số tờ: '+totals.mst+' hóa đơn'+
+    (totals.shared?', trong đó MST chia sẻ: '+totals.shared:'')+
     '. Không đủ quyền/lượt: '+totals.denied+' hóa đơn.';
   }
   return {add,summary,getTotals:()=>({...totals})};

@@ -20,7 +20,8 @@
   el.classList.toggle('error',bad);
  };
  const run=async task=>{try{await task()}catch(error){message(String(error?.message||error),true)}};
- let userId='',capacity=0,groups=[],ownMsts=[],active='',currentMember=null,sequence=0;
+ let userId='',capacity=0,groups=[],ownMsts=[],active='',currentMember=null;
+ let refreshSequence=0,detailsSequence=0,renderSignature='';
  let ready=false,requestedShare=false;
  const details=$('atShareDetails'),dialog=$('atShareMstDialog');
  // Invitations must remain actionable even if the invited member owns no MST package.
@@ -34,8 +35,8 @@
  const selectedGroup=()=>groups.find(g=>g.id===active);
  const owner=g=>g?.owner_id===userId;
  const setView=open=>{
-  const dashboard=$('dashboard');if(!dashboard||dashboard.hidden)return;
   requestedShare=Boolean(open);
+  const dashboard=$('dashboard');if(!dashboard||dashboard.hidden)return;
   if(open&&!ready){
    // Parent iframe can request Share before Supabase returns entitlements.
    // Render stable loading text; resolve the request once, without click loops.
@@ -110,14 +111,14 @@
  };
  async function openGroup(){
   const group=selectedGroup();if(!group)return;
-  const ticket=++sequence;
+  const ticket=++detailsSequence;
   details.hidden=false;
   $('atShareInvite').hidden=!owner(group);
   $('atShareLeave').hidden=owner(group);
   $('atShareDelete').hidden=!owner(group);
   const rows=$('atShareMemberRows');rows.replaceChildren();
   const people=await rpc('autotax_share_members_list_v1',{p_group:group.id});
-  if(ticket!==sequence||details.hidden||active!==group.id)return;
+  if(ticket!==detailsSequence||details.hidden||active!==group.id)return;
   for(const p of people||[]){
    const row=element('tr');
    row.append(element('td',p.display_name||'Thành viên'));
@@ -149,28 +150,37 @@
   }
  }
  async function refresh(){
-  const req=++sequence;
+  const req=++refreshSequence;
   const auth=await client.auth.getSession();
   const id=auth.data?.session?.user?.id||'';
-  if(!id){ready=false;requestedShare=false;userId='';capacity=0;groups=[];active='';details.hidden=true;tab.hidden=true;panel.hidden=true;basicInvites.hidden=true;basicInvites.replaceChildren();return}
+  if(!id){
+   // A temporarily empty session during token restoration is not sign-out.
+   // Preserve the pending share request; the SIGNED_IN event retries it.
+   if(requestedShare&&!ready)message('Đang xác minh phiên Chia sẻ MST…');
+   return;
+  }
   const [cap,grp,assign]=await Promise.all([
    client.rpc('autotax_share_capacity_v1'),
    client.rpc('autotax_share_groups_list_v1'),
    client.from('addon_mst_assignments').select('mst,display_name,mst_allowed').eq('user_id',id)
   ]);
-  if(req!==sequence)return;
+  if(req!==refreshSequence)return;
   if(cap.error)throw cap.error;
   if(grp.error)throw grp.error;
   if(assign.error)throw assign.error;
-  userId=id;capacity=Number(cap.data||0);
-  groups=Array.isArray(grp.data)?grp.data:[];
-  ownMsts=assign.data||[];
-  ready=true;
+  const newCapacity=Number(cap.data||0);
+  const newGroups=Array.isArray(grp.data)?grp.data:[];
+  const newMsts=assign.data||[];
+  const signature=JSON.stringify([id,newCapacity,newGroups,newMsts]);
+  const changed=!ready||signature!==renderSignature;
+  if(userId&&userId!==id){active='';details.hidden=true;closeDialog();}
+  userId=id;capacity=newCapacity;groups=newGroups;ownMsts=newMsts;
+  renderSignature=signature;ready=true;
   tab.hidden=capacity<=0;
-  if(capacity<=0){panel.hidden=true;details.hidden=true;active='';}
-  putGroups();
+  if(capacity<=0){details.hidden=true;active='';}
+  if(changed)putGroups(); // Preserve live buttons on identical refreshes.
   if(requestedShare)setView(true);
-  if(active&&groups.some(g=>g.id===active)&&!details.hidden)await openGroup();
+  if(changed&&active&&groups.some(g=>g.id===active)&&!details.hidden)await openGroup();
  }
  const passwordDialog=mst=>new Promise(resolve=>{
   const dlg=element('dialog');dlg.className='autotax-signup-dialog';
@@ -207,6 +217,10 @@
  }
  $('autotaxBasicTab')?.addEventListener('click',()=>setView(false));
  tab.addEventListener('click',()=>setView(true));
+ // Parent navigation is a state event, not click() on an invisible tab.
+ document.addEventListener('autotax:account-panel-change',event=>{
+  setView(event.detail?.panel==='share');
+ });
  $('atShareRefresh').addEventListener('click',()=>void run(refresh));
  $('atShareNew').addEventListener('click',()=>{
   if(capacity<1){message('Cần gói MST còn hiệu lực.',true);return}
@@ -259,8 +273,11 @@
  document.addEventListener('autotax-web-user-ready',()=>void run(refresh));
  client.auth.onAuthStateChange(event=>{
   if(event==='SIGNED_OUT'){
-   sequence++;ready=false;requestedShare=false;userId='';groups=[];ownMsts=[];capacity=0;active='';
+   refreshSequence++;detailsSequence++;renderSignature='';
+   ready=false;requestedShare=false;userId='';groups=[];ownMsts=[];capacity=0;active='';
    details.hidden=true;tab.hidden=true;panel.hidden=true;basicInvites.hidden=true;basicInvites.replaceChildren();
+  }else if(event==='SIGNED_IN'){
+   queueMicrotask(()=>void run(refresh));
   }
  });
  tab.hidden=true;void run(refresh);

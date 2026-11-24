@@ -14,9 +14,13 @@
  for(const el of [aside,backdrop,edge,square])
   if(el.parentElement!==document.body)document.body.appendChild(el);
 
+ // Keep the last desktop rail preference when crossing mobile breakpoints.
+ // A resize inside the same layout must never undo a user's manual close.
+ let previousMobile=mobile(),desktopExpanded=root.dataset.atSidebar!=='collapsed';
  const setExpanded=expanded=>{
   const open=Boolean(expanded);
   const onPhone=mobile();
+  if(!onPhone)desktopExpanded=open;
   root.dataset.atSidebar=open?'expanded':'collapsed';
   for(const element of [edge,square]){
    element.setAttribute('aria-expanded',String(open));
@@ -58,5 +62,10 @@
  document.addEventListener('keydown',event=>{
   if(event.key==='Escape'&&mobile()&&root.dataset.atSidebar==='expanded')setExpanded(false);
  });
- window.addEventListener('resize',()=>setExpanded(!mobile()));
+ window.addEventListener('resize',()=>{
+  const nextMobile=mobile();
+  if(nextMobile===previousMobile)return;
+  previousMobile=nextMobile;
+  setExpanded(nextMobile?false:desktopExpanded);
+ });
 })();

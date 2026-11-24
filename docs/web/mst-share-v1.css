@@ -48,14 +48,15 @@ html.at-user-embed[data-at-ui-theme] #autotaxSharePanel :is(th,td){
 html.at-user-embed[data-at-ui-theme] #autotaxSharePanel th{
  background:var(--at-account-modal-inset)!important;
 }
-html.at-user-embed[data-at-ui-theme] #autotaxSharePanel .autotax-share-gear{
+html.at-user-embed[data-at-ui-theme] body #autotaxSharePanel table td:nth-child(3){text-align:center}
+html.at-user-embed[data-at-ui-theme] body #autotaxSharePanel table button.autotax-share-gear{
  display:inline-grid!important;place-items:center;
- width:36px!important;min-width:36px!important;height:36px!important;
+ width:32px!important;min-width:32px!important;height:32px!important;min-height:32px!important;max-height:32px!important;
  padding:0!important;margin:0!important;border:0!important;
- border-radius:0!important;background:transparent!important;
+ border-radius:0!important;background:transparent!important;background-image:none!important;
  color:var(--at-account-modal-muted)!important;
  -webkit-text-fill-color:var(--at-account-modal-muted)!important;
- box-shadow:none!important;outline:none;font:24px/1 Arial,sans-serif!important;
+ box-shadow:none!important;outline:none;font:23px/1 Arial,sans-serif!important;filter:none!important;transform:none!important;
  cursor:pointer;
 }
 html.at-user-embed[data-at-ui-theme] #autotaxSharePanel .autotax-share-gear::before,

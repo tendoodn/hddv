@@ -253,12 +253,6 @@ async function refresh(){
   $("rereadNote").hidden=!license.can_reread_charged_invoices;
   const modeCounts={invoice:Number(invoice.remaining||0),mst:Number(mst.active_quantity||0)+shareProfiles.length};
   const spendableInvoice=modeCounts.invoice>0,spendableMst=modeCounts.mst>0;
-  $("modeSection").hidden=false;
-  for(const option of $("usageMode").options){
-   const visible=modeChoice.options.includes(option.value);
-   option.hidden=!visible;option.disabled=!visible;
-  }
-  $("usageMode").disabled=modeChoice.options.length<2;
   const selectedCard=$(selected==='invoice'?'invoicePlanCard':'mstPlanCard');
   const otherCard=$(selected==='invoice'?'mstPlanCard':'invoicePlanCard');
   for(const card of [selectedCard,otherCard])card.classList.remove('is-selected-mode','is-other-mode');
@@ -267,11 +261,6 @@ async function refresh(){
   $('invoicePlanCard').classList.toggle('is-exhausted',!spendableInvoice);
   $('mstPlanCard').classList.toggle('is-exhausted',!spendableMst);
   selectedCard.setAttribute('aria-current','true');otherCard.removeAttribute('aria-current');
-  $("usageMode").value=selected;
-
-  $("usageMode").title=modeChoice.options.length===2?
-    'Có quyền MST và số tờ. Hai chế độ không chạy đồng thời.':
-    'Chế độ được chọn tự động theo gói hiện có.';
   $("trialArea").hidden=!!license.ever_had_package||!!license.trial_used||!!license.allowed;
   $("trialStatus").textContent=license.trial_used?"Email đã nhận dùng thử trước đây.":"";
   await loadPackages(session.user.id);
@@ -291,7 +280,6 @@ async function refresh(){
   // Background/transient failures should not blank the existing dashboard.
   if(!state){
    $("trialArea").hidden=true;
-   $("modeSection").hidden=true;
    $("packageList").replaceChildren();
   }
   if(isPendingV32Backend(error)){
@@ -675,10 +663,9 @@ $("trialBtn").addEventListener("click",()=>action("trialBtn",async()=>{
  await refresh();
  showMessage("Dùng thử 7 ngày đã kích hoạt: 1 MST + 100 hóa đơn. Hạn đến "+vnDate(granted.expires_at));
 }));
-$("usageMode").addEventListener("change",async e=>{
- const selected=e.target.value;
- try{await rpc("autotax_set_usage_mode_v118",{p_mode:selected});await refresh()}
- catch(error){showMessage(prettyError(error),true);e.target.value=state?.mode||"mst"}
+window.addEventListener('message',event=>{
+ if(event.source!==window.parent||event.origin!==location.origin||event.data?.type!=='autotax:usage-mode-changed')return;
+ void refresh();
 });
 $("closePaymentBtn").addEventListener("click",()=>{
  if($("paymentArea").dataset.atCheckoutOwner==='tendoo365')return;

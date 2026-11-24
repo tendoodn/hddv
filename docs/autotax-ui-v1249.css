@@ -121,25 +121,6 @@ body:has(#liteResults) #results>#localCacheRecoveryLine:not([hidden]){
   background:transparent!important;border:0!important;box-shadow:none!important;
   white-space:normal!important;overflow:visible!important;text-overflow:clip!important;
 }
-/* MST creation and license switches live inside one compact bordered row. */
-#mstProfilesWeb .mst-quick-row{
-  box-sizing:border-box;display:flex;align-items:center;flex-wrap:wrap;
-  width:100%;gap:8px;min-height:52px;margin:7px 0 9px!important;
-  padding:7px 10px!important;background:#fff;
-  border:1px solid #edc1c6;border-radius:11px;
-}
-#mstProfilesWeb .mst-quick-row #webAddMstForm{margin:0!important;flex:0 0 auto}
-#mstProfilesWeb .mst-quick-row #mstAllowControls{
-  margin:0!important;padding:0!important;border:0!important;border-radius:0!important;
-  min-width:0;flex:1 1 300px;
-}
-#mstProfilesWeb .mst-quick-row .actions{gap:6px!important;margin:0!important}
-#mstProfilesWeb .mst-quick-row button{min-height:36px!important;padding:7px 11px!important}
-@media(max-width:520px){
-  #mstProfilesWeb .mst-quick-row{padding:7px!important;gap:6px}
-  #mstProfilesWeb .mst-quick-row #mstAllowControls{flex-basis:100%}
-}
-
 /* AutoTax 1.2.4.11: matching hover shake, readable results, clear CAPTCHAs. */
 @keyframes autotaxHoverWiggle{0%,100%{transform:translateY(-2px) rotate(0deg)}25%{transform:translateY(-3px) rotate(-.7deg)}70%{transform:translateY(-2px) rotate(.7deg)}}
 @keyframes autotaxGreetPulse{0%,100%{opacity:1}50%{opacity:.53}}

@@ -178,7 +178,7 @@ test('Sidebar geometry and 2x2 controls have one definition, no icon glyphs',()=
  for(const page of ['index.html','lite/index.html']){
   const html=read(page);
   assert.equal((html.match(/id="atSideDownloadBundle"/g)||[]).length,1);
-  assert.ok(html.includes('sidebar-avatar-v24.css?v=20261124-sidebar-r90'));
+  assert.ok(html.includes('sidebar-avatar-v24.css?v=20261124-sidebar-r93'));
   assert.ok(html.includes('sidebar-avatar-v24.js?v=20261124-sidebar-r86'));
   assert.ok(html.includes('title="Mua gói sử dụng"'));
   assert.ok(html.includes('>Tạo Shortcut</span>'));
@@ -207,7 +207,7 @@ test('Greeting retains original size with no appended override',()=>{
  assert.ok(!css.includes('margin:10px 0 4px!important'));
  assert.equal(css.split('html.at-workspace-route:not(.autotax-auth-gated) #atSidebar .at-side-greeting{').length-1,0);
  for(const page of ['index.html','lite/index.html'])
-  assert.ok(read(page).includes('sidebar-avatar-v24.css?v=20261124-sidebar-r90'));
+  assert.ok(read(page).includes('sidebar-avatar-v24.css?v=20261124-sidebar-r93'));
 });
 
 test('R85a one chevron only, no retired inner hamburger',()=>{
@@ -336,7 +336,7 @@ test('R89 physically removes legacy group CSS while keeping new sharing controls
  for(const page of ['index.html','lite/index.html']){
   assert.ok(read(page).includes(releaseAsset('account-contrast-r31.css')));
  }
- assert.match(read('web/account-embedded.html'),/mst-share-v1\.css\?v=20261124-share-r91/);
+ assert.match(read('web/account-embedded.html'),/mst-share-v1\.css\?v=20261124-share-r93/);
 });
 
 test('R90 compact rail preserves direct actions and one scroll surface',()=>{
@@ -386,7 +386,7 @@ test('Excel and MST release versions follow checked-in root; no retired sheet se
  for(const old of ['mstProfilesWeb','mstGrantUnlock','mstList','mstProfileDialog','mstPermissionSearch']){
   assert.ok(!portal.includes(old)&&!customer.includes(old)&&!css.includes(old),old);
  }
- assert.match(portal,/id="usageMode"/);
+ assert.doesNotMatch(portal,/id="usageMode"|portal-mode-toolbar/);
  assert.match(nav,/AutoTaxQueryControls\?\.openMst/);
  assert.match(query,/openMst\}/);
  for(const p of ['index.html','lite/index.html']){
@@ -425,4 +425,14 @@ test('Ledger assets are full-only and root PWA version matches',()=>{
  for(const name of ['invoice-ledger-v1.css','invoice-ledger-v1.js']){
   const token=releaseAsset(name);assert.ok(sw.includes(token));assert.ok(!lite.includes(name));assert.ok(!liteSw.includes(name));
  }
+});
+
+test('R93 one sidebar mode selector and no retired account toolbar',()=>{
+ for(const page of ['index.html','lite/index.html']){
+  const html=read(page);assert.match(html,/id="atSideGreeting"[^>]*>.*?<\/div>\s*<div id="modeSection"/);assert.equal((html.match(/id="usageMode"/g)||[]).length,1);
+ }
+ assert.doesNotMatch(read('customer.js'),/\$\("usageMode"\)|\$\("modeSection"\)/);
+ assert.match(read('web/web.js'),/autotax_set_usage_mode_v118/);
+ assert.match(read('web/web.js'),/usage-mode-changed/);
+ assert.doesNotMatch(read('autotax-ui-v1249.css'),/#mstProfilesWeb/);
 });

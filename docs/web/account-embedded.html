@@ -111,11 +111,6 @@ input:not([type=checkbox]):focus,select:focus{outline:2px solid #e6001240;border
 @media(prefers-reduced-motion:reduce){.web-search-blink{animation:none;will-change:auto}}
 @media(max-width:430px){.portal-header-actions{display:grid;grid-template-columns:1fr 1fr;width:100%}.portal-header-actions a{justify-content:center;text-align:center;padding:9px 6px;font-size:12px}}
 
-.portal-mode-toolbar{margin:12px 0;border-top:1px solid var(--tendoo-line);padding-top:10px}
-#modeSection{display:grid;grid-template-columns:auto minmax(130px,250px);align-items:center;gap:6px 12px}
-#modeSection[hidden]{display:none!important}
-#modeSection label{margin:0;font-weight:750;color:inherit}
-#modeSection p{grid-column:1/-1;font-size:12px;margin:0 0 4px}
 .portal-quick-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
 .portal-quick-actions button{min-width:0;white-space:nowrap;padding:9px 5px}
 #passwordPanel{border-color:var(--tendoo-line)}
@@ -213,8 +208,6 @@ header .portal-header-actions{display:flex;align-items:center;gap:8px;width:auto
 @media(prefers-reduced-motion:reduce){.web-search-blink{animation:none}}
 @media(max-width:640px){.portal-head-tools{width:100%;justify-content:flex-end}.portal-head-tools .autotax-primary-nav button{font-size:10px;padding:7px 6px}.portal-header-actions{flex-wrap:wrap}.portal-header-actions a{white-space:normal;font-size:11px}}
 
-.portal-mode-toolbar{display:flex;align-items:center;justify-content:flex-end;gap:9px;flex-wrap:wrap}
-.portal-mode-toolbar #licenseTitle{font-size:12px;line-height:1.3;min-width:0;margin:0}
 
 
 #headerLogoutBtn[hidden]{display:none!important}
@@ -234,17 +227,11 @@ header .portal-header-actions{display:flex;align-items:center;gap:8px;width:auto
 #webSearchLink{box-sizing:border-box!important;min-height:40px!important;max-width:100%;padding:9px 13px!important;line-height:1.25!important;white-space:normal!important;text-align:center!important;overflow-wrap:break-word!important}
 #webSearchLink .autotax-web-link-copy{display:block;transform:none!important;font-size:clamp(10px,1.1vw,13px)!important;line-height:1.35!important;white-space:normal!important;max-width:100%}
 
-/* V1.2.2 unified account popup skin: matches dark Web login/signup. */
-.autotax-signup-dialog{box-sizing:border-box!important;width:min(450px,calc(100vw - 20px))!important;max-height:calc(100dvh - 22px)!important;overflow:auto;background:#191a21!important;color:#f7f7f9!important;border:1px solid #51515b!important;border-radius:17px!important;box-shadow:0 30px 80px #0009!important;padding:17px 20px!important}
-.autotax-signup-dialog::backdrop{background:#050509c9!important}
-.autotax-signup-dialog label,.autotax-signup-dialog h2{color:#f7f7f9!important}
-.autotax-signup-dialog p,.autotax-signup-dialog .muted,.autotax-signup-dialog small{color:#d1d5db!important}
-.autotax-signup-dialog input:not([type="file"]){box-sizing:border-box;background:#272831!important;color:#fff!important;border:1px solid #50505b!important;border-radius:9px!important;min-height:41px!important;padding:9px 11px!important}
-.autotax-signup-dialog input:not([type=checkbox]):focus{outline:2px solid #e1697e!important;outline-offset:1px}
+/* Account popup geometry; colors supplied by account-theme and account-contrast. */
+.autotax-signup-dialog{box-sizing:border-box!important;width:min(450px,calc(100vw - 20px))!important;max-height:calc(100dvh - 22px)!important;overflow:auto;border-radius:17px!important;padding:17px 20px!important}
+.autotax-signup-dialog::backdrop{background:#05050999}
 .autotax-signup-dialog .actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}
 .autotax-signup-dialog .actions button{white-space:normal!important;min-height:41px!important;border-radius:9px!important}
-.autotax-signup-dialog button:not(.secondary){background:#c12c43!important;color:#fff!important;border-color:#c12c43!important}
-.autotax-signup-dialog button.secondary{background:#30313b!important;color:#fff!important;border-color:#5c5863!important}
 @media(max-width:480px){.autotax-signup-dialog{padding:15px 14px!important}}
 
 /* V1.2.2: account page has a single return-to-search action and an admin-only link. */
@@ -381,7 +368,6 @@ html.at-user-embed .portal-account-head {margin-top:0!important}
 </style>
 
 <style id="at-no-admin-discovery-v8">#adminLink,#adminFooterLink{display:none!important}</style>
-<link rel="stylesheet" href="/web/account-theme-v11.css?v=20261124-settings-r92">
 <script defer src="/brand-browser-v13.js?v=20261121-brand-icon17"></script>
 <link rel="stylesheet" href="/ui-v15.css?v=20261124-unified-r76">
 <link rel="stylesheet" href="/web/liquid-glass-v17.css?v=20261121-glass-login-v17">
@@ -392,7 +378,8 @@ html.at-user-embed .portal-account-head {margin-top:0!important}
 <script defer src="/web/mobile-display-r25.js?v=20261123-r25"></script>
 <script defer src="/assets/content-protection-v1.js?v=20261123-r25"></script>
 <link rel="stylesheet" href="/web/ux-fixes-v132.css?v=20261121-ux132">
-<link rel="stylesheet" href="/web/account-contrast-r31.css?v=20261124-settings-r92">
+<link rel="stylesheet" href="/web/account-contrast-r31.css?v=20261124-settings-r93">
+<link rel="stylesheet" href="/web/account-theme-v11.css?v=20261124-settings-r93">
 </head>
 <body>
 <div id="atLiquidGlass" aria-hidden="true"></div>
@@ -462,7 +449,7 @@ html.at-user-embed .portal-account-head {margin-top:0!important}
 <button id="passwordOpenBtn" type="button">Đổi mật khẩu</button>
   </div>
    
-  <div class="portal-mode-toolbar"><span id="modeSection" hidden><label for="usageMode">Chế độ sử dụng</label><select id="usageMode"><option value="mst">Chỉ sử dụng MST</option><option value="invoice">Chỉ sử dụng số tờ</option></select></span><h2 id="licenseTitle" class="autotax-license-notice" hidden>Đang tải quyền sử dụng…</h2></div>
+  <h2 id="licenseTitle" class="autotax-license-notice" hidden>Đang tải quyền sử dụng…</h2>
   <div class="grid">
    <div class="plan stat" id="invoicePlanCard" data-plan-family="invoice"><small>Hóa đơn còn lại / tổng đã mua</small><strong id="invoiceBalance">—</strong><small>Các lần mua được cộng dồn</small><small id="rereadNote" hidden>Hết lượt mới vẫn được đọc lại hóa đơn đã khấu trừ.</small></div>
    <div class="plan stat" id="mstPlanCard" data-plan-family="mst"><small>Số MST đang được quản lý</small><strong id="mstCapacity">—</strong><small id="mstExpiry">—</small></div>
@@ -602,17 +589,17 @@ html.at-user-embed .portal-account-head {margin-top:0!important}
 <script src="./profile-credential.js?v=20261108password12454"></script>
 
 <script src="./account-flow.js?v=20261107pass8"></script>
-<script src="./customer.js?v=20261124-settings-r92&amp;payment=20261124-session-r69&amp;success=20261116autoclose1&amp;gift=off&amp;ui=manualv15&amp;auth=forcechange-r62"></script>
+<script src="./customer.js?v=20261124-settings-r93&amp;payment=20261124-session-r69&amp;success=20261116autoclose1&amp;gift=off&amp;ui=manualv15&amp;auth=forcechange-r62"></script>
  <script src="/tendoo365-checkout-v126.js?v=20261124-unified-r76" defer></script>
 <script src="./account-settings-v120.js?v=20261123-avatar-r28"></script>
 <script src="./combo-portal-v118.js?v=1118combo3"></script>
-<link rel="stylesheet" href="./mst-share-v1.css?v=20261124-share-r91">
-<script src="../mst-share-v1.js?v=20261124-share-r91"></script>
+<link rel="stylesheet" href="./mst-share-v1.css?v=20261124-share-r93">
+<script src="../mst-share-v1.js?v=20261124-share-r93"></script>
 <script src="./extension-link-v118.js?v=20261116folder12302"></script>
 <script src="./customer-feedback.js?v=116"></script>
-<script src="./password-toggle.js?v=20261124-settings-r92"></script>
+<script src="./password-toggle.js?v=20261124-settings-r93"></script>
 <script src="/site-footer-v124.js?v=20261121-ux23"></script>
-<script src="/web/account-route-panels.js?v=20261124-settings-r92"></script>
+<script src="/web/account-route-panels.js?v=20261124-settings-r93"></script>
 <script src="./release-notice-v128.js?v=20261111cost1"></script>
 <script src="../dialog-lock-v122.js?v=1220"></script><script src="/autotax-brand-contrast-v126.js?v=20261121-originalkeep-v15"></script>
 <script id="at-user-embed-bridge">(()=>{

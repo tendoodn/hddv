@@ -591,7 +591,7 @@ for(const retired of ['mstProfilesWeb','mstWebCount','mstGrantUnlock','mstPermis
  assert(!accountContrast.includes(retired),'Retired MST account CSS: '+retired);
  assert(!accountCustomer.includes(retired),'Retired MST account JS: '+retired);
 }
-assert(embeddedAccount.includes('id="usageMode"'),'Standalone usage mode missing');
+assert(!embeddedAccount.includes('id="usageMode"')&&!embeddedAccount.includes('portal-mode-toolbar'),'Retired account mode toolbar still present');
 assert(!accountCustomer.includes('loadMstAssignments'),'Old account MST RPC/render flow still active');
 // R41: behavioral navigation and branded splash regression contract.
 for(const route of ['index.html','lite/index.html']){

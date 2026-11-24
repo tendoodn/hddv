@@ -15,7 +15,7 @@
   if(guest()||!inboxDialog||!inboxFrame)return;
   returnFocus=document.activeElement;
   closeMobile();
-  const src='/web/account-embedded.html?build=20261124-settings-r92&embedded=1&panel=inbox&ui_theme='+accountTheme();
+  const src='/web/account-embedded.html?build=20261124-settings-r93&embedded=1&panel=inbox&ui_theme='+accountTheme();
   if(inboxFrame.getAttribute('src')==='about:blank')inboxFrame.src=src;
   else inboxFrame.contentWindow?.postMessage(
    {type:'autotax:show-account-panel',panel:'inbox'},location.origin);
@@ -134,7 +134,7 @@
   if(next==='settings'){
    selectedAccountPanel=['account','share'].includes(panel)?panel:'account';
    const special=panel&&!['account','share'].includes(panel);
-   const src='/web/account-embedded.html?build=20261124-settings-r92&embedded=1&ui_theme='+accountTheme()
+   const src='/web/account-embedded.html?build=20261124-settings-r93&embedded=1&ui_theme='+accountTheme()
     +(panel?'&panel='+encodeURIComponent(panel):'');
    if(frame.getAttribute('src')==='about:blank'||(special&&frame.getAttribute('src')!==src)){
     accountFrameLoaded=false;

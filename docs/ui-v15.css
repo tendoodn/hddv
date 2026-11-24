@@ -79,16 +79,6 @@ html[data-at-theme="dark"] #notice.is-success:not([hidden]){
  color:#73f2a9!important;-webkit-text-fill-color:#73f2a9!important;
  background:#183226!important;border-color:#4b9d76!important
 }
-/* Use the registered theme rather than OS and keep native selects readable. */
-html[data-at-theme="light"] #usageMode,html[data-at-theme="light"] #modeSection select,
-html[data-at-theme="light"] #usageMode option{
- background:#fff!important;color:#182232!important;-webkit-text-fill-color:#182232!important
-}
-html[data-at-theme="dark"] #usageMode,html[data-at-theme="dark"] #modeSection select,
-html[data-at-theme="dark"] #usageMode option{
- background:#252a33!important;color:#f4f6fa!important;-webkit-text-fill-color:#f4f6fa!important
-}
-html[data-at-theme] #usageMode:disabled{opacity:.95!important}
 /* Show only navigation appropriate to the device; mobile keeps a fixed drawer. */
 @media(max-width:900px),(max-width:1100px) and (pointer:coarse){
  html.at-workspace-route:not(.autotax-auth-gated) body>main.wrap{

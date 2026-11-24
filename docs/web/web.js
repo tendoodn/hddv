@@ -25,6 +25,7 @@ window.AutoTaxSharedMstVault?.setAuthProvider(async()=>{
  return {userId:session?.user?.id,token:session?.access_token};
 });
 let account=null,govtToken='',govtMst='',captchaKey='',captchaValue='',captchaUrl='',captchaMode='pending',captchaIssuedAt=0,captchaSession='',captchaRecognitionScore=null,rows=[],details=new Map();
+let modePending=false,modeOptions=[];
 let busy=false,stopped=false,selectedMode='mst',profileMsts=[],profileAllowedMsts=[],sharedAllowedMsts=[],searchedBothKinds=false;
 let mstGrantReturnPending=false;
 window.AutoTaxTier=window.AutoTaxTier||Object.freeze({free_only:false,free_active:false});
@@ -486,7 +487,8 @@ async function refreshAccountCore(epoch){
      previousAccount?.updated_at!==account?.updated_at)
    window.AutoTaxWebAccount?.sync(account);
   if(!account){
-   syncTierUi({free_only:false,free_active:false});
+    modeOptions=[];syncUsageMode();
+    syncTierUi({free_only:false,free_active:false});
    profileMsts=[];profileAllowedMsts=[];sharedAllowedMsts=[];profileDisplayNames.clear();
    void window.GdtVault?.setUser(null,[])?.catch(error=>
     console.warn('Chưa khóa được bộ chọn MST:',error.message));
@@ -575,8 +577,9 @@ async function refreshAccountCore(epoch){
   }
   // Server has already applied the persisted automatic switch.
   const choice=window.AutoTaxAccountFlow.quotaModes(ent.data);
-  // Usage mode is now configured only in the embedded account panel.
   selectedMode=isTracuuOnly()?'mst':choice.selected;
+   modeOptions=isTracuuOnly()?['mst']:choice.options;
+   syncUsageMode();
   // A borrowed MST is a read-only alias of the leader's profile even if this
   // member previously saved the same tax ID independently.
   const merged=new Map(ownProfiles.map(x=>[normalizedMst(x.mst),{...x,source:'personal'}]));
@@ -1173,7 +1176,32 @@ window.WebInvoiceApp={
   }
  }
 };
+function syncUsageMode(){
+ const box=$('modeSection'),select=$('usageMode');
+ if(!box||!select)return;
+ box.hidden=!account?.id||modeOptions.length===0;
+ for(const option of select.options){option.hidden=!modeOptions.includes(option.value);option.disabled=option.hidden;}
+ select.value=selectedMode;
+ select.disabled=modePending||modeOptions.length<2;
+}
+async function changeUsageMode(){
+ const select=$('usageMode'),next=select?.value,userId=account?.id;
+ if(!userId||modePending||busy||!modeOptions.includes(next)||next===selectedMode){syncUsageMode();return;}
+ modePending=true;syncUsageMode();
+ try{
+  const {error}=await client.rpc('autotax_set_usage_mode_v118',{p_mode:next});
+  if(error)throw error;
+  if(account?.id!==userId)return;
+  await refreshAccount({force:true});
+  for(const id of ['atAccountFrame','atInboxFrame']){
+   const frame=$(id);
+   if(frame?.getAttribute('src')!=='about:blank')frame?.contentWindow?.postMessage({type:'autotax:usage-mode-changed'},location.origin);
+  }
+ }catch(error){show('Không đổi được chế độ sử dụng: '+error.message,true)}
+ finally{modePending=false;syncUsageMode()}
+}
 function init(){
+ $('usageMode')?.addEventListener('change',changeUsageMode);
  // Both HDDT/MTT are permanently enabled; selection UI removed.
  const today=new Date();configureVnDates();setVnDate('toDate',dateOnly(today));
  setVnDate('fromDate',dateOnly(new Date(today.getFullYear(),today.getMonth(),1)));

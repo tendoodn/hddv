@@ -8,6 +8,19 @@ html.at-user-embed[data-at-ui-theme] body{
  background:var(--at-account-modal-bg)!important;color:var(--at-account-modal-ink)!important;
 }
 html.at-user-embed[data-at-ui-theme] body #atLiquidGlass{display:none!important}
+html.at-user-embed[data-at-ui-theme]{
+ --tendoo:#e00024;--tendoo-dark:#c40b2a;--tendoo-soft:var(--at-account-modal-inset);--tendoo-line:var(--at-account-modal-border);
+}
+html.at-user-embed[data-at-ui-theme] body :is(.notice,.autotax-account-safety,.autotax-coupon-box,.feedback-item,.feedback-thread,.feedback-reply){
+ background:var(--at-account-modal-inset)!important;color:var(--at-account-modal-ink)!important;
+ -webkit-text-fill-color:var(--at-account-modal-ink)!important;border-color:var(--at-account-modal-border)!important;
+}
+html.at-user-embed[data-at-ui-theme] body :is(.notice.error,.error){color:var(--at-accent)!important;-webkit-text-fill-color:var(--at-accent)!important}
+html.at-user-embed[data-at-ui-theme] body #licenseTitle[hidden]{display:none!important}
+html.at-user-embed[data-at-ui-theme] body #licenseTitle:not([hidden]){margin:0 0 10px;font-size:13px;color:var(--at-account-modal-ink)!important}
+html.at-user-embed[data-at-ui-theme] body :is(#autotaxSharePanel,#customerInbox) button:not(.secondary):not(.autotax-share-gear):not(.autotax-share-group){
+ background:#e00024!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border-color:#e00024!important;
+}
 html.at-user-embed[data-at-ui-theme] body :is(#dashboard,.panel,.plan,.card,.stat,.portal-account-head,.package-grid>*,.feedback-thread,.feedback-reply){
  background:var(--at-account-modal-bg)!important;
  color:var(--at-account-modal-ink)!important;border-color:var(--at-account-modal-border)!important;
@@ -40,7 +53,7 @@ html.at-user-embed[data-at-ui-theme] body :is(.secondary,.autotax-tab,.account-l
  background:var(--at-account-modal-secondary)!important;color:var(--at-account-modal-ink)!important;
  -webkit-text-fill-color:var(--at-account-modal-ink)!important;border-color:var(--at-account-modal-border)!important;
 }
-html.at-user-embed[data-at-ui-theme] body :is(button[type="submit"],button.primary,.primary-btn,.btn-primary,.package-grid .plan button,.autotax-tab.is-active){
+html.at-user-embed[data-at-ui-theme] body :is(button[type="submit"],button.primary,.primary-btn,.btn-primary,.package-grid .plan button,.autotax-tab.is-active):not(.autotax-share-gear){
  background:#e00024!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border-color:#e00024!important;text-shadow:none!important;
 }
 html.at-user-embed[data-at-ui-theme] body table :is(th,td){
@@ -48,9 +61,6 @@ html.at-user-embed[data-at-ui-theme] body table :is(th,td){
 }
 html.at-user-embed[data-at-ui-theme] body table th{background:var(--at-account-modal-inset)!important}
 html.at-user-embed[data-at-ui-theme] body table td{background:var(--at-account-modal-bg)!important}
-html.at-user-embed[data-at-ui-theme] body #modeSection{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
-html.at-user-embed[data-at-ui-theme] body #modeSection[hidden]{display:none!important}
-html.at-user-embed[data-at-ui-theme] body #modeSection select{width:auto;max-width:100%}
 html.at-user-embed[data-at-ui-theme] body .autotax-eye-button{
  color:var(--at-account-modal-ink)!important;-webkit-text-fill-color:var(--at-account-modal-ink)!important;
 }

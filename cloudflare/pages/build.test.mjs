@@ -143,22 +143,22 @@ test('MST-sharing UI is access-gated, readonly, and independent of team usage UI
  for(const page of ['index.html','lite/index.html']){
   const html=read(page);
   assert.match(html,/data-at-go="settings-team" title="Chia sẻ MST" hidden/);
-  assert.match(html,/id="appsHeaderDownloadBtn"[\\s\\S]*?<span class="at-side-copy">Tạo Shortcut<\\/span>/);
+  assert.match(html,/id="appsHeaderDownloadBtn"[\s\S]*?<span class="at-side-copy">Tạo Shortcut<\/span>/);
  }
  assert.match(markup,/id="autotaxTeamTab"[^>]*hidden>Chia sẻ MST/);
  assert.match(markup,/id="autotaxTeamPermissionMsts"/);
  assert.match(markup,/id="autotaxTeamMembersBody"/);
- assert.match(markup,/mst-share-v1\\.js/);
- assert.doesNotMatch(markup,/src="\\.\\/team-v118\\.js/);
+ assert.match(markup,/mst-share-v1\.js/);
+ assert.doesNotMatch(markup,/src="\.\/team-v118\.js/);
  assert.doesNotMatch(markup,/id="autotaxTeamUsagePanel"/);
- assert.match(source,/return ownMsts\\.filter\\(m=>m\\?\\.mst\\)/);
- assert.match(source,/tab\\.hidden=capacity<=0/);
- assert.match(source,/p_modes:selected\\.length\\?\\['mst'\\]:\\[\\]/);
- assert.doesNotMatch(source,/prompt\\('Nhập mật khẩu/);
- assert.match(source,/input\\.type='password'/);
- assert.match(account,/sharedReadonlyMsts\\.has\\(mst\\)/);
- assert.match(sidebar,/shareAction\\.hidden=!!error\\|\\|capacity<=0/);
+ assert.match(source,/return ownMsts\.filter\(m=>m\?\.mst\)/);
+ assert.match(source,/tab\.hidden=capacity<=0/);
+ assert.match(source,/p_modes:selected\.length\?\['mst'\]:\[\]/);
+ assert.doesNotMatch(source,/prompt\('Nhập mật khẩu/);
+ assert.match(source,/input\.type='password'/);
+ assert.match(account,/sharedReadonlyMsts\.has\(mst\)/);
+ assert.match(sidebar,/shareAction\.hidden=!!error\|\|capacity<=0/);
  assert.doesNotMatch(sidebar,/invitedOrMember/);
- assert.match(css,/grid-template-columns:repeat\\(2,minmax\\(0,1fr\\)\\)/);
+ assert.match(css,/grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
  assert.doesNotMatch(css,/border:1px solid transparent!important/);
 });

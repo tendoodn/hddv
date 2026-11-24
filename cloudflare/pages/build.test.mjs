@@ -577,6 +577,8 @@ test('R107 mobile toolbar, sidebar footer and guide',()=>{
  const order=['exportXml','exportHtml','exportAllZip'];assert.ok(order.every((id,i)=>menu.includes(id)&&(i===0||menu.indexOf(id)>menu.indexOf(order[i-1]))));
  assert.match(root,/class="at-ledger-primary"/);assert.match(menu,/popover="auto"/);assert.match(read('web/invoice-ledger-v1.css'),/grid-template-columns:minmax\(0,1\.15fr\)/);
  assert.match(read('web/web.css'),/clamp\(18\.9px,2\.016vw,25\.2px\)/);
- for(const html of [root,lite]){assert.match(html,/href="\/huongdan\//);assert.match(html,/title="Thiết lập tài khoản"/)}
- assert.match(read('huongdan/index.html'),/Chưa có dữ liệu, chờ cập nhật/);assert.match(read('web/account-theme-v11.css'),/grid-template-columns:minmax\(0,34%\) minmax\(0,1fr\)/);
+ for(const html of [root,lite]){assert.match(html,/data-at-go="settings-guide"/);assert.doesNotMatch(html,/href="\/huongdan\//);assert.match(html,/title="Thiết lập tài khoản"/)}
+ assert.match(root,/HD 3 · Mua gói cước AutoTax/);assert.match(read('web/account-theme-v11.css'),/grid-template-columns:minmax\(0,34%\) minmax\(0,1fr\)/);
 });
+
+test('R117c all three illustrated guides live inside settings',()=>{for(const html of [root,lite]){assert.match(html,/HD 1 ·/);assert.match(html,/HD 2 ·/);assert.match(html,/HD 3 ·/);assert.equal((html.match(/class="at-guide-figure"/g)||[]).length,3)}});

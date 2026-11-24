@@ -597,3 +597,13 @@ test('R118c free web navigation is not redirected; paid exports and PDF controls
  assert.match(web,/if\(isTracuuOnly\(\)\)throw Error\('Gói TRACUU 0Đ không có quyền tải tệp/);
  assert.match(pdf,/button.hidden=free/);assert.match(pdf,/!mobile&&!freeOnly\(\)/);
 });
+
+test('R118d paid actions require a verified tier for the current account and embedded premium controls use parent policy',()=>{
+ const web=read('web/web.js'),share=read('mst-share-v1.js'),chat=read('web/chat-friends-v1.js');
+ assert.match(web,/verifiedTierOwner===account.id/);
+ assert.doesNotMatch(web,/syncTierUi\(tier\?\.data\|\|/);
+ assert.match(web,/if\(!paidReady\(\)\)throw Error\('Chưa xác minh được quyền tải tệp/);
+ assert.match(account,/window.parent.AutoTaxRequirePaid/);
+ assert.match(share,/if\(!paid\(\)\)return/);assert.match(chat,/AutoTaxAccountRequirePaid/);
+ assert.match(read('web/pdf-preview-v120a.js'),/AutoTaxPaidReady/);
+});

@@ -150,13 +150,14 @@
    const {data,error}=await client.rpc('autotax_share_capacity_v1');
    if(ticket!==shareGateSequence)return;
    // Keep the last stable state during temporary API errors.
-   if(!error)shareEntry.hidden=!(Number(data)>0);
+   if(!error)shareEntry.hidden=!(Number(data)>0)&&window.AutoTaxTier?.free_only!==true;
   }catch{
    // A transient focus/session read failure must not blink a visible menu.
   }
  };
  document.addEventListener('autotax-web-account-ready',()=>void refreshShareEntry());
  document.addEventListener('autotax-share-entitlement-changed',()=>void refreshShareEntry());
+ document.addEventListener('autotax-tier-change',()=>{if(window.AutoTaxTier?.free_only===true&&shareEntry)shareEntry.hidden=false;else void refreshShareEntry()});
  window.AutoTaxSharedClient?.auth?.onAuthStateChange(event=>{
   if(event==='SIGNED_OUT'){
    shareGateSequence++;knownUser='';

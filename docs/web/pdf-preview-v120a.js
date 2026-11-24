@@ -2,7 +2,7 @@
 (()=>{
  'use strict';
  const $=id=>document.getElementById(id);
- const freeOnly=()=>window.AutoTaxTier?.free_only===true;
+ const freeOnly=()=>window.AutoTaxTier?.free_only===true||window.AutoTaxPaidReady?.()!==true;
  const syncViewPermissions=()=>{
    const free=freeOnly();
    for(const id of ['downloadInvoicePdfPreview','quickCaptureInvoicePdf']){
@@ -10,7 +10,7 @@
      button.hidden=free;
      if(free)button.style.setProperty('display','none','important');else button.style.removeProperty('display');
      button.setAttribute('aria-hidden',String(free));
-     if(free)button.disabled=true;
+     if(free)button.disabled=true;else if(id==='quickCaptureInvoicePdf'||bytes&&url)button.disabled=false;
    }
  };
  document.addEventListener('autotax-tier-change',syncViewPermissions);

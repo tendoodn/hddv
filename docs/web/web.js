@@ -30,12 +30,16 @@ let busy=false,stopped=false,selectedMode='mst',profileMsts=[],profileAllowedMst
 let mstGrantReturnPending=false;
 window.AutoTaxTier=window.AutoTaxTier||Object.freeze({free_only:false,free_active:false});
 const isTracuuOnly=()=>window.AutoTaxTier?.free_only===true;
+let verifiedTierOwner='';
+const paidReady=()=>!!account?.id&&verifiedTierOwner===account.id&&!isTracuuOnly();
+window.AutoTaxPaidReady=paidReady;
 const isLiteSurface=()=>/^\/lite(?:\/|$)/.test(location.pathname);
 const boundTracuuMst=()=>isTracuuOnly()?String(window.AutoTaxTier?.bound_mst||''):'';
 
 // Free has the same workspace navigation, but premium operations are gated.
 function requirePaid(){
- if(!isTracuuOnly())return true;
+ if(paidReady())return true;
+ if(!isTracuuOnly()){show('Chưa xác minh được quyền sử dụng. Vui lòng thử lại sau khi đồng bộ tài khoản.');void refreshAccount({force:true});return false;}
  let modal=$('autotaxFreeLimit');
  if(!modal){
   modal=document.createElement('dialog');modal.id='autotaxFreeLimit';modal.className='at-query-dialog at-query-small';
@@ -48,14 +52,14 @@ function requirePaid(){
   buy.onclick=()=>{modal.close();window.AutoTaxPremiumUI?.openAccount('account');};
   actions.append(close,buy);modal.append(title,text,actions);document.body.append(modal);
  }
- for(const pop of document.querySelectorAll(':popover-open'))pop.hidePopover?.();
+ try{for(const pop of document.querySelectorAll(':popover-open'))pop.hidePopover?.();}catch{}
  if(!modal.open)modal.showModal();
  return false;
 }
 window.AutoTaxRequirePaid=requirePaid;
 const premiumActions=['#exportAllZip','#exportExcel','#exportXml','#exportHtml','#exportPdf','#resyncInvoices','#exportPdfXmlPairs','#atLedgerCloud','#atLedgerExcelConfig','#atLedgerImportToggle','#changeOutputFolderWeb','#openingStockToggle','#openingStockSave','#stockSkuOpen','#stockSkuChoose','#stockSkuSave','#stockMapBtn','#stockCreateProductsBtn','#stockCreateProductsDialogBtn','#stockDownloadBtn','#stockSingleBtn','#saveSkuMap','#downloadMappedStock','#downloadSingleMappedStock','#stockCatalogUpdate','#clearLocalInvoiceHistory','#atEditGrant','#extensionHeaderDownloadBtn','#atSideDownloadBundle','[data-audit]','[data-issuer-popup]','.at-ledger-xml','.at-ledger-import-delete','.lite-entered-check'].join(',');
 document.addEventListener('click',event=>{
- if(!isTracuuOnly()||!(event.target instanceof Element)||!event.target.closest(premiumActions))return;
+ if(paidReady()||!(event.target instanceof Element)||!event.target.closest(premiumActions))return;
  event.preventDefault();event.stopImmediatePropagation();requirePaid();
 },true);
 const syncTierUi=tier=>{
@@ -486,6 +490,7 @@ async function refreshAccountCore(epoch){
   if(epoch!==accountRefreshEpoch)return;
   const previousAccount=account;
   account=session?.user||null;
+  if(previousAccount?.id!==account?.id){verifiedTierOwner='';syncTierUi({free_only:false,free_active:false});}
   document.documentElement.dataset.autotaxSignedIn=account?.id?'true':'false';
   accountRefreshOwner=account?.id||null;
   // Focus refreshes must not collapse a user's open account menu or dialog.
@@ -530,7 +535,7 @@ async function refreshAccountCore(epoch){
    ]);
   if(epoch!==accountRefreshEpoch||account?.id!==requestedUserId)return;
    if(tier?.error)console.warn('Chưa nhận được quyền TRACUU:',tier.error.message);
-   syncTierUi(tier?.data||{free_only:false,free_active:false});
+   if(!tier?.error&&tier?.data&&typeof tier.data.free_only==='boolean'){verifiedTierOwner=requestedUserId;syncTierUi(tier.data);}
    $('webLiteHeader')?.removeAttribute('aria-disabled');
   const sharedRows=await shareProfilesFromEntitlementsOrFetch(ent,
    ()=>client.rpc('autotax_share_profiles_v1'));
@@ -1043,11 +1048,12 @@ async function loadDetails(scopeRows=rows,{quiet=false,retryIncomplete=false,inc
 
 async function saveFile(filename,data,mime){
   if(isTracuuOnly())throw Error('Gói TRACUU 0Đ không có quyền tải tệp.');
+ if(!paidReady())throw Error('Chưa xác minh được quyền tải tệp.');
  if(window.AutoTaxZipExport?.isCapturing())return window.AutoTaxZipExport.capture(filename,data,mime);
  return AutoTaxDownloadFolder.save(filename,data,mime);
 }
 function download(filename,data,mime){
- if(isTracuuOnly()){requirePaid();return Promise.reject(Error('Gói TRACUU không có quyền tải tệp.'));}
+ if(!requirePaid())return Promise.reject(Error('Chưa có quyền tải tệp.'));
  // Legacy single-file buttons also use the folder if already selected.
  if(AutoTaxDownloadFolder?.label){
   const result=saveFile(filename,data,mime);
@@ -1062,6 +1068,7 @@ function download(filename,data,mime){
 }
 async function exportFileCore(kind){
   if(isTracuuOnly())throw Error('Gói TRACUU 0Đ không có quyền xuất tệp.');
+ if(!paidReady())throw Error('Chưa xác minh được quyền xuất tệp.');
  const targetRows=window.WebResults?.exportRows?.()||rows;
  if(!targetRows.length)return show('Không có hóa đơn trong phạm vi xuất. Kiểm tra các ô đã tick hoặc tháng được chọn.');
  stopped=false;
@@ -1178,6 +1185,7 @@ async function exportFile(kind){
 // Single-row tasks reuse the authorized search result and current GDT session.
 function rowTaskGuard(row){
  if(isTracuuOnly())throw Error('Gói TRACUU không có quyền tải tệp.');
+ if(!paidReady())throw Error('Chưa xác minh được quyền đồng bộ hoặc tải tệp.');
  if(busy)throw Error('Đang xử lý hóa đơn khác.');
  const mst=normalizedMst(currentSearchMst()||govtMst);
  if(!account?.id||!mst||!rows.some(r=>idOf(r)===idOf(row)))throw Error('Hóa đơn không thuộc phiên tra cứu hiện tại.');

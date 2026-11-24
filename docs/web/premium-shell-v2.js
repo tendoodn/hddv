@@ -24,11 +24,14 @@
  };
  const broadcastTheme=()=>{updateTheme();sendAccountTheme();};
  window.addEventListener('autotax-theme-change',broadcastTheme);
+ document.addEventListener('autotax-tier-change',()=>{if(frame.getAttribute('src')!=='about:blank')frame.contentWindow?.postMessage({type:'autotax:account-tier-changed'},location.origin)});
  // Reuse one authenticated iframe for all three sidebar account views.
  let accountFrameLoaded=false,selectedAccountPanel='account';
  const updateAccountPanel=()=>{
-  if(accountFrameLoaded&&frame.contentWindow)
+  if(accountFrameLoaded&&frame.contentWindow){
    frame.contentWindow.postMessage({type:'autotax:show-account-panel',panel:selectedAccountPanel},location.origin);
+   frame.contentWindow.postMessage({type:'autotax:account-tier-changed'},location.origin);
+  }
  };
  frame.addEventListener('load',()=>{
   if(frame.getAttribute('src')==='about:blank')return;
@@ -95,7 +98,7 @@
   if(next==='settings'&&!guide){
    selectedAccountPanel=panel==='feedback'?'inbox':['account','share','inbox'].includes(panel)?panel:'account';
    const special=panel&&!['account','share','inbox','feedback'].includes(panel);
-   const src='/web/account-embedded.html?build=20261124-r117c&embedded=1&ui_theme='+accountTheme()
+   const src='/web/account-embedded.html?build=20261124-r118d&embedded=1&ui_theme='+accountTheme()
     +(panel?'&panel='+encodeURIComponent(panel):'');
    if(frame.getAttribute('src')==='about:blank'||(special&&frame.getAttribute('src')!==src)){
     accountFrameLoaded=false;

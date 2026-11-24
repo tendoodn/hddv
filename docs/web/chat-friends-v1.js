@@ -58,6 +58,7 @@
   if(nearBottom||box.scrollTop===0)box.scrollTop=box.scrollHeight;
  }
  async function openFriend(name){
+  if(window.AutoTaxAccountRequirePaid?.()!==true)return;
   if(!friends.some(x=>x.peer===name&&x.status==='accepted'))return;
   peer=name;generation++;historyKey='';support.hidden=true;privatePane.hidden=false;
   $('atChatSupport').removeAttribute('aria-current');syncHeading();
@@ -65,6 +66,7 @@
   try{await history();if(peer===name)$('atChatPrivateBody').focus();}catch(e){if(peer===name)status(message(e),true);}
  }
  async function change(action,name,b){
+  if(['request','accept'].includes(action)&&window.AutoTaxAccountRequirePaid?.()!==true)return;
   b.disabled=true;const u=owner;
   try{await rpc(action,name);if(owner!==u)return;status(action==='request'?'Đã gửi lời mời kết bạn.':action==='accept'?'Đã chấp nhận kết bạn.':action==='decline'?'Đã từ chối lời mời.':'Đã hủy kết bạn.');
    $('atChatFindResult').replaceChildren();await refresh(true);
@@ -103,10 +105,11 @@
   finally{flight=false;}
  }
  $('atChatAddFriend').addEventListener('click',()=>{
+  if(window.AutoTaxAccountRequirePaid?.()!==true)return;
   const form=$('atChatFindForm');form.hidden=!form.hidden;$('atChatAddFriend').setAttribute('aria-expanded',String(!form.hidden));if(!form.hidden)$('atChatUsername').focus();
  });
  $('atChatFindForm').addEventListener('submit',async event=>{
-  event.preventDefault();const name=$('atChatUsername').value.trim().toLowerCase(),result=$('atChatFindResult'),b=event.target.querySelector('button[type=submit]');
+  event.preventDefault();if(window.AutoTaxAccountRequirePaid?.()!==true)return;const name=$('atChatUsername').value.trim().toLowerCase(),result=$('atChatFindResult'),b=event.target.querySelector('button[type=submit]');
   if(!/^[a-z][a-z0-9]{3,31}$/.test(name)){result.textContent='Username phải gồm 4–32 chữ thường hoặc số, bắt đầu bằng chữ.';return;}
   b.disabled=true;result.textContent='Đang tìm…';
   try{
@@ -123,7 +126,7 @@
  $('feedbackInboxRefresh').addEventListener('click',()=>void refresh(true));
  $('atChatRemoveFriend').addEventListener('click',event=>{if(peer&&confirm('Hủy kết bạn với '+display(profile(peer))+'?'))void change('remove',peer,event.currentTarget);});
  $('atChatPrivateForm').addEventListener('submit',async event=>{
-  event.preventDefault();const p=peer,seq=generation,u=owner,input=$('atChatPrivateBody'),body=input.value.trim(),b=$('atChatPrivateSend');
+  event.preventDefault();if(window.AutoTaxAccountRequirePaid?.()!==true)return;const p=peer,seq=generation,u=owner,input=$('atChatPrivateBody'),body=input.value.trim(),b=$('atChatPrivateSend');
   if(!p||!body||sending)return;sending=true;b.disabled=true;
   try{
    await rpc('send',p,body);

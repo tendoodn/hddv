@@ -96,7 +96,7 @@
       const cs=getComputedStyle(control);
       const left=parseFloat(cs.paddingLeft)||0,right=parseFloat(cs.paddingRight)||0;
       const icon=control.querySelector('.at-side-icon');
-      const iconWidth=icon?.getBoundingClientRect().width||0;
+      const iconWidth=icon?.offsetWidth||0;
       const gap=iconWidth?parseFloat(cs.columnGap||cs.gap)||4:0;
       const available=Math.max(0,control.clientWidth-left-right-iconWidth-gap-2);
       const overflow=Math.max(0,label.scrollWidth-available);

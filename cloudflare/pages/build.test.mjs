@@ -444,7 +444,7 @@ test('Ledger numeric operators, single invoice tasks and 52-column configuration
  const win={};new Function('window',report)(win);const R=win.Report;assert.equal(R.detailHeaders().length,52);
  const original=R.detailHeaders().map(header=>({header,type:'text'}));const data=[{name:'Chi tiết mua vào',columns:original,rows:[original.map((_,i)=>i)]},{name:'Mua vào',columns:original,rows:[]}];
  R.projectDetailColumns(data,[{id:12,name:'MST bán'},{id:2,name:'Số HĐ'}]);assert.deepEqual(data[0].rows,[[12,2]]);assert.equal(data[0].columns[0].header,'MST bán');assert.equal(data[1].columns.length,52);
- assert.match(web,/await HDDT.fetchInvoice\(row,\(\)=>!current\(\)\)/);assert.match(web,/Zip.writeZip\(\[\{name:p.name/);
+ assert.match(web,/await HDDT.fetchInvoice\(row,\(\)=>!current\(\)\)/);assert.match(web,/await search\(null,\{forceXml:true\}\)/);assert.match(web,/Zip.writeZip\(\[\{name:p.name/);
  assert.match(root,/id="atLedgerExcelDialog"/);assert.doesNotMatch(lite,/id="atLedgerExcelDialog"/);assert.doesNotMatch(root,/id="atLedgerAudit"/);
 });
 
@@ -526,3 +526,24 @@ test('R100 greeting and MST marquee travel only right to left; fixed password to
 test('R101 chat display names and avatars keep username as peer identity',()=>{const chat=read('web/chat-friends-v1.js');assert.match(chat,/display_name/);assert.match(chat,/avatarSrc/);assert.match(chat,/rpc\('history',p\)/);assert.match(read('web/account-embedded.html'),/Tin nhắn tự xóa sau 7 ngày/);new Function(chat);});
 
 test('R102 quote plans are a dedicated category and Viettel CA uses a local image',()=>{const js=read('web/pricing-native-v12.js');assert.match(js,/autotax_plans:'Gói AutoTax'/);assert.match(js,/\.\.\.quotePlans\.values\(\)/);assert.equal((js.match(/\/assets\/viettel-ca-quote-r102\.webp/g)||[]).length,6);assert.doesNotMatch(js,/atQuotePlanList|at-quote-plan-row/);new Function(js);});
+
+test('R103 invoice range uses calendar dates and resync bypasses XML cache',()=>{
+ const web=read('web/web.js'),cache=read('web/invoice-cache-v120.js'),results=read('web/web-results.js'),ledger=read('web/invoice-ledger-v1.js');
+ const dateParser=web.slice(web.indexOf('const parseVnDate='),web.indexOf('const formatVnDateInput='));
+ const day=web.slice(web.indexOf('function invoiceCalendarDay('),web.indexOf('const invoiceIssueDay='));
+ const range=web.slice(web.indexOf('function invoiceRange('),web.indexOf('const validOriginalXml='));
+ const helpers=new Function(dateParser+day+range+';return {invoiceCalendarDay,invoiceRange}')();
+ assert.equal(helpers.invoiceCalendarDay('2026-11-24T23:59:00+07:00'),'2026-11-24');
+ assert.equal(helpers.invoiceCalendarDay('7/11/2026'),'2026-11-07');
+ assert.equal(helpers.invoiceCalendarDay('31/02/2026'),'');
+ assert.deepEqual(helpers.invoiceRange(['2026-11-24','2026-11-02','2026-11-10'],x=>x),{from:'2026-11-02',to:'2026-11-24'});
+ assert.deepEqual(helpers.invoiceRange(['2026-11-24'],x=>x),{from:'2026-11-24',to:'2026-11-24'});
+ assert.equal(helpers.invoiceRange(['2026-11-24',''],x=>x),null);
+ assert.match(web,/force\?null:await cache\?\.getXml/);assert.match(web,/primeInvoiceXml\(rows,cacheScope,\{force:forceXml\}\)/);
+ assert.match(cache,/durableXml\?xmlKey/);assert.match(cache,/tx.oncomplete=\(\)=>resolve\(true\)/);
+ assert.match(results,/return selected.length\?selected:dataset.slice\(\)/);
+ assert.doesNotMatch(root,/<label>Phạm vi/);assert.doesNotMatch(root,/id="visibleKind"/);
+ assert.match(root,/id="resyncInvoices"/);assert.match(lite,/id="resyncInvoices"/);
+ assert.match(ledger,/Ngày phát hành/);
+ for(const js of [web,cache,results,ledger])new Function(js);
+});

@@ -8,13 +8,13 @@ const tags=[
  ['Hóa đơn hàng trong nước','#df3e43'],['Hóa đơn hàng hóa','#d73688'],['Chưa thanh toán','#6157dc'],['Đã thanh toán','#008f85']
 ];
 const expenses=['Tiếp khách','Lưu trú','Tiếp thị, quảng cáo','Phí gửi xe','Chi phí tài chính','Phí đường bộ','Bảo hiểm','Thuê mặt bằng','Xăng, dầu','Điện','Nước','Viễn thông','Bưu phí','Không phân loại'];
-const columns=[['index','#',52],['symbol','Ký hiệu',126],['number','Số HĐ',115],['date','Ngày lập',118],['seller','Thông tin người bán',330],['type','Loại HĐ',146],['net','Chưa thuế',124],['tax','Tiền thuế',116],['total','Thanh toán',150],['expense','Loại chi phí',145],['import','Nhập hàng',180],['menu','',58]];
+const columns=[['index','#',52],['symbol','Ký hiệu',126],['number','Số HĐ',115],['date','Ngày phát hành',118],['seller','Thông tin người bán',330],['type','Loại HĐ',146],['net','Chưa thuế',124],['tax','Tiền thuế',116],['total','Thanh toán',150],['expense','Loại chi phí',145],['import','Nhập hàng',180],['menu','',58]];
 let api,scope='',meta=Object.create(null),filters={},widths={},showTags=false,showExpense=false,showImport=false,dialogTarget=null,draftTags=[],initialFit=false;
 const element=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e};
 const btn=(text,cls,handler)=>{const b=element('button',text,cls);b.type='button';if(handler)b.addEventListener('click',handler);return b};
 const normalized=v=>String(v??'').toLocaleLowerCase('vi-VN').trim();
 const money=v=>v===undefined||v===null||v===''?'—':Number.isFinite(Number(v))?Number(v).toLocaleString('vi-VN'):'—';
-const date=r=>{const s=String(r.tdlap||r.nlap||'');if(/^\d{1,2}\/\d{1,2}\/\d{4}/.test(s))return s.slice(0,10);const d=new Date(s);return Number.isFinite(d.getTime())?d.toLocaleDateString('vi-VN'):'—'};
+const date=r=>{const day=api?.app()?.getIssueDay?.(r);return day?day.split('-').reverse().join('/'):'—';};
 const type=r=>window.HDDT?.TTHAI?.[r.tthai]||'—';
 const activeCols=()=>columns.filter(c=>(c[0]!=='expense'||showExpense)&&(c[0]!=='import'||showImport));
 const scopeId=()=>{const u=api?.app()?.getAccount?.()?.id,m=api?.currentMst()||api?.app()?.getMst?.();return u&&m?'autotax-ledger-v1:'+u+':'+m:''};
@@ -94,7 +94,7 @@ function buildHeader(){
   const col=element('col');col.dataset.column=k;col.style.width=(widths[k]||w)+'px';cg.append(col);
   const th=element('th');th.scope='col';
   if(k==='index'){th.append(element('span','# '));const box=element('input');box.type='checkbox';box.id='selectAllInvoices';box.title='Chọn trang hiện tại';box.setAttribute('aria-label',box.title);th.append(box)}
-  else if(k==='date'){const b=btn('Ngày lập ↓','at-ledger-link');b.id='sortInvoiceDate';th.append(b)}
+  else if(k==='date'){const b=btn('Ngày phát hành ↓','at-ledger-link');b.id='sortInvoiceDate';th.append(b)}
   else th.append(element('span',title));
   resizeHandle(th,k,w);titles.append(th);
   const cell=element('th'),wrap=element('div',undefined,'at-ledger-filter');
@@ -120,7 +120,7 @@ function drawTags(){
 }
 function link(text,data,key,cls=''){const b=btn(text,'at-ledger-link '+cls);b.dataset[data]=key;return b}
 const originalXml=d=>d?.xml instanceof Uint8Array&&d.xml.length?d.xml:null;
-const xmlFailed=d=>!!d&&(!!d.error||(!originalXml(d)&&!!d.diagnostics?.xml&&d.diagnostics.xml!=='not_applicable'));
+const xmlFailed=d=>!!d&&(!!d.error||(!d.xmlCached&&!originalXml(d)&&!!d.diagnostics?.xml&&d.diagnostics.xml!=='not_applicable'));
 function comingSoon(title){$('atLedgerComingTitle').textContent=title;$('atLedgerComingText').textContent='Tính năng đang phát triển.';$('atLedgerComingSoon').showModal()}
 async function rowTask(row,button,kind){
  const a=api.app();if(!a||a.busy()||window.AutoTaxTier?.free_only)return;
@@ -163,7 +163,7 @@ function render(rows,ctx){
   actions.setAttribute('popover','auto');
   summary.addEventListener('click',()=>anchorPopup(actions,summary));
   actions.addEventListener('click',e=>{if(e.target.closest('button')&&actions.matches(':popover-open'))actions.hidePopover()});
-  const sync=btn('Đồng bộ lại','at-ledger-link',()=>void rowTask(r,sync,'sync')),pair=btn('Tải PDF+XML','at-ledger-link',()=>void rowTask(r,pair,'pair'));
+  const sync=btn('Đồng bộ lại hóa đơn','at-ledger-link',()=>void rowTask(r,sync,'sync')),pair=btn('Tải PDF+XML','at-ledger-link',()=>void rowTask(r,pair,'pair'));
   actions.append(sync,link('Chi tiết','detail',key),link('Tính hợp lệ','audit',key),pair);menu.append(summary,actions);td().append(menu);body.append(tr);
  });
 }

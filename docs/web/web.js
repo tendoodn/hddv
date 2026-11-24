@@ -82,7 +82,7 @@ const syncTierUi=tier=>{
    mstInput.title='MST TRACUU đã khóa, không thể đổi';
   }else mstInput.removeAttribute('title');
  }
- for(const id of ['exportAllZip','exportExcel','exportXml','exportHtml','exportPdf']){
+ for(const id of ['exportAllZip','exportExcel','exportXml','exportHtml','exportPdf','resyncInvoices']){
   const el=$(id);if(!el)continue;el.hidden=free;el.disabled=free||busy;
  }
  document.dispatchEvent(new CustomEvent('autotax-tier-change',{detail:{tier:window.AutoTaxTier}}));
@@ -108,6 +108,22 @@ function configureVnDates(){}
 
 const dateOnly=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
 const idOf=r=>JSON.stringify([r.kind,r.form,r.khhdon,r.shdon,r.nbmst,r.nmmst]);
+function invoiceCalendarDay(value){
+ const raw=String(value??'').trim();
+ let m=/^(\d{4})-(\d{2})-(\d{2})(?:$|T|\s)/.exec(raw);
+ if(m)return parseVnDate(m[3]+'/'+m[2]+'/'+m[1]);
+ m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:$|\s|T)/.exec(raw);
+ return m?parseVnDate(m[1].padStart(2,'0')+'/'+m[2].padStart(2,'0')+'/'+m[3]):'';
+}
+const invoiceIssueDay=row=>invoiceCalendarDay(details.get(idOf(row))?.head?.nlap)||invoiceCalendarDay(row?.issueDay)||invoiceCalendarDay(row?.tdlap)||invoiceCalendarDay(row?.nlap);
+function invoiceRange(items,dayOf){
+ if(!items.length)return null;
+ const dates=items.map(dayOf);
+ if(dates.some(x=>!x))return null;
+ dates.sort();
+ return {from:dates[0],to:dates[dates.length-1]};
+}
+const validOriginalXml=d=>!d?.error&&d?.xml instanceof Uint8Array&&d.xml.length>0;
 const money=n=>Number(n||0).toLocaleString('vi-VN')+' ₫';
 const safe=s=>String(s||'').replace(/[\\/:*?"<>|\x00-\x1f]/g,'_').slice(0,70);
 const selected=name=>name==='form'?['hddt','mtt']:[...document.querySelectorAll('input[name="'+name+'"]:checked')].map(el=>el.value);
@@ -190,7 +206,7 @@ const busyState=(value,keepLog=false,success=false)=>{busy=!!value;document.disp
   if(spinner)spinner.hidden=!value;
   const active=$('downloadConsoleActive');if(active)active.hidden=!value;
   $('progress').hidden=!value&&!keepLog;if(value){$('progressLog').replaceChildren();progressIndex=0;progress('> autotax scan --live');progress('Đang khởi tạo phiên quét…');$('stopBtn').textContent='Dừng'}else if(keepLog){$('stopBtn').textContent='Đóng'}$('searchBtn').disabled=false;$('searchBtn').textContent=value?'Dừng':'Tìm kiếm';
-  for(const id of ['exportAllZip','exportExcel','exportXml','exportHtml','exportPdf'])$(id).disabled=!!value;};
+  for(const id of ['exportAllZip','exportExcel','exportXml','exportHtml','exportPdf','resyncInvoices'])if($(id))$(id).disabled=!!value||isTracuuOnly();};
 const govSession={get token(){return govtToken}};
 window.WebTaxState=govSession;
 const showGatewayHelp=visible=>{$('gdtConnectionHelp').hidden=!visible;};
@@ -811,8 +827,8 @@ function renderResults(list,warnings=[]){
  if(window.WebResults?.render)window.WebResults.render(list,warnings);
  else show('Đã có '+list.length+' hóa đơn. Giao diện kết quả chưa tải xong, vui lòng làm mới trang.');
 }
-async function search(e){
- e.preventDefault();if(busy)return;
+async function search(e,{forceXml=false}={}){
+ e?.preventDefault();if(busy)return;
  const mst=currentSearchMst();
  const start=readVnDate('fromDate'),end=readVnDate('toDate');
  if(!account)return show('Bấm Đăng nhập tại ô Chế độ sử dụng để bắt đầu.');
@@ -861,7 +877,7 @@ async function search(e){
   const cacheScope=localSearchScope(mst);
   const cacheQuery=localSearchQuery(start,end);
   let restoredFromCache=0;
-  try{
+  if(!forceXml)try{
    const cached=await window.AutoTaxInvoiceCache?.getSearch?.(cacheScope,cacheQuery);
    if(cached?.rows?.length){
     const accepted=await claimRows(cached.rows,mst);
@@ -920,13 +936,20 @@ async function search(e){
   if(!result.skipped?.length)void window.AutoTaxInvoiceCache?.putSearch?.(cacheScope,cacheQuery,rows,{
    skipped:[],restoredFromCache,searchedAt:new Date().toISOString()
   }).catch(error=>console.warn('Không lưu được bộ nhớ hóa đơn cục bộ:',error.message));
-  // Performance: XML, issuer and SKU details are fetched only on demand.
-  // Users see authorized invoice rows immediately, without a full background crawl.
-  progress('Đã có danh sách; chi tiết XML sẽ đọc khi xem, xuất hoặc nhập kho.');
+  const listReadyMs=Math.round(timingNow()-scanStarted);
+  // Authorized rows appear first; the bounded local XML scan is part of this same search.
+  // Free TRACUU keeps its existing preview-only behavior, never bulk download XML.
+  let xmlSummary=null;
+  if(!isTracuuOnly()&&rows.length){
+   xmlSummary=await primeInvoiceXml(rows,cacheScope,{force:forceXml});
+   if(stopped)throw Error('Đã dừng theo yêu cầu.');
+   if(!result.skipped?.length)await window.AutoTaxInvoiceCache?.putSearch?.(cacheScope,cacheQuery,rows,{skipped:[],restoredFromCache,searchedAt:new Date().toISOString()});
+  }
   if(quotaExceededDuringSearch)show(QUOTA_MESSAGE);
   else show('Đã tra cứu '+rows.length+' hóa đơn được phép sử dụng.'+
-   (result.skipped?.length?' CHƯA ĐỦ DỮ LIỆU: '+result.skipped.join('; '):''),
-   !result.skipped?.length);
+   (result.skipped?.length?' CHƯA ĐỦ DỮ LIỆU: '+result.skipped.join('; '):'')+
+   (xmlSummary?' · XML đã có: '+xmlSummary.cached+' · tải mới: '+xmlSummary.saved+' · chưa có XML: '+xmlSummary.failed+' · không lưu được: '+xmlSummary.unsaved:''),
+   !result.skipped?.length&&(!xmlSummary||!xmlSummary.failed&&!xmlSummary.unsaved));
   scanCompleted=true;
   // After a fully completed search (not a partial batch/cache restore), show
   // the result heading automatically, preserving native touch scrolling.
@@ -940,7 +963,7 @@ async function search(e){
    const {data:tier,error:tierError}=await client.rpc('autotax_tracuu_access_v1');
    if(!tierError&&tier)syncTierUi(tier);
   }
-  timingState.list={totalMs:Math.round(timingNow()-scanStarted),portalMs,rows:rows.length,
+  timingState.list={totalMs:listReadyMs,portalMs,rows:rows.length,
    restoredFromCache,recordedAt:new Date().toISOString()};
   progress('Thời gian lên danh sách: '+timingState.list.totalMs+' ms (cổng Thuế: '+
    timingState.list.portalMs+' ms; '+rows.length+' hóa đơn).');
@@ -964,12 +987,40 @@ async function search(e){
 }
 const pendingDetails=new Map();
 let detailEpoch=0;
+async function primeInvoiceXml(items,scope,{force=false}={}){
+ const epoch=detailEpoch,cache=window.AutoTaxInvoiceCache;
+ const current=()=>!stopped&&epoch===detailEpoch&&account?.id===scope.userId&&normalizedMst(currentSearchMst())===scope.mst&&govtMst===scope.mst;
+ const summary={cached:0,saved:0,failed:0,unsaved:0,notApplicable:0};let next=0,done=0;
+ const summarize=(row,d)=>{const day=invoiceCalendarDay(d?.head?.nlap);if(day)row.issueDay=day;
+  // Keep the date and XML status in RAM; the full payload is read from IndexedDB on demand.
+  details.set(idOf(row),{cachedOnly:true,xmlCached:validOriginalXml(d),head:{nlap:d?.head?.nlap||''},diagnostics:d?.diagnostics||{},...(d?.error?{error:d.error}:{})});};
+ const worker=async()=>{while(current()){
+  const i=next++;if(i>=items.length)return;const row=items[i];
+  try{
+   if(Number(row.ttxly)===6){summary.notApplicable++;summarize(row,{diagnostics:{xml:'not_applicable'}});continue;}
+   const cached=force?null:await cache?.getXml?.(scope,row);
+   if(!current())return;
+   if(validOriginalXml(cached)){summary.cached++;summarize(row,cached);continue;}
+   const fresh=await HDDT.fetchInvoice(row,()=>!current());
+   if(!current())return;
+   if(!validOriginalXml(fresh)){summary.failed++;summarize(row,{...fresh,error:'Cổng Thuế chưa trả XML gốc hợp lệ.'});continue;}
+   const saved=await cache?.put(scope,row,fresh);
+   if(!current())return;
+   if(saved){summary.saved++;summarize(row,fresh);}
+   else{summary.unsaved++;details.set(idOf(row),fresh);const day=invoiceCalendarDay(fresh?.head?.nlap);if(day)row.issueDay=day;}
+  }catch(error){if(current()){summary.failed++;summarize(row,{error:error.message||String(error),diagnostics:{xml:error.xmlState||'xml_transport_or_parse_error'}});}}
+  finally{done++;if(current()&&(done%5===0||done===items.length))progress('XML '+done+'/'+items.length+' · đã có '+summary.cached+' · tải mới '+summary.saved+' · lỗi '+summary.failed+' · chưa lưu '+summary.unsaved);}
+ }};
+ await Promise.all(Array.from({length:Math.min(3,items.length)},()=>worker()));
+ if(current())document.dispatchEvent(new CustomEvent('autotax-invoice-detail-changed'));
+ return summary;
+}
 async function loadDetails(scopeRows=rows,{quiet=false,retryIncomplete=false,includeErrors=false}={}){
  const epoch=detailEpoch;
  if(!scopeRows.length)throw Error('Chưa có hóa đơn để xuất.');
  const queue=scopeRows.filter(r=>{
   const d=details.get(idOf(r));
-  return !d||d.error||(retryIncomplete&&Number(r.tgtcthue||0)>0&&!d.lines?.length);
+  return !d||d.cachedOnly||d.error||(retryIncomplete&&!validOriginalXml(d)&&Number(r.tgtcthue||0)>0&&!d.lines?.length);
  });
  let next=0,completed=0;
  const worker=async()=>{
@@ -984,7 +1035,7 @@ async function loadDetails(scopeRows=rows,{quiet=false,retryIncomplete=false,inc
      const scope=localSearchScope(currentSearchMst()||govtMst);
      const request=(async()=>{
       const cached=await cache?.get(scope,row);
-      if(cached&&!(retryIncomplete&&Number(row.tgtcthue||0)>0&&!cached.lines?.length))return cached;
+      if(cached&&(validOriginalXml(cached)||!(retryIncomplete&&Number(row.tgtcthue||0)>0&&!cached.lines?.length)))return cached;
       const fresh=await HDDT.fetchInvoice(row,()=>stopped||epoch!==detailEpoch);
       if(!stopped&&epoch===detailEpoch)void cache?.put(scope,row,fresh).catch(()=>{});
       return fresh;
@@ -1007,7 +1058,7 @@ async function loadDetails(scopeRows=rows,{quiet=false,retryIncomplete=false,inc
  const good=new Map();
  for(const row of scopeRows){
   const result=details.get(idOf(row));
-  if(result&&(!result.error||includeErrors))good.set(row.key,result);
+  if(result&&!result.cachedOnly&&(!result.error||includeErrors))good.set(row.key,result);
  }
  return good;
 }
@@ -1154,24 +1205,15 @@ function rowTaskGuard(row){
  const epoch=detailEpoch,user=account.id;
  return ()=>!stopped&&epoch===detailEpoch&&account?.id===user&&normalizedMst(currentSearchMst()||govtMst)===mst;
 }
-async function resyncInvoice(row){
- const current=rowTaskGuard(row);
- if(!govtToken||govtMst!==normalizedMst(currentSearchMst()||govtMst))throw Error('Bấm Tìm kiếm để đăng nhập lại cổng Thuế trước khi đồng bộ XML.');
- stopped=false;busyState(true);let success=false;
- const id=idOf(row),scope=localSearchScope(govtMst),prior=details.get(id);
- try{
-  // Wait for a pending reader before forcing a new network fetch. Do not read cache.
-  if(pendingDetails.has(id))await pendingDetails.get(id);
-  if(!current())throw Error('Phiên tra cứu đã thay đổi.');
-  const fresh=await HDDT.fetchInvoice(row,()=>!current());
-  if(!current())throw Error('Phiên tra cứu đã thay đổi.');
-  if(!(fresh?.xml instanceof Uint8Array)||!fresh.xml.length)throw Error('Cổng Thuế chưa trả XML hợp lệ.');
-  details.set(id,fresh);await window.AutoTaxInvoiceCache?.put(scope,row,fresh);
-  if(!current())throw Error('Phiên tra cứu đã thay đổi.');
-  success=true;show('Đã đồng bộ lại XML hóa đơn '+row.shdon,true);
- }catch(e){if(current())details.set(id,{...(prior||{}),error:e.message,diagnostics:{...prior?.diagnostics,xml:'xml_transport_or_parse_error'}});throw e}
- finally{busyState(false,true,success);document.dispatchEvent(new CustomEvent('autotax-invoice-detail-changed'))}
+async function resyncInvoices(items){
+ if(!Array.isArray(items)||!items.length)throw Error('Chưa có hóa đơn để đồng bộ.');
+ for(const row of items)rowTaskGuard(row);
+ const range=invoiceRange(items,invoiceIssueDay);
+ if(!range)throw Error('Có hóa đơn chưa xác định được ngày phát hành. Không thể đồng bộ sai khoảng ngày.');
+ setVnDate('fromDate',range.from);setVnDate('toDate',range.to);
+ await search(null,{forceXml:true});
 }
+async function resyncInvoice(row){return resyncInvoices([row]);}
 async function exportInvoicePair(row){
  const current=rowTaskGuard(row);stopped=false;busyState(true);let success=false;
  try{
@@ -1194,13 +1236,14 @@ window.WebInvoiceApp={
  getRows:()=>rows,
  getMst:()=>govtMst||currentSearchMst(),
  getPeriod:()=>({from:readVnDate('fromDate'),to:readVnDate('toDate')}),
+ getIssueDay:invoiceIssueDay,
  getAccount:()=>account,
  getClient:()=>client,
  peekDetail:row=>row?details.get(idOf(row)):null,
  refreshAccount,
  searchedBothKinds:()=>searchedBothKinds,
  busy:()=>busy,
- busyState,progress,show,download,saveFile,loadDetails,resyncInvoice,exportInvoicePair,
+ busyState,progress,show,download,saveFile,loadDetails,resyncInvoice,resyncInvoices,exportInvoicePair,
  startTask:()=>{stopped=false;busyState(true);show('')},
  async fetchDetail(row){
   if(!row)throw Error('Không tìm thấy hóa đơn.');

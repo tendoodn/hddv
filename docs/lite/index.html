@@ -62,8 +62,8 @@
 <meta name="description" content="AutoTax Lite: tra cứu hóa đơn điện tử mua vào, bán ra trên điện thoại. Xem PDF, ngày ký, tên đối tác, tổng thanh toán; phân trang 10–30 hóa đơn.">
 <link rel="preload" href="../web/hddt-api.js?v=20261123-xml-r63" as="script">
 <link rel="preload" href="../web/vault.js?v=20261124-query-share-v6" as="script">
-<link rel="preload" href="../web/invoice-cache-v120.js?v=20261123-ui-r48" as="script">
-<link rel="preload" href="../web/web.js?v=20261124-ledger-v2" as="script">
+<link rel="preload" href="../web/invoice-cache-v120.js?v=20261124-xmlsync-r103" as="script">
+<link rel="preload" href="../web/web.js?v=20261124-xmlsync-r103" as="script">
 <link rel="preload" href="../lite/lite.js?v=20261109clamp1249" as="script">
 <link rel="stylesheet" href="../web/web.css?v=20261124-viewport-r96">
 <link rel="preconnect" href="https://img.vietqr.io">
@@ -628,10 +628,11 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
       </div>
       <div class="export-inline-options">
         <select id="visibleKind" aria-label="Chọn loại hóa đơn hiển thị"><option value="all">Mua vào + Bán ra</option><option value="purchase">Chỉ mua vào</option><option value="sold">Chỉ bán ra</option></select>
+        <button id="resyncInvoices" type="button">Đồng bộ lại hóa đơn</button>
         <span id="selectionCount" class="selection-count">Đã tick 0/0 · sẽ xuất 0 hóa đơn</span>
       </div>
     </div>
-    <div class="table-wrap"><table><thead><tr><th><label class="row-select"><input id="selectAllInvoices" type="checkbox" title="Chọn toàn bộ hóa đơn đang hiển thị"><span>Chọn</span></label></th><th>Loại</th><th><button id="sortInvoiceDate" type="button" class="table-sort-btn" title="Xếp theo ngày lập">Ngày lập ↓</button></th><th>Ký hiệu / Số HĐ</th><th>Đối tác</th><th>Tổng thanh toán</th><th>Thuế</th><th>Trạng thái</th><th>Thao tác hóa đơn</th></tr></thead><tbody id="resultRows"></tbody></table></div>
+    <div class="table-wrap"><table><thead><tr><th><label class="row-select"><input id="selectAllInvoices" type="checkbox" title="Chọn toàn bộ hóa đơn đang hiển thị"><span>Chọn</span></label></th><th>Loại</th><th><button id="sortInvoiceDate" type="button" class="table-sort-btn" title="Xếp theo ngày phát hành">Ngày phát hành ↓</button></th><th>Ký hiệu / Số HĐ</th><th>Đối tác</th><th>Tổng thanh toán</th><th>Thuế</th><th>Trạng thái</th><th>Thao tác hóa đơn</th></tr></thead><tbody id="resultRows"></tbody></table></div>
     <nav id="resultPageNav" class="result-page-nav" aria-label="Phân trang kết quả hóa đơn">
       <label for="resultPageSize" class="result-page-size-label">Số tờ/trang
         <select id="resultPageSize" aria-label="Số hóa đơn mỗi trang">
@@ -841,15 +842,15 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 
 <script src="../web/vault.js?v=20261124-query-share-v6"></script>
 <script src="../web/pdf.js?v=20261120-test19-green-tick-always"></script>
-<script src="../web/invoice-cache-v120.js?v=20261123-ui-r48"></script>
+<script src="../web/invoice-cache-v120.js?v=20261124-xmlsync-r103"></script>
 <script src="../member-cache-reset-v122.js?v=1127cache"></script>
 <script src="/profile-credential.js?v=20261108password12454"></script>
 <script src="/web/query-controls-v1.js?v=20261124-layout-r100"></script>
 <script src="../web/pdf-name-v121.js?v=20261120-test23-pngname"></script>
 <script src="../web/lazy-modules-v130.js?v=20261124-ledger-v2"></script>
-<script src="../web/web.js?v=20261124-ledger-v2"></script>
+<script src="../web/web.js?v=20261124-xmlsync-r103"></script>
 
-<script src="../web/web-results.js?v=20261124-ledger-v3"></script>
+<script src="../web/web-results.js?v=20261124-xmlsync-r103"></script>
 <script src="../web/pdf-source.js?v=20261120-web-standalone"></script>
 <script src="../web/issuer-pdf.js?v=20261120-web-standalone"></script>
 <script src="../web/pdf-preview-v120a.js?v=20261124-dialog-r98"></script>
@@ -864,7 +865,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 </dialog>
 <script src="/site-footer-v124.js?v=20261121-ux23"></script>
 <script src="/autotax-brand-contrast-v126.js?v=20261121-originalkeep-v15"></script>
-<script src="/web/premium-shell-v2.js?v=20261124-chat-r101"></script>
+<script src="/web/premium-shell-v2.js?v=20261124-xmlsync-r103"></script>
 <script src="/web/pricing-native-v12.js?v=20261124-pricing-r102"></script>
 
 

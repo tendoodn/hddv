@@ -23,7 +23,7 @@ const isActive=r=>![4,6].includes(Number(r.tthai));
 // Compare invoice calendar dates, not Date.parse timestamps: local dd/mm/yyyy
 // and ISO timestamps must yield the same inclusive range on mobile and desktop.
 let dataset=[],checked=new Set(),visible=[],catalog=[],skuLinks={},pendingSku={},catalogKey='';
-let dateSortAsc=false;
+let dateSortAsc=false,visibleKind='all';
 const RESULT_PAGE_SIZES=new Set([10,20,30]);
 let resultPageSize=10;
 let currentResultPage=1;
@@ -78,16 +78,9 @@ const getPopupDisabled=()=>{try{return localStorage.getItem(alertPref)==='1'}cat
 const setPopupDisabled=value=>{try{localStorage.setItem(alertPref,value?'1':'0')}catch{}};
 // The tax service may return ISO timestamps OR Vietnamese dd/mm/yyyy dates.
 // Date.parse("06/11/2026") assumes MM/DD in Chrome and sorts November incorrectly.
-const issueTime=row=>{
- const raw=String(row?.tdlap||row?.nlap||'').trim();
- if(!raw)return Number.MAX_SAFE_INTEGER;
- let m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\D|$)/.exec(raw);
- if(m)return Date.UTC(+m[3],+m[2]-1,+m[1]);
- m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);
- if(m)return Date.UTC(+m[1],+m[2]-1,+m[3]);
- const t=Date.parse(raw);
- return Number.isFinite(t)?t:Number.MAX_SAFE_INTEGER;
-};
+const issueDay=row=>app()?.getIssueDay?.(row)||'';
+const issueTime=row=>{const day=issueDay(row);return day?Date.parse(day+'T00:00:00Z'):Number.MAX_SAFE_INTEGER;};
+const displayIssueDay=row=>{const day=issueDay(row);return day?day.split('-').reverse().join('/'):'—';};
 function sortInvoiceRows(rows){
  return rows.map((row,index)=>({row,index,time:issueTime(row)}))
   .sort((a,b)=>(+(a.time===Number.MAX_SAFE_INTEGER)-+(b.time===Number.MAX_SAFE_INTEGER))||
@@ -96,16 +89,18 @@ function sortInvoiceRows(rows){
 }
 function updateDateSortHeader(){
  const btn=$('sortInvoiceDate');if(!btn)return;
- btn.textContent='Ngày lập '+(dateSortAsc?'↑':'↓');
+ btn.textContent='Ngày phát hành '+(dateSortAsc?'↑':'↓');
  btn.title=dateSortAsc?'Đang xếp ngày xa nhất → gần nhất. Bấm để đảo.':
   'Đang xếp ngày gần nhất → xa nhất. Bấm để đảo.';
  btn.setAttribute('aria-sort',dateSortAsc?'ascending':'descending');
 }
 function filterRows(){
- const kind=$('visibleKind').value;
+ const kind=visibleKind;
  const list=dataset.filter(row=>kind==='all'||row.kind===kind);
  return sortInvoiceRows(window.AutoTaxInvoiceLedger?.filter(list)||list);
 }
+function syncRows(){const selected=dataset.filter(r=>checked.has(keyOf(r)));return selected.length?selected:dataset.slice();}
+function setKind(kind){if(!['all','purchase','sold'].includes(kind))return;visibleKind=kind;if($('visibleKind'))$('visibleKind').value=kind;currentResultPage=1;renderVisible();}
 function pickedRows(){
  const shown=filterRows();
  // Selection is preferred whenever the user ticked at least one currently visible invoice.
@@ -113,7 +108,7 @@ function pickedRows(){
  return selected.length?selected:shown;
 }
 function exportSuffix(){
- const kind=$('visibleKind').value;
+ const kind=visibleKind;
  const amount=pickedRows().length<filterRows().length?
   '_da_chon_'+pickedRows().length:'';
  return (kind==='all'?'':'_'+kind)+amount;
@@ -171,7 +166,7 @@ function render(list,warnings=[],options={}){
  dataset=Array.isArray(list)?list.slice():[];
  if(!options.preserve){checked.clear();currentResultPage=1}
  visible=[];
- if(!options.preserve){$('visibleKind').value='all';}
+ if(!options.preserve){visibleKind='all';if($('visibleKind'))$('visibleKind').value='all';}
  $('results').hidden=false;
  // Selection mode is automatic: checked visible rows, otherwise all filtered rows.
  const st=totals(dataset);
@@ -221,7 +216,7 @@ function resetForSearch(){
  cancelPendingInvoiceRender();
  dataset=[];visible=[];checked.clear();currentResultPage=1;lastStats=null;
  ++mismatchCheckSeq;clearTimeout(mismatchCheckTimer);$('stockMapBtn').hidden=true;(()=>{const b=$('stockCreateProductsBtn');if(b)b.hidden=true})();
- $('visibleKind').value='all';
+ visibleKind='all';if($('visibleKind'))$('visibleKind').value='all';
  $('results').hidden=true;
  window.AutoTaxInvoiceLedger?.reset();
 }
@@ -258,7 +253,7 @@ function renderVisible(){
   checkbox.setAttribute('aria-label','Chọn hóa đơn '+(r.shdon||''));
   choice.append(checkbox);tr.append(choice);
   const partner=r.nbten||r.nbmst||'—'; // This column is explicitly the seller, including outbound invoices.
-  const d=r.tdlap?new Date(r.tdlap).toLocaleDateString('vi-VN'):'—';
+  const d=displayIssueDay(r);
   const values=[r.kind==='purchase'?'Mua vào':'Bán ra',d,
    [r.khhdon,r.shdon].filter(Boolean).join(' / '),partner||'—',
    money(r.tgtttbso),window.HDDT?.TTHAI?.[r.tthai]||'—'];
@@ -693,7 +688,13 @@ function init(){
   dateSortAsc=!dateSortAsc;currentResultPage=1;updateDateSortHeader();renderVisible();
  });
  updateDateSortHeader();
- $('visibleKind').addEventListener('change',()=>{currentResultPage=1;renderVisible()});
+ $('visibleKind')?.addEventListener('change',event=>setKind(event.target.value));
+ $('resyncInvoices')?.addEventListener('click',async()=>{
+  if(app()?.busy()||window.AutoTaxTier?.free_only)return;
+  const menu=$('atLedgerActions');if(menu)menu.open=false;
+  try{await app().resyncInvoices(syncRows());}catch(error){app()?.show(error.message||String(error));}
+ });
+ document.addEventListener('autotax-invoice-detail-changed',()=>{if(!window.AutoTaxInvoiceLedger&&!$('results').hidden)renderVisible();});
  $('resultPageSize')?.addEventListener('change',event=>{
   const next=Number(event.target.value);
   resultPageSize=RESULT_PAGE_SIZES.has(next)?next:10;
@@ -805,7 +806,7 @@ function init(){
  });
  if(!window.AutoTaxLite)updateStock();
 }
-window.WebResults={render,append,finish,resetForSearch,exportRows:pickedRows,filteredRows:filterRows,exportSuffix,
+window.WebResults={render,append,finish,resetForSearch,setKind,syncRows,exportRows:pickedRows,filteredRows:filterRows,exportSuffix,
  sortRows:rows=>sortInvoiceRows(Array.isArray(rows)?rows:[]),
  getDateSortAsc:()=>dateSortAsc,init};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();

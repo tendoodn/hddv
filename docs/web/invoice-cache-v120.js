@@ -16,7 +16,11 @@ const validScope=s=>!!s&&typeof s.userId==='string'&&s.userId.length>0&&
  typeof s.mst==='string'&&/^\d{10,13}$/.test(s.mst);
 const identity=r=>[r?.kind,r?.form,r?.khmshdon,r?.khhdon,r?.shdon,r?.nbmst,r?.nmmst].map(v=>String(v??'')).join('|');
 const fingerprint=r=>[r?.tdlap,r?.tthai,r?.ttxly,r?.tgtttbso,r?.tgtthue,r?.id].map(v=>String(v??'')).join('|');
-const detailKey=(scope,row)=>'xmlmeta4|'+scope.userId+'|'+scope.mst+'|'+identity(row)+'|'+fingerprint(row);
+const detailPrefix=(scope,row)=>'xmlmeta4|'+scope.userId+'|'+scope.mst+'|'+identity(row)+'|';
+const detailKey=(scope,row)=>detailPrefix(scope,row)+fingerprint(row);
+const xmlKey=(scope,row)=>detailPrefix(scope,row)+'original-xml';
+const hasXml=d=>!d?.error&&d?.xml instanceof Uint8Array&&d.xml.length>0;
+const alive=r=>!!r&&(r.durableXml===true||r.expiresAt>Date.now());
 const scopeKey=scope=>scope.userId+'|'+scope.mst;
 const stable=value=>{
  if(Array.isArray(value))return value.map(stable);
@@ -88,9 +92,9 @@ async function trimStore(store,maxItems){
    const tx=db.transaction(store,'readwrite'),st=tx.objectStore(store),records=[];
    st.openCursor().onsuccess=e=>{
     const cur=e.target.result;
-    if(cur){records.push({key:cur.primaryKey,savedAt:Number(cur.value.savedAt)||0,expiresAt:Number(cur.value.expiresAt)||0});cur.continue();return}
-    const now=Date.now(),expired=records.filter(r=>r.expiresAt&&r.expiresAt<=now).map(r=>r.key);
-    const rest=records.filter(r=>!r.expiresAt||r.expiresAt>now).sort((a,b)=>a.savedAt-b.savedAt);
+    if(cur){records.push({key:cur.primaryKey,savedAt:Number(cur.value.savedAt)||0,expiresAt:Number(cur.value.expiresAt)||0,durableXml:cur.value.durableXml===true});cur.continue();return}
+    const now=Date.now(),expired=records.filter(r=>!r.durableXml&&r.expiresAt&&r.expiresAt<=now).map(r=>r.key);
+    const rest=records.filter(r=>!r.durableXml&&(!r.expiresAt||r.expiresAt>now)).sort((a,b)=>a.savedAt-b.savedAt);
     const extra=Math.max(0,rest.length-maxItems);
     for(const id of [...expired,...rest.slice(0,extra).map(r=>r.key)])st.delete(id);
    };
@@ -98,8 +102,32 @@ async function trimStore(store,maxItems){
   });
  }catch{}
 }
+async function getXml(scope,row){
+ if(!validScope(scope)||!row)return null;
+ const key=xmlKey(scope,row),stable=memory.get(key)||await getRecord(DETAIL_STORE,key);
+ if(alive(stable)&&hasXml(stable.detail)){remember(key,stable);return stable.detail;}
+ const previous=detailKey(scope,row),old=memory.get(previous)||await getRecord(DETAIL_STORE,previous);
+ if(alive(old)&&hasXml(old.detail)){await put(scope,row,old.detail);return old.detail;}
+ // Previous versions included mutable list status in the key. Find any valid
+ // original for the same complete invoice identity, without another tax GET.
+ const db=await open();if(!db)return null;
+ const prefix=detailPrefix(scope,row);
+ const found=await new Promise(resolve=>{
+  try{
+   const st=db.transaction(DETAIL_STORE,'readonly').objectStore(DETAIL_STORE);
+   const req=st.openCursor(IDBKeyRange.bound(prefix,prefix+'\uffff'));
+   let best=null;
+   req.onsuccess=()=>{const c=req.result;if(!c){resolve(best);return;}
+    const r=c.value;if(alive(r)&&hasXml(r.detail)&&(!best||r.savedAt>best.savedAt))best=r;
+    c.continue();};
+   req.onerror=()=>resolve(null);
+  }catch{resolve(null)}
+ });
+ if(found){await put(scope,row,found.detail);return found.detail;}return null;
+}
 async function get(scope,row){
  if(!validScope(scope)||!row)return null;
+ const original=await getXml(scope,row);if(original){hits++;return original;}
  const key=detailKey(scope,row),now=Date.now();
  let record=memory.get(key);if(!record)record=await getRecord(DETAIL_STORE,key);
  if(record?.expiresAt>now&&record.detail){hits++;remember(key,record);return record.detail}
@@ -108,14 +136,16 @@ async function get(scope,row){
 async function put(scope,row,detail){
  if(!validScope(scope)||!row||!detail||detail.error||!['xml','detail'].includes(detail.source))return false;
  const size=measure(detail);if(!Number.isFinite(size)||size>MAX_ITEM_BYTES)return false;
- const key=detailKey(scope,row),now=Date.now(),record={key,savedAt:now,expiresAt:now+TTL_MS,detail};
- remember(key,record);
- const db=await open();if(!db)return true;
+ const durableXml=hasXml(detail),key=durableXml?xmlKey(scope,row):detailKey(scope,row),now=Date.now();
+ const record={key,savedAt:now,expiresAt:durableXml?0:now+TTL_MS,durableXml,detail};
+ const db=await open();if(!db)return false;
  try{
-  await new Promise(resolve=>{
+  const saved=await new Promise(resolve=>{
    const tx=db.transaction(DETAIL_STORE,'readwrite');tx.objectStore(DETAIL_STORE).put(record);
-   tx.oncomplete=()=>resolve();tx.onerror=()=>resolve();tx.onabort=()=>resolve();
+   tx.oncomplete=()=>resolve(true);tx.onerror=()=>resolve(false);tx.onabort=()=>resolve(false);
   });
+  if(!saved)return false;
+  remember(key,record);
   if(++writes%32===0)void trimStore(DETAIL_STORE,MAX_DETAIL_ITEMS);
   return true;
  }catch{return false}
@@ -193,6 +223,6 @@ async function clearForAccount(userId,mst=''){
 function stats(){return {hits,misses,searchHits,searchMisses,memoryItems:memory.size,
  persistent:!!('indexedDB' in globalThis),retentionDays:RETENTION_DAYS}}
 window.AutoTaxInvoiceCache=Object.freeze({
- get,put,putSearch,getSearch,getLatestSearch,stats,identity,fingerprint,clearForAccount
+ get,getXml,put,putSearch,getSearch,getLatestSearch,stats,identity,fingerprint,clearForAccount
 });
 })();

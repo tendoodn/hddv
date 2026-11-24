@@ -106,12 +106,7 @@
  }
  function goResults(kind='all'){
   showView('workspace');
-  const filter=$('visibleKind');
-  if(filter){
-   if([...filter.options].some(option=>option.value===kind)){
-    filter.value=kind;filter.dispatchEvent(new Event('change',{bubbles:true}));
-   }
-  }
+  window.WebResults?.setKind?.(kind);
   requestAnimationFrame(()=>requestAnimationFrame(()=>{
    const results=$('results'),target=results&&!results.hidden?results:$('searchForm');
    target?.scrollIntoView({behavior:'smooth',block:'start'});

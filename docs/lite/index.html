@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="vi" class="at-liquid-glass-v17 autotax-auth-gated at-workspace-route at-lite-workspace-theme">
 <head>
-<script src="/auth-start-v19.js?v=20261124-r116"></script>
+<script src="/auth-start-v19.js?v=20261121-account-routes20"></script>
 <script src="/theme-browser-v13.js?v=20261124-inbox-r95"></script>
 <script src="/autotax-contract.js?v=1.3.0.1"></script>
 <meta name="application-version" content="1.3.0.1">
@@ -63,9 +63,9 @@
 <link rel="preload" href="../web/hddt-api.js?v=20261123-xml-r63" as="script">
 <link rel="preload" href="../web/vault.js?v=20261124-query-share-v6" as="script">
 <link rel="preload" href="../web/invoice-cache-v120.js?v=20261124-xmlsync-r103" as="script">
-<link rel="preload" href="../web/web.js?v=20261124-r116" as="script">
+<link rel="preload" href="../web/web.js?v=20261124-layout-r106" as="script">
 <link rel="preload" href="../lite/lite.js?v=20261109clamp1249" as="script">
-<link rel="stylesheet" href="../web/web.css?v=20261124-r115">
+<link rel="stylesheet" href="../web/web.css?v=20261124-mobile-r107">
 <link rel="preconnect" href="https://img.vietqr.io">
 <link rel="dns-prefetch" href="//img.vietqr.io">
 <style>
@@ -81,7 +81,7 @@ html.autotax-lite-no-pinch #autotaxPwaLaunch{position:fixed;inset:0;z-index:2147
 #autotaxPwaLaunch span{font:700 19px/1.25 system-ui,-apple-system,Segoe UI,sans-serif;color:#dbeafe}
 #autotaxPwaLaunch.autotax-launch-hide{opacity:0;visibility:hidden;transition:opacity .22s ease,visibility .22s ease}
 </style><style>.topbar .logo{font-size:18px!important;font-weight:900;letter-spacing:.04em}.topbar .logo span{font-size:15px!important;font-weight:900}@media(max-width:600px){.topbar .logo{font-size:16px!important}.topbar .logo span{font-size:12px!important}.topbar .logo img{width:36px;height:36px}}</style><script>window.AutoTaxLite=true;</script>
-<link rel="stylesheet" href="../lite/lite.css?v=20261124-r115">
+<link rel="stylesheet" href="../lite/lite.css?v=20261124-query-clean-v2">
 <style id="autotax-pdf-preview-mobile-v120">
 #invoicePdfPreviewDialog{background:#101a28;color:#f8fafc;border:1px solid #53657b;border-radius:12px;overflow:hidden}
 #invoicePdfPreviewDialog::backdrop{background:#030712c9}
@@ -343,8 +343,8 @@ body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-
 @media(max-width:600px){body .topbar a.logo img.autotax-wordmark,body header a.brand img.autotax-wordmark{width:clamp(118px,32vw,155px)!important;max-height:38px!important}body .topbar a.logo>span,body header a.brand>span{font-size:10px!important}}
 </style>
 <link rel="stylesheet" href="../web/login-redesign-v1.css?v=20261120-layoutv2">
-<link rel="stylesheet" href="../web/workspace-theme-v1.css?v=20261124-r115">
-<link rel="stylesheet" href="../web/premium-workspace-v2.css?v=20261124-r115">
+<link rel="stylesheet" href="../web/workspace-theme-v1.css?v=20261124-query-clean-v2">
+<link rel="stylesheet" href="../web/premium-workspace-v2.css?v=20261124-console-r105">
 <link rel="stylesheet" href="../web/premium-auth-v2.css?v=20261120-layoutv2">
 <link rel="stylesheet" href="../web/premium-fixes-v3.css?v=20261123-cssr34">
 <link rel="stylesheet" href="../web/visual-hotfix-v4.css?v=20261124-query-clean-v2">
@@ -357,7 +357,7 @@ body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-
 <link rel="stylesheet" href="../web/workspace-tendoo-red-v8.css?v=20261124-sidebar-r90">
 <link rel="stylesheet" href="../web/workspace-ui-v11.css?v=20261124-query-clean-v2">
 <link rel="stylesheet" href="/web/theme-unified-v12.css?v=20261124-query-clean-v2">
-<link rel="stylesheet" href="/web/sidebar-pricing-v14.css?v=20261124-r115">
+<link rel="stylesheet" href="/web/sidebar-pricing-v14.css?v=20261124-pricing-r102">
 <script defer src="/brand-browser-v13.js?v=20261121-brand-icon17"></script>
 <link rel="stylesheet" href="/ui-v15.css?v=20261124-inbox-r95">
 <link rel="stylesheet" href="/web/liquid-glass-v17.css?v=20261121-glass-login-v17">
@@ -371,7 +371,7 @@ body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-
 <script defer src="/assets/content-protection-v1.js?v=20261123-secure1"></script>
 <link rel="stylesheet" href="/web/ux-fixes-v132.css?v=20261124-query-clean-v2">
 <link rel="stylesheet" href="/web/account-contrast-r31.css?v=20261124-chat-r97">
-<link rel="stylesheet" href="/web/sidebar-avatar-v24.css?v=20261124-r115">
+<link rel="stylesheet" href="/web/sidebar-avatar-v24.css?v=20261124-mobile-r107">
 <link rel="stylesheet" href="/web/autotax-splash-r41.css?v=20261123-r41">
 <script defer src="/web/autotax-splash-r41.js?v=20261123-r41"></script>
 <link rel="stylesheet" href="/web/pdf-viewer-center-r45.css?v=20261124-filters-r104">
@@ -381,7 +381,7 @@ body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-
 <div id="atLiquidGlass" aria-hidden="true"></div>
 
 <style>
-#autotaxZaloDock{position:fixed;z-index:80;top:calc(15px * var(--at-top-layer-zoom,1));right:12px;display:flex;align-items:flex-start;gap:6px;transition:transform .22s ease}
+#autotaxZaloDock{position:fixed;z-index:80;top:78px;right:12px;display:flex;align-items:flex-start;gap:6px;transition:transform .22s ease}
 #autotaxZaloDock.collapsed{transform:translateX(calc(100% - 47px))}
 #autotaxZaloDock>a{background:#0564dc;border:1px solid #c0e7ff;color:white;text-decoration:none;padding:10px 12px;border-radius:12px;font-size:13px;font-weight:700;box-shadow:0 2px 14px #0002}
 #autotaxZaloSlide{background:#0564dc;color:#fff;border:1px solid #fff6;border-radius:12px;padding:9px;cursor:pointer;min-width:47px}
@@ -430,14 +430,13 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
   <details id="atCatalogSection"><summary title="Danh mục"><span class="at-side-icon" aria-hidden="true">▦</span><span class="at-side-copy">Danh mục</span></summary><div class="at-side-submenu">
    <button type="button" data-at-go="utils" title="Tiện ích"><span class="at-side-copy">Tiện ích</span></button>
    <button type="button" data-at-go="pricing" title="Báo giá"><span class="at-side-copy">Báo giá</span></button>
-   
+   <a class="at-side-link" href="/huongdan/" title="Hướng dẫn"><span class="at-side-copy">Hướng dẫn</span></a>
   </div></details>
   <details id="atSettingsSection" class="at-side-section--settings" open><summary title="Thiết lập tài khoản"><span class="at-side-icon" aria-hidden="true">⚙</span><span class="at-side-copy">Thiết lập tài khoản</span></summary><div class="at-side-submenu">
     <button type="button" data-at-go="settings-profile" title="Cập nhật thông tin"><span class="at-side-copy">Cập nhật thông tin</span></button>
     <button type="button" data-at-go="settings-account" title="Mua gói sử dụng"><span class="at-side-copy">Mua gói sử dụng</span></button>
     <button type="button" data-at-go="settings-share" title="Chia sẻ MST" hidden><span class="at-side-copy">Chia sẻ MST</span></button>
     <button type="button" data-at-go="settings-inbox" title="Tin nhắn"><span class="at-side-copy">Tin nhắn</span></button>
-    <button type="button" data-at-go="settings-guide" title="Hướng dẫn"><span class="at-side-copy">Hướng dẫn</span></button>
    <div class="at-side-settings-tools" aria-label="Tải ứng dụng và giao diện">
   <nav class="at-side-downloads" aria-label="Tải và mở AutoTax">
    <a class="at-side-link web-search-blink autotax-extension-cta" id="extensionHeaderDownloadBtn" aria-disabled="true" title="Extension Chrome đang được ký và cập nhật" target="_blank" rel="noopener noreferrer"><span class="at-side-copy">Đang cập nhật Extension Chrome</span></a>
@@ -465,26 +464,6 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 <section id="atAccountPanel" class="at-account-panel" hidden aria-label="Thiết lập tài khoản">
  <div class="at-account-head"><a class="at-panel-heading-logo" aria-label="AutoTax Lite"><img class="at-brand-for-light" src="/assets/autotax-logo-browser-light-v13.png" alt=""><img class="at-brand-for-dark" src="/assets/autotax-logo-browser-dark-v13.png" alt=""></a><h2 id="atAccountPanelTitle">Mua gói sử dụng</h2></div>
  <iframe id="atAccountFrame" title="Thiết lập tài khoản AutoTax" src="about:blank" loading="eager" referrerpolicy="same-origin"></iframe>
- <section id="atGuideCard" class="at-guide-card" hidden aria-label="Hướng dẫn sử dụng AutoTax">
-  <article><h3>HD 1 · Tạo, quản lý, cấp quyền và xóa hồ sơ MST</h3>
-   <ol><li>Vào <strong>Tra cứu → Quản lý MST → Thêm MST</strong>. Nhập mã số thuế, tên người nộp thuế và mật khẩu đăng nhập cổng hóa đơn điện tử (không phải mật khẩu AutoTax).</li>
-   <li>Nếu đã mua gói MST và còn suất sử dụng, tích <strong>Cấp quyền sử dụng gói MST</strong>, sau đó lưu. Kiểm tra trạng thái đã cấp quyền trong danh sách hồ sơ.</li>
-   <li>Chọn <strong>Dùng MST này</strong> hoặc chọn hồ sơ tại ô Hồ sơ MST để tra cứu. Muốn cập nhật tên, mật khẩu hoặc quyền, mở Quản lý MST, bấm <strong>Sửa</strong> và lưu. Bỏ tích cấp quyền nếu cần thu hồi quyền và hệ thống cho phép.</li>
-   <li>Để xóa, chọn đúng hồ sơ và bấm <strong>Xóa MST</strong> hoặc Xóa trong danh sách, đọc thông báo rồi xác nhận. Hồ sơ được nhóm chia sẻ không thể sửa hoặc xóa như hồ sơ cá nhân.</li></ol>
-  </article>
-  <article><h3>HD 2 · Tra cứu, tải file, tùy chọn cột Excel và đồng bộ lại hóa đơn lỗi</h3>
-   <ol><li>Chọn hồ sơ MST và loại hóa đơn: Mua vào, Bán ra hoặc Mua vào + Bán ra. Ví dụ: chọn từ <strong>01/11/2026 đến 15/11/2026</strong> tại ô Khoảng thời gian, bấm Tìm kiếm. Nhập CAPTCHA nếu được yêu cầu.</li>
-   <li>Kiểm tra danh sách kết quả. Tích chọn các hóa đơn cần tải hoặc để trống lựa chọn để tải theo phạm vi mặc định của hệ thống. Trên bản đầy đủ, dùng các nút Tải Excel chi tiết, Tải XML, Tải PDF, Tải HTML hoặc tải chung ZIP theo quyền sử dụng.</li>
-   <li>Để lọc cột Excel, trên bản đầy đủ mở bánh răng của bảng kết quả → <strong>Tùy chọn cột Excel</strong>. Tìm tên cột, chọn hoặc bỏ chọn các cột cần dùng, sắp xếp thứ tự theo nhu cầu, lưu cấu hình rồi tải Excel chi tiết. Trong Excel có thể dùng Data → Filter để lọc theo giá trị từng cột.</li>
-   <li>Khi hóa đơn thiếu XML hoặc dữ liệu lỗi, tích các hóa đơn cần cập nhật → <strong>Thêm hành động → Đồng bộ lại hóa đơn</strong>. Không chọn: đồng bộ toàn bộ danh sách; chọn một: theo ngày phát hành của hóa đơn đó; chọn nhiều: theo khoảng ngày phát hành từ sớm nhất đến muộn nhất. AutoTax đồng bộ XML về bộ nhớ cục bộ, giữ nguyên danh sách đã tra cứu. Khi hoàn tất, thử tải lại file.</li></ol>
-  </article>
-  <article><h3>HD 3 · Mua gói cước AutoTax</h3>
-   <ol><li>Đăng nhập → mở <strong>Thiết lập → Mua gói sử dụng</strong>. Kiểm tra số MST còn hiệu lực và số hóa đơn còn lại.</li>
-   <li>Chọn gói MST hoặc gói tờ theo nhu cầu; kiểm tra số lượng, thời hạn và giá hiển thị. Nếu mua thêm gói MST và hệ thống hỏi, chọn tăng số lượng dùng hoặc tăng thời gian dùng.</li>
-   <li>Chọn mua gói, kiểm tra số tiền và quét mã QR thanh toán. Chuyển đúng số tiền và nội dung được cung cấp, không tự sửa nội dung giao dịch.</li>
-   <li>Chờ hệ thống xác nhận thanh toán, kiểm tra lại hạn mức và thời hạn gói. Với gói MST, quay lại Quản lý MST để cấp quyền cho hồ sơ cần sử dụng. Nếu chưa cập nhật, kiểm tra trạng thái giao dịch trước khi thanh toán lại.</li></ol>
-  </article>
- </section>
 </section>
 <section id="atPricingPanel" class="at-pricing-panel" hidden aria-label="Báo giá dịch vụ, thiết bị và hóa đơn điện tử">
  <div class="at-pricing-head"><a class="at-panel-heading-logo" aria-label="AutoTax Lite"><img class="at-brand-for-light" src="/assets/autotax-logo-browser-light-v13.png" alt=""><img class="at-brand-for-dark" src="/assets/autotax-logo-browser-dark-v13.png" alt=""></a><h2>Báo giá dịch vụ &amp; thiết bị</h2></div>
@@ -846,7 +825,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 <script id="autotax-supabase-cdn-fallback">if(!window.supabase){document.write('<scr'+'ipt src="https://unpkg.com/@supabase/supabase-js@2.76.1/dist/umd/supabase.js"></scr'+'ipt>')}</script>
 <script src="../auth-extension-bridge.js?v=1.2.30.4.12"></script>
 <script src="../account-flow.js?v=20261107pass8"></script>
-<script src="../web/account-modal.js?v=20261124-r116"></script>
+<script src="../web/account-modal.js?v=20261123-clean-r33"></script>
 <script src="../web/zip.js?v=20261118zip12"></script>
 
 
@@ -867,10 +846,10 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 <script src="../web/invoice-cache-v120.js?v=20261124-xmlsync-r103"></script>
 <script src="../member-cache-reset-v122.js?v=1127cache"></script>
 <script src="/profile-credential.js?v=20261108password12454"></script>
-<script src="/web/query-controls-v1.js?v=20261124-r115"></script>
+<script src="/web/query-controls-v1.js?v=20261124-layout-r106"></script>
 <script src="../web/pdf-name-v121.js?v=20261120-test23-pngname"></script>
 <script src="../web/lazy-modules-v130.js?v=20261124-ledger-v2"></script>
-<script src="../web/web.js?v=20261124-r116"></script>
+<script src="../web/web.js?v=20261124-layout-r106"></script>
 
 <script src="../web/web-results.js?v=20261124-layout-r106"></script>
 <script src="../web/pdf-source.js?v=20261120-web-standalone"></script>
@@ -887,10 +866,10 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 </dialog>
 <script src="/site-footer-v124.js?v=20261121-ux23"></script>
 <script src="/autotax-brand-contrast-v126.js?v=20261121-originalkeep-v15"></script>
-<script src="/web/premium-shell-v2.js?v=20261124-r115"></script>
+<script src="/web/premium-shell-v2.js?v=20261124-mobile-r107"></script>
 <script src="/web/pricing-native-v12.js?v=20261124-pricing-r102"></script>
 
 
  
- <script src="/web/sidebar-avatar-v24.js?v=20261124-r115"></script>
+ <script src="/web/sidebar-avatar-v24.js?v=20261124-layout-r106"></script>
 </body></html>

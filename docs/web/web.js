@@ -240,17 +240,7 @@ async function cfBetaAllowed(token,user,signal){
  }
  return cfBetaStatusPromise;
 }
-function boundedTaxResponse(label,request,ms=30000){
- const controller=new AbortController();let timer;
- const work=Promise.resolve().then(()=>request(controller.signal)).then(async res=>{
-  const body=await res.text();
-  return new Response([204,205,304].includes(res.status)?null:body,{status:res.status,statusText:res.statusText,headers:res.headers});
- });
- const deadline=new Promise((_,reject)=>{timer=setTimeout(()=>{controller.abort();reject(Error(label+' quá thời gian chờ. Vui lòng thử lại.'));},ms)});
- return Promise.race([work,deadline]).finally(()=>clearTimeout(timer));
-}
 async function authedRequest(op,data={},signal){
- if(!signal&&(op==='captcha'||op==='authenticate'))return boundedTaxResponse(op==='captcha'?'Lấy CAPTCHA':'Xác thực cổng Thuế',s=>authedRequest(op,data,s));
  const {data:sessionData}=await client.auth.getSession();
  const token=sessionData?.session?.access_token;
  if(!token)throw Error('Phiên AutoTax đã hết hạn. Vui lòng đăng nhập lại ở trang tài khoản.');
@@ -392,9 +382,9 @@ async function getCaptcha(options={}){
     const {data:{session}}=await client.auth.getSession();
     const token=session?.access_token;
     if(token){
-     const alternative=await boundedTaxResponse('Lấy CAPTCHA qua Cloudflare',signal=>fetch(CF_GDT_AUTH,{method:'POST',cache:'no-store',signal,
+     const alternative=await fetch(CF_GDT_AUTH,{method:'POST',cache:'no-store',
       headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
-      body:JSON.stringify({op:'captcha'})}));
+      body:JSON.stringify({op:'captcha'})});
      if(alternative.ok){res=alternative;captchaGateway='cloudflare';}
      else lastMessage=await messageOf(alternative.clone());
     }
@@ -502,11 +492,8 @@ function refreshAccount({force=false}={}){
 async function refreshAccountCore(epoch){
  if(!client){show('Không tải được thư viện đăng nhập Supabase. Vui lòng tải lại trang.');return}
  try{
-  await Promise.resolve(window.AutoTaxAuthBridgeReady).catch(()=>{});
-  const {data,error}=await client.auth.getSession();
+  const {data:{session}}=await client.auth.getSession();
   if(epoch!==accountRefreshEpoch)return;
-  if(error)throw error;
-  const session=data?.session;
   const previousAccount=account;
   account=session?.user||null;
   document.documentElement.dataset.autotaxSignedIn=account?.id?'true':'false';
@@ -662,7 +649,7 @@ async function signIntoTax(mst){
  if(!$('gdtPassword').value)await window.GdtVault?.select(mst);
  const password=$('gdtPassword').value;
  if(!password)throw Error('Hồ sơ chưa có mật khẩu cổng Thuế. Mở Quản lý MST → Sửa để cập nhật.');
- if(!captchaKey||Date.now()-captchaIssuedAt>120000){progress('Đang lấy CAPTCHA cổng Thuế…');await getCaptcha();}
+ if(!captchaKey||Date.now()-captchaIssuedAt>120000)await getCaptcha();
  if(!captchaKey)throw Error('Không lấy được CAPTCHA từ cổng Thuế. Hãy bấm Đổi mã và thử lại.');
  const getValue=()=>$('captchaInput').value.trim()||(captchaMode==='automatic'?captchaValue:'');
  if(!getValue()){
@@ -710,9 +697,9 @@ async function signIntoTax(mst){
     return;
    }
    const message=await messageOf(res);
-   const captchaRejected=/captcha|mã xác nhận|mã kiểm tra|cvalue|ckey/i.test(message)&&![502,503,504].includes(res.status);
+   const captchaRejected=/captcha|mã xác nhận|mã kiểm tra|cvalue|ckey/i.test(message);
    const retry=usingAuto&&captchaRejected&&attempt===0;
-   if(captchaRejected)await getCaptcha();
+   await getCaptcha();
    if(retry&&captchaMode==='automatic'){
     progress('CAPTCHA chưa được chấp nhận, đang thử lại một lần với mã mới…');
     continue;
@@ -843,7 +830,6 @@ function renderResults(list,warnings=[]){
 }
 async function search(e,{forceXml=false}={}){
  e?.preventDefault();if(busy)return;
- if(!account){await refreshAccount();if(busy)return;}
  const mst=currentSearchMst();
  const start=readVnDate('fromDate'),end=readVnDate('toDate');
  if(!account)return show('Bấm Đăng nhập tại ô Chế độ sử dụng để bắt đầu.');
@@ -990,7 +976,7 @@ async function search(e,{forceXml=false}={}){
     openMissingMstPermission(mst)){
    // Dialog with the grant action replaces the passive error banner.
    progress('MST '+mst+' cần được cấp quyền trước khi tra cứu.');
-  }else{progress(msg);show(quotaExceededDuringSearch?QUOTA_MESSAGE:msg);}
+  }else show(quotaExceededDuringSearch?QUOTA_MESSAGE:msg);
  }
  finally{
   // Even on Stop/Error, successfully authorized batches may have consumed

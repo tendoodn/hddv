@@ -29,9 +29,17 @@
   let cachedToken=false;
   try{cachedToken=!!localStorage.getItem(tokenKey)}catch{}
   if(!cachedToken){signIn();return}
-  // A cached token does not grant access. Wait for the canonical account
-  // controller to confirm the restored session or its absence. Never redirect
-  // a pending authenticated startup merely because assets or the network are slow.
+  // A stale cached token is not proof of authentication. Existing Supabase
+  // session listeners alone grant access. Fallback to a usable sign-in form
+  // when a network/script failure leaves the root's auth gate unresolved.
+  // A successful sign-in can be followed by a cold 40+ script reload. Give
+  // that first navigation time to initialize instead of bouncing back to login.
+  let freshLogin=false;
+  try{freshLogin=Date.now()-Number(sessionStorage.getItem('autotax_auth_login_grace_v19')||0)<20000}catch{}
+  const hardLimit=freshLogin?16000:7000;
+  setTimeout(()=>{
+   if(document.documentElement.classList.contains('autotax-auth-gated'))signIn(true);
+  },hardLimit);
  }
  function resetLocalSession(){
   for(const store of [localStorage,sessionStorage]){

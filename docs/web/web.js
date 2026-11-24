@@ -583,9 +583,7 @@ async function refreshAccountCore(epoch){
    if(!mst)continue;
    const original=previewMerged.get(mst)||{};
    previewMerged.set(mst,{...original,...sharedRow,source:'share',mst,
-    mst_allowed:sharedRow.can_use_mst_package===true||
-      sharedRow.can_use_invoice_package===true||
-      sharedRow.personally_authorized===true||original.mst_allowed===true});
+    mst_allowed:sharedRow.shared_readonly===true||original.mst_allowed===true});
   }
   // Render MST picker immediately, independently from package/entitlement UI.
   await window.GdtVault?.setUser(account.id,[...previewMerged.values()],selectedMode);
@@ -609,9 +607,7 @@ async function refreshAccountCore(epoch){
    if(!mst)continue;
    const original=merged.get(mst)||{};
    merged.set(mst,{...original,...sharedRow,source:'share',mst,
-    mst_allowed:sharedRow.can_use_mst_package===true||
-      sharedRow.can_use_invoice_package===true||
-      sharedRow.personally_authorized===true||original.mst_allowed===true});
+    mst_allowed:sharedRow.shared_readonly===true||original.mst_allowed===true});
   }
   const allProfiles=[...merged.values()];
   profileMsts=allProfiles.map(x=>String(x.mst||'').replace(/\D/g,'')).filter(Boolean);

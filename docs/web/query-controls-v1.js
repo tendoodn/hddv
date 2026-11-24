@@ -14,13 +14,35 @@ const vn=iso=>iso.split('-').reverse().join('/');
 const iso=vnDate=>String(vnDate||'').split('/').reverse().join('-');
 const status=(id,msg)=>{$(id).textContent=msg||''};
 const rpc=async(name,args={})=>{const c=window.AutoTaxSharedClient;if(!c||!owner())throw Error('Vui lòng đăng nhập AutoTax.');const {data,error}=await c.rpc(name,args);if(error)throw Error(error.message);return data};
-let page=1,editing=null,deleting=null,editingOwner='',working=false;
+function createMstDialogFlow(list,children,getOwner,render){
+ let returnToList=null;
+ function restore(child){
+  if(child.open||returnToList?.child!==child)return;
+  const saved=returnToList;returnToList=null;
+  if(!saved.owner||saved.owner!==getOwner()||children.some(d=>d.open))return;
+  render();
+  if(!list.open)list.showModal();
+  list.scrollTop=saved.scrollTop;
+ }
+ function open(child){
+  if(!getOwner()||!children.includes(child)||children.some(d=>d.open))return false;
+  returnToList=list.open?{child,owner:getOwner(),scrollTop:list.scrollTop}:null;
+  if(list.open)list.close();
+  try{child.showModal()}catch(error){restore(child);throw error}
+  return true;
+ }
+ for(const child of children)child.addEventListener('close',()=>restore(child));
+ return {open,clear:()=>{returnToList=null}};
+}
+let page=1,editing=null,deleting=null,editingOwner='',deletingOwner='',working=false,mstDialogs=null;
 const borrowed=p=>p?.shared_readonly===true||p?.source==='share'||p?.source==='team';
 const passwordDate=value=>{if(!value)return '';const d=new Date(value);return Number.isFinite(d.getTime())?new Intl.DateTimeFormat('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',day:'2-digit',month:'2-digit',year:'numeric'}).format(d):''};
 function resetSecret(){const field=$('atEditPassword'),toggle=$('atEditPasswordToggle');field.type='password';field.value='';toggle.setAttribute('aria-pressed','false');toggle.setAttribute('aria-label','Hiện mật khẩu')}
 const button=(text,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.addEventListener('click',fn);return b};
 function refresh(){
- if($('atMstEdit').open&&editingOwner!==owner()){$('atMstEdit').close();resetSecret()}
+ if($('atMstEdit').open&&editingOwner!==owner()){mstDialogs?.clear();$('atMstEdit').close();resetSecret()}
+ if($('atMstDelete').open&&deletingOwner!==owner()){mstDialogs?.clear();$('atMstDelete').close()}
+ if(!owner()&&$('atMstList').open)$('atMstList').close();
  const m=active(),p=profiles().find(x=>x.mst===m);
  const title=p?label(p)+' · '+m:m||'Chọn hồ sơ MST';
  const e=$('atSelectedMstText');e.textContent=title;e.parentElement.title=title;
@@ -55,7 +77,7 @@ function renderList(){
  $('atMstPage').textContent=page+' / '+pages;$('atMstPrev').disabled=page===1;$('atMstNext').disabled=page===pages;
 }
 function manage(){
- if(!owner())return;
+ if(!owner()||$('atMstEdit').open||$('atMstDelete').open)return;
  page=1;$('atMstFilter').value='';status('atMstListStatus','');renderList();
  if(!$('atMstList').open)$('atMstList').showModal();
 }
@@ -65,7 +87,7 @@ function choose(mst){
  $('atMstList').close();refresh();
 }
 function openEdit(p=null){
- if(working||borrowed(p)||!owner())return;
+ if(working||borrowed(p)||!owner()||$('atMstEdit').open||$('atMstDelete').open)return;
  editing=p;editingOwner=owner();resetSecret();
  $('atMstEditTitle').textContent=p?'Sửa hồ sơ MST '+p.mst:'Thêm hồ sơ MST';
  $('atEditMst').value=p?.mst||'';$('atEditMst').readOnly=!!p;
@@ -73,7 +95,7 @@ function openEdit(p=null){
  $('atEditPassword').placeholder=p?'Để trống nếu không đổi mật khẩu':'Nhập mật khẩu cổng Thuế';
  $('atEditPasswordDate').value=passwordDate(p?.password_updated_at)|| (p?'Chưa nhập mật khẩu':'');
  $('atEditPassword').required=!p;$('atEditGrant').checked=!!p?.mst_allowed;
- status('atMstEditStatus','');$('atMstEdit').showModal();
+ status('atMstEditStatus','');mstDialogs.open($('atMstEdit'));
  // Leave passwords blank; users enter a replacement only when needed.
 }
 async function saveEdit(e){
@@ -116,12 +138,12 @@ async function saveEdit(e){
  }finally{working=false;$('atMstSave').disabled=false;refresh()}
 }
 function openDelete(p){
- if(!p||working||borrowed(p))return;
- deleting=p;status('atDeleteQuestion','Bạn có muốn xóa hồ sơ '+label(p)+' ('+p.mst+')?');
- status('atDeleteStatus','');$('atMstDelete').showModal();
+ if(!p||working||borrowed(p)||!owner()||$('atMstEdit').open||$('atMstDelete').open)return;
+ deleting=p;deletingOwner=owner();status('atDeleteQuestion','Bạn có muốn xóa hồ sơ '+label(p)+' ('+p.mst+')?');
+ status('atDeleteStatus','');mstDialogs.open($('atMstDelete'));
 }
 async function deleteProfile(){
- if(working||!deleting||!owner()||borrowed(profiles().find(p=>p.mst===deleting.mst)))return;
+ if(working||!deleting||!owner()||deletingOwner!==owner()||borrowed(profiles().find(p=>p.mst===deleting.mst)))return;
  const p=deleting,currentOwner=owner();working=true;$('atDeleteAgree').disabled=true;
  try{
   await rpc('addon_remove_mst_profile_v113',{p_mst:p.mst,p_confirm:true});
@@ -168,6 +190,7 @@ function openRange(){
  $('atRangeDialog').showModal();
 }
 function init(){
+ mstDialogs=createMstDialogFlow($('atMstList'),[$('atMstEdit'),$('atMstDelete')],owner,renderList);
  for(const b of document.querySelectorAll('[data-at-close]'))b.addEventListener('click',()=>{const d=$(b.dataset.atClose);if(!working)d.close()});
  $('atSelectedMst').addEventListener('click',manage);$('atManageMst').addEventListener('click',manage);
  $('atDeleteMst').addEventListener('click',()=>openDelete(profiles().find(p=>p.mst===active())));
@@ -177,6 +200,7 @@ function init(){
  $('atEditPasswordToggle').addEventListener('click',()=>{const field=$('atEditPassword'),toggle=$('atEditPasswordToggle');const show=field.type==='password';field.type=show?'text':'password';toggle.setAttribute('aria-pressed',String(show));toggle.setAttribute('aria-label',show?'Ẩn mật khẩu':'Hiện mật khẩu')});
  $('atMstEdit').addEventListener('close',()=>{resetSecret();editing=null;editingOwner=''});
  $('atMstEdit').addEventListener('cancel',e=>{if(working)e.preventDefault()});
+ $('atMstDelete').addEventListener('close',()=>{deleting=null;deletingOwner=''});
  $('atMstDelete').addEventListener('cancel',e=>{if(working)e.preventDefault()});
  $('atDeleteAgree').addEventListener('click',deleteProfile);
  $('atQueryKind').addEventListener('change',()=>{

@@ -427,6 +427,28 @@ for(const route of ['index.html','lite/index.html']){
 assert(queryCss.includes(':root[data-at-theme="dark"]')&&queryCss.includes('--at-query-ink')&&queryCss.includes('--at-query-input'),'Missing two-theme query palette');
 assert(queryJs.includes('prior!==password||!old?.password_updated_at')&&queryJs.includes('resetSecret()')&&queryJs.includes('p?.shared_readonly===true'),'Password date/change guard and shared profile protection missing');
 new Function(queryJs);
+
+// Run the same modal flow implementation against deterministic dialog doubles.
+{
+ const start=queryJs.indexOf('function createMstDialogFlow('),end=queryJs.indexOf('let page=1,editing=',start);
+ assert(start>=0&&end>start,'Missing exclusive MST dialog flow');
+ const factory=new Function(queryJs.slice(start,end)+';return createMstDialogFlow')();
+ let account='owner-a',rendered=0;
+ const mockDialog=()=>({open:false,scrollTop:0,events:{},showModal(){assert(!this.open);this.open=true},close(){if(!this.open)return;this.open=false;this.events.close?.()},addEventListener(name,fn){this.events[name]=fn}});
+ const list=mockDialog(),editor=mockDialog(),del=mockDialog();
+ const modal=factory(list,[editor,del],()=>account,()=>{rendered++});
+ list.showModal();list.scrollTop=76;
+ assert(modal.open(editor));assert(!list.open&&editor.open&&!del.open);
+ assert(!modal.open(del),'Cannot open second child while editing');
+ editor.close();assert(list.open&&!editor.open&&list.scrollTop===76&&rendered===1);
+ assert(modal.open(del));assert(!list.open&&del.open);
+ del.close();assert(list.open&&!del.open&&rendered===2);
+ list.close();assert(modal.open(del));del.close();assert(!list.open,'Direct delete must not open list');
+ list.showModal();assert(modal.open(editor));account='owner-b';editor.close();assert(!list.open,'Never restore another account list');
+ list.showModal();assert(modal.open(editor));modal.clear();editor.close();assert(!list.open,'Cleared flow cannot restore list');
+ assert(queryCss.includes('box-shadow:var(--at-query-shadow)')&&queryCss.split('--at-query-shadow:').length===3,'Missing two-theme modal shadow');
+}
+
 new Function(readFileSync(join(OUTPUT,'web/vault.js'),'utf8'));
 assert(queryCss.includes('grid-template-columns:minmax(0,1.45fr)')&&
  queryCss.includes('grid-template-columns:minmax(0,1fr)')&&queryJs.includes('(page-1)*10,page*10'),

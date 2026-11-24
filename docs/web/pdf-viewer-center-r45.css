@@ -1,12 +1,9 @@
-/* Canonical PDF frame: 2px on every edge of the actual visual viewport. */
-html body #invoicePdfPreviewDialog[open]{
- display:flex!important;flex-direction:column!important;position:fixed!important;zoom:var(--at-top-layer-zoom,1)!important;
- inset:auto!important;left:var(--autotax-pdf-center-x,50vw)!important;top:var(--autotax-pdf-center-y,50dvh)!important;right:auto!important;bottom:auto!important;
- margin:0!important;transform:translate(-50%,-50%)!important;translate:none!important;box-sizing:border-box!important;
- width:calc(var(--autotax-pdf-vw,100vw) - 4px)!important;height:calc(var(--autotax-pdf-vh,100dvh) - 4px)!important;
- max-width:calc(var(--autotax-pdf-vw,100vw) - 4px)!important;max-height:calc(var(--autotax-pdf-vh,100dvh) - 4px)!important;
- min-width:0!important;min-height:0!important;padding:8px!important;border:1px solid var(--at-border,#53657b)!important;border-radius:12px!important;overflow:hidden!important;
-}
+/* Shared viewport geometry: PDF and Excel use the same 5px outer gutter. */
+html.at-workspace-route:not(.autotax-auth-gated) body #invoicePdfPreviewDialog[open],
+html.at-workspace-route:not(.autotax-auth-gated) body #atLedgerExcelDialog[open]{display:flex!important;flex-direction:column;gap:0;position:fixed!important;zoom:var(--at-top-layer-zoom,1)!important;inset:auto!important;left:var(--autotax-pdf-center-x,50vw)!important;top:var(--autotax-pdf-center-y,50dvh)!important;right:auto!important;bottom:auto!important;margin:0!important;transform:translate(-50%,-50%)!important;translate:none!important;width:calc(var(--autotax-pdf-vw,100vw) - 10px)!important;height:calc(var(--autotax-pdf-vh,100dvh) - 10px)!important;max-width:calc(var(--autotax-pdf-vw,100vw) - 10px)!important;max-height:calc(var(--autotax-pdf-vh,100dvh) - 10px)!important;min-width:0!important;min-height:0!important;overflow:hidden!important;box-sizing:border-box!important}
+#invoicePdfPreviewDialog[open]{padding:8px!important;border:1px solid var(--at-border,#53657b)!important;border-radius:12px!important}
+#atLedgerExcelDialog[open]{padding:0!important}
+
 #invoicePdfPreviewDialog .invoice-pdf-toolbar{
  display:grid!important;grid-template-columns:minmax(0,1fr)!important;
  align-items:center!important;gap:5px!important;

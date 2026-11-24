@@ -72,14 +72,14 @@
   const label=$('invoicePdfZoomValue');if(label)label.textContent='100%';
  }
  function syncViewerViewport(){
+  const dialog=$('invoicePdfPreviewDialog');if(!dialog)return;
   const vv=window.visualViewport;
-  const root=document.documentElement.style;
-  root.setProperty('--autotax-pdf-vw',(vv?.width||window.innerWidth)+'px');
-  root.setProperty('--autotax-pdf-vh',(vv?.height||window.innerHeight)+'px');
-  root.setProperty('--autotax-pdf-left',(vv?.offsetLeft||0)+'px');
-  root.setProperty('--autotax-pdf-top',(vv?.offsetTop||0)+'px');
-  root.setProperty('--autotax-pdf-center-x',((vv?.offsetLeft||0)+(vv?.width||window.innerWidth)/2)+'px');
-  root.setProperty('--autotax-pdf-center-y',((vv?.offsetTop||0)+(vv?.height||window.innerHeight)/2)+'px');
+  const width=vv?.width||window.innerWidth,height=vv?.height||window.innerHeight;
+  const left=vv?.offsetLeft||0,top=vv?.offsetTop||0;
+  dialog.style.setProperty('--autotax-pdf-vw',width+'px');
+  dialog.style.setProperty('--autotax-pdf-vh',height+'px');
+  dialog.style.setProperty('--autotax-pdf-center-x',(left+width/2)+'px');
+  dialog.style.setProperty('--autotax-pdf-center-y',(top+height/2)+'px');
  }
  async function copyText(value){
   const text=String(value||'').trim();if(!text)return false;
@@ -139,6 +139,7 @@
   document.body?.classList.add('autotax-pdf-open');
   syncViewerViewport();
   if(!dialog.open)dialog.showModal();
+  syncViewerViewport();
   try{
    let detail=null,output;
    if(sourceMode){

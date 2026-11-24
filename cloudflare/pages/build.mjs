@@ -302,8 +302,8 @@ assert(r45SceneJs.includes('at-pdf-stage-preview') &&
 assert(r45PdfViewer.includes('#invoicePdfPreviewDialog[open]') &&
  r45PdfViewer.includes('left:var(--autotax-pdf-center-x,50vw)!important') &&
  r45PdfViewer.includes('transform:translate(-50%,-50%)!important') &&
- r45PdfViewer.includes('var(--autotax-pdf-vw,100vw) - 4px') &&
- r45PdfViewer.includes('var(--autotax-pdf-vh,100dvh) - 4px'),
+ r45PdfViewer.includes('var(--autotax-pdf-vw,100vw) - 10px') &&
+ r45PdfViewer.includes('var(--autotax-pdf-vh,100dvh) - 10px'),
  'R64 PDF must center in visual viewport with mobile gutters');
 const pdfJsR48=readFileSync(join(OUTPUT,'web/pdf-preview-v120a.js'),'utf8');
 assert(pdfJsR48.includes('--autotax-pdf-center-x') &&
@@ -311,7 +311,7 @@ assert(pdfJsR48.includes('--autotax-pdf-center-x') &&
  'R48 PDF viewport geometry JS missing');
 const themeR48=readFileSync(join(OUTPUT,'web/theme-unified-v12.css'),'utf8');
 assert(!themeR48.includes('inset:2px!important') &&
- !themeR48.includes('width:calc(100vw - 4px)!important'),
+ !themeR48.includes('width:calc(100vw - 10px)!important'),
  'Old theme fullscreen PDF geometry reintroduced');
 const r47LegacyUx=readFileSync(join(OUTPUT,'web/ux-fixes-v132.css'),'utf8');
 assert(!r47LegacyUx.includes('html body #invoicePdfPreviewDialog[open]{'),

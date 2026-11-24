@@ -417,7 +417,7 @@ test('Full ledger replaces old table while preserving pagination and Lite',()=>{
  assert.match(root,/id="atLedgerTable"/);assert.doesNotMatch(lite,/id="atLedgerTable"/);
  assert.match(root,/id="resultPageNav"/);assert.match(root,/id="atLedgerTagSave"/);
  assert.match(root,/id="atLedgerExpenseSave"/);assert.ok(!root.includes('id="autotax-export-five-buttons-v20261119"'));
- assert.match(js,/setPointerCapture/);assert.match(js,/issuerPopup/);assert.match(js,/previewPdf/);assert.match(js,/a\.saveFile/);assert.match(css,/var\(--autotax-pdf-vh,100dvh\) - 4px/);
+ assert.match(js,/setPointerCapture/);assert.match(js,/issuerPopup/);assert.match(js,/previewPdf/);assert.match(js,/a\.saveFile/);assert.match(read('web/pdf-viewer-center-r45.css'),/var\(--autotax-pdf-vh,100dvh\) - 10px/);
  new Function(js);
 });
 
@@ -470,7 +470,7 @@ test('Ledger v3 menu order, import guard, full-screen dialogs and mobile close c
  const order=['atLedgerImportToggle','atLedgerTagsToggle','atLedgerExpenseToggle','atLedgerExcelConfig','exportHtml'];const menu=root.slice(root.indexOf('id="atLedgerActions"'),root.indexOf('</details>',root.indexOf('id="atLedgerActions"')));assert.ok(order.every((id,i)=>i===0||menu.indexOf(id)>menu.indexOf(order[i-1])));
  assert.match(root,/<dialog id="openingStockControl"/);assert.match(root,/Thêm giá trị tồn kho/);assert.doesNotMatch(root,/id="openingStockEditor"/);assert.match(read('web/web-results.js'),/bindOpeningStockDialog/);
  assert.match(read('web/invoice-ledger-v1.js'),/if\(imported\)importedCell.append/);
- const pdf=read('web/pdf-viewer-center-r45.css');assert.match(pdf,/height:calc\(var\(--autotax-pdf-vh,100dvh\) - 4px\)/);
+ const pdf=read('web/pdf-viewer-center-r45.css');assert.match(pdf,/height:calc\(var\(--autotax-pdf-vh,100dvh\) - 10px\)/);
  assert.match(read('web/sidebar-avatar-v24.css'),/left:min\(310px,88vw\)!important/);
  assert.match(read('mobile-sidebar-start-v19.js'),/if\(guest\(\)\|\|\(mobile\(\)&&root.dataset.atSidebar!=='expanded'\)\)return/);
 });
@@ -493,4 +493,16 @@ test('R96 viewport geometry cancels desktop body zoom and anchors the real row b
  assert.deepEqual(pos({right:620,top:180},{width:190,height:164},{left:0,top:0,width:725,height:359}),{x:430,y:180});
  assert.deepEqual(pos({right:30,top:330},{width:190,height:164},{left:0,top:0,width:725,height:359}),{x:4,y:191});
  assert.deepEqual(pos({right:600,top:300},{width:190,height:164},{left:100,top:50,width:500,height:400}),{x:406,y:282});
+});
+
+test('PDF and Excel share the exact viewport rule and 5px margins',()=>{
+ const css=read('web/pdf-viewer-center-r45.css'),ledger=read('web/invoice-ledger-v1.css'),js=read('web/pdf-preview-v120a.js');
+ assert.match(css,/#invoicePdfPreviewDialog\[open\],\s*html[^\n]*#atLedgerExcelDialog\[open\]\{/);
+ assert.match(css,/width:calc\(var\(--autotax-pdf-vw,100vw\) - 10px\)/);
+ assert.match(css,/height:calc\(var\(--autotax-pdf-vh,100dvh\) - 10px\)/);
+ assert.doesNotMatch(ledger,/#atLedgerExcelDialog\[open\]/);
+ assert.match(js,/dialog\.style\.setProperty\('--autotax-pdf-center-x'/);
+ assert.match(js,/dialog\.style\.setProperty\('--autotax-pdf-vh'/);
+ assert.doesNotMatch(js,/document\.documentElement\.style/);
+ for(const h of [root,lite])assert.doesNotMatch(h,/#invoicePdfPreviewDialog\{[^}]*width:/);
 });

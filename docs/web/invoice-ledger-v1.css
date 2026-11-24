@@ -59,7 +59,6 @@ html[data-at-theme="dark"] #results:has(#atLedgerTable){--ledger-bg:#1f2229;--le
 #results #atLedgerTable .at-ledger-amount-pop select{min-width:0;width:100%;background:var(--ledger-alt);color:var(--ledger-ink);border:1px solid var(--ledger-line);border-radius:8px;padding:7px}
 #results #atLedgerTable .at-ledger-funnel.is-filtered::before{background:#1677db}
 #results #atLedgerTable .at-ledger-row-popover button{margin:0!important;padding:9px!important}
-html.at-workspace-route:not(.autotax-auth-gated) body #atLedgerExcelDialog[open]{display:flex!important;flex-direction:column;gap:0;position:fixed!important;zoom:var(--at-top-layer-zoom,1)!important;inset:auto!important;left:var(--autotax-pdf-center-x,50vw)!important;top:var(--autotax-pdf-center-y,50dvh)!important;right:auto!important;bottom:auto!important;margin:0!important;transform:translate(-50%,-50%)!important;translate:none!important;width:calc(var(--autotax-pdf-vw,100vw) - 4px)!important;height:calc(var(--autotax-pdf-vh,100dvh) - 4px)!important;max-width:calc(var(--autotax-pdf-vw,100vw) - 4px)!important;max-height:calc(var(--autotax-pdf-vh,100dvh) - 4px)!important;min-width:0!important;min-height:0!important;padding:0!important;overflow:hidden!important;box-sizing:border-box!important}
 #atLedgerExcelDialog .at-excel-head{display:flex;justify-content:space-between;align-items:flex-start;padding:16px 22px;border-bottom:1px solid var(--at-query-line)}
 #atLedgerExcelDialog h2{margin:0 0 8px}
 #atLedgerExcelDialog p{color:var(--at-query-muted);margin:6px 0}

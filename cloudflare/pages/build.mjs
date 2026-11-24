@@ -204,10 +204,14 @@ const signinR28Html=readFileSync(join(OUTPUT,'signin/index.html'),'utf8');
 const r62Auth=readFileSync(join(OUTPUT,'signin/r28/signin-auth-v1.js'),'utf8');
 const r62User=readFileSync(join(OUTPUT,'customer.js'),'utf8');
 const r62Account=readFileSync(join(OUTPUT,'web/account-embedded.html'),'utf8');
+const r62AccountCss=readFileSync(join(OUTPUT,'web/account-contrast-r31.css'),'utf8');
 assert(r62Auth.includes("destination='/?panel=account'") &&
  r62Auth.includes('proceed(session.user)') &&
  r62User.includes('password.length<10||password.length>128') &&
- r62Account.includes('a.at-qr-fallback[hidden]'),
+ r62User.includes('function qrFallbackLink(') &&
+ r62User.includes('function hideQrFallback(') &&
+ r62Account.includes('id="paymentArea"') &&
+ r62AccountCss.includes('#paymentArea .at-qr-fallback[hidden]'),
  'R62 forced password redirect or QR fallback lost');
 
 const r28UrlRewrites=[["/assets/desktop-cinematic-scenes-v5.css?v=20261122-clean28","/signin/r28/desktop-cinematic-scenes-v5.css?v=20261123-scenes-r61"],["/assets/desktop-cinematic-scenes-v5.js?v=20261122-clean28","/signin/r28/desktop-cinematic-scenes-v5.js?v=a6a1fa4"],["/assets/scene-navigation-v10.js?v=20261122-clean28","/signin/r28/scene-navigation-v10.js?v=a6a1fa4"],["/assets/landing-pricing-dialog-r11.js?v=20261122-r11","/signin/r28/landing-pricing-dialog-r11.js?v=a6a1fa4"],["/assets/signin-swipe-nav-r17.css?v=20261122-compact09-10","/signin/r28/signin-swipe-nav-r17.css?v=a6a1fa4"],["/signin/signin-auth-v1.js?v=20261122-authswipe17-r19","/signin/r28/signin-auth-v1.js?v=20261123-forced-r62"]];

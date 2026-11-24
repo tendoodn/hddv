@@ -148,12 +148,14 @@
    const {data:{session}}=await client.auth.getSession();
    if(ticket!==shareGateSequence)return;
    const id=session?.user?.id||'';
+   // Null during a token rotation is not a sign-out. SIGNED_OUT below is
+   // the only event allowed to clear a previously verified sharing entry.
+   if(!id)return;
    if(id!==knownUser){
     knownUser=id;
-    // Never flash a previous account's MST menu during a new login.
+    // Never show one account's MST permissions to another account.
     shareEntry.hidden=true;
    }
-   if(!id){shareEntry.hidden=true;return}
    const {data,error}=await client.rpc('autotax_share_capacity_v1');
    if(ticket!==shareGateSequence)return;
    // Keep the last stable state during temporary API errors.

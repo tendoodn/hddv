@@ -458,7 +458,7 @@ function sendOrderZalo() {
             container.appendChild(petal);
         }
     }
-    window.onload = () => { renderIndustryFields(); createPetals(); calcPrice(); };
+    window.onload = () => { renderIndustryFields(); createPetals(); calcPrice(); switchpTab('p_ghd',document.getElementById('btn_ghd')); };
 
     function addInvoiceToCart(name, price) {
     const invoiceItem = {

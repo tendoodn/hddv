@@ -29,8 +29,15 @@
       event.preventDefault();event.stopPropagation();
       return;
     }
-    if(event.key==='PrintScreen'||event.code==='PrintScreen'){
+    const key=String(event.key||'').toLowerCase();
+    const modifier=event.ctrlKey||event.metaKey;
+    const devtools=key==='f12'||event.code==='F12'||
+      (modifier&&event.shiftKey&&['i','j','c','k'].includes(key))||
+      (event.metaKey&&event.altKey&&['i','j','c'].includes(key))||
+      (modifier&&key==='u');
+    if(devtools||event.key==='PrintScreen'||event.code==='PrintScreen'){
       event.preventDefault();
+      event.stopImmediatePropagation?.();
       event.stopPropagation();
     }
   },{capture:true});

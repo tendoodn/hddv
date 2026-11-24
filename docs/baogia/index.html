@@ -41,7 +41,6 @@
 <script defer src="/assets/content-protection-v1.js?v=20261123-r25"></script>
 </head>
 <body>
-<div class="at-service-brand"><a href="/" aria-label="AutoTax - Trang chủ"><picture class="at-original-brand"><source media="(prefers-color-scheme: light)" srcset="/assets/autotax-logo-supplied-light-v4.svg?v=20261121v4"><img src="/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4" alt="AutoTax" decoding="async"></picture></a></div>
 <div class="cherry-blossom-container" id="blossoms"></div>
 
 <div class="tabs">
@@ -56,12 +55,12 @@
     <div class="card" style="max-width: 500px; margin: 0 auto; padding: 15px;">
         
         <div class="sub-tabs">
-            <button class="sub-tab-btn active" id="btn_ny" onclick="switchpTab('p_ny', this)">Giá Niêm Yết</button>
+            <button class="sub-tab-btn" id="btn_ny" onclick="switchpTab('p_ny', this)">Giá Niêm Yết</button>
             <button class="sub-tab-btn" id="btn_dt" onclick="switchpTab('p_dt', this)">Doanh Thu Ngược</button>
-            <button class="sub-tab-btn" id="btn_ghd" onclick="switchpTab('p_ghd', this)">Tính Giá Hoá Đơn</button>
+            <button class="sub-tab-btn active" id="btn_ghd" onclick="switchpTab('p_ghd', this)">Tính Giá Hoá Đơn</button>
         </div>
 
-        <div id="p_ny" class="p-tab-content">
+        <div id="p_ny" class="p-tab-content" style="display:none;">
             <h2 style="font-size: 1.1rem; text-align: center; margin-bottom: 15px;">Tính Giá Niêm Yết</h2>
             <label>Giá vốn nhập hàng (Chưa VAT)</label>
             <input type="text" id="x_val" class="form-control currency-input" placeholder="0" oninput="calcPrice()">
@@ -108,7 +107,7 @@
             </div>
         </div>
 
-        <div id="p_ghd" class="p-tab-content" style="display:none;">
+        <div id="p_ghd" class="p-tab-content">
             <h2 style="font-size: 1.1rem; text-align: center; margin-bottom: 15px;">Tính Giá Hoá Đơn</h2>
         <label>Giá tiền thực tế :</label>
         <input type="text" id="valA" class="form-control" placeholder="Ví dụ: 1000000" oninput="calculate()">
@@ -1051,7 +1050,7 @@
     </a>
     </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-<script src="script.js?v=20261106xssfix138"></script>
+<script src="script.js?v=20261125-r119a"></script>
 
 <script src="/site-footer-v124.js?v=20261111staticfooter1"></script>
 <script defer src="/release-notice-v128.js?v=20261111cost1"></script>

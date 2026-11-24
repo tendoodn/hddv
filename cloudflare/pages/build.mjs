@@ -54,7 +54,7 @@ visit(SOURCE);
 // Apply one site-owned protection script across all served HTML routes,
 // including embedded account pages and offline PDF pages. Email templates
 // are not browser UI and must remain unchanged.
-const protectionScript='/assets/content-protection-v1.js?v=20261123-secure1';
+const protectionScript='/assets/content-protection-v1.js?v=20261125-r119a';
 const protectionTag='<script defer src="'+protectionScript+'"></script>';
 let protectedPages=0;
 for(const file of stats.html){

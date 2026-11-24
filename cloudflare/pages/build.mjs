@@ -692,7 +692,14 @@ assert(!sideJs.includes('followEdge(')&&!sideJs.includes('appendChild(edge)'),
  'Legacy sidebar positioning still active');
 for(const worker of ['sw.js','lite/sw.js']){
  const js=readFileSync(join(OUTPUT,worker),'utf8');
- assert(js.includes('v166-excel-r63-3'),'Stale service worker Excel cache: '+worker);
+ // Cache is intentionally bumped on each public release. Reject old R63
+ // revisions, but never pin the build to yesterday's cache name.
+ const expectedPrefix=worker==='sw.js'?'autotax-root-static-':'autotax-lite-static-';
+ const cacheName=js.match(/const\s+(?:CACHE|STATIC_CACHE)\s*=\s*['"]([^'"]+)['"]/);
+ const revision=cacheName?.[1]?.match(/-v(\d+)-/);
+ assert(cacheName?.[1]?.startsWith(expectedPrefix) &&
+  revision && Number(revision[1])>=177,
+  'Stale or missing service worker cache revision: '+worker);
  const match=js.match(/const\s+(?:STATIC|STATIC_ASSETS)\s*=\s*\[([\s\S]*?)\]/);
  assert(match,'Missing static asset list: '+worker);
  const paths=[...match[1].matchAll(/['"]([^'"]+)['"]/g)].map(m=>m[1].split('?')[0]);

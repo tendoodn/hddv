@@ -40,15 +40,13 @@ html.at-workspace-route #atSidebar .at-side-greeting span {
   display:inline-block!important;width:max-content!important;white-space:nowrap!important;max-width:none!important;
 }
 html.at-workspace-route #atSidebar .at-side-greeting.is-long span{
-  animation:atSideGreetingMarquee var(--at-side-greet-duration,11s) ease-in-out infinite alternate!important;animation-play-state:running!important;
+  animation:atSideGreetingMarquee var(--at-side-greet-duration,11s) linear infinite!important;animation-play-state:running!important;
 }
 @keyframes atSideGreetingMarquee{
   0%,10%{transform:translate3d(0,0,0)}
   90%,100%{transform:translate3d(var(--at-side-greet-translate,0px),0,0)}
 }
-@media(prefers-reduced-motion:reduce){
-  html.at-workspace-route #atSidebar .at-side-greeting.is-long span{animation:none!important}
-}
+/* Explicit scrolling greeting: no animation when the full name fits. */
 /* One geometry source shared with the actual sidebar/rail CSS.
  * No layout polling, delayed JS reposition or initial F5 jump. */
 html.at-workspace-route{

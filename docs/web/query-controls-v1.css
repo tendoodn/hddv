@@ -10,9 +10,9 @@
 #searchForm #searchBtn,.at-query-red{background:var(--at-query-red)!important;color:#fff!important;border:1px solid var(--at-query-red)!important;font-weight:750!important}
 #atSelectedMst{display:flex!important;align-items:center!important;justify-content:flex-start!important;text-align:left!important;overflow:hidden!important;text-overflow:clip!important}
 #atSelectedMstText{display:inline-block!important;width:max-content!important;max-width:none!important;white-space:nowrap!important;flex:none!important;overflow:visible!important}
-#atSelectedMstText.at-query-scroll{animation:atQueryMarquee var(--at-mst-duration,10s) ease-in-out infinite alternate!important;animation-play-state:running!important}
+#atSelectedMstText.at-query-scroll{animation:atQueryMarquee var(--at-mst-duration,10s) linear infinite!important;animation-play-state:running!important}
 @keyframes atQueryMarquee{0%,10%{transform:translate3d(0,0,0)}90%,100%{transform:translate3d(var(--at-mst-travel,0px),0,0)}}
-@media(prefers-reduced-motion:reduce){#atSelectedMstText.at-query-scroll{animation:none!important}}
+/* Explicit scrolling label: only text wider than its own clipped field animates. */
 #atQueryState[hidden]{display:none!important}
 dialog.at-query-dialog{position:fixed!important;inset:0!important;margin:auto!important;width:min(900px,calc(100vw - 24px));max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);overflow:auto;padding:22px;border:1px solid var(--at-query-line);border-radius:16px;background:var(--at-query-bg);color:var(--at-query-ink);box-shadow:var(--at-query-shadow);transform:none!important;box-sizing:border-box}
 dialog.at-query-dialog::backdrop{background:var(--at-query-backdrop)}

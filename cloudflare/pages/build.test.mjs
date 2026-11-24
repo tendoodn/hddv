@@ -156,7 +156,8 @@ test('Settings owns exactly the four legacy tool controls on Web and Lite',()=>{
    assert.ok(!footer.includes('id="'+id+'"'),page+' duplicate footer control');
   }
   assert.match(footer,/id="atSideLogout"/);
-  assert.doesNotMatch(footer,/id="atSideDownloadBundle"/,page+' obsolete download stripe must be absent');
+  assert.equal((footer.match(/id="atSideDownloadBundle"/g)||[]).length,1);
+  assert.equal((footer.match(/id="atRailThemeToggle"/g)||[]).length,1);
  }
 });
 test('Sidebar uses one raised hover layer and keeps original LED',()=>{
@@ -175,8 +176,8 @@ test('Sidebar geometry and 2x2 controls have one definition, no icon glyphs',()=
  const js=read('web/sidebar-avatar-v24.js');
  for(const page of ['index.html','lite/index.html']){
   const html=read(page);
-  assert.ok(!html.includes('id="atSideDownloadBundle"'));
-  assert.ok(html.includes('sidebar-avatar-v24.css?v=20261124-sidebar-r86'));
+  assert.equal((html.match(/id="atSideDownloadBundle"/g)||[]).length,1);
+  assert.ok(html.includes('sidebar-avatar-v24.css?v=20261124-sidebar-r90'));
   assert.ok(html.includes('sidebar-avatar-v24.js?v=20261124-sidebar-r86'));
   assert.ok(html.includes('title="Cài đặt tài khoản"'));
   assert.ok(html.includes('>Tạo Shortcut</span>'));
@@ -205,7 +206,7 @@ test('Greeting retains original size with no appended override',()=>{
  assert.ok(!css.includes('margin:10px 0 4px!important'));
  assert.equal(css.split('html.at-workspace-route:not(.autotax-auth-gated) #atSidebar .at-side-greeting{').length-1,0);
  for(const page of ['index.html','lite/index.html'])
-  assert.ok(read(page).includes('sidebar-avatar-v24.css?v=20261124-sidebar-r86'));
+  assert.ok(read(page).includes('sidebar-avatar-v24.css?v=20261124-sidebar-r90'));
 });
 
 test('R85a one chevron only, no retired inner hamburger',()=>{
@@ -335,4 +336,15 @@ test('R89 physically removes legacy group CSS while keeping new sharing controls
   assert.match(read(page),/account-contrast-r31\.css\?v=20261124-clean-r89/);
  }
  assert.match(read('web/account-embedded.html'),/mst-share-v1\.css\?v=20261124-clean-r89/);
+});
+
+test('R90 compact rail preserves direct actions and one scroll surface',()=>{
+ const css=read('web/sidebar-avatar-v24.css');
+ const base=read('web/workspace-tendoo-red-v8.css');
+ const shell=read('web/premium-shell-v2.js');
+ assert.match(base,/overflow:visible!important/);
+ assert.doesNotMatch(base,/overflow-y:auto!important/);
+ assert.match(css,/scrollbar-width:none!important/);
+ assert.match(css,/width:28px!important;max-width:100%!important/);
+ assert.ok(shell.includes("!event.target.closest('button,a[href],summary')"));
 });

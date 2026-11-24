@@ -221,9 +221,10 @@
   window.scrollTo({top:0,behavior:'instant'});
  });
  document.addEventListener('click',event=>{
-  // Run at the existing document-capture entry, BEFORE any nested rail actions.
-  // The first click anywhere on collapsed sidebar expands it and does nothing else.
-  if(!mobile()&&!guest()&&root.dataset.atSidebar==='collapsed'&&aside.contains(event.target)){
+  // In compact mode only the blank rail or avatar expands the menu.
+  // Real links, buttons and summary destinations retain their own action.
+  if(!mobile()&&!guest()&&root.dataset.atSidebar==='collapsed'&&aside.contains(event.target)&&
+     !event.target.closest('button,a[href],summary')){
    event.preventDefault();event.stopPropagation();setExpanded(true);return;
   }
   const btn=event.target.closest('[data-at-go]');

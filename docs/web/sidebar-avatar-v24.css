@@ -138,40 +138,71 @@ html.at-workspace-route #atSidebar #atSettingsSection:not([open]) > .at-side-sub
 html.at-workspace-route #atSidebar #atSettingsSection:not([open]) .at-side-settings-tools{
  display:none!important;
 }
-/* Compact rail footer: only the original logout tile is rendered.
-   No legacy download tile, background stripe or separator. */
-html.at-workspace-route[data-at-sidebar="collapsed"]:not(.autotax-auth-gated) #atSidebar .at-side-bottom{
- display:flex!important;flex-direction:column!important;align-items:center!important;
- justify-content:flex-end!important;gap:0!important;
- padding:0 0 8px!important;margin:0!important;width:100%!important;min-width:0!important;
- overflow:visible!important;border:0!important;box-shadow:none!important;
- background:transparent!important;background-image:none!important;
+/* One scroll surface for the sidebar. Keep a gutter around every
+   interactive tile and eliminate the nested horizontal scrollbar. */
+html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar.at-premium-sidebar{
+ overflow-x:hidden!important;overflow-y:auto!important;scrollbar-width:none!important;
+ padding-inline:9px!important;
 }
-html.at-workspace-route[data-at-sidebar="collapsed"] #atSidebar .at-side-bottom::before,
-html.at-workspace-route[data-at-sidebar="collapsed"] #atSidebar .at-side-bottom::after{
+html.at-workspace-route #atSidebar::-webkit-scrollbar{display:none}
+html.at-workspace-route #atSidebar .at-side-nav{
+ flex:1 0 auto;min-width:0;overflow:visible!important;padding:4px 2px;
+}
+html.at-workspace-route #atSidebar .at-side-nav details,
+html.at-workspace-route #atSidebar .at-side-submenu{
+ min-width:0;overflow:visible!important;
+}
+html.at-workspace-route #atSidebar .at-side-bottom{
+ position:relative;min-width:0;overflow:visible!important;
+ border:0!important;box-shadow:none!important;background:transparent!important;
+}
+html.at-workspace-route #atSidebar .at-side-bottom::before,
+html.at-workspace-route #atSidebar .at-side-bottom::after{
  content:none!important;display:none!important;
 }
-
-
-html.at-workspace-route[data-at-sidebar="collapsed"] #atSidebar .at-side-bottom > :not(#atSideLogout){
- display:none!important;
-}
-html.at-workspace-route[data-at-sidebar="collapsed"]:not(.autotax-auth-gated) #atSidebar #atSideLogout{
- box-sizing:border-box!important;display:flex!important;position:relative!important;
- width:30px!important;min-width:30px!important;max-width:30px!important;
- height:32px!important;min-height:32px!important;max-height:32px!important;
- padding:0!important;margin:0 auto!important;
- align-items:center!important;justify-content:center!important;gap:0!important;
- border-radius:8px!important;border:1px solid var(--at-border)!important;
- background:var(--at-raised)!important;color:var(--at-ink)!important;
- -webkit-text-fill-color:var(--at-ink)!important;font-size:0!important;
- text-decoration:none!important;line-height:1!important;box-shadow:none!important;
- overflow:hidden!important;cursor:pointer!important;
-}
-html.at-workspace-route[data-at-sidebar="collapsed"]:not(.autotax-auth-gated) #atSidebar #atSideLogout .at-side-icon{
- display:grid!important;place-items:center!important;flex:0 0 auto!important;
- width:22px!important;height:25px!important;font-size:18px!important;line-height:1!important;
- color:var(--at-ink)!important;-webkit-text-fill-color:var(--at-ink)!important;
+html.at-workspace-route #atSidebar .at-side-bottom .at-rail-action{display:none!important}
+@media(min-width:901px){
+ html.at-workspace-route[data-at-sidebar="collapsed"]:not(.autotax-auth-gated) body #atSidebar.at-premium-sidebar{
+  padding-inline:3px!important;
+ }
+ html.at-workspace-route[data-at-sidebar="collapsed"] #atSidebar .at-side-nav{
+  align-items:center;padding:4px 0;gap:5px;
+ }
+ html.at-workspace-route[data-at-sidebar="collapsed"] #atSidebar .at-side-nav>details{width:100%}
+ html.at-workspace-route[data-at-sidebar="collapsed"] #atSidebar .at-side-nav :is(button,summary){
+  width:28px!important;max-width:100%!important;min-width:0!important;
+  min-height:34px!important;margin:0 auto!important;padding:0!important;
+  border-radius:8px!important;box-sizing:border-box!important;
+ }
+ html.at-workspace-route[data-at-sidebar="collapsed"] #atSidebar .at-side-nav summary::after{
+  display:none!important;content:none!important;
+ }
+ html.at-workspace-route[data-at-sidebar="collapsed"] #atSidebar .at-side-bottom{
+  display:flex!important;align-items:center!important;justify-content:flex-end!important;
+  flex-direction:column!important;gap:7px!important;margin-top:auto!important;
+  padding:4px 0 8px!important;width:100%!important;
+ }
+ html.at-workspace-route[data-at-sidebar="collapsed"] #atSidebar .at-side-bottom
+ :is(#atSideLogout,#atSideDownloadBundle,#atRailThemeToggle){
+  display:flex!important;position:relative!important;align-items:center!important;
+  justify-content:center!important;box-sizing:border-box!important;
+  width:28px!important;max-width:100%!important;min-width:0!important;
+  height:32px!important;min-height:32px!important;padding:0!important;margin:0 auto!important;
+  border:1px solid var(--at-border)!important;border-radius:8px!important;
+  background:var(--at-raised)!important;color:var(--at-ink)!important;
+  -webkit-text-fill-color:var(--at-ink)!important;box-shadow:none!important;
+  text-decoration:none!important;overflow:hidden!important;font-size:0!important;
+  cursor:pointer;isolation:isolate!important;
+ }
+ html.at-workspace-route[data-at-sidebar="collapsed"] #atSidebar #atSideLogout .at-side-icon,
+ html.at-workspace-route[data-at-sidebar="collapsed"] #atSidebar #atSideDownloadBundle span{
+  display:grid!important;place-items:center!important;font-size:18px!important;
+  line-height:1!important;color:var(--at-ink)!important;
+ }
+ html.at-workspace-route[data-at-sidebar="collapsed"] #atSidebar #atRailThemeToggle::before{
+  content:"◐";font-size:21px;line-height:1;
+ }
+ html.at-workspace-route[data-at-sidebar="collapsed"] #atSidebar #atSideLogout .at-side-copy{display:none!important}
 }
 /* Buttons keep their resting palette on hover, including the selected red
    destination. Only the same 1px upward motion as the theme control is used. */
@@ -244,7 +275,7 @@ html.at-workspace-route:not(.autotax-auth-gated) body
  from{--at-original-led-angle:0deg}
  to{--at-original-led-angle:360deg}
 }
-html.at-workspace-route #atSidebar #atSidebarThemeToggle::after{
+html.at-workspace-route #atSidebar :is(#atSidebarThemeToggle,#atRailThemeToggle)::after{
  content:""!important;display:block!important;
  position:absolute!important;inset:0!important;
  box-sizing:border-box!important;border-radius:inherit!important;
@@ -265,7 +296,7 @@ html.at-workspace-route #atSidebar #atSidebarThemeToggle::after{
 
 /* Keep original R25 hover speed on the reference; old R48/R50 hover
    shortcuts must not accelerate this button to 1.5s. */
-html.at-workspace-route #atSidebar #atSidebarThemeToggle:hover::after{
+html.at-workspace-route #atSidebar :is(#atSidebarThemeToggle,#atRailThemeToggle):hover::after{
  animation-duration:2.6s!important;
  filter:drop-shadow(0 0 3px rgba(234,179,8,.7))!important;
 }
@@ -275,18 +306,18 @@ html.at-workspace-route #atSidebar #atSidebarThemeToggle:hover::after{
    The reference selector above is never edited or overridden. */
 html.at-workspace-route #atSidebar :is(
  #atSideLogout,#extensionHeaderDownloadBtn,#appsHeaderDownloadBtn,
- #webLiteHeader),
+ #webLiteHeader,#atSideDownloadBundle),
 html.at-workspace-route body #results .exports :is(
  #exportAllZip,#exportExcel,#exportXml,#exportHtml){
  position:relative!important;isolation:isolate!important;
  overflow:hidden!important;--at-copied-led-rgb:239,68,68;
 }
-html.at-workspace-route #atSidebar :is(#webLiteHeader){
+html.at-workspace-route #atSidebar :is(#webLiteHeader,#atSideDownloadBundle){
  --at-copied-led-rgb:34,197,94;
 }
 html.at-workspace-route #atSidebar :is(
  #atSideLogout,#extensionHeaderDownloadBtn,#appsHeaderDownloadBtn,
- #webLiteHeader)::after,
+ #webLiteHeader,#atSideDownloadBundle)::after,
 html.at-workspace-route body #results .exports :is(
  #exportAllZip,#exportExcel,#exportXml,#exportHtml)::after{
  content:""!important;display:block!important;
@@ -308,7 +339,7 @@ html.at-workspace-route body #results .exports :is(
 }
 html.at-workspace-route #atSidebar :is(
  #atSideLogout,#extensionHeaderDownloadBtn,#appsHeaderDownloadBtn,
- #webLiteHeader):hover::after,
+ #webLiteHeader,#atSideDownloadBundle):hover::after,
 html.at-workspace-route body #results .exports :is(
  #exportAllZip,#exportExcel,#exportXml,#exportHtml):hover::after{
  animation-duration:2.6s!important;
@@ -332,7 +363,7 @@ html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar
 /* Single source for Sidebar navigation layers and raised hover.
    Xin chào uses the original 33px geometry defined above — only its layer is lower. */
 html.at-workspace-route:not(.autotax-auth-gated) #atSidebar .at-side-nav{
- position:relative;z-index:20;overflow:visible;
+ position:relative;z-index:20;overflow:visible!important;
 }
 html.at-workspace-route:not(.autotax-auth-gated) #atSidebar .at-side-nav > details{
  position:relative;z-index:1;
@@ -343,7 +374,7 @@ html.at-workspace-route:not(.autotax-auth-gated) #atSidebar .at-side-nav > detai
 html.at-workspace-route:not(.autotax-auth-gated) #atSidebar .at-side-nav :is(button,summary,a):hover{
  position:relative;z-index:501!important;
  transform:translateY(-2px)!important;
- outline:1px solid var(--at-border,currentColor)!important;outline-offset:1px!important;
+ outline:1px solid var(--at-border,currentColor)!important;outline-offset:0!important;
  box-shadow:0 7px 18px rgba(0,0,0,.24),0 2px 4px rgba(0,0,0,.12)!important;
 }
 html.at-workspace-route:not(.autotax-auth-gated) #atSidebar .at-side-nav :is(button,summary,a):focus-visible{

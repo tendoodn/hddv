@@ -56,7 +56,7 @@ html.at-workspace-route body > #atSidebarEdgeToggle{
  position:fixed!important;left:var(--at-side-edge-x);top:62px!important;
  transform:translate(-50%,-50%)!important;
  width:30px!important;height:30px!important;min-width:30px!important;min-height:30px!important;
- box-sizing:border-box!important;padding:0!important;z-index:2000!important;
+ box-sizing:border-box!important;padding:0!important;z-index:2147480002!important;
  visibility:visible!important;opacity:1!important;pointer-events:auto!important;
  border:1px solid var(--at-border)!important;border-radius:50%!important;
  background:var(--at-nav)!important;color:var(--at-ink)!important;

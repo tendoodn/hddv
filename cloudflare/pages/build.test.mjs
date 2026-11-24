@@ -257,6 +257,10 @@ test('R87 share panel survives transient auth and retains clickable group button
  const person='test-owner',group={
   id:'test-group',owner_id:person,name:'Chia sẻ kế toán',status:'active',shared_msts:[]
  };
+ const second={id:'test-second',owner_id:person,name:'Bộ phận bán hàng',
+  status:'active',shared_msts:['031','030']};
+ let remoteGroups=[group,second];
+ let assignments=[{mst:'030',mst_allowed:true},{mst:'031',mst_allowed:true}];
  const client={
   auth:{
    getSession:async()=>({data:{session}}),
@@ -264,13 +268,13 @@ test('R87 share panel survives transient auth and retains clickable group button
   },
   rpc:async name=>({
    data:name==='autotax_share_capacity_v1'?1:
-    name==='autotax_share_groups_list_v1'?[group]:
+    name==='autotax_share_groups_list_v1'?remoteGroups:
     name==='autotax_share_members_list_v1'?[
      {user_id:'member',display_name:'Thành viên',email:'example@test.invalid',status:'active',shared_msts:[]}
     ]:true,
    error:null
   }),
-  from:()=>({select:()=>({eq:async()=>({data:[],error:null})})})
+  from:()=>({select:()=>({eq:async()=>({data:assignments,error:null})})})
  };
  const mockedWindow={AutoTaxSharedClient:client};
  const schedule=callback=>Promise.resolve().then(callback);
@@ -284,7 +288,7 @@ test('R87 share panel survives transient auth and retains clickable group button
  assert.equal(get('autotaxSharePanel').hidden,false,'Share remains visible while restoring a session');
  assert.equal(get('atShareTab').hidden,true,'MST tab is gated until entitlement is known');
  session={user:{id:person}};
- onAuth('SIGNED_IN');
+ onAuth('INITIAL_SESSION');
  await flush();
  assert.equal(get('autotaxSharePanel').hidden,false);
  assert.equal(get('atShareTab').hidden,false);
@@ -298,6 +302,13 @@ test('R87 share panel survives transient auth and retains clickable group button
  await flush();
  assert.equal(get('atShareDetails').hidden,false);
  assert.equal(get('atShareGroups').children[0].classList.contains('is-open'),true);
+ const openedButton=get('atShareGroups').children[0];
+ remoteGroups=[second,group];
+ assignments=[assignments[1],assignments[0]];
+ onAuth('TOKEN_REFRESHED');
+ await flush();
+ assert.equal(get('atShareGroups').children[0],openedButton,
+  'Token renewal and unchanged group facts must not rebuild clicked buttons');
 });
 
 test('R87 mobile drawer only resets on breakpoint transitions',()=>{

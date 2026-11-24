@@ -17,7 +17,7 @@ html[data-at-theme="dark"] #results:has(#atLedgerTable){--ledger-bg:#1f2229;--le
 #results .at-ledger-toolbar-pop:not(:popover-open){display:none!important}
 #results .at-ledger-toolbar-pop:popover-open{display:grid!important}
 #results .at-ledger-menu button:hover{background:var(--ledger-alt)!important}
-#results .at-ledger-menu input[type=checkbox]{width:14px!important;height:14px!important;min-width:14px!important;margin:0!important;accent-color:#1673d1}
+#results .at-ledger-menu input[type=checkbox]{width:15px!important;height:15px!important;min-width:15px!important;margin:0!important}
 #results .at-ledger-menu select{min-width:0;max-width:100%;color:var(--ledger-ink);background:var(--ledger-bg)}
 #results .at-ledger-scroll{overflow-x:auto;max-width:100%;overscroll-behavior-x:contain}
 #results #atLedgerTable{table-layout:fixed!important;border-collapse:separate!important;border-spacing:0!important;width:100%;background:var(--ledger-bg)!important;color:var(--ledger-ink)!important;font-size:13px}
@@ -90,7 +90,7 @@ html[data-at-theme="dark"] #results:has(#atLedgerTable){--ledger-bg:#1f2229;--le
 @media(max-width:600px){#atLedgerExcelDialog .at-excel-content{padding:8px}#atLedgerExcelDialog .at-excel-columns{grid-template-columns:1fr;grid-template-rows:minmax(100px,.65fr) minmax(160px,1fr);min-height:340px}#atLedgerExcelDialog .at-excel-columns>section{padding:8px}#atLedgerExcelDialog .at-excel-footer span{display:none}#atLedgerExcelDialog .at-excel-footer{justify-content:flex-end}}
 
 #results .at-ledger-chip.at-ledger-import-delete{margin-left:4px}
-#results .at-k-options{display:flex;flex-direction:column;align-items:flex-end;gap:4px;min-width:0}
+#results .at-k-options{display:flex;flex-direction:row;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:3px;min-width:0}
 #results .at-k-options .k-ratio-source{font-size:10px;line-height:1.3;margin:0;color:var(--ledger-muted)}
 #results #openingStockToggle{min-height:23px!important;padding:3px 8px!important;font-size:11px!important;border:0!important;border-radius:7px;background:var(--ledger-action)!important;color:var(--ledger-action-ink)!important;-webkit-text-fill-color:var(--ledger-action-ink)!important;box-shadow:none!important;white-space:normal}
 #openingStockControl.at-query-dialog label{display:block;margin:12px 0 5px;color:var(--at-query-ink)}
@@ -103,7 +103,7 @@ html[data-at-theme="dark"] #results:has(#atLedgerTable){--ledger-bg:#1f2229;--le
 #results #atLedgerTable .at-ledger-choice-pop:popover-open{display:flex;flex-direction:column}
 #results #atLedgerTable .at-ledger-choice{display:flex;align-items:center;gap:8px;min-height:32px;flex:0 0 32px;padding:0 6px;font-size:8.4px!important;font-weight:400!important;white-space:nowrap;cursor:pointer}
  #results #atLedgerTable .at-ledger-choice span{font-size:inherit!important;font-weight:400!important}
-#results #atLedgerTable .at-ledger-choice input{width:18px!important;min-width:18px!important;height:18px!important;margin:0!important;accent-color:#1677db}
+#results #atLedgerTable .at-ledger-choice input{width:15px!important;min-width:15px!important;height:15px!important;margin:0!important}
 #results #atLedgerTable .at-ledger-choice-pop.is-compact{max-height:114px!important;overflow-y:auto}
 #results #atLedgerTable .at-ledger-sign-day{display:block;font-size:12px;color:var(--ledger-muted)!important;-webkit-text-fill-color:var(--ledger-muted)!important;margin-top:3px;white-space:nowrap}
 .at-ledger-tag-actions{display:flex;gap:6px;align-items:center}

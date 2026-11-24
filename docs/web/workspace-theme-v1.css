@@ -129,9 +129,6 @@ html:not(.autotax-auth-gated) :is(.captcha-image-box,.captcha-input-box) {
   background:#1a2437;
   border-color:#3e506c;
 }
-html:not(.autotax-auth-gated) :is(.check input[type=checkbox],.invoice-select,.row-select input[type=checkbox]) {
-  accent-color:#f35a7b;
-}
 html:not(.autotax-auth-gated) .search-btn {
   border-radius:13px!important;
   background:linear-gradient(110deg,#e93459,#f65e79)!important;

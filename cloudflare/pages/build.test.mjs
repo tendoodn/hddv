@@ -576,7 +576,15 @@ test('R107 mobile toolbar, sidebar footer and guide',()=>{
  const menu=root.slice(root.indexOf('id="atLedgerActions"'),root.indexOf('</details>',root.indexOf('id="atLedgerActions"')));
  const order=['exportXml','exportHtml','exportAllZip'];assert.ok(order.every((id,i)=>menu.includes(id)&&(i===0||menu.indexOf(id)>menu.indexOf(order[i-1]))));
  assert.match(root,/class="at-ledger-primary"/);assert.match(menu,/popover="auto"/);assert.match(read('web/invoice-ledger-v1.css'),/grid-template-columns:minmax\(0,1\.15fr\)/);
- assert.match(read('web/web.css'),/clamp\(27px,2\.88vw,36px\)/);
+ assert.match(read('web/web.css'),/clamp\(20px,1\.9vw,28px\)/);
  for(const html of [root,lite]){assert.match(html,/data-at-go="settings-guide"/);assert.doesNotMatch(html,/href="\/huongdan\//);assert.match(html,/title="Thiết lập tài khoản"/)}
- assert.match(root,/Chưa có dữ liệu, chờ cập nhật/);assert.match(read('web/account-theme-v11.css'),/grid-template-columns:minmax\(0,34%\) minmax\(0,1fr\)/);
+ assert.match(root,/HD 3 · Mua gói cước AutoTax/);assert.match(read('web/account-theme-v11.css'),/grid-template-columns:minmax\(0,34%\) minmax\(0,1fr\)/);
+});
+
+test('R111 compact density and auth recovery preserve fail-closed workspace',()=>{
+ const css=read('web/web.css'),controls=read('web/premium-workspace-v2.css');
+ assert.match(css,/html:where\(:not\(\.at-r25-compact-type\)\)/);
+ assert.match(controls,/input\[type=checkbox\]:checked/);
+ assert.match(read('web/mobile-display-r25.js'),/window.innerWidth\/available<=\.5/);
+ for(const html of [root,lite]){assert.match(html,/id="atAuthRecovery"/);assert.match(html,/autotax-auth-gated body>main\.wrap\{display:none!important\}/);assert.match(html,/href="\/signin\/\?manual=1&amp;next=/);assert.doesNotMatch(html,/<script defer src="\/web\/mobile-display-r25\.js/)}
 });

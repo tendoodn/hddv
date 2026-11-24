@@ -51,7 +51,11 @@ html:not(.autotax-auth-gated) :is(.search-card .field input:not([type=checkbox])
 html:not(.autotax-auth-gated) .search-card .password-wrap input {background:transparent!important;border:0!important;box-shadow:none!important}
 html:not(.autotax-auth-gated) .search-card input::placeholder {color:var(--at-muted)!important;opacity:.83}
 html:not(.autotax-auth-gated) :is(.web-excel-sheet-options,.stock-export,.opening-stock-control) {background:var(--at-raised)!important;border-color:var(--at-border)!important;color:var(--at-ink)!important}
-html:not(.autotax-auth-gated) input[type=checkbox] {accent-color:var(--at-accent)}
+html:not(.autotax-auth-gated) input[type=checkbox] {appearance:none!important;-webkit-appearance:none!important;box-sizing:border-box!important;display:inline-block;vertical-align:middle;width:15px;height:15px;min-width:15px;min-height:15px;padding:0!important;border:1px solid var(--at-muted)!important;border-radius:4px!important;background:var(--at-field)!important;box-shadow:none!important;cursor:pointer;flex:none}
+html:not(.autotax-auth-gated) input[type=checkbox]:checked {border-color:#1673d1!important;background:#1673d1 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3 8 3 3 7-7' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat!important}
+html:not(.autotax-auth-gated) input[type=checkbox]:indeterminate {border-color:#1673d1!important;background:#1673d1 linear-gradient(white,white) center/65% 2px no-repeat!important}
+html:not(.autotax-auth-gated) input[type=checkbox]:focus-visible {outline:2px solid #1673d1;outline-offset:2px}
+html:not(.autotax-auth-gated) input[type=checkbox]:disabled {opacity:.5;cursor:not-allowed}
 html:not(.autotax-auth-gated) :is(.search-btn,#searchBtn) {
  color:#fff!important;background:var(--at-accent)!important;border:1px solid var(--at-accent)!important;
  border-radius:12px!important;box-shadow:0 7px 19px rgba(205,49,84,.16)!important;

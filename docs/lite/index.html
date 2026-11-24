@@ -65,7 +65,7 @@
 <link rel="preload" href="../web/invoice-cache-v120.js?v=20261124-xmlsync-r103" as="script">
 <link rel="preload" href="../web/web.js?v=20261124-r108" as="script">
 <link rel="preload" href="../lite/lite.js?v=20261109clamp1249" as="script">
-<link rel="stylesheet" href="../web/web.css?v=20261124-mobile-r107">
+<link rel="stylesheet" href="../web/web.css?v=20261124-r112">
 <link rel="preconnect" href="https://img.vietqr.io">
 <link rel="dns-prefetch" href="//img.vietqr.io">
 <style>
@@ -343,14 +343,17 @@ body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-
 @media(max-width:600px){body .topbar a.logo img.autotax-wordmark,body header a.brand img.autotax-wordmark{width:clamp(118px,32vw,155px)!important;max-height:38px!important}body .topbar a.logo>span,body header a.brand>span{font-size:10px!important}}
 </style>
 <link rel="stylesheet" href="../web/login-redesign-v1.css?v=20261120-layoutv2">
-<link rel="stylesheet" href="../web/workspace-theme-v1.css?v=20261124-r111">
-<link rel="stylesheet" href="../web/premium-workspace-v2.css?v=20261124-r111">
+<link rel="stylesheet" href="../web/workspace-theme-v1.css?v=20261124-r112">
+<link rel="stylesheet" href="../web/premium-workspace-v2.css?v=20261124-r112">
 <link rel="stylesheet" href="../web/premium-auth-v2.css?v=20261120-layoutv2">
-<link rel="stylesheet" href="../web/premium-fixes-v3.css?v=20261123-cssr34">
+<link rel="stylesheet" href="../web/premium-fixes-v3.css?v=20261124-r112">
 <link rel="stylesheet" href="../web/visual-hotfix-v4.css?v=20261124-query-clean-v2">
 <style id="at-protected-route-v19">
  html.at-workspace-route.autotax-auth-gated body>main.wrap{display:none!important}
  html.at-workspace-route.autotax-auth-gated body>.autotax-public-footer{display:none!important}
+ #atAuthRecovery{display:none}
+ html.at-workspace-route.autotax-auth-gated #atAuthRecovery{display:grid;position:fixed;inset:0;z-index:2;place-content:center;justify-items:center;gap:12px;text-align:center;padding:20px;color:var(--at-ink,#17202e);font:14px/1.5 system-ui}
+ #atAuthRecovery a{color:#fff;background:#b40d27;padding:9px 18px;border-radius:9px;text-decoration:none}
  </style>
 <link rel="stylesheet" href="../web/workspace-refine-v6.css?v=20261123-cssr35">
 <link rel="stylesheet" href="../web/ui-clean-v10.css?v=20261124-query-clean-v2">
@@ -360,14 +363,14 @@ body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-
 <link rel="stylesheet" href="/web/sidebar-pricing-v14.css?v=20261124-pricing-r102">
 <script defer src="/brand-browser-v13.js?v=20261121-brand-icon17"></script>
 <link rel="stylesheet" href="/ui-v15.css?v=20261124-inbox-r95">
-<link rel="stylesheet" href="/web/liquid-glass-v17.css?v=20261121-glass-login-v17">
+<link rel="stylesheet" href="/web/liquid-glass-v17.css?v=20261124-r112">
 <link rel="stylesheet" href="/web/auth-glass-contrast-v18.css?v=20261124-ledger-v3">
 <link rel="stylesheet" href="/web/mobile-fit-v20.css?v=20261121-pdf-pinch22">
 <meta name="autotax-ui-build" content="20261121-ux132">
 
 <!-- AutoTax R25: route-wide browser interaction guard and responsive type. -->
 <link rel="stylesheet" href="/web/cta-led-mobile-r25.css?v=20261123-clean-r33">
-<script defer src="/web/mobile-display-r25.js?v=20261123-r25"></script>
+<script src="/web/mobile-display-r25.js?v=20261124-r112"></script>
 <script defer src="/assets/content-protection-v1.js?v=20261123-secure1"></script>
 <link rel="stylesheet" href="/web/ux-fixes-v132.css?v=20261124-query-clean-v2">
 <link rel="stylesheet" href="/web/account-contrast-r31.css?v=20261124-chat-r97">
@@ -379,6 +382,7 @@ body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-
 </head>
 <body class="at-lite-page">
 <div id="atLiquidGlass" aria-hidden="true"></div>
+<div id="atAuthRecovery" role="status"><span>Đang xác minh phiên AutoTax…</span><a href="/signin/?manual=1&amp;next=%2Flite%2F">Mở trang đăng nhập</a></div>
 
 <style>
 #autotaxZaloDock{position:fixed;z-index:80;top:calc(15px * var(--at-top-layer-zoom,1));right:12px;display:flex;align-items:flex-start;gap:6px;transition:transform .22s ease}

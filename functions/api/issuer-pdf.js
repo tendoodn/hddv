@@ -134,7 +134,7 @@ async function retrieve(payload){
  }
  if(provider==='minhkhang'){
   const id=String(payload.providerInvoiceId||'').replace(/^_/, '').trim();
-  if(!/^(?:\\d{10}|\\d{12}|\\d{13})$/.test(seller)||
+  if(!/^(?:\d{10}|\d{12}|\d{13})$/.test(seller)||
      !/^[A-Za-z0-9_-]{16,180}$/.test(id))return null;
   const insertAt=seller.length+4;
   const adjusted=id.length>insertAt&&id[insertAt]!=='_'?

@@ -120,8 +120,6 @@ html:not(.autotax-auth-gated) .search-card :is(.field input:not([type=checkbox])
   border-color:#ee88a1!important;
   box-shadow:0 0 0 3px rgba(239,98,132,.12)!important;
 }
-html:not(.autotax-auth-gated) .search-card .field-note,
-html:not(.autotax-auth-gated) .search-card :is(.date-help,.vault-inline,.field-note p) { color:#a8b8d1!important; }
 html:not(.autotax-auth-gated) .captcha-row:not([hidden]) {
   background:rgba(49,38,55,.56);
   border-color:rgba(237,114,149,.3);
@@ -130,17 +128,6 @@ html:not(.autotax-auth-gated) .captcha-row:not([hidden]) {
 html:not(.autotax-auth-gated) :is(.captcha-image-box,.captcha-input-box) {
   background:#1a2437;
   border-color:#3e506c;
-}
-html:not(.autotax-auth-gated) .autotax-kind-options .check {
-  border:1px solid rgba(137,157,201,.22);
-  background:rgba(31,43,65,.63);
-  border-radius:12px;
-  padding:10px 12px;
-  transition:background .18s,border-color .18s;
-}
-html:not(.autotax-auth-gated) .autotax-kind-options .check:has(input:checked) {
-  background:rgba(47,69,101,.55);
-  border-color:rgba(238,117,147,.52);
 }
 html:not(.autotax-auth-gated) :is(.check input[type=checkbox],.invoice-select,.row-select input[type=checkbox]) {
   accent-color:#f35a7b;
@@ -272,15 +259,6 @@ html.at-lite-workspace-theme:not(.autotax-auth-gated) #liteHome {
   border-radius:10px!important;
 }
 html.at-lite-workspace-theme:not(.autotax-auth-gated) .search-card .field > label { color:#dce8fc!important; }
-html.at-lite-workspace-theme:not(.autotax-auth-gated) #searchForm .autotax-kind-row .check {
-  background:#23344d!important;
-  border:1px solid #455b7a!important;
-  border-radius:11px;
-}
-html.at-lite-workspace-theme:not(.autotax-auth-gated) #searchForm .autotax-kind-row .check:has(input:checked) {
-  background:#37415e!important;
-  border-color:#f47798!important;
-}
 html.at-lite-workspace-theme:not(.autotax-auth-gated) #searchBtn {
   background:linear-gradient(110deg,#e93459,#f35b79)!important;
   border:1px solid #f16b89!important;
@@ -338,9 +316,8 @@ html.at-lite-workspace-theme:not(.autotax-auth-gated) #liteResults .lite-total {
   html.at-lite-workspace-theme:not(.autotax-auth-gated) #liteResults td { padding-left:4px; padding-right:4px; }
 }
 @media (prefers-reduced-motion:reduce) {
-  html:not(.autotax-auth-gated) .search-card button,
-  html:not(.autotax-auth-gated) .result-card button,
-  html:not(.autotax-auth-gated) .autotax-kind-options .check { transition:none!important; }
+html:not(.autotax-auth-gated) .search-card button,
+  html:not(.autotax-auth-gated) .result-card button{ transition:none!important; }
 }
 
 

@@ -320,7 +320,7 @@ assert(!r47LegacyUx.includes('html body #invoicePdfPreviewDialog[open]{'),
 for(const page of ['index.html','lite/index.html']){
  const code=readFileSync(join(OUTPUT,page),'utf8');
  assert(code.includes('/web/'+releaseAsset('pdf-viewer-center-r45.css')) &&
- code.includes('/web/ux-fixes-v132.css?v=20261123-pdfcenter-r47') &&
+ code.includes('/web/ux-fixes-v132.css?v=20261124-query-clean-v2') &&
  !/#invoicePdfPreviewDialog\[open\]\{[^}]*width:100vw/.test(code) &&
  !code.includes('id="autotax-pdf-viewer-v127"') &&
  !code.includes('id="autotax-pdf-viewer-final-v129"') &&
@@ -423,7 +423,7 @@ assert(queryCss.includes('grid-template-columns:minmax(0,1.45fr)')&&
  queryCss.includes('grid-template-columns:minmax(0,1fr)')&&queryJs.includes('(page-1)*10,page*10'),
  'Five-group search or ten-profile pagination missing');
 assert(uiR54.includes('body.autotax-web-main #results .table-wrap') &&
- uiR54.includes('min-height:54px!important;height:54px!important'),
+ queryCss.includes('height:42px!important'),
  'Result table shadow or Lite-style homepage search button missing');
 const sideR60=readFileSync(join(OUTPUT,'web/sidebar-avatar-v24.css'),'utf8');
 const navR60=readFileSync(join(OUTPUT,'web/premium-shell-v2.js'),'utf8');
@@ -540,7 +540,7 @@ for(const page of ['index.html','lite/index.html','web/account-embedded.html']){
    'Retired selectors in '+file);
  }
  if(page!=='web/account-embedded.html'){
-  for(const asset of ['/web/web.css?v=20261123-search-r61',
+  for(const asset of ['/web/web.css?v=20261124-query-clean-v2',
    '/web/'+releaseAsset('sidebar-avatar-v24.css'),
    '/web/'+releaseAsset('sidebar-avatar-v24.js')])
    assert(html.includes(asset),'Stale CSS/JS URL on '+page+': '+asset);
@@ -615,11 +615,11 @@ for(const route of ['index.html','lite/index.html']){
  assert(!html.includes('id="atAccountProfileOpen"') &&
   html.includes('data-at-go="settings-profile"'),
   'Profile setting missing from '+route);
- for(const uri of ['workspace-ui-v11.css?v=20261123-rail-r40',
+ for(const uri of ['workspace-ui-v11.css?v=20261124-query-clean-v2',
   releaseAsset('sidebar-avatar-v24.css'),
   releaseAsset('sidebar-avatar-v24.js'),
   releaseAsset('premium-shell-v2.js'),
-  'web.css?v=20261123-search-r61',
+  'web.css?v=20261124-query-clean-v2',
   releaseAsset('account-contrast-r31.css')])
   assert(html.includes(uri),'Stale R40 asset: '+uri+' in '+route);
 }
@@ -647,7 +647,7 @@ for(const page of ['index.html','lite/index.html']){
  assert(code.includes('data-at-go="settings-profile"'),'Missing profile entry on '+page);
  assert(code.includes('not(#atSidebarEdgeToggle):not(#atSidebarToggle)'),
   'Old global hover translation still controls the sidebar: '+page);
- for(const uri of ['/web/web.css?v=20261123-search-r61',
+ for(const uri of ['/web/web.css?v=20261124-query-clean-v2',
    '/web/'+releaseAsset('sidebar-avatar-v24.css'),
    '/web/'+releaseAsset('premium-shell-v2.js')])
   assert(code.includes(uri),'Stale R39 asset on '+page+': '+uri);

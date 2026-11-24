@@ -42,7 +42,7 @@ html[data-at-theme] body :is(.search-card,.result-card,.stock-export,.autotax-gu
 html[data-at-theme] body :is(.search-card,.result-card,.stock-export,.autotax-guide,.at-account-panel,.at-pricing-panel)
  :is(h1,h2,h3,h4,legend,label,strong){color:var(--at-ink)!important;-webkit-text-fill-color:var(--at-ink)!important;opacity:1!important;text-shadow:none!important}
 html[data-at-theme] body :is(.search-card,.result-card,.stock-export,.autotax-guide,.at-account-panel,.at-pricing-panel)
- :is(p,small,.muted,.date-help,.result-help,.result-head p,.field-note,.help-text,.selection-count,.autotax-footer-copy){
+ :is(p,small,.muted,.result-help,.result-head p,.help-text,.selection-count,.autotax-footer-copy){
  color:var(--at-muted)!important;-webkit-text-fill-color:var(--at-muted)!important;opacity:1!important;text-shadow:none!important
 }
 html[data-at-theme] body :is(.search-card,.result-card,.stock-export,.export-toolbar)
@@ -56,20 +56,6 @@ html[data-at-theme] body :is(.search-card,.result-card,.stock-export) input::pla
 }
 html[data-at-theme] body :is(.search-card,.result-card) .password-wrap{
  background:var(--at-field)!important;border-color:var(--at-border)!important
-}
-/* One visible border belongs to the wrapper, never to the nested password input. */
-html[data-at-theme] body #searchForm .password-wrap{
- box-sizing:border-box!important;border:1px solid var(--at-border)!important;
- background:var(--at-field)!important;box-shadow:none!important;
-}
-html[data-at-theme] body #searchForm .password-wrap #gdtPassword{
- box-sizing:border-box!important;background:transparent!important;background-color:transparent!important;
- border:0!important;outline:0!important;box-shadow:none!important;
- border-radius:0!important;min-width:0!important;
-}
-html[data-at-theme] body #searchForm .password-wrap:focus-within{
- border-color:var(--at-accent)!important;
- box-shadow:0 0 0 2px color-mix(in srgb,var(--at-accent) 18%,transparent)!important;
 }
 html[data-at-theme] body :is(.search-card,.result-card) .password-wrap input{
  background:transparent!important;border:0!important;box-shadow:none!important
@@ -100,10 +86,10 @@ html[data-at-theme] body.autotax-footer-web>.autotax-public-footer
  :is(.autotax-footer-contact,.autotax-footer-emails,.autotax-footer-copy,.autotax-footer-independence){
  color:var(--at-muted)!important;-webkit-text-fill-color:var(--at-muted)!important;opacity:1!important
 }
-html[data-at-theme] body .stock-export :is(.stock-note,.status-ok,.sku-status,.stock-status,.stock-warning,.stock-hint){
+html[data-at-theme] body .stock-export :is(.stock-note,.status-ok,.sku-status,.stock-status,.stock-warning){
  color:var(--at-green)!important;-webkit-text-fill-color:var(--at-green)!important;opacity:1!important
 }
-html[data-at-theme="dark"] body .stock-export :is(.stock-note,.status-ok,.sku-status,.stock-status,.stock-warning,.stock-hint){
+html[data-at-theme="dark"] body .stock-export :is(.stock-note,.status-ok,.sku-status,.stock-status,.stock-warning){
  color:#5eefad!important;-webkit-text-fill-color:#5eefad!important
 }
 html[data-at-theme] body :is(#searchBtn,#exportPdf,.search-btn,.lite-pdf,.primary-action){
@@ -220,44 +206,6 @@ html.at-pricing-open:not(.autotax-auth-gated) body>main.wrap>.at-pricing-panel:n
  .at-pricing-panel .at-catalog-price{font-size:14px}
  .at-pricing-panel .at-pricing-search{flex-wrap:wrap}
  #atCartDock{right:10px;bottom:14px}
-}
-
-/* Calendar anchored individually to the from/to date input. */
-#searchForm .date-pair.autotax-vn-dates,
-#searchForm .date-pair.autotax-vn-dates .vn-date-field{overflow:visible!important}
-#searchForm .date-pair.autotax-vn-dates .vn-date-field{position:relative!important;z-index:auto}
-#searchForm .date-pair.autotax-vn-dates .vn-date-field:has(.autotax-slide-calendar:not([hidden])){z-index:1220!important}
-#searchForm .vn-date-field>.autotax-slide-calendar{
- position:absolute!important;left:0!important;right:auto!important;top:calc(100% + 7px)!important;
- width:min(326px,calc(100vw - 28px))!important;max-width:none!important;
- transform:none!important;opacity:1!important;z-index:1221!important
-}
-#searchForm .vn-date-field>.autotax-slide-calendar[data-at-date-anchor="to"]{
- left:auto!important;right:0!important
-}
-html[data-at-theme="light"] #searchForm .autotax-slide-calendar .autotax-calendar-day:disabled{
- color:#667181!important;-webkit-text-fill-color:#667181!important;opacity:.45!important
-}
-html[data-at-theme="dark"] #searchForm .autotax-slide-calendar .autotax-calendar-day:disabled{
- color:#8e9198!important;-webkit-text-fill-color:#8e9198!important;opacity:.5!important
-}
-
-/* Consolidated MST dropdown light contrast from ui-clean-v10. */
-html[data-at-theme="light"] body :is(#mstPickerMenu,.mst-picker-menu){
- background:#fff!important;color:#17202e!important;border-color:#cdd6e1!important;
- box-shadow:0 12px 30px #17203321!important;color-scheme:light!important
-}
-html[data-at-theme="light"] body .mst-picker-card{background:#fff!important;border-color:#d5dbe3!important}
-html[data-at-theme="light"] body .mst-picker-card.selected{background:#fff0f1!important;border-color:#d90035!important}
-html[data-at-theme="light"] body .mst-picker-choice,
-html[data-at-theme="light"] body .mst-picker-choice strong:not(.mst-permission-tick),
-html[data-at-theme="light"] body .mst-picker-choice .mst-picker-head>.mst-picker-tax-id{
- color:#17202e!important;-webkit-text-fill-color:#17202e!important
-}
-html[data-at-theme="light"] body .mst-picker-choice small{color:#4b5565!important;-webkit-text-fill-color:#4b5565!important}
-html[data-at-theme="light"] body .mst-picker-choice .mst-permission-tick{color:#067540!important;-webkit-text-fill-color:#067540!important}
-html[data-at-theme="light"] body .mst-picker-menu .mst-picker-search{
- background:#fff!important;color:#17202e!important;-webkit-text-fill-color:#17202e!important;border-color:#cdd6e1!important
 }
 html[data-at-theme] body #webSaveProfile{
  background:var(--at-red)!important;color:#fff!important;-webkit-text-fill-color:#fff!important;

@@ -23,17 +23,10 @@ a{color:inherit}.topbar{display:flex;align-items:center;justify-content:space-be
 .field input:not([type=checkbox]),.captcha-row input,.password-wrap{width:100%;min-height:49px;color:#fff;background:#1b1b20;border:1px solid #29292f;border-radius:16px;padding:11px 16px;outline:none;font-size:16px}
 .field input:focus,.captcha-row input:focus{border-color:#b34d59!important;box-shadow:0 0 0 2px #ef3c4d18}
 .field input[type=date]{color-scheme:dark}
-.date-pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .password-wrap{display:flex;padding:0 10px 0 0;align-items:center}
 .password-wrap input{background:transparent!important;border:0!important;box-shadow:none!important;min-width:0;flex:1}
 .password-wrap button{background:transparent;border:none;cursor:pointer;color:#9c9ca4;padding:8px 10px;font-size:20px;margin-left:auto;flex:none}
 .password-wrap input{width:0!important;flex:1 1 auto!important}
-
-
-
-
-.mst-picker-not-allowed{color:#f0a9b1}.mst-picker-allowed{color:#96e8bc}
-.field-note p{margin:0 0 8px;font-size:12px;color:#bcbcc5;line-height:1.5}
 .captcha-status{color:#86efac!important;font-weight:650;line-height:1.5}
 .captcha-row:not([hidden]){border:1px solid #61454c;background:#20191d;padding:15px;border-radius:14px;margin-top:14px}
 
@@ -67,7 +60,7 @@ a{color:inherit}.topbar{display:flex;align-items:center;justify-content:space-be
 footer{margin-top:25px;text-align:center;font-size:12px;color:#a0a0aa;line-height:2}footer a{margin-right:8px;color:#bfbfc8}footer p{margin:5px 0}
 [hidden]{display:none!important}
 @media(max-width:760px){.wrap{padding:10px 12px 30px}.search-card,.result-card{padding:17px;border-radius:18px}.hero{padding:18px 0 22px}.fields{column-gap:13px;row-gap:18px}.captcha-row{grid-template-columns:1fr}.captcha-info{grid-column:1}.captcha-image-box,.captcha-input-box{grid-column:1}.captcha-input-box{grid-template-columns:1fr}.captcha-input-box>label,.captcha-input-box input,.captcha-input-box .outline{grid-column:1;width:100%}.captcha-image-box img{height:72px}.captcha-input-box .outline{min-height:44px}}
-@media(max-width:540px){.fields{grid-template-columns:1fr}.date-pair{gap:8px}.hero h1{font-size:29px}.check{margin-bottom:11px}.captcha-row{grid-template-columns:1fr;gap:9px}.captcha-row input{font-size:14px}.toplinks{gap:8px}}
+@media(max-width:540px){.fields{grid-template-columns:1fr}.hero h1{font-size:29px}.check{margin-bottom:11px}.captcha-row{grid-template-columns:1fr;gap:9px}.captcha-row input{font-size:14px}.toplinks{gap:8px}}
 
 
 /* Invoice result scope, detailed line items, stock mapping and risk K. */
@@ -137,8 +130,6 @@ footer{margin-top:25px;text-align:center;font-size:12px;color:#a0a0aa;line-heigh
 
 /* Secure tax credential vault and selectable profile controls */
 #mst{width:100%;min-height:49px;background:#1b1b20;color:#f8fafc;border:1px solid #33333b;border-radius:16px;padding:11px 16px;font:inherit}
-.vault-inline{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;color:#aaaab4;font-size:11px}
-.vault-inline a{color:#ff8994}
 .vault-checkbox{display:flex!important;align-items:start;gap:8px;font-weight:500!important;font-size:11px!important;line-height:1.5;margin-top:8px!important;color:#c3c3cb!important}
 .vault-checkbox input{width:16px;height:16px;margin:0;accent-color:#ef3c4d;flex:none}
 .vault-panel{background:#19191f;border:1px solid #3f3f48;border-radius:13px;padding:12px 15px;margin:12px 0}
@@ -169,7 +160,6 @@ td.audit-info{color:#c6c6db}
 .vault-recovery label{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .vault-recovery input{max-width:180px;background:#16161b;border:1px solid #757582;border-radius:8px;padding:8px;color:#fff}
 .vault-recovery button{margin-top:9px}
-.k-hint{display:block;line-height:1.5;color:#ffc0ce;font-size:11px;margin:1px 0 7px}
 
 .export-toolbar>label{min-width:140px}
 @media(max-width:650px){.vault-recovery input{max-width:100%}.export-toolbar>label{flex:1;min-width:125px}}
@@ -180,50 +170,7 @@ td.audit-info{color:#c6c6db}
 #issuerPdfLink{display:inline-flex;align-items:center;text-decoration:none;margin:0;padding:11px 14px}
 #issuerPdfLink[hidden]{display:none!important}
 @media(max-width:620px){.table-issuer-btn{display:block;margin:6px 0 0}}
-
-/* AutoTax v3.4 — account-based MST picker, no vault passphrase UI */
-.mst-hidden-select{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important}
-.mst-picker-toggle{display:flex!important;align-items:center;justify-content:space-between;width:100%;min-height:46px;padding:10px 14px;border:1px solid #444957;border-radius:10px;background:#191d26;color:#f9fafb;font-weight:800;cursor:pointer;text-align:left}
-.mst-picker-toggle:hover{border-color:#57ccf7}
-.mst-picker-toggle[aria-expanded="true"]{display:none!important}
-/* MST picker overlays the input like the date picker; no layout shifts. */
-#searchForm .field:has(.mst-combobox){position:relative;z-index:6}
-#searchForm .field:has(.mst-combobox):focus-within{z-index:30}
-#searchForm .mst-combobox{position:relative;overflow:visible}
-.mst-picker-menu{position:absolute;top:calc(100% + 6px);left:0;right:0;
- display:flex;flex-direction:column;gap:4px;box-sizing:border-box;
- width:100%;min-width:0;padding:8px;margin:0;border-radius:12px;
- border:1px solid #393f4a;background:#0a0c11;
- max-height:min(320px,55dvh);overflow-y:auto;overscroll-behavior:contain;
- z-index:1000;box-shadow:0 18px 48px rgba(0,0,0,.24)}
-.mst-picker-menu[hidden]{display:none!important}
-.mst-picker-card{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:4px;border-radius:10px;border:1px solid transparent}
-.mst-picker-card.selected{background:#22262d;border-color:#38485e}
-.mst-picker-choice{display:flex;flex:1;flex-direction:column;align-items:flex-start;min-width:0;gap:5px;background:transparent;border:0;color:#f7f8fa;padding:9px 10px;text-align:left;cursor:pointer}
-.mst-picker-choice strong{font-weight:850;font-size:15px;color:#fff}
-.mst-picker-choice small{color:#e1e8f2;font-weight:650;font-size:12px;white-space:normal}
-.mst-picker-selected{display:inline-block;font-size:10px;border-radius:5px;background:#e9f4ff;color:#141b26;padding:2px 7px;font-weight:800}
-.mst-picker-remove{flex:none;color:#e5e7eb;background:transparent;border:0;border-radius:8px;font-size:16px;min-width:32px;min-height:32px;cursor:pointer}
-.mst-picker-remove:hover{background:#4b2028;color:#ffbfc0}
-.mst-picker-notice{color:#97c8d9;font-size:11px;line-height:1.5;margin-top:7px}
-.mst-picker-notice.error{color:#ff8693}
 .profile-sync-note{padding:9px 12px;border:1px solid #283744;border-radius:9px;background:#101b23;color:#b9d6e4;font-size:11px;line-height:1.5;margin-bottom:12px}
-
-.mst-picker-choice > small{color:#eaf0f7!important;opacity:1!important}
-html[data-at-theme="light"] .mst-picker-menu{
- background:#fff!important;border-color:#d6deea!important;
-}
-html[data-at-theme="light"] .mst-picker-choice,
-html[data-at-theme="light"] .mst-picker-choice .mst-picker-head>.mst-picker-tax-id,
-html[data-at-theme="light"] .mst-picker-choice > small{
- color:#172334!important;-webkit-text-fill-color:#172334!important;
-}
-html[data-at-theme="light"] .mst-picker-card.selected{
- background:#f2f5fa!important;border-color:#cad4e0!important;
-}
-html[data-at-theme="light"] .mst-picker-choice .mst-picker-head>.mst-picker-permission{
- color:#475569!important;-webkit-text-fill-color:#475569!important;
-}
 
 /* Opening stock is requested only when the user selects both directions. */
 .opening-stock-control{display:flex;flex-direction:column;align-items:stretch;gap:9px;margin-top:6px;padding:11px;border:1px solid #42424a;border-radius:11px;background:#202025}
@@ -258,16 +205,6 @@ html[data-at-theme="light"] .mst-picker-choice .mst-picker-head>.mst-picker-perm
 #progress.autotax-terminal{position:static!important;inset:auto!important;right:auto!important;bottom:auto!important;z-index:auto!important;width:100%!important;max-width:100%!important;margin:10px 0 12px;box-shadow:none!important}
 #progress .autotax-terminal-log{height:auto;min-height:90px;max-height:115px}
 #progress #stopBtn{display:none!important}
-.autotax-vn-dates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
-.vn-date-field{display:flex;position:relative;align-items:center;gap:3px;min-width:0}
-.vn-date-field>input[id$="Date"]:not([type=date]){flex:1;min-width:0;max-width:none;text-align:center;letter-spacing:.015em}
-.vn-date-field>button{flex:0 0 40px;min-width:0;padding:6px 4px!important}
-.vn-date-field>input[type=date]{position:absolute;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none}
-@media(max-width:520px){.autotax-vn-dates{gap:5px}.vn-date-field>button{flex-basis:35px}.vn-date-field>input:not([type=date]){font-size:12px;padding:8px 3px}}
-
-/* Searchable MST selector: private client-side filtering, no network calls. */
-.mst-picker-menu .mst-picker-search{position:sticky;top:0;z-index:2;box-sizing:border-box;width:100%;padding:10px 12px;color:#f9fafb;background:#161a23;border:1px solid #42bff4;border-radius:9px;outline-offset:2px}
-.mst-picker-card[hidden]{display:none!important}
 
 /* New MST consent and inline plan selector in the former session strip. */
 .web-consent-dialog{width:min(390px,calc(100vw - 24px));border:1px solid #a7d0b9;border-radius:12px;padding:17px;color:#14212a;background:#fff;box-shadow:0 18px 48px #0003}
@@ -348,15 +285,6 @@ html[data-at-theme="dark"] body .result-page-nav :is(.result-page-size-label,#re
 #invoiceDetailDialog th:nth-child(8){width:11%}
 #invoiceDetailDialog th:nth-child(9){width:11%}
 @media(max-width:650px){.result-page-nav{justify-content:center}#invoiceDetailDialog{max-width:100vw;width:100vw;max-height:96dvh}#invoiceDetailDialog th,#invoiceDetailDialog td{padding:6px;font-size:11px}}
-
-
-.mst-combobox{position:relative;display:flex;align-items:center;width:100%;min-width:0}
-.mst-combobox #mstFree{display:block!important;min-width:0;width:100%;padding-right:14px}
-.mst-combobox #mstFree[hidden]{display:block!important}
-.mst-picker-card{border-bottom:1px solid #34363e;min-height:64px;box-sizing:border-box}
-.mst-picker-card.selected{background:#292231}
-.mst-picker-card .mst-picker-selected{font-size:10px;color:#b8f5cd}
-.mst-picker-add{font-size:12px}
 .web-account-dialog{box-sizing:border-box;width:min(450px,calc(100vw - 20px));max-width:calc(100vw - 20px);max-height:calc(100dvh - 22px);overflow:auto;margin:auto;border:1px solid #51515b;border-radius:17px;background:#191a21;color:#f7f7f9;padding:19px 21px;box-shadow:0 30px 80px #000a}
 .web-account-dialog::backdrop{background:#050509c9}
 .web-account-dialog form{display:flex;flex-direction:column;gap:8px;margin:0}
@@ -381,80 +309,6 @@ html[data-at-theme="dark"] body .result-page-nav :is(.result-page-size-label,#re
 
 #downloadConsoleActive[hidden]{display:none!important}
 #downloadConsoleActive{font-size:11px;font-weight:800;color:#fef08a}
-
-/* V1.1.22b — sliding calendar, same month-by-month interaction as the Add-on. */
-.date-pair.autotax-vn-dates{position:relative;overflow:visible}
-.autotax-slide-calendar[hidden]{display:none!important}
-.autotax-slide-calendar{
- position:absolute;left:0;top:calc(100% + 5px);z-index:1100;
- width:min(326px,calc(100vw - 40px));box-sizing:border-box;
- padding:10px;border:1px solid #53535b;border-radius:12px;
- background:#2c2c32;color:#fff;box-shadow:0 18px 42px #000a;
-}
-.autotax-calendar-header,.autotax-calendar-footer{display:flex;align-items:center;justify-content:space-between;gap:5px}
-.autotax-calendar-header{margin-bottom:8px}
-.autotax-slide-calendar button{font:inherit;color:inherit;cursor:pointer;border:0;background:transparent;border-radius:6px}
-.autotax-calendar-arrow{width:35px;height:33px;font-size:28px;line-height:1;font-weight:400}
-.autotax-calendar-arrow:hover,.autotax-calendar-title:hover{background:#45454d}
-.autotax-calendar-title{font-size:13px!important;font-weight:800;padding:8px 10px;flex:1;text-align:center}
-.autotax-calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;align-items:center}
-.autotax-calendar-weekday{display:grid;place-items:center;font-size:11px;font-weight:700;height:29px}
-.autotax-calendar-day{height:35px;font-size:13px!important;display:grid;place-items:center;min-width:0!important;padding:0!important}
-.autotax-calendar-day.outside{color:#888892!important}
-.autotax-calendar-day:hover:not(:disabled){background:#424b5a}
-.autotax-calendar-day.today{outline:1px solid #9ca3af;outline-offset:-2px}
-.autotax-calendar-day.selected{background:#4e94d7!important;color:white!important}
-.autotax-calendar-day:disabled{color:#65656b!important;cursor:not-allowed}
-.autotax-calendar-footer{margin-top:10px;padding:3px 4px}
-.autotax-calendar-link{padding:5px 8px!important;font-size:12px!important;color:#81b6ff!important}
-.autotax-calendar-chooser{display:grid;grid-template-columns:1fr 1fr auto;gap:5px;padding:12px 4px;align-items:center}
-.autotax-calendar-chooser select{min-width:0!important;width:100%;padding:6px 4px;border-radius:6px;background:#3c3c43;color:#fff;border:1px solid #666}
-.autotax-calendar-apply{background:#2563eb!important;padding:8px 10px!important}
-@media(max-width:480px){.autotax-slide-calendar{left:0;right:auto;width:min(315px,calc(100vw - 36px))}}
-/* Credential suggestions belong to the AutoTax login form, not the tax-ID search. */
-#mstFree::-webkit-credentials-auto-fill-button{visibility:hidden;display:none!important}
-
-/* Permission description stays readable; only the tick/cross is strongly colored. */
-.mst-picker-choice small.mst-picker-permission{color:#d1d5db;font-weight:700}
-.mst-picker-choice small.mst-picker-permission strong.mst-permission-tick{
- display:inline;color:#22c55e!important;font-size:17px;font-weight:900;vertical-align:baseline
-}
-.mst-picker-choice small.mst-picker-permission strong.mst-permission-cross{
- display:inline;color:#f87171!important;font-size:17px;font-weight:900;vertical-align:baseline
-}
-
-/* Keep the license label on the same header row as the MST; name below. */
-.mst-picker-choice .mst-picker-head{
- display:flex;align-items:center;gap:4px;flex-wrap:nowrap;
- justify-content:flex-start;width:100%;min-width:0;text-align:left;
- white-space:nowrap;overflow:visible;
-}
-.mst-picker-choice .mst-picker-head>.mst-picker-tax-id{
- color:#fff;font-size:15px;font-weight:850;white-space:nowrap;flex:none;
-}
-.mst-picker-choice .mst-picker-head>.mst-picker-permission{
- display:inline-flex;gap:2px;align-items:center;white-space:nowrap;
- color:#e7edf5;font-weight:750;font-size:10px;flex:0 1 auto;
- min-width:0;
-}
-.mst-picker-choice .mst-picker-head>.mst-picker-recent{
- display:inline-flex;align-items:center;justify-content:center;
- flex:0 0 auto;margin-left:auto;white-space:nowrap;
- border-radius:8px;border:1px solid #18874c;background:#0f3225;
- color:#9af2bf;font-size:10px;font-weight:800;
- padding:3px 5px;line-height:1.15;
-}
-.mst-picker-choice .mst-picker-head .mst-permission-tick{color:#22c55e!important;font-size:17px;font-weight:950}
-.mst-picker-choice .mst-picker-head .mst-permission-cross{color:#ef4444!important;font-size:17px;font-weight:900}
-@media(max-width:400px){
- .mst-picker-choice .mst-picker-head{gap:3px}
- .mst-picker-choice .mst-picker-head>.mst-picker-permission{
-  font-size:9px;gap:1px;
- }
- .mst-picker-choice .mst-picker-head>.mst-picker-recent{
-  padding:2px 3px;font-size:9px;
- }
-}
 
 /* Quota warning for both MST and invoice plans; keeps renew action discoverable. */
 .autotax-quota-dialog{
@@ -559,33 +413,11 @@ html[data-at-theme="dark"] body .result-page-nav :is(.result-page-size-label,#re
  #stockExport .stock-grid #stockSkuOpen{font-size:11px;padding:7px 6px}
 }
 
-/* V1.1.25: recently-used MST is plain green text, inline between tax ID and permission. */
-.mst-picker-choice .mst-picker-head>.mst-picker-selected{
- display:inline!important;order:0;flex:none;background:transparent!important;
- border:0!important;box-shadow:none!important;border-radius:0!important;
- color:#22c55e!important;padding:0!important;margin:0 1px!important;
- font-size:11px!important;font-weight:850!important;white-space:nowrap;
-}
-.mst-picker-choice .mst-picker-head>.mst-picker-permission{order:0}
-.mst-picker-card .mst-picker-grant{
- border:1px solid #2563eb!important;background:#132d4d!important;
- color:#bfdbfe!important;font-size:11px!important;font-weight:750!important;
- padding:8px 10px!important;border-radius:8px;cursor:pointer;max-width:125px;
-}
-.mst-picker-card .mst-picker-grant:hover{background:#164477!important}
-.mst-picker-card .mst-picker-readonly{font-size:11px;color:#86efac;max-width:115px;line-height:1.4}
-
 /* Mobile PDF viewer renders pages in canvases: no external PDF reader needed */
 .invoice-pdf-canvas-pages{width:100%;max-height:min(78dvh,1100px);overflow:auto;overscroll-behavior:contain;padding:10px;background:#23252a;text-align:center}
 .invoice-pdf-canvas-pages canvas{max-width:100%;display:block;margin:0 auto 12px;box-shadow:0 6px 18px #0004;background:#fff}
 @media(max-width:640px){.invoice-pdf-preview{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;border-radius:0}
 .invoice-pdf-canvas-pages{max-height:calc(100dvh - 88px);padding:6px}}
-
-/* AutoTax 1.1.30: both invoice forms are automatic, keep purchase/sales choices on one line. */
-.autotax-kind-row{grid-column:1/-1!important;display:flex!important;align-items:center;column-gap:18px;row-gap:8px;flex-wrap:wrap}
-.autotax-kind-row legend{float:left;min-width:100%;margin-bottom:2px!important}
-.autotax-kind-row>.k-hint,.autotax-kind-row>.opening-stock-control{flex-basis:100%;min-width:0}
-@media(max-width:540px){.autotax-kind-row{column-gap:12px}}
 
 .autotax-independence{font-size:12px!important;opacity:.85;line-height:1.6;max-width:760px;width:min(100%,760px);margin:10px auto 0!important;text-align:center!important;display:block;float:none;clear:both;overflow-wrap:break-word}
 
@@ -651,33 +483,12 @@ html[data-at-theme="dark"] body .result-page-nav :is(.result-page-size-label,#re
   html.at-workspace-route:not(.autotax-auth-gated) body:is(.autotax-web-main,.at-lite-page) {zoom:.8!important;min-height:125dvh!important}
  }
 }
-.mst-combobox{height:49px;min-height:49px}
-.mst-combobox #mstFree{
-  height:49px!important;min-height:49px!important;padding-right:16px!important;
-}
 .password-wrap{height:49px!important;min-height:49px!important}
-.password-wrap #gdtPassword{
-  height:100%!important;min-height:0!important;padding:11px 12px!important;
-}
 #searchBtn.search-btn{
   min-height:60px!important;height:auto!important;border-radius:30px!important;
   font-size:16.4px!important;line-height:1.2!important;margin-top:30px!important;gap:10px!important;
 }
 #searchBtn.search-btn span{font-size:22px!important;line-height:1!important}
-
-
-
-
-@media(max-width:700px){
-
-
-
-}
-
-/* Tax gateway credentials are managed only by AutoTax's encrypted MST vault.
-   Keep them out of browser password managers while preserving masked display. */
-.tax-secret-input{-webkit-text-security:disc!important}
-.tax-secret-input.tax-secret-revealed{-webkit-text-security:none!important}
 
 
 /* AutoTax UI alignment: align the invoice select column on one fixed axis.
@@ -769,73 +580,7 @@ body.autotax-web-main::after{content:none!important}
 
 /* V1.2.3d: CAPTCHA stays completely invisible until manual fallback is explicitly opened. */
 #captchaBox[hidden],.captcha-row[hidden]{display:none!important}
-@media(max-width:700px){.autotax-kind-row{column-gap:8px!important}}
-
-
-/* V1.2.3d layout refinement: exact two-column alignment with MST/password row. */
-.autotax-kind-row{
-  grid-column:1/-1!important;
-  display:grid!important;
-  grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
-  column-gap:24px!important;
-  row-gap:8px!important;
-  align-items:end!important;
-  width:100%!important;
-}
-.autotax-kind-row>legend{grid-column:1/-1!important;float:none!important;min-width:0!important;width:auto!important;margin:0 0 2px!important}
-.autotax-kind-options{
-  grid-column:1!important;
-  display:grid!important;
-  grid-template-columns:repeat(2,minmax(0,1fr))!important;
-  gap:10px!important;
-  min-width:0!important;
-}
-.autotax-kind-options>.check{
-  display:flex!important;align-items:center!important;justify-content:flex-start!important;
-  gap:9px!important;width:100%!important;min-width:0!important;height:49px!important;min-height:49px!important;
-  margin:0!important;padding:0 13px!important;border-radius:16px!important;
-  white-space:nowrap!important;box-sizing:border-box!important;
-  /* Colors are controlled by the active theme in auth-glass-contrast-v18.css. */
-}
-.autotax-kind-options>.check input{flex:0 0 auto!important}
-.autotax-kind-search{grid-column:2!important;display:flex!important;align-items:end!important;min-width:0!important;width:100%!important}
-.autotax-kind-search>#searchBtn.search-btn{
-  width:100%!important;min-width:0!important;height:49px!important;min-height:49px!important;
-  margin:0!important;padding:0 16px!important;border-radius:16px!important;font-size:15px!important;line-height:1!important;
-}
-.autotax-kind-row>.k-hint,.autotax-kind-row>.opening-stock-control{grid-column:1/-1!important;min-width:0!important}
 .search-status-box{grid-column:1/-1!important;min-width:0!important}
-
-
-
-
-
-
-@media(max-width:700px){
-  .autotax-kind-row{
-    grid-template-columns:1fr!important;column-gap:0!important;row-gap:9px!important
-  }
-  .autotax-kind-options{grid-column:1!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
-  .autotax-kind-search{grid-column:1!important}
-  .autotax-kind-search>#searchBtn.search-btn{width:100%!important;height:49px!important;min-height:49px!important}
-  .autotax-kind-row>.k-hint,.autotax-kind-row>.opening-stock-control{grid-column:1!important}
-
-
-
-}
-html.autotax-mobile-lock .autotax-kind-row{grid-template-columns:1fr!important;column-gap:0!important}
-html.autotax-mobile-lock .autotax-kind-options,
-html.autotax-mobile-lock .autotax-kind-search{grid-column:1!important}
-
-/* Match date guidance typography to the session note above. */
-.date-help{font-size:12px!important;color:#bcbcc5!important;line-height:1.5!important}
-
-@media(max-width:700px){
-
-}
-@media(display-mode:standalone){
-
-}
 
 /* Homepage desktop browser only: expand the page to 98%.
    Touch/mobile/tablet layouts and installed PWA keep their original .wrap rules. */
@@ -847,25 +592,6 @@ html.autotax-mobile-lock .autotax-kind-search{grid-column:1!important}
     padding-inline: 0;
     min-width: 0;
   }
-  /* Preserve the original button sizes from the former 1120px wrapper:
-     (1120 - 2*24 wrapper padding - 2*24 card padding - 24 grid gap)/2 = 500px.
-     Only the result area and available whitespace expand, not the buttons. */
-  body.autotax-web-main .autotax-kind-options {
-    max-width: 500px !important;
-  }
-  body.autotax-web-main .autotax-kind-search {
-    justify-content: flex-end !important;
-  }
-  body.autotax-web-main .autotax-kind-search > #searchBtn.search-btn {
-    max-width: 500px !important;
-  }
-}
-
-
-
-
-@media(max-width:700px),(display-mode:standalone){
-
 }
 
 
@@ -876,165 +602,6 @@ html.autotax-mobile-lock .autotax-kind-search{grid-column:1!important}
 /* 2026-11-10 desktop homepage v3: left credentials split into MST/password,
    right search column. All mobile, Lite, PWA and APK rules remain untouched. */
 @media (min-width:1024px) and (hover:hover) and (pointer:fine) and (display-mode:browser) {
-  body.autotax-web-main #searchForm > .fields.autotax-desktop-search-layout {
-    display:grid!important;
-    grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,2fr)!important;
-    grid-template-rows:auto auto auto;
-    column-gap:clamp(12px,1.2vw,20px)!important;
-    row-gap:11px!important;
-    align-items:start!important;
-  }
-  #searchForm .autotax-desktop-search-layout > .field:has(#mstFree) {
-    grid-column:1;grid-row:1;align-self:start;
-  }
-  #searchForm .autotax-desktop-search-layout > .field:has(#gdtPassword) {
-    grid-column:2;grid-row:1;align-self:start;
-  }
-  #searchForm .autotax-desktop-search-layout > .field:has(#fromDate) {
-    grid-column:3;grid-row:1;align-self:start;
-  }
-  #searchForm .autotax-desktop-search-layout > .field-note {
-    grid-column:2;grid-row:2;min-width:0;align-self:start;
-  }
-  body.autotax-web-main #searchForm .autotax-desktop-search-layout > .autotax-kind-row {
-    grid-column:3!important;grid-row:2!important;
-    display:grid!important;
-    grid-template-columns:minmax(0,1fr)!important;
-    row-gap:8px!important;
-    width:100%!important;min-width:0!important;
-    margin:0!important;align-items:start!important;
-    justify-items:stretch!important;align-self:start!important;
-  }
-  #searchForm .autotax-desktop-search-layout > #searchStatusBox {
-    grid-column:1/-1!important;grid-row:3!important;min-width:0!important;
-  }
-  /* Keep the credential and date input heights consistent. */
-  #searchForm .autotax-desktop-search-layout > .field > label,
-  #searchForm .autotax-desktop-search-layout > .autotax-kind-row > legend {
-    margin-bottom:7px!important;font-size:13px!important;
-  }
-  #searchForm .autotax-desktop-search-layout .mst-combobox #mstFree,
-  #searchForm .autotax-desktop-search-layout #gdtPassword,
-  #searchForm .autotax-desktop-search-layout .password-wrap,
-  #searchForm .autotax-desktop-search-layout .vn-date-field > input:not([type=date]) {
-    min-height:43px!important;height:43px!important;box-sizing:border-box!important;
-    font-size:13px!important;
-  }
-  #searchForm .autotax-desktop-search-layout .mst-combobox #mstFree {
-    padding-inline:11px!important;
-  }
-  #searchForm .autotax-desktop-search-layout .password-wrap {
-    padding:0 5px 0 0!important;
-  }
-  #searchForm .autotax-desktop-search-layout #gdtPassword {
-    padding-inline:10px!important;min-width:0!important;
-  }
-  #searchForm .autotax-desktop-search-layout .date-pair {
-    gap:9px!important;
-  }
-  #searchForm .autotax-desktop-search-layout .vn-date-field > button {
-    flex:0 0 37px!important;min-height:43px!important;height:43px!important;
-  }
-  #searchForm .autotax-desktop-search-layout .vault-inline,
-  #searchForm .autotax-desktop-search-layout .date-help,
-  #searchForm .autotax-desktop-search-layout .field-note p {
-    font-size:11px!important;line-height:1.45!important;
-  }
-  #searchForm .autotax-desktop-search-layout .field-note > label {
-    margin-bottom:8px!important;
-  }
-  #searchForm .autotax-desktop-search-layout .field-note {
-    padding-top:0!important;
-  }
-
-  /* The first left subcolumn contains opening stock then industry below it. */
-  body.autotax-web-main #searchForm .autotax-desktop-search-layout > #openingStockControl:not([hidden]) {
-    grid-column:1!important;grid-row:2!important;
-    display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;
-    align-content:start!important;align-items:center!important;
-    gap:8px!important;min-width:0!important;width:100%!important;
-    margin:0!important;padding:0!important;
-    border:0!important;border-radius:0!important;
-    background:transparent!important;box-shadow:none!important;overflow:visible!important;
-  }
-  #searchForm .autotax-desktop-search-layout > #openingStockControl[hidden] {
-    display:none!important;
-  }
-  body.autotax-web-main #searchForm .autotax-desktop-search-layout #openingStockToggle {
-    grid-column:1/-1!important;grid-row:1!important;
-    display:block!important;width:100%!important;max-width:none!important;
-    min-height:41px!important;height:auto!important;
-    padding:7px 9px!important;margin:0!important;
-    text-align:left!important;font-size:12px!important;line-height:1.3!important;
-    white-space:normal!important;
-  }
-  body.autotax-web-main #searchForm .autotax-desktop-search-layout #openingStockEditor:not([hidden]) {
-    display:block!important;grid-column:1!important;grid-row:1!important;
-    width:100%!important;min-width:0!important;margin:0!important;
-    font-size:0!important;line-height:0!important;
-  }
-  body.autotax-web-main #searchForm .autotax-desktop-search-layout #openingStockInput {
-    display:block!important;width:100%!important;min-height:41px!important;height:41px!important;
-    margin:0!important;padding:6px 9px!important;box-sizing:border-box!important;
-    font-size:13px!important;line-height:1.3!important;
-  }
-  body.autotax-web-main #searchForm .autotax-desktop-search-layout #openingStockSave:not([hidden]) {
-    display:inline-flex!important;grid-column:2!important;grid-row:1!important;
-    justify-content:center!important;align-items:center!important;
-    width:auto!important;min-height:41px!important;
-    margin:0!important;padding:7px 11px!important;
-    white-space:nowrap!important;font-size:12px!important;
-  }
-  body.autotax-web-main #searchForm .autotax-desktop-search-layout #openingStockControl:has(#openingStockEditor:not([hidden])) #openingStockToggle {
-    display:none!important;
-  }
-  body.autotax-web-main #searchForm .autotax-desktop-search-layout #openingStockControl > label[for="kIndustry"] {
-    display:block!important;grid-column:1/-1!important;grid-row:2!important;
-    width:100%!important;max-width:none!important;min-width:0!important;
-    margin:0!important;font-size:11px!important;line-height:1.4!important;overflow:visible!important;
-  }
-  body.autotax-web-main #searchForm .autotax-desktop-search-layout #kIndustry {
-    display:block!important;width:100%!important;
-    min-width:0!important;min-height:41px!important;height:41px!important;
-    margin:5px 0 0!important;padding:6px 23px 6px 8px!important;
-    box-sizing:border-box!important;font-size:12px!important;line-height:1.3!important;
-  }
-  body.autotax-web-main #searchForm .autotax-desktop-search-layout #openingStockHint {
-    display:none!important;
-  }
-  /* Right: invoice types on one aligned row, K note, then full-width Search. */
-  body.autotax-web-main #searchForm .autotax-desktop-search-layout .autotax-kind-row > legend {
-    grid-column:1!important;
-    float:none!important;width:100%!important;
-  }
-  body.autotax-web-main #searchForm .autotax-desktop-search-layout .autotax-kind-options {
-    order:1!important;grid-column:1!important;
-    display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
-    width:100%!important;max-width:none!important;min-width:0!important;gap:9px!important;
-  }
-  body.autotax-web-main #searchForm .autotax-desktop-search-layout .autotax-kind-options > .check {
-    justify-content:center!important;min-width:0!important;width:100%!important;
-    padding:0 8px!important;margin:0!important;height:43px!important;min-height:43px!important;
-    font-size:12px!important;text-align:center!important;
-  }
-  body.autotax-web-main #searchForm .autotax-desktop-search-layout .autotax-kind-row > .k-hint {
-    order:2!important;grid-column:1!important;
-    margin:0!important;width:100%!important;line-height:1.4!important;
-    font-size:11px!important;
-  }
-  body.autotax-web-main #searchForm .autotax-desktop-search-layout .autotax-kind-search {
-    order:3!important;grid-column:1!important;width:100%!important;
-    max-width:none!important;min-width:0!important;justify-content:stretch!important;
-  }
-  
-  /* The output directory is kept as the last row of the search form. */
-  body.autotax-web-main #searchForm > #changeOutputFolderWeb {
-    min-height:32px!important;padding:5px 11px!important;
-    margin-top:9px!important;font-size:12px!important;
-  }
-  body.autotax-web-main #searchForm > #changeOutputFolderWeb + small {
-    display:inline!important;font-size:11px!important;line-height:1.4!important;
-  }
 
   /* Tighten the four search totals without hiding any numeric data. */
   body.autotax-web-main #results .invoice-stats {
@@ -1073,49 +640,6 @@ html.autotax-mobile-lock .autotax-kind-search{grid-column:1!important}
 
 /* Visibility guard: an author-level flex/grid rule must never reveal a hidden field. */
 #openingStockControl[hidden]{display:none!important}
-@media (min-width:1024px) and (hover:hover) and (pointer:fine) and (display-mode:browser){
-  #searchForm .autotax-desktop-search-layout > #searchStatusBox:empty{display:none!important}
-}
-
-
-/* 2026-11-10: invoice type hint in its header, tightly aligned search actions. */
-#searchForm .autotax-kind-row > legend:has(> .autotax-kind-title) {
-  display:flex!important;flex-wrap:wrap!important;align-items:baseline!important;
-  gap:3px 10px!important;width:100%!important;min-width:0!important;
-  padding:0!important;
-}
-#searchForm .autotax-kind-row > legend > .autotax-kind-title {
-  flex:0 0 auto;white-space:nowrap;
-}
-#searchForm .autotax-kind-row > legend > .k-hint {
-  display:inline!important;flex:0 1 auto!important;
-  width:auto!important;min-width:0!important;max-width:100%!important;
-  padding:0!important;margin:0!important;
-  color:#f5a9b6!important;font:400 10.5px/1.4 system-ui,sans-serif!important;
-  white-space:normal!important;
-}
-@media (min-width:1024px) and (hover:hover) and (pointer:fine) and (display-mode:browser){
-  body.autotax-web-main #searchForm .autotax-desktop-search-layout > #openingStockControl:not([hidden]),
-  body.autotax-web-main #searchForm .autotax-desktop-search-layout > .field-note,
-  body.autotax-web-main #searchForm .autotax-desktop-search-layout > .autotax-kind-row {
-    align-self:end!important;
-  }
-  body.autotax-web-main #searchForm .autotax-desktop-search-layout > .autotax-kind-row {
-    row-gap:6px!important;align-content:end!important;
-  }
-  body.autotax-web-main #searchForm .autotax-desktop-search-layout .autotax-kind-options > .check {
-    min-height:37px!important;height:37px!important;
-    border-radius:10px!important;font-size:12px!important;
-    padding:0 7px!important;gap:7px!important;
-  }
-  body.autotax-web-main #searchForm .autotax-desktop-search-layout .autotax-kind-options > .check input {
-    width:16px!important;height:16px!important;
-  }
-    body.autotax-web-main #searchForm .autotax-desktop-search-layout .autotax-kind-row > legend {
-    margin:0 0 1px!important;
-    min-height:17px!important;line-height:1.35!important;
-  }
-}
 /* The K formula belongs on the same heading line as the K label. */
 #results .invoice-stats .k-ratio-heading {
   display:flex!important;align-items:baseline!important;
@@ -1152,144 +676,22 @@ html.autotax-mobile-lock .autotax-kind-search{grid-column:1!important}
   word-break:normal!important;line-height:1.45!important;
   height:auto!important;
 }
-
-
-/* 2026-11-10 v4: two left-hand rows finish exactly with the right-hand Search button. */
-@media (min-width:1024px) and (hover:hover) and (pointer:fine) and (display-mode:browser) {
-  body.autotax-web-main #searchForm > .fields.autotax-desktop-search-layout{
-    grid-template-rows:auto minmax(0,auto) 41px auto!important;
-    row-gap:9px!important;
-    align-items:stretch!important;
-    max-width:100%!important;
-  }
-  body.autotax-web-main #searchForm .autotax-desktop-search-layout > #openingStockControl:not([hidden]){
-    grid-column:1!important;grid-row:2/4!important;
-    display:grid!important;
-    grid-template-columns:minmax(0,1fr) auto!important;
-    grid-template-rows:max-content 41px!important;
-    row-gap:8px!important;column-gap:6px!important;
-    align-content:space-between!important;align-self:stretch!important;
-    width:100%!important;min-width:0!important;
-    padding:0!important;margin:0!important;
-    border:0!important;background:transparent!important;
-  }
-  body.autotax-web-main #searchForm .autotax-desktop-search-layout #openingStockControl > label[for="kIndustry"]{
-    grid-column:1/-1!important;grid-row:1!important;
-    display:block!important;width:100%!important;min-width:0!important;
-    align-self:start!important;
-    margin:0!important;font-size:11px!important;line-height:1.35!important;
-  }
-  body.autotax-web-main #searchForm .autotax-desktop-search-layout #kIndustry{
-    width:100%!important;margin-top:5px!important;
-    height:41px!important;min-height:41px!important;
-  }
-  body.autotax-web-main #searchForm .autotax-desktop-search-layout #openingStockToggle{
-    grid-column:1/-1!important;grid-row:2!important;
-    align-self:end!important;min-height:41px!important;height:41px!important;
-  }
-  body.autotax-web-main #searchForm .autotax-desktop-search-layout #openingStockEditor:not([hidden]){
-    grid-column:1!important;grid-row:2!important;align-self:end!important;
-  }
-  body.autotax-web-main #searchForm .autotax-desktop-search-layout #openingStockSave:not([hidden]){
-    grid-column:2!important;grid-row:2!important;align-self:end!important;
-  }
-  body.autotax-web-main #searchForm .autotax-desktop-search-layout > .field-note {
-    grid-column:2!important;grid-row:2!important;
-    align-self:start!important;min-width:0!important;
-  }
-  body.autotax-web-main #searchForm .autotax-desktop-search-layout > .autotax-kind-row {
-    grid-column:3!important;grid-row:2/4!important;
-    align-self:stretch!important;align-content:stretch!important;
-    display:grid!important;grid-template-columns:minmax(0,1fr)!important;
-    grid-template-rows:auto 37px minmax(41px,1fr)!important;
-    gap:6px!important;
-  }
-  body.autotax-web-main #searchForm .autotax-desktop-search-layout .autotax-kind-row > legend {
-    grid-column:1!important;grid-row:1!important;align-self:start!important;
-  }
-  body.autotax-web-main #searchForm .autotax-desktop-search-layout .autotax-kind-options {
-    grid-column:1!important;grid-row:2!important;align-self:start!important;
-  }
-  body.autotax-web-main #searchForm .autotax-desktop-search-layout .autotax-kind-search {
-    grid-column:1!important;grid-row:3!important;align-self:end!important;
-  }
-  body.autotax-web-main #searchForm .autotax-desktop-search-layout .autotax-kind-search > #searchBtn {
-    min-height:41px!important;height:41px!important;
-  }
-  body.autotax-web-main #searchForm .autotax-desktop-search-layout > .autotax-desktop-folder-row{
-    grid-column:2!important;grid-row:3!important;
-    display:flex!important;align-items:center!important;
-    min-height:41px!important;height:41px!important;
-    gap:7px!important;width:100%!important;min-width:0!important;
-    overflow:hidden!important;
-  }
-  body.autotax-web-main #searchForm .autotax-desktop-folder-row > #changeOutputFolderWeb{
-    flex:0 0 auto!important;
-    max-width:55%!important;min-height:41px!important;height:41px!important;
-    padding:7px 10px!important;margin:0!important;
-    font-size:11px!important;white-space:nowrap!important;
-    overflow:hidden!important;text-overflow:ellipsis!important;
-  }
-  body.autotax-web-main #searchForm .autotax-desktop-folder-row > small{
-    display:-webkit-box!important;flex:1 1 auto!important;
-    min-width:0!important;max-height:35px!important;
-    margin:0!important;padding:0!important;
-    font-size:10px!important;line-height:1.35!important;
-    white-space:normal!important;overflow:hidden!important;
-    -webkit-box-orient:vertical;-webkit-line-clamp:2;
-    overflow-wrap:anywhere;
-  }
-  body.autotax-web-main #searchForm .autotax-desktop-search-layout > #searchStatusBox{
-    grid-column:1/-1!important;grid-row:4!important;
-  }
-}
 /* Rounded action buttons on all web-based AutoTax versions. */
 #openingStockControl #openingStockToggle,
 #openingStockControl #openingStockSave,
 #changeOutputFolderWeb {
   border-radius:10px!important;
 }
-/* Calendar button occupies the interior of the existing date-input border,
-   preserving all IDs and the existing month-swiping calendar handlers. */
-#searchForm .field .date-pair .vn-date-field {
-  display:flex!important;position:relative!important;
-  align-items:center!important;gap:0!important;
-  min-width:0!important;
-}
-#searchForm .field .date-pair .vn-date-field > input:not([type=date]) {
-  flex:1 1 auto!important;width:100%!important;min-width:0!important;
-  max-width:100%!important;box-sizing:border-box!important;
-  padding-left:8px!important;padding-right:36px!important;
-}
-#searchForm .field .date-pair .vn-date-field > button[id$="DatePick"] {
-  position:absolute!important;top:50%!important;right:3px!important;
-  left:auto!important;transform:translateY(-50%)!important;
-  display:flex!important;align-items:center!important;justify-content:center!important;
-  flex:none!important;min-width:29px!important;width:29px!important;
-  max-width:29px!important;min-height:0!important;
-  height:calc(100% - 6px)!important;
-  margin:0!important;padding:0!important;
-  border:0!important;border-radius:8px!important;
-  background:transparent!important;box-shadow:none!important;
-  color:inherit!important;font-size:16px!important;line-height:1!important;
-  cursor:pointer!important;z-index:2!important;
-}
-#searchForm .field .date-pair .vn-date-field > button[id$="DatePick"]:hover,
-#searchForm .field .date-pair .vn-date-field > button[id$="DatePick"]:focus-visible {
-  background:rgba(148,163,184,.16)!important;
-  outline-offset:-2px!important;
-}
 
 /* Mobile/PWA/APK readability: scale readable Web copy without squeezing wide tables. */
 @media (max-width:900px), (pointer:coarse) {
  body.autotax-web-main .search-card,
  body.autotax-web-main .result-card {font-size:17px!important;line-height:1.48!important}
- body.autotax-web-main .field>label,
- body.autotax-web-main .field-note p,
+body.autotax-web-main .field>label,
  body.autotax-web-main .result-help,
  body.autotax-web-main .result-head p,
  body.autotax-web-main .captcha-info span,
- body.autotax-web-main #notice:not([hidden]) {font-size:16px!important;line-height:1.45!important}
+ body.autotax-web-main #notice:not([hidden]){font-size:16px!important;line-height:1.45!important}
  body.autotax-web-main .field input:not([type=checkbox]),
  body.autotax-web-main .captcha-row input {font-size:18px!important}
  body.autotax-web-main .exports button,
@@ -1571,29 +973,6 @@ html[data-at-theme="dark"] body #results .exports :is(#exportAllZip,#exportExcel
  background:var(--at-soft)!important;background-color:var(--at-soft)!important;
  border-color:var(--at-accent)!important;color:var(--at-ink)!important;
  -webkit-text-fill-color:var(--at-ink)!important;
-}
-
-/* R61: home search matches the RED/PINK button from the /lite reference
-   screenshot; keep the original form grid and other buttons unchanged. */
-body.autotax-web-main #searchForm .autotax-kind-search > #searchBtn.search-btn{
- width:100%!important;min-height:54px!important;height:54px!important;
- margin:0!important;padding:0 16px!important;
- border:0!important;border-radius:11px!important;
- background:linear-gradient(96deg,#ef3157,#f35176)!important;
- background-color:#ef3157!important;
- color:#fff!important;-webkit-text-fill-color:#fff!important;
- font-size:15px!important;font-weight:800!important;line-height:1.2!important;
- box-shadow:0 10px 20px rgba(238,47,88,.19)!important;
- transition:filter .16s ease,transform .16s ease,box-shadow .16s ease!important;
-}
-@media (hover:hover) and (pointer:fine){
- body.autotax-web-main #searchForm .autotax-kind-search > #searchBtn.search-btn:hover:not(:disabled){
-  background:linear-gradient(96deg,#e72a51,#ef496c)!important;
-  color:#fff!important;-webkit-text-fill-color:#fff!important;
-  border-color:transparent!important;
-  box-shadow:0 12px 23px rgba(226,35,72,.25)!important;
-  transform:translateY(-1px)!important;filter:none!important;
- }
 }
 body.autotax-web-main #results .table-wrap{
  position:relative;

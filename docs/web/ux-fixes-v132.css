@@ -1,17 +1,4 @@
-/* AutoTax UX fix 2026-11-21 r132. Loaded last; static selectors only, no DOM polling.
-   IMPORTANT: desktop PDF only; phone PDF zoom behavior stays unchanged. */
-html body #searchForm .field-note .session-heading{
- display:flex!important;align-items:center!important;justify-content:space-between!important;
- gap:10px!important;flex-wrap:nowrap!important;margin-bottom:6px!important
-}
-html body #searchForm .field-note .session-heading>label{
- display:block!important;margin:0!important;min-width:0!important
-}
-html body #searchForm .field-note .session-heading #clearGdt{
- position:static!important;display:inline-flex!important;align-items:center!important;
- margin:0!important;min-width:max-content!important;white-space:nowrap!important;
- font-size:clamp(10px,2.7vw,12px)!important
-}
+
 @media(min-width:821px) and (hover:hover) and (pointer:fine){
  /* R47: PDF modal position/size is owned solely by pdf-viewer-center-r45.css.
   * Keep the existing toolbar and scroll viewport behavior below. */

@@ -517,7 +517,8 @@ assert(sideCss.includes('--at-side-edge-x:222px') &&
  !sideJs.includes('appendChild(edge)') &&
  shellJs.includes("if(next==='settings'&&panel==='inbox'){openInbox();return;}") &&
  shellJs.includes('inboxDialog.showModal()') &&
- mobileJs.includes("inner.querySelector('.at-side-mobile-toggle-glyph')"),
+ mobileJs.includes("edge.addEventListener('click'") &&
+  mobileJs.includes("setExpanded(root.dataset.atSidebar!=='expanded')"),
  'R34 sidebar anchor, avatar update, LED or inbox behavior missing');
 // R34: fail the build if removed Web/Lite toolbar selectors return in CSS.
 const retiredStyle=/#(?:webAccountModeSlot|webAccountTools|webUserBlock|webAvatar|webGreeting|webSettingsToggle|webSettingsMenu|webRenewNow|webMstGrantNow|webModeControls|webUsageMode|webUsageModeHint|webTeamQuotaSummary|webLiteNow)\b|\.account-line\b|\.web-mode-controls\b/;

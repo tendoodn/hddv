@@ -137,16 +137,9 @@
     if(request!==shareRequest)return;
     shareUser=id;lastShareChecked=Date.now();
     const capacity=Number(data?.packages?.mst?.active_quantity||0);
-    let invitedOrMember=false;
-    if(!error&&capacity<=0){
-      const membership=await client.from('autotax_team_members_v118')
-       .select('team_id').eq('user_id',id).in('status',['invited','active']).limit(1);
-      if(request!==shareRequest)return;
-      invitedOrMember=!membership.error&&Array.isArray(membership.data)&&membership.data.length>0;
-    }
-    // An invitation must remain accessible even before a member has any
-    // personal MST package; only holders can create groups.
-    shareAction.hidden=!!error||!(capacity>0||invitedOrMember);
+    // Only accounts with an active MST package may see this navigation entry.
+    // Authenticated operations still require server-side entitlement checks.
+    shareAction.hidden=!!error||capacity<=0;
   };
   document.addEventListener('autotax-web-user-ready',()=>void refreshShareEntitlement(true));
   document.addEventListener('autotax-sidebar-profile-changed',()=>void refreshShareEntitlement(false));

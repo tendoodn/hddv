@@ -618,7 +618,7 @@ for(const route of ['index.html','lite/index.html']){
   assert(html.includes(uri),'Stale R40 asset: '+uri+' in '+route);
 }
 const railCss=readFileSync(join(OUTPUT,'web/sidebar-avatar-v24.css'),'utf8');
-assert(railCss.includes('z-index:2000!important') &&
+assert(railCss.includes('z-index:2147480002!important') &&
  railCss.includes('#atSidebar #atSideLogout') &&
  railCss.includes('#atSettingsSection:not([open]) > .at-side-submenu') &&
  railCss.includes('#atSidebar #atSettingsSection .at-side-settings-tools') &&

@@ -79,7 +79,7 @@
   if(!groups.length)list.append(make('p','Chưa có nhóm chia sẻ MST.','muted'));
  }
  function mstsForOwner(){
-  return ownMsts.filter(m=>m?.mst&&m?.mst_allowed===true);
+  return ownMsts.filter(m=>m?.mst);
  }
  const check=(mst,title,checked)=>{
   const label=make('label',null,'autotax-share-mst-check');
@@ -163,24 +163,48 @@
   if(ent.error)throw ent.error;
   userId=id;groups=gr.data||[];members=mb.data||[];ownMsts=ms.data||[];
   capacity=Number(ent.data?.packages?.mst?.active_quantity||0);
-  tab.hidden=capacity<=0&&!members.some(m=>['invited','active'].includes(m.status));
-  if(capacity<=0&&isOwner(groupById(active))){detail.hidden=true;active=''}
+  tab.hidden=capacity<=0;
+  if(capacity<=0){detail.hidden=true;active='';}
   lastRefresh=Date.now();groupButtons();
   if(active&&groupById(active))await showGroup(active);
   else{detail.hidden=true;active=''}
  }
+ // Use a private password dialog rather than a native browser prompt.
+ const passwordDialog=mst=>new Promise(resolve=>{
+  const dlg=document.createElement('dialog');
+  dlg.className='autotax-signup-dialog';
+  const form=make('form');form.method='dialog';
+  const label=make('label','Mật khẩu HĐĐT của MST '+mst+' (để thành viên sử dụng)');
+  const input=make('input');input.type='password';
+  input.autocomplete='off';input.maxLength=256;input.required=true;
+  label.append(input);
+  const hint=make('p','Mật khẩu được mã hóa trong kho bảo mật, chỉ cấp cho thành viên đang có quyền sử dụng MST.','muted');
+  const actions=make('div',null,'actions');
+  const save=make('button','Cấp mật khẩu');save.type='submit';
+  const cancel=make('button','Bỏ qua','secondary');cancel.type='button';
+  cancel.addEventListener('click',()=>dlg.close('cancel'));
+  actions.append(save,cancel);form.append(label,hint,actions);dlg.append(form);
+  document.body.append(dlg);
+  let value=null;
+  form.addEventListener('submit',event=>{
+   event.preventDefault();if(!input.value)return;
+   value=input.value;input.value='';dlg.close('save');
+  });
+  dlg.addEventListener('close',()=>{dlg.remove();resolve(value)},{once:true});
+  dlg.showModal();input.focus();
+ });
  async function sharePasswords(teamId,msts){
-  for(const mst of msts){
+  let shared=0,skipped=0;
+  for(const mst of [...new Set(msts)]){
    let password=null;
    try{password=await window.AutoTaxSharedMstVault?.get?.(mst)}catch{}
-   if(!password){
-    // A credential cannot be guessed or copied from another MST.
-    const result=prompt('Nhập mật khẩu HĐĐT của MST '+mst+' để chia sẻ an toàn:');
-    if(!result)continue;
-    password=result;
-   }
+   if(!password)password=await passwordDialog(mst);
+   if(!password){skipped++;continue}
+   if(!window.AutoTaxTeamShared?.sharePassword)throw Error('Kho MST chia sẻ chưa sẵn sàng.');
    await window.AutoTaxTeamShared.sharePassword(teamId,mst,password);
+   shared++;
   }
+  return {shared,skipped};
  }
  $('autotaxBasicTab')?.addEventListener('click',()=>tabSelect(false));
  tab.addEventListener('click',()=>tabSelect(true));

@@ -23,8 +23,8 @@
    if(onPhone){
      // The same fixed button rides the drawer boundary when open.
      // With drawer closed it remains visible at the screen's left edge.
-     edge.style.left=(open?(Math.round(aside.offsetWidth)+'px'):'18px');
-   }else edge.style.removeProperty('left');
+     edge.style.setProperty('--at-side-edge-x',open?(Math.round(aside.offsetWidth)+'px'):'18px');
+   }else edge.style.removeProperty('--at-side-edge-x');
    backdrop.hidden=!onPhone||!open;
    document.body.classList.toggle('at-mobile-drawer-open',onPhone&&open&&!isGuest());
  }

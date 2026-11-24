@@ -380,3 +380,19 @@ test('Excel and MST release versions follow checked-in root; no retired sheet se
    assert.ok(html.includes(releaseAsset(name)),'Stale release asset '+name);
  }
 });
+
+test('Mobile date header and MST action strip preserve the requested layout',()=>{
+ for(const html of [root,lite]){
+  const range=html.match(/<dialog id="atRangeDialog"[\s\S]*?<\/dialog>/)?.[0];
+  assert.ok(range);assert.ok(!range.includes('Từ ngày - Đến ngày'));
+  assert.equal((range.match(/id="atRangeApply"/g)||[]).length,1);
+  assert.ok(range.indexOf('id="atRangeApply"')<range.indexOf('data-at-close="atRangeDialog"'));
+  assert.ok(range.indexOf('data-at-close="atRangeDialog"')<range.indexOf('id="atRangeFrom"'));
+ }
+ const css=read('web/query-controls-v1.css'),js=read('web/query-controls-v1.js');
+ assert.ok(css.includes('grid-template-areas:"title apply close" "dates dates dates"'));
+ assert.ok(css.includes('.at-mst-action-strip{display:contents}'));
+ assert.ok(css.includes('.at-mst-row .at-mst-action-strip{grid-column:1/-1;display:grid;'));
+ assert.ok(js.includes('actions.append(use,edit,del)'));
+ assert.ok(js.includes('strip.append(grant,actions)'));
+});

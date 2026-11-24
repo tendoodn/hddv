@@ -71,7 +71,9 @@ function renderList(){
   const edit=button('Sửa',()=>openEdit(p)),use=button('Dùng MST này',()=>choose(p.mst)),del=button('Xóa',()=>openDelete(p));
   edit.disabled=borrowed(p)||working;del.disabled=borrowed(p)||working;
   use.disabled=working||!!(locked()&&active()!==p.mst);
-  actions.append(edit,use,del);row.append(id,name,grant,actions);target.append(row);
+  actions.append(use,edit,del);
+  const strip=document.createElement('div');strip.className='at-mst-action-strip';
+  strip.append(grant,actions);row.append(id,name,strip);target.append(row);
  }
  if(!filtered.length){const t=document.createElement('p');t.textContent='Không có hồ sơ MST.';target.append(t)}
  $('atMstPage').textContent=page+' / '+pages;$('atMstPrev').disabled=page===1;$('atMstNext').disabled=page===pages;

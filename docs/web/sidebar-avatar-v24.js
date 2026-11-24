@@ -125,7 +125,7 @@
     if(!shareAction)return;
     const client=window.AutoTaxSharedClient;
     if(!client)return;
-    const user=(await client.auth.getUser())?.data?.user;
+    const user=(await client.auth.getSession())?.data?.session?.user;
     const id=user?.id||'';
     if(!id){
       shareUser='';lastShareChecked=0;shareAction.hidden=true;
@@ -137,7 +137,16 @@
     if(request!==shareRequest)return;
     shareUser=id;lastShareChecked=Date.now();
     const capacity=Number(data?.packages?.mst?.active_quantity||0);
-    shareAction.hidden=!!error||!(capacity>0);
+    let invitedOrMember=false;
+    if(!error&&capacity<=0){
+      const membership=await client.from('autotax_team_members_v118')
+       .select('team_id').eq('user_id',id).in('status',['invited','active']).limit(1);
+      if(request!==shareRequest)return;
+      invitedOrMember=!membership.error&&Array.isArray(membership.data)&&membership.data.length>0;
+    }
+    // An invitation must remain accessible even before a member has any
+    // personal MST package; only holders can create groups.
+    shareAction.hidden=!!error||!(capacity>0||invitedOrMember);
   };
   document.addEventListener('autotax-web-user-ready',()=>void refreshShareEntitlement(true));
   document.addEventListener('autotax-sidebar-profile-changed',()=>void refreshShareEntitlement(false));

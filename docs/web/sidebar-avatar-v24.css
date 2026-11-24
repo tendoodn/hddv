@@ -579,3 +579,22 @@ html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar
  box-shadow:0 6px 14px #0003!important;
  translate:0 -2px;
 }
+
+/* R82 · item 1 only: the compact rail ends at the logout control.
+   The obsolete footer/download marker must not reserve height or paint a rule.
+   Keep the logout LED pseudo-element untouched. */
+html.at-workspace-route[data-at-sidebar="collapsed"]:not(.autotax-auth-gated)
+ #atSidebar .at-side-bottom{
+  border:0!important;border-top:0!important;
+  box-shadow:none!important;background:transparent!important;
+  background-image:none!important;gap:0!important;
+  padding-top:0!important;
+}
+html.at-workspace-route[data-at-sidebar="collapsed"]:not(.autotax-auth-gated)
+ #atSidebar .at-side-bottom > :not(#atSideLogout){
+  display:none!important;
+}
+html.at-workspace-route[data-at-sidebar="collapsed"]:not(.autotax-auth-gated)
+ #atSidebar .at-side-bottom #atSideLogout{
+  margin-top:0!important;
+}

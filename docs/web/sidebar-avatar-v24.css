@@ -35,7 +35,7 @@ html.at-workspace-route #atSidebar .at-side-greeting.is-long span{
 }
 @keyframes atSideGreetingMarquee{
   0%,12%{transform:translate3d(0,0,0)}
-  88%,100%{transform:translate3d(calc(-1 * var(--at-side-greet-overflow,0px)),0,0)}
+  88%,100%{transform:translate3d(var(--at-side-greet-translate,0px),0,0)}
 }
 @media(prefers-reduced-motion:reduce){
   html.at-workspace-route #atSidebar .at-side-greeting.is-long span{animation:none}
@@ -81,6 +81,14 @@ html.at-workspace-route body > #atSidebarEdgeToggle > span.is-pointing-right{
  transform:rotate(225deg)!important;margin-left:-4px!important;
 }
 html.at-workspace-route.autotax-auth-gated body > #atSidebarEdgeToggle{display:none!important}
+/* The original 48px red square controls mobile sidebar.
+   The desktop chevron is completely inactive on mobile. */
+@media(max-width:900px),(max-width:1100px) and (pointer:coarse){
+ html.at-workspace-route body > #atSidebarEdgeToggle{
+  display:none!important;visibility:hidden!important;pointer-events:none!important;
+ }
+}
+
 /* The Settings list is expanded by default. On rail collapse only the parent
    target remains visible: nested menu actions must not become orphan icons. */
 html[data-at-sidebar="collapsed"].at-workspace-route #atSidebar .at-side-greeting{
@@ -396,7 +404,7 @@ html.at-workspace-route:not(.autotax-auth-gated) #atSidebar
 }
 @keyframes atSidebarActionTicker{
   0%,12%{transform:translate3d(0,0,0)}
-  88%,100%{transform:translate3d(calc(-1 * var(--at-action-overflow,0px)),0,0)}
+  88%,100%{transform:translate3d(var(--at-action-translate,0px),0,0)}
 }
 @media(prefers-reduced-motion:reduce){
  html.at-workspace-route #atSidebar .at-side-settings-tools .is-marquee .at-side-copy{

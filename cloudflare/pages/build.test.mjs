@@ -55,6 +55,43 @@ test('mandatory password flow and QR fallback use current canonical modules',()=
  assert.match(contrast,/#paymentArea \.at-qr-fallback\[hidden\]/);
  assert.match(account,/id="paymentArea"/);
 });
+test('R86 mobile uses original square while desktop owns one chevron handler',()=>{
+ const rootHtml=read('index.html'),liteHtml=read('lite/index.html');
+ const mobile=read('mobile-sidebar-start-v19.js');
+ const presentation=read('web/sidebar-avatar-v24.js');
+ const sidebarCss=read('web/sidebar-avatar-v24.css');
+ const mobileCss=read('web/auth-glass-contrast-v18.css');
+ for(const page of [rootHtml,liteHtml]){
+  assert.match(page,/id="atSidebarTrigger"/);
+  assert.match(page,/id="atSidebarEdgeToggle"/);
+  assert.equal((page.match(/id="atSidebarTrigger"/g)||[]).length,1);
+  assert.equal((page.match(/id="atSidebarEdgeToggle"/g)||[]).length,1);
+ }
+ assert.match(mobile,/square\.addEventListener\('click'/);
+ assert.match(mobile,/edge\.addEventListener\('click'/);
+ assert.doesNotMatch(presentation,/edge\.addEventListener\('click'/);
+ assert.match(sidebarCss,/body > #atSidebarEdgeToggle\{[\s\S]*?display:none!important/);
+ assert.match(mobileCss,/body #atSidebarTrigger\.at-sidebar-trigger/);
+ assert.match(mobileCss,/width:48px!important;height:48px!important/);
+});
+test('R86 marquee uses direct negative pixel transforms rather than unsupported multiplication',()=>{
+ const css=read('web/sidebar-avatar-v24.css');
+ const js=read('web/sidebar-avatar-v24.js');
+ assert.match(css,/var\(--at-action-translate,0px\)/);
+ assert.match(css,/var\(--at-side-greet-translate,0px\)/);
+ assert.match(js,/'--at-action-translate'/);
+ assert.match(js,/'--at-side-greet-translate'/);
+});
+test('R86 entitlement gate does not hide sharing menu on each focus/token refresh',()=>{
+ const js=read('web/sidebar-avatar-v24.js');
+ const share=read('mst-share-v1.js');
+ const account=read('web/account-embedded.html');
+ assert.doesNotMatch(js,/window\.addEventListener\('focus',\(\)=>void refreshShareEntry\(\)\)/);
+ assert.match(js,/if\(id!==knownUser\)/);
+ assert.match(share,/requestedShare=true|requestedShare=Boolean\(open\)/);
+ assert.match(share,/if\(requestedShare\)setView\(true\)/);
+ assert.doesNotMatch(account,/#autotaxSharePanel\{display:block!important/);
+});
 test('collapsed rail keeps the active chevron, not deleted horizontal bar',()=>{
  const css=read('web/sidebar-avatar-v24.css');
  const mobile=read('mobile-sidebar-start-v19.js');
@@ -139,8 +176,8 @@ test('Sidebar geometry and 2x2 controls have one definition, no icon glyphs',()=
  for(const page of ['index.html','lite/index.html']){
   const html=read(page);
   assert.ok(!html.includes('id="atSideDownloadBundle"'));
-  assert.ok(html.includes('sidebar-avatar-v24.css?v=20261124-sidebar-r85a'));
-  assert.ok(html.includes('sidebar-avatar-v24.js?v=20261124-sidebar-r85'));
+  assert.ok(html.includes('sidebar-avatar-v24.css?v=20261124-sidebar-r86'));
+  assert.ok(html.includes('sidebar-avatar-v24.js?v=20261124-sidebar-r86'));
   assert.ok(html.includes('title="Cài đặt tài khoản"'));
   assert.ok(html.includes('>Tạo Shortcut</span>'));
   for(const id of ['extensionHeaderDownloadBtn','appsHeaderDownloadBtn','webLiteHeader']){
@@ -168,7 +205,7 @@ test('Greeting retains original size with no appended override',()=>{
  assert.ok(!css.includes('margin:10px 0 4px!important'));
  assert.equal(css.split('html.at-workspace-route:not(.autotax-auth-gated) #atSidebar .at-side-greeting{').length-1,0);
  for(const page of ['index.html','lite/index.html'])
-  assert.ok(read(page).includes('sidebar-avatar-v24.css?v=20261124-sidebar-r85a'));
+  assert.ok(read(page).includes('sidebar-avatar-v24.css?v=20261124-sidebar-r86'));
 });
 
 test('R85a one chevron only, no retired inner hamburger',()=>{

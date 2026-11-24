@@ -517,7 +517,8 @@ assert(sideCss.includes('--at-side-edge-x:222px') &&
  !sideJs.includes('appendChild(edge)') &&
  shellJs.includes("if(next==='settings'&&panel==='inbox'){openInbox();return;}") &&
  shellJs.includes('inboxDialog.showModal()') &&
- mobileJs.includes("edge.addEventListener('click'") &&
+ mobileJs.includes("square.addEventListener('click'") &&
+  mobileJs.includes("edge.addEventListener('click'") &&
   mobileJs.includes("setExpanded(root.dataset.atSidebar!=='expanded')"),
  'R34 sidebar anchor, avatar update, LED or inbox behavior missing');
 // R34: fail the build if removed Web/Lite toolbar selectors return in CSS.
@@ -580,7 +581,9 @@ assert(readFileSync(join(OUTPUT,'mobile-sidebar-start-v19.js'),'utf8').includes(
  'Shared edge button must toggle sidebar; logo must open workspace');
 const mobileR41=readFileSync(join(OUTPUT,'mobile-sidebar-start-v19.js'),'utf8');
 assert(mobileR41.includes("document.getElementById('atSidebarEdgeToggle')") &&
- mobileR41.includes("edge.style.setProperty('--at-side-edge-x'") &&
+ mobileR41.includes("square.addEventListener('click'") &&
+ mobileR41.includes("edge.addEventListener('click'") &&
+ !readFileSync(join(OUTPUT,'web/sidebar-avatar-v24.js'),'utf8').includes("edge.addEventListener('click'") &&
  mobileR41.includes('setExpanded(false)'),
  'Mobile drawer must use the original edge chevron instead of a duplicate X button');
 const ledR41=readFileSync(join(OUTPUT,'web/sidebar-avatar-v24.css'),'utf8');

@@ -122,9 +122,6 @@ html.at-workspace-route #atSidebar .at-side-quick-actions .at-side-theme-control
   margin:0!important;padding:0!important;min-width:0;width:100%;
   border:0!important;background:transparent!important;
 }
-html.at-workspace-route #atSidebar .at-side-quick-actions #webLiteHeader .at-side-icon{
-  flex:0 0 16px!important;width:16px!important;min-width:16px!important;font-size:14px!important;
-}
 /* The original four application/display controls live in the native
    Settings submenu. Closing Settings (or the entire sidebar) hides them. */
 html.at-workspace-route #atSidebar #atSettingsSection .at-side-settings-tools{
@@ -366,6 +363,11 @@ html.at-workspace-route:not(.autotax-auth-gated) #atSidebar #atSettingsSection .
   align-items:stretch!important;
   padding:6px 0 2px!important;
 }
+/* When Shortcut is already installed, Extension occupies the freed full row. */
+html.at-workspace-route:not(.autotax-auth-gated) #atSidebar
+ #atSettingsSection .at-side-settings-tools:has(#appsHeaderDownloadBtn[hidden])
+ #extensionHeaderDownloadBtn{grid-column:1 / -1!important}
+
 html.at-workspace-route:not(.autotax-auth-gated) #atSidebar #atSettingsSection
  :is(.at-side-downloads,.at-side-quick-actions){
   display:contents!important;
@@ -396,6 +398,10 @@ html.at-workspace-route:not(.autotax-auth-gated) #atSidebar
   white-space:nowrap!important;
   width:max-content!important;max-width:none!important;
   overflow:visible!important;text-overflow:clip!important;
+}
+html.at-workspace-route:not(.autotax-auth-gated) #atSidebar
+ .at-side-settings-tools .is-marquee{
+ justify-content:flex-start!important;
 }
 html.at-workspace-route:not(.autotax-auth-gated) #atSidebar
  .at-side-settings-tools .is-marquee .at-side-copy{

@@ -6,16 +6,9 @@ html[data-at-ui-theme]{
 }
 html[data-at-ui-theme="light"]{color-scheme:only light!important}
 html[data-at-ui-theme="dark"]{color-scheme:dark!important}
-html[data-at-ui-theme] body :is(.at-inbox-actions,.at-inbox-tabs){display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 html[data-at-ui-theme] body .at-inbox-tabs{margin:10px 0}
-html[data-at-feedback-open="1"] body main.wrap>*:not(#feedbackDialog){visibility:hidden}
-html[data-at-feedback-open="1"] body main.wrap{padding:0!important}
-html[data-at-feedback-open="1"] body #feedbackDialog{box-sizing:border-box;width:100%;max-width:none;max-height:100dvh;height:auto;margin:auto;padding:20px;border:0;border-radius:0;box-shadow:none;overflow:auto}
-html[data-at-feedback-open="1"] body #feedbackDialog::backdrop{background:var(--at-account-modal-bg)}
 html[data-at-ui-theme] body dialog:not(#paymentArea):not(#paymentSuccessDialog){background:var(--at-account-modal-bg)!important;color:var(--at-account-modal-ink)!important;border-color:var(--at-account-modal-border)!important}
 html[data-at-ui-theme] body dialog :is(h2,h3,label,p,small){color:var(--at-account-modal-ink)!important;-webkit-text-fill-color:var(--at-account-modal-ink)!important}
-html[data-at-ui-theme] body #feedbackDialog textarea{box-sizing:border-box;width:100%;max-width:100%;resize:vertical;border-radius:9px;padding:10px}
-html[data-at-ui-theme] body #feedbackDialog button[type=submit]{background:#e00024!important;color:white!important;-webkit-text-fill-color:white!important}
 html[data-at-ui-theme] body .feedback-thread p{white-space:pre-wrap;overflow-wrap:anywhere}
 html[data-at-ui-theme] body{
  background:var(--at-account-modal-bg)!important;background-image:none!important;color:var(--at-account-modal-ink)!important;
@@ -76,3 +69,33 @@ html[data-at-ui-theme] body table td{background:var(--at-account-modal-bg)!impor
 html[data-at-ui-theme] body .autotax-eye-button{
  color:var(--at-account-modal-ink)!important;-webkit-text-fill-color:var(--at-account-modal-ink)!important;
 }
+
+/* Full-height messaging workspace. Explicit AutoTax theme tokens only. */
+html[data-at-embedded-panel="inbox"] body main.wrap{padding:0!important;height:100dvh;overflow:hidden}
+html[data-at-embedded-panel="inbox"] #dashboard{height:100%;padding:0!important}
+html[data-at-ui-theme] #customerInbox{display:grid;grid-template-columns:minmax(210px,27%) minmax(0,1fr);height:100dvh;min-height:0!important;overflow:hidden;background:var(--at-account-modal-bg);color:var(--at-account-modal-ink)}
+#customerInbox [hidden]{display:none!important}
+#customerInbox .at-chat-list{padding:12px;min-width:0;overflow:auto;border-right:1px solid var(--at-account-modal-border)}
+#customerInbox .at-chat-tools,#customerInbox .at-inbox-tabs,#customerInbox .at-chat-quick{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#customerInbox .at-chat-tools{justify-content:space-between;margin-bottom:10px}
+#customerInbox h2{margin:0;font-size:16px}
+#customerInbox .at-chat-contact{display:grid;text-align:left;gap:4px;width:100%;margin-top:8px;padding:12px}
+#customerInbox .at-chat-main{display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-width:0;min-height:0;overflow:hidden}
+#customerInbox .at-chat-header{position:static;margin:0;border:0;border-radius:0;border-bottom:1px solid var(--at-account-modal-border);box-shadow:none;padding:12px 16px;background:var(--at-account-modal-bg);color:var(--at-account-modal-ink)}
+#customerInbox .at-chat-history{overflow:auto;min-height:0;padding:16px;display:flex;flex-direction:column;gap:12px}
+html[data-at-ui-theme] #customerInbox .feedback-thread{display:flex;flex-direction:column;gap:9px;border:0;border-radius:0;background:transparent!important;padding:0;margin:0;box-shadow:none}
+#customerInbox .at-chat-sent,#customerInbox .feedback-reply{max-width:min(88%,680px);padding:10px 13px;border:1px solid var(--at-account-modal-border);border-radius:12px;overflow-wrap:anywhere;margin:0}
+#customerInbox .at-chat-sent{align-self:flex-end;background:var(--at-account-modal-inset)}
+#customerInbox .feedback-reply{align-self:flex-start;background:var(--at-account-modal-field)}
+#customerInbox .feedback-thread strong{font-size:12px;font-weight:650;color:var(--at-account-modal-muted)!important}
+#customerInbox .at-chat-bottom{border-top:1px solid var(--at-account-modal-border);padding:9px 12px;background:var(--at-account-modal-bg)}
+#customerInbox .at-chat-quick{margin-bottom:7px}
+#customerInbox .at-chat-quick button,#customerInbox .at-inbox-tabs button{padding:7px 9px;font-size:12px}
+#customerInbox .at-chat-composer{display:grid;grid-template-columns:1fr auto;gap:5px 8px;align-items:center}
+#customerInbox #feedbackBody{grid-column:1/-1;width:100%;min-height:55px;max-height:140px;resize:vertical;padding:9px;border:1px solid var(--at-account-modal-border);border-radius:8px;font:inherit}
+#customerInbox .at-chat-composer .actions{margin:0;justify-content:flex-end;grid-column:2}
+#customerInbox #feedbackWordCount,#customerInbox #feedbackStatus{grid-column:1/-1;margin:0;font-size:11px}
+#customerInbox #feedbackStatus:empty{display:none}
+#customerInbox .at-chat-attach{cursor:pointer;margin:0;grid-column:1;grid-row:2;color:var(--at-account-modal-ink)}
+#customerInbox .at-chat-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:650px){html[data-at-ui-theme] #customerInbox{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}#customerInbox .at-chat-list{max-height:155px;border-right:0;border-bottom:1px solid var(--at-account-modal-border);padding:6px 8px}#customerInbox .at-chat-tools{margin-bottom:3px}#customerInbox .at-chat-contact{padding:5px;margin-top:3px}#customerInbox .at-inbox-tabs{margin:4px 0}#customerInbox .at-chat-history{padding:8px}#customerInbox .at-chat-header{padding:8px}#customerInbox .at-chat-bottom{padding:6px}}

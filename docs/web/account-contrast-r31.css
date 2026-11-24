@@ -43,7 +43,7 @@ html.at-user-embed[data-at-ui-theme] :is(
 }
 html.at-user-embed[data-at-ui-theme] :is(
  #mstPurchaseModeDialog,#tendoo365MstDialog,
- #feedbackDialog,#accountProfileDialog,#forcedPasswordDialog) :is(h2,h3,p,label,strong,small) {
+ #accountProfileDialog,#forcedPasswordDialog) :is(h2,h3,p,label,strong,small) {
  color:var(--at-account-modal-ink)!important;
  -webkit-text-fill-color:var(--at-account-modal-ink)!important;
  text-shadow:none!important;opacity:1!important;
@@ -55,7 +55,7 @@ html.at-user-embed[data-at-ui-theme] :is(
 }
 html.at-user-embed[data-at-ui-theme] :is(
  #mstPurchaseModeDialog,#tendoo365MstDialog,
- #feedbackDialog,#accountProfileDialog,#forcedPasswordDialog) :is(input,select,textarea) {
+ #accountProfileDialog,#forcedPasswordDialog) :is(input,select,textarea) {
  color:var(--at-account-modal-ink)!important;
  -webkit-text-fill-color:var(--at-account-modal-ink)!important;
  background:var(--at-account-modal-field)!important;

@@ -518,8 +518,8 @@ for(const file of ['index.html','lite/index.html']){
  for(const required of [
   'id="atSideToggleAvatar"','id="atSideGreeting"',
   'id="atSidebarEdgeToggle"','id="atSettingsSection"',
-  'Mua gói sử dụng','id="atInboxDialog"',
-  'id="atInboxFrame"','id="atInboxClose"',
+  'Mua gói sử dụng','id="atAccountPanel"',
+  'id="atAccountFrame"',
   '/web/sidebar-avatar-v24.css?v=',
   '/web/sidebar-avatar-v24.js?v=',
   '/web/premium-shell-v2.js?v=',
@@ -545,13 +545,13 @@ assert(sideCss.includes('--at-side-edge-x:222px') &&
  sideCss.includes('--at-side-edge-x:36px') &&
  sideCss.includes('--at-side-divider-y:62px') &&
  sideCss.includes('#atSidebar .at-side-quick-actions') &&
- sideCss.includes('.at-inbox-dialog[open]') &&
+ !sideCss.includes('.at-inbox-dialog') &&
  sideCss.includes('@keyframes atSidebarOriginalLedTravel') &&
  sideJs.includes("document.addEventListener('autotax-sidebar-profile-changed'") &&
  !sideJs.includes('getBoundingClientRect(') &&
  !sideJs.includes('appendChild(edge)') &&
- shellJs.includes("if(next==='settings'&&panel==='inbox'){openInbox();return;}") &&
- shellJs.includes('inboxDialog.showModal()') &&
+ shellJs.includes("openInbox:()=>showView('settings','inbox')") &&
+ !shellJs.includes('inboxDialog') &&
  mobileJs.includes("square.addEventListener('click'") &&
   mobileJs.includes("edge.addEventListener('click'") &&
   mobileJs.includes("setExpanded(root.dataset.atSidebar!=='expanded')"),

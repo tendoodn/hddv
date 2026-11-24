@@ -178,7 +178,7 @@ test('Sidebar geometry and 2x2 controls have one definition, no icon glyphs',()=
  for(const page of ['index.html','lite/index.html']){
   const html=read(page);
   assert.equal((html.match(/id="atSideDownloadBundle"/g)||[]).length,1);
-  assert.ok(html.includes('sidebar-avatar-v24.css?v=20261124-inbox-r95'));
+  assert.ok(html.includes('sidebar-avatar-v24.css?v=20261124-chat-r97'));
   assert.ok(html.includes('sidebar-avatar-v24.js?v=20261124-sidebar-r86'));
   assert.ok(html.includes('title="Mua gói sử dụng"'));
   assert.ok(html.includes('>Tạo Shortcut</span>'));
@@ -200,14 +200,14 @@ test('Greeting retains original size with no appended override',()=>{
  const end=css.indexOf('\n}',start);
  assert.ok(start>=0&&end>start);
  const greeting=css.slice(start,end);
- assert.ok(greeting.includes('height:25px'));
- assert.ok(greeting.includes('padding:3px 7px 4px'));
+ assert.ok(greeting.includes('height:14px'));
+ assert.ok(greeting.includes('padding:0'));
  assert.ok(greeting.includes('z-index:0'));
  assert.ok(!css.includes('height:43px!important'));
  assert.ok(!css.includes('margin:10px 0 4px!important'));
  assert.equal(css.split('html.at-workspace-route:not(.autotax-auth-gated) #atSidebar .at-side-greeting{').length-1,0);
  for(const page of ['index.html','lite/index.html'])
-  assert.ok(read(page).includes('sidebar-avatar-v24.css?v=20261124-inbox-r95'));
+  assert.ok(read(page).includes('sidebar-avatar-v24.css?v=20261124-chat-r97'));
 });
 
 test('R85a one chevron only, no retired inner hamburger',()=>{
@@ -429,7 +429,7 @@ test('Ledger assets are full-only and root PWA version matches',()=>{
 
 test('R93 one sidebar mode selector and no retired account toolbar',()=>{
  for(const page of ['index.html','lite/index.html']){
-  const html=read(page);assert.match(html,/id="atSideGreeting"[^>]*>.*?<\/div>\s*<div id="modeSection"/);assert.equal((html.match(/id="usageMode"/g)||[]).length,1);
+  const html=read(page);assert.match(html,/<div class="at-side-identity">.*?id="atSideGreeting"/);assert.equal((html.match(/id="usageMode"/g)||[]).length,1);
  }
  assert.doesNotMatch(read('customer.js'),/\$\("usageMode"\)|\$\("modeSection"\)/);
  assert.match(read('web/web.js'),/autotax_set_usage_mode_v118/);
@@ -475,10 +475,10 @@ test('Ledger v3 menu order, import guard, full-screen dialogs and mobile close c
  assert.match(read('mobile-sidebar-start-v19.js'),/if\(guest\(\)\|\|\(mobile\(\)&&root.dataset.atSidebar!=='expanded'\)\)return/);
 });
 
-test('R95 feedback view transition, sent history, explicit theme and sidebar footer',()=>{
+test('R97 messages use account workspace, no retired inbox modal',()=>{
  const portal=read('web/account-embedded.html'),feedback=read('customer-feedback.js'),shell=read('web/premium-shell-v2.js'),css=read('web/sidebar-avatar-v24.css');
- assert.match(portal,/data-feedback-view="sent"/);assert.match(feedback,/autotax:feedback-dialog/);assert.match(shell,/autotax:feedback-dismiss/);assert.match(css,/width:min\(1140px/);assert.match(read('theme-browser-v13.js'),/setProperty\('color-scheme'/);
- for(const page of [root,lite])assert.match(page,/AutoTax - Không gian làm việc/);
+ assert.match(portal,/data-feedback-view="sent"/);assert.match(portal,/class="at-chat-composer"/);assert.doesNotMatch(portal,/id="feedbackDialog"/);assert.doesNotMatch(feedback,/feedbackDialog/);assert.doesNotMatch(shell,/inboxDialog|inboxFrame/);assert.doesNotMatch(css,/\.at-inbox-dialog/);
+ for(const page of [root,lite]){assert.match(page,/AutoTax - Không gian làm việc/);assert.doesNotMatch(page,/id="atInboxDialog"/);}
  new Function(feedback);new Function(shell);
 });
 

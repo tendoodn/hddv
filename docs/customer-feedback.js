@@ -65,13 +65,13 @@
   box.replaceChildren();
   const threads=(Array.isArray(data)?data:[]).filter(row=>feedbackView!=='received'||(row.replies||[]).length);
   if(!threads.length){box.textContent=feedbackView==='sent'?'Chưa có tin đã gửi.':feedbackView==='received'?'Chưa có tin trả lời.':'Chưa có phản ánh hoặc tin nhắn nào.';return}
-  for(const row of threads){
+  for(const row of [...threads].reverse()){
    const article=document.createElement('article');article.className='feedback-thread';
    const header=document.createElement('strong');
    header.textContent=new Date(row.created_at).toLocaleString('vi-VN')+
     (row.status==='answered'?' · Đã được trả lời':' · Đang tiếp nhận');
    const original=document.createElement('p');original.textContent=row.body;
-   article.append(header,document.createElement('br'),document.createTextNode('Tin đã gửi'),original);
+   const sent=document.createElement('div');sent.className='at-chat-sent';sent.append(header,original);article.append(sent);
    for(const reply of feedbackView==='sent'?[]:(row.replies||[])){
     const boxReply=document.createElement('div');boxReply.className='feedback-reply';
     const title=document.createElement('strong');title.textContent='Tin từ quản trị · '+
@@ -93,9 +93,10 @@
     try{await deleteThread(row,session.user.id);await inbox();}
     catch(e){status('Không xóa được: '+e.message,true);remove.disabled=false;}
    });
-   article.append(remove);box.append(article);
-   void showImages(row,session.user.id,article);
+   sent.append(remove);box.append(article);
+   void showImages(row,session.user.id,sent);
   }
+  box.scrollTop=box.scrollHeight;
  }
  async function submit(event){
   event.preventDefault();
@@ -122,7 +123,7 @@
    if(failed.length)status('Phản hồi đã gửi nhưng có ảnh không tải được: '+failed.join('; '),true);
    else{
     status('Phản hồi đã gửi thành công.');
-    $('feedbackDialog').close();
+    $('feedbackBody').focus();
    }
   }catch(e){status('Không gửi được phản hồi: '+e.message,true)}
   finally{submitButton.disabled=false}
@@ -134,24 +135,14 @@
  }
  function init(){
   if(!$('feedbackOpen'))return;
-  $('feedbackOpen').addEventListener('click',()=>{
-   const dialog=$('feedbackDialog');
-   if(dialog.open)return;
-   dialog.showModal();
-   if(document.documentElement.dataset.atEmbeddedPanel==='inbox'){
-    document.documentElement.dataset.atFeedbackOpen='1';
-    window.parent.postMessage({type:'autotax:feedback-dialog',open:true},location.origin);
-   }
-   $('feedbackBody').focus();
+  $('feedbackOpen').addEventListener('click',()=>$('feedbackBody').focus());
+  $('atChatSupport')?.addEventListener('click',()=>$('feedbackBody').focus());
+  $('atChatFilter')?.addEventListener('input',event=>{
+   $('atChatSupport').hidden=!('hỗ trợ autotax'.includes(event.target.value.trim().toLocaleLowerCase('vi')));
   });
-  $('feedbackClose').addEventListener('click',()=>$('feedbackDialog').close());
-  $('feedbackDialog').addEventListener('close',()=>{
-   if(document.documentElement.dataset.atFeedbackOpen==='1'){
-    delete document.documentElement.dataset.atFeedbackOpen;
-    window.parent.postMessage({type:'autotax:feedback-dialog',open:false},location.origin);
-    $('feedbackOpen').focus();
-   }
-  });
+  document.querySelectorAll('[data-chat-text]').forEach(b=>b.addEventListener('click',()=>{
+   $('feedbackBody').value=b.dataset.chatText;count();$('feedbackBody').focus();
+  }));
   document.querySelectorAll('[data-feedback-view]').forEach(button=>button.addEventListener('click',()=>{
    feedbackView=button.dataset.feedbackView;
    document.querySelectorAll('[data-feedback-view]').forEach(b=>{
@@ -165,8 +156,7 @@
   $('feedbackInboxRefresh').addEventListener('click',()=>void inbox());
   window.addEventListener('message',event=>{
    if(event.source!==window.parent||event.origin!==location.origin)return;
-   if(event.data?.type==='autotax:feedback-refresh')void inbox();
-   if(event.data?.type==='autotax:feedback-dismiss'&&$('feedbackDialog').open)$('feedbackDialog').close();
+   if(event.data?.type==='autotax:feedback-refresh'){void inbox();if(event.data.focus)$('feedbackBody').focus();}
   });
   client.auth.onAuthStateChange(()=>setTimeout(()=>void inbox(),0));
   void inbox();

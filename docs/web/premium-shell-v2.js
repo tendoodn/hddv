@@ -5,43 +5,6 @@
  const aside=$('atSidebar'),account=$('atAccountPanel'),frame=$('atAccountFrame');
  const pricing=$('atPricingPanel');
  const invoice=$('atInvoiceSection');
- const inboxDialog=$('atInboxDialog'),inboxFrame=$('atInboxFrame');
- let returnFocus=null;
- const closeInbox=()=>{
-  if(!inboxDialog?.open)return;
-  if(inboxDialog.dataset.feedbackOpen==='1'){inboxFrame.contentWindow?.postMessage({type:'autotax:feedback-dismiss'},location.origin);return;}
-  inboxDialog.close();
- };
- function openInbox(){
-  if(guest()||!inboxDialog||!inboxFrame)return;
-  returnFocus=document.activeElement;
-  closeMobile();
-  const src='/web/account-embedded.html?build=20261124-inbox-r95&embedded=1&panel=inbox&ui_theme='+accountTheme();
-  if(inboxFrame.getAttribute('src')==='about:blank')inboxFrame.src=src;
-  else {
-   inboxFrame.contentWindow?.postMessage({type:'autotax:apply-ui-theme',theme:accountTheme()},location.origin);
-   inboxFrame.contentWindow?.postMessage({type:'autotax:show-account-panel',panel:'inbox'},location.origin);
-   inboxFrame.contentWindow?.postMessage({type:'autotax:feedback-refresh'},location.origin);
-  }
-  if(!inboxDialog.open)inboxDialog.showModal();
-  $('atInboxClose')?.focus();
- }
- inboxFrame?.addEventListener('load',()=>{
-  if(inboxFrame.getAttribute('src')==='about:blank')return;
-  inboxFrame.contentWindow?.postMessage(
-   {type:'autotax:apply-ui-theme',theme:accountTheme()},location.origin);
- });
- $('atInboxClose')?.addEventListener('click',closeInbox);
- inboxDialog?.addEventListener('cancel',event=>{if(inboxDialog.dataset.feedbackOpen==='1'){event.preventDefault();closeInbox();}});
- inboxDialog?.addEventListener('click',event=>{
-  if(event.target===inboxDialog)closeInbox();
- });
- inboxDialog?.addEventListener('close',()=>{
-  delete inboxDialog.dataset.feedbackOpen;
-  const el=returnFocus;returnFocus=null;
-  if(el?.isConnected&&el.getClientRects().length)el.focus();
- });
-
  if(!aside||!account||!frame||!pricing)return;
  // Keep the same complete navigation tree on desktop, phone, installed PWA and
  // APK. Hosting it at body level prevents transformed ancestors from scrolling
@@ -59,12 +22,7 @@
   if(frame.contentWindow&&frame.getAttribute('src')!=='about:blank')
    frame.contentWindow.postMessage({type:'autotax:apply-ui-theme',theme:accountTheme()},location.origin);
  };
- const broadcastTheme=()=>{
-  updateTheme();sendAccountTheme();
-  if(inboxFrame?.contentWindow&&inboxFrame.getAttribute('src')!=='about:blank')
-   inboxFrame.contentWindow.postMessage(
-    {type:'autotax:apply-ui-theme',theme:accountTheme()},location.origin);
- };
+ const broadcastTheme=()=>{updateTheme();sendAccountTheme();};
  window.addEventListener('autotax-theme-change',broadcastTheme);
  // Reuse one authenticated iframe for all three sidebar account views.
  let accountFrameLoaded=false,selectedAccountPanel='account';
@@ -118,8 +76,6 @@
  function showView(next='workspace',panel=''){
   if(next==='settings'&&panel==='mst'){openMst(new URLSearchParams(location.search).get('mst')||'');return}
   if(guest()&&next!=='workspace')return;
-  if(next==='settings'&&panel==='inbox'){openInbox();return;}
-  if(inboxDialog?.open)closeInbox();
   view=next;
   root.dataset.atView=next;
   root.classList.toggle('at-account-open',next==='settings');
@@ -131,19 +87,19 @@
    :'overview';
   setActive(active);
   if(next==='settings'){
-   const headings={share:'Chia sẻ MST',account:'Mua gói sử dụng'};
+   const headings={share:'Chia sẻ MST',account:'Mua gói sử dụng',inbox:'Tin nhắn',feedback:'Tin nhắn'};
    const title=$('atAccountPanelTitle');
    if(title)title.textContent=headings[panel]||'Mua gói sử dụng';
   }
   if(next==='settings'){
-   selectedAccountPanel=['account','share'].includes(panel)?panel:'account';
-   const special=panel&&!['account','share'].includes(panel);
-   const src='/web/account-embedded.html?build=20261124-inbox-r95&embedded=1&ui_theme='+accountTheme()
+   selectedAccountPanel=panel==='feedback'?'inbox':['account','share','inbox'].includes(panel)?panel:'account';
+   const special=panel&&!['account','share','inbox','feedback'].includes(panel);
+   const src='/web/account-embedded.html?build=20261124-chat-r97&embedded=1&ui_theme='+accountTheme()
     +(panel?'&panel='+encodeURIComponent(panel):'');
    if(frame.getAttribute('src')==='about:blank'||(special&&frame.getAttribute('src')!==src)){
     accountFrameLoaded=false;
     frame.src=src;
-   }else {sendAccountTheme();updateAccountPanel();}
+   }else {sendAccountTheme();updateAccountPanel();if(selectedAccountPanel==='inbox')frame.contentWindow?.postMessage({type:'autotax:feedback-refresh',focus:panel==='feedback'},location.origin);}
   }
   closeMobile();
   window.scrollTo({top:0,behavior:'instant'});
@@ -221,7 +177,7 @@
   if(target.origin!==location.origin)return;
   if(location.pathname!=='/'&&location.pathname!=='/index.html')return; // Lite navigates to full home
   event.preventDefault();
-  if(inboxDialog?.open)closeInbox();
+
   showView('workspace');
   setActive('overview');
   window.scrollTo({top:0,behavior:'instant'});
@@ -264,16 +220,6 @@
  },true);
  window.addEventListener('message',event=>{
   if(event.origin!==location.origin)return;
-  if(event.source===inboxFrame?.contentWindow){
-   if(event.data?.type==='autotax:feedback-dialog'&&inboxDialog.open){
-    if(event.data.open===true)inboxDialog.dataset.feedbackOpen='1';
-    else delete inboxDialog.dataset.feedbackOpen;
-    return;
-   }
-   if(event.data?.type==='autotax:close-account-panel')closeInbox();
-   if(event.data?.type==='autotax:account-signed-out')location.replace('/');
-   return;
-  }
   if(event.source===frame.contentWindow){
    if(event.data?.type==='autotax:share-refresh')void window.AutoTaxRefreshWebAccount?.({force:true});
    if(event.data?.type==='autotax:close-account-panel')showView('workspace');
@@ -282,7 +228,6 @@
  });
  window.addEventListener('keydown',event=>{
   if(event.key!=='Escape')return;
-  if(inboxDialog?.open){closeInbox();event.preventDefault();return;}
   if(mobile()&&root.dataset.atSidebar==='expanded'){closeMobile();event.preventDefault()}
  });
  // The single mobile-sidebar controller owns breakpoint transitions.
@@ -305,8 +250,8 @@
  deepLinkObserver.observe(root,{attributes:true,attributeFilter:['class']});
  window.AutoTaxPremiumUI={
   openAccount:panel=>showView('settings',panel),
-  closeAccount:()=>{if(inboxDialog?.open)closeInbox();else showView('workspace')},
+  closeAccount:()=>showView('workspace'),
   openPricing:()=>showView('pricing'),
-  openInbox
+  openInbox:()=>showView('settings','inbox')
  };
 })();

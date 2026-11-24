@@ -135,7 +135,6 @@ input:not([type=checkbox]):focus,select:focus{outline:2px solid #e6001240;border
 .feedback-thread p{white-space:pre-wrap;overflow-wrap:anywhere;margin:9px 0}
 .feedback-reply{padding:11px;margin-top:9px;border-left:4px solid var(--tendoo);background:var(--at-account-modal-inset);border-radius:7px}
 .feedback-reply small{display:block;margin:6px 0}
-#feedbackDialog{width:min(680px,94vw);max-height:88vh;overflow-y:auto}
 #feedbackBody{display:block;width:100%;font:inherit;line-height:1.5;padding:10px;resize:vertical;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:9px}
 #feedbackImages{margin:8px 0}
 .autotax-coupon-box{margin-top:14px;padding:12px;border:1px dashed #e9aab3;border-radius:12px;background:#fffafb}.autotax-coupon-box .actions{display:flex;align-items:center;gap:10px}.autotax-coupon-box input{width:auto;flex:1 1 200px}.autotax-coupon-box button{white-space:nowrap}.autotax-license-notice{margin-top:10px}
@@ -378,8 +377,8 @@ html.at-user-embed .portal-account-head {margin-top:0!important}
 <!-- AutoTax R25: route-wide interaction guard and responsive type. -->
 <script defer src="/web/mobile-display-r25.js?v=20261123-r25"></script>
 <script defer src="/assets/content-protection-v1.js?v=20261123-r25"></script>
-<link rel="stylesheet" href="/web/account-contrast-r31.css?v=20261124-settings-r94">
-<link rel="stylesheet" href="/web/account-theme-v11.css?v=20261124-inbox-r95">
+<link rel="stylesheet" href="/web/account-contrast-r31.css?v=20261124-chat-r97">
+<link rel="stylesheet" href="/web/account-theme-v11.css?v=20261124-chat-r97">
 </head>
 <body>
 <main class="wrap"><h1 class="autotax-page-title" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">Thông tin tài khoản AutoTax</h1>
@@ -541,36 +540,37 @@ html.at-user-embed .portal-account-head {margin-top:0!important}
   <input type="password" id="newPassword" autocomplete="new-password" minlength="8">
   <div class="actions"><button id="changePasswordBtn" class="secondary">Cập nhật mật khẩu</button></div>
  </div>
- <section id="customerInbox" class="panel">
-  <div class="row"><h2>Tin nhắn từ quản trị</h2>
-   <div class="at-inbox-actions"><button id="feedbackOpen" type="button">Gửi phản hồi</button><button id="feedbackInboxRefresh" type="button" class="secondary">Làm mới hộp thư</button></div></div>
-  <p class="muted">Tin trả lời từ quản trị sẽ tự biến mất sau 7 ngày. Bạn có thể xóa tin ngay sau khi đọc.</p>
+ <section id="customerInbox" aria-label="Tin nhắn AutoTax">
+ <aside class="at-chat-list" aria-label="Danh sách hội thoại">
+  <div class="at-chat-tools"><h2>Hội thoại</h2><button id="feedbackInboxRefresh" type="button" class="secondary">Làm mới</button></div>
+  <input id="atChatFilter" type="search" placeholder="Tìm hội thoại" aria-label="Tìm hội thoại">
   <div class="at-inbox-tabs" role="group" aria-label="Lọc tin nhắn"><button type="button" data-feedback-view="all" aria-pressed="true">Tất cả</button><button type="button" class="secondary" data-feedback-view="sent" aria-pressed="false">Đã gửi</button><button type="button" class="secondary" data-feedback-view="received" aria-pressed="false">Tin nhận</button></div>
-  <div id="feedbackInboxList" aria-live="polite">Đang tải hộp thư…</div>
+  <button id="atChatSupport" type="button" class="at-chat-contact secondary" aria-current="true"><strong>Hỗ trợ AutoTax</strong><small>Phản hồi và tin từ quản trị</small></button>
+  <div id="atChatFriends" class="at-chat-friends" hidden></div>
+ </aside>
+ <div class="at-chat-main">
+  <header class="at-chat-header"><div><h2>Hỗ trợ AutoTax</h2><small>Tin nhắn từ quản trị</small></div><button id="feedbackOpen" type="button" class="secondary">Gửi phản hồi</button></header>
+  <div id="feedbackInboxList" class="at-chat-history" aria-live="polite">Đang tải hộp thư…</div>
+  <div class="at-chat-bottom"><div class="at-chat-quick"><button type="button" class="secondary" data-chat-text="Xin chào">Xin chào</button><button type="button" class="secondary" data-chat-text="Tôi muốn báo lỗi">Tôi muốn báo lỗi</button><button type="button" class="secondary" data-chat-text="Tôi có góp ý cho AutoTax">Góp ý</button></div><form id="feedbackForm" class="at-chat-composer">
+  <label class="at-chat-sr" for="feedbackBody">Nhập tin nhắn</label>
+  <textarea id="feedbackBody" rows="2" maxlength="7000" required
+   placeholder="Nhập tin nhắn gửi hỗ trợ…"></textarea>
+  <label for="feedbackImages" class="at-chat-attach">Đính kèm ảnh</label>
+  <input hidden id="feedbackImages" type="file" accept="image/png,image/jpeg,image/webp" multiple>
+  <small id="feedbackWordCount">0 / 1000 từ · 0 / 5 ảnh</small>
+  <p id="feedbackStatus" class="notice" role="status"></p>
+  <div class="actions">
+   <button id="feedbackSubmit" type="submit">Gửi</button>
+   
+   
+  </div>
+ </form></div>
+ </div>
  </section>
 </section>
 
  
  
-<dialog id="feedbackDialog" class="payment-success-modal" aria-labelledby="feedbackTitle">
- <h2 id="feedbackTitle">Gửi phản hồi AutoTax</h2>
- <form id="feedbackForm">
-  <label for="feedbackBody">Nội dung phản hồi (tối đa 1.000 từ)</label>
-  <textarea id="feedbackBody" rows="7" maxlength="7000" required
-   placeholder="Mô tả tính năng cần hỗ trợ, lỗi xảy ra và các bước thực hiện…"></textarea>
-  <label for="feedbackImages">Ảnh đính kèm (tối đa 5 ảnh, mỗi ảnh không quá 2 MB)</label>
-  <input id="feedbackImages" type="file" accept="image/png,image/jpeg,image/webp" multiple>
-  <small id="feedbackWordCount">0 / 1000 từ · 0 / 5 ảnh</small>
-  <p id="feedbackStatus" class="notice" role="status"></p>
-  <div class="actions">
-   <button id="feedbackSubmit" type="submit">Gửi phản hồi</button>
-   <button id="feedbackClose" type="button" class="secondary">Đóng</button>
-   <a href="https://zalo.me/0393906086" target="_blank" rel="noopener noreferrer"
-    class="extension-download-link">Liên hệ Zalo 0393906086</a>
-  </div>
- </form>
-</dialog>
-
 <dialog id="paymentSuccessDialog" class="payment-success-modal" aria-labelledby="paymentSuccessTitle">
  <div class="payment-success-head"><span aria-hidden="true">✓</span><h2 id="paymentSuccessTitle">Thanh toán thành công!</h2></div>
  <p id="paymentSuccessInfo"></p>
@@ -595,7 +595,7 @@ html.at-user-embed .portal-account-head {margin-top:0!important}
 <link rel="stylesheet" href="/web/mst-share-v1.css?v=20261124-share-r94">
 <script src="/mst-share-v1.js?v=20261124-share-r94"></script>
 <script src="./extension-link-v118.js?v=20261116folder12302"></script>
-<script src="/customer-feedback.js?v=20261124-inbox-r95"></script>
+<script src="/customer-feedback.js?v=20261124-chat-r97"></script>
 <script src="./password-toggle.js?v=20261124-settings-r94"></script>
 <script src="/site-footer-v124.js?v=20261121-ux23"></script>
 <script src="/web/account-route-panels.js?v=20261124-settings-r94"></script>
@@ -620,11 +620,11 @@ html.at-user-embed .portal-account-head {margin-top:0!important}
 /* Internal account module: headings and navigation belong to the parent sidebar. */
 html.at-user-embed #dashboard #autotaxAccountSummary>.portal-account-head{display:none!important}
 html.at-user-embed[data-at-embedded-panel="inbox"] #dashboard>:not(#customerInbox){display:none!important}
-html.at-user-embed[data-at-embedded-panel="inbox"] #customerInbox{display:block!important;margin:0!important;min-height:calc(100dvh - 65px)}
+html.at-user-embed[data-at-embedded-panel="inbox"] #customerInbox{display:grid!important;margin:0!important}
 html.at-user-embed[data-at-embedded-panel="share"] #dashboard>:not(#autotaxSharePanel){display:none!important}
 html.at-user-embed[data-at-embedded-panel="share"] #autotaxSharePanel:not([hidden]){margin:0!important}
 html.at-user-embed[data-at-embedded-panel="account"] #autotaxAccountSummary{padding-top:2px!important}
-html.at-user-embed[data-at-embedded-panel="account"] #customerInbox{display:none!important}
+html.at-user-embed:not([data-at-embedded-panel="inbox"]) #customerInbox{display:none!important}
 html.at-user-embed #dashboard{padding-top:0!important}
 html.at-user-embed #dashboard #autotaxAccountSummary{margin-top:0!important}
 </style>
@@ -638,7 +638,7 @@ html.at-user-embed #dashboard #autotaxAccountSummary{margin-top:0!important}
  if(!dash)return;
  const allowed=new Set(['account','share','inbox']);
  const initial=new URLSearchParams(location.search).get('panel');
- let selected=allowed.has(initial)?initial:'account';
+ let selected=initial==='feedback'?'inbox':allowed.has(initial)?initial:'account';
  let applied='';
  const apply=()=>{
   root.dataset.atEmbeddedPanel=selected;

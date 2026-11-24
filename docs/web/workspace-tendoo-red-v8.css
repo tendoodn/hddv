@@ -5,7 +5,7 @@ html:not(.autotax-auth-gated) .at-premium-sidebar .at-side-bottom {
   display:flex!important;flex-direction:column!important;gap:7px!important;
   flex:0 0 auto!important;
   margin-top:auto!important;padding:10px 0 0!important;
-  border-top:1px solid var(--at-border)!important;
+  border-top:0!important;
   min-width:0!important;
 }
 html:not(.autotax-auth-gated) .at-premium-sidebar .at-side-downloads {
@@ -25,17 +25,9 @@ html:not(.autotax-auth-gated) .at-premium-sidebar :is(.at-side-logout,.at-side-d
   transition:background-color .15s,border-color .15s!important;
   animation:none!important;
 }
-html:not(.autotax-auth-gated) .at-premium-sidebar :is(.at-side-logout,.at-side-downloads a):hover {
-  color:var(--at-accent)!important;
-  border-color:var(--at-accent)!important;
-  background:var(--at-soft)!important;
-}
 html:not(.autotax-auth-gated) .at-premium-sidebar .at-side-logout {
   background:#e00024!important;border-color:#e00024!important;
   color:#fff!important;-webkit-text-fill-color:#fff!important;font-weight:800!important;
-}
-html:not(.autotax-auth-gated) .at-premium-sidebar .at-side-logout:hover {
-  background:#ad1023!important;color:#fff!important;
 }
 html:not(.autotax-auth-gated) .at-premium-sidebar :is(.at-side-logout,.at-side-downloads a) .at-side-icon {
   display:grid!important;place-items:center!important;
@@ -87,10 +79,6 @@ html:not(.autotax-auth-gated) .at-premium-sidebar :is(#webLiteHeader,#extensionH
   background:var(--at-raised)!important;border:1px solid var(--at-border)!important;
   box-shadow:none!important;animation:none!important;
   text-decoration:none!important;opacity:1!important;
-}
-html:not(.autotax-auth-gated) .at-premium-sidebar :is(#webLiteHeader,#extensionHeaderDownloadBtn,#appsHeaderDownloadBtn):not([hidden]):hover {
-  color:var(--at-accent)!important;border-color:var(--at-accent)!important;
-  background:var(--at-soft)!important;
 }
 html:not(.autotax-auth-gated) .at-premium-sidebar #extensionHeaderDownloadBtn[aria-disabled="true"] {
   opacity:.55!important;pointer-events:none!important;

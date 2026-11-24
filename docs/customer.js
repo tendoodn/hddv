@@ -469,7 +469,7 @@ async function loadPackages(userId){
  const list=$("packageList");list.replaceChildren();
  const defaults=['MST1','MST5','MST10','MST20','MST50','T100','T200','T500','T1000','T5000'];
  const sorted=[...defaults.map(code=>(rows||[]).find(p=>p.code===code)).filter(Boolean),
-   ...(rows||[]).filter(p=>p.code!=='TRACUU'&&!defaults.includes(p.code)&&p.code!=='DATA365'&&p.family!=='storage')];
+   ...(rows||[]).filter(p=>p.code!=='TRACUU'&&!defaults.includes(p.code)&&p.family!=='storage')];
  let customHeadingAdded=false;
  for(const item of sorted){
   if(!defaults.includes(item.code)&&!customHeadingAdded){

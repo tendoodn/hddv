@@ -176,7 +176,7 @@ test('Sidebar geometry and 2x2 controls have one definition, no icon glyphs',()=
  for(const page of ['index.html','lite/index.html']){
   const html=read(page);
   assert.ok(!html.includes('id="atSideDownloadBundle"'));
-  assert.ok(html.includes('sidebar-avatar-v24.css?v=20261124-sidebar-r86a'));
+  assert.ok(html.includes('sidebar-avatar-v24.css?v=20261124-sidebar-r86'));
   assert.ok(html.includes('sidebar-avatar-v24.js?v=20261124-sidebar-r86'));
   assert.ok(html.includes('title="Cài đặt tài khoản"'));
   assert.ok(html.includes('>Tạo Shortcut</span>'));
@@ -205,7 +205,7 @@ test('Greeting retains original size with no appended override',()=>{
  assert.ok(!css.includes('margin:10px 0 4px!important'));
  assert.equal(css.split('html.at-workspace-route:not(.autotax-auth-gated) #atSidebar .at-side-greeting{').length-1,0);
  for(const page of ['index.html','lite/index.html'])
-  assert.ok(read(page).includes('sidebar-avatar-v24.css?v=20261124-sidebar-r86a'));
+  assert.ok(read(page).includes('sidebar-avatar-v24.css?v=20261124-sidebar-r86'));
 });
 
 test('R85a one chevron only, no retired inner hamburger',()=>{

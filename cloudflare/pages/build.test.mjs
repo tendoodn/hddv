@@ -151,12 +151,12 @@ test('Settings owns exactly the four legacy tool controls on Web and Lite',()=>{
   const footer=html.slice(bottom,html.indexOf('</aside>',bottom));
   assert.match(section,/class="at-side-settings-tools"/);
   for(const id of ['extensionHeaderDownloadBtn','appsHeaderDownloadBtn',
-   'webLiteHeader','atSidebarThemeToggle']){
+   'webLiteHeader']){
    assert.ok(section.includes('id="'+id+'"'),page+' '+id+' not in Settings');
    assert.equal((html.match(new RegExp('id="'+id+'"','g'))||[]).length,1);
    assert.ok(!footer.includes('id="'+id+'"'),page+' duplicate footer control');
   }
-  assert.match(footer,/id="atSideLogout"/);
+  assert.match(footer,/id="atSideLogout"/);assert.match(footer,/id="atSidebarThemeToggle"/);assert.doesNotMatch(section,/id="atSidebarThemeToggle"/);
   assert.equal((footer.match(/id="atSideDownloadBundle"/g)||[]).length,1);
   assert.equal((footer.match(/id="atRailThemeToggle"/g)||[]).length,1);
  }
@@ -178,7 +178,7 @@ test('Sidebar geometry and 2x2 controls have one definition, no icon glyphs',()=
  for(const page of ['index.html','lite/index.html']){
   const html=read(page);
   assert.equal((html.match(/id="atSideDownloadBundle"/g)||[]).length,1);
-  assert.ok(html.includes('sidebar-avatar-v24.css?v=20261124-layout-r106'));
+  assert.ok(html.includes('sidebar-avatar-v24.css?v=20261124-mobile-r107'));
   assert.ok(html.includes('sidebar-avatar-v24.js?v=20261124-layout-r106'));
   assert.ok(html.includes('title="Mua gói sử dụng"'));
   assert.ok(html.includes('>Tạo Shortcut</span>'));
@@ -207,7 +207,7 @@ test('Greeting retains original size with no appended override',()=>{
  assert.ok(!css.includes('margin:10px 0 4px!important'));
  assert.equal(css.split('html.at-workspace-route:not(.autotax-auth-gated) #atSidebar .at-side-greeting{').length-1,0);
  for(const page of ['index.html','lite/index.html'])
-  assert.ok(read(page).includes('sidebar-avatar-v24.css?v=20261124-layout-r106'));
+  assert.ok(read(page).includes('sidebar-avatar-v24.css?v=20261124-mobile-r107'));
 });
 
 test('R85a one chevron only, no retired inner hamburger',()=>{
@@ -570,4 +570,13 @@ test('R106 action placement and small filter text',()=>{
  const menu=root.slice(root.indexOf('id="atLedgerActions"'),root.indexOf('</details>',root.indexOf('id="atLedgerActions"'))),settings=root.slice(root.indexOf('id="atLedgerSettings"'),root.indexOf('</details>',root.indexOf('id="atLedgerSettings"')));
  assert.doesNotMatch(menu,/selectionCount|changeOutputFolderWeb/);assert.match(settings,/changeOutputFolderWeb/);assert.match(menu,/exportPdfXmlPairs/);
  const js=read('web/invoice-ledger-v1.js');assert.match(js,/atLedgerExpenseToggle'\)\.checked=true/);assert.match(js,/atLedgerTagsToggle'\)\.checked=true/);assert.match(read('web/web.js'),/async function exportInvoicePairs/);assert.match(read('web/invoice-ledger-v1.css'),/font-size:8\.4px!important;font-weight:400!important/);
+});
+
+test('R107 mobile toolbar, sidebar footer and guide',()=>{
+ const menu=root.slice(root.indexOf('id="atLedgerActions"'),root.indexOf('</details>',root.indexOf('id="atLedgerActions"')));
+ const order=['exportXml','exportHtml','exportAllZip'];assert.ok(order.every((id,i)=>menu.includes(id)&&(i===0||menu.indexOf(id)>menu.indexOf(order[i-1]))));
+ assert.match(root,/class="at-ledger-primary"/);assert.match(menu,/popover="auto"/);assert.match(read('web/invoice-ledger-v1.css'),/grid-template-columns:minmax\(0,1\.15fr\)/);
+ assert.match(read('web/web.css'),/clamp\(27px,2\.88vw,36px\)/);
+ for(const html of [root,lite]){assert.match(html,/href="\/huongdan\//);assert.match(html,/title="Thiết lập tài khoản"/)}
+ assert.match(read('huongdan/index.html'),/Chưa có dữ liệu, chờ cập nhật/);assert.match(read('web/account-theme-v11.css'),/grid-template-columns:minmax\(0,34%\) minmax\(0,1fr\)/);
 });

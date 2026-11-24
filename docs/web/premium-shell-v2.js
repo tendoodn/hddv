@@ -94,7 +94,7 @@
   if(next==='settings'){
    selectedAccountPanel=panel==='feedback'?'inbox':['account','share','inbox'].includes(panel)?panel:'account';
    const special=panel&&!['account','share','inbox','feedback'].includes(panel);
-   const src='/web/account-embedded.html?build=20261124-chat-r101&embedded=1&ui_theme='+accountTheme()
+   const src='/web/account-embedded.html?build=20261124-mobile-r107&embedded=1&ui_theme='+accountTheme()
     +(panel?'&panel='+encodeURIComponent(panel):'');
    if(frame.getAttribute('src')==='about:blank'||(special&&frame.getAttribute('src')!==src)){
     accountFrameLoaded=false;

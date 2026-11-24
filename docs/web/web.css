@@ -585,7 +585,7 @@ body.autotax-web-main::after{content:none!important}
     font-size:11px!important;margin:0 0 4px!important;line-height:1.25!important;
   }
   body.autotax-web-main #results .invoice-stats strong {
-    font-size:clamp(45px,4.8vw,60px)!important;line-height:1.12!important;
+    font-size:clamp(27px,2.88vw,36px)!important;line-height:1.12!important;
     margin:0!important;
   }
   body.autotax-web-main #results .invoice-stats .k-ratio-source {

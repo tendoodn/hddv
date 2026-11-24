@@ -76,7 +76,8 @@ function placePopover(){
  if(!popup.isConnected||!anchor.isConnected||!popup.matches(':popover-open')){activePopover=null;return}
  const view=viewportBounds(),r=anchor.getBoundingClientRect();
  if(r.bottom<view.top||r.top>view.top+view.height||r.right<view.left||r.left>view.left+view.width){popup.hidePopover();activePopover=null;return}
- const pos=popupPosition(r,popup.getBoundingClientRect(),view);
+ const anchorRect=popup.classList.contains('at-ledger-toolbar-pop')?{right:r.right,top:r.bottom+5}:r;
+ const pos=popupPosition(anchorRect,popup.getBoundingClientRect(),view);
  popup.style.setProperty('--at-ledger-pop-x',pos.x+'px');
  popup.style.setProperty('--at-ledger-pop-y',pos.y+'px');
 }
@@ -286,7 +287,15 @@ function init(callbacks){
  window.addEventListener('resize',viewportChanged,{passive:true});window.addEventListener('scroll',viewportChanged,{passive:true,capture:true});
  window.visualViewport?.addEventListener('resize',viewportChanged,{passive:true});window.visualViewport?.addEventListener('scroll',viewportChanged,{passive:true});
  let redrawPending=false;document.addEventListener('autotax-invoice-detail-changed',()=>{if(redrawPending)return;redrawPending=true;requestAnimationFrame(()=>{redrawPending=false;api.redraw()})});
- document.addEventListener('click',e=>{for(const id of ['atLedgerActions','atLedgerSettings'])if(!$(id).contains(e.target))$(id).open=false});
+ for(const id of ['atLedgerActions','atLedgerSettings']){
+  const details=$(id),summary=details.querySelector('summary'),popup=details.querySelector('.at-ledger-toolbar-pop');
+  summary.addEventListener('click',e=>{e.preventDefault();if(details.open){details.open=false;if(popup.matches(':popover-open'))popup.hidePopover();return}
+   for(const otherId of ['atLedgerActions','atLedgerSettings'])if(otherId!==id)$(otherId).open=false;
+   details.open=true;anchorPopup(popup,summary)
+  });
+  details.addEventListener('toggle',()=>{if(!details.open&&popup.matches(':popover-open'))popup.hidePopover()});
+  popup.addEventListener('toggle',()=>{if(!popup.matches(':popover-open'))details.open=false});
+ }
 }
 window.AutoTaxInvoiceLedger={init,filter,render,reset,savedExcelColumns};
 })();

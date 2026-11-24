@@ -535,7 +535,7 @@ for(const file of ['index.html','lite/index.html']){
   workspace.includes('class="at-side-settings-tools"') &&
   workspace.indexOf('class="at-side-settings-tools"')>workspace.indexOf('id="atSettingsSection"') &&
   workspace.indexOf('class="at-side-settings-tools"')<workspace.indexOf('class="at-side-bottom"'),
-  label+' Extension/App/Lite/theme must be nested within Settings');
+  label+' Extension/App/Lite must be nested within Settings');
 }
 const sideCss=readFileSync(join(OUTPUT,'web/sidebar-avatar-v24.css'),'utf8');
 const sideJs=readFileSync(join(OUTPUT,'web/sidebar-avatar-v24.js'),'utf8');

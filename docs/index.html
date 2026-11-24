@@ -37,7 +37,7 @@
  <meta property="og:image:alt" content="Logo AutoTax mới">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"AutoTax","applicationCategory":"BusinessApplication","operatingSystem":"Web, Chrome","url":"https://tracuuhoadon.top/","description":"Công cụ độc lập hỗ trợ tra cứu hóa đơn điện tử, quản lý MST, xem PDF, lưu cục bộ và xuất Excel, XML, HTML, PDF.","inLanguage":"vi","offers":{"@type":"Offer","url":"https://tracuuhoadon.top/?panel=plans"}}</script>
 <meta name="description" content="AutoTax hỗ trợ tải hóa đơn điện tử hàng loạt, xuất PDF, Excel, XML và đồng bộ dữ liệu với Tendoo AI.">
-<link rel="stylesheet" href="./web/web.css?v=20261124-layout-r106">
+<link rel="stylesheet" href="./web/web.css?v=20261124-mobile-r107">
 <link rel="preconnect" href="https://img.vietqr.io">
 <link rel="dns-prefetch" href="//img.vietqr.io">
 <style>
@@ -301,12 +301,12 @@ body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-
 <script defer src="/assets/content-protection-v1.js?v=20261123-secure1"></script>
 <link rel="stylesheet" href="/web/ux-fixes-v132.css?v=20261124-query-clean-v2">
 <link rel="stylesheet" href="/web/account-contrast-r31.css?v=20261124-chat-r97">
-<link rel="stylesheet" href="/web/sidebar-avatar-v24.css?v=20261124-layout-r106">
+<link rel="stylesheet" href="/web/sidebar-avatar-v24.css?v=20261124-mobile-r107">
 <link rel="stylesheet" href="/web/autotax-splash-r41.css?v=20261123-r41">
 <script defer src="/web/autotax-splash-r41.js?v=20261123-r41"></script>
 <link rel="stylesheet" href="/web/pdf-viewer-center-r45.css?v=20261124-filters-r104">
 <link rel="stylesheet" href="/web/query-controls-v1.css?v=20261124-layout-r106">
-<link rel="stylesheet" href="/web/invoice-ledger-v1.css?v=20261124-layout-r106">
+<link rel="stylesheet" href="/web/invoice-ledger-v1.css?v=20261124-mobile-r107">
 </head>
 <body class="autotax-web-main">
 <div id="atLiquidGlass" aria-hidden="true"></div>
@@ -346,8 +346,9 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
   <details id="atCatalogSection"><summary title="Danh mục"><span class="at-side-icon" aria-hidden="true">▦</span><span class="at-side-copy">Danh mục</span></summary><div class="at-side-submenu">
    <button type="button" data-at-go="utils" title="Tiện ích"><span class="at-side-copy">Tiện ích</span></button>
    <button type="button" data-at-go="pricing" title="Báo giá"><span class="at-side-copy">Báo giá</span></button>
+   <a class="at-side-link" href="/huongdan/" title="Hướng dẫn"><span class="at-side-copy">Hướng dẫn</span></a>
   </div></details>
-  <details id="atSettingsSection" class="at-side-section--settings" open><summary title="Thiết lập"><span class="at-side-icon" aria-hidden="true">⚙</span><span class="at-side-copy">Thiết lập</span></summary><div class="at-side-submenu">
+  <details id="atSettingsSection" class="at-side-section--settings" open><summary title="Thiết lập tài khoản"><span class="at-side-icon" aria-hidden="true">⚙</span><span class="at-side-copy">Thiết lập tài khoản</span></summary><div class="at-side-submenu">
     <button type="button" data-at-go="settings-profile" title="Cập nhật thông tin"><span class="at-side-copy">Cập nhật thông tin</span></button>
     <button type="button" data-at-go="settings-account" title="Mua gói sử dụng"><span class="at-side-copy">Mua gói sử dụng</span></button>
     <button type="button" data-at-go="settings-share" title="Chia sẻ MST" hidden><span class="at-side-copy">Chia sẻ MST</span></button>
@@ -359,7 +360,6 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
   </nav>
   <div class="at-side-quick-actions" aria-label="Giao diện và phiên bản">
     <a class="at-side-link" id="webLiteHeader" href="/lite/" title="Mở bản rút gọn AutoTax"><span class="at-side-copy">Bản Rút Gọn</span></a>
-    <div class="at-side-theme-control at-side-theme-bottom"><button type="button" data-at-theme-toggle id="atSidebarThemeToggle">Chế độ tối</button></div>
   </div>
    </div>
    </div></details>
@@ -368,6 +368,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
   <a id="atSideDownloadBundle" class="at-rail-action" href="https://drive.google.com/drive/u/3/folders/1q8l5pDqb0UzxFF2ma7Nm6KQyGX9UB0WF" target="_blank" rel="noopener noreferrer" title="Tải xuống AutoTax" aria-label="Tải xuống AutoTax"><span aria-hidden="true">⬇</span></a>
   <button type="button" id="atRailThemeToggle" class="at-rail-action" data-at-theme-toggle title="Chế độ sáng/tối" aria-label="Chế độ sáng/tối">Chế độ tối</button>
 
+    <div class="at-side-theme-control at-side-theme-bottom"><button type="button" data-at-theme-toggle id="atSidebarThemeToggle">Chế độ tối</button></div>
   <button type="button" id="atSideLogout" class="at-side-logout" title="Đăng xuất khỏi AutoTax"><span class="at-side-icon" aria-hidden="true">⏻</span><span class="at-side-copy">Đăng xuất</span></button>
   <div class="at-side-footer">AutoTax - Không gian làm việc</div>
   
@@ -522,20 +523,22 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
     </div>
     <div class="at-ledger-toolbar" id="atLedgerToolbar">
       <div class="at-ledger-tools at-ledger-right">
+        <div class="at-ledger-primary">
         <button id="exportExcel" type="button">Tải Excel chi tiết</button>
         <button id="exportPdf" type="button" title="Ưu tiên PDF gốc nhà phát hành, nếu không có dùng PDF dựng AutoTax">Tải PDF</button>
-        <button id="exportXml" type="button">Tải XML</button>
         <button id="atLedgerCloud" type="button">Lưu trữ đám mây</button>
+        </div>
         <button id="atLedgerClearFilters" type="button">Xóa hết bộ lọc</button>
-        <details id="atLedgerActions"><summary>Thêm hành động</summary><div class="at-ledger-menu">
+        <details id="atLedgerActions"><summary>Thêm hành động</summary><div class="at-ledger-menu at-ledger-toolbar-pop" popover="auto">
           <button id="atLedgerBulkExpense" type="button">Thêm loại chi phí hàng loạt</button>
           <button id="atLedgerBulkTags" type="button">Phân loại hàng loạt</button>
-          <button id="exportHtml" type="button">Tải HTML Zip hàng loạt</button>
-          <button id="exportAllZip" type="button">Tải tất cả thành 1 ZIP</button>
           <button id="resyncInvoices" type="button">Đồng bộ lại hóa đơn</button>
           <button id="exportPdfXmlPairs" type="button">Tải PDF + XML</button>
+          <button id="exportXml" type="button">Tải XML</button>
+          <button id="exportHtml" type="button">Tải HTML Zip hàng loạt</button>
+          <button id="exportAllZip" type="button">Tải tất cả thành 1 ZIP</button>
         </div></details>
-        <details id="atLedgerSettings"><summary aria-label="Tùy chỉnh danh sách" title="Tùy chỉnh danh sách">⚙︎</summary><div class="at-ledger-menu">
+        <details id="atLedgerSettings"><summary aria-label="Tùy chỉnh danh sách" title="Tùy chỉnh danh sách">⚙︎</summary><div class="at-ledger-menu at-ledger-toolbar-pop" popover="auto">
           <label><input id="atLedgerImportToggle" type="checkbox"> Nhập hàng</label>
           <label><input id="atLedgerTagsToggle" type="checkbox"> Phân loại hóa đơn</label>
           <label><input id="atLedgerExpenseToggle" type="checkbox"> Phân loại chi phí</label>
@@ -802,7 +805,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 
 <script src="./extension-link-v118.js?v=20261116folder12302"></script>
 
-<script src="/web/invoice-ledger-v1.js?v=20261124-layout-r106"></script>
+<script src="/web/invoice-ledger-v1.js?v=20261124-mobile-r107"></script>
 <script src="./web/web-results.js?v=20261124-layout-r106"></script>
 <script src="./web/pdf-preview-v120a.js?v=20261124-dialog-r98"></script>
 <script src="./web/pdf-source.js?v=20261120-web-standalone"></script>
@@ -819,7 +822,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
  <iframe id="invoicePdfPreviewFrame" title="Bản xem PDF hóa đơn" hidden></iframe>
 </dialog>
 <script src="/autotax-brand-contrast-v126.js?v=20261121-originalkeep-v15"></script>
-<script src="./web/premium-shell-v2.js?v=20261124-xmlsync-r103"></script>
+<script src="./web/premium-shell-v2.js?v=20261124-mobile-r107"></script>
 <script src="./web/pricing-native-v12.js?v=20261124-pricing-r102"></script>
 
 

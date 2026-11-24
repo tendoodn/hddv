@@ -65,7 +65,7 @@
 <link rel="preload" href="../web/invoice-cache-v120.js?v=20261124-xmlsync-r103" as="script">
 <link rel="preload" href="../web/web.js?v=20261124-layout-r106" as="script">
 <link rel="preload" href="../lite/lite.js?v=20261109clamp1249" as="script">
-<link rel="stylesheet" href="../web/web.css?v=20261124-layout-r106">
+<link rel="stylesheet" href="../web/web.css?v=20261124-mobile-r107">
 <link rel="preconnect" href="https://img.vietqr.io">
 <link rel="dns-prefetch" href="//img.vietqr.io">
 <style>
@@ -371,7 +371,7 @@ body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-
 <script defer src="/assets/content-protection-v1.js?v=20261123-secure1"></script>
 <link rel="stylesheet" href="/web/ux-fixes-v132.css?v=20261124-query-clean-v2">
 <link rel="stylesheet" href="/web/account-contrast-r31.css?v=20261124-chat-r97">
-<link rel="stylesheet" href="/web/sidebar-avatar-v24.css?v=20261124-layout-r106">
+<link rel="stylesheet" href="/web/sidebar-avatar-v24.css?v=20261124-mobile-r107">
 <link rel="stylesheet" href="/web/autotax-splash-r41.css?v=20261123-r41">
 <script defer src="/web/autotax-splash-r41.js?v=20261123-r41"></script>
 <link rel="stylesheet" href="/web/pdf-viewer-center-r45.css?v=20261124-filters-r104">
@@ -430,8 +430,9 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
   <details id="atCatalogSection"><summary title="Danh mục"><span class="at-side-icon" aria-hidden="true">▦</span><span class="at-side-copy">Danh mục</span></summary><div class="at-side-submenu">
    <button type="button" data-at-go="utils" title="Tiện ích"><span class="at-side-copy">Tiện ích</span></button>
    <button type="button" data-at-go="pricing" title="Báo giá"><span class="at-side-copy">Báo giá</span></button>
+   <a class="at-side-link" href="/huongdan/" title="Hướng dẫn"><span class="at-side-copy">Hướng dẫn</span></a>
   </div></details>
-  <details id="atSettingsSection" class="at-side-section--settings" open><summary title="Thiết lập"><span class="at-side-icon" aria-hidden="true">⚙</span><span class="at-side-copy">Thiết lập</span></summary><div class="at-side-submenu">
+  <details id="atSettingsSection" class="at-side-section--settings" open><summary title="Thiết lập tài khoản"><span class="at-side-icon" aria-hidden="true">⚙</span><span class="at-side-copy">Thiết lập tài khoản</span></summary><div class="at-side-submenu">
     <button type="button" data-at-go="settings-profile" title="Cập nhật thông tin"><span class="at-side-copy">Cập nhật thông tin</span></button>
     <button type="button" data-at-go="settings-account" title="Mua gói sử dụng"><span class="at-side-copy">Mua gói sử dụng</span></button>
     <button type="button" data-at-go="settings-share" title="Chia sẻ MST" hidden><span class="at-side-copy">Chia sẻ MST</span></button>
@@ -443,7 +444,6 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
   </nav>
   <div class="at-side-quick-actions" aria-label="Giao diện và phiên bản">
     <a class="at-side-link" id="webLiteHeader" href="/" title="Mở bản đầy đủ AutoTax"><span class="at-side-copy">Bản Đầy Đủ</span></a>
-    <div class="at-side-theme-control at-side-theme-bottom"><button type="button" data-at-theme-toggle id="atSidebarThemeToggle">Chế độ tối</button></div>
   </div>
    </div>
    </div></details>
@@ -452,6 +452,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
   <a id="atSideDownloadBundle" class="at-rail-action" href="https://drive.google.com/drive/u/3/folders/1q8l5pDqb0UzxFF2ma7Nm6KQyGX9UB0WF" target="_blank" rel="noopener noreferrer" title="Tải xuống AutoTax" aria-label="Tải xuống AutoTax"><span aria-hidden="true">⬇</span></a>
   <button type="button" id="atRailThemeToggle" class="at-rail-action" data-at-theme-toggle title="Chế độ sáng/tối" aria-label="Chế độ sáng/tối">Chế độ tối</button>
 
+    <div class="at-side-theme-control at-side-theme-bottom"><button type="button" data-at-theme-toggle id="atSidebarThemeToggle">Chế độ tối</button></div>
   <button type="button" id="atSideLogout" class="at-side-logout" title="Đăng xuất khỏi AutoTax"><span class="at-side-icon" aria-hidden="true">⏻</span><span class="at-side-copy">Đăng xuất</span></button>
   <div class="at-side-footer">AutoTax - Không gian làm việc</div>
   
@@ -865,7 +866,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 </dialog>
 <script src="/site-footer-v124.js?v=20261121-ux23"></script>
 <script src="/autotax-brand-contrast-v126.js?v=20261121-originalkeep-v15"></script>
-<script src="/web/premium-shell-v2.js?v=20261124-xmlsync-r103"></script>
+<script src="/web/premium-shell-v2.js?v=20261124-mobile-r107"></script>
 <script src="/web/pricing-native-v12.js?v=20261124-pricing-r102"></script>
 
 

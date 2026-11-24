@@ -119,7 +119,7 @@ test('Settings owns exactly the four legacy tool controls on Web and Lite',()=>{
    assert.ok(!footer.includes('id="'+id+'"'),page+' duplicate footer control');
   }
   assert.match(footer,/id="atSideLogout"/);
-  assert.match(footer,/id="atSideDownloadBundle"/);
+  assert.doesNotMatch(footer,/id="atSideDownloadBundle"/,page+' obsolete download stripe must be absent');
  }
 });
 test('Sidebar menu hover only lifts; the closed folder hides tools and logout has no divider',()=>{
@@ -132,4 +132,24 @@ test('Sidebar menu hover only lifts; the closed folder hides tools and logout ha
  assert.match(css,/@keyframes atSidebarOriginalLedTravel/);
  assert.match(base,/\.at-side-bottom \{[\s\S]*?border-top:0!important/);
  assert.doesNotMatch(base,/\.at-side-logout:hover/);
+});
+
+test('R82 sidebar uses no collapsed footer stripe and keeps raised menu + 2x2 marquees',()=>{
+ const css=read('web/sidebar-avatar-v24.css');
+ const js=read('web/sidebar-avatar-v24.js');
+ for(const page of ['index.html','lite/index.html']){
+  const html=read(page);
+  assert.ok(!html.includes('id="atSideDownloadBundle"'),page+' must not render obsolete footer');
+  assert.ok(html.includes('sidebar-avatar-v24.css?v=20261124-sidebar-r82'));
+  assert.ok(html.includes('sidebar-avatar-v24.js?v=20261124-sidebar-r82'));
+  assert.ok(html.includes('title="Cài đặt tài khoản"'));
+  assert.ok(html.includes('>Tạo Shortcut</span>'));
+ }
+ assert.ok(css.includes('R82 · item 1'));
+ assert.ok(css.includes('R82 · item 2'));
+ assert.ok(css.includes('R82 · item 3'));
+ assert.ok(css.includes('grid-template-columns:repeat(2,minmax(0,1fr))'));
+ assert.ok(css.includes('z-index:501!important'));
+ assert.ok(js.includes('ensureThemeLabel'));
+ assert.ok(js.includes("querySelectorAll('.at-side-settings-tools .at-side-copy')"));
 });

@@ -85,11 +85,21 @@
  // If other menus were initialized first, reopen settings once on startup.
  if(settings&&!settings.open)settings.open=true;
   /* R80: scroll only labels that do not fit inside their 2-column buttons. */
-  const toolLabels=[...settings?.querySelectorAll('.at-side-settings-tools a .at-side-copy')||[]];
   let toolMeasureScheduled=false;
-  const measureTools=()=>{
-    toolMeasureScheduled=false;
-    for(const label of toolLabels){
+   const ensureThemeLabel=()=>{
+     // Theme script replaces button text on mode change; restore wrapping.
+     const theme=$('atSidebarThemeToggle');
+     if(!theme||theme.querySelector(':scope > .at-side-copy'))return;
+     const label=document.createElement('span');
+     label.className='at-side-copy';
+     label.textContent=theme.textContent||'Chế độ tối';
+     theme.replaceChildren(label);
+   };
+   const measureTools=()=>{
+     toolMeasureScheduled=false;
+     ensureThemeLabel();
+     const toolLabels=[...settings?.querySelectorAll('.at-side-settings-tools .at-side-copy')||[]];
+     for(const label of toolLabels){
       const control=label.closest('a,button');
       if(!control)continue;
       const cs=getComputedStyle(control);

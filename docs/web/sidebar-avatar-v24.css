@@ -579,3 +579,59 @@ html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar
  box-shadow:0 6px 14px #0003!important;
  translate:0 -2px;
 }
+
+/* R82 · item 1 only: the compact rail ends at the logout control.
+   The obsolete footer/download marker must not reserve height or paint a rule.
+   Keep the logout LED pseudo-element untouched. */
+html.at-workspace-route[data-at-sidebar="collapsed"]:not(.autotax-auth-gated)
+ #atSidebar .at-side-bottom{
+  border:0!important;border-top:0!important;
+  box-shadow:none!important;background:transparent!important;
+  background-image:none!important;gap:0!important;
+  padding-top:0!important;
+}
+html.at-workspace-route[data-at-sidebar="collapsed"]:not(.autotax-auth-gated)
+ #atSidebar .at-side-bottom > :not(#atSideLogout){
+  display:none!important;
+}
+html.at-workspace-route[data-at-sidebar="collapsed"]:not(.autotax-auth-gated)
+ #atSidebar .at-side-bottom #atSideLogout{
+  margin-top:0!important;
+}
+
+/* R82 · item 2: greeting remains below every active sidebar item. */
+html.at-workspace-route:not(.autotax-auth-gated) #atSidebar .at-side-greeting{
+ position:relative!important;
+ z-index:0!important;
+ isolation:auto!important;
+}
+html.at-workspace-route:not(.autotax-auth-gated) #atSidebar .at-side-nav{
+ position:relative!important;
+ z-index:20!important;
+ overflow:visible!important;
+}
+
+/* R82 · item 3: raised, outlined hover for nav and nested menu.
+   Do not change the source color or disable the existing LED animation. */
+html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar
+ .at-side-nav > details:hover,
+html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar
+ .at-side-nav > details:focus-within{
+ z-index:500!important;
+}
+html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar
+ .at-side-nav > button:hover,
+html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar
+ .at-side-nav > details > summary:hover,
+html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar
+ .at-side-nav > details > .at-side-submenu > button:hover,
+html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar
+ .at-side-nav .at-side-settings-tools :is(a,button):hover{
+ position:relative!important;
+ z-index:501!important;
+ transform:translateY(-2px)!important;
+ translate:none!important;
+ outline:1px solid var(--at-border,currentColor)!important;
+ outline-offset:1px!important;
+ box-shadow:0 7px 18px rgba(0,0,0,.24),0 2px 4px rgba(0,0,0,.12)!important;
+}

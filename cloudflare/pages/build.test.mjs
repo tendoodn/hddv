@@ -522,3 +522,5 @@ test('R100 greeting and MST marquee travel only right to left; fixed password to
  assert.match(read('password-toggle.js'),/transform:none!important/);
  assert.doesNotMatch(read('web/account-embedded.html'),/#forcedPasswordDialog \.autotax-password-eye/);
 });
+
+test('R101 chat display names and avatars keep username as peer identity',()=>{const chat=read('web/chat-friends-v1.js');assert.match(chat,/display_name/);assert.match(chat,/avatarSrc/);assert.match(chat,/rpc\('history',p\)/);assert.match(read('web/account-embedded.html'),/Tin nhắn tự xóa sau 7 ngày/);new Function(chat);});

@@ -6,8 +6,15 @@
  if(!support||!privatePane)return;
  const api=window.AutoTaxSharedClient;
  if(!api){$('atChatFriendStatus').textContent='Không kết nối được dịch vụ bạn bè.';return;}
- let owner='',peer='',friends=[],listKey='',historyKey='',generation=0,flight=false,sending=false;
+ let owner='',peer='',friends=[],listKey='',historyKey='',generation=0,flight=false,sending=false,selfProfile={};
  const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
+ const display=x=>String(x?.display_name||x?.peer||'Bạn').trim()||'Bạn';
+ const fallbackAvatar=()=>'/assets/autotax-favicon-browser-'+(root.dataset.atUiTheme==='dark'?'dark':'light')+'-v13.png';
+ const avatarSrc=x=>typeof x?.avatar==='string'&&x.avatar.length<65000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(x.avatar)?x.avatar:fallbackAvatar();
+ const avatar=x=>{const img=el('img',undefined,'at-chat-avatar');img.alt='';img.src=avatarSrc(x);return img;};
+ const person=x=>{const row=el('span',undefined,'at-chat-person');row.append(avatar(x),el('strong',display(x)));return row;};
+ const profile=p=>friends.find(x=>x.peer===p)||{peer:p};
+ const syncHeading=()=>{if(peer){const x=profile(peer);$('atChatPeerName').textContent=display(x);$('atChatPeerName').title=x.peer;$('atChatPeerAvatar').src=avatarSrc(x);}};
  const button=(label,action,cls='secondary')=>{const b=el('button',label,cls);b.type='button';b.addEventListener('click',action);return b;};
  const status=(text,privateMessage=false)=>{$(privateMessage?'atChatPrivateStatus':'atChatFriendStatus').textContent=text;};
  const errors={username_not_found:'Không tìm thấy username.',invalid_username:'Username không hợp lệ.',friendship_already_exists:'Đã có lời mời hoặc quan hệ trước đó.',incoming_request_required:'Lời mời không còn hợp lệ.',friendship_required:'Hai tài khoản chưa kết bạn hoặc đã hủy kết bạn.',friend_request_rate_limit:'Đã đạt giới hạn gửi lời mời trong ngày.',message_rate_limit:'Gửi tin quá nhanh. Vui lòng thử lại.',invalid_message:'Nội dung tin nhắn không hợp lệ.'};
@@ -26,11 +33,11 @@
  }
  function resetOwner(next=''){
   if(owner===next)return;
-  owner=next;friends=[];listKey='';generation++;$('atChatFindResult').replaceChildren();$('atChatUsername').value='';status('');status('',true);showSupport();
+  owner=next;selfProfile={};friends=[];listKey='';generation++;$('atChatFindResult').replaceChildren();$('atChatUsername').value='';status('');status('',true);showSupport();
  }
  async function session(){
   const {data:{session}}=await api.auth.getSession();
-  resetOwner(session?.user?.id||'');return owner;
+  resetOwner(session?.user?.id||'');if(owner){const m=session.user.user_metadata||{};selfProfile={display_name:m.full_name||m.display_name||'Bạn',avatar:m.avatar_data_url};}return owner;
  }
  async function history(){
   if(!peer||!owner)return;
@@ -45,7 +52,7 @@
   if(!list.length)box.append(el('p','Chưa có tin nhắn. Gửi lời chào đầu tiên.','muted'));
   for(const row of list){
    const bubble=el('article',undefined,row.mine?'at-chat-sent':'feedback-reply');
-   bubble.append(el('strong',(row.mine?'Bạn':p)+' · '+new Date(row.created_at).toLocaleString('vi-VN')),el('p',row.body));
+   const who=row.mine?selfProfile:profile(p),heading=person(who);heading.append(el('small',new Date(row.created_at).toLocaleString('vi-VN')));bubble.append(heading,el('p',row.body));
    box.append(bubble);
   }
   if(nearBottom||box.scrollTop===0)box.scrollTop=box.scrollHeight;
@@ -53,7 +60,7 @@
  async function openFriend(name){
   if(!friends.some(x=>x.peer===name&&x.status==='accepted'))return;
   peer=name;generation++;historyKey='';support.hidden=true;privatePane.hidden=false;
-  $('atChatSupport').removeAttribute('aria-current');$('atChatPeerName').textContent=name;
+  $('atChatSupport').removeAttribute('aria-current');syncHeading();
   $('atChatPrivateBody').value='';$('atChatPrivateHistory').textContent='Đang tải tin nhắn…';status('',true);renderFriends();
   try{await history();if(peer===name)$('atChatPrivateBody').focus();}catch(e){if(peer===name)status(message(e),true);}
  }
@@ -68,14 +75,14 @@
   const filter=$('atChatFilter').value.trim().toLowerCase();
   const incoming=friends.filter(x=>x.status==='pending'&&x.incoming);
   if(incoming.length)list.append(el('h3','Lời mời kết bạn ('+incoming.length+')'));
-  for(const x of friends.filter(x=>x.peer.includes(filter))){
+  for(const x of friends.filter(x=>(x.peer+' '+display(x)).toLocaleLowerCase('vi-VN').includes(filter))){
    if(x.status==='accepted'){
-    const b=button(x.peer,()=>void openFriend(x.peer),'at-chat-contact secondary');
+    const b=button('',()=>void openFriend(x.peer),'at-chat-contact secondary');b.append(person(x));b.title=x.peer;
     if(peer===x.peer)b.setAttribute('aria-current','true');
     list.append(b);continue;
    }
    const row=el('div',undefined,'at-chat-request');
-   row.append(el('strong',x.peer),el('small',x.incoming?'Muốn kết bạn':'Đang chờ đồng ý'));
+   row.append(person(x),el('small',x.incoming?'Muốn kết bạn':'Đang chờ đồng ý'));
    if(x.incoming){
     const accept=button('Đồng ý',()=>void change('accept',x.peer,accept),'primary');
     const decline=button('Từ chối',()=>void change('decline',x.peer,decline));row.append(accept,decline);
@@ -90,7 +97,7 @@
    const u=await session();if(!u)return;
    const rows=await rpc('list');if(owner!==u)return;
    const next=Array.isArray(rows)?rows:[],key=JSON.stringify(next);
-   if(key!==listKey){friends=next;listKey=key;if(peer&&!friends.some(x=>x.peer===peer&&x.status==='accepted'))showSupport();else renderFriends();}
+   if(key!==listKey){friends=next;listKey=key;if(peer&&!friends.some(x=>x.peer===peer&&x.status==='accepted'))showSupport();else {renderFriends();syncHeading();}}
    if(peer)await history();
   }catch(e){if(active())status(message(e));}
   finally{flight=false;}
@@ -114,7 +121,7 @@
  $('atChatSupport').addEventListener('click',()=>showSupport(true));
  $('atChatFilter').addEventListener('input',renderFriends);
  $('feedbackInboxRefresh').addEventListener('click',()=>void refresh(true));
- $('atChatRemoveFriend').addEventListener('click',event=>{if(peer&&confirm('Hủy kết bạn với '+peer+'?'))void change('remove',peer,event.currentTarget);});
+ $('atChatRemoveFriend').addEventListener('click',event=>{if(peer&&confirm('Hủy kết bạn với '+display(profile(peer))+'?'))void change('remove',peer,event.currentTarget);});
  $('atChatPrivateForm').addEventListener('submit',async event=>{
   event.preventDefault();const p=peer,seq=generation,u=owner,input=$('atChatPrivateBody'),body=input.value.trim(),b=$('atChatPrivateSend');
   if(!p||!body||sending)return;sending=true;b.disabled=true;

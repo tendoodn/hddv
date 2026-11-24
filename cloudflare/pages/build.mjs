@@ -423,11 +423,12 @@ assert(uiR54.includes('body.autotax-web-main #results .table-wrap') &&
 const sideR60=readFileSync(join(OUTPUT,'web/sidebar-avatar-v24.css'),'utf8');
 const navR60=readFileSync(join(OUTPUT,'web/premium-shell-v2.js'),'utf8');
 assert(sideR60.includes('img#atSideToggleAvatar{\n  display:block!important') &&
- sideR60.includes('width:17px!important;height:2px!important') &&
+ sideR60.includes('#atSidebarEdgeToggle > span.is-pointing-right') &&
+ sideR60.includes('border-left:1.5px solid currentColor') &&
  navR60.includes('document.addEventListener(\'click\',event=>') &&
  navR60.includes("root.dataset.atSidebar==='collapsed'&&aside.contains(event.target)") &&
  navR60.includes("$('searchBtn')?.addEventListener('click'"),
- 'R60 collapsed-rail single line or tap behavior missing');
+ 'R60 collapsed rail chevron or tap behavior missing');
 // R48: only one LED animation, updated result labels and complete XML
 // cache deletion; keep Web/Lite assets and the PWA cache version aligned.
 const resultR48=readFileSync(join(OUTPUT,'web/web.css'),'utf8');

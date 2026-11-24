@@ -320,3 +320,19 @@ test('R87 mobile drawer only resets on breakpoint transitions',()=>{
  assert.match(account,/autotax:account-panel-change/);
  assert.doesNotMatch(account,/getElementById\('atShareTab'\)\?\.click\(\)/);
 });
+
+test('R89 physically removes legacy group CSS while keeping new sharing controls usable',()=>{
+ const old=read('web/account-contrast-r31.css');
+ const current=read('web/mst-share-v1.css');
+ assert.doesNotMatch(old,/autotaxTeam|autotax-team|team[_-](mst|invoice)/i);
+ for(const selector of ['#atShareInvite','#atShareCreate',
+  '#atShareMstChoices','input[type="checkbox"]:focus-visible']){
+  assert.ok(current.includes(selector),'Missing replacement sharing selector '+selector);
+ }
+ assert.match(old,/#mstPurchaseModeDialog/);
+ assert.match(old,/#tendoo365MstDialog/);
+ for(const page of ['index.html','lite/index.html']){
+  assert.match(read(page),/account-contrast-r31\.css\?v=20261124-clean-r89/);
+ }
+ assert.match(read('web/account-embedded.html'),/mst-share-v1\.css\?v=20261124-clean-r89/);
+});

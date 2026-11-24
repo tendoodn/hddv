@@ -21,6 +21,7 @@
  };
  const run=async task=>{try{await task()}catch(error){message(String(error?.message||error),true)}};
  let userId='',capacity=0,groups=[],ownMsts=[],active='',currentMember=null,sequence=0;
+ let ready=false,requestedShare=false;
  const details=$('atShareDetails'),dialog=$('atShareMstDialog');
  // Invitations must remain actionable even if the invited member owns no MST package.
  // The Chia sẻ MST tab itself stays hidden unless that member purchases an MST package.
@@ -33,15 +34,29 @@
  const selectedGroup=()=>groups.find(g=>g.id===active);
  const owner=g=>g?.owner_id===userId;
  const setView=open=>{
-  if(open&&capacity<1){message('Chỉ tài khoản có gói MST còn hiệu lực được sử dụng mục Chia sẻ MST.',true);return}
   const dashboard=$('dashboard');if(!dashboard||dashboard.hidden)return;
+  requestedShare=Boolean(open);
+  if(open&&!ready){
+   // Parent iframe can request Share before Supabase returns entitlements.
+   // Render stable loading text; resolve the request once, without click loops.
+   dashboard.classList.add('autotax-share-active');
+   panel.hidden=false;
+   message('Đang kiểm tra quyền Chia sẻ MST…');
+   return;
+  }
+  if(open&&capacity<1){
+   requestedShare=false;panel.hidden=true;
+   dashboard.classList.remove('autotax-share-active');
+   message('Chỉ tài khoản có gói MST còn hiệu lực được sử dụng mục Chia sẻ MST.',true);
+   return;
+  }
   dashboard.classList.toggle('autotax-share-active',open);
   panel.hidden=!open;
   tab.classList.toggle('is-active',open);
   $('autotaxBasicTab')?.classList.toggle('is-active',!open);
   tab.setAttribute('aria-selected',String(open));
   $('autotaxBasicTab')?.setAttribute('aria-selected',String(!open));
-  if(open)void run(refresh);
+  if(open)message('');
  };
  const closeDialog=()=>{if(dialog?.open)dialog.close();currentMember=null};
  const putGroups=()=>{
@@ -137,7 +152,7 @@
   const req=++sequence;
   const auth=await client.auth.getSession();
   const id=auth.data?.session?.user?.id||'';
-  if(!id){userId='';capacity=0;groups=[];active='';details.hidden=true;tab.hidden=true;basicInvites.hidden=true;basicInvites.replaceChildren();return}
+  if(!id){ready=false;requestedShare=false;userId='';capacity=0;groups=[];active='';details.hidden=true;tab.hidden=true;panel.hidden=true;basicInvites.hidden=true;basicInvites.replaceChildren();return}
   const [cap,grp,assign]=await Promise.all([
    client.rpc('autotax_share_capacity_v1'),
    client.rpc('autotax_share_groups_list_v1'),
@@ -150,9 +165,11 @@
   userId=id;capacity=Number(cap.data||0);
   groups=Array.isArray(grp.data)?grp.data:[];
   ownMsts=assign.data||[];
+  ready=true;
   tab.hidden=capacity<=0;
   if(capacity<=0){panel.hidden=true;details.hidden=true;active='';}
   putGroups();
+  if(requestedShare)setView(true);
   if(active&&groups.some(g=>g.id===active)&&!details.hidden)await openGroup();
  }
  const passwordDialog=mst=>new Promise(resolve=>{
@@ -242,7 +259,7 @@
  document.addEventListener('autotax-web-user-ready',()=>void run(refresh));
  client.auth.onAuthStateChange(event=>{
   if(event==='SIGNED_OUT'){
-   sequence++;userId='';groups=[];ownMsts=[];capacity=0;active='';
+   sequence++;ready=false;requestedShare=false;userId='';groups=[];ownMsts=[];capacity=0;active='';
    details.hidden=true;tab.hidden=true;panel.hidden=true;basicInvites.hidden=true;basicInvites.replaceChildren();
   }
  });

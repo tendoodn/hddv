@@ -585,7 +585,7 @@ html.at-user-embed[data-at-ui-theme="dark"] #tendoo365MstDialog button{
    <div class="portal-head-tools">
     <nav class="autotax-account-tabs autotax-primary-nav" aria-label="Trang tài khoản">
       
-      <button type="button" id="autotaxTeamTab" class="autotax-tab" aria-selected="false">Chia sẻ MST</button>
+      <button type="button" id="autotaxTeamTab" class="autotax-tab" aria-selected="false" hidden>Chia sẻ MST</button>
       <button type="button" id="autotaxBasicTab" class="autotax-tab is-active" aria-selected="true">Thông tin tài khoản</button>
     </nav>
     <div class="autotax-settings-wrap">
@@ -816,6 +816,8 @@ html.at-user-embed[data-at-ui-theme="dark"] #tendoo365MstDialog button{
 #invoiceTeamLimit,#mstTeamLimit{display:none!important}
 </style>
 <style id="autotax-mst-share-r80">
+#autotaxTeamTab[hidden]{display:none!important}
+
 .autotax-share-panel .autotax-team-list .autotax-team-button{
  color:#bd132e!important;-webkit-text-fill-color:#bd132e!important;background:transparent!important;
  border:1px solid #bd132e88!important;box-shadow:0 1px 2px #0001!important;

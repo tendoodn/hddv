@@ -411,3 +411,18 @@ test('Mobile date header and MST action strip preserve the requested layout',()=
  assert.ok(js.includes('actions.append(use,edit,del)'));
  assert.ok(js.includes('strip.append(grant,actions)'));
 });
+
+test('Full ledger replaces old table while preserving pagination and Lite',()=>{
+ const js=read('web/invoice-ledger-v1.js'),css=read('web/invoice-ledger-v1.css');
+ assert.match(root,/id="atLedgerTable"/);assert.doesNotMatch(lite,/id="atLedgerTable"/);
+ assert.match(root,/id="resultPageNav"/);assert.match(root,/id="atLedgerTagSave"/);
+ assert.match(root,/id="atLedgerExpenseSave"/);assert.ok(!root.includes('id="autotax-export-five-buttons-v20261119"'));
+ assert.match(js,/setPointerCapture/);assert.match(js,/issuerPopup/);assert.match(js,/previewPdf/);assert.match(js,/a\.saveFile/);assert.match(css,/--at-pdf-gutter:6px/);
+ new Function(js);
+});
+
+test('Ledger assets are full-only and root PWA version matches',()=>{
+ for(const name of ['invoice-ledger-v1.css','invoice-ledger-v1.js']){
+  const token=releaseAsset(name);assert.ok(sw.includes(token));assert.ok(!lite.includes(name));assert.ok(!liteSw.includes(name));
+ }
+});

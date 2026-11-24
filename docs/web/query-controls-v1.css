@@ -8,9 +8,10 @@
 #searchForm .at-query-control{background:var(--at-query-input);color:var(--at-query-ink);border:1px solid var(--at-query-line)}
 #searchForm .at-query-pair{display:grid;grid-template-columns:1fr 1fr;gap:6px;min-width:0}
 #searchForm #searchBtn,.at-query-red{background:var(--at-query-red)!important;color:#fff!important;border:1px solid var(--at-query-red)!important;font-weight:750!important}
-#atSelectedMstText{display:inline-block;max-width:none;white-space:nowrap}
+#atSelectedMst{justify-content:flex-start!important;text-align:left!important}
+#atSelectedMstText{display:inline-block!important;width:max-content!important;max-width:none!important;white-space:nowrap!important;flex:none!important;overflow:visible!important}
 #atSelectedMstText.at-query-scroll{animation:atQueryMarquee 10s linear infinite alternate}
-@keyframes atQueryMarquee{0%,12%{transform:translateX(0)}88%,100%{transform:translateX(calc(-100% + 115px))}}
+@keyframes atQueryMarquee{0%,12%{transform:translateX(0)}88%,100%{transform:translateX(var(--at-mst-travel,0px))}}
 @media(prefers-reduced-motion:reduce){#atSelectedMstText.at-query-scroll{animation:none}}
 #atQueryState[hidden]{display:none!important}
 dialog.at-query-dialog{position:fixed!important;inset:0!important;margin:auto!important;width:min(900px,calc(100vw - 24px));max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);overflow:auto;padding:22px;border:1px solid var(--at-query-line);border-radius:16px;background:var(--at-query-bg);color:var(--at-query-ink);box-shadow:var(--at-query-shadow);transform:none!important;box-sizing:border-box}

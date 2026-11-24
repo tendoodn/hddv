@@ -302,8 +302,8 @@ assert(r45SceneJs.includes('at-pdf-stage-preview') &&
 assert(r45PdfViewer.includes('#invoicePdfPreviewDialog[open]') &&
  r45PdfViewer.includes('left:var(--autotax-pdf-center-x,50vw)!important') &&
  r45PdfViewer.includes('transform:translate(-50%,-50%)!important') &&
- r45PdfViewer.includes('var(--autotax-pdf-vw,100vw) - 10px') &&
- r45PdfViewer.includes('var(--autotax-pdf-vh,100dvh) - 10px'),
+ r45PdfViewer.includes('var(--autotax-pdf-vw,100vw) - var(--at-pdf-gutter,10px)') &&
+ r45PdfViewer.includes('var(--autotax-pdf-vh,100dvh) - var(--at-pdf-gutter,10px)'),
  'R64 PDF must center in visual viewport with mobile gutters');
 const pdfJsR48=readFileSync(join(OUTPUT,'web/pdf-preview-v120a.js'),'utf8');
 assert(pdfJsR48.includes('--autotax-pdf-center-x') &&
@@ -390,9 +390,9 @@ for(const page of ['index.html','lite/index.html']){
  const h=readFileSync(join(OUTPUT,page),'utf8');
  assert(!h.includes('Lọc hiển thị')&&!h.includes('class="k-description"'),
   'Obsolete filter label or K explanation on '+page);
- assert(h.includes('class="export-inline-options"')&&
+ assert(h.includes(page==='index.html'?'id="atLedgerActions"':'class="export-inline-options"')&&
   h.includes('aria-label="Chọn loại hóa đơn hiển thị"'),
-  'Invoice kind filter must share export row: '+page);
+  'Invoice kind filter must remain available: '+page);
  assert(h.includes('<details id="stockExport"')&&
   h.includes('<summary>Xuất phiếu nhập kho'),
   'Stock export must be collapsed by default: '+page);
@@ -452,9 +452,10 @@ new Function(readFileSync(join(OUTPUT,'web/vault.js'),'utf8'));
 assert(queryCss.includes('grid-template-columns:minmax(0,1.45fr)')&&
  queryCss.includes('grid-template-columns:minmax(0,1fr)')&&queryJs.includes('(page-1)*10,page*10'),
  'Five-group search or ten-profile pagination missing');
-assert(uiR54.includes('body.autotax-web-main #results .table-wrap') &&
+assert(readFileSync(join(OUTPUT,'web/invoice-ledger-v1.css'),'utf8').includes('#atLedgerTable') &&
  queryCss.includes('height:42px!important'),
- 'Result table shadow or Lite-style homepage search button missing');
+ 'Full ledger or shared search button missing');
+new Function(readFileSync(join(OUTPUT,'web/invoice-ledger-v1.js'),'utf8'));
 const sideR60=readFileSync(join(OUTPUT,'web/sidebar-avatar-v24.css'),'utf8');
 const navR60=readFileSync(join(OUTPUT,'web/premium-shell-v2.js'),'utf8');
 assert(sideR60.includes('img#atSideToggleAvatar{\n  display:block!important') &&

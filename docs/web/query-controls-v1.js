@@ -39,14 +39,26 @@ const borrowed=p=>p?.shared_readonly===true||p?.source==='share'||p?.source==='t
 const passwordDate=value=>{if(!value)return '';const d=new Date(value);return Number.isFinite(d.getTime())?new Intl.DateTimeFormat('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',day:'2-digit',month:'2-digit',year:'numeric'}).format(d):''};
 function resetSecret(){const field=$('atEditPassword'),toggle=$('atEditPasswordToggle');field.type='password';field.value='';toggle.textContent='Hiện';toggle.setAttribute('aria-pressed','false');toggle.setAttribute('aria-label','Hiện mật khẩu')}
 const button=(text,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.addEventListener('click',fn);return b};
+let marqueeFrame=0;
+function measureMstMarquee(){
+ cancelAnimationFrame(marqueeFrame);
+ marqueeFrame=requestAnimationFrame(()=>{
+  const e=$('atSelectedMstText'),p=e.parentElement;
+  const style=getComputedStyle(p),available=p.clientWidth-parseFloat(style.paddingLeft||0)-parseFloat(style.paddingRight||0);
+  const travel=Math.max(0,Math.ceil(e.scrollWidth-available));
+  if(available<=0)return;
+  e.style.setProperty('--at-mst-travel',(-travel)+'px');
+  e.classList.toggle('at-query-scroll',travel>1);
+ });
+}
 function refresh(){
  if($('atMstEdit').open&&editingOwner!==owner()){mstDialogs?.clear();$('atMstEdit').close();resetSecret()}
  if($('atMstDelete').open&&deletingOwner!==owner()){mstDialogs?.clear();$('atMstDelete').close()}
  if(!owner()&&$('atMstList').open)$('atMstList').close();
  const m=active(),p=profiles().find(x=>x.mst===m);
  const title=p?label(p)+' · '+m:m||'Chọn hồ sơ MST';
- const e=$('atSelectedMstText');e.textContent=title;e.parentElement.title=title;
- e.classList.remove('at-query-scroll');if(e.scrollWidth>e.parentElement.clientWidth-20)e.classList.add('at-query-scroll');
+ const e=$('atSelectedMstText');if(e.textContent!==title)e.textContent=title;e.parentElement.title=title;
+ measureMstMarquee();
  $('atDeleteMst').disabled=!owner()||!p||borrowed(p)||working;
  $('atManageMst').disabled=!owner()||working;
  $('atSelectedMst').disabled=!owner()||working;
@@ -216,6 +228,8 @@ function init(){
  document.addEventListener('autotax-query-profiles',refresh);
  document.addEventListener('autotax-tier-change',refresh);
  window.addEventListener('resize',refresh,{passive:true});
+ if(window.ResizeObserver)new ResizeObserver(measureMstMarquee).observe($('atSelectedMst'));
+ document.fonts?.ready?.then(measureMstMarquee);
  refresh();
 }
 function openMst(mst=''){

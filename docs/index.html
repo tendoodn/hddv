@@ -272,35 +272,6 @@ body .topbar a.logo img.autotax-wordmark,body header a.brand img.autotax-wordmar
 body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-height:1.2!important;white-space:nowrap!important}
 @media(max-width:600px){body .topbar a.logo img.autotax-wordmark,body header a.brand img.autotax-wordmark{width:clamp(118px,32vw,155px)!important;max-height:38px!important}body .topbar a.logo>span,body header a.brand>span{font-size:10px!important}}
 </style>
-<style id="autotax-export-five-buttons-v20261119">
-/* Override legacy #exportAllZip full-row and every four-column grid rule. */
-body .export-toolbar .exports{
- display:flex!important;flex-flow:row nowrap!important;
- justify-content:flex-start!important;align-items:center!important;align-items:center!important;
- width:auto!important;max-width:none!important;flex:0 1 auto!important;gap:7px!important;
- overflow-x:auto!important;grid-template-columns:none!important;margin:0!important;
-}
-body .export-toolbar .exports>#exportAllZip,
-body .export-toolbar .exports>#exportExcel,
-body .export-toolbar .exports>#exportXml,
-body .export-toolbar .exports>#exportHtml,
-body .export-toolbar .exports>#exportPdf{
- display:inline-flex!important;flex:0 0 auto!important;
- width:auto!important;max-width:max-content!important;min-width:0!important;
- grid-column:auto!important;white-space:nowrap!important;
- padding:8px 11px!important;margin:0!important;box-sizing:border-box!important;
- font-size:12px!important;line-height:1.2!important;align-items:center!important;
- justify-content:center!important;text-align:center!important;
-}
-@media(max-width:650px){
- body .export-toolbar .exports{display:flex!important;flex-wrap:nowrap!important;grid-template-columns:none!important;}
- body .export-toolbar .exports>#exportAllZip,
- body .export-toolbar .exports>#exportExcel,
- body .export-toolbar .exports>#exportXml,
- body .export-toolbar .exports>#exportHtml,
- body .export-toolbar .exports>#exportPdf{font-size:11px!important;padding:8px 10px!important;}
-}
-</style>
 <link rel="stylesheet" href="./web/login-redesign-v1.css?v=20261120-layoutv2">
 <link rel="stylesheet" href="./web/workspace-theme-v1.css?v=20261124-query-clean-v2">
 <link rel="stylesheet" href="./web/premium-workspace-v2.css?v=20261124-query-clean-v2">
@@ -333,8 +304,9 @@ body .export-toolbar .exports>#exportPdf{
 <link rel="stylesheet" href="/web/sidebar-avatar-v24.css?v=20261124-sidebar-r90">
 <link rel="stylesheet" href="/web/autotax-splash-r41.css?v=20261123-r41">
 <script defer src="/web/autotax-splash-r41.js?v=20261123-r41"></script>
-<link rel="stylesheet" href="/web/pdf-viewer-center-r45.css?v=20261124-center-r64">
-<link rel="stylesheet" href="/web/query-controls-v1.css?v=20261124-settings-r92">
+<link rel="stylesheet" href="/web/pdf-viewer-center-r45.css?v=20261124-ledger-v1">
+<link rel="stylesheet" href="/web/query-controls-v1.css?v=20261124-ledger-v1">
+<link rel="stylesheet" href="/web/invoice-ledger-v1.css?v=20261124-ledger-v1">
 </head>
 <body class="autotax-web-main">
 <div id="atLiquidGlass" aria-hidden="true"></div>
@@ -551,9 +523,27 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
       <div><span>Bán ra</span><strong id="salesTotal">0 ₫</strong></div>
       <div class="k-ratio-card"><div class="k-ratio-heading"><span>Hệ số K (tham khảo)</span><small id="kRatioSource" class="k-ratio-source"></small></div><strong id="kRatio">—</strong></div>
     </div>
-    <div class="export-toolbar">
-        <button id="changeOutputFolderWeb" type="button" class="outline">Đổi thư mục lưu tệp</button>
-        <div id="openingStockControl" class="opening-stock-control" hidden>
+    <div class="at-ledger-toolbar" id="atLedgerToolbar">
+      <div class="at-ledger-tools">
+        <button id="exportExcel" type="button">Tải Excel chi tiết</button>
+        <button id="exportPdf" type="button" title="Ưu tiên PDF gốc nhà phát hành, nếu không có dùng PDF dựng AutoTax">Tải PDF</button>
+        <button id="exportXml" type="button">Tải XML</button>
+      </div>
+      <div class="at-ledger-tools at-ledger-right">
+        <button id="atLedgerCloud" type="button" disabled title="Chưa kích hoạt dịch vụ lưu trữ đám mây">Lưu trữ đám mây</button>
+        <details id="atLedgerActions"><summary>Thêm hành động</summary><div class="at-ledger-menu">
+          <button id="exportHtml" type="button">Tải HTML Zip hàng loạt</button>
+          <button id="atLedgerAudit" type="button">Kiểm tra rủi ro NCC, hóa đơn</button>
+          <label><input id="atLedgerTagsToggle" type="checkbox"> Phân loại hóa đơn</label>
+          <label><input id="atLedgerExpenseToggle" type="checkbox"> Phân loại chi phí</label>
+          <button id="exportAllZip" type="button">Tải tất cả thành 1 ZIP</button>
+          <button id="changeOutputFolderWeb" type="button">Đổi thư mục lưu tệp</button>
+          <label>Phạm vi <select id="visibleKind" aria-label="Chọn loại hóa đơn hiển thị"><option value="all">Mua vào + Bán ra</option><option value="purchase">Chỉ mua vào</option><option value="sold">Chỉ bán ra</option></select></label>
+          <small id="selectionCount" aria-live="polite"></small>
+        </div></details>
+      </div>
+    </div>
+    <div id="openingStockControl" class="opening-stock-control" hidden>
             <button id="openingStockToggle" type="button" class="outline" aria-expanded="false">Nhập giá trị tồn kho đầu kỳ</button>
             <label id="openingStockEditor" hidden for="openingStockInput">Giá trị tồn kho đầu kỳ (đồng)
               <input id="openingStockInput" type="text" inputmode="decimal" autocomplete="off" placeholder="Để trống: tồn đầu kỳ = 1">
@@ -564,20 +554,19 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
             </label>
             <small id="openingStockHint">Nhập giá trị tồn tại ngày đầu tiên của kỳ tra cứu.</small>
           </div>
-      <div class="exports">
-         <button id="exportAllZip" type="button" title="Gói tổng hợp theo MST, chỉ tải một ZIP">Tải tất cả thành 1 ZIP</button>
-        <button id="exportExcel" type="button">Tải Excel</button>
-        <button id="exportXml" type="button">Tải XML</button>
-        <button id="exportHtml" type="button">Tải HTML</button>
-        
-        <button id="exportPdf" type="button" title="Ưu tiên PDF gốc nhà phát hành → PDF dựng AutoTax. Chỉ xuất một PDF cho mỗi hóa đơn.">Tải PDF</button>
-      </div>
-      <div class="export-inline-options">
-        <select id="visibleKind" aria-label="Chọn loại hóa đơn hiển thị"><option value="all">Mua vào + Bán ra</option><option value="purchase">Chỉ mua vào</option><option value="sold">Chỉ bán ra</option></select>
-        <span id="selectionCount" class="selection-count">Đã tick 0/0 · sẽ xuất 0 hóa đơn</span>
-      </div>
-    </div>
-    <div class="table-wrap"><table><thead><tr><th class="result-select-head"><label class="row-select result-select-stack"><span>Chọn</span><input id="selectAllInvoices" type="checkbox" title="Chọn toàn bộ hóa đơn đang hiển thị" aria-label="Chọn toàn bộ hóa đơn đang hiển thị"></label></th><th>Loại</th><th><button id="sortInvoiceDate" type="button" class="table-sort-btn" title="Xếp theo ngày lập">Ngày lập ↓</button></th><th>Ký hiệu / Số HĐ</th><th>Đơn vị bán hàng</th><th class="result-payment-head"><span class="result-payment-label">Tổng thanh toán</span></th><th>Trạng thái</th><th>Đã nhập</th><th>Thao tác hóa đơn</th></tr></thead><tbody id="resultRows"></tbody></table></div>
+    <div class="at-ledger-scroll"><table id="atLedgerTable" aria-label="Danh sách hóa đơn"><colgroup id="atLedgerCols"></colgroup><thead id="atLedgerHead"></thead><tbody id="resultRows"></tbody></table></div>
+    <dialog id="atLedgerExpenseDialog" class="at-query-dialog at-query-small" aria-labelledby="atLedgerExpenseTitle">
+      <div class="at-query-dialog-head"><h2 id="atLedgerExpenseTitle">Loại chi phí</h2><button type="button" data-ledger-close="atLedgerExpenseDialog">Đóng</button></div>
+      <p id="atLedgerExpenseCount">Đã chọn 1 hóa đơn</p>
+      <label for="atLedgerExpenseSelect">Chọn chi phí</label><select id="atLedgerExpenseSelect"></select>
+      <p id="atLedgerExpenseConfirm"></p><div class="at-query-actions"><button type="button" id="atLedgerExpenseSave">Xác nhận</button></div>
+    </dialog>
+    <dialog id="atLedgerTagDialog" class="at-query-dialog at-query-small" aria-labelledby="atLedgerTagTitle">
+      <div class="at-query-dialog-head"><h2 id="atLedgerTagTitle">Tag hóa đơn</h2><button type="button" data-ledger-close="atLedgerTagDialog">Đóng</button></div>
+      <p>Tag hiện tại:</p><div id="atLedgerCurrentTags" class="at-ledger-chips"></div>
+      <p>Tag có sẵn:</p><div id="atLedgerAvailableTags" class="at-ledger-chips"></div>
+      <div class="at-query-actions"><button type="button" id="atLedgerTagSave">Lưu và đóng</button></div>
+    </dialog>
     <nav id="resultPageNav" class="result-page-nav" aria-label="Phân trang kết quả hóa đơn">
       <label for="resultPageSize" class="result-page-size-label">Số tờ/trang
         <select id="resultPageSize" aria-label="Số hóa đơn mỗi trang">
@@ -785,7 +774,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 
 
 <script src="./web/tendoo-import.js?v=1.2.30.4.12"></script>
-<script src="./web/stock-cache.js?v=20261124-local-r76"></script>
+<script src="./web/stock-cache.js?v=20261124-settings-r92"></script>
 <script src="./web/download-folder.js?v=1230release"></script>
 <script src="./web/pdf-name-v121.js?v=20261120-test23-pngname"></script>
 <script src="./web/lazy-modules-v130.js?v=20261123-excel-r63-3"></script>
@@ -800,13 +789,14 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 <script src="./web/invoice-cache-v120.js?v=20261123-ui-r48"></script>
 <script src="./member-cache-reset-v122.js?v=1127cache"></script>
 <script src="/profile-credential.js?v=20261108password12454"></script>
-<script src="/web/query-controls-v1.js?v=20261124-settings-r92"></script>
+<script src="/web/query-controls-v1.js?v=20261124-ledger-v1"></script>
 <script src="./issuer-reference-v1.js?v=20261106footer134"></script>
 <script src="./web/web.js?v=20261124-query-share-v5"></script>
 
 <script src="./extension-link-v118.js?v=20261116folder12302"></script>
 
-<script src="./web/web-results.js?v=20261124-local-r76"></script>
+<script src="/web/invoice-ledger-v1.js?v=20261124-ledger-v1"></script>
+<script src="./web/web-results.js?v=20261124-ledger-v1"></script>
 <script src="./web/pdf-preview-v120a.js?v=20261123-ui-r48"></script>
 <script src="./web/pdf-source.js?v=20261120-web-standalone"></script>
 <script src="./web/issuer-pdf.js?v=20261120-web-standalone"></script>

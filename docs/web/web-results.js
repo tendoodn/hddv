@@ -103,7 +103,8 @@ function updateDateSortHeader(){
 }
 function filterRows(){
  const kind=$('visibleKind').value;
- return sortInvoiceRows(dataset.filter(row=>kind==='all'||row.kind===kind));
+ const list=dataset.filter(row=>kind==='all'||row.kind===kind);
+ return sortInvoiceRows(window.AutoTaxInvoiceLedger?.filter(list)||list);
 }
 function pickedRows(){
  const shown=filterRows();
@@ -220,6 +221,7 @@ function resetForSearch(){
  ++mismatchCheckSeq;clearTimeout(mismatchCheckTimer);$('stockMapBtn').hidden=true;(()=>{const b=$('stockCreateProductsBtn');if(b)b.hidden=true})();
  $('visibleKind').value='all';
  $('results').hidden=true;
+ window.AutoTaxInvoiceLedger?.reset();
 }
 function renderVisible(){
  const filtered=filterRows(),totalPages=Math.max(1,Math.ceil(filtered.length/resultPageSize));
@@ -227,14 +229,20 @@ function renderVisible(){
  visible=filtered.slice((currentResultPage-1)*resultPageSize,currentResultPage*resultPageSize);
  // Keep seller names within three lines; widen only that column and allow
  // horizontal table scrolling rather than hiding long company names.
+ if(!window.AutoTaxInvoiceLedger){
  const longest=visible.reduce((m,r)=>Math.max(m,String(r.nbten||r.nbmst||'').length),0);
  const sellerWidth=Math.max(290,Math.ceil(longest*9.2/2.7)+25);
  $('results')?.style.setProperty('--at-seller-col-width',sellerWidth+'px');
+ }
  const prev=$('resultPagePrev'),next=$('resultPageNext'),label=$('resultPageInfo');
  if(prev)prev.disabled=currentResultPage<=1;
  if(next)next.disabled=currentResultPage>=totalPages;
  if(label)label.textContent='Trang '+currentResultPage+'/'+totalPages+' · '+filtered.length+' hóa đơn';
  const body=$('resultRows');body.replaceChildren();
+ if(window.AutoTaxInvoiceLedger){
+  window.AutoTaxInvoiceLedger.render(visible,{keyOf,checked,imported,importedKey,offset:(currentResultPage-1)*resultPageSize});
+  updateScope();return;
+ }
  if(!visible.length){
   const tr=document.createElement('tr'),td=document.createElement('td');
   td.colSpan=9;td.textContent='Không có hóa đơn trong bộ lọc hiển thị.';
@@ -619,6 +627,7 @@ async function exportStock(single=false){
  }catch(e){stockStatus('Không xuất được: '+(e.message||e),true)}
 }
 function init(){
+ window.AutoTaxInvoiceLedger?.init({refresh:()=>{currentResultPage=1;renderVisible()},selected:()=>filterRows().filter(r=>checked.has(keyOf(r))),keyOf,app,currentMst});
  $('resultRows').addEventListener('change',event=>{
   const importedBox=event.target.closest('input.invoice-imported');
   if(importedBox){

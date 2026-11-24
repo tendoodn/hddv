@@ -831,14 +831,14 @@ html.at-user-embed #dashboard{padding-top:0!important}
 html.at-user-embed #dashboard #autotaxAccountSummary{margin-top:0!important}
 </style>
 <script id="at-user-embedded-sections-v14">
-/* Switch account/team/inbox inside the existing authenticated iframe.
-   Do not reload Supabase, team and inbox scripts on every parent menu click. */
+/* Switch account/sharing/inbox inside the existing authenticated iframe.
+   Do not reload Supabase or sharing/inbox scripts on every parent menu click. */
 (()=>{
  if(!document.documentElement.classList.contains('at-user-embed'))return;
  const root=document.documentElement;
  const dash=document.getElementById('dashboard');
  if(!dash)return;
- const allowed=new Set(['account','team','inbox']);
+ const allowed=new Set(['account','share','inbox']);
  const initial=new URLSearchParams(location.search).get('panel');
  let selected=allowed.has(initial)?initial:'account';
  let applied='';

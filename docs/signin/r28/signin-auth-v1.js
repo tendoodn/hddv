@@ -129,6 +129,10 @@
    destination='/?panel=account';
   location.replace(destination);
  }
+ function openOtp(email,type){
+  try{sessionStorage.setItem('autotax_otp_email_v1',email);sessionStorage.setItem('autotax_otp_sent_v1',String(Date.now()))}catch{}
+  location.assign('/xac-nhan/?type='+type);
+ }
  function saveEmail(email){try{localStorage.setItem('autotax_recent_email',email)}catch{}}
  function recentEmail(){try{return localStorage.getItem('autotax_recent_email')||''}catch{return ''}}
  function resetView(){
@@ -210,11 +214,8 @@
    // Signup must not silently authenticate a new account before verification.
    if(data?.session)await client.auth.signOut({scope:'local'});
    saveEmail(email);
-   loginView();
-   $('webLoginEmail').value=email;
-   $('webLoginPassword').value='';
-   message('webLoginStatus','Đã gửi yêu cầu đăng ký. Vui lòng xác minh email rồi đăng nhập.');
-   $('webLoginResend').hidden=false;
+   $('webSignupPassword').value='';$('webSignupConfirm').value='';
+   openOtp(email,'email');
   }catch(e){message('webSignupStatus',errorText(e),true)}
   finally{signupPending=false;btn.disabled=false}
  });
@@ -226,8 +227,7 @@
   try{
    const {error}=await client.auth.resend({type:'signup',email,options:{emailRedirectTo:redirectTo}});
    if(error)throw error;
-   message('webLoginStatus','Hãy kiểm tra email và thư mục Spam để mở liên kết xác minh.');
-   btn.hidden=true;
+   openOtp(email,'email');
   }catch(e){message('webLoginStatus',errorText(e),true)}
   finally{btn.disabled=false}
  });
@@ -239,8 +239,7 @@
   try{
    const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo:redirectTo+'?type=recovery'});
    if(error)throw error;
-   showModal('webResetSentDialog');
-   resetTimeout=setTimeout(loginView,10000);
+   openOtp(email,'recovery');
   }catch(e){message('webForgotStatus',errorText(e),true)}
   finally{btn.disabled=false}
  });

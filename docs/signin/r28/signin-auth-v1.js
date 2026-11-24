@@ -131,7 +131,11 @@
  }
  function openOtp(email,type){
   try{sessionStorage.setItem('autotax_otp_email_v1',email);sessionStorage.setItem('autotax_otp_sent_v1',String(Date.now()))}catch{}
-  location.assign('/xac-nhan/?type='+type);
+  const next=new URLSearchParams(location.search).get('next')||'/';
+  const target=new URL('/xac-nhan/',location.origin);
+  target.searchParams.set('type',type);
+  try{const parsed=new URL(next,location.origin);if(parsed.origin===location.origin&&['/','/lite','/lite/'].includes(parsed.pathname))target.searchParams.set('next',parsed.pathname.startsWith('/lite')?'/lite/':'/')}catch{}
+  location.assign(target.pathname+target.search);
  }
  function saveEmail(email){try{localStorage.setItem('autotax_recent_email',email)}catch{}}
  function recentEmail(){try{return localStorage.getItem('autotax_recent_email')||''}catch{return ''}}
@@ -142,7 +146,7 @@
  function displaySession(user){
   if(!user?.id)return false;
   if(passwordRecovery){resetView();return true}
-  if(manualRecovery){message('webLoginStatus','Phiên đăng nhập cũ vẫn được lưu. Anh có thể đăng nhập lại hoặc chọn Đăng xuất phiên bị kẹt bên dưới.');return true}
+  if(manualRecovery){if(new URLSearchParams(location.search).get('otp_reset')!=='done')message('webLoginStatus','Phiên đăng nhập cũ vẫn được lưu. Anh có thể đăng nhập lại hoặc chọn Đăng xuất phiên bị kẹt bên dưới.');return true}
   proceed(user);return true;
  }
  document.querySelectorAll('[data-auth-back]').forEach(btn=>btn.addEventListener('click',()=>{
@@ -268,6 +272,7 @@
   });
  });
  loginView();
+ if(new URLSearchParams(location.search).get('otp_reset')==='done')message('webLoginStatus','Đã đổi mật khẩu. Vui lòng đăng nhập bằng mật khẩu mới.');
  client.auth.getSession().then(({data,error})=>{
   if(error){message('webLoginStatus','Không khôi phục được phiên đăng nhập. Anh có thể đăng nhập lại.',true);return}
   if(data?.session?.user&&!loginPending&&!signupPending)displaySession(data.session.user);

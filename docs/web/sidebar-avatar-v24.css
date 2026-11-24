@@ -553,3 +553,29 @@ html.at-workspace-route:not(.autotax-auth-gated)[data-at-sidebar="collapsed"]
  #atSidebar #atSettingsSection .at-side-settings-tools{
  display:none!important;
 }
+
+/* R81: on compact rails, do not let mobile legacy footer breakpoints
+   reveal the divider that appears above the log-out tile. */
+html.at-workspace-route[data-at-sidebar="collapsed"] #atSidebar .at-side-bottom{
+ border:0!important;border-top:0!important;
+ background-image:none!important;box-shadow:none!important;
+}
+html.at-workspace-route[data-at-sidebar="collapsed"] #atSidebar .at-side-bottom::before,
+html.at-workspace-route[data-at-sidebar="collapsed"] #atSidebar .at-side-bottom::after{
+ display:none!important;content:none!important;border:0!important;
+}
+html.at-workspace-route[data-at-sidebar="collapsed"] #atSidebar
+ .at-side-bottom .at-side-foot{
+ display:none!important;border:0!important;
+}
+html.at-workspace-route #atSidebar #atSideDownloadBundle[hidden]{
+ display:none!important;visibility:hidden!important;
+}
+html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar
+ .at-side-nav :is(button,summary,a):hover{
+ position:relative;z-index:100!important;
+ outline:1px solid var(--at-border,currentColor)!important;
+ outline-offset:1px!important;
+ box-shadow:0 6px 14px #0003!important;
+ translate:0 -2px;
+}

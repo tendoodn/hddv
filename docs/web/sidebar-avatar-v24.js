@@ -13,7 +13,6 @@
 
  const syncNavState=()=>{
   const expanded=root.dataset.atSidebar!=='collapsed';
-  if(expanded&&settings&&!settings.open)settings.open=true;
   edge.setAttribute('aria-expanded',String(expanded));
   edge.setAttribute('aria-label',expanded?'Thu gọn sidebar AutoTax':'Mở rộng sidebar AutoTax');
   edge.title=expanded?'Thu gọn':'Mở rộng';
@@ -28,14 +27,8 @@
   toggle.setAttribute('aria-label',expanded?'Thu gọn thanh bên':'Mở rộng thanh bên');
   toggle.title=expanded?'Thu gọn thanh bên':'Mở rộng thanh bên';
  };
- const toggleSidebar=()=>{
-  const expanded=root.dataset.atSidebar==='expanded';
-  if(window.AutoTaxMobileNav?.setExpanded)
-   window.AutoTaxMobileNav.setExpanded(!expanded);
-  else root.dataset.atSidebar=expanded?'collapsed':'expanded';
-  syncNavState();
- };
- edge.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();toggleSidebar();});
+ // R86: The mobile/desktop sidebar controller is the SOLE click owner.
+ // This presentation module only observes the committed open/closed state.
  new MutationObserver(syncNavState).observe(root,{
   attributes:true,attributeFilter:['data-at-sidebar']
  });
@@ -55,7 +48,7 @@
   const available=greet.clientWidth-14;
   const needed=text.scrollWidth;
   const excess=Math.max(0,needed-Math.max(0,available));
-  greet.style.setProperty('--at-side-greet-overflow',excess+'px');
+  greet.style.setProperty('--at-side-greet-translate',(-excess)+'px');
   greet.classList.toggle('is-long',excess>3);
   greet.title=text.textContent;
  };
@@ -83,7 +76,6 @@
  syncAvatar();syncName();
  // HTML default open keeps the original native <details> interaction.
  // If other menus were initialized first, reopen settings once on startup.
- if(settings&&!settings.open)settings.open=true;
  // One measurement loop for all four text-only Settings buttons.
  // Measure each button independently: long text moves only if clipped.
  let toolMeasureScheduled=false;
@@ -107,7 +99,7 @@
      const cs=getComputedStyle(control);
      const padding=(parseFloat(cs.paddingLeft)||0)+(parseFloat(cs.paddingRight)||0);
      const excess=Math.max(0,label.scrollWidth-(control.clientWidth-padding-2));
-     control.style.setProperty('--at-action-overflow',excess+'px');
+     control.style.setProperty('--at-action-translate',(-excess)+'px');
      control.classList.toggle('is-marquee',excess>2);
    }
  };
@@ -135,28 +127,39 @@
    // Only accounts owning an active MST package see the sidebar sharing entry.
  // Invitation membership alone never grants access to this menu.
  const shareEntry=document.querySelector('#atSettingsSection [data-at-go="settings-share"]');
- let shareGateSequence=0;
+ let shareGateSequence=0,knownUser='';
  const refreshShareEntry=async()=>{
-   if(!shareEntry)return;
-   const ticket=++shareGateSequence;
-   shareEntry.hidden=true;
-   const client=window.AutoTaxSharedClient;
-   if(!client)return;
-   try{
-     const {data:{session}}=await client.auth.getSession();
-     if(!session?.user?.id)return;
-     const {data,error}=await client.rpc('autotax_share_capacity_v1');
-     if(ticket!==shareGateSequence||error)return;
-     shareEntry.hidden=!(Number(data)>0);
-   }catch{shareEntry.hidden=true}
+  if(!shareEntry)return;
+  const ticket=++shareGateSequence;
+  const client=window.AutoTaxSharedClient;
+  if(!client)return;
+  try{
+   const {data:{session}}=await client.auth.getSession();
+   if(ticket!==shareGateSequence)return;
+   const id=session?.user?.id||'';
+   if(id!==knownUser){
+    knownUser=id;
+    // Never flash a previous account's MST menu during a new login.
+    shareEntry.hidden=true;
+   }
+   if(!id){shareEntry.hidden=true;return}
+   const {data,error}=await client.rpc('autotax_share_capacity_v1');
+   if(ticket!==shareGateSequence)return;
+   // Keep the last stable state during temporary API errors.
+   if(!error)shareEntry.hidden=!(Number(data)>0);
+  }catch{
+   // A transient focus/session read failure must not blink a visible menu.
+  }
  };
- shareEntry&&(shareEntry.hidden=true);
  document.addEventListener('autotax-web-account-ready',()=>void refreshShareEntry());
  document.addEventListener('autotax-share-entitlement-changed',()=>void refreshShareEntry());
- window.addEventListener('focus',()=>void refreshShareEntry());
  window.AutoTaxSharedClient?.auth?.onAuthStateChange(event=>{
-   if(event==='SIGNED_OUT'){shareGateSequence++;if(shareEntry)shareEntry.hidden=true}
-   else if(event==='SIGNED_IN'||event==='TOKEN_REFRESHED')void refreshShareEntry();
+  if(event==='SIGNED_OUT'){
+   shareGateSequence++;knownUser='';
+   if(shareEntry)shareEntry.hidden=true;
+  }else if(event==='SIGNED_IN'||event==='TOKEN_REFRESHED'){
+   void refreshShareEntry();
+  }
  });
  void refreshShareEntry();
 })();

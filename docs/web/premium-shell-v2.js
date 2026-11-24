@@ -271,7 +271,7 @@
   if(inboxDialog?.open){closeInbox();event.preventDefault();return;}
   if(mobile()&&root.dataset.atSidebar==='expanded'){closeMobile();event.preventDefault()}
  });
- window.addEventListener('resize',()=>setExpanded(!mobile()&&root.dataset.atSidebar!=='collapsed'));
+ // The single sidebar controller owns breakpoint changes; no duplicate resize writer.
  setExpanded(!mobile());
  setActive('overview');
  // Direct links now open the relevant account panel within the Web/Lite

@@ -66,13 +66,23 @@ const rawInvoice=(row={},detail=null,lookup={})=>({
  providerInvoiceId:lookup.providerInvoiceId||'',
  qrcode:lookup.qrCode||''
 });
+// Reject object-valued metadata (DLHDon can be a parsed XML object).
+// It must not mask a real issuer document ID recovered from XML or the row.
+function issuerDocumentId(...candidates){
+ for(const value of candidates){
+  if(typeof value!=='string')continue;
+  const id=value.trim();
+  if(/^[A-Za-z0-9_-]{6,180}$/.test(id))return id;
+ }
+ return '';
+}
 function enrich(row,detail,base={}){
  const source=xmlIssuerReferences(detail);
  const result={...base,
   code:base.code||source.code||source.secretCode||'',
   secretCode:base.secretCode||source.secretCode||'',
   link:base.link||source.link||'',
-  providerInvoiceId:base.providerInvoiceId||source.providerInvoiceId||'',
+  providerInvoiceId:issuerDocumentId(base.providerInvoiceId,source.providerInvoiceId,detail?.head?.providerInvoiceId,detail?.head?.idhhdon,row?.providerInvoiceId),
   qrCode:base.qrCode||source.qrCode||''};
  const core=window.InvoiceCore;
  if(!core?.normalizeInvoice)return result;
@@ -120,7 +130,7 @@ function enrich(row,detail,base={}){
   result.link=safeUrl(result.link)||isTrustedOfficial(provider.lookupUrl)||'';
   result.code=String(result.code||parsed.lookupCode||result.secretCode||'').trim().slice(0,300);
   result.secretCode=String(result.secretCode||'').trim().slice(0,150);
-  result.providerInvoiceId=result.providerInvoiceId||parsed.providerInvoiceId||'';
+  result.providerInvoiceId=issuerDocumentId(result.providerInvoiceId,parsed.providerInvoiceId);
   result.directPdfUrl=isTrustedOfficial(provider.directPdfUrl)||'';
   if(!result.link&&result.providerId==='misa')result.link='https://www.meinvoice.vn/tra-cuu/';
  }catch(error){console.warn('[AutoTax] Registry PDF lookup:',error?.message||error)}

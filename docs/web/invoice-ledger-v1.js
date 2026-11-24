@@ -278,8 +278,9 @@ function init(callbacks){
  $('atLedgerExcelConfig').addEventListener('click',()=>{ $('atLedgerSettings').open=false;void openExcel() });
  $('atLedgerClearTags').addEventListener('click',()=>{bulkTagClear=true;draftTags=[];drawTags()});
  $('atLedgerClearFilters').addEventListener('click',()=>{reset();api.refresh()});
- $('atLedgerBulkExpense').addEventListener('click',()=>{$('atLedgerActions').open=false;openExpense(api.picked())});
- $('atLedgerBulkTags').addEventListener('click',()=>{$('atLedgerActions').open=false;openTags(api.picked())});
+ $('atLedgerBulkExpense').addEventListener('click',()=>{const picked=api.picked();$('atLedgerActions').open=false;if(!showExpense){$('atLedgerExpenseToggle').checked=true;showExpense=true;optionalCol('expense',true)}openExpense(picked)});
+ $('atLedgerBulkTags').addEventListener('click',()=>{const picked=api.picked();$('atLedgerActions').open=false;if(!showTags){$('atLedgerTagsToggle').checked=true;showTags=true;api.refresh()}openTags(picked)});
+ $('exportPdfXmlPairs').addEventListener('click',async()=>{if(api.app()?.busy()||window.AutoTaxTier?.free_only)return;$('atLedgerActions').open=false;try{await api.app().exportInvoicePairs(api.picked())}catch(e){api.app()?.show(e.message||String(e))}});
  bindExcel();
  const viewportChanged=()=>{placePopover();if($('atLedgerExcelDialog').open)syncExcelViewport()};
  window.addEventListener('resize',viewportChanged,{passive:true});window.addEventListener('scroll',viewportChanged,{passive:true,capture:true});

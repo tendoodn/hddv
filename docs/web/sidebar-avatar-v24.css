@@ -40,14 +40,14 @@ html.at-workspace-route #atSidebar .at-side-greeting span {
   display:inline-block!important;width:max-content!important;white-space:nowrap!important;max-width:none!important;
 }
 html.at-workspace-route #atSidebar .at-side-greeting.is-long span{
-  animation:atSideGreetingMarquee var(--at-side-greet-duration,11s) linear infinite;
+  animation:atSideGreetingMarquee var(--at-side-greet-duration,11s) ease-in-out infinite alternate!important;animation-play-state:running!important;
 }
 @keyframes atSideGreetingMarquee{
-  0%,10%{translate:0 0}
-  90%,100%{translate:var(--at-side-greet-translate,0px) 0}
+  0%,10%{transform:translate3d(0,0,0)}
+  90%,100%{transform:translate3d(var(--at-side-greet-translate,0px),0,0)}
 }
 @media(prefers-reduced-motion:reduce){
-  html.at-workspace-route #atSidebar .at-side-greeting.is-long span{animation:none}
+  html.at-workspace-route #atSidebar .at-side-greeting.is-long span{animation:none!important}
 }
 /* One geometry source shared with the actual sidebar/rail CSS.
  * No layout polling, delayed JS reposition or initial F5 jump. */
@@ -446,3 +446,5 @@ html.at-workspace-route:not(.autotax-auth-gated)[data-at-sidebar="collapsed"]
  #atSidebar #atSettingsSection .at-side-settings-tools{
  display:none!important;
 }
+
+html.at-workspace-route[data-at-sidebar="expanded"]:not(.autotax-auth-gated) #atSidebar #atSideLogout{width:fit-content!important;max-width:100%!important;min-height:38px!important;height:38px!important;min-width:0!important;padding:6px 10px!important;gap:5px!important;align-self:flex-start;justify-content:center!important;white-space:nowrap!important}

@@ -41,12 +41,14 @@ function resetSecret(){const field=$('atEditPassword'),toggle=$('atEditPasswordT
 const button=(text,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.addEventListener('click',fn);return b};
 let marqueeFrame=0;
 function measureMstMarquee(){
- cancelAnimationFrame(marqueeFrame);
+ if(marqueeFrame)return;
  marqueeFrame=requestAnimationFrame(()=>{
+  marqueeFrame=0;
   const e=$('atSelectedMstText'),p=e.parentElement;
   const style=getComputedStyle(p),available=p.clientWidth-parseFloat(style.paddingLeft||0)-parseFloat(style.paddingRight||0);
   const travel=Math.max(0,Math.ceil(Math.max(e.scrollWidth,e.offsetWidth)-available));
   if(available<=0)return;
+  if(e.dataset.travel===String(travel))return;e.dataset.travel=String(travel);
   e.style.setProperty('--at-mst-travel',(-travel)+'px');
   e.style.setProperty('--at-mst-duration',Math.max(5,travel/24+2)+'s');
   e.classList.toggle('at-query-scroll',travel>1);

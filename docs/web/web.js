@@ -82,7 +82,7 @@ const syncTierUi=tier=>{
    mstInput.title='MST TRACUU đã khóa, không thể đổi';
   }else mstInput.removeAttribute('title');
  }
- for(const id of ['exportAllZip','exportExcel','exportXml','exportHtml','exportPdf','resyncInvoices']){
+ for(const id of ['exportAllZip','exportExcel','exportXml','exportHtml','exportPdf','resyncInvoices','exportPdfXmlPairs']){
   const el=$(id);if(!el)continue;el.hidden=free;el.disabled=free||busy;
  }
  document.dispatchEvent(new CustomEvent('autotax-tier-change',{detail:{tier:window.AutoTaxTier}}));
@@ -207,7 +207,7 @@ const busyState=(value,keepLog=false,success=false)=>{busy=!!value;document.disp
   if(spinner)spinner.hidden=!value;
   const active=$('downloadConsoleActive');if(active)active.hidden=!value;
   $('progress').hidden=!value&&!keepLog;if(value){$('progressLog').replaceChildren();progressIndex=0;progress('> autotax scan --live');progress('Đang khởi tạo phiên quét…');$('stopBtn').textContent='Dừng'}else if(keepLog){$('stopBtn').textContent='Đóng'}$('searchBtn').disabled=false;$('searchBtn').textContent=value?'Dừng':'Tìm kiếm';
-  for(const id of ['exportAllZip','exportExcel','exportXml','exportHtml','exportPdf','resyncInvoices'])if($(id))$(id).disabled=!!value||isTracuuOnly();};
+  for(const id of ['exportAllZip','exportExcel','exportXml','exportHtml','exportPdf','resyncInvoices','exportPdfXmlPairs'])if($(id))$(id).disabled=!!value||isTracuuOnly();};
 const govSession={get token(){return govtToken}};
 window.WebTaxState=govSession;
 const showGatewayHelp=visible=>{$('gdtConnectionHelp').hidden=!visible;};
@@ -1215,10 +1215,17 @@ async function resyncInvoices(items){
  await search(null,{forceXml:true});
 }
 async function resyncInvoice(row){return resyncInvoices([row]);}
-async function exportInvoicePair(row){
- const current=rowTaskGuard(row);stopped=false;busyState(true);let success=false;
+async function exportInvoicePair(row){return exportInvoicePairs([row])}
+async function exportInvoicePairs(items){
+ if(!Array.isArray(items)||!items.length)throw Error('Chưa có hóa đơn để tải.');
+ const unique=[...new Map(items.map(row=>[idOf(row),row])).values()];
+ for(const row of unique)rowTaskGuard(row);
+ const current=rowTaskGuard(unique[0]);stopped=false;busyState(true);let success=false;
  try{
   await window.AutoTaxHeavy.ensureExport('pdf');
+  const output=[];const used=new Set();
+  for(const row of unique){
+  if(!current())throw Error('Phiên tra cứu đã thay đổi.');
   const d=await window.WebInvoiceApp.fetchDetail(row);
   if(!(d?.xml instanceof Uint8Array)||!d.xml.length)throw Error('Chưa có XML gốc hợp lệ, hãy đồng bộ lại.');
   if(!current())throw Error('Phiên tra cứu đã thay đổi.');
@@ -1228,7 +1235,12 @@ async function exportInvoicePair(row){
   if(!/^(?:\d{10}|\d{12}|\d{13})$/.test(seller)||!series||!number)throw Error('Thiếu ký hiệu, số hóa đơn hoặc MST người bán.');
   const name=series+number+'_'+seller;
   const zip=window.Zip.writeZip([{name:p.name.split('/').pop(),data:p.data},{name:name+'.xml',data:d.xml}]);
-  await saveFile(name+'.zip',zip,'application/zip');success=true;show('Đã tải PDF+XML: '+name+'.zip',true);
+  let zipName=name+'.zip',i=2;while(used.has(zipName)){zipName=name+'_'+i+'.zip';i++;}used.add(zipName);
+  output.push({name:zipName,data:zip});
+  }
+  if(!current())throw Error('Phiên tra cứu đã thay đổi.');
+  const filename=output.length===1?output[0].name:'PDF_XML_'+safe(currentSearchMst()||govtMst)+'.zip';
+  await saveFile(filename,output.length===1?output[0].data:window.Zip.writeZip(output),'application/zip');success=true;show('Đã tải PDF+XML: '+output.length+' hóa đơn.',true);
  }finally{busyState(false,true,success)}
 }
 // Shared in-page adapter: export and stock tools use the exact same invoice rows
@@ -1244,7 +1256,7 @@ window.WebInvoiceApp={
  refreshAccount,
  searchedBothKinds:()=>searchedBothKinds,
  busy:()=>busy,
- busyState,progress,show,download,saveFile,loadDetails,resyncInvoice,resyncInvoices,exportInvoicePair,
+ busyState,progress,show,download,saveFile,loadDetails,resyncInvoice,resyncInvoices,exportInvoicePair,exportInvoicePairs,
  startTask:()=>{stopped=false;busyState(true);show('')},
  async fetchDetail(row){
   if(!row)throw Error('Không tìm thấy hóa đơn.');

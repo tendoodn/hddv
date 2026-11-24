@@ -407,7 +407,7 @@ html[data-at-theme="dark"] body .result-page-nav :is(.result-page-size-label,#re
 #mstPermissionManageLink:focus-visible,#mstPermissionRequiredClose:focus-visible{outline:3px solid #fda4af;outline-offset:2px}
 @media(max-width:580px){.invoice-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
  .invoice-stats>div{padding:11px 10px}
- .invoice-stats strong{font-size:clamp(14px,4vw,18px)}}
+ .invoice-stats strong{font-size:clamp(16.8px,4.8vw,21.6px)}}
 
 /* Topic-focused, readable guidance is visible to people and search engines. */
 .autotax-guide{margin:22px 0 5px;padding:20px clamp(13px,3vw,25px);
@@ -585,7 +585,7 @@ body.autotax-web-main::after{content:none!important}
     font-size:11px!important;margin:0 0 4px!important;line-height:1.25!important;
   }
   body.autotax-web-main #results .invoice-stats strong {
-    font-size:clamp(15px,1.6vw,20px)!important;line-height:1.12!important;
+    font-size:clamp(45px,4.8vw,60px)!important;line-height:1.12!important;
     margin:0!important;
   }
   body.autotax-web-main #results .invoice-stats .k-ratio-source {
@@ -992,3 +992,5 @@ body.autotax-web-main #results .table-wrap{
 html[data-at-theme="light"] body.autotax-web-main #results .table-wrap{
  box-shadow:0 18px 44px rgba(33,48,76,.18),0 4px 12px rgba(33,48,76,.08);
 }
+
+@media(max-width:1023px),(pointer:coarse){body.autotax-web-main #results .invoice-stats strong{font-size:clamp(16.8px,4.8vw,21.6px)!important;line-height:1.2!important}}

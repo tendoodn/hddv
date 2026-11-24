@@ -121,7 +121,7 @@ function updateScope(){
   selectAll.checked=!!page.length&&page.every(k=>checked.has(k));
   selectAll.indeterminate=!!page.length&&page.some(k=>checked.has(k))&&!page.every(k=>checked.has(k));
  }
- $('selectionCount').textContent='Đã tick '+selected+'/'+shown.length+
+ if($('selectionCount'))$('selectionCount').textContent='Đã tick '+selected+'/'+shown.length+
   ' · sẽ xuất '+pickedRows().length+' hóa đơn ('+
   (selected?'đã tick':'toàn bộ đang hiển thị')+')';
 }

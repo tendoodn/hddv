@@ -34,8 +34,8 @@ test('APK uses Android scoped storage, not unrestricted media filesystem permiss
 });
 test('Gradle has independent Full and Lite variants, source version 1.3.0.1',()=>{
  const gradle=read('app/build.gradle');
- assert.match(gradle,/versionName '1\.3\.0\.1'/);
- assert.match(gradle,/versionCode 1300100/);
+ assert.match(gradle,/versionName '1\.3\.0\.3\.b'/);
+ assert.match(gradle,/versionCode 1300302/);
  assert.match(gradle,/full\s*\{/);
  assert.match(gradle,/lite\s*\{/);
 });

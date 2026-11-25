@@ -68,7 +68,9 @@ for edition in lite full; do
   if [[ "$edition" == lite ]]; then name="AutoTax_Lite_V1.3.0.3.b.apk";else name="AutoTax_V1.3.0.3.b.apk";fi
   "$SIGN" sign --key "$WORK/private-key.pem" --cert "$WORK/signing-cert.pem" \
     --out "$ROOT/apk-dist/$name" "$WORK/$edition-aligned.apk"
-  "$SIGN" verify --verbose --print-certs "$ROOT/apk-dist/$name" | grep -E 'Verified|certificate SHA-256 digest' || exit 35
+  verify_output="$("$SIGN" verify --verbose --print-certs "$ROOT/apk-dist/$name")"
+  printf '%s\n' "$verify_output" | grep -E 'Verified|certificate SHA-256 digest'
+  printf '%s\n' "$verify_output" | grep -q '3ee230d0a99c57160d4b84115682152de7485ae6e07d002ad3b9241951cdb8e9' || exit 35
   test -s "$ROOT/apk-dist/$name"
 done
 # Export a lossless textual APK transport for connected artifact handoff.

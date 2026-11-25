@@ -1,5 +1,12 @@
 # AutoTax Cloud XML Sync checkpoint
 
+## 2026-11-26 05:00 · Asia/Ho_Chi_Minh
+
+- Latest tested code commit on `tendoodn/hddv:feature/cloud-xml-sync` is `ba741863ead0f4e05f2eedf62d42bdcb73afe220`. A forced interleaving reproduced a false 409 when an identical upload published between the other request's latest-revision lookup and reservation insert. On contention the Worker now recognizes the winning hash and exact next revision and rechecks the caller's grant before returning `unchanged`. Different XML still conflicts; revoked grants are denied.
+- `bash cloudflare/xml-sync/verify-local.sh` reported 67 JavaScript results and 9 SQLite tests passing. The XMLDSig suite passed 7 tests. The Miniflare D1/R2 round trip passed with two parallel uploads, one published revision, one R2 object, unchanged byte quota on replay and exact download bytes. `git diff --check` passed.
+- GitHub returned zero PR workflow runs for the code SHA. No branch-push workflow applies. Vercel APK preview was blocked by project collaboration settings. [Vercel preview status](https://vercel.com/hddv/autotax-apk-build/5YYb9xQ7JGPLTk2UywBWSPDAF8Xb)
+- Codex Cloud still has no Cloudflare staging credentials or configured identity. `tendoodn/tax:main` matches `4543f77ed81d09cd550ba498618d6d26bde7228f` and the development branch is absent. Supabase staging was unchanged in this session.
+
 ## 2026-11-26 04:00 · Asia/Ho_Chi_Minh
 
 - Latest tested code commit on `tendoodn/hddv:feature/cloud-xml-sync` is `fcda038a3fec9e06ed89d33475cb78a846e80933`. Local workerd reproduced a 503 before the first grant service request because Workers rejects `redirect: 'error'`. The storage and grant Workers now use manual redirect handling for all three subrequests and reject redirects without forwarding the request to another destination.
@@ -32,6 +39,6 @@
 
 ## Next session
 
-Read the current HEAD, `PHASE2C.md`, `STAGING-RUNBOOK.md`, and the actual Worker and Add-on source. Stay in Phase 2C until the staging gates are evidenced. Verify the staging account, existing resources, scoped permissions, and approved budget before remote Cloudflare operations. Verify the staging RPC with a real fixture sign-out and confirm the private schema is outside the Data API exposure list. Run the staging cases for D1 rollback and concurrent reservations, R2 conditional writes and metadata, and live rights/revocation with synthetic invoices and test accounts. Local follow-up can exercise concurrent upload requests and grant Worker bindings under workerd. Approved genuine-format samples, issuer trust and revocation policy remain necessary before selecting a production XMLDSig profile.
+Read the current HEAD, `PHASE2C.md`, `STAGING-RUNBOOK.md`, and the actual Worker and Add-on source. Stay in Phase 2C until the staging gates are evidenced. Verify the staging account, existing resources, scoped permissions, and approved budget before remote Cloudflare operations. Verify the staging RPC with a real fixture sign-out and confirm the private schema is outside the Data API exposure list. Run the staging cases for D1 rollback and concurrent reservations, R2 conditional writes and metadata, and live rights/revocation with synthetic invoices and test accounts. Local follow-up can exercise the real grant Worker and its outbound Auth/RPC calls under workerd with mocked Supabase responses. Approved genuine-format samples, issuer trust and revocation policy remain necessary before selecting a production XMLDSig profile.
 
 Use private R2 for XML, Workers for authorization and synchronization, D1 for metadata, and IndexedDB for the client cache. Preserve the current PDF flow. Do not store XML in Supabase or call the Tax API again for XML already in Cloud. Use the development branch, protect credentials and customer data, and keep spending within the approved scope.

@@ -42,10 +42,10 @@
   const p=period(),base=p.mst+'_'+p.from+'_'+p.to;
   return {
    excel:'Bang_ke_chi_tiet_'+base+'.xlsx',
-   xml:'XML_'+base+'.zip',html:'HTML_'+base+'.zip',
+   xml:p.mst+'_xml.zip',html:p.mst+'_html.zip',
    pdfTax:'PDF_Dung_Tu_Thue_'+base+'.zip',
-   pdf:'PDF_'+base+'.zip',
-   all:'Tai_tat_ca_'+base+'.zip'
+   pdf:p.mst+'_pdf.zip',
+   all:p.mst+'_tat_ca.zip'
   };
  }
  function isKind(file,kind){
@@ -125,8 +125,9 @@
   if(label==='excel'){
    const x=group(files,'excel');
    if(x.length!==1)throw Error('Mỗi lần xuất Excel cần đúng một tệp XLSX.');
-   await storage.saveRootFile(output.excel,x[0].data,MIME_XLSX);
-   return output.excel;
+   const bookName=/^Bang_ke_chi_phi_/i.test(x[0].name)?output.excel.replace('chi_tiet','chi_phi'):output.excel;
+   await storage.saveRootFile(bookName,x[0].data,MIME_XLSX);
+   return bookName;
   }
   if(label==='all'||label==='TatCa'){
    const books=group(files,'excel');
@@ -160,7 +161,7 @@
      while(used.has(name.toLowerCase()))name=stem+'_'+n+++ext;
      used.add(name.toLowerCase());normalized.push({name,data:file.data});
     }
-    all.push({name:'PDF_'+[period().mst,period().from,period().to].join('_')+'.zip',data:window.Zip.writeZip(normalized)});
+    all.push({name:output.pdf,data:window.Zip.writeZip(normalized)});
    }
    for(const f of files)if(/\.xlsx$/i.test(f.name)&&!isKind(f,'excel'))all.push({name:basename(f.name),data:f.data});
    await storage.saveRootArchive(output.all,window.Zip.writeZip(all));

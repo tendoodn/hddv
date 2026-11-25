@@ -52,19 +52,19 @@ async function ensureCommon(){
   await load('xlsx.js?v=20261123-excel-r63-3');
   await load('workbook-fast-v120.js?v=20261123-excel-r63-3');
   await load('report.js?v=20261125-r126');
-  await load('export-zip.js?v=20261120-symbol-zeros-21');
+  await load('export-zip.js?v=20261125-1303b');
  })().catch(error=>{common=null;throw error});
  return common;
 }
 async function ensureExport(kind){
  if(kind==='stock'){
   await load('xlsx.js?v=20261123-excel-r63-3');
-  await load('export-zip.js?v=20261120-symbol-zeros-21');
+  await load('export-zip.js?v=20261125-1303b');
   return;
  }
  await ensureCommon();
  if(kind==='pdf'||kind==='pdfTax'||kind==='all'){
-  if(!pdf)pdf=load('web-pdf.js?v=20261124-ledger-v2').catch(error=>{pdf=null;throw error});
+  if(!pdf)pdf=load('web-pdf.js?v=20261125-1303b').catch(error=>{pdf=null;throw error});
   await pdf;
  }
 }

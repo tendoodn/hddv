@@ -1094,8 +1094,7 @@ async function exportFileCore(kind,excelOptions=null){
  const label={excel:'Excel',xml:'XML',html:'HTML',pdf:'PDF'}[kind]||kind;
  progress('Bắt đầu tải '+targetRows.length+' hóa đơn · '+label+'…');
  try{
-  const stamp=(readVnDate('fromDate')||'').replace(/-/g,'')+'_'+(readVnDate('toDate')||'').replace(/-/g,'')+
-   (kind==='excel'&&excelOptions?.full?'_tat_ca':kind==='excel'&&excelOptions?.expenseOnly?'_chi_phi':(window.WebResults?.exportSuffix?.()||''));
+  const stamp=window.AutoTaxPdfNames.date(readVnDate('fromDate'))+'_'+window.AutoTaxPdfNames.date(readVnDate('toDate'));
   const fileBase='AutoTax_'+safe(govtMst)+'_'+stamp;
   let detailMap=new Map();
   if(kind==='xml'||(kind==='excel'&&(!excelOptions||excelOptions.details||excelOptions.hdkd||excelOptions.reduction||excelOptions.lists)))detailMap=await loadDetails(targetRows,{retryIncomplete:kind==='excel',includeErrors:kind==='excel'});
@@ -1110,7 +1109,7 @@ async function exportFileCore(kind,excelOptions=null){
    });
    if(!book.length)throw Error('Không có sheet phù hợp với lựa chọn. Hãy chọn thêm loại bảng kê.');
    window.Report.projectDetailColumns?.(book,window.AutoTaxInvoiceLedger?.savedExcelColumns());
-   await saveFile('Bang_ke_chi_tiet_'+safe(govtMst)+'_'+stamp+'.xlsx',await window.AutoTaxFastWorkbook.build(book),
+   await saveFile((excelOptions?.expenseOnly?'Bang_ke_chi_phi_':'Bang_ke_chi_tiet_')+safe(govtMst)+'_'+stamp+'.xlsx',await window.AutoTaxFastWorkbook.build(book),
     'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
    show('Đã tạo Excel '+book.length+' sheet.'+
     (incomplete.length?' CẢNH BÁO: '+incomplete.length+' hóa đơn thiếu chi tiết, xem sheet Chi tiết chưa đầy đủ.':'')+
@@ -1124,7 +1123,7 @@ async function exportFileCore(kind,excelOptions=null){
       if(!/\.xml$/i.test(name))continue;
       const issue=Report.dateVN(det?.head?.seller?.time||det?.head?.signatureTime||det?.head?.nlap||row.tdlap).split('/').join('');
       const seller=String(det?.head?.nbmst||row.nbmst||'KhongMST').replace(/[^0-9]/g,'')||'KhongMST';
-      z.push({name:safe(seller+'_'+(row.khhdon||'KhongKyHieu')+'_'+(row.shdon||'KhongSo'))+'.xml',data});
+      z.push({name:window.AutoTaxPdfNames.fileName(row,det?.head,'xml',seller),data});
     }
    }
    if(!z.length)throw Error('Không tìm thấy XML gốc từ cổng Thuế trong danh sách hóa đơn. Không xuất dữ liệu giả.');
@@ -1138,7 +1137,7 @@ async function exportFileCore(kind,excelOptions=null){
     if(!inv?.files)continue;
     const issue=Report.dateVN(inv?.head?.seller?.time||inv?.head?.signatureTime||inv?.head?.nlap||row.tdlap).split('/').join('');
     const seller=String(inv?.head?.nbmst||row.nbmst||'KhongMST').replace(/[^0-9]/g,'')||'KhongMST';
-    const prefix=safe(seller+'_'+(row.khhdon||'KhongKyHieu')+'_'+(row.shdon||'KhongSo'));
+    const prefix=window.AutoTaxPdfNames.stem(row,inv?.head,seller);
     for(const [name,data] of Object.entries(inv.files)){
      if(/\.(?:xml|pdf)$/i.test(name))continue;
      await saveFile('html/'+prefix+'/'+name,data,'text/html');n++;
@@ -1261,13 +1260,13 @@ async function exportInvoicePairs(items){
   if(!current())throw Error('Phiên tra cứu đã thay đổi.');
   const seller=String(d.head?.nbmst||row.nbmst||'').replace(/\D/g,''),series=String(d.head?.khhdon||row.khhdon||'').replace(/[^0-9A-Za-z]/g,''),number=String(d.head?.shdon??row.shdon??'').replace(/\D/g,'');
   if(!/^(?:\d{10}|\d{12}|\d{13})$/.test(seller)||!series||!number)throw Error('Thiếu ký hiệu, số hóa đơn hoặc MST người bán.');
-  const name=series+number+'_'+seller;
+  const name=window.AutoTaxPdfNames.stem(row,d.head,seller);
   const zip=window.Zip.writeZip([{name:p.name.split('/').pop(),data:p.data},{name:name+'.xml',data:d.xml}]);
   let zipName=name+'.zip',i=2;while(used.has(zipName)){zipName=name+'_'+i+'.zip';i++;}used.add(zipName);
   output.push({name:zipName,data:zip});
   }
   if(!current())throw Error('Phiên tra cứu đã thay đổi.');
-  const filename=output.length===1?output[0].name:'PDF_XML_'+safe(currentSearchMst()||govtMst)+'.zip';
+  const filename=output.length===1?output[0].name:safe(currentSearchMst()||govtMst)+'_pdf_xml.zip';
   await saveFile(filename,output.length===1?output[0].data:window.Zip.writeZip(output),'application/zip');success=true;show('Đã tải PDF+XML: '+output.length+' hóa đơn.',true);
  }finally{busyState(false,true,success)}
 }

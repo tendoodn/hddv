@@ -6,6 +6,18 @@ export async function requestPasswordReset(auth,email){
  return {error:false,message:'Nếu email đã đăng ký, anh/chị sẽ nhận được liên kết đặt lại mật khẩu. Hãy kiểm tra cả mục Spam.'};
 }
 
+export async function temporaryPasswordRequest(auth,body){
+ const {data,error}=await auth.getSession();
+ if(error||!data?.session)return {ok:false,code:'session'};
+ const response=await fetch('/tp/_password',{
+  method:body?'POST':'GET',
+  headers:{Authorization:'Bearer '+data.session.access_token,'Content-Type':'application/json'},
+  body:body?JSON.stringify(body):undefined
+ });
+ const result=await response.json().catch(()=>({code:'upstream'}));
+ return {ok:response.ok,code:result.code};
+}
+
 export function bindPasswords({auth,newAuth,getUser,toast}){
  const $=id=>document.getElementById(id);
  const dialog=$('passwordDialog');
@@ -25,12 +37,18 @@ export function bindPasswords({auth,newAuth,getUser,toast}){
   account=user;
   form.reset();
   const forgot=next==='forgot';
-  $('passwordTitle').textContent=forgot?'Quên mật khẩu':next==='recover'?'Đặt lại mật khẩu':'Đổi mật khẩu';
+  $('passwordTitle').textContent={
+   forgot:'Quên mật khẩu',recover:'Đặt lại mật khẩu',change:'Đổi mật khẩu',
+   issue:'Cấp mật khẩu tạm cho CTV',rotate:'Đổi mật khẩu tạm để tiếp tục'
+  }[next];
   $('passwordAccount').hidden=!user?.email;
   $('passwordAccount').textContent=user?.email||'';
-  $('savePassword').textContent=forgot?'Gửi liên kết qua email':'Lưu mật khẩu';
+  $('savePassword').textContent=forgot?'Gửi liên kết qua email':next==='issue'?'Cấp mật khẩu tạm':'Lưu mật khẩu';
+  $('closePassword').textContent=next==='rotate'?'Đăng xuất':'×';
+  $('closePassword').setAttribute('aria-label',next==='rotate'?'Đăng xuất':'Đóng');
+  $('currentPasswordLabel').textContent=next==='rotate'?'Mật khẩu tạm':'Mật khẩu hiện tại';
   setField('email','recoveryEmailWrap',forgot);
-  setField('current_password','currentPasswordWrap',next==='change');
+  setField('current_password','currentPasswordWrap',next==='change'||next==='rotate');
   setField('new_password','newPasswordWrap',!forgot);
   setField('confirm_password','confirmPasswordWrap',!forgot);
   if(forgot)field('email').value=$('authForm').elements.namedItem('email').value.trim();
@@ -47,8 +65,14 @@ export function bindPasswords({auth,newAuth,getUser,toast}){
   const user=getUser();
   if(user?.email)open('change',user);
  });
- $('closePassword').addEventListener('click',()=>dialog.close());
- dialog.addEventListener('cancel',event=>{if($('savePassword').disabled)event.preventDefault()});
+ $('closePassword').addEventListener('click',async()=>{
+  if(mode==='rotate'){
+   const {error}=await auth.signOut({scope:'local'});
+   if(error){message('Chưa đăng xuất được. Vui lòng thử lại.');return}
+  }
+  dialog.close();
+ });
+ dialog.addEventListener('cancel',event=>{if($('savePassword').disabled||mode==='rotate')event.preventDefault()});
  dialog.addEventListener('close',()=>{
   if(dialog.open)return;
   form.reset();
@@ -68,8 +92,38 @@ export function bindPasswords({auth,newAuth,getUser,toast}){
     return;
    }
    const password=field('new_password').value;
-   if(password.length<8||password!==field('confirm_password').value){
-    message('Mật khẩu mới cần ít nhất 8 ký tự và hai ô phải giống nhau.');
+   if(password.length<8||new TextEncoder().encode(password).length>72||password!==field('confirm_password').value){
+    message('Mật khẩu cần ít nhất 8 ký tự, tối đa 72 byte và hai ô phải giống nhau.');
+    return;
+   }
+   if(mode==='issue'||mode==='rotate'){
+    const issue=mode==='issue';
+    if(!issue&&password===field('current_password').value){
+     message('Mật khẩu mới phải khác mật khẩu tạm.');
+     return;
+    }
+    const result=await temporaryPasswordRequest(auth,issue?
+     {action:'issue',memberId:account?.user_id,password}:
+     {action:'rotate',temporary:field('current_password').value,password});
+    if(!result.ok){
+     message({
+      unavailable:'Cấp mật khẩu tạm chưa được kích hoạt trên máy chủ.',
+      temporary:'Mật khẩu tạm chưa đúng hoặc đã hết hiệu lực.',
+      password_rejected:'Mật khẩu không đáp ứng yêu cầu của HSTP.',
+      new_password:'Mật khẩu mới phải khác mật khẩu tạm.',
+      member:'CTV không còn trong nhóm.',
+      session:'Phiên đăng nhập đã hết hạn.'
+     }[result.code]||'Chưa lưu được mật khẩu. Vui lòng thử lại.');
+     return;
+    }
+    if(!issue){
+     const {error}=await auth.signOut({scope:'local'});
+     if(error){location.reload();return}
+     $('authForm').elements.namedItem('email').value=account?.email||'';
+    }
+    dialog.close();
+    toast(issue?'Đã cấp mật khẩu tạm. CTV phải đặt mật khẩu mới trước khi xem hồ sơ.':
+     'Đã đổi mật khẩu. Vui lòng đăng nhập lại bằng mật khẩu mới.');
     return;
    }
    let client=recoveryAuth;
@@ -108,7 +162,7 @@ export function bindPasswords({auth,newAuth,getUser,toast}){
   }
  });
 
- return async function acceptRecoveryLink(){
+ async function acceptRecoveryLink(){
   const url=new URL(location.href);
   const hash=new URLSearchParams(url.hash.slice(1));
   const recovery=hash.get('type')==='recovery'||url.searchParams.get('type')==='recovery';
@@ -135,5 +189,10 @@ export function bindPasswords({auth,newAuth,getUser,toast}){
   }catch{
    toast('Liên kết đặt lại mật khẩu đã hết hạn hoặc không hợp lệ. Vui lòng yêu cầu email mới.',true);
   }
+ }
+ return {
+  acceptRecoveryLink,
+  giveTemporaryPassword:member=>open('issue',member),
+  requireNewPassword:user=>open('rotate',user)
  };
 }

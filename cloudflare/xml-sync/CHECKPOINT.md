@@ -1,5 +1,12 @@
 # AutoTax Cloud XML Sync checkpoint
 
+## Web priority confirmed 2026-11-26 · Asia/Ho_Chi_Minh
+
+- The owner paused APK work and prioritized finishing Web. The Automation now targets `tendoodn/hddv:feature/cloud-xml-sync` for Web and its Cloud services. APK, Android/Lite and Add-on integration are deferred. Track CI/CD relevant to Web and Cloud XML.
+- Latest tested code commit is `a183a6b4706004c47a66647c142b1a6bb6c332eb`. The storage Worker supports an exact invoice identity lookup scoped to the caller's current vault and MST. It returns the latest original XML and SHA, rechecks authorization before returning a 404, and returns 503 when a published object is missing. Existing SHA-based downloads remain available.
+- Local verification passed 67 JavaScript results, 9 SQLite tests and the Workerd storage/grants round trip. Workerd tested latest revision, isolated vaults, wrong MST, revocation before a miss and a missing R2 object. GitHub returned zero PR workflow runs and no combined status specific to Web.
+- The same 7 cases failed in the Web PDF/XML regression command both before and after this change, with 11 passing. The baseline was `4e0b2c77d9039b01a211712b7e54479839e00691`. Command: `node --test --test-isolation=none cloudflare/pages/pdf-source.test.mjs cloudflare/pages/sold-xml-hkd-regression.test.mjs`. No browser or PDF source files changed here. The remote Web `main` head observed was `31e1a2b1d1778803486acb096885b2082bf96e75`; no branch merge was made.
+
 ## 2026-11-26 06:00 · Asia/Ho_Chi_Minh
 
 - Latest tested commit on `tendoodn/hddv:feature/cloud-xml-sync` is `4c0fae983c28f4b28cc7bab16095820d9c4ad4df`. The Miniflare round trip now uses the actual storage-to-grants Worker binding and a shared local D1 database. Outbound Supabase Auth and RPC requests are intercepted locally with synthetic responses.
@@ -46,6 +53,8 @@
 
 ## Next session
 
-Read the current HEAD, `PHASE2C.md`, `STAGING-RUNBOOK.md`, and the actual Worker and Add-on source. Stay in Phase 2C until the staging gates are evidenced. Verify the staging account, existing resources, scoped permissions, and approved budget before remote Cloudflare operations. Verify the staging RPC with a real fixture sign-out and confirm the private schema is outside the Data API exposure list. Run the staging cases for D1 rollback and concurrent reservations, R2 conditional writes and metadata, and live rights/revocation with synthetic invoices and test accounts. Local follow-up can run the bundled structural validator as a Workerd service and exercise D1/R2 maintenance fencing alongside the storage round trip. Approved genuine-format samples, issuer trust and revocation policy remain necessary before selecting a production XMLDSig profile.
+Read the current HEAD, `PHASE2C.md`, `STAGING-RUNBOOK.md`, and actual Web and Worker source. Prioritize the Web client slice with a default-disabled gate. Use the current IndexedDB cache first, then the authorized exact Cloud lookup. Verify SHA and invoice identity before restoring via `HDDT.invoiceFromXml` and write only to the active account/MST scope. Keep status distinct for Cloud miss, denied, unavailable, corrupt and cancelled. Enable Tax fallback only on an authorized, confirmed Cloud miss when Cloud is enabled and Tax access is allowed. Check both `primeInvoiceXml` and `loadDetails` and compare PDF regression with the Web baseline.
+
+Verify the Cloudflare staging account, resources, scoped permissions and approved budget before any remote operations. Verify the staging Supabase RPC with a fixture sign-out and the private schema exposure settings. Run staging D1/R2 recovery and live authorization cases before enabling Web. Approved genuine-format samples, issuer trust and revocation policy remain necessary before selecting a production XMLDSig profile.
 
 Use private R2 for XML, Workers for authorization and synchronization, D1 for metadata, and IndexedDB for the client cache. Preserve the current PDF flow. Do not store XML in Supabase or call the Tax API again for XML already in Cloud. Use the development branch, protect credentials and customer data, and keep spending within the approved scope.

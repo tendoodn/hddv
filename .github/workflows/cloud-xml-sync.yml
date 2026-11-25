@@ -1,0 +1,23 @@
+name: AutoTax Cloud XML local regression
+on:
+  push:
+    branches: [feature/cloud-xml-sync]
+    paths: ['cloudflare/xml-sync/**', '.github/workflows/cloud-xml-sync.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  local-fixtures:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Local policy, grants, Worker HTTP fixtures and SQLite
+        working-directory: cloudflare/xml-sync
+        run: |
+          node --check worker.mjs
+          node --check grant.mjs
+          node --test policy.test.mjs grant.test.mjs worker.test.mjs
+          python3 schema_test.py

@@ -1,0 +1,17 @@
+{
+  "name": "autotax-xml-grants-staging",
+  "main": "grant.mjs",
+  "compatibility_date": "2026-11-25",
+  "workers_dev": false,
+  "preview_urls": false,
+  "vars": {
+    "CLOUD_GRANTS_ENABLED": "disabled"
+  },
+  "d1_databases": [
+    {
+      "binding": "INDEX",
+      "database_name": "autotax-xml-staging",
+      "database_id": "REPLACE_WITH_APPROVED_STAGING_D1_ID"
+    }
+  ]
+}

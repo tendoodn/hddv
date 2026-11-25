@@ -47,23 +47,48 @@ async function upload(req,env,g,mst){
  if(!bytes.length)throw failure('invalid_xml',400);
  const identity=await validate(env,bytes,mst),sha=await digest(bytes);
  const latest=await stmt(env,'SELECT revision,sha256 FROM revisions WHERE vault_id=? AND mst=? AND identity=? ORDER BY revision DESC LIMIT 1',g.vaultId,mst,identity).first();
- if(latest?.sha256===sha)return json({state:'unchanged',identity,sha256:sha,revision:latest.revision});
+ if(latest?.sha256===sha){
+  const again=await grant(env,req,mst,'write');if(again.subject!==g.subject||again.vaultId!==g.vaultId)throw failure('cloud_access_denied',403);
+  return json({state:'unchanged',identity,sha256:sha,revision:latest.revision});
+ }
  if(Number(rev)!==(latest?.revision||0))throw failure('revision_conflict',409);
  const compressed=await bounded(new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip')),MAX_XML_BYTES+65536);
- const id=crypto.randomUUID(),key=g.vaultId+'/'+mst+'/'+sha+'.xml.gz';
- try{await stmt(env,'INSERT INTO uploads(id,vault_id,mst,identity,sha256,expected_revision,compressed_bytes,raw_bytes,object_key,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)',id,g.vaultId,mst,identity,sha,Number(rev),compressed.byteLength,bytes.byteLength,key,Date.now()).run()}
- catch(e){const msg=String(e?.message);if(/quota/.test(msg))throw failure('cloud_quota',409);if(/revision_conflict|UNIQUE constraint|object_pending/.test(msg))throw failure('upload_conflict_or_pending',409);throw failure('reservation_failed',503)}
- // Reservation is intentionally retained if the R2 put or finalization fails.
+ const key=g.vaultId+'/'+mst+'/'+sha+'.xml.gz';
+ // Exact retries reuse the original reservation. No timeout-based release or blind deletion.
+ const lookupPending=()=>stmt(env,"SELECT id,sha256,expected_revision,raw_bytes,compressed_bytes,object_key FROM uploads WHERE vault_id=? AND mst=? AND identity=? AND state='pending'",g.vaultId,mst,identity).first();
+ const matches=p=>p&&p.sha256===sha&&p.expected_revision===Number(rev)&&p.raw_bytes===bytes.byteLength&&p.object_key===key;
+ let pending=await lookupPending();
+ if(pending&&!matches(pending))throw failure('upload_conflict_or_pending',409);
+ let id=pending?.id||crypto.randomUUID();
+ if(!pending){
+  try{await stmt(env,'INSERT INTO uploads(id,vault_id,mst,identity,sha256,expected_revision,compressed_bytes,raw_bytes,object_key,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)',id,g.vaultId,mst,identity,sha,Number(rev),compressed.byteLength,bytes.byteLength,key,Date.now()).run()}
+  catch(e){
+   const msg=String(e?.message);
+   if(/quota/.test(msg))throw failure('cloud_quota',409);
+   if(!/revision_conflict|UNIQUE constraint|object_pending/.test(msg))throw failure('reservation_failed',503);
+   pending=await lookupPending();if(!matches(pending))throw failure('upload_conflict_or_pending',409);
+   id=pending.id;
+  }
+ }
  const object=await stmt(env,'SELECT state,reservation_id,object_key,compressed_bytes,raw_bytes FROM objects WHERE vault_id=? AND mst=? AND sha256=?',g.vaultId,mst,sha).first();
- if(!object)throw failure('reservation_missing',503);
+ if(!object||object.object_key!==key||object.raw_bytes!==bytes.byteLength)throw failure('reservation_missing',503);
  if(object.state==='pending'){
   if(object.reservation_id!==id)throw failure('upload_conflict_or_pending',409);
-  const stored=await env.XML_BUCKET.put(key,compressed,{onlyIf:new Headers({'If-None-Match':'*'}),httpMetadata:{contentType:'application/gzip'},customMetadata:{sha256:sha}});
-  if(!stored)throw failure('object_exists_pending_reconcile',409);
- }else if(!await env.XML_BUCKET.head(object.object_key))throw failure('object_missing_reconcile',503);
+  if(compressed.byteLength!==object.compressed_bytes)throw failure('compression_changed_reconcile',503);
+  // A prior retry may already have put the immutable R2 object. Conditional put cannot overwrite it.
+  if(!await env.XML_BUCKET.head(key))await env.XML_BUCKET.put(key,compressed,{onlyIf:new Headers({'If-None-Match':'*'}),httpMetadata:{contentType:'application/gzip'},customMetadata:{sha256:sha}});
+ }else if(object.state!=='ready')throw failure('object_state_invalid',503);
+ // Verify stored compressed size, decompressed bytes and SHA, even for a previously ready object.
+ const stored=await env.XML_BUCKET.get(key);
+ if(!stored||stored.size!==object.compressed_bytes)throw failure('object_missing_reconcile',503);
+ let restored;try{restored=await bounded(stored.body.pipeThrough(new DecompressionStream('gzip')),MAX_XML_BYTES)}catch{throw failure('integrity_failure',503)}
+ if(restored.byteLength!==bytes.byteLength||await digest(restored)!==sha)throw failure('integrity_failure',503);
  const verified=await grant(env,req,mst,'write');
  if(verified.vaultId!==g.vaultId||verified.subject!==g.subject)throw failure('cloud_access_denied',403);
+ // Concurrent identical retries may finalize once; require an exact published revision on readback.
  await stmt(env,"UPDATE uploads SET state='ready' WHERE id=? AND state='pending'",id).run();
+ const published=await stmt(env,'SELECT sha256 FROM revisions WHERE vault_id=? AND mst=? AND identity=? AND revision=?',g.vaultId,mst,identity,Number(rev)+1).first();
+ if(published?.sha256!==sha)throw failure('finalization_unverified',503);
  const usage=await vault(env,g,mst);
  return json({state:'ready',identity,sha256:sha,revision:Number(rev)+1,usedBytes:usage.allocated_bytes,limitBytes:usage.cap_bytes,warning:usage.allocated_bytes>=usage.cap_bytes*.9},201);
 }

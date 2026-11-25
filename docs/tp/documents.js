@@ -37,8 +37,14 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox}){
    const response=await fetch('/tp/_files/'+r.id+(kind?'/'+kind:''),{
      method,headers:{Authorization:'Bearer '+data.session.access_token},body:file
    });
-   if(!response.ok&&!(method==='GET'&&kind&&response.status===404))
+   if(!response.ok&&!(method==='GET'&&kind&&response.status===404)){
+     const detail=await response.json().catch(()=>null);
+     if(detail?.code==='storage_quota_exceeded')
+       throw new Error('Đã chạm giới hạn 9,5 GB. Hãy xóa hồ sơ không cần giữ rồi thử lại.');
+     if(detail?.code==='storage_busy')
+       throw new Error('Đang có thao tác với giấy tờ. Vui lòng thử lại sau vài giây.');
      throw new Error('Không thể xử lý giấy tờ trên R2 (HTTP '+response.status+').');
+   }
    return response;
  }
  async function writeFile(r,kind,file,contentType){

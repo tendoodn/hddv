@@ -179,12 +179,12 @@ async function saveRecord(ev){
   const files=await documents.prepare();
   const result=await request(()=>id?state.db.from('tp_records').update(payload).eq('id',id).select('id').single():state.db.from('tp_records').insert(payload).select('id').single());
   if(!result)return;
-  let uploadFailed=false;
+  let uploadError='';
   try{await documents.upload({group_id:state.group.id,id:result.data.id},files)}
-  catch(error){uploadFailed=true;fail(error)}
+  catch(error){uploadError=error?.message||'Không tải đủ giấy tờ.'}
   $('recordDialog').close();
   await reload();
-  toast(uploadFailed?'Hồ sơ đã lưu nhưng chưa tải đủ giấy tờ. Mở Sửa để tải lại.':id?'Đã cập nhật hồ sơ.':'Đã gửi hồ sơ chờ đấu nối.',uploadFailed);
+  toast(uploadError?'Hồ sơ đã lưu. '+uploadError:id?'Đã cập nhật hồ sơ.':'Đã gửi hồ sơ chờ đấu nối.',Boolean(uploadError));
  }catch(error){fail(error)}
  finally{button.disabled=false}
 }

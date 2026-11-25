@@ -1,6 +1,8 @@
 const HSTP = 'https://qzqpsnbdyyginlplhacd.supabase.co';
 const SLOTS = ['cccd_front', 'cccd_back', 'gpkd'];
 const MAX_BYTES = 10 * 1024 * 1024;
+const MAX_BUCKET_BYTES = 9_500_000_000;
+const WRITE_LOCK = '_tp/quota-write-lock';
 const UUID = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
 const headers = {
   'Cache-Control': 'private, no-store',
@@ -65,6 +67,34 @@ async function access(request, key, id, write) {
   return record.group_id + '/' + id + '/';
 }
 
+async function withinQuota(bucket, replacementKey, incomingBytes) {
+  let projectedBytes = incomingBytes;
+  let cursor;
+  do {
+    const page = await bucket.list({cursor, limit: 1000});
+    for (const object of page.objects) {
+      if (object.key !== replacementKey) projectedBytes += object.size;
+    }
+    if (projectedBytes > MAX_BUCKET_BYTES) return false;
+    cursor = page.truncated ? page.cursor : undefined;
+    if (page.truncated && !cursor) throw new Error('Missing R2 listing cursor');
+  } while (cursor);
+  return true;
+}
+
+async function withWriteLock(bucket, operation) {
+  // A conditional create coordinates uploads and deletions across Pages instances.
+  const lock = await bucket.put(WRITE_LOCK, '', {
+    onlyIf: new Headers({'If-None-Match': '*'})
+  });
+  if (!lock) return reply(409, {code: 'storage_busy'});
+  // If an operation throws, its write may still commit. Preserve the lock
+  // in that case so another request cannot admit bytes against an uncertain state.
+  const result = await operation();
+  await bucket.delete(WRITE_LOCK);
+  return result;
+}
+
 export async function onRequest({request, env, params}) {
   const [id, slot, extra] = params.path ?? [];
   if (!UUID.test(id) || extra !== undefined || (slot && !SLOTS.includes(slot))) return reply(404);
@@ -86,7 +116,9 @@ export async function onRequest({request, env, params}) {
       if (!object) return reply(404);
       return new Response(object.body, {headers: {...headers, 'Content-Type': object.httpMetadata?.contentType ?? 'application/octet-stream'}});
     }
-    if (method === 'DELETE') {
+    if (method === 'DELETE') return await withWriteLock(bucket, async () => {
+      const current = await access(request, key, id, true);
+      if (current instanceof Response) return current;
       if (slot) {
         await bucket.delete(prefix + slot);
         return reply(204);
@@ -108,19 +140,23 @@ export async function onRequest({request, env, params}) {
       });
       if (!removed.ok) return reply(502);
       if (!(await removed.json()).length) return reply(409);
-      // Catch a put that finished between the first R2 delete and the row deletion.
-      await bucket.delete(paths);
       return reply(204);
-    }
+    });
 
     const bytes = await boundedBody(request);
     if (!bytes) return reply(413);
     const type = bytes.length >= 8 ? fileType(bytes) : undefined;
     if (!type || (type === 'application/pdf' && slot !== 'gpkd')) return reply(415);
-    const beforeWrite = await access(request, key, id, true);
-    if (beforeWrite instanceof Response) return beforeWrite;
-    await bucket.put(prefix + slot, bytes, {httpMetadata: {contentType: type}});
-    return reply(204);
+    return await withWriteLock(bucket, async () => {
+      const objectKey = prefix + slot;
+      if (!await withinQuota(bucket, objectKey, bytes.byteLength))
+        return reply(507, {code: 'storage_quota_exceeded'});
+
+      const beforeWrite = await access(request, key, id, true);
+      if (beforeWrite instanceof Response) return beforeWrite;
+      await bucket.put(objectKey, bytes, {httpMetadata: {contentType: type}});
+      return reply(204);
+    });
   } catch {
     return reply(502);
   }

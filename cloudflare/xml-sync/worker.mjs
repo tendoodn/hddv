@@ -1,0 +1,95 @@
+import {assertGrant,invoiceIdentity,MAX_XML_BYTES} from './policy.mjs';
+const json=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
+const failure=(code,status)=>Object.assign(Error(code),{status});
+const hex=bytes=>Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');
+async function digest(bytes){return hex(await crypto.subtle.digest('SHA-256',bytes))}
+async function bounded(stream,max){
+ if(!stream)throw failure('empty_body',400);
+ const reader=stream.getReader(),chunks=[];let n=0;
+ try{for(;;){const {done,value}=await reader.read();if(done)break;n+=value.byteLength;if(n>max){await reader.cancel();throw failure('payload_too_large',413)}chunks.push(value)}}finally{reader.releaseLock()}
+ const bytes=new Uint8Array(n);let i=0;for(const c of chunks){bytes.set(c,i);i+=c.byteLength}return bytes;
+}
+async function grant(env,req,mst,operation){
+ const authorization=req.headers.get('Authorization');
+ if(!authorization||!/^Bearer [^\s]+$/.test(authorization))throw failure('unauthorized',401);
+ if(!env.CLOUD_GRANTS)throw failure('grant_service_unavailable',503);
+ const response=await env.CLOUD_GRANTS.fetch('https://internal/authorize',{method:'POST',headers:{Authorization:authorization,'Content-Type':'application/json'},body:JSON.stringify({mst,operation}),redirect:'error'});
+ if(!response.ok)throw failure('cloud_access_denied',403);
+ const g=await response.json();
+ try{assertGrant(g,{subject:g.subject,mst,operation});}catch{throw failure('cloud_access_denied',403)}
+ if(typeof g.vaultId!=='string'||! /^[a-zA-Z0-9_-]{1,128}$/.test(g.vaultId))throw failure('cloud_access_denied',403);
+ return g;
+}
+const stmt=(env,sql,...args)=>env.INDEX.prepare(sql).bind(...args);
+async function vault(env,g,mst){
+ const v=await stmt(env,'SELECT cap_bytes,allocated_bytes FROM vaults WHERE vault_id=? AND mst=? AND enabled=1',g.vaultId,mst).first();
+ if(!v)throw failure('cloud_access_denied',403);
+ return v;
+}
+async function validate(env,bytes,mst){
+ // A separate trusted validator MUST parse full XML securely and derive the
+ // identity and direction from actual invoice parties. No regex-only parser.
+ if(!env.XML_VALIDATOR)throw failure('validator_unavailable',503);
+ let s;try{s=new TextDecoder('utf-8',{fatal:true}).decode(bytes)}catch{throw failure('invalid_xml',400)}
+ if(!s.trimStart().startsWith('<')||/<!\s*(?:DOCTYPE|ENTITY)/i.test(s))throw failure('invalid_xml',400);
+ const r=await env.XML_VALIDATOR.fetch('https://internal/validate',{method:'POST',headers:{'Content-Type':'application/xml','X-AutoTax-MST':mst},body:bytes,redirect:'error'});
+ if(!r.ok)throw failure('invalid_xml',400);
+ const row=await r.json();
+ if(!row||!((row.kind==='purchase'&&String(row.nmmst)===mst)||(row.kind==='sold'&&String(row.nbmst)===mst)))throw failure('invoice_mst_mismatch',403);
+ try{return invoiceIdentity(row)}catch{throw failure('invalid_invoice_identity',400)}
+}
+async function upload(req,env,g,mst){
+ const rev=req.headers.get('X-Expected-Revision');
+ if(rev===null||!/^\d+$/.test(rev)||!Number.isSafeInteger(Number(rev)))throw failure('expected_revision_required',400);
+ if(req.headers.get('Content-Encoding')&&req.headers.get('Content-Encoding')!=='identity')throw failure('send_raw_xml',415);
+ if(!/^application\/(?:xml|octet-stream)(?:;|$)/i.test(req.headers.get('Content-Type')||''))throw failure('xml_content_type_required',415);
+ const bytes=await bounded(req.body,MAX_XML_BYTES);
+ if(!bytes.length)throw failure('invalid_xml',400);
+ const identity=await validate(env,bytes,mst),sha=await digest(bytes);
+ const latest=await stmt(env,'SELECT revision,sha256 FROM revisions WHERE vault_id=? AND mst=? AND identity=? ORDER BY revision DESC LIMIT 1',g.vaultId,mst,identity).first();
+ if(latest?.sha256===sha)return json({state:'unchanged',identity,sha256:sha,revision:latest.revision});
+ if(Number(rev)!==(latest?.revision||0))throw failure('revision_conflict',409);
+ const compressed=await bounded(new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip')),MAX_XML_BYTES+65536);
+ const id=crypto.randomUUID(),key=g.vaultId+'/'+mst+'/'+sha+'.xml.gz';
+ try{await stmt(env,'INSERT INTO uploads(id,vault_id,mst,identity,sha256,expected_revision,compressed_bytes,raw_bytes,object_key,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)',id,g.vaultId,mst,identity,sha,Number(rev),compressed.byteLength,bytes.byteLength,key,Date.now()).run()}
+ catch(e){const msg=String(e?.message);if(/quota/.test(msg))throw failure('cloud_quota',409);if(/revision_conflict|UNIQUE constraint|object_pending/.test(msg))throw failure('upload_conflict_or_pending',409);throw failure('reservation_failed',503)}
+ // Reservation is intentionally retained if the R2 put or finalization fails.
+ const object=await stmt(env,'SELECT state,reservation_id,object_key,compressed_bytes,raw_bytes FROM objects WHERE vault_id=? AND mst=? AND sha256=?',g.vaultId,mst,sha).first();
+ if(!object)throw failure('reservation_missing',503);
+ if(object.state==='pending'){
+  if(object.reservation_id!==id)throw failure('upload_conflict_or_pending',409);
+  const stored=await env.XML_BUCKET.put(key,compressed,{onlyIf:new Headers({'If-None-Match':'*'}),httpMetadata:{contentType:'application/gzip'},customMetadata:{sha256:sha}});
+  if(!stored)throw failure('object_exists_pending_reconcile',409);
+ }else if(!await env.XML_BUCKET.head(object.object_key))throw failure('object_missing_reconcile',503);
+ const verified=await grant(env,req,mst,'write');
+ if(verified.vaultId!==g.vaultId||verified.subject!==g.subject)throw failure('cloud_access_denied',403);
+ await stmt(env,"UPDATE uploads SET state='ready' WHERE id=? AND state='pending'",id).run();
+ const usage=await vault(env,g,mst);
+ return json({state:'ready',identity,sha256:sha,revision:Number(rev)+1,usedBytes:usage.allocated_bytes,limitBytes:usage.cap_bytes,warning:usage.allocated_bytes>=usage.cap_bytes*.9},201);
+}
+export default {async fetch(req,env){
+ try{
+  // No deployment configuration is shipped. Enabling requires explicit staging gate.
+  if(env.CLOUD_ENABLED!=='staging-approved'||!env.INDEX||!env.XML_BUCKET||!env.CLOUD_GRANTS||!env.XML_VALIDATOR)return json({error:'cloud_disabled'},503);
+  const url=new URL(req.url),mst=url.searchParams.get('mst')||'';
+  if(!/^(?:[0-9]{10}|[0-9]{12}|[0-9]{13})$/.test(mst))throw failure('invalid_mst',400);
+  const operation=req.method==='PUT'&&url.pathname==='/v1/xml'?'write':req.method==='GET'&&['/v1/manifest','/v1/xml','/v1/usage'].includes(url.pathname)?'read':null;
+  if(!operation)throw failure('not_found',404);
+  const g=await grant(env,req,mst,operation),v=await vault(env,g,mst);
+  if(operation==='write')return await upload(req,env,g,mst);
+  if(url.pathname==='/v1/usage')return json({allocatedBytes:v.allocated_bytes,limitBytes:v.cap_bytes,warning:v.allocated_bytes>=v.cap_bytes*.9});
+  if(url.pathname==='/v1/manifest'){
+   const after=url.searchParams.get('after')||'0';if(!/^\d+$/.test(after)||!Number.isSafeInteger(Number(after)))throw failure('invalid_cursor',400);
+   const result=await stmt(env,'SELECT r.seq,r.identity,r.revision,r.sha256,r.created_at FROM revisions r JOIN objects o ON o.vault_id=r.vault_id AND o.mst=r.mst AND o.sha256=r.sha256 WHERE r.vault_id=? AND r.mst=? AND r.seq>? AND o.state=\'ready\' ORDER BY r.seq LIMIT 101',g.vaultId,mst,Number(after)).all();
+   const items=result.results.slice(0,100);return json({items,next:items.at(-1)?.seq??Number(after),more:result.results.length>100});
+  }
+  const sha=url.searchParams.get('sha256')||'';if(!/^[a-f0-9]{64}$/.test(sha))throw failure('invalid_hash',400);
+  const o=await stmt(env,"SELECT o.object_key,o.raw_bytes FROM objects o WHERE o.vault_id=? AND o.mst=? AND o.sha256=? AND o.state='ready' AND EXISTS(SELECT 1 FROM revisions r WHERE r.vault_id=o.vault_id AND r.mst=o.mst AND r.sha256=o.sha256)",g.vaultId,mst,sha).first();
+  if(!o)throw failure('not_found',404);
+  const stored=await env.XML_BUCKET.get(o.object_key);if(!stored)throw failure('object_missing_reconcile',503);
+  const bytes=await bounded(stored.body.pipeThrough(new DecompressionStream('gzip')),MAX_XML_BYTES);
+  if(bytes.byteLength!==o.raw_bytes||await digest(bytes)!==sha)throw failure('integrity_failure',503);
+  const verified=await grant(env,req,mst,'read');if(verified.subject!==g.subject||verified.vaultId!==g.vaultId)throw failure('cloud_access_denied',403);
+  return new Response(bytes,{headers:{'Content-Type':'application/xml','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-XML-SHA256':sha}});
+ }catch(e){return json({error:e.status?e.message:'cloud_unavailable'},e.status||503)}
+}};

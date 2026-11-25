@@ -1135,8 +1135,9 @@ function renderUsers(){
   const mstQty=Number(u.mst_capacity||0);
   const mst='<b>'+mstQty+' MST</b><div class="sub">Hạn gần nhất: '+fmt(u.mst_nearest_expiry)+'</div><div class="sub">Hạn xa nhất: '+fmt(u.mst_farthest_expiry)+'</div><div class="sub">Ngày đăng ký: '+(u.created_at?esc(new Date(u.created_at).toLocaleDateString('vi-VN')):'—')+'</div>';
   const linked=(u.mst_assignments||[]).map(a=>esc(a.mst)).join(', ');
-  const trial='<div>'+(u.trial_used?'<span class="pill off">Đã dùng thử</span>':'<span class="pill">Chưa dùng thử</span>')+'</div>'+
-   (u.trial_expires_at?'<div class="sub">Hạn thử: '+fmt(u.trial_expires_at)+'</div>':'')+
+  const trialActive=!!u.trial_expires_at&&new Date(u.trial_expires_at).getTime()>now;
+  const trial='<div>'+(trialActive?'<span class="pill">Đang dùng thử</span>':u.trial_used?'<span class="pill off">Đã hết dùng thử</span>':'<span class="pill off">Chưa dùng thử</span>')+'</div>'+
+   '<div class="sub">Ngày hết hạn: '+(u.trial_expires_at?fmt(u.trial_expires_at):'—')+'</div>'+
    '<div class="sub">Liên kết: '+(linked||'Chưa có')+'</div>';
   return '<tr><td><b>'+esc(u.email)+'</b><div class="sub">User đăng nhập: <b>'+esc(u.username||'Chưa đăng ký')+'</b></div><div class="sub">'+esc(u.display_name||'')+'</div><div class="sub">'+esc(u.user_id)+'</div></td><td>'+invoices+'</td><td>'+mst+'</td><td>'+trial+'</td><td><div class="customer-action-grid"><button class="secondary" data-reset="'+esc(u.email)+'">RS Mail</button><button class="danger" data-temp="'+esc(u.user_id)+'">RS Tạm</button><button data-grant="'+esc(u.user_id)+'">Cấp</button><button class="secondary" data-activity="'+esc(u.user_id)+'">Gói &amp; thu hồi</button><button class="danger" data-remove-user="'+esc(u.user_id)+'">Xóa hẳn</button><button type="button" class="mode-change-trigger" data-mode-user="'+esc(u.user_id)+'" aria-label="Đổi chế độ sử dụng">Chế độ: '+esc(u.mode==='invoice'?'Số tờ':'MST')+' ✎</button></div></td></tr>';
  }).join('');

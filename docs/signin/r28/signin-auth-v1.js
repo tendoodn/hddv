@@ -229,11 +229,11 @@
  });
  $('webLoginForm')?.addEventListener('submit',async event=>{
   event.preventDefault();
-  if(loginPending)return;loginPending=true;
+  if(loginPending||otpRequestPending||otpBusy)return;loginPending=true;
   const name=$('webLoginEmail').value.trim().toLowerCase(),pass=$('webLoginPassword').value;
   const btn=$('webLoginSubmit'),old=btn.textContent;
   btn.disabled=true;btn.textContent='Đang đăng nhập…';
-  message('webLoginStatus','Đang xác thực tài khoản…');$('webLoginResend').hidden=true;
+  message('webLoginStatus','Đang xác thực tài khoản…');$('webLoginRecoveryActions').hidden=true;
   try{
    const login=name.includes('@')?await client.auth.signInWithPassword({email:name,password:pass}):
     await (async()=>{
@@ -250,7 +250,7 @@
   }catch(e){
    const detail=errorText(e);
    message('webLoginStatus',detail,true);
-   $('webLoginResend').hidden=!/chưa được xác minh/i.test(detail);
+   $('webLoginRecoveryActions').hidden=!/chưa được xác minh/i.test(detail);
   }finally{loginPending=false;btn.disabled=false;btn.textContent=old}
  });
  $('webSignupForm')?.addEventListener('submit',async event=>{
@@ -282,6 +282,13 @@
   }catch(e){message('webSignupStatus',errorText(e),true)}
   finally{signupPending=false;btn.disabled=false}
  });
+ $('webLoginOpenEmail')?.addEventListener('click',()=>{
+  const email=$('webLoginEmail').value.trim().toLowerCase();
+  const domain=email.split('@')[1]||'';
+  const url=domain==='gmail.com'?'https://mail.google.com/mail/':domain==='hotmail.com'?'https://outlook.live.com/mail/':/^yahoo\.com(?:\.vn)?$/.test(domain)?'https://mail.yahoo.com/':'';
+  if(!url)return message('webLoginStatus','Nhập địa chỉ email đã đăng ký để mở hộp thư.',true);
+  window.open(url,'_blank','popup,width=780,height=620,noopener,noreferrer');
+ });
  $('webLoginResend')?.addEventListener('click',async()=>{
   const email=$('webLoginEmail').value.trim().toLowerCase(),btn=$('webLoginResend');
   if(!allowedEmail(email))return message('webLoginStatus','Nhập địa chỉ email đã đăng ký để gửi lại xác minh.',true);
@@ -290,7 +297,7 @@
   try{
    const {error}=await client.auth.resend({type:'signup',email,options:{emailRedirectTo:redirectTo}});
    if(error)throw error;
-   openOtp(email,'email');
+   $('webLoginRecoveryActions').hidden=true;openOtp(email,'email');
   }catch(e){message('webLoginStatus',errorText(e),true)}
   finally{btn.disabled=false;otpRequestPending=false}
  });

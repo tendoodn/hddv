@@ -77,8 +77,12 @@ function placePopover(){
  if(!popup.isConnected||!anchor.isConnected||!popup.matches(':popover-open')){activePopover=null;return}
  const view=viewportBounds(),r=anchor.getBoundingClientRect();
  if(r.bottom<view.top||r.top>view.top+view.height||r.right<view.left||r.left>view.left+view.width){popup.hidePopover();activePopover=null;return}
- const anchorRect=popup.classList.contains('at-ledger-toolbar-pop')?{right:r.right,top:r.bottom+5}:r;
- const pos=popupPosition(anchorRect,popup.getBoundingClientRect(),view);
+ const box=popup.getBoundingClientRect();
+ const column=anchor.closest('th');
+ const col=column?.getBoundingClientRect();
+ const isChoice=popup.classList.contains('at-ledger-choice-pop');
+ const anchorRect=isChoice&&col?{right:(col.left+col.right+box.width)/2,top:r.bottom+5}:popup.classList.contains('at-ledger-toolbar-pop')?{right:r.right,top:r.bottom+5}:r;
+ const pos=popupPosition(anchorRect,box,view);
  popup.style.setProperty('--at-ledger-pop-x',pos.x+'px');
  popup.style.setProperty('--at-ledger-pop-y',pos.y+'px');
 }
@@ -108,9 +112,9 @@ function choiceFilter(k,title,options,{single=false,compact=false}={}){
  });
  trigger.setAttribute('aria-label','Bộ lọc '+title);
  for(const [value,label] of options){
-  const line=element('label',undefined,'at-ledger-choice'),input=element('input');input.type=single?'radio':'checkbox';input.name='at-ledger-choice-'+k;input.value=value;
+  const line=element('label',undefined,'at-ledger-choice'),input=element('input');input.type='checkbox';input.name='at-ledger-choice-'+k;input.value=value;
   line.append(input,element('span',label));pop.append(line);
-  input.addEventListener('change',()=>{if(single){filters[k]=value;pop.hidePopover()}else{const picked=[...pop.querySelectorAll('input:checked')].map(x=>x.value);if(picked.length)filters[k]=picked;else delete filters[k]}trigger.classList.toggle('is-filtered',!!filters[k]);api.refresh()});
+  input.addEventListener('change',()=>{if(single){if(input.checked)filters[k]=value;else delete filters[k];for(const other of pop.querySelectorAll('input'))if(other!==input)other.checked=false;pop.hidePopover()}else{const picked=[...pop.querySelectorAll('input:checked')].map(x=>x.value);if(picked.length)filters[k]=picked;else delete filters[k]}trigger.classList.toggle('is-filtered',!!filters[k]);api.refresh()});
  }
  wrap.append(trigger,pop);return wrap;
 }

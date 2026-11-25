@@ -2,15 +2,17 @@
 (()=>{
  'use strict';
  function attach(){
+  for(const button of document.querySelectorAll('button[data-password-target],button.at-password-eye,button.autotax-eye-button,#atEditPasswordToggle,.password-wrap button,.demo-gdt-password button')){button.tabIndex=-1;}
+
   for(const input of document.querySelectorAll('input[type="password"]')){
-   if(input.dataset.autotaxEye==='1'||input.id==='gdtPassword'||input.closest('.password-wrap,.demo-gdt-password,.at-edit-secret'))continue;
+   if(input.dataset.autotaxEye==='1'||input.id==='gdtPassword'||input.closest('.password-wrap,.demo-gdt-password,.at-edit-secret,.at-password-reveal'))continue;
    input.dataset.autotaxEye='1';
    const wrapper=document.createElement('span');
    wrapper.className='autotax-password-eye';
    input.parentNode.insertBefore(wrapper,input);
    wrapper.appendChild(input);
    const button=document.createElement('button');
-   button.type='button';button.className='autotax-eye-button';
+   button.type='button';button.tabIndex=-1;button.className='autotax-eye-button';
    button.textContent='Hiện';button.title='Hiện mật khẩu';
    button.setAttribute('aria-label','Hiện mật khẩu');
    button.setAttribute('aria-pressed','false');
@@ -24,7 +26,7 @@
   }
  }
  const style=document.createElement('style');
- style.textContent='.autotax-password-eye{display:grid!important;grid-template-columns:minmax(0,1fr) 54px;align-items:stretch;position:relative!important;max-width:100%;width:100%;vertical-align:middle}.autotax-password-eye>input{grid-area:1/1/2/3;box-sizing:border-box;width:100%!important;min-width:0;max-width:100%;margin:0!important;padding-right:64px!important}.autotax-password-eye>button.autotax-eye-button{grid-area:1/2;align-self:stretch;justify-self:stretch;z-index:1;display:grid!important;place-items:center!important;position:static!important;inset:auto!important;transform:none!important;translate:none!important;transition:none!important;animation:none!important;background:transparent!important;border:0!important;box-shadow:none!important;color:inherit!important;margin:0!important;padding:0!important;width:54px!important;min-width:54px!important;max-width:54px!important;height:auto!important;min-height:0!important;white-space:nowrap;font-size:13px!important;font-weight:700;cursor:pointer;line-height:1.3}';
+ style.textContent='button.autotax-eye-button{font-size:9.1px!important}#atEditPasswordToggle{font-size:9.1px!important}.password-wrap button,.demo-gdt-password button{font-size:70%!important}button.at-password-eye{font-size:8.4px!important}.autotax-password-eye{display:grid!important;grid-template-columns:minmax(0,1fr) 54px;align-items:stretch;position:relative!important;max-width:100%;width:100%;vertical-align:middle}.autotax-password-eye>input{grid-area:1/1/2/3;box-sizing:border-box;width:100%!important;min-width:0;max-width:100%;margin:0!important;padding-right:64px!important}.autotax-password-eye>button.autotax-eye-button{grid-area:1/2;align-self:stretch;justify-self:stretch;z-index:1;display:grid!important;place-items:center!important;position:static!important;inset:auto!important;transform:none!important;translate:none!important;transition:none!important;animation:none!important;background:transparent!important;border:0!important;box-shadow:none!important;color:inherit!important;margin:0!important;padding:0!important;width:54px!important;min-width:54px!important;max-width:54px!important;height:auto!important;min-height:0!important;white-space:nowrap;font-size:13px!important;font-weight:700;cursor:pointer;line-height:1.3}';
  document.head.append(style);
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',attach);else attach();
  const observer=new MutationObserver(attach);

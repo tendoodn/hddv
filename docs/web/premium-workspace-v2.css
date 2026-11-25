@@ -153,3 +153,6 @@ html.at-account-open body > main.wrap > .search-card,html.at-account-open body >
 #atGuideCard ol{margin:0;padding-inline-start:1.5em;line-height:1.65}
 #atGuideCard li+li{margin-top:7px}
 #atGuideCard .at-guide-figure{margin:12px 0 0;max-width:640px}#atGuideCard svg{display:block;width:100%;height:auto}#atGuideCard figcaption{font-size:12px;color:var(--at-muted);margin-top:4px}
+
+/* R124: guide/footer card tracks the full width of the current workspace. */
+html.at-workspace-route:not(.autotax-auth-gated) body>main.wrap>.autotax-guide{width:100%!important;max-width:none!important;box-sizing:border-box!important;margin-inline:0!important}

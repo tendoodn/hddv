@@ -61,7 +61,7 @@ async function save(user,mst,password){
  try{prior=await decrypt(user,await read(user,mst))}catch{}
  if(prior===password){
   await syncTeamMst(mst,password);
-  try{await window.AutoTaxSharedMstVault?.importLocal(mst,password);return {stored:true,changed:false,synced:true}}
+  try{await window.AutoTaxSharedMstVault.importLocal(mst,password,user);return {stored:true,changed:false,synced:true}}
   catch(e){return {stored:true,changed:false,synced:false,error:e.message}}
  }
  const secret=await key(user),iv=crypto.getRandomValues(new Uint8Array(12));
@@ -75,7 +75,7 @@ async function save(user,mst,password){
  });
  await syncTeamMst(mst,password);
  try{
-  await window.AutoTaxSharedMstVault?.save(mst,password);
+  await window.AutoTaxSharedMstVault.save(mst,password,user);
   return {stored:true,changed:true,synced:true};
  }catch(e){return {stored:true,changed:true,synced:false,error:e.message}}
 

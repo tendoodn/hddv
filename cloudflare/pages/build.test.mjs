@@ -722,3 +722,5 @@ test('R128 retains Excel sheet checkboxes and direct expense/full actions',()=>{
  assert.equal(preset('full',custom).lists,true);assert.equal(preset('full',custom).details,true);assert.equal(preset('full',custom).hdkd,true);
  assert.match(r,/allRows:\(\)=>dataset.slice\(\)/);new Function(l);new Function(w);new Function(r);
 });
+
+test('R129 invoice kind is opt-in and remains before symbol',()=>{const l=read('web/invoice-ledger-v1.js');assert.match(root,/id="atLedgerInvoiceTypeToggle" type="checkbox">/);assert.match(l,/showInvoiceType=false,dialogTarget/);assert.match(l,/\['invoiceType','Loại hóa đơn',158\],\['symbol'/);assert.match(l,/showInvoiceType=e.target.checked;optionalCol\('invoiceType',showInvoiceType\)/);new Function(l);});

@@ -306,7 +306,7 @@ body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-
 <script defer src="/web/autotax-splash-r41.js?v=20261123-r41"></script>
 <link rel="stylesheet" href="/web/pdf-viewer-center-r45.css?v=20261124-filters-r104">
 <link rel="stylesheet" href="/web/query-controls-v1.css?v=20261124-r117a">
-<link rel="stylesheet" href="/web/invoice-ledger-v1.css?v=20261125-r127">
+<link rel="stylesheet" href="/web/invoice-ledger-v1.css?v=20261125-r128">
 </head>
 <body class="autotax-web-main">
 <div id="atLiquidGlass" aria-hidden="true"></div>
@@ -549,6 +549,11 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
         <div class="at-ledger-excel-split">
           <button id="exportExcel" type="button">Tải Excel chi tiết</button>
           <details id="atLedgerExcelMenu"><summary aria-label="Tùy chọn tải Excel" title="Tùy chọn tải Excel">⌄</summary><div class="at-ledger-menu at-ledger-toolbar-pop" popover="auto">
+            <label><input id="atExcelHdkd" type="checkbox" checked> Bảng kê HĐKD</label>
+            <label><input id="atExcelReduction" type="checkbox"> Phụ lục giảm thuế</label>
+            <label><input id="atExcelDetails" type="checkbox" checked> Chi tiết hóa đơn</label>
+            <label><input id="atExcelLists" type="checkbox"> Danh sách hóa đơn (Mua vào, Bán ra)</label>
+            <hr>
             <button id="exportExcelExpense" type="button">Tải chi phí</button>
             <button id="exportExcelFull" type="button">Tải tất cả</button>
           </div></details>
@@ -830,7 +835,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 <script src="/profile-credential.js?v=20261108password12454"></script>
 <script src="/web/query-controls-v1.js?v=20261125-r123"></script>
 <script src="./issuer-reference-v1.js?v=20261106footer134"></script>
-<script src="./web/web.js?v=20261125-r127"></script>
+<script src="./web/web.js?v=20261125-r128"></script>
 
 <script src="./extension-link-v118.js?v=20261116folder12302"></script>
 

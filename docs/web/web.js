@@ -1166,13 +1166,17 @@ async function exportFileCore(kind,excelOptions=null){
  }catch(e){progress('Lỗi xuất '+label+': '+e.message);show('Không xuất được tệp: '+e.message);throw e}
  finally{/* Download Console chỉ hoàn tất sau khi ZIP thực sự được lưu. */}
 }
-function excelPreset(mode){
+function excelPreset(mode,choice={hdkd:true,reduction:false,details:true,lists:false}){
  const full=mode==='full';
- return {hdkd:true,reduction:full,details:true,lists:full,risk:full,seller:full,adjust:full,full,expenseOnly:mode==='expense'};
+ return {hdkd:full||!!choice.hdkd,reduction:full||!!choice.reduction,details:full||!!choice.details,lists:full||!!choice.lists,risk:full,seller:full,adjust:full,full,expenseOnly:mode==='expense'};
+}
+function selectedExcelSheets(){
+ return {hdkd:$('atExcelHdkd')?.checked??true,reduction:$('atExcelReduction')?.checked??false,details:$('atExcelDetails')?.checked??true,lists:$('atExcelLists')?.checked??false};
 }
 async function exportFile(kind,excelMode='detail'){
- const excelOptions=kind==='excel'&&window.AutoTaxInvoiceLedger?excelPreset(excelMode):null;
+ const excelOptions=kind==='excel'&&window.AutoTaxInvoiceLedger?excelPreset(excelMode,selectedExcelSheets()):null;
   if(!requirePaid())return;
+ if(excelOptions&&!['hdkd','reduction','details','lists'].some(k=>excelOptions[k]))return show('Vui lòng chọn ít nhất một nhóm sheet Excel.');
  // Original-source mode is best-effort: verified source bytes are preferred,
  // while unavailable originals are explicitly marked as reconstructed PDFs.
  // CAPTCHA and issuer authentication are completed on the issuer's own site.

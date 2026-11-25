@@ -704,4 +704,21 @@ test('R125 Gmail-only new signup, Gmail popup and neutral account copy',()=>{con
 
 test('R126 invoice kind and Excel scope',()=>{const l=read('web/invoice-ledger-v1.js'),w=read('web/web-results.js'),r=read('web/report.js');assert.match(l,/\['invoiceType','Loại hóa đơn',158\],\['symbol'/);assert.match(l,/\['type','Trạng thái'/);assert.match(w,/function excelRows\(\)\{const selected=dataset.filter/);assert.match(r,/if\(want.list!==false\)sheets.push/);assert.match(read('password-toggle.js'),/record.addedNodes/);new Function(l);new Function(w);new Function(read('web/web.js'));});
 
-test('R127 Excel direct detail and two one-click menu actions',()=>{const l=read('web/invoice-ledger-v1.js'),w=read('web/web.js'),r=read('web/web-results.js');const html=root.slice(root.indexOf('class="at-ledger-excel-split"'),root.indexOf('</details>',root.indexOf('id="atLedgerExcelMenu"')));assert.match(html,/id="exportExcel"[^>]*>Tải Excel chi tiết/);assert.match(html,/id="exportExcelExpense"[^>]*>Tải chi phí/);assert.match(html,/id="exportExcelFull"[^>]*>Tải tất cả/);assert.doesNotMatch(html,/Tải tick chọn|type="checkbox"|type="radio"/);assert.doesNotMatch(l,/function excelOptions\(/);const preset=new Function(w.slice(w.indexOf('function excelPreset('),w.indexOf('async function exportFile(kind,'))+';return excelPreset')();assert.deepEqual(preset('detail'),{hdkd:true,reduction:false,details:true,lists:false,risk:false,seller:false,adjust:false,full:false,expenseOnly:false});assert.equal(preset('expense').expenseOnly,true);assert.equal(preset('full').lists,true);assert.match(r,/allRows:\(\)=>dataset.slice\(\)/);new Function(l);new Function(w);new Function(r);});
+test('R128 retains Excel sheet checkboxes and direct expense/full actions',()=>{
+ const l=read('web/invoice-ledger-v1.js'),w=read('web/web.js'),r=read('web/web-results.js');
+ const html=root.slice(root.indexOf('class="at-ledger-excel-split"'),root.indexOf('</details>',root.indexOf('id="atLedgerExcelMenu"')));
+ assert.match(html,/id="exportExcel"[^>]*>Tải Excel chi tiết/);
+ assert.match(html,/id="exportExcelExpense"[^>]*>Tải chi phí/);
+ assert.match(html,/id="exportExcelFull"[^>]*>Tải tất cả/);
+ assert.doesNotMatch(html,/Tải tick chọn|type="radio"/);
+ assert.equal((html.match(/type="checkbox"/g)||[]).length,4);
+ assert.match(html,/id="atExcelHdkd" type="checkbox" checked/);
+ assert.match(html,/id="atExcelDetails" type="checkbox" checked/);
+ const preset=new Function(w.slice(w.indexOf('function excelPreset('),w.indexOf('function selectedExcelSheets('))+';return excelPreset')();
+ assert.deepEqual(preset('detail'),{hdkd:true,reduction:false,details:true,lists:false,risk:false,seller:false,adjust:false,full:false,expenseOnly:false});
+ const custom={hdkd:false,reduction:true,details:false,lists:false};
+ assert.equal(preset('detail',custom).hdkd,false);assert.equal(preset('detail',custom).reduction,true);
+ assert.equal(preset('expense',custom).expenseOnly,true);assert.equal(preset('expense',custom).details,false);
+ assert.equal(preset('full',custom).lists,true);assert.equal(preset('full',custom).details,true);assert.equal(preset('full',custom).hdkd,true);
+ assert.match(r,/allRows:\(\)=>dataset.slice\(\)/);new Function(l);new Function(w);new Function(r);
+});

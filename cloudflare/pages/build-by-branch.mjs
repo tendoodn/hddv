@@ -20,3 +20,5 @@ if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  if(result.error)throw result.error;
  process.exit(result.status===null?1:result.status);
 }
+
+// R126 production redeploy request: PDF Offline deployment is managed separately.

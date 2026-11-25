@@ -426,21 +426,39 @@ function clearOfficial(){
  $('mstOfficialNoResult').disabled=true;
  $('mstOfficialNotice').textContent='';
 }
+// AutoTax TNCN Bridge extension: reaches tracuunnt.gdt.gov.vn from the user's
+// own (Vietnamese) network, because the portal refuses Supabase servers.
+const hasBridge=()=>!!document.documentElement?.dataset?.autotaxTncnBridge;
+let bridgeSeq=0;
+function bridgeCall(payload,timeout=25000){
+ return new Promise(resolve=>{
+  const id='q'+(++bridgeSeq)+'-'+Date.now();
+  const done=reply=>{window.removeEventListener('message',onMsg);clearTimeout(timer);resolve(reply)};
+  const onMsg=e=>{if(e.source===window&&e.data?.source==='autotax-tncn-bridge'&&e.data.id===id)done(e.data.reply||{})};
+  const timer=setTimeout(()=>done({success:false,error:'bridge_timeout'}),timeout);
+  window.addEventListener('message',onMsg);
+  window.postMessage({source:'autotax-mst-page',id,...payload},location.origin);
+ });
+}
 async function officialApi(payload){
  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),22000);
  try{
-  const res=await fetch(API+'?forceFunctionRegion=ap-southeast-1',{
+  const viaBridge=hasBridge()&&/^official_/.test(payload.op);
+  const res=viaBridge?{ok:true,status:200}:await fetch(API+'?forceFunctionRegion=ap-southeast-1',{
    method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),
    cache:'no-store',signal:ctrl.signal
   });
-  const data=await res.json().catch(()=>({}));
+  const data=viaBridge?await bridgeCall(payload):await res.json().catch(()=>({}));
+  if(viaBridge&&data.success===false&&/^bridge_/.test(String(data.error)))throw Error(
+   'Tiện ích AutoTax TNCN không phản hồi. Hãy tải lại trang hoặc bật lại tiện ích.');
   if(!res.ok||data.success===false)throw Error(
    data.error==='captcha_invalid'?'CAPTCHA không đúng. Hãy bấm Đổi mã và thử lại.':
    data.error==='official_session_required'?'Phiên CAPTCHA đã hết. Hãy bấm Đổi mã.':
    data.error==='official_response_unrecognized'?
     'Cổng Thuế chưa trả bảng kết quả nhận diện được. Không có nghĩa MST không tồn tại. Hãy đổi CAPTCHA hoặc mở cổng trực tiếp.':
    /^official_(?:page|captcha)_(?:http_|network_unavailable)|^official_captcha_(?:unavailable|invalid_type)/.test(String(data.error||''))?
-    'Máy chủ AutoTax chưa kết nối được cổng Thuế ('+data.error+'). Hãy mở cổng trực tiếp bên dưới.':
+    (hasBridge()?'Tiện ích chưa kết nối được cổng Thuế ('+data.error+'). Kiểm tra mạng rồi bấm Đổi mã.':
+     'Máy chủ AutoTax bị cổng Thuế chặn ('+data.error+'). Cài tiện ích AutoTax TNCN Bridge để tra bằng mạng của máy bạn, hoặc mở cổng trực tiếp bên dưới.'):
    data.error||('Cổng Thuế trả HTTP '+res.status));
   return data;
  }finally{clearTimeout(timer)}
@@ -658,9 +676,11 @@ void getApiCapabilities().then(caps=>{
   caps.xinvoiceConfigured?'XInvoice đã cấu hình: tra cứu DN, chi nhánh, HKD 12 số.':
   'XInvoice chưa có API key: vẫn thử GET công khai; nếu bị từ chối cần client-id/api-key. Không dùng VietQR.';
  const personal=$('mstPersonalApiStatus');
- if(personal)personal.textContent=caps.personalApiConfigured?
+ if(personal)personal.textContent=(caps.personalApiConfigured?
   'TNCN 12 số: đã cấu hình Pay2S (quyền thực tế kiểm tra khi tra cứu).':
   caps.unknown?'TNCN 12 số: chưa kiểm tra được cấu hình API.':
-  'TNCN 12 số: chưa có quyền API Pay2S, dùng CAPTCHA cổng Thuế cá nhân.';
+  'TNCN 12 số: chưa có quyền API Pay2S, dùng CAPTCHA cổng Thuế cá nhân.')+
+  (hasBridge()?' Đã có tiện ích AutoTax TNCN: tra cổng Thuế bằng mạng của máy bạn.':
+   ' Chưa cài tiện ích AutoTax TNCN Bridge: cổng Thuế có thể chặn máy chủ AutoTax.');
 });
 })();

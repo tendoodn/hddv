@@ -61,7 +61,7 @@ test('MST form, grouping, and private document inputs ship together',()=>{
  assert.match(docModule,/MAX_SIZE=10\*1024\*1024/);
  // Per-side replace from the documents dialog: same private path, upsert, MIME re-checked.
  assert.match(docModule,/data-doc-action="replace"/);
- assert.match(docModule,/async function replaceChosen\(\)\{[\s\S]*detectMime\(file,kind\)[\s\S]*upsert:true/);
+ assert.match(docModule,/async function replaceChosen\(\)\{[\s\S]*detectMime\(file,kind\)[\s\S]*writeFile\(r,kind,file,contentType\)/);
 });
 test('private documents are isolated from AutoTax production code and scripts',()=>{
  const html=read('docs/tp/index.html');
@@ -69,4 +69,56 @@ test('private documents are isolated from AutoTax production code and scripts',(
  assert.match(config,/qzqpsnbdyyginlplhacd/);
  assert.doesNotMatch(html,/autotax-web|\/web\/|\/lite\//);
  assert.doesNotMatch(config,/lggtdlxztweyyzdcjkbg|vzunqerkttcctnxzmfot/);
+});
+
+test('R2 quota accounts for replacement, deletion and simultaneous uploads', async (t)=>{
+ const source=read('functions/tp/_files/[[path]].js');
+ const {onRequest}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+ const id='10000000-0000-0000-0000-000000000001';
+ const user='10000000-0000-0000-0000-000000000002';
+ const group='10000000-0000-0000-0000-000000000003';
+ const old=group+'/'+id+'/cccd_front';
+ const lock='_tp/quota-write-lock';
+ const objects=new Map([['existing',9_499_999_980],[old,10]]);
+ t.mock.method(globalThis,'fetch',async url=>{
+   if(url.includes('/auth/'))return Response.json({id:user});
+   if(url.includes('tp_members'))return Response.json([{role:'leader'}]);
+   return Response.json([{group_id:group,status:'connected',created_by:user}]);
+ });
+ const bucket={
+   async put(key,body,options){
+     if(options.onlyIf?.get('If-None-Match')==='*'&&objects.has(key))return null;
+     objects.set(key,body.length);
+     return {key};
+   },
+   async list({cursor}){
+     const entries=[...objects].map(([key,size])=>({key,size}));
+     return cursor?{objects:entries.slice(1),truncated:false}
+       :{objects:entries.slice(0,1),truncated:true,cursor:'next'};
+   },
+   async delete(key){objects.delete(key)}
+ };
+ const png=size=>{
+   const bytes=new Uint8Array(size);
+   bytes.set([137,80,78,71,13,10,26,10]);
+   return bytes;
+ };
+ const call=(method,kind,size)=>onRequest({
+   request:new Request('https://preview.example/tp/_files/'+id+'/'+kind,{
+     method,headers:{Authorization:'Bearer test'},body:size?png(size):undefined
+   }),
+   params:{path:[id,kind]},
+   env:{TP_DOCUMENTS:bucket,TP_SUPABASE_PUBLISHABLE_KEY:'fixture'}
+ });
+ assert.equal((await call('PUT','cccd_front',20)).status,204);
+ assert.equal(objects.get(old),20);
+ const full=await call('PUT','cccd_back',8);
+ assert.equal(full.status,507);
+ assert.deepEqual(await full.json(),{code:'storage_quota_exceeded'});
+ assert.equal((await call('DELETE','cccd_front')).status,204);
+ const responses=await Promise.all([call('PUT','cccd_front',12),call('PUT','cccd_back',12)]);
+ assert.deepEqual(responses.map(r=>r.status).sort(),[204,409]);
+ const blockedKind=responses[0].status===409?'cccd_front':'cccd_back';
+ assert.equal((await call('PUT',blockedKind,12)).status,507);
+ assert.equal(objects.has(lock),false);
 });

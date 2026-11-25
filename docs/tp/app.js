@@ -7,7 +7,7 @@ const V=n=>new Intl.NumberFormat('vi-VN').format(Number(n)||0);
 const D=s=>s?new Date(String(s).slice(0,10)+'T12:00:00Z').toLocaleDateString('vi-VN',{timeZone:'UTC'}):'—';
 const services={tendoo:'Tendoo',sinvoice:'Sinvoice',cks:'CKS'};
 const pages={overview:['Tổng quan','Tổng quan'],records:['Hồ sơ đăng ký','Hồ sơ'],tax:['Hồ sơ theo MST','Theo MST'],debts:['Công nợ','Công nợ'],expiry:['Thời hạn gói','Thời hạn'],team:['Nhóm & thành viên','Thành viên']};
-const state={db:null,user:null,member:null,group:null,records:[],members:[],invites:[],view:'overview',filters:{search:'',product:'all',status:'all',mst:'all',taxSearch:''},authMode:'login'};
+const state={db:null,user:null,member:null,group:null,records:[],members:[],invites:[],view:'overview',filters:{search:'',product:'all',status:'all',mst:'all',before:'',taxSearch:''},authMode:'login'};
 let confirmAction=null,noticeTimer=null;
 const cf=window.TP_CONFIG||{};
 const configured=/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/.test(cf.url||'') && typeof cf.publishableKey==='string'&&cf.publishableKey.length>15;
@@ -73,11 +73,11 @@ function overview(){
 }
 function filtered(){
  const s=state.filters.search.trim().toLocaleLowerCase('vi-VN');
- return state.records.filter(r=>(!s||[r.buyer_name,r.phone,r.cccd,r.mst].some(v=>String(v||'').toLocaleLowerCase('vi-VN').includes(s)))&&(state.filters.product==='all'||r.product===state.filters.product)&&(state.filters.status==='all'||r.status===state.filters.status)&&(state.filters.mst==='all'||r.mst===state.filters.mst))
+ return state.records.filter(r=>(!s||[r.buyer_name,r.phone,r.cccd,r.mst].some(v=>String(v||'').toLocaleLowerCase('vi-VN').includes(s)))&&(state.filters.product==='all'||r.product===state.filters.product)&&(state.filters.status==='all'||r.status===state.filters.status)&&(state.filters.mst==='all'||r.mst===state.filters.mst)&&(!state.filters.before||new Date(r.created_at).getTime()<Date.parse(state.filters.before+'T00:00:00+07:00')))
 }
 function records(){
  head('Hồ sơ đăng ký','Quản lý Tendoo, Sinvoice và chữ ký số CKS.',newButton());
- $('pageBody').innerHTML='<div class="panel"><div class="panel-head"><div><h3>Danh sách hồ sơ</h3><p>CTV chỉ sửa hoặc xóa hồ sơ khi trưởng nhóm chưa xác nhận đấu nối.</p></div><span class="pill neutral">'+V(filtered().length)+' hồ sơ</span></div><div class="filters"><input id="recordSearch" type="search" value="'+E(state.filters.search)+'" placeholder="Tìm MST, tên, SĐT, CCCD" aria-label="Tìm hồ sơ"><select id="filterProduct"><option value="all">Mọi dịch vụ</option><option value="tendoo">Tendoo</option><option value="sinvoice">Sinvoice</option><option value="cks">CKS</option></select><select id="filterStatus"><option value="all">Mọi trạng thái</option><option value="pending">Chờ đấu nối</option><option value="connected">Đã đấu nối</option></select><select id="filterTax"><option value="all">Tất cả MST</option>'+[...new Set(state.records.map(r=>r.mst).filter(Boolean))].sort().map(v=>'<option value="'+E(v)+'">'+E(v)+'</option>').join('')+'</select></div><div id="recordList">'+table(filtered())+'</div></div>';
+ $('pageBody').innerHTML='<div class="panel"><div class="panel-head"><div><h3>Danh sách hồ sơ</h3><p>CTV chỉ sửa hoặc xóa hồ sơ khi trưởng nhóm chưa xác nhận đấu nối.</p></div><span class="pill neutral">'+V(filtered().length)+' hồ sơ</span></div><div class="filters"><input id="recordSearch" type="search" value="'+E(state.filters.search)+'" placeholder="Tìm MST, tên, SĐT, CCCD" aria-label="Tìm hồ sơ"><select id="filterProduct"><option value="all">Mọi dịch vụ</option><option value="tendoo">Tendoo</option><option value="sinvoice">Sinvoice</option><option value="cks">CKS</option></select><select id="filterStatus"><option value="all">Mọi trạng thái</option><option value="pending">Chờ đấu nối</option><option value="connected">Đã đấu nối</option></select><select id="filterTax"><option value="all">Tất cả MST</option>'+[...new Set(state.records.map(r=>r.mst).filter(Boolean))].sort().map(v=>'<option value="'+E(v)+'">'+E(v)+'</option>').join('')+'</select><label>Tạo trước ngày <input id="filterBefore" type="date" value="'+E(state.filters.before)+'"></label></div><div id="recordList">'+table(filtered())+'</div></div>';
  $('filterProduct').value=state.filters.product;$('filterStatus').value=state.filters.status;$('filterTax').value=state.filters.mst;
 }
 
@@ -179,12 +179,12 @@ async function saveRecord(ev){
   const files=await documents.prepare();
   const result=await request(()=>id?state.db.from('tp_records').update(payload).eq('id',id).select('id').single():state.db.from('tp_records').insert(payload).select('id').single());
   if(!result)return;
-  let uploadFailed=false;
+  let uploadError='';
   try{await documents.upload({group_id:state.group.id,id:result.data.id},files)}
-  catch(error){uploadFailed=true;fail(error)}
+  catch(error){uploadError=error?.message||'Không tải đủ giấy tờ.'}
   $('recordDialog').close();
   await reload();
-  toast(uploadFailed?'Hồ sơ đã lưu nhưng chưa tải đủ giấy tờ. Mở Sửa để tải lại.':id?'Đã cập nhật hồ sơ.':'Đã gửi hồ sơ chờ đấu nối.',uploadFailed);
+  toast(uploadError?'Hồ sơ đã lưu. '+uploadError:id?'Đã cập nhật hồ sơ.':'Đã gửi hồ sơ chờ đấu nối.',Boolean(uploadError));
  }catch(error){fail(error)}
  finally{button.disabled=false}
 }
@@ -203,7 +203,11 @@ async function actionRecord(action,id){
  if(action==='delete'){
   if(!isEditable(r))return;
   return confirmBox('Xóa hồ sơ','Xóa vĩnh viễn hồ sơ của '+r.buyer_name+' cùng giấy tờ đính kèm?',async()=>{
-   try{await documents.removeAll(r)}catch(error){return fail(error)}
+   try{
+    if(await documents.removeAll(r)){
+     toast('Đã xóa hồ sơ và giấy tờ.');await reload();return;
+    }
+   }catch(error){return fail(error)}
    const result=await request(()=>state.db.from('tp_records').delete().eq('id',id).select('id').single());
    if(result){toast('Đã xóa hồ sơ và giấy tờ.');await reload()}
   });
@@ -272,14 +276,14 @@ function bind(){
  });
  $('pageHead').addEventListener('click',ev=>{if(ev.target.closest('[data-action="new"]'))openRecord()});
  $('pageBody').addEventListener('input',ev=>{if(ev.target.id==='recordSearch'){state.filters.search=ev.target.value;$('recordList').innerHTML=table(filtered())}else if(ev.target.id==='taxSearch'){state.filters.taxSearch=ev.target.value;$('taxGroups').innerHTML=taxGroupsMarkup()}});
- $('pageBody').addEventListener('change',ev=>{if(ev.target.id==='filterProduct')state.filters.product=ev.target.value;else if(ev.target.id==='filterStatus')state.filters.status=ev.target.value;else if(ev.target.id==='filterTax')state.filters.mst=ev.target.value;else return;$('recordList').innerHTML=table(filtered())});
+ $('pageBody').addEventListener('change',ev=>{if(ev.target.id==='filterProduct')state.filters.product=ev.target.value;else if(ev.target.id==='filterStatus')state.filters.status=ev.target.value;else if(ev.target.id==='filterTax')state.filters.mst=ev.target.value;else if(ev.target.id==='filterBefore')state.filters.before=ev.target.value;else return;$('recordList').innerHTML=table(filtered())});
  $('pageBody').addEventListener('submit',ev=>{if(ev.target.id==='createGroupForm')makeGroup(ev);if(ev.target.id==='inviteForm')makeInvite(ev)});
  $('recordForm').addEventListener('submit',saveRecord);
  $('productField').addEventListener('change',switchProduct);
  $('closeRecord').addEventListener('click',()=>$('recordDialog').close());
  $('cancelRecord').addEventListener('click',()=>$('recordDialog').close());
  $('confirmNo').addEventListener('click',()=>{$('confirmDialog').close();confirmAction=null});
- $('confirmYes').addEventListener('click',async()=>{const f=confirmAction;confirmAction=null;$('confirmDialog').close();if(f)await f()});
+ $('confirmYes').addEventListener('click',async()=>{const f=confirmAction;confirmAction=null;$('confirmDialog').close();if(f)try{await f()}catch(error){fail(error)}});
 }
 bind();
 initializeEngine();

@@ -1,5 +1,12 @@
 # AutoTax Cloud XML Sync checkpoint
 
+## 2026-11-26 · 06:43 manual development · Asia/Ho_Chi_Minh
+
+- Web baseline was `252792879e3050dd8ddb3b934707fd55530cbb81`; current Web main observed `a72b22ec16d63e99a72d4bcb62e91eb60c6ba14f`. Web only; do not merge divergent main blindly.
+- Client code commit `26f4added193962f10956fa55857b813564c5218` verifies the upload acknowledgment: HTTP status/state pair, JSON media type, positive safe integer revision and SHA-256 matching original bytes. Scope is rechecked after hashing and parsing the receipt. Unverified success is treated as unsynced, preserving the local original. Test commit `36d411c39716562581426f200a83998adf17bf95` updates the fixtures and adds receipt regression cases.
+- A standalone Node 22.16.0 test of the extracted upload function with mocked transport passed 10/10 cases. Full repository suite was NOT rerun: this ChatGPT container cannot resolve github.com for clone; GitHub connector reads/writes succeeded. Run the full Web/Worker test suites in Codex before rollout.
+- GitHub returned zero PR workflow runs and Vercel APK status failure (build rate limit) for the test commit. APK is outside the current Web priority. No Cloudflare staging identity verified: connector whoami returned link_id must identify an eligible linked account. No R2/D1 provision, deployment, production change, or payment change. Next: verify Cloudflare access, dedicated private R2/D1/Workers and budget, run staging pilot and verify real per-MST entitlement gating before enabling Web. Keep existing PDF flow unchanged.
+
 ## 2026-11-26 06:00 · Web pilot follow-up · Asia/Ho_Chi_Minh
 
 - Latest tested Web commit on `tendoodn/hddv:feature/cloud-xml-sync` is `c2ce94de905f04a39f009ef0699cc7d8219cf5df`. Concurrent background XML sync and detail reads now share one in-flight operation per account, MST, search epoch and canonical invoice identity. The reproduced sequence of two Cloud reads, two Tax downloads and two Cloud writes became one of each on a confirmed miss. A shared failed Cloud check is released for a later retry without calling Tax.

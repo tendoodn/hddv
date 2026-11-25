@@ -5,6 +5,10 @@ const TYPES=[
  {kind:'cccd_back',input:'cccd_back_file',label:'CCCD mặt sau'},
  {kind:'gpkd',input:'gpkd_file',label:'Giấy phép kinh doanh'}
 ];
+export const MYSIGN_FILES={
+ school:[{kind:'phu_luc',label:'Phụ lục'},{kind:'phieu_yeu_cau',label:'Phiếu yêu cầu'},{kind:'qd_ht',label:'QĐ HT'}],
+ teacher:TYPES.slice(0,2)
+};
 const BUCKET='tp-private-files';
 const MAX_SIZE=10*1024*1024;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -20,7 +24,7 @@ async function detectMime(file,kind){
  else if(bytes(0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a))type='image/png';
  else if(str(0,4)==='RIFF'&&str(8,4)==='WEBP')type='image/webp';
  else if(str(0,5)==='%PDF-')type='application/pdf';
- if(!type||(kind!=='gpkd'&&type==='application/pdf'))throw new Error('CCCD chỉ hỗ trợ JPG/PNG/WEBP; GPKD hỗ trợ ảnh hoặc PDF.');
+ if(!type||(kind.startsWith('cccd_')&&type==='application/pdf'))throw new Error('CCCD chỉ hỗ trợ JPG/PNG/WEBP; GPKD hỗ trợ ảnh hoặc PDF.');
  return type;
 }
 export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox}){
@@ -34,7 +38,7 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox}){
  async function r2(r,method,kind,file){
    const {data,error}=await getDb().auth.getSession();
    if(error||!data?.session)throw new Error('Vui lòng đăng nhập lại.');
-   const response=await fetch('/tp/_files/'+r.id+(kind?'/'+kind:''),{
+   const response=await fetch('/tp/_files/'+(r.entity?r.entity+'/':'')+r.id+(kind?'/'+kind:''),{
      method,headers:{Authorization:'Bearer '+data.session.access_token},body:file
    });
    if(!response.ok&&!(method==='GET'&&kind&&response.status===404)){
@@ -49,6 +53,7 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox}){
  }
  async function writeFile(r,kind,file,contentType){
    if(usesR2()){await r2(r,'PUT',kind,file);return}
+   if(r.entity)throw new Error('Kho R2 MySign chưa được cấu hình.');
    const {error}=await storage().upload(path(r,kind),file,{upsert:true,contentType,cacheControl:'0'});
    if(error)throw error;
  }
@@ -116,24 +121,63 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox}){
    if(!modal.open)modal.showModal();
    await renderList(r);
  }
- async function doAction(action,kind){
-   if(!current||!TYPES.some(x=>x.kind===kind))return;
-   const r=current;
-   if(action==='view'){
+ const preview=$('documentPreview');
+ let previewRequest=0,previewUrl=null;
+ function clearPreview(){
+   if(previewUrl)URL.revokeObjectURL(previewUrl);
+   previewUrl=null;
+   $('downloadPreview').hidden=true;
+   $('downloadPreview').removeAttribute('href');
+   $('previewBody').replaceChildren();
+ }
+ async function view(r,kind){
+   const doc=(r.entity?MYSIGN_FILES[r.entity]:TYPES).find(x=>x.kind===kind);
+   if(!doc)return;
+   const request=++previewRequest;
+   clearPreview();
+   $('previewTitle').textContent=doc.label;
+   $('previewBody').textContent='Đang tải giấy tờ…';
+   if(!preview.open)preview.showModal();
+   try{
      const response=usesR2()?await r2(r,'GET',kind):null;
      let file;
      if(response?.ok)file=await response.blob();
      else{
+       if(r.entity)throw Object.assign(new Error('Chưa có giấy tờ.'),{status:response?.status});
        const {data,error}=await storage().download(path(r,kind));
        if(error)throw error;
        file=data;
      }
-     const url=URL.createObjectURL(file);
-     const anchor=document.createElement('a');
-     anchor.href=url;anchor.target='_blank';anchor.rel='noopener noreferrer';
-     anchor.click();
-     setTimeout(()=>URL.revokeObjectURL(url),120000);
-   }else if(action==='replace'&&isEditable(r)){
+     if(!preview.open||request!==previewRequest)return;
+     const type=await detectMime(file,kind);
+     if(!preview.open||request!==previewRequest)return;
+     previewUrl=URL.createObjectURL(new Blob([file],{type}));
+     const extension={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','application/pdf':'pdf'}[type];
+     const download=$('downloadPreview');
+     download.href=previewUrl;
+     download.download=kind+'.'+extension;
+     download.hidden=false;
+     const content=document.createElement(type==='application/pdf'?'a':'img');
+     if(type==='application/pdf'){
+       content.href=previewUrl;
+       content.target='_blank';
+       content.rel='noopener noreferrer';
+       content.textContent='Mở bản PDF gốc';
+     }else{
+       content.src=previewUrl;
+       content.alt=doc.label;
+     }
+     $('previewBody').replaceChildren(content);
+   }catch(error){
+     if(!preview.open||request!==previewRequest)return;
+     $('previewBody').textContent=error?.statusCode==404||error?.status==404?'Chưa có giấy tờ này.':'Không mở được giấy tờ này.';
+   }
+ }
+ async function doAction(action,kind){
+   if(!current||!TYPES.some(x=>x.kind===kind))return;
+   const r=current;
+   if(action==='view')return view(r,kind);
+   if(action==='replace'&&isEditable(r)){
      picker.dataset.kind=kind;
      picker.accept=kind==='gpkd'?'image/jpeg,image/png,image/webp,application/pdf':'image/jpeg,image/png,image/webp';
      picker.value='';
@@ -160,6 +204,8 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox}){
  }
  function bind(){
    modal.appendChild(picker);
+   $('closePreview').addEventListener('click',()=>preview.close());
+   preview.addEventListener('close',()=>{if(!preview.open){previewRequest++;clearPreview()}});
    picker.addEventListener('change',()=>void replaceChosen().catch(fail).finally(()=>{picker.value=''}));
    for(const input of form.querySelectorAll('input[type=file]'))input.addEventListener('change',refreshLabels);
    $('closeDocuments').addEventListener('click',()=>modal.close());
@@ -169,5 +215,13 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox}){
      if(btn)void doAction(btn.dataset.docAction,btn.dataset.kind).catch(fail);
    });
  }
- return {bind,refreshLabels,fillExisting,prepare,upload,removeAll,open};
+ async function saveSchoolFile(entity,id,kind,file){
+   if(!MYSIGN_FILES[entity]?.some(doc=>doc.kind===kind))return;
+   await writeFile({entity,id},kind,file,await detectMime(file,kind));
+ }
+ async function removeSchoolFile(entity,id,kind){
+   if(!MYSIGN_FILES[entity]?.some(doc=>doc.kind===kind))return;
+   await r2({entity,id},'DELETE',kind);
+ }
+ return {bind,refreshLabels,fillExisting,prepare,upload,removeAll,open,view,saveSchoolFile,removeSchoolFile};
 }

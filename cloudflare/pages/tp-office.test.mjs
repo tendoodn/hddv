@@ -122,3 +122,50 @@ test('R2 quota accounts for replacement, deletion and simultaneous uploads', asy
  assert.equal((await call('PUT',blockedKind,12)).status,507);
  assert.equal(objects.has(lock),false);
 });
+
+test('MySign R2 routes enforce inherited school access and attachment types', async (t)=>{
+ const source=read('functions/tp/_files/[[path]].js');
+ const {onRequest}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+ const id='10000000-0000-0000-0000-000000000001';
+ const user='10000000-0000-0000-0000-000000000002';
+ const group='10000000-0000-0000-0000-000000000003';
+ let schoolVisible=true;
+ const objects=new Map();
+ t.mock.method(globalThis,'fetch',async url=>{
+  if(url.includes('/auth/'))return Response.json({id:user});
+  if(url.includes('tp_members'))return Response.json([{role:'collaborator'}]);
+  if(!schoolVisible)return Response.json([]);
+  const school={group_id:group,created_by:user};
+  if(url.includes('tp_mysign_teachers')){
+   assert.match(url,/!inner/);
+   return Response.json([{school}]);
+  }
+  assert.match(url,/tp_mysign_schools/);
+  return Response.json([school]);
+ });
+ const bucket={
+  async put(key,body,options){objects.set(key,{body,httpMetadata:options.httpMetadata});return {key}},
+  async list(){return {objects:[...objects].map(([key,file])=>({key,size:file.body.length})),truncated:false}},
+  async get(key){return objects.get(key)},
+  async delete(key){objects.delete(key)}
+ };
+ const call=(method,entity,slot,body)=>onRequest({
+  request:new Request('https://preview.example/',{method,headers:{Authorization:'Bearer fixture'},body}),
+  params:{path:[entity,id,slot]},env:{TP_DOCUMENTS:bucket,TP_SUPABASE_PUBLISHABLE_KEY:'fixture'}
+ });
+ const pdf=new TextEncoder().encode('%PDF-1.6');
+ const png=new Uint8Array([137,80,78,71,13,10,26,10,0]);
+ assert.equal((await call('PUT','school','phu_luc',pdf)).status,204);
+ assert.equal((await call('PUT','teacher','cccd_front',pdf)).status,415);
+ assert.equal((await call('PUT','teacher','cccd_front',png)).status,204);
+ assert.equal((await call('PUT','teacher','qd_ht',png)).status,404);
+ assert(objects.has(group+'/mysign/school/'+id+'/phu_luc'));
+ assert(objects.has(group+'/mysign/teacher/'+id+'/cccd_front'));
+ schoolVisible=false;
+ assert.equal((await call('GET','teacher','cccd_front')).status,404);
+ assert.equal((await call('DELETE','school','phu_luc')).status,404);
+ schoolVisible=true;
+ assert.equal((await call('DELETE','school','phu_luc')).status,204);
+ assert.equal((await call('GET','school','phu_luc')).status,404);
+ assert.equal((await call('GET','teacher','cccd_front')).status,200);
+});

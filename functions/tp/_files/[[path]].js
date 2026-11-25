@@ -1,5 +1,9 @@
 const HSTP = 'https://qzqpsnbdyyginlplhacd.supabase.co';
-const SLOTS = ['cccd_front', 'cccd_back', 'gpkd'];
+const SLOTS = {
+  record: ['cccd_front', 'cccd_back', 'gpkd'],
+  school: ['phu_luc', 'phieu_yeu_cau', 'qd_ht'],
+  teacher: ['cccd_front', 'cccd_back']
+};
 const MAX_BYTES = 10 * 1024 * 1024;
 const MAX_BUCKET_BYTES = 9_500_000_000;
 const WRITE_LOCK = '_tp/quota-write-lock';
@@ -42,7 +46,7 @@ async function boundedBody(request) {
   return new Uint8Array(await new Blob(chunks).arrayBuffer());
 }
 
-async function access(request, key, id, write) {
+async function access(request, key, entity, id, write) {
   const auth = request.headers.get('Authorization');
   if (!auth?.startsWith('Bearer ')) return reply(401);
   const options = {headers: {apikey: key, Authorization: auth}};
@@ -52,19 +56,25 @@ async function access(request, key, id, write) {
   const {id: userId} = await user.json();
   if (!UUID.test(userId)) return reply(401);
 
-  // Forward the user's token so the existing HSTP row policies apply.
-  const recordResponse = await fetch(HSTP + '/rest/v1/tp_records?id=eq.' + id +
-    '&select=group_id,status,created_by', options);
+  // The user's token applies HSTP policies to the requested record and school.
+  const source = {
+    record: 'tp_records?select=group_id,status,created_by',
+    school: 'tp_mysign_schools?select=group_id,created_by',
+    teacher: 'tp_mysign_teachers?select=school:tp_mysign_schools!inner(group_id,created_by)'
+  };
+  const recordResponse = await fetch(HSTP + '/rest/v1/' + source[entity] + '&id=eq.' + id, options);
   if (!recordResponse.ok) return reply(502);
-  const [record] = await recordResponse.json();
+  const [row] = await recordResponse.json();
+  const record = entity === 'teacher' ? row?.school : row;
   if (!record) return reply(404);
   const membership = await fetch(HSTP + '/rest/v1/tp_members?user_id=eq.' + userId +
     '&group_id=eq.' + record.group_id + '&select=role', options);
   if (!membership.ok) return reply(502);
   const [member] = await membership.json();
   if (!member || (member.role !== 'leader' &&
-    (record.created_by !== userId || (write && record.status !== 'pending')))) return reply(403);
-  return record.group_id + '/' + id + '/';
+    (record.created_by !== userId || (write && entity === 'record' && record.status !== 'pending')))) return reply(403);
+  const prefix = record.group_id + '/';
+  return prefix + (entity === 'record' ? '' : 'mysign/' + entity + '/') + id + '/';
 }
 
 async function withinQuota(bucket, replacementKey, incomingBytes) {
@@ -96,20 +106,24 @@ async function withWriteLock(bucket, operation) {
 }
 
 export async function onRequest({request, env, params}) {
-  const [id, slot, extra] = params.path ?? [];
-  if (!UUID.test(id) || extra !== undefined || (slot && !SLOTS.includes(slot))) return reply(404);
+  const path = params.path ?? [];
+  const entity = ['school', 'teacher'].includes(path[0]) ? path[0] : 'record';
+  const [id, slot, extra] = entity === 'record' ? path : path.slice(1);
+  const slots = SLOTS[entity];
+  if (!UUID.test(id) || extra !== undefined || (slot && !slots.includes(slot))) return reply(404);
   const {method} = request;
-  if (!['GET', 'PUT', 'DELETE'].includes(method) || (method === 'PUT' && !slot)) return reply(405);
+  if (!['GET', 'PUT', 'DELETE'].includes(method) || (method === 'PUT' && !slot) ||
+      (method === 'DELETE' && !slot && entity !== 'record')) return reply(405);
   const bucket = env.TP_DOCUMENTS;
   const key = env.TP_SUPABASE_PUBLISHABLE_KEY;
   if (!bucket || !key) return reply(503);
 
   try {
-    const prefix = await access(request, key, id, method !== 'GET');
+    const prefix = await access(request, key, entity, id, method !== 'GET');
     if (prefix instanceof Response) return prefix;
     if (method === 'GET' && !slot) {
-      const entries = await Promise.all(SLOTS.map(kind => bucket.head(prefix + kind)));
-      return reply(200, SLOTS.filter((_, i) => entries[i]));
+      const entries = await Promise.all(slots.map(kind => bucket.head(prefix + kind)));
+      return reply(200, slots.filter((_, i) => entries[i]));
     }
     if (method === 'GET') {
       const object = await bucket.get(prefix + slot);
@@ -117,14 +131,14 @@ export async function onRequest({request, env, params}) {
       return new Response(object.body, {headers: {...headers, 'Content-Type': object.httpMetadata?.contentType ?? 'application/octet-stream'}});
     }
     if (method === 'DELETE') return await withWriteLock(bucket, async () => {
-      const current = await access(request, key, id, true);
+      const current = await access(request, key, entity, id, true);
       if (current instanceof Response) return current;
       if (slot) {
         await bucket.delete(prefix + slot);
         return reply(204);
       }
 
-      const paths = SLOTS.map(kind => prefix + kind);
+      const paths = slots.map(kind => prefix + kind);
       const auth = {apikey: key, Authorization: request.headers.get('Authorization')};
       const legacy = await fetch(HSTP + '/storage/v1/object/tp-private-files', {
         method: 'DELETE',
@@ -146,13 +160,13 @@ export async function onRequest({request, env, params}) {
     const bytes = await boundedBody(request);
     if (!bytes) return reply(413);
     const type = bytes.length >= 8 ? fileType(bytes) : undefined;
-    if (!type || (type === 'application/pdf' && slot !== 'gpkd')) return reply(415);
+    if (!type || (type === 'application/pdf' && slot.startsWith('cccd_'))) return reply(415);
     return await withWriteLock(bucket, async () => {
       const objectKey = prefix + slot;
       if (!await withinQuota(bucket, objectKey, bytes.byteLength))
         return reply(507, {code: 'storage_quota_exceeded'});
 
-      const beforeWrite = await access(request, key, id, true);
+      const beforeWrite = await access(request, key, entity, id, true);
       if (beforeWrite instanceof Response) return beforeWrite;
       await bucket.put(objectKey, bytes, {httpMetadata: {contentType: type}});
       return reply(204);

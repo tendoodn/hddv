@@ -66,3 +66,9 @@ URL sau khi merge và Cloudflare Pages build: https://tracuuhoadon.top/tp/
 
 - Máy chủ giới hạn bucket TP Office ở 9,5 GB (9.500.000.000 byte). Mỗi lần ghi tính tổng kích thước đối tượng qua danh sách phân trang và chỉ tính phần chênh khi thay tệp. Tải lên và xóa đi qua cùng khóa ghi. Các ứng dụng khác hoặc tải thẳng từ dashboard không chịu ngưỡng này, nên dùng bucket riêng của TP Office.
 - Nếu Cloudflare dừng yêu cầu đột ngột và các thao tác ghi tiếp tục báo đang bận, kiểm tra đối tượng khóa `_tp/quota-write-lock`. Chỉ xóa khóa thủ công sau khi xác nhận không còn yêu cầu ghi hoặc xóa nào đang chạy.
+
+## Bàn giao công nợ và MySign trường học
+
+- HSTP `qzqpsnbdyyginlplhacd` cần hai migration `20261125161237_tp_collections.sql` rồi `20261125161352_tp_mysign.sql` trong thư mục `supabase/tp`.
+- Công nợ khách hàng = tổng giá trị hồ sơ theo MST trừ đã thu. Tiền còn phải bàn giao = tiền CTV đã thu trừ tiền trưởng nhóm đã nhận. Trưởng nhóm nhập các số lũy kế khi sửa hồ sơ. CTV nhận hồ sơ do trưởng nhóm giao hoặc tự gửi hồ sơ mới. Hồ sơ cũ giữ nguyên số đã thu, quản lý có thể gán CTV nếu có căn cứ. Gán CTV chỉ cấp quyền xem tổng số tiền, giấy tờ gốc vẫn theo quyền hồ sơ.
+- MySign dùng bucket R2 của môi trường TP Office, chung ngưỡng 9,5 GB. Trưởng nhóm xem trường trong nhóm, CTV xem và cập nhật giấy tờ của trường do mình tạo. Mỗi trường có Phụ lục, Phiếu yêu cầu, QĐ HT và nhiều bộ CCCD của thầy cô. Tên và số điện thoại ở HSTP, tệp gốc ở R2 riêng tư. Nút **Gỡ** giấy tờ giải phóng phần dung lượng của tệp.

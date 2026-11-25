@@ -211,7 +211,7 @@ async function actionRecord(action,id){
 }
 async function makeGroup(ev){
  ev.preventDefault();const name=ev.currentTarget.elements.namedItem('name').value.trim();if(!name)return;
- const result=await request(()=>state.db.from('tp_groups').insert({name,owner_id:state.user.id}).select('id').single());
+ const result=await request(()=>state.db.from('tp_groups').insert({name,owner_id:state.user.id}));
  if(result){toast('Đã tạo nhóm.');await reload()}
 }
 async function makeInvite(ev){

@@ -626,7 +626,7 @@ test('R120b monthly Free quota filters server results and revalidates cached row
 
 test('OTP signup/recovery use the existing Auth provider and versioned asset',()=>{
  const auth=read('signin/r28/signin-auth-v1.js'), page=read('xac-nhan/index.html');
- assert.match(read('signin/index.html'),/signin-auth-v1\.js\?v=20261125-otp-inline-v2/);
+ assert.match(read('signin/index.html'),/signin-auth-v1\.js\?v=20261125-r124/);
  assert.match(auth,/openOtp\(email,'email'\)/);
  assert.match(auth,/openOtp\(email,'recovery'\)/);
  assert.match(page,/auth\.verifyOtp\(/);
@@ -660,7 +660,7 @@ test('R123 auth field borders fit without moving the form or pinned heading',()=
  assert.match(css,/width:calc\(100% - 6px\)!important;max-width:calc\(100% - 6px\)!important/);
  assert.match(css,/margin-inline:auto!important/);
  assert.match(css,/\.at-auth-pinned-head>button#atAuthPinnedBack\{\s*scale:none;transform-origin:center center/);
- assert.match(read('signin/index.html'),/r45-scene-fit\.css\?v=20261125-auth-fit-r123/);
+ assert.match(read('signin/index.html'),/r45-scene-fit\.css\?v=20261125-r124/);
 });
 
 test('R123 display date uses existing date dialog without starting a search',()=>{
@@ -678,4 +678,24 @@ test('Ordinary search skips valid cached XML before requesting source details',(
  const cache=web.indexOf('if(validOriginalXml(cached)){summary.cached++');
  const fetch=web.indexOf('const fresh=await HDDT.fetchInvoice(row',cache);
  assert.ok(cache>=0&&fetch>cache);
+});
+
+test('R124 unverified login offers OTP resend and provider-specific mail popup',()=>{
+ const auth=read('signin/r28/signin-auth-v1.js'),html=read('signin/index.html'),css=read('signin/r45-scene-fit.css');
+ assert.match(html,/id="webLoginRecoveryActions"[^>]*hidden/);
+ assert.match(html,/id="webLoginOpenEmail"/);
+ for(const host of ['mail.google.com','outlook.live.com','mail.yahoo.com'])assert.ok(auth.includes(host));
+ assert.match(auth,/window\.open\(url,'_blank','popup,width=780,height=620,noopener,noreferrer'/);
+ assert.match(css,/font-size:22\.06px!important/);
+ assert.match(read('password-toggle.js'),/button\.tabIndex=-1/);
+ new Function(auth);new Function(read('password-toggle.js'));
+});
+test('R124 ledger choice popovers follow their column and retain exclusive square date selection',()=>{
+ const js=read('web/invoice-ledger-v1.js'),css=read('web/invoice-ledger-v1.css');
+ assert.match(js,/anchor\.closest\('th'\)/);assert.match(js,/\(col.left\+col.right\+box.width\)\/2/);
+ assert.match(js,/input.type='checkbox'/);assert.match(js,/if\(other!==input\)other.checked=false/);
+ assert.match(css,/var\(--ledger-muted\) 28%,transparent/);
+ assert.match(css,/width:min\(246px,85vw\)/);
+ assert.match(read('web/premium-workspace-v2.css'),/body>main.wrap>\.autotax-guide\{width:100%!important;max-width:none!important/);
+ new Function(js);
 });

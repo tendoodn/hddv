@@ -1266,7 +1266,7 @@ async function exportInvoicePairs(items){
   output.push({name:zipName,data:zip});
   }
   if(!current())throw Error('Phiên tra cứu đã thay đổi.');
-  const filename=output.length===1?output[0].name:safe(currentSearchMst()||govtMst)+'_pdf_xml.zip';
+  const filename=safe(currentSearchMst()||govtMst)+'_pdf_xml.zip';
   await saveFile(filename,output.length===1?output[0].data:window.Zip.writeZip(output),'application/zip');success=true;show('Đã tải PDF+XML: '+output.length+' hóa đơn.',true);
  }finally{busyState(false,true,success)}
 }

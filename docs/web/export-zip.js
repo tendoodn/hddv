@@ -84,7 +84,7 @@
    const pieces=f.name.replace(/\\/g,'/').split('/').filter(Boolean);
    let name=basename(f.name);
    // Invoice-specific HTML packages often repeat the same "index.html" filename.
-   if(kind==='html'&&pieces.length>2){const invoice=safe(pieces.at(-2));name=/^index\.html?$/i.test(name)?invoice+'.html':invoice+'_'+name;}
+   if(kind==='html'&&pieces.length>2){const invoice=safe(pieces.at(-2));name=invoice+'.html';}
    const dot=name.lastIndexOf('.'),stem=dot===-1?name:name.slice(0,dot),ext=dot===-1?'':name.slice(dot);
    let suffix=2;
    while(used.has(name.toLocaleLowerCase('vi-VN')))name=stem+'_'+suffix+++ext;
@@ -182,7 +182,7 @@
    return output[label];
   }
   if(!files.length)throw Error('Không có tệp xuất phiếu nhập kho.');
-  const p=period(),name='Nhap_kho_'+p.mst+'_'+p.from+'_'+p.to+'.zip';
+  const p=period(),name=p.mst+'_nhap_kho.zip';
   await storage.saveRootArchive(name,window.Zip.writeZip(files.map(f=>({name:basename(f.name),data:f.data}))));
   return name;
  }

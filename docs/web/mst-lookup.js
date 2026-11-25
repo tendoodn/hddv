@@ -48,6 +48,11 @@ function parseInput(){
  return {valid,invalid};
 }
 function status(msg){$('noticeMst').textContent=msg}
+// Both lookup buttons are optional in older cached HTML: never crash (and
+// leave `running` stuck) when one is missing.
+function setBusy(busy){
+ for(const id of ['startMst','startPersonalMst']){const b=$(id);if(b)b.disabled=busy}
+}
 function counts(){
  const good=state.filter(x=>x?.verified).length;
  const fail=state.filter(x=>x&&!x.verified).length;
@@ -252,9 +257,11 @@ async function run(){
  if(!parsed.valid.length){status('Vui lòng nhập ít nhất một MST hợp lệ: 10 số, 10 số–3 số hoặc 12 số.');return}
  if(parsed.valid.length>20){status('Chỉ hỗ trợ tối đa 20 MST một lượt. Hãy giảm danh sách.');return}
  running=true;const stamp=++sequence;
- const caps=await getApiCapabilities();
+ let caps;
+ try{caps=await getApiCapabilities()}
+ catch{caps={xinvoiceConfigured:false,personalApiConfigured:false,unknown:true}}
  if($('mstOfficialDialog').open)$('mstOfficialDialog').close();
- $('startMst').disabled=true;$('startPersonalMst').disabled=true;$('mstFilter').value='all';
+ setBusy(true);$('mstFilter').value='all';
  state.length=0;total=parsed.valid.length;completed=0;render();
  $('mstState').textContent='Đang thử tra cứu XInvoice (ưu tiên API tax-payer). Cổng Thuế dùng CAPTCHA khi cần đối chiếu.';
  const apiStatus=$('mstApiStatus');
@@ -301,7 +308,7 @@ async function run(){
    ' MST có dữ liệu từ API. Các MST chưa có dữ liệu cần đối chiếu nguồn chính thức'+
    (parsed.valid.some(x=>x.kind==='personal')?
     '; mã 12 số chưa có dữ liệu API có thể chọn Chrome OCR dự phòng.':'.'));
- }finally{running=false;$('startMst').disabled=false;$('startPersonalMst').disabled=false;render()}
+ }finally{running=false;setBusy(false);render()}
  if(parsed.valid.length===1&&parsed.valid[0].kind==='personal'&&state[0]&&!state[0].verified){
   openOfficial(0,'personal');
  }
@@ -320,7 +327,7 @@ async function runPersonal(){
  state[0]={mst:code,type:'personal',personalOnly:true,name:'',address:'',office:'',
   status:'Đang tra cứu TNCN',source:'Nguồn TNCN 12 số',verified:false};
  running=true;
- $('startMst').disabled=true;$('startPersonalMst').disabled=true;
+ setBusy(true);
  $('mstState').textContent='Đang kiểm tra quyền truy cập API TNCN 12 số…';
  render();
  let matched=false,explanation='';
@@ -361,7 +368,7 @@ async function runPersonal(){
   }
  }finally{
   running=false;completed=1;
-  $('startMst').disabled=false;$('startPersonalMst').disabled=false;
+  setBusy(false);
   render();
  }
  if(stamp!==sequence)return;
@@ -608,8 +615,9 @@ $('mstOfficialSave').addEventListener('click',()=>{
   ...(officialParsed.serverVerified?{verified:true}:{}),
   ...(promote?{name:record.name,office:record.office,status:record.status,
    address:record.address,source:'Cổng Thuế · CAPTCHA'}:{})};
+ const viaServer=!!officialParsed.serverVerified; // read before close() clears it
  $('mstOfficialDialog').close();render();
- status('Đã ghi nhận dữ liệu '+(officialParsed.serverVerified?'nhận trực tiếp qua CAPTCHA':'do người dùng dán')+' cho '+s.code+' từ cổng '+
+ status('Đã ghi nhận dữ liệu '+(viaServer?'nhận trực tiếp qua CAPTCHA':'do người dùng dán')+' cho '+s.code+' từ cổng '+
   (s.portal==='business'?'doanh nghiệp':'TNCN')+
   '. Cổng còn lại vẫn phải kiểm tra riêng.');
 });
@@ -638,7 +646,7 @@ $('mstInput').addEventListener('input',()=>{
 });
 $('mstFilter').addEventListener('change',render);
 $('startMst').addEventListener('click',()=>void run());
-$('startPersonalMst').addEventListener('click',runPersonal);
+$('startPersonalMst')?.addEventListener('click',()=>void runPersonal());
 $('downloadMst').addEventListener('click',exportXlsx);
 render();
 // Read-only capability check. Never transmit a personal identifier until the

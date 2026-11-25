@@ -108,7 +108,7 @@ const REQUIRED=['index.html','lite/index.html','web/account-embedded.html','admi
   'web/sidebar-avatar-v24.css','web/sidebar-avatar-v24.js',
   'web/autotax-splash-r41.css','web/autotax-splash-r41.js',
   'web/account-contrast-r31.css',
- 'assets/content-protection-v1.js', 'tp/index.html', 'tp/style.css', 'tp/app.js', 'tp/documents.js', 'tp/mysign.js', 'tp/engine.js', 'tp/config.js'];
+ 'assets/content-protection-v1.js', 'tp/index.html', 'tp/style.css', 'tp/app.js', 'tp/documents.js', 'tp/mysign.js', 'tp/passwords.js', 'tp/engine.js', 'tp/config.js'];
 for(const file of REQUIRED)assert(existsSync(join(OUTPUT,file)),'Missing critical website file: '+file);
 const tpSettingsPath=join(OUTPUT,'tp/config.js');
 const tpSettings=readFileSync(tpSettingsPath,'utf8');

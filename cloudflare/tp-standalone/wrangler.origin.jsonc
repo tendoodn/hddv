@@ -1,0 +1,17 @@
+{
+  "name": "tp-office-origin",
+  "main": "origin.mjs",
+  "compatibility_date": "2026-11-25",
+  "workers_dev": true,
+  "preview_urls": false,
+  "vars": {"TP_PUBLIC_ORIGIN": "https://tracuuhoadon.top"},
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": true,
+    "html_handling": "none"
+  },
+  "r2_buckets": [
+    {"binding": "TP_DOCUMENTS", "bucket_name": "tp-office-production"}
+  ]
+}

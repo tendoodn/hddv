@@ -5,7 +5,9 @@
   "workers_dev": false,
   "preview_urls": false,
   "vars": {
-    "CLOUD_GRANTS_ENABLED": "disabled"
+    "CLOUD_GRANTS_ENABLED": "disabled",
+    "CLOUD_SHARED_ENABLED": "disabled",
+    "CLOUD_SHARED_WRITE_ENABLED": "disabled"
   },
   "d1_databases": [
     {

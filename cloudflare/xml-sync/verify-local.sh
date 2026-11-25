@@ -2,8 +2,8 @@
 set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 # Owner policy: never dispatch GitHub Actions unless explicitly requested.
-for file in worker.mjs grant.mjs budget.mjs validator.mjs; do
+for file in worker.mjs grant.mjs budget.mjs validator.mjs reconcile.mjs resource-budget.mjs; do
   node --check "$file"
 done
-node --experimental-transform-types --test policy.test.mjs grant.test.mjs worker.test.mjs validator.test.mjs budget.test.mjs
+node --experimental-transform-types --test policy.test.mjs grant.test.mjs worker.test.mjs validator.test.mjs budget.test.mjs resource-budget.test.mjs shared-grants.test.mjs
 python3 schema_test.py

@@ -1,5 +1,6 @@
 import {assertGrant,invoiceIdentity,MAX_XML_BYTES} from './policy.mjs';
 import {admitOperation} from './budget.mjs';
+import {admitResource} from './resource-budget.mjs';
 const json=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 const failure=(code,status)=>Object.assign(Error(code),{status});
 const hex=bytes=>Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');
@@ -56,31 +57,36 @@ async function upload(req,env,g,mst){
  }
  if(Number(rev)!==(latest?.revision||0))throw failure('revision_conflict',409);
  const compressed=await bounded(new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip')),MAX_XML_BYTES+65536);
- const key=g.vaultId+'/'+mst+'/'+sha+'.xml.gz';
+ const prefix=g.vaultId+'/'+mst+'/';
+ const validKey=k=>typeof k==='string'&&k.startsWith(prefix)&&(k===prefix+sha+'.xml.gz'||new RegExp('^'+sha+'-[0-9a-f-]{36}\\.xml\\.gz$').test(k.slice(prefix.length)));
  // Exact retries reuse the original reservation. No timeout-based release or blind deletion.
  const lookupPending=()=>stmt(env,"SELECT id,sha256,expected_revision,raw_bytes,compressed_bytes,object_key FROM uploads WHERE vault_id=? AND mst=? AND identity=? AND state='pending'",g.vaultId,mst,identity).first();
- const matches=p=>p&&p.sha256===sha&&p.expected_revision===Number(rev)&&p.raw_bytes===bytes.byteLength&&p.object_key===key;
+ const matches=p=>p&&p.sha256===sha&&p.expected_revision===Number(rev)&&p.raw_bytes===bytes.byteLength&&validKey(p.object_key);
  let pending=await lookupPending();
  if(pending&&!matches(pending))throw failure('upload_conflict_or_pending',409);
  let id=pending?.id||crypto.randomUUID();
+ let key=pending?.object_key||prefix+sha+'-'+id+'.xml.gz';
  if(!pending){
+  const existing=await stmt(env,'SELECT object_key FROM objects WHERE vault_id=? AND mst=? AND sha256=? AND state=\'ready\'',g.vaultId,mst,sha).first();
+  if(existing){if(!validKey(existing.object_key))throw failure('object_key_invalid',503);key=existing.object_key;}
   try{await stmt(env,'INSERT INTO uploads(id,vault_id,mst,identity,sha256,expected_revision,compressed_bytes,raw_bytes,object_key,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)',id,g.vaultId,mst,identity,sha,Number(rev),compressed.byteLength,bytes.byteLength,key,Date.now()).run()}
   catch(e){
    const msg=String(e?.message);
    if(/quota/.test(msg))throw failure('cloud_quota',409);
    if(!/revision_conflict|UNIQUE constraint|object_pending/.test(msg))throw failure('reservation_failed',503);
    pending=await lookupPending();if(!matches(pending))throw failure('upload_conflict_or_pending',409);
-   id=pending.id;
+   id=pending.id;key=pending.object_key;
   }
  }
  const object=await stmt(env,'SELECT state,reservation_id,object_key,compressed_bytes,raw_bytes FROM objects WHERE vault_id=? AND mst=? AND sha256=?',g.vaultId,mst,sha).first();
- if(!object||object.object_key!==key||object.raw_bytes!==bytes.byteLength)throw failure('reservation_missing',503);
+ if(!object||!validKey(object.object_key)||object.raw_bytes!==bytes.byteLength)throw failure('reservation_missing',503);
  if(object.state==='pending'){
-  if(object.reservation_id!==id)throw failure('upload_conflict_or_pending',409);
+  if(object.reservation_id!==id||object.object_key!==key)throw failure('upload_conflict_or_pending',409);
   if(compressed.byteLength!==object.compressed_bytes)throw failure('compression_changed_reconcile',503);
   // A prior retry may already have put the immutable R2 object. Conditional put cannot overwrite it.
   if(!await env.XML_BUCKET.head(key))await env.XML_BUCKET.put(key,compressed,{onlyIf:new Headers({'If-None-Match':'*'}),httpMetadata:{contentType:'application/gzip'},customMetadata:{sha256:sha}});
  }else if(object.state!=='ready')throw failure('object_state_invalid',503);
+ key=object.object_key;
  // Verify stored compressed size, decompressed bytes and SHA, even for a previously ready object.
  const stored=await env.XML_BUCKET.get(key);
  if(!stored||stored.size!==object.compressed_bytes)throw failure('object_missing_reconcile',503);
@@ -100,16 +106,20 @@ export default {async fetch(req,env){
   // Example configs ship disabled. Enabling requires explicit staging gate and budget.
   if(env.CLOUD_ENABLED!=='staging-approved'||!env.INDEX||!env.XML_BUCKET||!env.CLOUD_GRANTS||!env.XML_VALIDATOR)return json({error:'cloud_disabled'},503);
   const url=new URL(req.url),mst=url.searchParams.get('mst')||'';
-  if(!/^(?:[0-9]{10}|[0-9]{12}|[0-9]{13})$/.test(mst))throw failure('invalid_mst',400);
   const operation=req.method==='PUT'&&url.pathname==='/v1/xml'?'write':req.method==='GET'&&['/v1/manifest','/v1/xml','/v1/usage'].includes(url.pathname)?'read':null;
+  const validMst=/^(?:[0-9]{10}|[0-9]{12}|[0-9]{13})$/.test(mst);
+  const resourceKind=!operation||!validMst?'invalid':operation==='write'?'write':url.pathname==='/v1/xml'?'xml':'read';
+  if(!await admitResource(env,resourceKind))throw failure('cloud_resource_budget',429);
+  if(!validMst)throw failure('invalid_mst',400);
   if(!operation)throw failure('not_found',404);
   const g=await grant(env,req,mst,operation),v=await vault(env,g,mst);
   if(!await admitOperation(env,url.pathname,operation))throw failure('cloud_operation_budget',429);
   if(operation==='write')return await upload(req,env,g,mst);
-  if(url.pathname==='/v1/usage')return json({allocatedBytes:v.allocated_bytes,limitBytes:v.cap_bytes,warning:v.allocated_bytes>=v.cap_bytes*.9});
+  if(url.pathname==='/v1/usage'){const verified=await grant(env,req,mst,'read');if(verified.subject!==g.subject||verified.vaultId!==g.vaultId)throw failure('cloud_access_denied',403);return json({allocatedBytes:v.allocated_bytes,limitBytes:v.cap_bytes,warning:v.allocated_bytes>=v.cap_bytes*.9});}
   if(url.pathname==='/v1/manifest'){
    const after=url.searchParams.get('after')||'0';if(!/^\d+$/.test(after)||!Number.isSafeInteger(Number(after)))throw failure('invalid_cursor',400);
    const result=await stmt(env,'SELECT r.seq,r.identity,r.revision,r.sha256,r.created_at FROM revisions r JOIN objects o ON o.vault_id=r.vault_id AND o.mst=r.mst AND o.sha256=r.sha256 WHERE r.vault_id=? AND r.mst=? AND r.seq>? AND o.state=\'ready\' ORDER BY r.seq LIMIT 101',g.vaultId,mst,Number(after)).all();
+   const verified=await grant(env,req,mst,'read');if(verified.subject!==g.subject||verified.vaultId!==g.vaultId)throw failure('cloud_access_denied',403);
    const items=result.results.slice(0,100);return json({items,next:items.at(-1)?.seq??Number(after),more:result.results.length>100});
   }
   const sha=url.searchParams.get('sha256')||'';if(!/^[a-f0-9]{64}$/.test(sha))throw failure('invalid_hash',400);

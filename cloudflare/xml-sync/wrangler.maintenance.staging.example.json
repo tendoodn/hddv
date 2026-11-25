@@ -1,0 +1,10 @@
+{
+  "name": "autotax-xml-maintenance-staging",
+  "main": "reconcile.mjs",
+  "compatibility_date": "2026-11-25",
+  "workers_dev": false,
+  "preview_urls": false,
+  "vars": { "CLOUD_MAINTENANCE_ENABLED": "disabled" },
+  "d1_databases": [{ "binding": "INDEX", "database_name": "autotax-xml-staging", "database_id": "REPLACE_WITH_APPROVED_STAGING_D1_ID" }],
+  "r2_buckets": [{ "binding": "XML_BUCKET", "bucket_name": "REPLACE_WITH_APPROVED_PRIVATE_STAGING_BUCKET" }]
+}

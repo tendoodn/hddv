@@ -108,10 +108,10 @@ function pickedRows(){
  const selected=shown.filter(r=>checked.has(keyOf(r)));
  return selected.length?selected:shown;
 }
+function excelRows(){const selected=dataset.filter(r=>checked.has(keyOf(r)));return selected.length?selected:filterRows();}
 function exportSuffix(){
  const kind=visibleKind;
- const amount=pickedRows().length<filterRows().length?
-  '_da_chon_'+pickedRows().length:'';
+ const picked=pickedRows(),shown=filterRows();const amount=picked.length<shown.length?'_da_chon_'+picked.length:'';
  return (kind==='all'?'':'_'+kind)+amount;
 }
 function updateScope(){
@@ -123,7 +123,7 @@ function updateScope(){
   selectAll.indeterminate=!!page.length&&page.some(k=>checked.has(k))&&!page.every(k=>checked.has(k));
  }
  if($('selectionCount'))$('selectionCount').textContent='Đã tick '+selected+'/'+shown.length+
-  ' · sẽ xuất '+pickedRows().length+' hóa đơn ('+
+  ' · sẽ xuất '+(selected||shown.length)+' hóa đơn ('+
   (selected?'đã tick':'toàn bộ đang hiển thị')+')';
 }
 function totals(list){
@@ -481,7 +481,7 @@ async function detectMismatch(id,tries){
   for(let index=0;index<target.length;index+=20){
    if(id!==mismatchCheckSeq||app()?.busy())return;
    const batch=target.slice(index,index+20);
-   const detailMap=await app().loadDetails(batch);
+   const detailMap=await app().loadDetails(batch,{quiet:true,cacheOnly:true});
    if(id!==mismatchCheckSeq||user!==app()?.getAccount?.()?.id||
       mst!==currentMst()||platform!==stockPlatform||key!==catalogKey)return;
    const missing=window.TendooImport.missing(batch,detailMap,catalog,skuLinks);
@@ -811,7 +811,7 @@ function init(){
  });
  if(!window.AutoTaxLite)updateStock();
 }
-window.WebResults={render,append,finish,resetForSearch,setKind,syncRows,exportRows:pickedRows,filteredRows:filterRows,exportSuffix,
+window.WebResults={render,append,finish,resetForSearch,setKind,syncRows,exportRows:pickedRows,excelRows,filteredRows:filterRows,exportSuffix,
  sortRows:rows=>sortInvoiceRows(Array.isArray(rows)?rows:[]),
  getDateSortAsc:()=>dateSortAsc,init};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();

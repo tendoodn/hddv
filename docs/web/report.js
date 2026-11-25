@@ -1004,7 +1004,7 @@
     // Tách danh sách hóa đơn thành hai sheet độc lập; giữ nguyên bộ cột, dữ liệu và tổng cộng.
     const sheets = [];
     if(want.hdkd){const first=hdkdSheet(rows,details,opts);if(first)sheets.push(first);}
-    sheets.push(
+    if(want.list!==false)sheets.push(
       invoiceSheet('Mua vào', rows.filter((r) => r.kind === 'purchase'), details, opts.withPdf, want.seller, opts.illegal),
       invoiceSheet('Bán ra', rows.filter((r) => r.kind === 'sold'), details, opts.withPdf, want.seller, opts.illegal));
     if (opts.withLines) {

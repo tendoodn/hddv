@@ -12,7 +12,7 @@ const defaultAvatar=()=>'/assets/autotax-favicon-browser-'+
   (document.documentElement.dataset.atTheme==='dark'?'dark':'light')+
   '-v13.png?v=20261123-avatar-r28';
 const isUploadedAvatar=value=>/^data:image\/jpeg;base64,/.test(value||'');
-const allowedEmail=v=>/^[^@\s]+@(gmail\.com|hotmail\.com|yahoo\.com|yahoo\.com\.vn)$/i.test(v);
+const allowedEmail=v=>/^[^@\s]+@(gmail\.com)$/i.test(v);
 let account=null,recovery=false,resetCloseTimer=null,avatar=defaultAvatar();
 let loginSubmitting=false,logoutSubmitting=false;
 let usernameOwner='',usernameCache='',usernameRequest=null;

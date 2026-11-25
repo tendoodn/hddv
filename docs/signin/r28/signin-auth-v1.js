@@ -26,7 +26,7 @@
   'https://lggtdlxztweyyzdcjkbg.supabase.co',
   'sb_publishable_AQwqzKthtToSqBVIVUy7Kw_dzNJMkIn'));
  const screens=['webLoginForm','webSignupDialog','webForgotDialog','webResetSentDialog','webNewPasswordDialog'];
- const allowedEmail=v=>/^[^@\s]+@(gmail\.com|hotmail\.com|yahoo\.com|yahoo\.com\.vn)$/i.test(v);
+ const allowedEmail=v=>/^[^@\s]+@(gmail\.com)$/i.test(v);
  const redirectTo=location.origin+'/signin/';
  const recovery=location.hash.includes('type=recovery')||new URLSearchParams(location.search).get('type')==='recovery';
  const manualRecovery=new URLSearchParams(location.search).get('manual')==='1';

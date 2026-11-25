@@ -1,10 +1,11 @@
 /* AutoTax V1.1.7 shared accessible show/hide password controls. */
 (()=>{
  'use strict';
- function attach(){
-  for(const button of document.querySelectorAll('button[data-password-target],button.at-password-eye,button.autotax-eye-button,#atEditPasswordToggle,.password-wrap button,.demo-gdt-password button')){button.tabIndex=-1;}
+ function attach(root=document){
+  const find=selector=>[...(root.matches?.(selector)?[root]:[]),...root.querySelectorAll(selector)];
+  for(const button of find('button[data-password-target],button.at-password-eye,button.autotax-eye-button,#atEditPasswordToggle,.password-wrap button,.demo-gdt-password button')){button.tabIndex=-1;}
 
-  for(const input of document.querySelectorAll('input[type="password"]')){
+  for(const input of find('input[type="password"]')){
    if(input.dataset.autotaxEye==='1'||input.id==='gdtPassword'||input.closest('.password-wrap,.demo-gdt-password,.at-edit-secret,.at-password-reveal'))continue;
    input.dataset.autotaxEye='1';
    const wrapper=document.createElement('span');
@@ -29,6 +30,6 @@
  style.textContent='button.autotax-eye-button{font-size:9.1px!important}#atEditPasswordToggle{font-size:9.1px!important}.password-wrap button,.demo-gdt-password button{font-size:70%!important}button.at-password-eye{font-size:8.4px!important}.autotax-password-eye{display:grid!important;grid-template-columns:minmax(0,1fr) 54px;align-items:stretch;position:relative!important;max-width:100%;width:100%;vertical-align:middle}.autotax-password-eye>input{grid-area:1/1/2/3;box-sizing:border-box;width:100%!important;min-width:0;max-width:100%;margin:0!important;padding-right:64px!important}.autotax-password-eye>button.autotax-eye-button{grid-area:1/2;align-self:stretch;justify-self:stretch;z-index:1;display:grid!important;place-items:center!important;position:static!important;inset:auto!important;transform:none!important;translate:none!important;transition:none!important;animation:none!important;background:transparent!important;border:0!important;box-shadow:none!important;color:inherit!important;margin:0!important;padding:0!important;width:54px!important;min-width:54px!important;max-width:54px!important;height:auto!important;min-height:0!important;white-space:nowrap;font-size:13px!important;font-weight:700;cursor:pointer;line-height:1.3}';
  document.head.append(style);
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',attach);else attach();
- const observer=new MutationObserver(attach);
+ const observer=new MutationObserver(records=>{for(const record of records)for(const node of record.addedNodes)if(node.nodeType===1)attach(node);});
  observer.observe(document.documentElement,{childList:true,subtree:true});
 })();

@@ -701,3 +701,5 @@ test('R124 ledger choice popovers follow their column and retain exclusive squar
 });
 
 test('R125 Gmail-only new signup, Gmail popup and neutral account copy',()=>{const auth=read('signin/r28/signin-auth-v1.js'),html=read('signin/index.html'),flow=read('account-flow.js');assert.match(html,/>Kiểm tra Gmail<\/button>/);assert.doesNotMatch(auth,/Anh có thể/);assert.match(flow,/Chỉ hỗ trợ đăng ký bằng địa chỉ Gmail/);const sandbox={};new Function('globalThis',flow)(sandbox);assert.equal(sandbox.AutoTaxAccountFlow.validEmail('example@gmail.com'),true);assert.equal(sandbox.AutoTaxAccountFlow.validEmail('example@hotmail.com'),false);});
+
+test('R126 invoice kind and Excel scope',()=>{const l=read('web/invoice-ledger-v1.js'),w=read('web/web-results.js'),r=read('web/report.js');assert.match(l,/\['invoiceType','Loại hóa đơn',158\],\['symbol'/);assert.match(l,/\['type','Trạng thái'/);assert.match(w,/function excelRows\(\)\{const selected=dataset.filter/);assert.match(r,/if\(want.list!==false\)sheets.push/);assert.match(read('password-toggle.js'),/record.addedNodes/);new Function(l);new Function(w);new Function(read('web/web.js'));});

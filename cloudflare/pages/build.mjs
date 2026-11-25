@@ -206,7 +206,7 @@ for(const page of ['signin/index.html','gioi-thieu/index.html']){
 // R44: restore the COMPLETE R28 Preview a6a1fa4 signin—not only scenes
 // 09/10. R61 changes only the scene-08 mask reset and password reveal;
 // all other historical files remain byte-verified. No invoice code changes.
-const r28Assets=[["desktop-cinematic-scenes-v5.css","afe820886eb60087f890107c828fffd5b6edfe63"],["desktop-cinematic-scenes-v5.js","3850fa9e212797228b891d62efeacf761a121eac"],["scene-navigation-v10.js","21bed534f0b179992ee8b71270869de7cc45bff2"],["landing-pricing-dialog-r11.js","c4584a2028de00dbdecbdfc271dc19c9fcdd0579"],["signin-swipe-nav-r17.css","7168f66c72f065a5d67368593312f81504a24ae8"],["signin-auth-v1.js","1f85f2f16d974e0e82b4f36d4ed52dfe2d5b4ce5"]];
+const r28Assets=[["desktop-cinematic-scenes-v5.css","afe820886eb60087f890107c828fffd5b6edfe63"],["desktop-cinematic-scenes-v5.js","3850fa9e212797228b891d62efeacf761a121eac"],["scene-navigation-v10.js","21bed534f0b179992ee8b71270869de7cc45bff2"],["landing-pricing-dialog-r11.js","c4584a2028de00dbdecbdfc271dc19c9fcdd0579"],["signin-swipe-nav-r17.css","7168f66c72f065a5d67368593312f81504a24ae8"],["signin-auth-v1.js","aa053b35a3cae988537f91c63b4a488a20df1c90"]];
 const gitObjectSha=bytes=>createHash('sha1').update('blob '+bytes.byteLength+'\0')
   .update(bytes).digest('hex');
 for(const [name,sha] of r28Assets){
@@ -505,7 +505,7 @@ assert(reportR63.includes('const SUMMARY_HEADERS=') &&
  reportR63.includes('hdkd: true, gtgt: false') &&
  reportR63.includes('rowFills') &&
  xlsxR63.includes('function templateCell(') &&
- expR63.includes('sheets:{reduction:true,hdkd:true,risk:true,seller:true,adjust:true,gtgt:false}'),
+ expR63.includes('reduction:true,hdkd:true,risk:true,seller:true,adjust:true,gtgt:false'),
  'R63 template mapping or fixed sheets regression');
 
 const cacheR48=readFileSync(join(OUTPUT,'web/invoice-cache-v120.js'),'utf8');

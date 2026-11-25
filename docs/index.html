@@ -546,7 +546,15 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
       <div class="at-ledger-date-display"><label for="atLedgerDateRange">Lọc ngày hiển thị</label><button id="atLedgerDateRange" type="button" aria-haspopup="dialog">Tất cả ngày</button></div>
       <div class="at-ledger-tools at-ledger-right">
         <div class="at-ledger-primary">
-        <button id="exportExcel" type="button">Tải Excel chi tiết</button>
+        <details id="atLedgerExcelMenu"><summary>Tải Excel chi tiết</summary><div class="at-ledger-menu at-ledger-toolbar-pop" popover="auto">
+          <label><input id="atExcelHdkd" type="checkbox" checked> Bảng kê HĐKD</label>
+          <label><input id="atExcelReduction" type="checkbox"> Phụ lục giảm thuế</label>
+          <label><input id="atExcelDetails" type="checkbox"> Chi tiết hóa đơn</label>
+          <label><input id="atExcelLists" type="checkbox"> Danh sách hóa đơn (Mua vào, Bán ra)</label>
+          <hr><label><input type="radio" name="atExcelExpenseScope" value="expense"> Chỉ lấy hóa đơn chi phí</label>
+          <label><input type="radio" name="atExcelExpenseScope" value="all" checked> Tải toàn bộ chi tiết</label>
+          <button id="exportExcel" type="button">Tải tick chọn</button>
+        </div></details>
         <button id="exportPdf" type="button" title="Ưu tiên PDF gốc nhà phát hành, nếu không có dùng PDF dựng AutoTax">Tải PDF</button>
         <button id="atLedgerCloud" type="button">Lưu trữ đám mây</button>
         </div>
@@ -563,6 +571,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
         <details id="atLedgerSettings"><summary aria-label="Tùy chỉnh danh sách" title="Tùy chỉnh danh sách">⚙︎</summary><div class="at-ledger-menu at-ledger-toolbar-pop" popover="auto">
           <label><input id="atLedgerImportToggle" type="checkbox"> Nhập hàng</label>
           <label><input id="atLedgerTagsToggle" type="checkbox"> Phân loại hóa đơn</label>
+          <label><input id="atLedgerInvoiceTypeToggle" type="checkbox"> Loại hóa đơn</label>
           <label><input id="atLedgerExpenseToggle" type="checkbox"> Phân loại chi phí</label>
           <button id="atLedgerExcelConfig" type="button">Tùy chọn cột Excel</button>
           <button id="changeOutputFolderWeb" type="button">Đổi thư mục lưu tệp</button>

@@ -642,3 +642,5 @@ test('OTP signup/recovery use the existing Auth provider and versioned asset',()
 });
 
 test('R121a trial is automatic and old activation block/listener is removed',()=>{const portal=read('web/account-embedded.html'),customer=read('customer.js');assert.doesNotMatch(portal,/id="trial(?:Btn|Area|Mst)"/);assert.doesNotMatch(customer,/addon_start_dual_trial|\$\("trial(?:Btn|Area|Mst)"\)/);assert.match(customer,/Dùng thử 7 ngày đã tự động kích hoạt/);assert.match(read('web/web.js'),/if\(tier.free_only===true\)progress\('Gói Free:/);});
+
+test('R121t Tendoo Web source shares the Add-on package path and requires explicit import',()=>{const result=read('web/web-results.js');assert.match(root,/id="stockTendooImportDialog"/);assert.match(result,/autotax-tendoo-web-start/);assert.match(result,/autotax-tendoo-web-status/);assert.match(result,/canImportInvoice/);assert.match(result,/\{filesOnly:true\}/);assert.match(result,/mode==='complete'&&!confirm/);assert.match(result,/if\(sent\)card.locked=true/);assert.match(read('web/tendoo-import.js'),/filesOnly/);assert.match(read('web/web.js'),/#stockTendooImportBtn/);});

@@ -206,9 +206,8 @@
     }
     return null;
   }
-  // A unique, whole-word prefix from the FIRST character may be linked when
-  // >=60% of the shorter name matches. Equal/ambiguous candidates are never
-  // selected silently; they must be confirmed in the SKU mapping dialog.
+  // Uniquely matching >=60% of the SHORTER name, from the FIRST letter.
+  // Only full words count, and tied candidates require manual selection.
   function fuzzyPrefixProduct(line,items){
     const key=norm(line.ten);
     if(key.length<8||key.split(' ').length<2)return null;
@@ -238,6 +237,12 @@
     if(exactSku){const found=items.find(p=>p.sku===exactSku);if(found)return found}
     return linkedAliasProduct(line,items,links,key)||fuzzyPrefixProduct(line,items);
   }
+  function canImportInvoice(row,lines,items,links={}){
+    if(!row||row.kind!=='purchase'||!Array.isArray(items)||!items.length)return false;
+    const products=goods(lines);
+    if(!products.length)return false;
+    return products.every(line=>!!findProduct(line,items,links));
+  }
   function missing(rows,details,items,links={}){
     const miss=new Map();
     for(const r of rows.filter(x=>x.kind==='purchase')){
@@ -251,24 +256,28 @@
     }
     return [...miss.values()];
   }
+  // GDT JSON often carries VAT only in row.rates or uses ltsuat in XML lines.
+  // A single tax-rate group can be assigned safely; multiple groups cannot.
   function vatSource(line,row){
     const explicit=[line?.tsuat,line?.ltsuat,line?.thueSuat,line?.taxRate,
-      line?.vatRate,line?.vat_rate,line?.tax_rate]
-      .find(v=>v!==null&&v!==undefined&&String(v).trim()!=='');
+      line?.vatRate,line?.vat_rate,line?.tax_rate].find(v=>v!==null&&v!==undefined&&String(v).trim()!=='');
     if(explicit!==undefined)return explicit;
     const groups=Array.isArray(row?.rates)?row.rates:Array.isArray(row?.thttltsuat)?row.thttltsuat:[];
     const rated=groups.filter(g=>g&&g.tsuat!==null&&g.tsuat!==undefined&&String(g.tsuat).trim()!=='');
-    return rated.length===1?rated[0].tsuat:'';
+    if(rated.length===1)return rated[0].tsuat;
+    return '';
   }
   function vatRateForLine(line,row){
     const raw=vatSource(line,row);
+    // Legacy MTT fallback only where invoice explicitly carries no VAT.
     if((raw===''||raw==null)&&row?.form==='mtt'&&Number(row?.tgtthue||0)===0&&
        !(row?.rates||[]).length)return 'Không chịu thuế';
     return taxRate(raw,false);
   }
     function taxRate(v,mtt){
-    // Tendoo expects numeric fractions (0.08); never discard an explicit VAT
-    // rate on a cash-register invoice merely because its form is MTT.
+    // Tendoo expects the numeric fraction (0.08). Do not erase explicit VAT
+    // rates on MTT invoices: some cash-register invoices include 8%/10% VAT.
+    // Unknown VAT remains blank rather than being silently recorded as KCT.
     const str=String(v??'').trim();
     const normalized=norm(str);
     if(/kct|khong chiu thue/.test(normalized))return 'Không chịu thuế';
@@ -330,8 +339,11 @@
       {name:'Thuế khấu trừ',layout:true,rows:deduct,widths:[24]}
     ]);
   }
-  function makePackage(rows,details,items,sample,links={}){
-    if(sample?.platform==='misa')return makeMisaPackage(rows,details,items,sample,links,arguments[5]||{});
+  function makePackage(rows,details,items,sample,links={},options={}){
+    // Callers may supply business settings (6th arg) and independent export options (7th arg).
+    // Existing 6-argument filesOnly callers keep their original behaviour.
+    const exportOptions=arguments.length>=7?(arguments[6]||{}):options;
+    if(sample?.platform==='misa')return makeMisaPackage(rows,details,items,sample,links,options,exportOptions);
     const misses=missing(rows,details,items,links);
     const files=[];let count=0,skipped=0;
     for(const invoice of rows.filter(r=>r.kind==='purchase')){
@@ -349,6 +361,7 @@
         if(rawDiscount>0&&discount<=1)set('discount',discount);
         const mtt=invoice.form==='mtt';
         const vat=vatRateForLine(line,invoice);
+        // Preserve 0.08 in file XML and display 8% in Excel for Tendoo parser.
         set('tax',typeof vat==='number'?{v:vat,s:'pct'}:vat);
         // Monetary discount/tax columns are optional, never populate with guessed values.
         if(!mtt&&line.tthue!=null&&Number.isFinite(Number(line.tthue)))
@@ -364,15 +377,16 @@
     }
     if(!files.length)throw Error('Không có hóa đơn mua vào đủ dữ liệu chi tiết.');
     files.push({name:'HUONG_DAN.txt',data:'AutoTax / Tendoo - '+count+' hoa don mua vao\n'+
-      'San pham chua khop duoc giu nguyen ten va ghi THIẾU MÃ trong cot SKU. Vui long doi chieu truoc khi nhap.\n'+
+      'San pham chua khop se uu tien SKU tren hoa don, neu khong co se ghi THIẾU MÃ. Vui long doi chieu truoc khi nhap.\n'+
       'Mau: '+(sample.fileName||'mau Tendoo da tai')+'\n'+
       'Moi hoa don la mot file Excel. Can kiem tra truoc khi nhap kho.\n'+
       'Thue suat lay tu chi tiet hoa don; gia tri 0.08 hien thi 8 phan tram.\n'+
       (skipped?'Bo qua '+skipped+' hoa don thieu dong san pham.\n':'')});
-    return {zip:Zip.writeZip(files),count,skipped,missing:misses.length};
+    return {zip:exportOptions.filesOnly?null:Zip.writeZip(files),
+      ...(exportOptions.filesOnly?{files}:{}),count,skipped,missing:misses.length};
   }
 
-  function makeMisaPackage(rows,details,items,sample,links={},settings={}){
+  function makeMisaPackage(rows,details,items,sample,links={},settings={},exportOptions={}){
     const warehouse=String(settings.warehouse||'').trim();
     const lastDoc=String(settings.lastDocNumber||'').trim();
     if(!warehouse)throw Error('Bạn cần nhập Mã kho MISA trước khi xuất.');
@@ -422,7 +436,8 @@
       'THIẾU MÃ: san pham chua co ma trong danh muc, can sua truoc khi nhap MISA.\n'+
       'Ngay chung tu lay tu ngay hoa don, kiem tra trong MISA truoc khi nhap.\n'+
       (skipped?'Bo qua '+skipped+' hoa don thieu chi tiet.\n':'')});
-    return {zip:Zip.writeZip(files),count,skipped,missing:misses.length,lastIssued};
+    return {zip:exportOptions.filesOnly?null:Zip.writeZip(files),
+      ...(exportOptions.filesOnly?{files}:{}),count,skipped,missing:misses.length,lastIssued};
   }
-  window.TendooImport={normalize:norm,workbook,catalog,validateCatalogLayout,template,builtinTemplate,nextDocumentNumber,searchCatalog,missing,makeProductCreationFile,makePackage,vatSource,vatRateForLine};
+  window.TendooImport={normalize:norm,workbook,catalog,validateCatalogLayout,template,builtinTemplate,nextDocumentNumber,searchCatalog,goods,canImportInvoice,missing,makeProductCreationFile,makePackage,fuzzyPrefixProduct,vatSource,vatRateForLine};
 })();

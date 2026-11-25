@@ -37,7 +37,7 @@
  <meta property="og:image:alt" content="Logo AutoTax mới">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"AutoTax","applicationCategory":"BusinessApplication","operatingSystem":"Web, Chrome","url":"https://tracuuhoadon.top/","description":"Công cụ độc lập hỗ trợ tra cứu hóa đơn điện tử, quản lý MST, xem PDF, lưu cục bộ và xuất Excel, XML, HTML, PDF.","inLanguage":"vi","offers":{"@type":"Offer","url":"https://tracuuhoadon.top/?panel=plans"}}</script>
 <meta name="description" content="AutoTax hỗ trợ tải hóa đơn điện tử hàng loạt, xuất PDF, Excel, XML và đồng bộ dữ liệu với Tendoo AI.">
-<link rel="stylesheet" href="./web/web.css?v=20261124-r118a">
+<link rel="stylesheet" href="./web/web.css?v=20261125-r121t">
 <link rel="preconnect" href="https://img.vietqr.io">
 <link rel="dns-prefetch" href="//img.vietqr.io">
 <style>
@@ -623,6 +623,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
       <div class="stock-actions">
         <button id="stockDownloadBtn" type="button">Tải phiếu nhập kho ZIP</button>
         <button id="stockSingleBtn" type="button" class="outline" title="Tải từng phiếu nhập hàng Excel độc lập">Tải riêng từng phiếu</button>
+        <button id="stockTendooImportBtn" type="button" class="outline">Nhập hàng Tendoo</button>
         <span id="stockStatus" role="status"></span>
       </div>
       <div class="stock-map-alert">
@@ -673,6 +674,27 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
     <div id="invoiceAuditSummary" class="invoice-audit-summary"></div>
     <div class="table-wrap"><table><thead><tr><th>Mức độ</th><th>Nội dung đối chiếu</th><th>Kết quả / Điểm cần rà soát</th></tr></thead><tbody id="invoiceAuditRows"></tbody></table></div>
     <p class="result-help">Đây là đánh giá tự động dựa trên dữ liệu cổng Thuế và phép đối chiếu. Không thay thế xác minh hóa đơn, chữ ký số hoặc kết luận của cơ quan thuế.</p>
+  </dialog>
+  <dialog id="stockTendooImportDialog" class="at-query-dialog" aria-labelledby="stockTendooImportTitle">
+    <div class="at-query-dialog-head"><h2 id="stockTendooImportTitle">Nhập hàng Tendoo</h2><button id="stockTendooClose" type="button">Đóng</button></div>
+    <div class="at-tendoo-web-connection">
+      <p id="stockTendooConnection" role="status">Đang kiểm tra kết nối AutoTax và Tendoo…</p>
+      <div class="at-tendoo-web-actions"><button id="stockTendooCheck" type="button">Kiểm tra kết nối</button><a href="https://seller-v3.tendoo.vn/" target="_blank" rel="noopener noreferrer">Mở Tendoo</a></div>
+      <div id="stockTendooIdentity" hidden>
+        <label>Tên cửa hàng Tendoo<input id="stockTendooName" autocomplete="organization" maxlength="200"></label>
+        <label>Số điện thoại cửa hàng<input id="stockTendooPhone" type="tel" autocomplete="tel" maxlength="30"></label>
+        <button id="stockTendooBind" type="button">Xác minh và liên kết</button>
+      </div>
+      <label class="at-tendoo-open-option"><input type="checkbox" id="stockTendooOpenAfter"> Mở đơn sau khi Tendoo xác nhận</label>
+    </div>
+    <div class="at-tendoo-web-progress" aria-live="polite">
+      <strong>Tiến trình nhập hàng</strong>
+      <ol id="stockTendooSteps">
+        <li data-stage="prepare">Chuẩn bị</li><li data-stage="upload">Tải Excel</li><li data-stage="preview">Kiểm tra dòng hàng</li><li data-stage="supplier">Nhà cung cấp</li><li data-stage="price">Tính giá</li><li data-stage="precheck">Đối chiếu</li><li data-stage="save">Tạo phiếu</li><li data-stage="done">Xác nhận</li>
+      </ol>
+      <p id="stockTendooProgress" role="status">Chưa bắt đầu nhập hàng.</p>
+    </div>
+    <div id="stockTendooRows" class="at-tendoo-web-rows"></div>
   </dialog>
   <dialog id="stockSkuDialog" class="stock-sku-dialog" aria-labelledby="stockSkuDialogTitle">
     <div class="dialog-heading">
@@ -804,7 +826,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 <script src="./web/hddt-api.js?v=20261125-r120b"></script>
 
 
-<script src="./web/tendoo-import.js?v=1.2.30.4.12"></script>
+<script src="./web/tendoo-import.js?v=20261125-r121t"></script>
 <script src="./web/stock-cache.js?v=20261124-settings-r92"></script>
 <script src="./web/download-folder.js?v=1230release"></script>
 <script src="./web/pdf-name-v121.js?v=20261120-test23-pngname"></script>
@@ -822,12 +844,12 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 <script src="/profile-credential.js?v=20261108password12454"></script>
 <script src="/web/query-controls-v1.js?v=20261124-r118c"></script>
 <script src="./issuer-reference-v1.js?v=20261106footer134"></script>
-<script src="./web/web.js?v=20261125-r121a"></script>
+<script src="./web/web.js?v=20261125-r121t"></script>
 
 <script src="./extension-link-v118.js?v=20261116folder12302"></script>
 
 <script src="/web/invoice-ledger-v1.js?v=20261124-r118c"></script>
-<script src="./web/web-results.js?v=20261124-r118c"></script>
+<script src="./web/web-results.js?v=20261125-r121t"></script>
 <script src="./web/pdf-preview-v120a.js?v=20261124-r118d"></script>
 <script src="./web/pdf-source.js?v=20261120-web-standalone"></script>
 <script src="./web/issuer-pdf.js?v=20261120-web-standalone"></script>

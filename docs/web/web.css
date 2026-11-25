@@ -988,3 +988,22 @@ html[data-at-theme="light"] body.autotax-web-main #results .table-wrap{
 }
 
 @media(max-width:1023px),(pointer:coarse){body.autotax-web-main #results .invoice-stats strong{font-size:clamp(16.8px,4.8vw,21.6px)!important;line-height:1.2!important}}
+
+/* Shared Tendoo import progress; only the new dialog is styled here. */
+#stockTendooImportDialog{width:min(840px,calc(100vw - 20px));max-height:calc(100dvh - 24px);overflow:auto;box-sizing:border-box}
+#stockTendooImportDialog .at-tendoo-web-connection,#stockTendooImportDialog .at-tendoo-web-progress{background:#edf6ff;color:#173b63;border:1px solid #aac9e9;border-radius:12px;padding:12px;margin:0 0 10px}
+#stockTendooImportDialog .at-tendoo-web-connection p,#stockTendooProgress,#stockTendooImportDialog .at-tendoo-web-row p{margin:6px 0;line-height:1.45;overflow-wrap:anywhere}
+#stockTendooImportDialog .at-tendoo-web-actions{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+#stockTendooImportDialog .at-tendoo-web-actions a{color:inherit;font-weight:650;text-decoration:underline}
+#stockTendooImportDialog #stockTendooIdentity:not([hidden]){display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;align-items:end;margin:10px 0}
+#stockTendooImportDialog #stockTendooIdentity input{display:block;width:100%;margin-top:4px}
+#stockTendooImportDialog .at-tendoo-open-option{display:flex;gap:6px;align-items:center;margin-top:8px}
+#stockTendooImportDialog .at-tendoo-open-option input{min-height:0;width:16px;height:16px;margin:0}
+#stockTendooSteps{list-style:none;margin:8px 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(102px,1fr));gap:5px}
+#stockTendooSteps li{border:1px solid #b7d3ed;border-radius:7px;text-align:center;padding:6px;font-size:12px}
+#stockTendooSteps li.is-current{background:#1f6cae;color:#fff;border-color:#1f6cae}
+#stockTendooSteps li.is-done{background:#cdeedb;color:#125a37;border-color:#95d4ad}
+#stockTendooProgress.is-error{color:#a82030}
+#stockTendooImportDialog .at-tendoo-web-row{border:1px solid var(--at-query-line);border-radius:10px;padding:10px;margin-bottom:8px;overflow-wrap:anywhere}
+#stockTendooImportDialog .at-tendoo-web-row [hidden]{display:none!important}
+html[data-theme=dark] #stockTendooImportDialog .at-tendoo-web-connection,html[data-theme=dark] #stockTendooImportDialog .at-tendoo-web-progress{background:#203952;color:#d5eaff;border-color:#466d93}

@@ -57,7 +57,7 @@ function requirePaid(){
  return false;
 }
 window.AutoTaxRequirePaid=requirePaid;
-const premiumActions=['#exportAllZip','#exportExcel','#exportXml','#exportHtml','#exportPdf','#resyncInvoices','#exportPdfXmlPairs','#atLedgerCloud','#atLedgerExcelConfig','#atLedgerImportToggle','#changeOutputFolderWeb','#openingStockToggle','#openingStockSave','#stockSkuOpen','#stockSkuChoose','#stockSkuSave','#stockMapBtn','#stockCreateProductsBtn','#stockCreateProductsDialogBtn','#stockDownloadBtn','#stockSingleBtn','#saveSkuMap','#downloadMappedStock','#downloadSingleMappedStock','#stockCatalogUpdate','#clearLocalInvoiceHistory','#atEditGrant','#extensionHeaderDownloadBtn','#atSideDownloadBundle','[data-audit]','[data-issuer-popup]','.at-ledger-xml','.at-ledger-import-delete','.lite-entered-check'].join(',');
+const premiumActions=['#exportAllZip','#exportExcel','#exportXml','#exportHtml','#exportPdf','#resyncInvoices','#exportPdfXmlPairs','#atLedgerCloud','#atLedgerExcelConfig','#atLedgerImportToggle','#changeOutputFolderWeb','#openingStockToggle','#openingStockSave','#stockSkuOpen','#stockSkuChoose','#stockSkuSave','#stockMapBtn','#stockCreateProductsBtn','#stockCreateProductsDialogBtn','#stockDownloadBtn','#stockSingleBtn','#stockTendooImportBtn','#saveSkuMap','#downloadMappedStock','#downloadSingleMappedStock','#stockCatalogUpdate','#clearLocalInvoiceHistory','#atEditGrant','#extensionHeaderDownloadBtn','#atSideDownloadBundle','[data-audit]','[data-issuer-popup]','.at-ledger-xml','.at-ledger-import-delete','.lite-entered-check'].join(',');
 document.addEventListener('click',event=>{
  if(paidReady()||!(event.target instanceof Element)||!event.target.closest(premiumActions))return;
  event.preventDefault();event.stopImmediatePropagation();requirePaid();

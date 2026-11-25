@@ -39,7 +39,9 @@ const borrowed=p=>p?.shared_readonly===true||p?.source==='share'||p?.source==='t
 const passwordDate=value=>{if(!value)return '';const d=new Date(value);return Number.isFinite(d.getTime())?new Intl.DateTimeFormat('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',day:'2-digit',month:'2-digit',year:'numeric'}).format(d):''};
 function maskSecret(field,show=false){
  if(window.CSS?.supports?.('-webkit-text-security','disc')){
-  field.type='text';field.classList.toggle('at-tax-secret-reveal',show);
+  field.classList.toggle('at-tax-secret-reveal',show);
+  field.type='text';
+  if(!show&&getComputedStyle(field).getPropertyValue('-webkit-text-security')!=='disc')field.type='password';
  }else field.type=show?'text':'password';
 }
 function resetSecret(){

@@ -61,7 +61,7 @@ test('MST form, grouping, and private document inputs ship together',()=>{
  assert.match(docModule,/MAX_SIZE=10\*1024\*1024/);
  // Per-side replace from the documents dialog: same private path, upsert, MIME re-checked.
  assert.match(docModule,/data-doc-action="replace"/);
- assert.match(docModule,/async function replaceChosen\(\)\{[\s\S]*detectMime\(file,kind\)[\s\S]*upsert:true/);
+ assert.match(docModule,/async function replaceChosen\(\)\{[\s\S]*detectMime\(file,kind\)[\s\S]*writeFile\(r,kind,file,contentType\)/);
 });
 test('private documents are isolated from AutoTax production code and scripts',()=>{
  const html=read('docs/tp/index.html');

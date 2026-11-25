@@ -30,6 +30,26 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox}){
  let current=null;
 
  const storage=()=>getDb().storage.from(BUCKET);
+ const usesR2=()=>window.TP_CONFIG?.r2Enabled===true;
+ async function r2(r,method,kind,file){
+   const {data,error}=await getDb().auth.getSession();
+   if(error||!data?.session)throw new Error('Vui lòng đăng nhập lại.');
+   const response=await fetch('/tp/_files/'+r.id+(kind?'/'+kind:''),{
+     method,headers:{Authorization:'Bearer '+data.session.access_token},body:file
+   });
+   if(!response.ok&&!(method==='GET'&&kind&&response.status===404))
+     throw new Error('Không thể xử lý giấy tờ trên R2 (HTTP '+response.status+').');
+   return response;
+ }
+ async function writeFile(r,kind,file,contentType){
+   if(usesR2()){await r2(r,'PUT',kind,file);return}
+   const {error}=await storage().upload(path(r,kind),file,{upsert:true,contentType,cacheControl:'0'});
+   if(error)throw error;
+ }
+ async function removeLegacy(r,kind){
+   const {error}=await storage().remove([path(r,kind)]);
+   if(error)throw error;
+ }
  const chosen=()=>TYPES.flatMap(x=>{
    const file=form.elements.namedItem(x.input)?.files?.[0];
    return file?[{...x,file}]:[];
@@ -37,7 +57,8 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox}){
  async function listKinds(r){
    const {data,error}=await storage().list(r.group_id+'/'+r.id,{limit:10});
    if(error)throw error;
-   return new Set((data||[]).map(x=>x.name));
+   const remote=usesR2()?await (await r2(r,'GET')).json():[];
+   return new Set([...remote,...(data||[]).map(x=>x.name)]);
  }
  function refreshLabels(){
    const list=chosen();
@@ -61,15 +82,11 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox}){
    return arr;
  }
  async function upload(r,arr){
-   for(const item of arr){
-     const {error}=await storage().upload(path(r,item.kind),item.file,{upsert:true,contentType:item.contentType,cacheControl:'0'});
-     if(error)throw error;
-   }
+   for(const item of arr)await writeFile(r,item.kind,item.file,item.contentType);
  }
  async function removeAll(r){
-   const kinds=await listKinds(r);
-   const items=TYPES.filter(x=>kinds.has(x.kind)).map(x=>path(r,x.kind));
-   if(!items.length)return;
+   if(usesR2()){await r2(r,'DELETE');return true}
+   const items=TYPES.map(x=>path(r,x.kind));
    const {error}=await storage().remove(items);
    if(error)throw error;
  }
@@ -97,9 +114,15 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox}){
    if(!current||!TYPES.some(x=>x.kind===kind))return;
    const r=current;
    if(action==='view'){
-     const {data,error}=await storage().download(path(r,kind));
-     if(error){fail(error);return}
-     const url=URL.createObjectURL(data);
+     const response=usesR2()?await r2(r,'GET',kind):null;
+     let file;
+     if(response?.ok)file=await response.blob();
+     else{
+       const {data,error}=await storage().download(path(r,kind));
+       if(error)throw error;
+       file=data;
+     }
+     const url=URL.createObjectURL(file);
      const anchor=document.createElement('a');
      anchor.href=url;anchor.target='_blank';anchor.rel='noopener noreferrer';
      anchor.click();
@@ -111,8 +134,8 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox}){
      picker.click();
    }else if(action==='remove'&&isEditable(r)){
      confirmBox('Gỡ giấy tờ','Xóa '+TYPES.find(x=>x.kind===kind).label+' khỏi hồ sơ?',async()=>{
-       const {error}=await storage().remove([path(r,kind)]);
-       if(error)return fail(error);
+       await removeLegacy(r,kind);
+       if(usesR2())await r2(r,'DELETE',kind);
        toast('Đã gỡ giấy tờ.');
        await renderList(r);
      });
@@ -125,8 +148,7 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox}){
    const file=picker.files?.[0],kind=picker.dataset.kind,r=current;
    if(!file||!r||!isEditable(r)||!TYPES.some(x=>x.kind===kind))return;
    const contentType=await detectMime(file,kind);
-   const {error}=await storage().upload(path(r,kind),file,{upsert:true,contentType,cacheControl:'0'});
-   if(error)throw error;
+   await writeFile(r,kind,file,contentType);
    toast('Đã cập nhật '+TYPES.find(x=>x.kind===kind).label+'.');
    if(modal.open&&current?.id===r.id)await renderList(r);
  }

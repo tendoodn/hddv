@@ -124,6 +124,11 @@ if(tpPublishableKey){
  writeFileSync(tpSettingsPath,tpSettings.replace(/publishableKey:\s*''/,
   'publishableKey: '+JSON.stringify(tpPublishableKey)),'utf8');
 }
+if(process.env.TP_R2_ENABLED==='true'){
+ assert(tpPublishableKey,'TP R2 requires TP_SUPABASE_PUBLISHABLE_KEY');
+ const settings=readFileSync(tpSettingsPath,'utf8');
+ writeFileSync(tpSettingsPath,settings.replace('r2Enabled: false','r2Enabled: true'),'utf8');
+}
 // Regression guard: the same contrast stylesheet must reach both workspace
 // shells and the embedded account dialog, including mobile/PWA presentations.
 // Derive cache revisions from the checked-in release HTML, not obsolete dates.

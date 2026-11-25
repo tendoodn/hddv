@@ -4,5 +4,6 @@
 window.TP_CONFIG = Object.freeze({
   url: 'https://qzqpsnbdyyginlplhacd.supabase.co',
   publishableKey: '',
+  r2Enabled: false,
   wasmAvailable: true
 });

@@ -14,7 +14,7 @@ URL sau khi merge và Cloudflare Pages build: https://tracuuhoadon.top/tp/
 
 1. Đăng nhập đúng Supabase project **qzqpsnbdyyginlplhacd** bằng tài khoản có quyền Owner hoặc Developer.
 2. Chạy `supabase/tp/001_tp_office.sql` **chỉ trong SQL Editor của project trên** (không chạy trong AutoTax).
-3. Vào Project Settings > API Keys và sao chép **publishable key** của project, điền vào `docs/tp/config.js` thuộc trường `publishableKey`. Không chép service_role hoặc secret key vào code.
+3. Vào Project Settings > API Keys và sao chép **publishable key** của project, đặt biến `TP_SUPABASE_PUBLISHABLE_KEY` trong môi trường Cloudflare Pages tương ứng để build chèn vào cấu hình. Không chép service_role hoặc secret key vào code.
 4. Trong Supabase Authentication > URL Configuration, thêm redirect `https://tracuuhoadon.top/tp/` và URL preview tương ứng. Cấu hình email xác nhận.
 5. Tạo 2 tài khoản thử nghiệm khác email, xác nhận email. Tài khoản trưởng nhóm tạo nhóm, mời email CTV. CTV đăng nhập, nhận lời mời.
 6. Test matrix: CTV tạo/sửa/xóa lúc pending; trưởng nhóm bấm Đã đấu nối, xác nhận ngày theo múi giờ Việt Nam; CTV bị cấm thay đổi sau đó ở UI **và REST/RLS**; trưởng nhóm chỉnh ngày, tiền đã thu, xoá; CTV không thấy hồ sơ người khác; báo cáo công nợ và ngày hết hạn chính xác.
@@ -57,4 +57,9 @@ URL sau khi merge và Cloudflare Pages build: https://tracuuhoadon.top/tp/
 - Chạy thêm migration `supabase/tp/002_tp_mst_private_documents.sql` **sau** `001_tp_office.sql` trên chính project `qzqpsnbdyyginlplhacd`, tuyệt đối không chạy trên AutoTax.
 - Kiểm tra QA bổ sung: hai user khác nhóm không xem/mở/đọc được CCCD/GPKD; CTV sau xác nhận không thay/xóa được file; file >10MiB và giả MIME bị từ chối; ba khóa tài liệu map đúng MST/hồ sơ; test reset phiên và xóa hồ sơ có file.
 
-**Giới hạn triển khai hiện tại:** Tài khoản connector Supabase hiện không có quyền tới project TP; migration 001 và 002 chưa được áp dụng. Mã chạy ở nhánh tính năng, chưa xác nhận Cloudflare live.
+## Giấy tờ trên Cloudflare R2 Standard
+
+- Tạo bucket Standard riêng tư cho TP Office Preview và một bucket riêng cho Production khi được duyệt. Không bật `r2.dev` hoặc domain công khai cho bucket.
+- Cloudflare Pages → `tracuuhoadon` → Settings → Bindings, gắn bucket vào đúng môi trường bằng tên `TP_DOCUMENTS`. Trong Variables and secrets của cùng môi trường, đặt `TP_R2_ENABLED=true` và giữ `TP_SUPABASE_PUBLISHABLE_KEY` của HSTP. Redeploy môi trường đó để build tạo cấu hình tương ứng.
+- Khi bật R2, giấy tờ mới và bản thay thế ghi vào R2. Giấy tờ đã lưu trong Supabase Storage vẫn xem được. API TP xác thực phiên HSTP và áp dụng quyền hồ sơ trước khi thao tác R2. Duyệt hồ sơ cũ bằng bộ lọc **Tạo trước ngày** trong **Hồ sơ đăng ký**, sau đó dùng **Xóa** và xác nhận từng hồ sơ. Xóa qua TP Office để dọn giấy tờ ở cả hai kho. Không đặt chính sách xóa tự động theo tuổi bucket.
+- Nếu chưa bật biến môi trường, TP Office dùng Supabase Storage. Sau khi đã ghi giấy tờ vào R2, cần giữ binding và cờ bật để tiếp tục xem và xóa giấy tờ đó.

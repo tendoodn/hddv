@@ -43,7 +43,6 @@
   return {
    excel:'Bang_ke_chi_tiet_'+base+'.xlsx',
    xml:p.mst+'_xml.zip',html:p.mst+'_html.zip',
-   pdfTax:'PDF_Dung_Tu_Thue_'+base+'.zip',
    pdf:p.mst+'_pdf.zip',
    all:p.mst+'_tat_ca.zip'
   };
@@ -57,7 +56,6 @@
   // must belong to the same PDF ZIP. The previous split silently excluded
   // the fallback PDF and caused "Không có dữ liệu PDF để xuất".
   if(kind==='pdf')return !!window.AutoTaxPdfNames?.parse?.(basename(file.name));
-  if(kind==='pdfTax')return false; // retired internal export mode
   return false;
  }
  function group(files,kind){
@@ -95,8 +93,7 @@
  }
  function sourceText(kind,items,extra=''){
   const p=period();
-  const source=kind==='pdfTax'?'PDF dựng từ dữ liệu hóa đơn do cổng Thuế cung cấp, KHÔNG PHẢI PDF GỐC.':
-    kind==='xml'?'XML từ gói hóa đơn điện tử của cổng Thuế.':
+  const source=kind==='xml'?'XML từ gói hóa đơn điện tử của cổng Thuế.':
     kind==='html'?'HTML được lấy từ dữ liệu gói tra cứu cổng Thuế.':
     'Bảng kê được AutoTax tạo từ dữ liệu tra cứu.';
   return [

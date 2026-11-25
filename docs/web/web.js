@@ -1095,7 +1095,6 @@ async function exportFileCore(kind,excelOptions=null){
  progress('Bắt đầu tải '+targetRows.length+' hóa đơn · '+label+'…');
  try{
   const stamp=window.AutoTaxPdfNames.date(readVnDate('fromDate'))+'_'+window.AutoTaxPdfNames.date(readVnDate('toDate'));
-  const fileBase='AutoTax_'+safe(govtMst)+'_'+stamp;
   let detailMap=new Map();
   if(kind==='xml'||(kind==='excel'&&(!excelOptions||excelOptions.details||excelOptions.hdkd||excelOptions.reduction||excelOptions.lists)))detailMap=await loadDetails(targetRows,{retryIncomplete:kind==='excel',includeErrors:kind==='excel'});
   if(kind==='excel'){
@@ -1121,7 +1120,7 @@ async function exportFileCore(kind,excelOptions=null){
     if(!det?.files)continue;
     for(const [name,data] of Object.entries(det.files)){
       if(!/\.xml$/i.test(name))continue;
-      const issue=Report.dateVN(det?.head?.seller?.time||det?.head?.signatureTime||det?.head?.nlap||row.tdlap).split('/').join('');
+
       const seller=String(det?.head?.nbmst||row.nbmst||'KhongMST').replace(/[^0-9]/g,'')||'KhongMST';
       z.push({name:window.AutoTaxPdfNames.fileName(row,det?.head,'xml',seller),data});
     }
@@ -1135,7 +1134,7 @@ async function exportFileCore(kind,excelOptions=null){
    for(const row of targetRows){
     const inv=detail.get(row.key);
     if(!inv?.files)continue;
-    const issue=Report.dateVN(inv?.head?.seller?.time||inv?.head?.signatureTime||inv?.head?.nlap||row.tdlap).split('/').join('');
+
     const seller=String(inv?.head?.nbmst||row.nbmst||'KhongMST').replace(/[^0-9]/g,'')||'KhongMST';
     const prefix=window.AutoTaxPdfNames.stem(row,inv?.head,seller);
     for(const [name,data] of Object.entries(inv.files)){

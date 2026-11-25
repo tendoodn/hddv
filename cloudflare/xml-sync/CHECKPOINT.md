@@ -1,5 +1,12 @@
 # AutoTax Cloud XML Sync checkpoint
 
+## Web pilot integration · 2026-11-26 · Asia/Ho_Chi_Minh
+
+- Latest tested code commit on `tendoodn/hddv:feature/cloud-xml-sync` is `5ed74e53f2bbdc3e3d8f9781f8e240c237fcc2a9`. The default-disabled Web pilot connects `primeInvoiceXml` and `loadDetails` to the same-origin Pages bridge and private Cloud XML Worker. Local IndexedDB originals retain precedence during normal reads. A Cloud hit is byte- and identity-verified and restored using the Web XML parser. Only an authorized, exact Cloud miss permits the existing Tax XML download. The bridge admits create-only uploads and manual sync can reuse a local original after a confirmed miss.
+- The Worker lookup now handles a Tax list's unpadded invoice number and omitted buyer MST for sold invoices. Ambiguous candidates return 409 and a known revision with a missing R2 object returns 503. Neither status permits Web to fall back to Tax.
+- Local verification passed 84 Web build, browser-flow and sold-XML regression results, 67 JavaScript Worker results, 9 SQLite tests and the Miniflare D1/R2 round trip. Chromium restored an exact original through the Pages handler with a simulated storage response, then read it through the real parser and scoped IndexedDB without a Tax request. Both local build modes passed; the production build rejects the pilot flag. The separate PDF-source regression still has the same 7 failures as the pre-change Web baseline. GitHub returned zero PR workflow runs and no status from a Web or Cloud XML deployment.
+- Codex Cloud still has no Cloudflare staging credentials or configured identity. No remote Cloudflare configuration, production deployment, or Supabase data writes were made in this session. The staging build and binding requirements are in `STAGING-RUNBOOK.md`.
+
 ## Web priority confirmed 2026-11-26 · Asia/Ho_Chi_Minh
 
 - The owner paused APK work and prioritized finishing Web. The Automation now targets `tendoodn/hddv:feature/cloud-xml-sync` for Web and its Cloud services. APK, Android/Lite and Add-on integration are deferred. Track CI/CD relevant to Web and Cloud XML.
@@ -53,8 +60,6 @@
 
 ## Next session
 
-Read the current HEAD, `PHASE2C.md`, `STAGING-RUNBOOK.md`, and actual Web and Worker source. Prioritize the Web client slice with a default-disabled gate. Use the current IndexedDB cache first, then the authorized exact Cloud lookup. Verify SHA and invoice identity before restoring via `HDDT.invoiceFromXml` and write only to the active account/MST scope. Keep status distinct for Cloud miss, denied, unavailable, corrupt and cancelled. Enable Tax fallback only on an authorized, confirmed Cloud miss when Cloud is enabled and Tax access is allowed. Check both `primeInvoiceXml` and `loadDetails` and compare PDF regression with the Web baseline.
-
-Verify the Cloudflare staging account, resources, scoped permissions and approved budget before any remote operations. Verify the staging Supabase RPC with a fixture sign-out and the private schema exposure settings. Run staging D1/R2 recovery and live authorization cases before enabling Web. Approved genuine-format samples, issuer trust and revocation policy remain necessary before selecting a production XMLDSig profile.
+Read the current HEAD, `PHASE2C.md`, `STAGING-RUNBOOK.md`, and actual Web and Worker source. The Web code and local tests are ready for an isolated Cloudflare staging pilot. Verify the Cloudflare account, staging D1/R2, Pages origin, Worker binding, scoped permissions and approved budget before remote operations. Verify the staging Supabase RPC with a fixture sign-out and the private schema exposure settings. Run staging D1/R2 recovery, live authorization, cold IndexedDB restore, Tax-miss upload and PDF source cases before requesting Web activation. Approved genuine-format samples, issuer trust and revocation policy remain necessary before selecting a production XMLDSig profile.
 
 Use private R2 for XML, Workers for authorization and synchronization, D1 for metadata, and IndexedDB for the client cache. Preserve the current PDF flow. Do not store XML in Supabase or call the Tax API again for XML already in Cloud. Use the development branch, protect credentials and customer data, and keep spending within the approved scope.

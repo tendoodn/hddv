@@ -73,6 +73,7 @@ const protectionTag='<script defer src="'+protectionScript+'"></script>';
 let protectedPages=0;
 for(const file of stats.html){
  if(file.startsWith('auth-email-templates/'))continue;
+ if(file.startsWith('tp/'))continue; // TP has its own isolated security policy
  const filePath=join(OUTPUT,file);
  const html=readFileSync(filePath,'utf8');
  assert(/<\/head>/i.test(html),'Cannot protect HTML without </head>: '+file);
@@ -107,8 +108,22 @@ const REQUIRED=['index.html','lite/index.html','web/account-embedded.html','admi
   'web/sidebar-avatar-v24.css','web/sidebar-avatar-v24.js',
   'web/autotax-splash-r41.css','web/autotax-splash-r41.js',
   'web/account-contrast-r31.css',
- 'assets/content-protection-v1.js'];
+ 'assets/content-protection-v1.js', 'tp/index.html', 'tp/style.css', 'tp/app.js', 'tp/documents.js', 'tp/engine.js', 'tp/config.js'];
 for(const file of REQUIRED)assert(existsSync(join(OUTPUT,file)),'Missing critical website file: '+file);
+const tpSettingsPath=join(OUTPUT,'tp/config.js');
+const tpSettings=readFileSync(tpSettingsPath,'utf8');
+assert(tpSettings.includes('qzqpsnbdyyginlplhacd'),'TP cannot point to AutoTax Supabase');
+if(/wasmAvailable:\s*true/.test(tpSettings))assert(existsSync(join(OUTPUT,'tp/engine.wasm')),'Missing TP Rust binary when enabled');
+// Publishable browser keys are public by design, but must be taken solely from TP environment.
+// Never embed a secret/service-role key and never use AutoTax project credentials.
+const tpPublishableKey=String(process.env.TP_SUPABASE_PUBLISHABLE_KEY||'').trim();
+if(tpPublishableKey){
+ assert(/^sb_publishable_[A-Za-z0-9_-]{12,}$/.test(tpPublishableKey),
+  'TP_SUPABASE_PUBLISHABLE_KEY must be a modern, public Supabase publishable key');
+ assert(/publishableKey:\s*''/.test(tpSettings),'Expected an unconfigured TP-only key placeholder');
+ writeFileSync(tpSettingsPath,tpSettings.replace(/publishableKey:\s*''/,
+  'publishableKey: '+JSON.stringify(tpPublishableKey)),'utf8');
+}
 // Regression guard: the same contrast stylesheet must reach both workspace
 // shells and the embedded account dialog, including mobile/PWA presentations.
 // Derive cache revisions from the checked-in release HTML, not obsolete dates.
@@ -164,6 +179,7 @@ for(const token of ['#webProfileDialog','#paymentArea']){
 // cannot block OS screenshots; Android native FLAG_SECURE is handled by APK.
 for(const page of stats.html){
  if(page.startsWith('auth-email-templates/'))continue;
+ if(page.startsWith('tp/'))continue; // No AutoTax content protection for independent TP page
  const html=readFileSync(join(OUTPUT,page),'utf8');
  assert(html.includes(protectionTag),'Missing context-menu guard on '+page);
 }
@@ -859,6 +875,7 @@ if(mode==='staging'){
  write('cloudflare-staging-banner.js',banner);
  const tag='<script src="/cloudflare-staging-banner.js" defer></script>';
  for(const file of stats.html){
+  if(file.startsWith('tp/'))continue; // Prevent misleading AutoTax preview banner on TP
   const path=join(OUTPUT,file);
   const html=readFileSync(path,'utf8');
   assert(/<\/head>/i.test(html),'HTML missing </head>: '+file);
@@ -880,6 +897,10 @@ if(mode==='staging'){
  }),...stats.workers.map(f=>'/'+f)];
  for(const route of new Set(routes))headers.push('',route,'  Cache-Control: no-store');
 }
+headers.push('','/tp/*',
+ '  X-Robots-Tag: noindex, nofollow, noarchive',
+ '  Cache-Control: no-store',
+ "  Content-Security-Policy: default-src 'self'; script-src 'self' https://esm.sh 'wasm-unsafe-eval'; connect-src 'self' https://esm.sh https://qzqpsnbdyyginlplhacd.supabase.co; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'");
 write('_headers',headers.join('\n')+'\n');
 // Autotax retired landing redirects; keep /web/* static assets alive.
 write('_redirects', [

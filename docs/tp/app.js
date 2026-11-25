@@ -1,0 +1,286 @@
+import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.57.4?bundle';
+import {initialize as initializeEngine,expiry as calculateExpiry,debt as calculateDebt,daysBetween} from '/tp/engine.js';
+import {createDocumentManager} from '/tp/documents.js';
+const $=id=>document.getElementById(id);
+const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const V=n=>new Intl.NumberFormat('vi-VN').format(Number(n)||0);
+const D=s=>s?new Date(String(s).slice(0,10)+'T12:00:00Z').toLocaleDateString('vi-VN',{timeZone:'UTC'}):'—';
+const services={tendoo:'Tendoo',sinvoice:'Sinvoice',cks:'CKS'};
+const pages={overview:['Tổng quan','Tổng quan'],records:['Hồ sơ đăng ký','Hồ sơ'],tax:['Hồ sơ theo MST','Theo MST'],debts:['Công nợ','Công nợ'],expiry:['Thời hạn gói','Thời hạn'],team:['Nhóm & thành viên','Thành viên']};
+const state={db:null,user:null,member:null,group:null,records:[],members:[],invites:[],view:'overview',filters:{search:'',product:'all',status:'all',mst:'all',taxSearch:''},authMode:'login'};
+let confirmAction=null,noticeTimer=null;
+const cf=window.TP_CONFIG||{};
+const configured=/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/.test(cf.url||'') && typeof cf.publishableKey==='string'&&cf.publishableKey.length>15;
+if(configured){state.db=createClient(cf.url,cf.publishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}})}
+else{$('authHint').textContent='Trang TP chưa được kết nối với dự án Supabase riêng. Cần cấu hình /tp/config.js trước khi sử dụng.';$('authSubmit').disabled=true}
+function toast(msg,error=false){const el=$('notice');el.textContent=msg;el.className='notice'+(error?' error':'');el.hidden=false;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>el.hidden=true,5200)}
+function fail(err){console.error('[TP] Yêu cầu không thành công',err?.code||err?.message||'');toast(err?.message||'Thao tác không thành công. Vui lòng thử lại.',true)}
+function isLeader(){return state.member?.role==='leader'}
+function todayVN(){return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())}
+function expiryOf(r){if(!r.connected_at||!r.duration_years||r.status!=='connected')return null;return calculateExpiry(r.connected_at,r.duration_years)}
+function daysUntil(s){return s?daysBetween(todayVN(),s):null}
+function money(n){return V(n)+' đ'}
+function debt(r){return calculateDebt(r.amount,r.paid_amount||0)}
+function packageName(r){return r.product==='sinvoice'?V(r.invoice_quantity)+' tờ':String(r.duration_years||'—')+' năm'}
+function pill(r){return r.status==='connected'?'<span class="pill done">Đã đấu nối</span>':'<span class="pill wait">Chờ đấu nối</span>'}
+function service(r){return '<span class="service '+E(r.product)+'">'+E(services[r.product]||r.product)+'</span>'}
+async function request(fn){try{const result=await fn();if(result?.error)throw result.error;return result}catch(error){fail(error);return null}}
+function showAuth(){state.user=null;state.member=null;state.group=null;$('authPage').hidden=false;$('appPage').hidden=true}
+function showApp(){ $('authPage').hidden=true;$('appPage').hidden=false;$('userEmail').textContent=state.user?.email||'';$('roleTag').textContent=isLeader()?'Trưởng nhóm':state.member?'Cộng tác viên':'Chưa có nhóm';$('welcome').textContent=state.group?state.group.name:'Thiết lập không gian làm việc'}
+async function reload(){
+ if(!state.db)return;
+ const userRes=await request(()=>state.db.auth.getUser());if(!userRes)return;
+ state.user=userRes.data?.user||null;if(!state.user){showAuth();return}
+ const memberRes=await request(()=>state.db.from('tp_members').select('*').eq('user_id',state.user.id).maybeSingle());if(!memberRes)return;
+ state.member=memberRes.data;state.group=null;state.records=[];state.members=[];state.invites=[];
+ if(state.member){
+   const groupRes=await request(()=>state.db.from('tp_groups').select('*').eq('id',state.member.group_id).single());if(!groupRes)return;
+   state.group=groupRes.data;
+   const [records,members,invites]=await Promise.all([
+     request(()=>state.db.from('tp_records').select('*').eq('group_id',state.group.id).order('created_at',{ascending:false}).limit(2000)),
+     request(()=>state.db.from('tp_members').select('user_id,email,role,created_at').eq('group_id',state.group.id).order('created_at')),
+     isLeader()?request(()=>state.db.from('tp_invites').select('*').eq('group_id',state.group.id).order('created_at',{ascending:false})):Promise.resolve({data:[]})
+   ]);
+   state.records=records?.data||[];state.members=members?.data||[];state.invites=invites?.data||[];
+ }else{
+   const invites=await request(()=>state.db.from('tp_invites').select('*').eq('email',String(state.user.email||'').toLowerCase()).eq('status','pending'));
+   state.invites=invites?.data||[];
+   state.view='team';
+ }
+ showApp();render();
+}
+function head(title,sub,actions=''){$('pageHead').innerHTML='<div><span class="eyebrow">KHÔNG GIAN TP / '+E(state.group?.name||'THIẾT LẬP')+'</span><h1>'+E(title)+'</h1><p>'+E(sub)+'</p></div><div class="page-actions">'+actions+'</div>'}
+const newButton=()=>'<button class="btn primary" data-action="new">+ Thêm hồ sơ</button>';
+function totalStats(){
+ const rec=state.records, connected=rec.filter(r=>r.status==='connected');
+ return '<section class="stats">'+[
+ ['Tổng hồ sơ',V(rec.length),'Hồ sơ thuộc quyền xem'],
+ ['Đã đấu nối',V(connected.length),'Hồ sơ đã xác nhận'],
+ ['Giá trị đăng ký',money(rec.reduce((a,r)=>a+Number(r.amount),0)),'Bao gồm hồ sơ đang chờ'],
+ ['Công nợ còn lại',money(rec.reduce((a,r)=>a+debt(r),0)),'Số tiền chưa thu đủ']
+ ].map(([a,b,c])=>'<article class="stat"><div class="stat-label">'+a+'</div><div class="stat-value">'+b+'</div><div class="stat-note">'+c+'</div></article>').join('')+'</section>'
+}
+function isEditable(r){return isLeader()||(r.created_by===state.user.id&&r.status==='pending')}
+function row(r){
+ const action='<div class="action-bar"><button class="link-btn" data-action="documents" data-id="'+E(r.id)+'">Giấy tờ</button>'+(isEditable(r)?'<button class="link-btn" data-action="edit" data-id="'+E(r.id)+'">Sửa</button>':'')+(isLeader()&&r.status==='pending'?'<button class="link-btn" data-action="connect" data-id="'+E(r.id)+'">Đã đấu nối</button>':'')+(isEditable(r)?'<button class="link-btn red" data-action="delete" data-id="'+E(r.id)+'">Xóa</button>':'')+'</div>';
+ return '<tr><td>'+service(r)+'</td><td><strong>'+E(r.mst||'Chưa có')+'</strong></td><td><strong>'+E(r.buyer_name)+'</strong><br><span class="muted-cell">'+E(r.phone)+' · CCCD ••••'+E(String(r.cccd).slice(-4))+'</span></td><td>'+E(packageName(r))+'</td><td class="money">'+money(r.amount)+'</td><td class="money '+(debt(r)?'positive':'')+'">'+money(debt(r))+'</td><td>'+pill(r)+'</td><td>'+D(r.connected_at)+'</td><td>'+action+'</td></tr>'
+}
+const table=(items)=>'<div class="table-scroll"><table class="data-table"><thead><tr><th>Dịch vụ</th><th>MST</th><th>Người mua</th><th>Gói</th><th>Giá trị</th><th>Công nợ</th><th>Trạng thái</th><th>Đấu nối</th><th>Thao tác</th></tr></thead><tbody>'+items.map(row).join('')+'</tbody></table></div>'+(items.length?'':'<div class="empty"><b>Chưa có hồ sơ phù hợp</b>Hãy tạo hồ sơ đầu tiên hoặc thay đổi bộ lọc.</div>');
+function overview(){
+ head('Tổng quan hoạt động','Theo dõi hồ sơ và các số liệu mới nhất.',newButton());
+ const recent=state.records.slice(0,6),soon=state.records.map(r=>({...r,expiry:expiryOf(r)})).filter(r=>r.expiry&&daysUntil(r.expiry)<=30).sort((a,b)=>a.expiry.localeCompare(b.expiry)).slice(0,5);
+ $('pageBody').innerHTML=totalStats()+'<div class="panels-grid"><div class="panel"><div class="panel-head"><div><h3>Hồ sơ gần đây</h3><p>Tổng hợp các hồ sơ mới nhất</p></div><button class="link-btn" data-view="records">Xem tất cả</button></div>'+ (recent.length?recent.map(r=>'<div class="summary-line"><span>'+service(r)+' &nbsp;'+E(r.buyer_name)+'</span><strong>'+money(r.amount)+'</strong></div>').join(''):'<div class="empty">Chưa có hồ sơ</div>')+'</div><div class="panel"><div class="panel-head"><div><h3>Gói cần chú ý</h3><p>Sắp hết hạn hoặc quá hạn</p></div><button class="link-btn" data-view="expiry">Chi tiết</button></div>'+(soon.length?soon.map(r=>'<div class="summary-line"><span>'+E(r.buyer_name)+' · '+E(services[r.product])+'</span><strong>'+D(r.expiry)+'</strong></div>').join(''):'<div class="empty">Chưa có gói gần hết hạn</div>')+'</div></div><div class="panel"><div class="panel-head"><h3>Hồ sơ vừa cập nhật</h3></div>'+table(recent)+'</div>';
+}
+function filtered(){
+ const s=state.filters.search.trim().toLocaleLowerCase('vi-VN');
+ return state.records.filter(r=>(!s||[r.buyer_name,r.phone,r.cccd,r.mst].some(v=>String(v||'').toLocaleLowerCase('vi-VN').includes(s)))&&(state.filters.product==='all'||r.product===state.filters.product)&&(state.filters.status==='all'||r.status===state.filters.status)&&(state.filters.mst==='all'||r.mst===state.filters.mst))
+}
+function records(){
+ head('Hồ sơ đăng ký','Quản lý Tendoo, Sinvoice và chữ ký số CKS.',newButton());
+ $('pageBody').innerHTML='<div class="panel"><div class="panel-head"><div><h3>Danh sách hồ sơ</h3><p>CTV chỉ sửa hoặc xóa hồ sơ khi trưởng nhóm chưa xác nhận đấu nối.</p></div><span class="pill neutral">'+V(filtered().length)+' hồ sơ</span></div><div class="filters"><input id="recordSearch" type="search" value="'+E(state.filters.search)+'" placeholder="Tìm MST, tên, SĐT, CCCD" aria-label="Tìm hồ sơ"><select id="filterProduct"><option value="all">Mọi dịch vụ</option><option value="tendoo">Tendoo</option><option value="sinvoice">Sinvoice</option><option value="cks">CKS</option></select><select id="filterStatus"><option value="all">Mọi trạng thái</option><option value="pending">Chờ đấu nối</option><option value="connected">Đã đấu nối</option></select><select id="filterTax"><option value="all">Tất cả MST</option>'+[...new Set(state.records.map(r=>r.mst).filter(Boolean))].sort().map(v=>'<option value="'+E(v)+'">'+E(v)+'</option>').join('')+'</select></div><div id="recordList">'+table(filtered())+'</div></div>';
+ $('filterProduct').value=state.filters.product;$('filterStatus').value=state.filters.status;$('filterTax').value=state.filters.mst;
+}
+
+function taxGroupsMarkup(){
+ const query=state.filters.taxSearch.trim();
+ const groups=new Map();
+ for(const r of state.records){
+  const id=r.mst||'Chưa có MST';
+  if(query&&!id.includes(query))continue;
+  if(!groups.has(id))groups.set(id,[]);
+  groups.get(id).push(r);
+ }
+ if(!groups.size)return '<div class="empty">Chưa có hồ sơ theo MST phù hợp.</div>';
+ return [...groups.entries()].sort(([a],[b])=>a.localeCompare(b,'vi')).map(([mst,items])=>{
+  const total=items.reduce((n,r)=>n+Number(r.amount),0);
+  const owed=items.reduce((n,r)=>n+debt(r),0);
+  return '<details class="tax-block"><summary><div><span class="eyebrow">MÃ SỐ THUẾ</span><strong>'+E(mst)+'</strong></div><div class="tax-summary"><span>'+V(items.length)+' hồ sơ</span><span>'+money(total)+'</span><span class="'+(owed?'money positive':'money')+'">Nợ: '+money(owed)+'</span></div></summary><div class="tax-body">'+table(items)+(mst==='Chưa có MST'?'':'<button type="button" class="btn primary sm" data-action="new-for-mst" data-mst="'+E(mst)+'">+ Hồ sơ cho MST này</button>')+'</div></details>';
+ }).join('');
+}
+function taxMode(){
+ head('Quản lý hồ sơ theo MST','Gom Tendoo, Sinvoice và CKS theo từng mã số thuế.',newButton());
+ $('pageBody').innerHTML='<div class="panel"><div class="panel-head"><div><h3>Danh mục mã số thuế</h3><p>Xem số hồ sơ, giá trị đăng ký, công nợ và giấy tờ theo từng MST.</p></div><span class="pill neutral">'+V(new Set(state.records.map(r=>r.mst).filter(Boolean)).size)+' MST</span></div><div class="filters"><input id="taxSearch" type="search" placeholder="Tìm theo mã số thuế" value="'+E(state.filters.taxSearch)+'" aria-label="Tìm MST"></div><div id="taxGroups">'+taxGroupsMarkup()+'</div></div>';
+}
+
+function debts(){
+ head('Báo cáo công nợ','Tính từ giá trị đăng ký trừ các khoản đã thu.',newButton());
+ const list=state.records, total=list.reduce((n,r)=>n+Number(r.amount),0), paid=list.reduce((n,r)=>n+Number(r.paid_amount||0),0), owed=total-paid;
+ const byService=Object.keys(services).map(p=>{const rs=list.filter(r=>r.product===p);return {label:services[p],count:rs.length,total:rs.reduce((a,r)=>a+Number(r.amount),0),owed:rs.reduce((a,r)=>a+debt(r),0)}});
+ const mstMap=new Map();for(const r of list){const k=r.mst||'Chưa có MST';const s=mstMap.get(k)||{mst:k,count:0,total:0,owed:0};s.count++;s.total+=Number(r.amount);s.owed+=debt(r);mstMap.set(k,s)}
+ const byMst=[...mstMap.values()].filter(s=>s.owed>0).sort((a,b)=>b.owed-a.owed);
+ $('pageBody').innerHTML='<section class="stats">'+[['Giá trị đăng ký',money(total),'Tất cả hồ sơ'],['Đã thu',money(paid),'Đã ghi nhận'],['Còn phải thu',money(owed),'Công nợ đang mở'],['Hồ sơ chưa thu đủ',V(list.filter(r=>debt(r)>0).length),'Có phát sinh công nợ']].map(([a,b,c])=>'<article class="stat"><div class="stat-label">'+a+'</div><div class="stat-value">'+b+'</div><div class="stat-note">'+c+'</div></article>').join('')+'</section><div class="panel"><div class="panel-head"><h3>Công nợ theo dịch vụ</h3></div>'+byService.map(s=>'<div class="summary-line"><span>'+E(s.label)+' · '+V(s.count)+' hồ sơ</span><strong>'+money(s.owed)+' / '+money(s.total)+'</strong></div>').join('')+'</div><div class="panel"><div class="panel-head"><h3>Công nợ theo MST</h3></div>'+(byMst.map(s=>'<div class="summary-line"><span><strong>'+E(s.mst)+'</strong> · '+V(s.count)+' hồ sơ</span><strong>'+money(s.owed)+' / '+money(s.total)+'</strong></div>').join('')||'<div class="empty">Không có MST còn công nợ</div>')+'</div><div class="panel"><div class="panel-head"><h3>Danh sách còn công nợ</h3></div>'+table(list.filter(r=>debt(r)>0))+'</div>'+(!isLeader()?'<p class="small-note">CTV chỉ xem công nợ của hồ sơ do mình gửi. Trưởng nhóm chịu trách nhiệm cập nhật số tiền đã thu.</p>':'');
+}
+function expiry(){
+ head('Báo cáo thời hạn','Gia hạn kịp thời các gói Tendoo và CKS.');
+ const list=state.records.map(r=>({...r,expiry:expiryOf(r)})).filter(r=>r.expiry).sort((a,b)=>a.expiry.localeCompare(b.expiry));
+ const soon=list.filter(r=>daysUntil(r.expiry)>=0&&daysUntil(r.expiry)<=30),expired=list.filter(r=>daysUntil(r.expiry)<0),active=list.filter(r=>daysUntil(r.expiry)>30);
+ $('pageBody').innerHTML='<section class="stats">'+[['Đang còn hạn',V(active.length),'Trên 30 ngày'],['Sắp hết hạn',V(soon.length),'Trong 30 ngày'],['Đã hết hạn',V(expired.length),'Cần gia hạn'],['Gói đang theo dõi',V(list.length),'Tendoo và CKS đã đấu nối']].map(([a,b,c])=>'<article class="stat"><div class="stat-label">'+a+'</div><div class="stat-value">'+b+'</div><div class="stat-note">'+c+'</div></article>').join('')+'</section><div class="section-note">Sinvoice quản lý theo số tờ đã đăng ký, không tự áp dụng ngày hết hạn khi chưa có điều khoản thời hạn riêng.</div><div class="panel"><div class="panel-head"><h3>Danh sách thời hạn</h3></div><div class="table-scroll"><table class="data-table"><thead><tr><th>Dịch vụ</th><th>Người mua</th><th>Thời hạn</th><th>Ngày đấu nối</th><th>Ngày hết hạn</th><th>Còn lại</th><th>Trạng thái</th></tr></thead><tbody>'+list.map(r=>{const days=daysUntil(r.expiry);return '<tr><td>'+service(r)+'</td><td><strong>'+E(r.buyer_name)+'</strong><br><span class="muted-cell">'+E(r.phone)+'</span></td><td>'+E(packageName(r))+'</td><td>'+D(r.connected_at)+'</td><td><strong>'+D(r.expiry)+'</strong></td><td>'+ (days<0?'Quá '+Math.abs(days)+' ngày':days+' ngày')+'</td><td><span class="pill '+(days<0?'over':days<=30?'due':'done')+'">'+(days<0?'Hết hạn':days<=30?'Sắp hết hạn':'Còn hạn')+'</span></td></tr>'}).join('')+'</tbody></table></div>'+(list.length?'':'<div class="empty">Chưa có gói đã đấu nối có thời hạn</div>')+'</div>';
+}
+function team(){
+ head('Nhóm & thành viên','Quản lý quyền truy cập và cộng tác viên.');
+ if(!state.member){
+   $('pageBody').innerHTML='<div class="group-card"><h3>Tham gia không gian làm việc</h3><p>Chấp nhận lời mời trưởng nhóm đã gửi đến email của bạn, hoặc tạo nhóm mới nếu bạn là trưởng nhóm.</p>'+(state.invites.length?state.invites.map(i=>'<div class="summary-line"><span>Lời mời tham gia nhóm · '+E(i.email)+'</span><button class="btn primary sm" data-action="accept" data-id="'+E(i.id)+'">Tham gia</button></div>').join(''):'<p class="small-note">Chưa có lời mời đang chờ cho email này.</p>')+'<form id="createGroupForm" class="inline-form"><label>Tên nhóm mới<input required maxlength="100" name="name" placeholder="Ví dụ: Nhóm kinh doanh"></label><button class="btn primary" type="submit">Tạo nhóm</button></form></div>';return;
+ }
+ $('pageBody').innerHTML='<div class="panels-grid"><div class="panel"><div class="panel-head"><h3>Thông tin nhóm</h3></div><div class="summary-line"><span>Tên nhóm</span><strong>'+E(state.group.name)+'</strong></div><div class="summary-line"><span>Thành viên</span><strong>'+V(state.members.length)+'</strong></div><div class="summary-line"><span>Vai trò của bạn</span><strong>'+(isLeader()?'Trưởng nhóm':'Cộng tác viên')+'</strong></div></div><div class="panel"><div class="panel-head"><h3>Thành viên</h3></div>'+(state.members.map(m=>'<div class="summary-line"><span>'+E(m.email||m.user_id)+'</span><span class="action-bar"><span class="pill '+(m.role==='leader'?'done':'neutral')+'">'+(m.role==='leader'?'Trưởng nhóm':'CTV')+'</span>'+(isLeader()&&m.role==='collaborator'?'<button class="btn sm danger" data-action="remove-member" data-id="'+E(m.user_id)+'" data-label="'+E(m.email||'')+'">Gỡ</button>':'')+'</span></div>').join('')||'<div class="empty">Không có thành viên</div>')+'</div></div>'+(isLeader()?'<div class="panel"><div class="panel-head"><div><h3>Mời cộng tác viên</h3><p>CTV tạo tài khoản với đúng email được mời, sau đó chấp nhận lời mời.</p></div></div><form id="inviteForm" class="inline-form"><label>Email cộng tác viên<input name="email" type="email" required placeholder="ctv@congty.vn" maxlength="254"></label><button type="submit" class="btn primary">Gửi lời mời</button></form><div style="margin-top:20px">'+state.invites.map(i=>'<div class="summary-line"><span>'+E(i.email)+'</span><span class="action-bar"><span class="pill '+(i.status==='accepted'?'done':i.status==='revoked'?'neutral':'wait')+'">'+(i.status==='accepted'?'Đã tham gia':i.status==='revoked'?'Đã thu hồi':'Đang chờ')+'</span>'+(i.status==='pending'?'<button class="btn sm ghost" data-action="revoke-invite" data-id="'+E(i.id)+'" data-label="'+E(i.email)+'">Thu hồi</button>':'')+'</span></div>').join('')+'</div></div>':'');
+}
+function render(){
+ if(!state.user)return;
+ if(!state.member)state.view='team';
+ const current=pages[state.view]||pages.overview;
+ $('currentLocation').textContent=current[1].toLocaleUpperCase('vi-VN');
+ document.querySelectorAll('.nav-link').forEach(el=>{el.classList.toggle('active',el.dataset.view===state.view);el.disabled=!state.member&&el.dataset.view!=='team'});
+ ({overview,records,tax:taxMode,debts,expiry,team}[state.view]||overview)();
+}
+function switchView(view){if(!pages[view]||(!state.member&&view!=='team'))return;state.view=view;render()}
+function openRecord(id,prefilledMst=''){
+ const record=id?state.records.find(r=>r.id===id):null;
+ if(id&&!record)return;
+ if(record&&!isEditable(record))return toast('Hồ sơ đã được đấu nối. CTV không được phép chỉnh sửa.',true);
+ const f=$('recordForm');f.reset();
+ const fields=['record_id','product','mst','phone','cccd','buyer_name','duration_years','invoice_quantity','amount','paid_amount','connected_at','notes'];
+ for(const k of fields){const node=f.elements.namedItem(k);if(!node)continue;node.value=record?(k==='record_id'?record.id:record[k]??''):(k==='record_id'?'':k==='paid_amount'?'0':k==='product'?'tendoo':k==='duration_years'?'1':'')}
+ if(!record){f.elements.namedItem('invoice_quantity').value='300';f.elements.namedItem('mst').value=prefilledMst}
+ $('recordDialogTitle').textContent=record?'Chỉnh sửa hồ sơ':'Tạo hồ sơ mới';
+ $('paidWrap').hidden=!isLeader();
+ $('connectedWrap').hidden=!(isLeader()&&record?.status==='connected');
+ switchProduct();documents.refreshLabels();$('recordDialog').showModal();if(record)void documents.fillExisting(record);
+}
+function switchProduct(){
+ const isInvoice=$('productField').value==='sinvoice';
+ $('durationWrap').hidden=isInvoice;$('quantityWrap').hidden=!isInvoice;
+ $('recordForm').elements.namedItem('duration_years').required=!isInvoice;
+ $('recordForm').elements.namedItem('invoice_quantity').required=isInvoice;
+}
+async function saveRecord(ev){
+ ev.preventDefault();if(!state.group)return;
+ const f=ev.currentTarget, get=n=>f.elements.namedItem(n)?.value?.trim()||'';
+ const id=get('record_id'),record=state.records.find(r=>r.id===id);
+ if(id&&!record)return;
+ const amount=Number(get('amount')),paid=Number(get('paid_amount')||0);
+ if(!Number.isSafeInteger(amount)||amount<0||isLeader()&&(!Number.isSafeInteger(paid)||paid<0||paid>amount))
+  return toast('Số tiền không hợp lệ hoặc đã thu lớn hơn tổng tiền.',true);
+ const payload={
+  product:get('product'),mst:get('mst'),phone:get('phone'),cccd:get('cccd'),buyer_name:get('buyer_name'),
+  duration_years:get('product')==='sinvoice'?null:Number(get('duration_years')),
+  invoice_quantity:get('product')==='sinvoice'?Number(get('invoice_quantity')):null,
+  amount,notes:get('notes')||null
+ };
+ if(!RegExp('^([0-9]{10}|[0-9]{12}|[0-9]{13})$').test(payload.mst))
+  return toast('MST/số định danh phải gồm 10, 12 hoặc 13 chữ số.',true);
+ if(!RegExp('^[0-9]{12}$').test(payload.cccd))
+  return toast('CCCD phải có đúng 12 chữ số.',true);
+ if(isLeader()){
+  payload.paid_amount=paid;
+  if(record?.status==='connected')payload.connected_at=get('connected_at')||record.connected_at;
+ }else if(!id){payload.paid_amount=0}
+ if(!id)Object.assign(payload,{group_id:state.group.id,created_by:state.user.id,status:'pending'});
+ const button=$('saveRecord');button.disabled=true;
+ try{
+  const files=await documents.prepare();
+  const result=await request(()=>id?state.db.from('tp_records').update(payload).eq('id',id).select('id').single():state.db.from('tp_records').insert(payload).select('id').single());
+  if(!result)return;
+  let uploadFailed=false;
+  try{await documents.upload({group_id:state.group.id,id:result.data.id},files)}
+  catch(error){uploadFailed=true;fail(error)}
+  $('recordDialog').close();
+  await reload();
+  toast(uploadFailed?'Hồ sơ đã lưu nhưng chưa tải đủ giấy tờ. Mở Sửa để tải lại.':id?'Đã cập nhật hồ sơ.':'Đã gửi hồ sơ chờ đấu nối.',uploadFailed);
+ }catch(error){fail(error)}
+ finally{button.disabled=false}
+}
+function confirmBox(title,body,action){$('confirmTitle').textContent=title;$('confirmText').textContent=body;confirmAction=action;$('confirmDialog').showModal()}
+async function actionRecord(action,id){
+ const r=state.records.find(x=>x.id===id);if(!r)return;
+ if(action==='edit')return openRecord(id);
+ if(action==='documents')return documents.open(r);
+ if(action==='connect'){
+   if(!isLeader()||r.status!=='pending')return;
+   return confirmBox('Xác nhận đấu nối','Xác nhận đã đấu nối '+r.buyer_name+'? Ngày đấu nối được ghi tại máy chủ theo giờ Việt Nam.',async()=>{
+     const result=await request(()=>state.db.from('tp_records').update({status:'connected'}).eq('id',id).eq('status','pending').select('id').single());
+     if(result){toast('Đã xác nhận đấu nối.');await reload()}
+   });
+ }
+ if(action==='delete'){
+  if(!isEditable(r))return;
+  return confirmBox('Xóa hồ sơ','Xóa vĩnh viễn hồ sơ của '+r.buyer_name+' cùng giấy tờ đính kèm?',async()=>{
+   try{await documents.removeAll(r)}catch(error){return fail(error)}
+   const result=await request(()=>state.db.from('tp_records').delete().eq('id',id).select('id').single());
+   if(result){toast('Đã xóa hồ sơ và giấy tờ.');await reload()}
+  });
+ }
+}
+async function makeGroup(ev){
+ ev.preventDefault();const name=ev.currentTarget.elements.namedItem('name').value.trim();if(!name)return;
+ const result=await request(()=>state.db.from('tp_groups').insert({name,owner_id:state.user.id}));
+ if(result){toast('Đã tạo nhóm.');await reload()}
+}
+async function makeInvite(ev){
+ ev.preventDefault();if(!isLeader())return;
+ const email=ev.currentTarget.elements.namedItem('email').value.trim().toLowerCase();
+ const result=await request(()=>state.db.from('tp_invites').insert({group_id:state.group.id,email,created_by:state.user.id}).select('id').single());
+ if(result){toast('Đã tạo lời mời. CTV đăng nhập bằng email này để nhận lời mời.');await reload()}
+}
+async function acceptInvite(id){
+ const result=await request(()=>state.db.rpc('tp_accept_invite',{p_invite_id:id}));
+ if(result){toast('Đã tham gia nhóm.');await reload()}
+}
+function revokeInvite(id,email){
+ if(!isLeader())return;
+ confirmBox('Thu hồi lời mời','Thu hồi lời mời gửi tới '+email+'?',async()=>{
+  const result=await request(()=>state.db.rpc('tp_revoke_invite',{p_invite_id:id}));
+  if(result){toast('Đã thu hồi lời mời.');await reload()}
+ });
+}
+function removeMember(userId,email){
+ if(!isLeader())return;
+ confirmBox('Gỡ cộng tác viên','Gỡ '+email+' khỏi nhóm? Hồ sơ CTV đã gửi vẫn được giữ lại trong nhóm.',async()=>{
+  const result=await request(()=>state.db.rpc('tp_remove_member',{p_user_id:userId}));
+  if(result){toast('Đã gỡ cộng tác viên.');await reload()}
+ });
+}
+const documents=createDocumentManager({getDb:()=>state.db,isEditable,toast,fail,confirmBox});
+function bind(){
+ documents.bind();
+ $('authMode').addEventListener('click',()=>{
+  state.authMode=state.authMode==='login'?'register':'login';
+  $('authTitle').textContent=state.authMode==='login'?'Đăng nhập':'Đăng ký';
+  $('authSubmit').textContent=state.authMode==='login'?'Đăng nhập':'Tạo tài khoản';
+  $('authMode').textContent=state.authMode==='login'?'Chưa có tài khoản? Đăng ký':'Đã có tài khoản? Đăng nhập';
+  $('authHint').textContent=configured?'':$('authHint').textContent;
+ });
+ $('authForm').addEventListener('submit',async ev=>{
+  ev.preventDefault();if(!state.db)return;
+  const fd=new FormData(ev.currentTarget),email=String(fd.get('email')).trim().toLowerCase(),password=String(fd.get('password'));
+  const b=$('authSubmit');b.disabled=true;
+  const result=await request(()=>state.authMode==='login'?state.db.auth.signInWithPassword({email,password}):state.db.auth.signUp({email,password,options:{emailRedirectTo:location.origin+'/tp/'}}));
+  b.disabled=false;
+  if(!result)return;
+  if(state.authMode==='register'&&!result.data.session){toast('Đăng ký thành công. Kiểm tra email để xác nhận tài khoản.');$('authHint').textContent='Vui lòng xác nhận địa chỉ email trước khi đăng nhập.';return}
+  await reload();
+ });
+ $('logoutBtn').addEventListener('click',async()=>{await state.db.auth.signOut();showAuth()});
+ $('sideNav').addEventListener('click',ev=>{const item=ev.target.closest('[data-view]');if(item)switchView(item.dataset.view)});
+ $('pageBody').addEventListener('click',ev=>{
+  const view=ev.target.closest('[data-view]');if(view)return switchView(view.dataset.view);
+  const btn=ev.target.closest('[data-action]');if(!btn)return;
+  if(btn.dataset.action==='new')return openRecord();
+  if(btn.dataset.action==='new-for-mst')return openRecord(undefined,btn.dataset.mst);
+  if(btn.dataset.action==='accept')return acceptInvite(btn.dataset.id);
+  if(btn.dataset.action==='revoke-invite')return revokeInvite(btn.dataset.id,btn.dataset.label);
+  if(btn.dataset.action==='remove-member')return removeMember(btn.dataset.id,btn.dataset.label);
+  actionRecord(btn.dataset.action,btn.dataset.id);
+ });
+ $('pageHead').addEventListener('click',ev=>{if(ev.target.closest('[data-action="new"]'))openRecord()});
+ $('pageBody').addEventListener('input',ev=>{if(ev.target.id==='recordSearch'){state.filters.search=ev.target.value;$('recordList').innerHTML=table(filtered())}else if(ev.target.id==='taxSearch'){state.filters.taxSearch=ev.target.value;$('taxGroups').innerHTML=taxGroupsMarkup()}});
+ $('pageBody').addEventListener('change',ev=>{if(ev.target.id==='filterProduct')state.filters.product=ev.target.value;else if(ev.target.id==='filterStatus')state.filters.status=ev.target.value;else if(ev.target.id==='filterTax')state.filters.mst=ev.target.value;else return;$('recordList').innerHTML=table(filtered())});
+ $('pageBody').addEventListener('submit',ev=>{if(ev.target.id==='createGroupForm')makeGroup(ev);if(ev.target.id==='inviteForm')makeInvite(ev)});
+ $('recordForm').addEventListener('submit',saveRecord);
+ $('productField').addEventListener('change',switchProduct);
+ $('closeRecord').addEventListener('click',()=>$('recordDialog').close());
+ $('cancelRecord').addEventListener('click',()=>$('recordDialog').close());
+ $('confirmNo').addEventListener('click',()=>{$('confirmDialog').close();confirmAction=null});
+ $('confirmYes').addEventListener('click',async()=>{const f=confirmAction;confirmAction=null;$('confirmDialog').close();if(f)await f()});
+}
+bind();
+initializeEngine();
+if(state.db){state.db.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT')showAuth()});reload()}

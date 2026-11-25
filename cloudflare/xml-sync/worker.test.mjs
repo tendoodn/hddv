@@ -58,6 +58,47 @@ test('stale revision rejected; changed XML creates new revision',async t=>{
  assert.equal((await h.send('PUT','xml',xml+' ',1)).status,201);
  assert.equal(h.revisions(),2);
 });
+test('late reservation returns the winning revision only for the same XML and live grant',{timeout:5000},async t=>{
+ for(const scenario of ['same XML','different XML','revoked grant'])await t.test(scenario,async t=>{
+  const h=harness(t);
+  const reachedInsert=Promise.withResolvers(),resumeInsert=Promise.withResolvers();
+  const prepare=h.env.INDEX.prepare;
+  let firstInsert=true;
+  h.env.INDEX.prepare=query=>{
+   if(!query.startsWith('INSERT INTO uploads')||!firstInsert)return prepare(query);
+   firstInsert=false;
+   return {bind(...args){
+    const statement=prepare(query).bind(...args);
+    return {...statement,async run(){
+     reachedInsert.resolve();
+     await resumeInsert.promise;
+     return statement.run();
+    }};
+   }};
+  };
+  const retry=h.send('PUT','xml',scenario==='different XML'?xml+' ':xml,0);
+  await reachedInsert.promise;
+  let winner;
+  try{
+   const response=await h.send('PUT','xml',xml,0);
+   assert.equal(response.status,201);
+   winner=await response.json();
+   if(scenario==='revoked grant')h.state.denyOnCall=h.state.grantCalls+1;
+  }finally{
+   resumeInsert.resolve();
+  }
+  const result=await retry;
+  if(scenario==='same XML'){
+   assert.equal(result.status,200);
+   assert.deepEqual(await result.json(),{state:'unchanged',identity:winner.identity,sha256:winner.sha256,revision:1});
+  }else{
+   assert.equal(result.status,scenario==='different XML'?409:403);
+  }
+  assert.equal(h.revisions(),1);
+  assert.equal(h.state.puts,1);
+  assert.equal(h.usage(),winner.usedBytes);
+ });
+});
 test('DTD blocked before validator and quota reservation',async t=>{
  const h=harness(t);assert.equal((await h.send('PUT','xml','<!DOCTYPE HDon [<!ENTITY bad SYSTEM "file:///fixture">]><HDon>&bad;</HDon>',0)).status,400);
  assert.equal(h.state.validatorCalls,0);assert.equal(h.usage(),0);

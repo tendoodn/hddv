@@ -50,11 +50,13 @@ async function upload(req,env,g,mst){
  const bytes=await bounded(req.body,MAX_XML_BYTES);
  if(!bytes.length)throw failure('invalid_xml',400);
  const identity=await validate(env,bytes,mst),sha=await digest(bytes);
- const latest=await stmt(env,'SELECT revision,sha256 FROM revisions WHERE vault_id=? AND mst=? AND identity=? ORDER BY revision DESC LIMIT 1',g.vaultId,mst,identity).first();
- if(latest?.sha256===sha){
+ const lookupLatest=()=>stmt(env,'SELECT revision,sha256 FROM revisions WHERE vault_id=? AND mst=? AND identity=? ORDER BY revision DESC LIMIT 1',g.vaultId,mst,identity).first();
+ const unchanged=async revision=>{
   const again=await grant(env,req,mst,'write');if(again.subject!==g.subject||again.vaultId!==g.vaultId)throw failure('cloud_access_denied',403);
-  return json({state:'unchanged',identity,sha256:sha,revision:latest.revision});
- }
+  return json({state:'unchanged',identity,sha256:sha,revision});
+ };
+ const latest=await lookupLatest();
+ if(latest?.sha256===sha)return unchanged(latest.revision);
  if(Number(rev)!==(latest?.revision||0))throw failure('revision_conflict',409);
  const compressed=await bounded(new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip')),MAX_XML_BYTES+65536);
  const prefix=g.vaultId+'/'+mst+'/';
@@ -74,7 +76,13 @@ async function upload(req,env,g,mst){
    const msg=String(e?.message);
    if(/quota/.test(msg))throw failure('cloud_quota',409);
    if(!/revision_conflict|UNIQUE constraint|object_pending/.test(msg))throw failure('reservation_failed',503);
-   pending=await lookupPending();if(!matches(pending))throw failure('upload_conflict_or_pending',409);
+   pending=await lookupPending();
+   if(!matches(pending)){
+    // The exact retry may have finished publishing before this request reserved space.
+    const winner=await lookupLatest();
+    if(winner?.sha256===sha&&winner.revision===Number(rev)+1)return unchanged(winner.revision);
+    throw failure('upload_conflict_or_pending',409);
+   }
    id=pending.id;key=pending.object_key;
   }
  }

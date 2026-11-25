@@ -104,7 +104,19 @@ test('workerd storage round trip, retry, quota and vault isolation', async (t) =
   redirectService = undefined;
   assert.equal((await bucket.list()).objects.length, 0);
 
-  const stored = await expectJson(await request('xml', { body: xml }), 201);
+  const concurrent = await Promise.all([
+    request('xml', { body: xml }),
+    request('xml', { body: xml }),
+  ]);
+  assert.ok(concurrent.some(response => response.status === 201));
+  const uploads = await Promise.all(concurrent.map(async response => {
+    assert.ok([200, 201].includes(response.status), `unexpected concurrent status ${response.status}`);
+    const upload = await response.json();
+    assert.equal(upload.sha256, sha);
+    assert.equal(upload.revision, 1);
+    return upload;
+  }));
+  const stored = uploads[concurrent.findIndex(response => response.status === 201)];
   assert.equal(stored.revision, 1);
   assert.equal(stored.sha256, sha);
   assert.ok(stored.usedBytes > 0);

@@ -40,8 +40,8 @@ export async function authorize(req,env,fetcher=fetch,now=Date.now()){
    const allowed=await upstream(fetcher,'/rest/v1/rpc/autotax_cloud_share_allowed_v1',headers,{p_mst:mst,p_owner:g.owner_subject,p_group:g.group_id});
    if(allowed!==true)return deny();
   }else{
-   const rights=await upstream(fetcher,'/rest/v1/rpc/autotax_verify_session_mst_v118',headers,{p_mst:mst});
-   if(!rights||rights.allowed!==true||rights.mst!==mst||rights.mode!=='mst'||rights.shared_readonly===true||rights.source==='mst_share'||rights.reason!=='ok')return deny();
+   const allowed=await upstream(fetcher,'/rest/v1/rpc/autotax_cloud_personal_allowed_v1',headers,{p_mst:mst});
+   if(allowed!==true)return deny();
   }
   const current=await (isShared?shared():own());
   if(!permits(current,Date.now())||current.vault_id!==g.vault_id||(isShared&&(current.owner_subject!==g.owner_subject||current.group_id!==g.group_id)))return deny();

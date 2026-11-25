@@ -258,6 +258,9 @@ function init(){
  $('atMstFilter').addEventListener('input',()=>{page=1;renderList()});
  $('atMstPrev').addEventListener('click',()=>{page--;renderList()});$('atMstNext').addEventListener('click',()=>{page++;renderList()});
  $('atMstAdd').addEventListener('click',()=>openEdit());$('atMstEditForm').addEventListener('submit',saveEdit);
+ $('autotaxTaxCredentialSilo')?.addEventListener('submit',e=>e.preventDefault());
+ $('atEditPassword').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();if(!working)$('atMstEditForm').requestSubmit();}});
+ resetSecret();
  $('atEditPasswordToggle').addEventListener('click',()=>{const field=$('atEditPassword'),toggle=$('atEditPasswordToggle');const show=toggle.getAttribute('aria-pressed')!=='true';maskSecret(field,show);toggle.textContent=show?'Ẩn':'Hiện';toggle.setAttribute('aria-pressed',String(show));toggle.setAttribute('aria-label',show?'Ẩn mật khẩu':'Hiện mật khẩu')});
  $('atMstEdit').addEventListener('close',()=>{resetSecret();editing=null;editingOwner=''});
  $('atMstEdit').addEventListener('cancel',e=>{if(working)e.preventDefault()});

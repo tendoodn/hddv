@@ -7,7 +7,7 @@ const response=(value,status=200)=>Response.json(value,{status,headers:{'Cache-C
 const deny=()=>response({error:'cloud_access_denied'},403);
 const unavailable=()=>response({error:'grant_service_unavailable'},503);
 async function upstream(fetcher,path,headers,body){
- const r=await fetcher(STAGING+path,{method:body?'POST':'GET',headers,body:body?JSON.stringify(body):undefined,redirect:'error',signal:AbortSignal.timeout(5000)});
+ const r=await fetcher(STAGING+path,{method:body?'POST':'GET',headers,body:body?JSON.stringify(body):undefined,redirect:'manual',signal:AbortSignal.timeout(5000)});
  if(r.status===401||r.status===403)return null;
  if(!r.ok)throw Error('upstream_unavailable');
  return r.json();

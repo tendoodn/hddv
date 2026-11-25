@@ -15,8 +15,8 @@ async function grant(env,req,mst,operation){
  const authorization=req.headers.get('Authorization');
  if(!authorization||!/^Bearer [^\s]+$/.test(authorization))throw failure('unauthorized',401);
  if(!env.CLOUD_GRANTS)throw failure('grant_service_unavailable',503);
- const response=await env.CLOUD_GRANTS.fetch('https://internal/authorize',{method:'POST',headers:{Authorization:authorization,'Content-Type':'application/json'},body:JSON.stringify({mst,operation}),redirect:'error'});
- if(response.status>=500)throw failure('grant_service_unavailable',503);
+ const response=await env.CLOUD_GRANTS.fetch('https://internal/authorize',{method:'POST',headers:{Authorization:authorization,'Content-Type':'application/json'},body:JSON.stringify({mst,operation}),redirect:'manual'});
+ if(response.status>=500||(response.status>=300&&response.status<400))throw failure('grant_service_unavailable',503);
  if(!response.ok)throw failure('cloud_access_denied',403);
  const g=await response.json();
  try{assertGrant(g,{subject:g.subject,mst,operation});}catch{throw failure('cloud_access_denied',403)}
@@ -35,8 +35,8 @@ async function validate(env,bytes,mst){
  if(!env.XML_VALIDATOR)throw failure('validator_unavailable',503);
  let s;try{s=new TextDecoder('utf-8',{fatal:true}).decode(bytes)}catch{throw failure('invalid_xml',400)}
  if(!s.trimStart().startsWith('<')||/<!\s*(?:DOCTYPE|ENTITY)/i.test(s))throw failure('invalid_xml',400);
- const r=await env.XML_VALIDATOR.fetch('https://internal/validate',{method:'POST',headers:{'Content-Type':'application/xml','X-AutoTax-MST':mst},body:bytes,redirect:'error'});
- if(r.status>=500)throw failure('validator_unavailable',503);
+ const r=await env.XML_VALIDATOR.fetch('https://internal/validate',{method:'POST',headers:{'Content-Type':'application/xml','X-AutoTax-MST':mst},body:bytes,redirect:'manual'});
+ if(r.status>=500||(r.status>=300&&r.status<400))throw failure('validator_unavailable',503);
  if(!r.ok)throw failure('invalid_xml',400);
  const row=await r.json();
  if(!row||!((row.kind==='purchase'&&String(row.nmmst)===mst)||(row.kind==='sold'&&String(row.nbmst)===mst)))throw failure('invoice_mst_mismatch',403);

@@ -20,3 +20,18 @@ test('revocation during live rights check denied',async()=>assert.equal((await a
 test('missing personal rights RPC fails closed',async()=>assert.equal((await authorize(request(),env(),async(url,options)=>url.endsWith('/auth/v1/user')?fetcher()(url,options):new Response(null,{status:404}))).status,503));
 test('unverified email denied',async()=>assert.equal((await authorize(request(),env(),fetcher(undefined,{id:subject}))).status,403));
 test('disabled gate and upstream error fail closed',async()=>{assert.equal((await authorize(request(),{},fetcher())).status,503);assert.equal((await authorize(request(),env(),async()=>{throw Error('timeout')})).status,503)});
+test('Auth and rights redirects are refused without forwarding credentials',async()=>{
+ const destination='https://redirect.invalid/';
+ const paths=['/auth/v1/user','/rest/v1/rpc/autotax_cloud_personal_allowed_v1'];
+ for(const redirectPath of paths){
+  const calls=[];
+  const res=await authorize(request(),env(),async(url,options)=>{
+   const path=new URL(url).pathname;
+   calls.push({path,redirect:options.redirect});
+   if(path===redirectPath)return Response.redirect(destination,307);
+   return fetcher()(url,options);
+  });
+  assert.equal(res.status,503);
+  assert.deepEqual(calls,paths.slice(0,paths.indexOf(redirectPath)+1).map(path=>({path,redirect:'manual'})));
+ }
+});

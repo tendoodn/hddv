@@ -11,6 +11,15 @@ No commands here have been run remotely on Cloudflare. No API token, private key
 
 Before enabling the grants Worker, confirm the staging Supabase project has the RPC defined in `personal-rights.staging.sql`. Keep `autotax_cloud_private` outside the Data API's exposed schemas. Confirm anonymous execute is denied and the public wrapper is SECURITY INVOKER. With a staging fixture account, verify a valid personal MST succeeds and that the same access token gives a denial immediately after signing out. Also confirm expiry, forced reset, and invoice-only entitlement deny access. This SQL belongs to Supabase staging and is independent of the D1 migrations.
 
+## Local storage round trip
+
+Run from the repository root with Node 22.16 or later and Python 3 with SQLite. The test uses disposable local D1 and R2 bindings, the structural validator, and a simulated grant service. The pinned workerd build runs with compatibility date 2026-08-06.
+
+```bash
+npm install --prefix /tmp/autotax-xml-runtime --no-audit --no-fund --save-exact miniflare@4.20260730.0
+NODE_PATH=/tmp/autotax-xml-runtime/node_modules node --experimental-transform-types --test --test-isolation=none cloudflare/xml-sync/storage-runtime.test.mjs
+```
+
 ## Local signed fixtures
 
 Run from the repository root with Python 3.12 and Node 22.16 or later. The suite creates fixture keys in memory and removes its temporary public certificates when it exits.

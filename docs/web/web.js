@@ -985,6 +985,7 @@ async function search(e,{forceXml=false}={}){
  }
 }
 const pendingDetails=new Map();
+const pendingCloudXml=new Map();
 let detailEpoch=0;
 function cloudXml(){
  if(isLiteSurface()||isTracuuOnly()||!document.querySelector('meta[name="autotax-cloud-xml"][content="staging"]'))return null;
@@ -996,11 +997,36 @@ async function uploadCloudXml(cloud,scope,detail,current){
  if(!cloud||!current()||!validOriginalXml(detail))return false;
  try{return await cloud.upload(scope,detail.xml,current,cloudSession)}catch{return false}
 }
+function syncCloudXml(cloud,scope,row,epoch,current){
+ const key=JSON.stringify([scope.userId,scope.mst,epoch,cloud.identity(scope,row)]);
+ let pending=pendingCloudXml.get(key);
+ if(!pending){
+  pending=(async()=>{
+   const restored=await cloud.restore(scope,row,current,cloudSession,HDDT.invoiceFromXml);
+   if(!current())return null;
+   const cache=window.AutoTaxInvoiceCache;
+   let detail=restored||await cache?.getXml?.(scope,row);
+   if(!current())return null;
+   if(!validOriginalXml(detail)){
+    if(!govtToken||govtMst!==scope.mst)throw Error('Phiên cổng Thuế chưa sẵn sàng cho MST này.');
+    detail=await HDDT.fetchInvoice(row,()=>!current());
+   }
+   if(!current())return null;
+   const saved=await cache?.put(scope,row,detail);
+   if(!current())return null;
+   const cloudUnsynced=!restored&&validOriginalXml(detail)&&!await uploadCloudXml(cloud,scope,detail,current);
+   return current()?{detail,saved,cloudUnsynced}:null;
+  })().finally(()=>pendingCloudXml.delete(key));
+  pendingCloudXml.set(key,pending);
+ }
+ return pending;
+}
 async function primeInvoiceXml(items,scope,{force=false}={}){
  const epoch=detailEpoch,cache=window.AutoTaxInvoiceCache,cloud=cloudXml();
  const current=()=>!stopped&&epoch===detailEpoch&&account?.id===scope.userId&&normalizedMst(currentSearchMst())===scope.mst&&govtMst===scope.mst;
  const summary={cached:0,saved:0,failed:0,unsaved:0,notApplicable:0,cloudUnsynced:0};let next=0,done=0;
  const summarize=(row,d)=>{const day=invoiceCalendarDay(d?.head?.nlap);if(day)row.issueDay=day;const signed=invoiceCalendarDay(d?.head?.seller?.time)||invoiceCalendarDay(d?.head?.signatureTime);if(signed)row.signedDay=signed;
+  if(details.get(idOf(row))===d&&validOriginalXml(d))return;
   // Keep the date and XML status in RAM; the full payload is read from IndexedDB on demand.
   details.set(idOf(row),{cachedOnly:true,xmlCached:validOriginalXml(d),head:{nlap:d?.head?.nlap||'',signatureTime:d?.head?.seller?.time||d?.head?.signatureTime||''},diagnostics:d?.diagnostics||{},...(d?.error?{error:d.error}:{})});};
  const worker=async()=>{while(current()){
@@ -1010,19 +1036,16 @@ async function primeInvoiceXml(items,scope,{force=false}={}){
    const cached=force?null:await cache?.getXml?.(scope,row);
    if(!current())return;
    if(validOriginalXml(cached)){summary.cached++;summarize(row,cached);continue;}
-   const restored=cloud?await cloud.restore(scope,row,current,cloudSession,HDDT.invoiceFromXml):null;
-   if(!current())return;
-   const localForSync=cloud&&force&&!restored?await cache?.getXml?.(scope,row):null;
-   if(!current())return;
-   let fresh=restored||localForSync;
-   if(!validOriginalXml(fresh))fresh=await HDDT.fetchInvoice(row,()=>!current());
+   const synced=cloud?await syncCloudXml(cloud,scope,row,epoch,current):null;
+   if(!current()||(cloud&&!synced))return;
+   const fresh=synced?synced.detail:await HDDT.fetchInvoice(row,()=>!current());
    if(!current())return;
    if(!validOriginalXml(fresh)){summary.failed++;summarize(row,{...fresh,error:'Cổng Thuế chưa trả XML gốc hợp lệ.'});continue;}
-   const saved=await cache?.put(scope,row,fresh);
+   const saved=synced?synced.saved:await cache?.put(scope,row,fresh);
    if(!current())return;
    if(saved){summary.saved++;summarize(row,fresh);}
    else{summary.unsaved++;details.set(idOf(row),fresh);const day=invoiceCalendarDay(fresh?.head?.nlap);if(day)row.issueDay=day;}
-   if(cloud&&!restored&&!await uploadCloudXml(cloud,scope,fresh,current)&&current())summary.cloudUnsynced++;
+   if(synced?.cloudUnsynced)summary.cloudUnsynced++;
   }catch(error){if(current()){summary.failed++;summarize(row,{error:error.message||String(error),diagnostics:{xml:error.xmlState||'xml_transport_or_parse_error'}});}}
   finally{done++;if(current()&&(done%5===0||done===items.length))progress('XML '+done+'/'+items.length+' · đã có '+summary.cached+' · tải mới '+summary.saved+' · lỗi '+summary.failed+' · chưa lưu '+summary.unsaved);}
  }};
@@ -1064,13 +1087,10 @@ async function loadDetails(scopeRows=rows,{quiet=false,retryIncomplete=false,inc
       if(!current())return null;
       const canUseCloud=cloud&&Number(row.ttxly)!==6;
       if(cached&&(validOriginalXml(cached)||(!canUseCloud&&!(retryIncomplete&&Number(row.tgtcthue||0)>0&&!cached.lines?.length))))return cached;
-      const restored=canUseCloud?await cloud.restore(scope,row,current,cloudSession,HDDT.invoiceFromXml):null;
-      if(!current())return null;
-      if(canUseCloud&&!restored&&(!govtToken||govtMst!==scope.mst))throw Error('Phiên cổng Thuế chưa sẵn sàng cho MST này.');
-      const fresh=restored||await HDDT.fetchInvoice(row,()=>!current());
+      if(canUseCloud)return (await syncCloudXml(cloud,scope,row,epoch,current))?.detail;
+      const fresh=await HDDT.fetchInvoice(row,()=>!current());
       if(!current())return null;
       if(!isTracuuOnly())void cache?.put(scope,row,fresh).catch(()=>{});
-      if(canUseCloud&&!restored)await uploadCloudXml(cloud,scope,fresh,current);
       return fresh;
      })().then(
       result=>{if(current()&&result)details.set(id,result);return result},

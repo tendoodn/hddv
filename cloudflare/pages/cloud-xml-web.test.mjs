@@ -105,6 +105,32 @@ test('forced Web sync uploads an already cached original on a confirmed miss', a
   assert.deepEqual(f.calls, ['GET', 'PUT']);
 });
 
+test('background XML sync and detail view share one Cloud miss, Tax fetch and upload', async () => {
+  const f = fixture({respond(_url, {method}) {
+    return method === 'GET' ? missing() : Response.json({state: 'ready'}, {status: 201});
+  }});
+  const [details, summary] = await Promise.all([
+    f.api.loadDetails([row]),
+    f.api.primeInvoiceXml([row], scope),
+  ]);
+  assert.deepEqual(f.calls, ['GET', 'Tax', 'PUT']);
+  assert.equal(f.saved.length, 1);
+  assert.equal(summary.saved, 1);
+  assert.deepEqual(details.get(row.key)?.xml, original);
+});
+
+test('a shared failed Cloud lookup can be retried without contacting Tax', async () => {
+  let available = false;
+  const f = fixture({respond: () => available ? cloudHit() : new Response(null, {status: 503})});
+  await Promise.all([f.api.primeInvoiceXml([row], scope), f.api.loadDetails([row])]);
+  assert.deepEqual(f.calls, ['GET']);
+  assert.equal(f.saved.length, 0);
+  available = true;
+  const result = await f.api.loadDetails([row]);
+  assert.deepEqual(f.calls, ['GET', 'GET']);
+  assert.deepEqual(result.get(row.key)?.xml, original);
+});
+
 test('Pages bridge enforces the staging origin and forwards an immutable upload', async () => {
   const origin = 'https://preview.invalid', calls = [];
   const env = {CLOUD_XML_WEB_ENABLED: 'staging-approved', CLOUD_XML_WEB_ORIGIN: origin,

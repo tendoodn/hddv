@@ -110,5 +110,6 @@
     });
     return response.status === 201 || response.status === 200;
   }
-  window.AutoTaxCloudXml = Object.freeze({restore, upload});
+  const identity = (scope, row) => JSON.stringify(invoiceKey(row, scope.mst));
+  window.AutoTaxCloudXml = Object.freeze({identity, restore, upload});
 })();

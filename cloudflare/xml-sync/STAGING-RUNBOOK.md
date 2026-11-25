@@ -19,6 +19,8 @@ For the build, set `AUTOTAX_CLOUD_XML_STAGING=1` and `AUTOTAX_CLOUD_XML_STAGING_
 
 Seed the fixture invoice via the storage Worker or upload it on an authorized Cloud miss. Verify a cold IndexedDB restores the exact bytes on a Cloud hit with no Tax XML request. Simulate a known Cloud miss, verify the existing authorized Tax flow and the create-only Cloud upload. Exercise authorization revocation, missing R2 objects, ambiguous identities, account changes during restore and PDF source regressions. A manual sync can retry a failed upload using the original already in IndexedDB. Run the local browser-flow regression checks with `node --test --test-isolation=none cloudflare/pages/cloud-xml-web.test.mjs`.
 
+Use a dedicated private staging bucket for AutoTax. If the existing `/tp` workload uses the same Cloudflare account, read combined Standard storage and operations usage before setting any nonzero AutoTax limits. The account's 10 GB-month and free operation allowance are shared by its buckets. Size the pilot for the verified remaining allocation and the approved budget.
+
 ## Local storage round trip
 
 Run from the repository root with Node 22.16 or later and Python 3 with SQLite. The test runs the storage and grants Workers with disposable D1 and R2 bindings and the structural validator. Miniflare intercepts the Auth and rights requests and returns synthetic Supabase responses. The pinned workerd build runs with compatibility date 2026-08-06.

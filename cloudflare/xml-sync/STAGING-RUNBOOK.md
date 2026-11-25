@@ -13,7 +13,7 @@ Before enabling the grants Worker, confirm the staging Supabase project has the 
 
 ## Local storage round trip
 
-Run from the repository root with Node 22.16 or later and Python 3 with SQLite. The test uses disposable local D1 and R2 bindings, the structural validator, and a simulated grant service. The pinned workerd build runs with compatibility date 2026-08-06.
+Run from the repository root with Node 22.16 or later and Python 3 with SQLite. The test runs the storage and grants Workers with disposable D1 and R2 bindings and the structural validator. Miniflare intercepts the Auth and rights requests and returns synthetic Supabase responses. The pinned workerd build runs with compatibility date 2026-08-06.
 
 ```bash
 npm install --prefix /tmp/autotax-xml-runtime --no-audit --no-fund --save-exact miniflare@4.20260730.0

@@ -9,6 +9,12 @@ import validator from './validator.mjs';
 const { Miniflare } = createRequire(import.meta.url)('miniflare');
 const root = fileURLToPath(new URL('.', import.meta.url));
 const mst = '0123456789';
+const owner = '12345678-1234-1234-1234-123456789abc';
+const unrelated = '12345678-1234-1234-1234-123456789abd';
+const member = '12345678-1234-1234-1234-123456789abe';
+const group = '12345678-1234-1234-1234-123456789abf';
+const subjects = new Map([['owner', owner], ['unrelated', unrelated], ['member', member]]);
+const index = { INDEX: 'fixture-index' };
 const xml = Buffer.from(
   '<?xml version="1.0" encoding="UTF-8"?>\r\n' +
   '<HDon><DLHDon Id="fixture"><TTChung><KHMSHDon>1</KHMSHDon><KHHDon>C26TAA</KHHDon>' +
@@ -36,42 +42,75 @@ for path in sorted(pathlib.Path.cwd().glob("00[1-6]-*.sql")):
 print(json.dumps(statements))
 `], { cwd: root, encoding: 'utf8' }));
 
-test('workerd storage round trip, retry, quota and vault isolation', async (t) => {
-  let readsBeforeRevocation;
+test('workerd storage and grants round trip with local D1/R2', async (t) => {
+  let ownerRightsBeforeRevocation;
   let redirectService;
   const redirect = () => Response.redirect('https://redirect.invalid/', 307);
+  const authOrigin = 'https://vzunqerkttcctnxzmfot.supabase.co';
+  const outbound = [];
+  async function upstream(request) {
+    const url = new URL(request.url);
+    const account = request.headers.get('Authorization')?.slice('Bearer '.length);
+    outbound.push({ origin: url.origin, path: url.pathname });
+    assert.equal(url.origin, authOrigin);
+    assert.equal(request.headers.get('apikey'), 'fixture-publishable-key');
+    const subject = subjects.get(account);
+    if (!subject) return new Response(null, { status: 401 });
+    if (url.pathname === '/auth/v1/user') {
+      assert.equal(request.method, 'GET');
+      if (redirectService === 'grants') return redirect();
+      return Response.json({ id: subject, email_confirmed_at: '2026-11-25T00:00:00Z' });
+    }
+    assert.equal(request.method, 'POST');
+    if (url.pathname === '/rest/v1/rpc/autotax_cloud_share_allowed_v1') {
+      assert.equal(account, 'member');
+      assert.deepEqual(await request.json(), { p_mst: mst, p_owner: owner, p_group: group });
+      return Response.json(true);
+    }
+    assert.equal(url.pathname, '/rest/v1/rpc/autotax_cloud_personal_allowed_v1');
+    assert.deepEqual(await request.json(), { p_mst: mst });
+    const revoked = account === 'owner' && ownerRightsBeforeRevocation !== undefined &&
+      ownerRightsBeforeRevocation-- <= 0;
+    return Response.json(!revoked);
+  }
+
   const mf = new Miniflare({
-    modulesRoot: root,
-    scriptPath: fileURLToPath(new URL('./worker.mjs', import.meta.url)),
-    modules: true,
-    compatibilityDate: '2026-08-06',
-    d1Databases: ['INDEX'],
-    r2Buckets: ['XML_BUCKET'],
-    bindings: { CLOUD_ENABLED: 'staging-approved' },
-    serviceBindings: {
-      XML_VALIDATOR: (request) => redirectService === 'validator'
-        ? redirect() : validator.fetch(request, { XML_VALIDATOR_ENABLED: 'staging-approved' }),
-      CLOUD_GRANTS: async (request) => {
-        if (redirectService === 'grants') return redirect();
-        const account = request.headers.get('Authorization')?.slice('Bearer '.length);
-        const { mst: requestedMst, operation } = await request.json();
-        if (requestedMst !== mst || !['owner', 'unrelated'].includes(account)) {
-          return new Response(null, { status: 403 });
-        }
-        if (operation === 'read' && readsBeforeRevocation !== undefined && readsBeforeRevocation-- <= 0) {
-          return new Response(null, { status: 403 });
-        }
-        return Response.json({
-          subject: account, vaultId: account, mst, operations: [operation],
-          active: true, expiresAt: Date.now() + 60_000,
-        });
+    workers: [
+      {
+        name: 'storage',
+        modulesRoot: root,
+        scriptPath: fileURLToPath(new URL('./worker.mjs', import.meta.url)),
+        modules: true,
+        compatibilityDate: '2026-08-06',
+        d1Databases: index,
+        r2Buckets: ['XML_BUCKET'],
+        bindings: { CLOUD_ENABLED: 'staging-approved' },
+        serviceBindings: {
+          XML_VALIDATOR: (request) => redirectService === 'validator'
+            ? redirect() : validator.fetch(request, { XML_VALIDATOR_ENABLED: 'staging-approved' }),
+          CLOUD_GRANTS: 'grants',
+        },
       },
-    },
+      {
+        name: 'grants',
+        modulesRoot: root,
+        scriptPath: fileURLToPath(new URL('./grant.mjs', import.meta.url)),
+        modules: true,
+        compatibilityDate: '2026-08-06',
+        d1Databases: index,
+        bindings: {
+          CLOUD_GRANTS_ENABLED: 'staging-approved',
+          CLOUD_SHARED_ENABLED: 'staging-approved',
+          SUPABASE_PUBLISHABLE_KEY: 'fixture-publishable-key',
+        },
+        outboundService: upstream,
+      },
+    ],
   });
   t.after(() => mf.dispose());
-  const db = await mf.getD1Database('INDEX');
+  const db = await mf.getD1Database('INDEX', 'storage');
   for (const sql of migrationStatements) await db.prepare(sql).run();
-  const bucket = await mf.getR2Bucket('XML_BUCKET');
+  const bucket = await mf.getR2Bucket('XML_BUCKET', 'storage');
   const request = (path, { account = 'owner', query = '', body } = {}) => mf.dispatchFetch(
     'http://localhost/v1/' + path + '?mst=' + mst + query,
     {
@@ -93,12 +132,18 @@ test('workerd storage round trip, retry, quota and vault isolation', async (t) =
   await db.prepare('UPDATE cloud_budget SET cap_bytes=1000000').run();
   await db.prepare('UPDATE cloud_operation_limits SET max_reads=100,max_writes=100,max_r2_reads=100,max_r2_writes=100').run();
   await db.prepare('UPDATE cloud_resource_limits SET max_requests=100,max_auth_calls=400,max_r2_reads=100,max_r2_writes=100,max_work_bytes=1000000000,max_d1_calls=10000').run();
+  const expiry = Date.now() + 60_000;
   for (const account of ['owner', 'unrelated']) {
     await db.prepare('INSERT INTO vaults(vault_id,mst,enabled,cap_bytes) VALUES(?,?,1,1000000)').bind(account, mst).run();
+    await db.prepare('INSERT INTO cloud_grants(subject,mst,vault_id,active,can_read,can_write,expires_at) VALUES(?,?,?,1,1,1,?)')
+      .bind(subjects.get(account), mst, account, expiry).run();
   }
+  await db.prepare('INSERT INTO cloud_shared_grants(subject,mst,vault_id,owner_subject,group_id,active,can_read,can_write,expires_at) VALUES(?,?,?,?,?,1,1,1,?)')
+    .bind(member, mst, 'owner', owner, group, expiry).run();
 
   redirectService = 'grants';
   assert.equal((await expectJson(await request('xml', { body: xml }), 503)).error, 'grant_service_unavailable');
+  assert.deepEqual(outbound, [{ origin: authOrigin, path: '/auth/v1/user' }]);
   redirectService = 'validator';
   assert.equal((await expectJson(await request('xml', { body: xml }), 503)).error, 'validator_unavailable');
   redirectService = undefined;
@@ -139,11 +184,22 @@ test('workerd storage round trip, retry, quota and vault isolation', async (t) =
   const otherManifest = await expectJson(await request('manifest', { account: 'unrelated' }), 200);
   assert.deepEqual(otherManifest.items, []);
   await expectJson(await request('xml', { account: 'unrelated', query: '&sha256=' + sha }), 404);
+  const shared = await request('xml', { account: 'member', query: '&sha256=' + sha });
+  assert.equal(shared.status, 200);
+  assert.deepEqual(Buffer.from(await shared.arrayBuffer()), xml);
+  await expectJson(await request('xml', { account: 'member', body: xml }), 403);
+  await db.prepare('UPDATE cloud_shared_grants SET active=0 WHERE subject=?').bind(member).run();
+  await expectJson(await request('manifest', { account: 'member' }), 403);
   const usage = await expectJson(await request('usage'), 200);
   assert.equal(usage.allocatedBytes, stored.usedBytes);
   assert.equal((await bucket.list()).objects.length, 1);
   assert.equal((await db.prepare('SELECT COUNT(*) AS count FROM revisions').first()).count, 1);
 
-  readsBeforeRevocation = 1;
+  const outboundBeforeRevocation = outbound.length;
+  ownerRightsBeforeRevocation = 1;
   await expectJson(await request('xml', { query: '&sha256=' + sha }), 403);
+  assert.deepEqual(outbound.slice(outboundBeforeRevocation).map(({ path }) => path), [
+    '/auth/v1/user', '/rest/v1/rpc/autotax_cloud_personal_allowed_v1',
+    '/auth/v1/user', '/rest/v1/rpc/autotax_cloud_personal_allowed_v1',
+  ]);
 });

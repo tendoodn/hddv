@@ -1,0 +1,21 @@
+{
+  "manifest_version": 3,
+  "name": "AutoTax TNCN Bridge",
+  "short_name": "AutoTax TNCN",
+  "version": "1.0.0",
+  "description": "Cho trang tracuuhoadon.top/mst tra mã số thuế TNCN 12 số (CCCD) trên cổng Thuế bằng mạng của máy bạn. Bạn tự nhập mã xác nhận.",
+  "minimum_chrome_version": "116",
+  "background": { "service_worker": "background.js" },
+  "host_permissions": ["https://tracuunnt.gdt.gov.vn/*"],
+  "content_scripts": [{
+    "matches": [
+      "https://tracuuhoadon.top/mst*",
+      "https://www.tracuuhoadon.top/mst*",
+      "https://tracuuhoadon.pages.dev/mst*",
+      "https://*.tracuuhoadon.pages.dev/mst*"
+    ],
+    "js": ["content.js"],
+    "run_at": "document_start"
+  }],
+  "icons": { "16": "icons/icon-16.png", "48": "icons/icon-48.png", "128": "icons/icon-128.png" }
+}

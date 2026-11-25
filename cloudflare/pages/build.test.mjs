@@ -626,7 +626,7 @@ test('R120b monthly Free quota filters server results and revalidates cached row
 
 test('OTP signup/recovery use the existing Auth provider and versioned asset',()=>{
  const auth=read('signin/r28/signin-auth-v1.js'), page=read('xac-nhan/index.html');
- assert.match(read('signin/index.html'),/signin-auth-v1\.js\?v=20261125-otp-v1/);
+ assert.match(read('signin/index.html'),/signin-auth-v1\.js\?v=20261125-otp-inline-v2/);
  assert.match(auth,/openOtp\(email,'email'\)/);
  assert.match(auth,/openOtp\(email,'recovery'\)/);
  assert.match(page,/auth\.verifyOtp\(/);
@@ -642,3 +642,14 @@ test('OTP signup/recovery use the existing Auth provider and versioned asset',()
 });
 
 test('R121a trial is automatic and old activation block/listener is removed',()=>{const portal=read('web/account-embedded.html'),customer=read('customer.js');assert.doesNotMatch(portal,/id="trial(?:Btn|Area|Mst)"/);assert.doesNotMatch(customer,/addon_start_dual_trial|\$\("trial(?:Btn|Area|Mst)"\)/);assert.match(customer,/Dùng thử 7 ngày đã tự động kích hoạt/);assert.match(read('web/web.js'),/if\(tier.free_only===true\)progress\('Gói Free:/);});
+
+test('OTP is the existing fourth auth swipe screen, not a route redirect',()=>{
+ const page=read('signin/index.html'),auth=read('signin/r28/signin-auth-v1.js');
+ assert.match(page,/id="webResetSentDialog"[^>]*aria-label="Xác thực OTP"/);
+ assert.match(page,/id="webOtpCode"[^>]*pattern="\[0-9\]\{6\}" maxlength="6"/);
+ assert.match(auth,/showModal\('webResetSentDialog'\)/);
+ assert.match(auth,/auth\.verifyOtp\(\{email:otpEmail,token,type:otpType\}\)/);
+ assert.match(auth,/persistSession:false/);
+ assert.match(auth,/otpRecoveryVerified&&otpRecoveryClient/);
+ assert.doesNotMatch(auth,/location\.assign\(target\.pathname/);
+});

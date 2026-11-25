@@ -5661,12 +5661,19 @@ html[data-at-theme="dark"] #goi .text-amber-300 {
      <div class="web-dialog-head"><h2 id="webForgotTitle">Quên mật khẩu</h2><button type="button" data-auth-back aria-label="Quay lại đăng nhập">←</button></div>
      <label for="webForgotEmail">Email đã đăng ký (không dùng username)</label><input id="webForgotEmail" type="email" required autocomplete="email">
      <p id="webForgotStatus" class="web-dialog-status" hidden role="status"></p>
-     <div class="web-dialog-actions"><button id="webForgotSubmit" type="submit">Gửi email reset</button><button type="button" data-auth-back class="outline">Quay lại</button></div>
+     <div class="web-dialog-actions"><button id="webForgotSubmit" type="submit">Gửi mã OTP</button><button type="button" data-auth-back class="outline">Quay lại</button></div>
     </form>
    </section>
-<section id="webResetSentDialog" class="at-auth-panel" aria-label="Kiểm tra email" hidden>
-    <h2>Kiểm tra email của bạn</h2><p>AutoTax đã tiếp nhận yêu cầu. Nếu email có tài khoản, liên kết đặt lại mật khẩu sẽ được gửi tới hộp thư (hãy kiểm tra cả thư mục Spam).</p>
-    <p>Màn hình sẽ trở về đăng nhập sau 10 giây.</p><button id="webResetSentClose" type="button">Quay lại</button>
+<section id="webResetSentDialog" class="at-auth-panel" aria-label="Xác thực OTP" hidden>
+    <h2>Xác thực OTP</h2>
+    <form id="webOtpForm">
+     <p class="signin-help" style="margin:4px 0;overflow-wrap:anywhere">Mã xác thực gửi đến <strong id="webOtpRecipient"></strong></p>
+     <label for="webOtpCode">Nhập mã 6 chữ số</label>
+     <input id="webOtpCode" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required placeholder="000000" style="text-align:center;letter-spacing:.45em;font-variant-numeric:tabular-nums">
+     <p id="webOtpStatus" class="web-dialog-status" hidden role="status" aria-live="polite"></p>
+     <div class="web-dialog-actions"><button id="webOtpSubmit" type="submit">Xác thực</button><button id="webOtpResend" type="button" class="outline" disabled>Gửi lại mã</button></div>
+     <button id="webResetSentClose" type="button" class="auth-resend">Quay lại</button>
+    </form>
    </section>
 <section id="webNewPasswordDialog" class="at-auth-panel" aria-labelledby="webNewPasswordTitle" hidden>
     <form id="webNewPasswordForm">
@@ -6411,6 +6418,6 @@ html[data-at-theme="dark"] #goi .text-amber-300 {
 <script>if(!window.supabase){document.write('<scr'+'ipt src="https://unpkg.com/@supabase/supabase-js@2.76.1/dist/umd/supabase.js"></scr'+'ipt>')}</script>
 <script src="/account-flow.js?v=20261107pass8"></script>
 <script src="/auth-extension-bridge.js?v=1.2.30.4.12"></script>
-<script src="/signin/r28/signin-auth-v1.js?v=20261125-otp-v1"></script>
+<script src="/signin/r28/signin-auth-v1.js?v=20261125-otp-inline-v2"></script>
 </body>
 </html>

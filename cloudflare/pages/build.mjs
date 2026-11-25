@@ -192,7 +192,7 @@ for(const page of ['signin/index.html','gioi-thieu/index.html']){
 // R44: restore the COMPLETE R28 Preview a6a1fa4 signin—not only scenes
 // 09/10. R61 changes only the scene-08 mask reset and password reveal;
 // all other historical files remain byte-verified. No invoice code changes.
-const r28Assets=[["desktop-cinematic-scenes-v5.css","afe820886eb60087f890107c828fffd5b6edfe63"],["desktop-cinematic-scenes-v5.js","3850fa9e212797228b891d62efeacf761a121eac"],["scene-navigation-v10.js","21bed534f0b179992ee8b71270869de7cc45bff2"],["landing-pricing-dialog-r11.js","c4584a2028de00dbdecbdfc271dc19c9fcdd0579"],["signin-swipe-nav-r17.css","7168f66c72f065a5d67368593312f81504a24ae8"],["signin-auth-v1.js","a35c87fe6fde16eaa43b37f5e35c81a90ed2f557"]];
+const r28Assets=[["desktop-cinematic-scenes-v5.css","afe820886eb60087f890107c828fffd5b6edfe63"],["desktop-cinematic-scenes-v5.js","3850fa9e212797228b891d62efeacf761a121eac"],["scene-navigation-v10.js","21bed534f0b179992ee8b71270869de7cc45bff2"],["landing-pricing-dialog-r11.js","c4584a2028de00dbdecbdfc271dc19c9fcdd0579"],["signin-swipe-nav-r17.css","7168f66c72f065a5d67368593312f81504a24ae8"],["signin-auth-v1.js","3d2e53c18096834fd34ec4c951b380df50d4a33d"]];
 const gitObjectSha=bytes=>createHash('sha1').update('blob '+bytes.byteLength+'\0')
   .update(bytes).digest('hex');
 for(const [name,sha] of r28Assets){
@@ -213,7 +213,7 @@ assert(r62Auth.includes("destination='/?panel=account'") &&
  r62AccountCss.includes('#paymentArea .at-qr-fallback[hidden]'),
  'R62 forced password redirect or QR fallback lost');
 
-const r28UrlRewrites=[["/assets/desktop-cinematic-scenes-v5.css?v=20261122-clean28","/signin/r28/desktop-cinematic-scenes-v5.css?v=20261123-scenes-r61"],["/assets/desktop-cinematic-scenes-v5.js?v=20261122-clean28","/signin/r28/desktop-cinematic-scenes-v5.js?v=a6a1fa4"],["/assets/scene-navigation-v10.js?v=20261122-clean28","/signin/r28/scene-navigation-v10.js?v=a6a1fa4"],["/assets/landing-pricing-dialog-r11.js?v=20261122-r11","/signin/r28/landing-pricing-dialog-r11.js?v=a6a1fa4"],["/assets/signin-swipe-nav-r17.css?v=20261122-compact09-10","/signin/r28/signin-swipe-nav-r17.css?v=a6a1fa4"],["/signin/signin-auth-v1.js?v=20261122-authswipe17-r19","/signin/r28/signin-auth-v1.js?v=20261125-otp-v1"]];
+const r28UrlRewrites=[["/assets/desktop-cinematic-scenes-v5.css?v=20261122-clean28","/signin/r28/desktop-cinematic-scenes-v5.css?v=20261123-scenes-r61"],["/assets/desktop-cinematic-scenes-v5.js?v=20261122-clean28","/signin/r28/desktop-cinematic-scenes-v5.js?v=a6a1fa4"],["/assets/scene-navigation-v10.js?v=20261122-clean28","/signin/r28/scene-navigation-v10.js?v=a6a1fa4"],["/assets/landing-pricing-dialog-r11.js?v=20261122-r11","/signin/r28/landing-pricing-dialog-r11.js?v=a6a1fa4"],["/assets/signin-swipe-nav-r17.css?v=20261122-compact09-10","/signin/r28/signin-swipe-nav-r17.css?v=a6a1fa4"],["/signin/signin-auth-v1.js?v=20261122-authswipe17-r19","/signin/r28/signin-auth-v1.js?v=20261125-otp-inline-v2"]];
 for(const [,newUrl] of r28UrlRewrites){
  assert(signinR28Html.includes(newUrl),'Missing original R28 script/style '+newUrl);
 }
@@ -806,7 +806,7 @@ assert(signinHtml.includes('/signin/r28/signin-swipe-nav-r17.css?v=a6a1fa4'),
  'Missing R17 full-height auth swipe and link-scroll style');
 assert(signinHtml.includes('/assets/signin-scene2-active-motion-r16.js?v=20261122-gentle17'),
  'Missing live motion controller for PDF / Team / phone');
-assert(signinHtml.includes('/signin/r28/signin-auth-v1.js?v=20261125-otp-v1'),
+assert(signinHtml.includes('/signin/r28/signin-auth-v1.js?v=20261125-otp-inline-v2'),
  'Missing slide animation controller for auth forms');
 for(const [asset,version] of [
  ['v8-motion-v4-auth-v10.css','20261122-v8-auth10'],

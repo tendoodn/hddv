@@ -313,19 +313,22 @@ async function saveAfterLogin(mst,password){
 async function exportCredential(mst){
  const number=normalize(mst);
  if(!owner||!validMst(number)||profiles.some(p=>p.mst===number&&p.source==='share'))return null;
- // The encrypted device vault is committed before Web emits MST selection.
- // An older cloud copy must NEVER overwrite the freshly saved Web password
- // when the Add-on asks for that same account's selected MST.
- try{
-  const record=await readStore('credentials',entryKey(number));
-  if(record){
-   const fresh=String(await decryptPassword(record)).slice(0,MAX_PASS);
-   if(fresh)return fresh;
-  }
- }catch{}
+ // The shared cloud vault is authoritative across Web/App/Add-on.
+ // Local credentials are an offline/recovery fallback only.
+ const requestedOwner=owner;
  try{
   const cloud=await window.AutoTaxSharedMstVault?.get?.(number);
+  if(owner!==requestedOwner)return null;
   if(cloud)return String(cloud).slice(0,MAX_PASS);
+ }catch{}
+ if(owner!==requestedOwner)return null;
+ try{
+  const record=await readStore('credentials',entryKey(number));
+  if(owner!==requestedOwner)return null;
+  if(record){
+   const fresh=String(await decryptPassword(record)).slice(0,MAX_PASS);
+   if(owner===requestedOwner&&fresh)return fresh;
+  }
  }catch{}
  return null;
 }

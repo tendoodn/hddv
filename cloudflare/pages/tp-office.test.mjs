@@ -15,7 +15,7 @@ test('TP is a self-contained HTML + JavaScript + Rust app',()=>{
  assert.match(html,/\/tp\/style\.css/);
  assert.match(html,/\/tp\/config\.js/);
  assert.doesNotMatch(html,/autotax-[\w-]+\.js|\/web\/|\/lite\/|\/assets\/content-protection/);
- assert.match(read('docs/tp/config.js'),/lmecmprzajyrnfrxfcuq/);
+ assert.match(read('docs/tp/config.js'),/qzqpsnbdyyginlplhacd/);
  assert.ok(existsSync(resolve(root,'tp-rust/src/lib.rs')));
  assert.ok(existsSync(resolve(root,'tp-rust/Cargo.toml')));
 });
@@ -63,7 +63,7 @@ test('MST form, grouping, and private document inputs ship together',()=>{
 test('private documents are isolated from AutoTax production code and scripts',()=>{
  const html=read('docs/tp/index.html');
  const config=read('docs/tp/config.js');
- assert.match(config,/lmecmprzajyrnfrxfcuq/);
+ assert.match(config,/qzqpsnbdyyginlplhacd/);
  assert.doesNotMatch(html,/autotax-web|\/web\/|\/lite\//);
  assert.doesNotMatch(config,/lggtdlxztweyyzdcjkbg|vzunqerkttcctnxzmfot/);
 });

@@ -97,7 +97,7 @@ const REQUIRED=['index.html','lite/index.html','web/account-embedded.html','admi
 for(const file of REQUIRED)assert(existsSync(join(OUTPUT,file)),'Missing critical website file: '+file);
 const tpSettingsPath=join(OUTPUT,'tp/config.js');
 const tpSettings=readFileSync(tpSettingsPath,'utf8');
-assert(tpSettings.includes('lmecmprzajyrnfrxfcuq'),'TP cannot point to AutoTax Supabase');
+assert(tpSettings.includes('qzqpsnbdyyginlplhacd'),'TP cannot point to AutoTax Supabase');
 if(/wasmAvailable:\s*true/.test(tpSettings))assert(existsSync(join(OUTPUT,'tp/engine.wasm')),'Missing TP Rust binary when enabled');
 // Publishable browser keys are public by design, but must be taken solely from TP environment.
 // Never embed a secret/service-role key and never use AutoTax project credentials.
@@ -413,7 +413,7 @@ if(mode==='staging'){
 headers.push('','/tp/*',
  '  X-Robots-Tag: noindex, nofollow, noarchive',
  '  Cache-Control: no-store',
- "  Content-Security-Policy: default-src 'self'; script-src 'self' https://esm.sh 'wasm-unsafe-eval'; connect-src 'self' https://esm.sh https://lmecmprzajyrnfrxfcuq.supabase.co; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'");
+ "  Content-Security-Policy: default-src 'self'; script-src 'self' https://esm.sh 'wasm-unsafe-eval'; connect-src 'self' https://esm.sh https://qzqpsnbdyyginlplhacd.supabase.co; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'");
 write('_headers',headers.join('\n')+'\n');
 // Autotax retired landing redirects; keep /web/* static assets alive.
 write('_redirects', [

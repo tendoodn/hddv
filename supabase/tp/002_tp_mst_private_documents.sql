@@ -1,5 +1,5 @@
 -- TP Office supplementary migration 002.
--- Run only in Supabase project lmecmprzajyrnfrxfcuq, after 001_tp_office.sql.
+-- Run only in Supabase project qzqpsnbdyyginlplhacd, after 001_tp_office.sql.
 -- MST is validated server-side. Existing records may be migrated progressively.
 alter table public.tp_records
   add column if not exists mst text

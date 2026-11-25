@@ -1,5 +1,5 @@
 -- TP Office · schema v1 · 2026-11-23
--- Apply ONLY to Supabase project lmecmprzajyrnfrxfcuq.
+-- Apply ONLY to Supabase project qzqpsnbdyyginlplhacd.
 -- Do NOT apply to any AutoTax project.
 -- Public tables are restricted with RLS; no anonymous access is granted.
 create extension if not exists pgcrypto with schema extensions;

@@ -5,14 +5,14 @@ URL sau khi merge và Cloudflare Pages build: https://tracuuhoadon.top/tp/
 ## Phân tách tuyệt đối
 
 - Code riêng: `docs/tp/index.html`, `docs/tp/style.css`, `docs/tp/app.js`, `docs/tp/config.js`.
-- Database riêng: **Supabase project lmecmprzajyrnfrxfcuq**, tổ chức `ujlwtblrcshjbohatzrg` theo thông tin chủ dự án cung cấp. Không sửa/đọc Supabase AutoTax.
+- Database riêng: **Supabase project qzqpsnbdyyginlplhacd**, tên project `HSTP` theo thông tin chủ dự án cung cấp. Không sửa/đọc Supabase AutoTax.
 - Auth riêng, người dùng TP không dùng tài khoản/gói/hạn mức/extension AutoTax.
 - Chỉ chia sẻ đường dẫn domain vì tất cả mã tĩnh được đưa qua Cloudflare Pages tại `docs/`. Không import CSS/JS/service worker của AutoTax.
 - Giữ `main` ổn định; branch này chỉ là candidate, không phải đã lên live.
 
 ## Kích hoạt (bắt buộc)
 
-1. Đăng nhập đúng Supabase project **lmecmprzajyrnfrxfcuq** bằng tài khoản có quyền Owner hoặc Developer.
+1. Đăng nhập đúng Supabase project **qzqpsnbdyyginlplhacd** bằng tài khoản có quyền Owner hoặc Developer.
 2. Chạy `supabase/tp/001_tp_office.sql` **chỉ trong SQL Editor của project trên** (không chạy trong AutoTax).
 3. Vào Project Settings > API Keys và sao chép **publishable key** của project, điền vào `docs/tp/config.js` thuộc trường `publishableKey`. Không chép service_role hoặc secret key vào code.
 4. Trong Supabase Authentication > URL Configuration, thêm redirect `https://tracuuhoadon.top/tp/` và URL preview tương ứng. Cấu hình email xác nhận.
@@ -54,7 +54,7 @@ URL sau khi merge và Cloudflare Pages build: https://tracuuhoadon.top/tp/
 - Tài liệu được tải vào bucket **private** `tp-private-files` trên đúng Supabase TP; mỗi hồ sơ có khóa đường dẫn `group_id/record_id/cccd_front`, `.../cccd_back`, `.../gpkd`, thay bản cũ bằng bản mới.
 - Quyền xem: trưởng nhóm xem hồ sơ cả nhóm, CTV chỉ xem hồ sơ của mình. Quyền thay/gỡ: trưởng nhóm hoặc CTV khi hồ sơ của mình **chưa đấu nối**. Storage RLS xét quyền tại thời điểm từng thao tác; UI không tạo URL công khai.
 - Tải xem tài liệu bằng `storage.download()` có JWT và object URL tạm trong trình duyệt; không xuất `getPublicUrl()` hay liên kết ký công khai. Khi xóa hồ sơ, client thử xóa tất cả tài liệu trước rồi mới xóa bản ghi để tránh file mồ côi.
-- Chạy thêm migration `supabase/tp/002_tp_mst_private_documents.sql` **sau** `001_tp_office.sql` trên chính project `lmecmprzajyrnfrxfcuq`, tuyệt đối không chạy trên AutoTax.
+- Chạy thêm migration `supabase/tp/002_tp_mst_private_documents.sql` **sau** `001_tp_office.sql` trên chính project `qzqpsnbdyyginlplhacd`, tuyệt đối không chạy trên AutoTax.
 - Kiểm tra QA bổ sung: hai user khác nhóm không xem/mở/đọc được CCCD/GPKD; CTV sau xác nhận không thay/xóa được file; file >10MiB và giả MIME bị từ chối; ba khóa tài liệu map đúng MST/hồ sơ; test reset phiên và xóa hồ sơ có file.
 
 **Giới hạn triển khai hiện tại:** Tài khoản connector Supabase hiện không có quyền tới project TP; migration 001 và 002 chưa được áp dụng. Mã chạy ở nhánh tính năng, chưa xác nhận Cloudflare live.

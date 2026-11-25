@@ -93,8 +93,10 @@
    <label for="mstInput" class="mst-label">Danh sách MST <span id="mstInputCount" class="mst-count">0 mã</span></label>
    <textarea id="mstInput" rows="5" maxlength="700" placeholder="3600675874&#10;3600675874-001&#10;012345678901"></textarea>
    <button type="button" id="startMst" class="mst-button primary">Tra Cứu</button>
+   <button type="button" id="startPersonalMst" class="mst-button primary" style="margin-top:0" title="Nhập đúng một CCCD/mã định danh 12 số rồi bấm để tra trên cổng Thuế TNCN">Tra TNCN 12 số (CCCD)</button>
    <p class="mst-note">Tối đa 20 mã/lượt. <strong>Mã 12 số / CCCD:</strong> giữ nguyên số 0 đầu. AutoTax chỉ gọi XInvoice để lấy thông tin doanh nghiệp/hộ kinh doanh; mã 12 số có thể trả nhiều cơ sở liên quan và không thay thế tra cứu danh tính TNCN. Hai cổng sử dụng CAPTCHA riêng. Nếu máy chủ không tải được CAPTCHA, hãy mở cổng Thuế trực tiếp bằng liên kết trong hộp tra cứu. Trên Web có thể nhập CAPTCHA thủ công. Nếu dùng Chrome, tiện ích AutoTax MST OCR 1.6 có thể nhận dạng ảnh trong đúng tab cổng Thuế và thử tra một lần khi đủ tin cậy; không bảo đảm thành công trên mọi mã.</p>
    <p id="mstApiStatus" class="mst-api-status" role="status" aria-live="polite">Đang kiểm tra trạng thái API được cấp phép…</p>
+   <p id="mstPersonalApiStatus" class="mst-api-status" role="status" aria-live="polite">TNCN 12 số: đang kiểm tra…</p>
   </section>
   <section class="mst-panel" aria-label="Tiến trình và kết quả tra cứu">
    <div class="mst-title-line"><div><h2>Tiến trình tra cứu</h2><p id="mstState" style="margin:0">Nhập mã số thuế rồi bấm tra cứu.</p></div><button id="downloadMst" type="button" disabled class="mst-button secondary">⇩ Tải file Excel <span id="downloadCount"></span></button></div>
@@ -152,7 +154,7 @@
 </dialog>
 <script src="../web/xlsx.js?v=1"></script>
 <script src="../web/mst-official.js?v=3"></script>
-<script src="../web/mst-lookup.js?v=1241"></script>
+<script src="../web/mst-lookup.js?v=1242tncn"></script>
 <script src="/site-footer-v124.js?v=20261111staticfooter1"></script>
 <script defer src="/release-notice-v128.js?v=20261111cost1"></script>
 </body></html>

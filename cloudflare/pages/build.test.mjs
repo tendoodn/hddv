@@ -626,7 +626,7 @@ test('R120b monthly Free quota filters server results and revalidates cached row
 
 test('OTP signup/recovery use the existing Auth provider and versioned asset',()=>{
  const auth=read('signin/r28/signin-auth-v1.js'), page=read('xac-nhan/index.html');
- assert.match(read('signin/index.html'),/signin-auth-v1\.js\?v=20261125-r125/);
+ assert.match(read('signin/index.html'),/signin-auth-v1\.js\?v=20261125-r126/);
  assert.match(auth,/openOtp\(email,'email'\)/);
  assert.match(auth,/openOtp\(email,'recovery'\)/);
  assert.match(page,/auth\.verifyOtp\(/);

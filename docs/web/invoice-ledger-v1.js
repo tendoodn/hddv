@@ -9,7 +9,7 @@ const tags=[
 ];
 const expenses=['Tiếp khách','Lưu trú','Tiếp thị, quảng cáo','Phí gửi xe','Chi phí tài chính','Phí đường bộ','Bảo hiểm','Thuê mặt bằng','Xăng, dầu','Điện','Nước','Viễn thông','Bưu phí','Không phân loại'];
 const columns=[['index','#',52],['invoiceType','Loại hóa đơn',158],['symbol','Ký hiệu',126],['number','Số HĐ',115],['date','Ngày lập',118],['seller','Thông tin người bán',330],['type','Trạng thái',146],['net','Chưa thuế',124],['tax','Tiền thuế',116],['total','Thanh toán',150],['expense','Loại chi phí',145],['import','Nhập hàng',180],['menu','',58]];
-let api,scope='',meta=Object.create(null),filters={},widths={},showTags=false,showExpense=false,showImport=false,showInvoiceType=false,dialogTarget=null,draftTags=[],initialFit=false;
+let api,scope='',meta=Object.create(null),filters={},widths={},showTags=false,showExpense=false,showImport=false,showInvoiceType=true,dialogTarget=null,draftTags=[],initialFit=false;
 const element=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e};
 const btn=(text,cls,handler)=>{const b=element('button',text,cls);b.type='button';if(handler)b.addEventListener('click',handler);return b};
 const normalized=v=>String(v??'').toLocaleLowerCase('vi-VN').trim();

@@ -1,8 +1,8 @@
 /* AutoTax Lite PWA static accelerator v1.2.4.
    Cache only public static runtime assets. Never cache invoice/API responses,
    credentials, Supabase requests, GDT requests, or HTML navigation responses. */
-const STATIC_CACHE='autotax-lite-static-v239-r125';
-const STATIC_ASSETS=['/web/workspace-theme-v1.css?v=20261124-r117b','/web/query-controls-v1.css?v=20261124-r117a','/profile-credential.js?v=20261108password12454','/web/cta-led-mobile-r25.css?v=20261123-clean-r33','/web/mobile-display-r25.js?v=20261123-r25','/assets/content-protection-v1.js?v=20261125-r119a','/web/web.js?v=20261125-r121a','/web/pdf-preview-v120a.js?v=20261124-r118d','/web/ux-fixes-v132.css?v=20261124-query-clean-v2','/web/account-contrast-r31.css?v=20261124-chat-r97','/web/autotax-splash-r41.css?v=20261123-r41','/web/autotax-splash-r41.js?v=20261123-r41','/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4','/web/pdf-viewer-center-r45.css?v=20261124-filters-r104','/web/sidebar-avatar-v24.css?v=20261124-mobile-r107','/web/sidebar-avatar-v24.js?v=20261124-r118d','/app-runtime-v123.js?v=20261123-clean-r33',
+const STATIC_CACHE='autotax-lite-static-v240-r126';
+const STATIC_ASSETS=['/web/workspace-theme-v1.css?v=20261124-r117b','/web/query-controls-v1.css?v=20261124-r117a','/profile-credential.js?v=20261108password12454','/web/cta-led-mobile-r25.css?v=20261123-clean-r33','/web/mobile-display-r25.js?v=20261123-r25','/assets/content-protection-v1.js?v=20261125-r119a','/web/web.js?v=20261125-r126','/web/pdf-preview-v120a.js?v=20261124-r118d','/web/ux-fixes-v132.css?v=20261124-query-clean-v2','/web/account-contrast-r31.css?v=20261124-chat-r97','/web/autotax-splash-r41.css?v=20261123-r41','/web/autotax-splash-r41.js?v=20261123-r41','/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4','/web/pdf-viewer-center-r45.css?v=20261124-filters-r104','/web/sidebar-avatar-v24.css?v=20261124-mobile-r107','/web/sidebar-avatar-v24.js?v=20261124-r118d','/app-runtime-v123.js?v=20261123-clean-r33',
  '/web/liquid-glass-v17.css?v=20261121-glass-login-v17',
  '/web/auth-glass-contrast-v18.css?v=20261124-ledger-v3',
  '/auth-start-v19.js?v=20261121-account-routes20',
@@ -15,7 +15,7 @@ const STATIC_ASSETS=['/web/workspace-theme-v1.css?v=20261124-r117b','/web/query-
  '/lite/lite.css?v=20261124-r117b',
  '/auth-extension-bridge.js?v=20261107sync121b',
  '/account-flow.js?v=20261125-r125',
- '/web/account-modal.js?v=20261125-r125',
+ '/web/account-modal.js?v=20261125-r126',
 
 
  '/web/hddt-api.js?v=20261125-r120b',
@@ -39,11 +39,11 @@ const STATIC_ASSETS=['/web/workspace-theme-v1.css?v=20261124-r117b','/web/query-
  '/mobile-sidebar-start-v19.js?v=20261124-ledger-v3',
  '/web/sidebar-pricing-v14.css?v=20261124-pricing-r102',
  
- '/web/web-results.js?v=20261124-r118c',
+ '/web/web-results.js?v=20261125-r126',
  '/web/pdf.js?v=20261120-test19-green-tick-always',
  
  '/lite/lite.js?v=20261124-r118c',
- '/password-toggle.js?v=20261125-r124',
+ '/password-toggle.js?v=20261125-r126',
  '/favicon.svg?v=12441',
  '/apple-touch-icon.png?v=12441'
 ];

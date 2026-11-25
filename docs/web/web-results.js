@@ -114,8 +114,8 @@ function exportSuffix(){
  const picked=pickedRows(),shown=filterRows();const amount=picked.length<shown.length?'_da_chon_'+picked.length:'';
  return (kind==='all'?'':'_'+kind)+amount;
 }
-function updateScope(){
- const shown=filterRows(),selected=shown.filter(r=>checked.has(keyOf(r))).length;
+function updateScope(shown=filterRows()){
+ const selected=shown.filter(r=>checked.has(keyOf(r))).length;
  const page=visible.map(keyOf);
  const selectAll=$('selectAllInvoices');
  if(selectAll){
@@ -239,7 +239,7 @@ function renderVisible(){
  const body=$('resultRows');body.replaceChildren();
  if(window.AutoTaxInvoiceLedger){
   window.AutoTaxInvoiceLedger.render(visible,{keyOf,checked,imported,importedKey,offset:(currentResultPage-1)*resultPageSize});
-  updateScope();return;
+  updateScope(filtered);return;
  }
  if(!visible.length){
   const tr=document.createElement('tr'),td=document.createElement('td');
@@ -287,7 +287,7 @@ function renderVisible(){
   action.append(actionGroup);tr.append(action);body.append(tr);
  }
  // All filtered rows remain available for ZIP/Excel export; only visible DOM is paged.
- updateScope();
+ updateScope(filtered);
 }
 function appendCells(row,values){
  for(const [i,v] of values.entries()){

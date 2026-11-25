@@ -71,7 +71,7 @@ html[data-at-theme="dark"] #results:has(#atLedgerTable){--ledger-bg:#1f2229;--le
 #results #atLedgerTable .at-ledger-amount-pop:popover-open{display:grid;grid-template-columns:64px minmax(0,1fr);gap:7px}
 #results #atLedgerTable .at-ledger-amount-pop select{min-width:0;width:100%;background:var(--ledger-alt);color:var(--ledger-ink);border:1px solid var(--ledger-line);border-radius:8px;padding:7px;font-size:13px!important;font-weight:400!important}
 #results #atLedgerTable .at-ledger-funnel.is-filtered::before{background:#1677db}
-#results #atLedgerTable .at-ledger-row-popover button{margin:0!important;padding:9px!important}
+
 #atLedgerExcelDialog .at-excel-head{display:flex;justify-content:space-between;align-items:flex-start;padding:16px 22px;border-bottom:1px solid var(--at-query-line)}
 #atLedgerExcelDialog h2{margin:0 0 8px}
 #atLedgerExcelDialog p{color:var(--at-query-muted);margin:6px 0}
@@ -139,3 +139,5 @@ body.autotax-web-main #results .invoice-stats .k-ratio-card>strong{grid-column:1
 #results #atLedgerExcelMenu>summary::-webkit-details-marker{display:none}
 #results #atLedgerExcelMenu hr{width:100%;border:0;border-top:1px solid var(--ledger-line);margin:3px 0}
 #results #atLedgerExcelMenu #exportExcel{background:var(--ledger-action)!important;color:var(--ledger-action-ink)!important;justify-content:center!important;font-weight:600!important}
+
+@media(max-width:700px){#results #atLedgerExcelMenu>summary{width:100%!important;min-width:0!important;padding:6px 3px!important;font-size:clamp(10px,2.85vw,13px)!important;box-sizing:border-box}#results #atLedgerExcelMenu>summary::after{margin-left:4px}}

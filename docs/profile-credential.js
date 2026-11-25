@@ -1,6 +1,6 @@
 /* Customer portal: AES-GCM encrypted MST passwords using the SAME origin/database
  * and account-specific nonextractable key as docs/web/vault.js.
- * Never uploads passwords, keys, or ciphertext to Supabase.
+ * Device cache; account-scoped ciphertext is uploaded only through mst-sync.js.
  */
 (()=>{
 'use strict';
@@ -109,9 +109,10 @@ async function migrate(user,mst){
  if(migrationFinished.has(id))return false;
  if(migrationPending.has(id))return migrationPending.get(id);
  const run=(async()=>{
+  if(!window.AutoTaxSharedMstVault||!await window.AutoTaxSharedMstVault.unlocked())return false;
   const record=await read(user,mst);
   if(!record){migrationFinished.add(id);return false}
-  const imported=await window.AutoTaxSharedMstVault?.importLocal(mst,await decrypt(user,record));
+  const imported=await window.AutoTaxSharedMstVault.importLocal(mst,await decrypt(user,record),user);
   migrationFinished.add(id);
   return imported;
  })();

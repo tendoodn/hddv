@@ -162,6 +162,11 @@
    const session=login.data?.session;
    if(!session?.user?.id)throw Error('Không nhận được phiên đăng nhập hợp lệ.');
    saveEmail(session.user.email||name);
+   message('webLoginStatus','Đang mở kho mật khẩu MST…');
+   try{
+    if(!window.AutoTaxSharedMstVault?.unlockForLogin)throw Error('Thiếu mô-đun kho MST.');
+    await window.AutoTaxSharedMstVault.unlockForLogin(client,session,pass);
+   }catch(error){console.warn('Kho MST chưa mở khóa:',error.message);}
    window.AutoTaxAuthBridgeExplicitLogin?.(session);
    $('webLoginPassword').value='';
    proceed();

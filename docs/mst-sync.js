@@ -29,9 +29,10 @@
    const tx=d.transaction('keys',action==='get'?'readonly':'readwrite');
    const store=tx.objectStore('keys');
    const req=action==='get'?store.get(user):action==='set'?store.put(value,user):store.delete(user);
-   req.onsuccess=()=>resolve(req.result);
+   tx.oncomplete=()=>resolve(req.result);
    req.onerror=()=>reject(req.error);
    tx.onerror=()=>reject(tx.error);
+   tx.onabort=()=>reject(tx.error||Error('Giao dịch khóa MST bị hủy.'));
   });
  }
  async function derive(user,password){
@@ -169,10 +170,28 @@
   await cloud(ctx,'DELETE',ownerFilter(ctx.userId)+'&mst=eq.'+encodeURIComponent(m),null,{Prefer:'return=minimal'});
   invalidateRowCache();
  }
- async function importLocal(mst,localPassword){
-  if(!localPassword)return false;
-  if(await get(mst))return false;
-  await save(mst,localPassword);
+ async function importLocal(mst,localPassword,expectedUser){
+  const m=mstOf(mst);
+  if(!localPassword||typeof localPassword!=='string'||localPassword.length>256||!VALID.test(m))return false;
+  const ctx=await context();
+  if(expectedUser&&ctx.userId!==expectedUser)throw Error('Tài khoản MST đã thay đổi.');
+  const key=await requireKey(ctx.userId);
+  // Never overwrite a newer credential, even if another device inserts after our read.
+  if((await getRows(ctx,m))?.length)return false;
+  const payload={user_id:ctx.userId,mst:m,...await crypt(key,localPassword),updated_at:new Date().toISOString()};
+  await cloud(ctx,'POST','on_conflict=user_id%2Cmst',payload,{Prefer:'resolution=ignore-duplicates,return=minimal'});
+  invalidateRowCache();
+  return true;
+ }
+ async function unlockForLogin(client,session,password){
+  if(!session?.user?.id||session.user.app_metadata?.autotax_force_password_change===true)return false;
+  setAuthProvider(async()=>{
+   const {data}=await client.auth.getSession();
+   return {userId:data?.session?.user?.id,token:data?.session?.access_token};
+  });
+  const result=await unlock(session.user.id,password);
+  if(!result?.unlocked||result.needsRekey)throw Error('Kho mật khẩu MST cần được khôi phục trên thiết bị cũ.');
+  document.dispatchEvent(new CustomEvent('autotax-vault-unlocked',{detail:{userId:session.user.id}}));
   return true;
  }
  async function rekey(newPassword){
@@ -191,5 +210,5 @@
  }
  async function unlocked(){try{const ctx=await context();return !!await keyOp(ctx.userId,'get')}catch{return false}}
  function lock(){invalidateRowCache()}
- window.AutoTaxSharedMstVault=Object.freeze({setAuthProvider,unlock,lock,get,save,remove,importLocal,rekey,unlocked});
+ window.AutoTaxSharedMstVault=Object.freeze({setAuthProvider,unlock,lock,get,save,remove,importLocal,rekey,unlocked,unlockForLogin});
 })();

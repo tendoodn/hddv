@@ -654,11 +654,28 @@ test('OTP is the existing fourth auth swipe screen, not a route redirect',()=>{
  assert.doesNotMatch(auth,/location\.assign\(target\.pathname/);
 });
 
-test('R122 auth field borders fit without moving the form or pinned heading',()=>{
+test('R123 auth field borders fit without moving the form or pinned heading',()=>{
  const css=read('signin/r45-scene-fit.css');
  assert.match(css,/\.at-auth-swipe-viewport input:not\(\[type="checkbox"\]\)/);
  assert.match(css,/width:calc\(100% - 6px\)!important;max-width:calc\(100% - 6px\)!important/);
  assert.match(css,/margin-inline:auto!important/);
- assert.match(css,/\.at-auth-pinned-head>button#atAuthPinnedBack\{\s*scale:\.85;transform-origin:center center/);
- assert.match(read('signin/index.html'),/r45-scene-fit\.css\?v=20261125-auth-fit-r122/);
+ assert.match(css,/\.at-auth-pinned-head>button#atAuthPinnedBack\{\s*scale:none;transform-origin:center center/);
+ assert.match(read('signin/index.html'),/r45-scene-fit\.css\?v=20261125-auth-fit-r123/);
+});
+
+test('R123 display date uses existing date dialog without starting a search',()=>{
+ const ledger=read('web/invoice-ledger-v1.js'),query=read('web/query-controls-v1.js');
+ assert.match(root,/id="atLedgerDateRange"/);
+ assert.match(ledger,/k==='displayDate'/);
+ assert.match(ledger,/day>=q.from&&day<=q.to/);
+ assert.match(query,/rangePurpose==='display'/);
+ assert.match(query,/setDisplayDate\(a,b\)/);
+ assert.match(query,/openRange\('display'\)/);
+});
+test('Ordinary search skips valid cached XML before requesting source details',()=>{
+ const web=read('web/web.js');
+ assert.match(web,/async function search\(e,\{forceXml=false\}/);
+ const cache=web.indexOf('if(validOriginalXml(cached)){summary.cached++');
+ const fetch=web.indexOf('const fresh=await HDDT.fetchInvoice(row',cache);
+ assert.ok(cache>=0&&fetch>cache);
 });

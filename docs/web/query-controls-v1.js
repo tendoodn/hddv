@@ -193,14 +193,20 @@ function rangeRows(now){
  [['Quý này',quarter(q)],['Quý trước',interval(dt(y,(q-1)*3,1),dt(y,q*3,0))],['6 tháng đầu năm',cap(dt(y,0,1),dt(y,6,0))],['6 tháng cuối năm',cap(dt(y,6,1),dt(y,12,0))]]
  ];
 }
+let rangePurpose='search';
 function setRange(a,b,search=false){
  if(!a||!b||a>b){status('atRangeStatus','Khoảng ngày chưa hợp lệ.');return}
+ if(rangePurpose==='display'){if(window.AutoTaxInvoiceLedger?.setDisplayDate(a,b))$('atRangeDialog').close();else status('atRangeStatus','Khoảng ngày chưa hợp lệ.');return;}
  $('fromDate').value=vn(a);$('toDate').value=vn(b);
  for(const id of ['fromDate','toDate'])$(id).dispatchEvent(new Event('change',{bubbles:true}));
  $('atRangeDialog').close();refresh();if(search)$('searchBtn').click();
 }
-function openRange(){
- $('atRangeFrom').value=iso($('fromDate').value);$('atRangeTo').value=iso($('toDate').value);
+function openRange(purpose='search'){
+ rangePurpose=purpose==='display'?'display':'search';
+ const display=rangePurpose==='display',range=display?window.AutoTaxInvoiceLedger?.getDisplayDate():null;
+ $('atRangeDialog').querySelector('h2').textContent=display?'Lọc ngày hiển thị':'Khoảng thời gian';
+ $('atRangeApply').textContent=display?'Áp dụng':'Tìm kiếm';
+ $('atRangeFrom').value=range?.from||iso($('fromDate').value);$('atRangeTo').value=range?.to||iso($('toDate').value);
  status('atRangeStatus','');const target=$('atRangePresets');target.replaceChildren();
  for(const entries of rangeRows(new Date())){
   const row=document.createElement('div');row.className='at-range-row';
@@ -229,7 +235,8 @@ function init(){
   for(const check of checks)check.checked=k==='both'||check.value===k;
   for(const check of checks)check.dispatchEvent(new Event('change',{bubbles:true}));
  });
- $('atQueryRange').addEventListener('click',openRange);
+ $('atQueryRange').addEventListener('click',()=>openRange('search'));
+ $('atLedgerDateRange')?.addEventListener('click',()=>openRange('display'));
  $('atRangeApply').addEventListener('click',()=>setRange($('atRangeFrom').value,$('atRangeTo').value,true));
  document.addEventListener('autotax-query-profiles',refresh);
  document.addEventListener('autotax-tier-change',refresh);

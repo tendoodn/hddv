@@ -260,8 +260,11 @@ html.at-signin-page #webLoginDialog .at-auth-swipe-viewport .at-password-reveal>
 html.at-signin-page #webLoginDialog .at-auth-swipe-viewport input:not([type="checkbox"]):not([type="radio"]):focus-visible{
  outline-offset:-2px!important;
 }
+html.at-signin-page #webLoginDialog .at-auth-pinned-head{max-width:calc(100% - 8px)!important;}
 html.at-signin-page #webLoginDialog .at-auth-pinned-head>button#atAuthPinnedBack{
- scale:.85;transform-origin:center center;box-sizing:border-box!important;
+ scale:none;transform-origin:center center;box-sizing:border-box!important;
+ width:30px!important;min-width:0!important;max-width:30px!important;height:28px!important;min-height:0!important;
+ flex:0 0 30px!important;padding:0!important;margin-inline-end:4px!important;line-height:1!important;
  outline-offset:-2px!important;
 }
 html.at-signin-page .at-password-reveal>.at-password-eye{

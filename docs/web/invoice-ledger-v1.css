@@ -108,3 +108,25 @@ html[data-at-theme="dark"] #results:has(#atLedgerTable){--ledger-bg:#1f2229;--le
 #results #atLedgerTable .at-ledger-choice-pop.is-compact{max-height:114px!important;overflow-y:auto}
 #results #atLedgerTable .at-ledger-sign-day{display:block;font-size:12px;color:var(--ledger-muted)!important;-webkit-text-fill-color:var(--ledger-muted)!important;margin-top:3px;white-space:nowrap}
 .at-ledger-tag-actions{display:flex;gap:6px;align-items:center}
+
+/* R123 — compact four total cards; preserve K controls and values. */
+body.autotax-web-main #results .invoice-stats>div{
+ min-height:0!important;height:auto!important;padding-block:5.4px!important;align-content:start!important;
+}
+body.autotax-web-main #results .invoice-stats strong{
+ font-size:clamp(22.68px,2.4192vw,30.24px)!important;line-height:1.12!important;margin:0!important;
+}
+body.autotax-web-main #results .invoice-stats .k-ratio-card{
+ display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto;
+ gap:0 6px!important;align-content:start!important;
+}
+body.autotax-web-main #results .invoice-stats .k-ratio-card .k-ratio-heading{display:contents!important}
+body.autotax-web-main #results .invoice-stats .k-ratio-card .k-ratio-heading>span{grid-column:1;grid-row:1}
+body.autotax-web-main #results .invoice-stats .k-ratio-card .at-k-options{grid-column:2;grid-row:1/3}
+body.autotax-web-main #results .invoice-stats .k-ratio-card>strong{grid-column:1;grid-row:2;align-self:start!important}
+#results .at-ledger-date-display{display:flex;align-items:center;gap:6px;min-width:0;flex-wrap:wrap}
+#results .at-ledger-date-display label{font-size:12px;font-weight:600;color:var(--ledger-ink);white-space:nowrap}
+#results #atLedgerDateRange{min-height:34px;font-size:12px;padding:6px 9px}
+@media(max-width:1023px),(pointer:coarse){
+ body.autotax-web-main #results .invoice-stats strong{font-size:clamp(20.16px,5.76vw,25.92px)!important;line-height:1.2!important}
+}

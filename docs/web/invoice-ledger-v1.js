@@ -24,7 +24,7 @@ const activeCols=()=>columns.filter(c=>(c[0]!=='expense'||showExpense)&&(c[0]!==
 const scopeId=()=>{const u=api?.app()?.getAccount?.()?.id,m=api?.currentMst()||api?.app()?.getMst?.();return u&&m?'autotax-ledger-v1:'+u+':'+m:''};
 function ensureScope(){
  const next=scopeId();if(next===scope)return;
- scope=next;meta=Object.create(null);filters={};
+ scope=next;meta=Object.create(null);filters={};updateDateRangeLabel();
  for(const b of $('atLedgerHead').querySelectorAll('.is-filtered'))b.classList.remove('is-filtered');
  for(const input of $('atLedgerHead').querySelectorAll('input[type=search]'))input.value='';
  if(scope)try{const v=JSON.parse(localStorage.getItem(scope)||'{}');if(v&&typeof v==='object'&&!Array.isArray(v))Object.assign(meta,v)}catch{}
@@ -43,6 +43,7 @@ function numericMatch(value,condition){
 function filter(list){ensureScope();return list.filter(r=>{const v=values(r);return Object.entries(filters).every(([k,q])=>{
  if(Object.hasOwn(amountFields,k))return numericMatch(r[amountFields[k]],q);
  if(k==='dateRelation')return !q||dateRelation(r)===q;
+ if(k==='displayDate'){const day=api?.app()?.getIssueDay?.(r);return !!day&&day>=q.from&&day<=q.to;}
  if(Array.isArray(q))return !q.length||q.includes(v[k]||'');
  return !q||normalized(v[k]).includes(normalized(q));
 })})}
@@ -206,7 +207,10 @@ function render(rows,ctx){
   actions.append(sync,link('Chi tiết','detail',key),link('Tính hợp lệ','audit',key),pair);menu.append(summary,actions);td().append(menu);body.append(tr);
  });
 }
-function reset(){filters={};if(activePopover?.popup.matches(':popover-open'))activePopover.popup.hidePopover();activePopover=null;for(const i of $('atLedgerHead').querySelectorAll('.at-ledger-choice-pop input'))i.checked=false;for(const b of $('atLedgerHead').querySelectorAll('.at-ledger-funnel.is-filtered'))b.classList.remove('is-filtered');for(const i of $('atLedgerHead').querySelectorAll('input[type=search]')){i.value='';if(i.parentElement.querySelector('.at-ledger-funnel'))i.hidden=true}ensureScope()}
+function updateDateRangeLabel(){const b=$('atLedgerDateRange');if(!b)return;const q=filters.displayDate;const vn=d=>d.split('-').reverse().join('/');b.textContent=q?vn(q.from)+' – '+vn(q.to):'Tất cả ngày';}
+function setDisplayDate(from,to){ensureScope();if(!/^\d{4}-\d{2}-\d{2}$/.test(from)||!/^\d{4}-\d{2}-\d{2}$/.test(to)||from>to)return false;filters.displayDate={from,to};updateDateRangeLabel();api.refresh();return true;}
+function getDisplayDate(){ensureScope();return filters.displayDate?{...filters.displayDate}:null;}
+function reset(){filters={};updateDateRangeLabel();if(activePopover?.popup.matches(':popover-open'))activePopover.popup.hidePopover();activePopover=null;for(const i of $('atLedgerHead').querySelectorAll('.at-ledger-choice-pop input'))i.checked=false;for(const b of $('atLedgerHead').querySelectorAll('.at-ledger-funnel.is-filtered'))b.classList.remove('is-filtered');for(const i of $('atLedgerHead').querySelectorAll('input[type=search]')){i.value='';if(i.parentElement.querySelector('.at-ledger-funnel'))i.hidden=true}ensureScope()}
 let excelDraft=[],excelHeaders=[],excelOwner='',excelDrag=null;
 const configKey=()=>{const id=api?.app()?.getAccount?.()?.id;return id?'autotax-excel-detail-v1:'+id:''};
 function savedExcelColumns(){
@@ -298,5 +302,5 @@ function init(callbacks){
   popup.addEventListener('toggle',()=>{if(!popup.matches(':popover-open'))details.open=false});
  }
 }
-window.AutoTaxInvoiceLedger={init,filter,render,reset,savedExcelColumns};
+window.AutoTaxInvoiceLedger={init,filter,render,reset,savedExcelColumns,setDisplayDate,getDisplayDate};
 })();

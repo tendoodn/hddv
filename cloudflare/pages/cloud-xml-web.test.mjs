@@ -65,7 +65,7 @@ for (const flow of ['primeInvoiceXml', 'loadDetails']) {
     const f = fixture({respond(_url, {method, body}) {
       if (method === 'GET') return missing();
       assert.equal(body, original);
-      return Response.json({state: 'ready'}, {status: 201});
+      return Response.json({state: 'ready', sha256: digest, revision: 1}, {status: 201});
     }});
     await run(f);
     assert.deepEqual(f.calls, ['GET', 'Tax', 'PUT']);
@@ -99,7 +99,7 @@ for (const flow of ['primeInvoiceXml', 'loadDetails']) {
 
 test('forced Web sync uploads an already cached original on a confirmed miss', async () => {
   const f = fixture({cached: {source: 'xml', xml: original}, respond(_url, {method}) {
-    return method === 'GET' ? missing() : Response.json({state: 'ready'}, {status: 201});
+    return method === 'GET' ? missing() : Response.json({state: 'ready', sha256: digest, revision: 1}, {status: 201});
   }});
   await f.api.primeInvoiceXml([row], scope, {force: true});
   assert.deepEqual(f.calls, ['GET', 'PUT']);
@@ -107,7 +107,7 @@ test('forced Web sync uploads an already cached original on a confirmed miss', a
 
 test('background XML sync and detail view share one Cloud miss, Tax fetch and upload', async () => {
   const f = fixture({respond(_url, {method}) {
-    return method === 'GET' ? missing() : Response.json({state: 'ready'}, {status: 201});
+    return method === 'GET' ? missing() : Response.json({state: 'ready', sha256: digest, revision: 1}, {status: 201});
   }});
   const [details, summary] = await Promise.all([
     f.api.loadDetails([row]),
@@ -151,4 +151,25 @@ test('Pages bridge enforces the staging origin and forwards an immutable upload'
   assert.equal(saved.headers.get('X-XML-SHA256'), digest);
   assert.deepEqual(calls, [{url: 'https://internal/v1/xml?mst=' + scope.mst, method: 'PUT',
     headers: {authorization: 'Bearer fixture-token', 'content-type': 'application/xml', 'x-expected-revision': '0'}}]);
+});
+
+test('Cloud upload requires a matching receipt and leaves original cached on unverified success', async () => {
+  const valid = {state: 'ready', sha256: digest, revision: 1};
+  const scenarios = [
+    [201, valid, 0],
+    [200, {...valid, state: 'unchanged', revision: 2}, 0],
+    [201, {...valid, sha256: 'a'.repeat(64)}, 1],
+    [201, {...valid, revision: 0}, 1],
+    [200, valid, 1],
+    [201, {}, 1],
+  ];
+  for (const [status, receipt, unsynced] of scenarios) {
+    const f = fixture({respond(_url, {method}) {
+      return method === 'GET' ? missing() : Response.json(receipt, {status});
+    }});
+    const summary = await f.api.primeInvoiceXml([row], scope);
+    assert.deepEqual(f.calls, ['GET', 'Tax', 'PUT']);
+    assert.equal(f.saved.length, 1);
+    assert.equal(summary.cloudUnsynced, unsynced);
+  }
 });

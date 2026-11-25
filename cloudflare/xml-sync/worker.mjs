@@ -1,4 +1,4 @@
-import {assertGrant,checkedInvoiceIdentity,invoiceIdentity,MAX_XML_BYTES} from './policy.mjs';
+import {assertGrant,invoiceLookupRanges,invoiceIdentity,MAX_XML_BYTES} from './policy.mjs';
 import {admitOperation} from './budget.mjs';
 import {admitResource} from './resource-budget.mjs';
 const json=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
@@ -138,9 +138,14 @@ export default {async fetch(req,env){
   let o;
   if(requestedIdentity!==null){
    if(hash!==null)throw failure('ambiguous_xml_lookup',400);
-   let identity;try{identity=checkedInvoiceIdentity(requestedIdentity,mst)}catch{throw failure('invalid_invoice_identity',400)}
-   o=await stmt(env,'SELECT r.sha256,o.object_key,o.raw_bytes,o.state FROM revisions r LEFT JOIN objects o ON o.vault_id=r.vault_id AND o.mst=r.mst AND o.sha256=r.sha256 WHERE r.vault_id=? AND r.mst=? AND r.identity=? ORDER BY r.revision DESC LIMIT 1',g.vaultId,mst,identity).first();
-   if(!o){await verifyReadGrant();throw failure('not_found',404)}
+   let ranges;try{ranges=invoiceLookupRanges(requestedIdentity,mst)}catch{throw failure('invalid_invoice_identity',400)}
+   const scope=ranges.map(()=>'(r.vault_id=? AND r.mst=? AND r.identity BETWEEN ? AND ?)').join(' OR ');
+   const {results}=await stmt(env,`SELECT r.sha256,o.object_key,o.raw_bytes,o.state FROM revisions r LEFT JOIN objects o ON o.vault_id=r.vault_id AND o.mst=r.mst AND o.sha256=r.sha256 WHERE (${scope}) AND r.revision=(SELECT MAX(v.revision) FROM revisions v WHERE v.vault_id=r.vault_id AND v.mst=r.mst AND v.identity=r.identity) LIMIT 2`,...ranges.flatMap(([start,end])=>[g.vaultId,mst,start,end])).all();
+   if(results.length!==1){
+    await verifyReadGrant();
+    throw results.length?failure('ambiguous_invoice_identity',409):failure('not_found',404);
+   }
+   [o]=results;
    if(o.state!=='ready')throw failure('object_missing_reconcile',503);
   }else{
    if(!/^[a-f0-9]{64}$/.test(hash||''))throw failure('invalid_hash',400);

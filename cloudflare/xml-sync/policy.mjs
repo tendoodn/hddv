@@ -9,13 +9,24 @@ export function invoiceIdentity(row){
  if(!['purchase','sold'].includes(parts[0])||parts.slice(1,6).some(x=>!x||x.length>128)||parts[6].length>128||!mstPattern.test(parts[5]))throw Error('invalid_invoice_identity');
  return JSON.stringify(parts);
 }
-export function checkedInvoiceIdentity(identity,mst){
+export function invoiceLookupRanges(identity,mst){
  if(typeof identity!=='string'||identity.length>2048)throw Error('invalid_invoice_identity');
  const parts=JSON.parse(identity);
  if(!Array.isArray(parts)||parts.length!==identityFields.length||parts.some(part=>typeof part!=='string'))throw Error('invalid_invoice_identity');
  const row=Object.fromEntries(identityFields.map((key,index)=>[key,parts[index]]));
- if(invoiceIdentity(row)!==identity||(row.kind==='purchase'?row.nmmst:row.nbmst)!==mst)throw Error('invalid_invoice_identity');
- return identity;
+ if(invoiceIdentity(row)!==identity||(row.kind==='purchase'?row.nmmst:row.nbmst)!==mst||
+  !/^[0-9]{1,8}$/.test(row.shdon))throw Error('invalid_invoice_identity');
+ const number=row.shdon.replace(/^0+(?=\d)/,'');
+ // The Tax list can return a number without the zero padding present in the original XML.
+ return Array.from({length:9-number.length},(_,offset)=>{
+  parts[4]=number.padStart(number.length+offset,'0');
+  if(row.kind==='sold'&&!row.nmmst){
+   const prefix=JSON.stringify(parts.slice(0,-1)).slice(0,-1)+',"';
+   return [prefix,prefix+'\uffff'];
+  }
+  const exact=JSON.stringify(parts);
+  return [exact,exact];
+ });
 }
 export function assertGrant(grant,{subject,mst,operation,now=Date.now()}){
  if(!grant||!subject||grant.subject!==subject||grant.mst!==mst||!mstPattern.test(mst)||!grant.vaultId||grant.active!==true||!Number.isFinite(grant.expiresAt)||grant.expiresAt<=now||!Array.isArray(grant.operations)||!grant.operations.includes(operation))throw Error('cloud_access_denied');

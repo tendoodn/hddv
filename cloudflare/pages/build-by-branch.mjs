@@ -12,7 +12,8 @@ if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const branch=String(process.env.CF_PAGES_BRANCH||'');
  const mode=modeForBranch(branch);
  console.log('AutoTax Cloudflare Pages mode:',mode,'for branch:',branch||'(local)');
- const result=spawnSync(process.execPath,['cloudflare/pages/build.mjs','--mode='+mode],{
+ const pilot=branch==='feature/cloud-xml-sync'&&process.env.AUTOTAX_CLOUD_XML_STAGING==='1';
+ const result=spawnSync(process.execPath,['cloudflare/pages/build.mjs','--mode='+mode,...(pilot?['--cloud-xml-staging']:[])],{
    cwd:resolve(dirname(fileURLToPath(import.meta.url)),'../..'),
    stdio:'inherit',
    env:process.env

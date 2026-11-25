@@ -11,6 +11,14 @@ No commands here have been run remotely on Cloudflare. No API token, private key
 
 Before enabling the grants Worker, confirm the staging Supabase project has the RPC defined in `personal-rights.staging.sql`. Keep `autotax_cloud_private` outside the Data API's exposed schemas. Confirm anonymous execute is denied and the public wrapper is SECURITY INVOKER. With a staging fixture account, verify a valid personal MST succeeds and that the same access token gives a denial immediately after signing out. Also confirm expiry, forced reset, and invoice-only entitlement deny access. This SQL belongs to Supabase staging and is independent of the D1 migrations.
 
+## Web staging pilot
+
+Use an Access-protected Pages preview for `feature/cloud-xml-sync`. On that preview, set the service binding `CLOUD_XML_STORAGE` to the private staging storage Worker and set `CLOUD_XML_WEB_ORIGIN` to the exact HTTPS preview origin. Enable the route with `CLOUD_XML_WEB_ENABLED=staging-approved` only after verifying those bindings and the staging Auth project.
+
+For the build, set `AUTOTAX_CLOUD_XML_STAGING=1` and `AUTOTAX_CLOUD_XML_STAGING_PUBLISHABLE_KEY` to the publishable key for `vzunqerkttcctnxzmfot`. Use `node cloudflare/pages/build-by-branch.mjs` with `CF_PAGES_BRANCH=feature/cloud-xml-sync`. An explicit local pilot build can use `node cloudflare/pages/build.mjs --mode=staging --cloud-xml-staging`. The pilot configures the built Web assets for the staging Supabase project. The production build rejects the pilot flag.
+
+Seed the fixture invoice via the storage Worker or upload it on an authorized Cloud miss. Verify a cold IndexedDB restores the exact bytes on a Cloud hit with no Tax XML request. Simulate a known Cloud miss, verify the existing authorized Tax flow and the create-only Cloud upload. Exercise authorization revocation, missing R2 objects, ambiguous identities, account changes during restore and PDF source regressions. A manual sync can retry a failed upload using the original already in IndexedDB. Run the local browser-flow regression checks with `node --test --test-isolation=none cloudflare/pages/cloud-xml-web.test.mjs`.
+
 ## Local storage round trip
 
 Run from the repository root with Node 22.16 or later and Python 3 with SQLite. The test runs the storage and grants Workers with disposable D1 and R2 bindings and the structural validator. Miniflare intercepts the Auth and rights requests and returns synthetic Supabase responses. The pinned workerd build runs with compatibility date 2026-08-06.

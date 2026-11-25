@@ -986,10 +986,20 @@ async function search(e,{forceXml=false}={}){
 }
 const pendingDetails=new Map();
 let detailEpoch=0;
+function cloudXml(){
+ if(isLiteSurface()||isTracuuOnly()||!document.querySelector('meta[name="autotax-cloud-xml"][content="staging"]'))return null;
+ if(!window.AutoTaxCloudXml)throw Error('Chưa tải được bộ đồng bộ XML Cloud.');
+ return window.AutoTaxCloudXml;
+}
+const cloudSession=async()=> (await client.auth.getSession()).data?.session;
+async function uploadCloudXml(cloud,scope,detail,current){
+ if(!cloud||!current()||!validOriginalXml(detail))return false;
+ try{return await cloud.upload(scope,detail.xml,current,cloudSession)}catch{return false}
+}
 async function primeInvoiceXml(items,scope,{force=false}={}){
- const epoch=detailEpoch,cache=window.AutoTaxInvoiceCache;
+ const epoch=detailEpoch,cache=window.AutoTaxInvoiceCache,cloud=cloudXml();
  const current=()=>!stopped&&epoch===detailEpoch&&account?.id===scope.userId&&normalizedMst(currentSearchMst())===scope.mst&&govtMst===scope.mst;
- const summary={cached:0,saved:0,failed:0,unsaved:0,notApplicable:0};let next=0,done=0;
+ const summary={cached:0,saved:0,failed:0,unsaved:0,notApplicable:0,cloudUnsynced:0};let next=0,done=0;
  const summarize=(row,d)=>{const day=invoiceCalendarDay(d?.head?.nlap);if(day)row.issueDay=day;const signed=invoiceCalendarDay(d?.head?.seller?.time)||invoiceCalendarDay(d?.head?.signatureTime);if(signed)row.signedDay=signed;
   // Keep the date and XML status in RAM; the full payload is read from IndexedDB on demand.
   details.set(idOf(row),{cachedOnly:true,xmlCached:validOriginalXml(d),head:{nlap:d?.head?.nlap||'',signatureTime:d?.head?.seller?.time||d?.head?.signatureTime||''},diagnostics:d?.diagnostics||{},...(d?.error?{error:d.error}:{})});};
@@ -1000,13 +1010,19 @@ async function primeInvoiceXml(items,scope,{force=false}={}){
    const cached=force?null:await cache?.getXml?.(scope,row);
    if(!current())return;
    if(validOriginalXml(cached)){summary.cached++;summarize(row,cached);continue;}
-   const fresh=await HDDT.fetchInvoice(row,()=>!current());
+   const restored=cloud?await cloud.restore(scope,row,current,cloudSession,HDDT.invoiceFromXml):null;
+   if(!current())return;
+   const localForSync=cloud&&force&&!restored?await cache?.getXml?.(scope,row):null;
+   if(!current())return;
+   let fresh=restored||localForSync;
+   if(!validOriginalXml(fresh))fresh=await HDDT.fetchInvoice(row,()=>!current());
    if(!current())return;
    if(!validOriginalXml(fresh)){summary.failed++;summarize(row,{...fresh,error:'Cổng Thuế chưa trả XML gốc hợp lệ.'});continue;}
    const saved=await cache?.put(scope,row,fresh);
    if(!current())return;
    if(saved){summary.saved++;summarize(row,fresh);}
    else{summary.unsaved++;details.set(idOf(row),fresh);const day=invoiceCalendarDay(fresh?.head?.nlap);if(day)row.issueDay=day;}
+   if(cloud&&!restored&&!await uploadCloudXml(cloud,scope,fresh,current)&&current())summary.cloudUnsynced++;
   }catch(error){if(current()){summary.failed++;summarize(row,{error:error.message||String(error),diagnostics:{xml:error.xmlState||'xml_transport_or_parse_error'}});}}
   finally{done++;if(current()&&(done%5===0||done===items.length))progress('XML '+done+'/'+items.length+' · đã có '+summary.cached+' · tải mới '+summary.saved+' · lỗi '+summary.failed+' · chưa lưu '+summary.unsaved);}
  }};
@@ -1016,8 +1032,19 @@ async function primeInvoiceXml(items,scope,{force=false}={}){
 }
 async function loadDetails(scopeRows=rows,{quiet=false,retryIncomplete=false,includeErrors=false,cacheOnly=false}={}){
  const epoch=detailEpoch;
+ const scope=localSearchScope(currentSearchMst()||govtMst),cloud=cloudXml();
+ const current=()=>!stopped&&epoch===detailEpoch&&account?.id===scope.userId&&normalizedMst(currentSearchMst()||govtMst)===scope.mst;
  if(!scopeRows.length)throw Error('Chưa có hóa đơn để xuất.');
- if(cacheOnly){const scope=localSearchScope(currentSearchMst()||govtMst),result=new Map();for(const row of scopeRows){if(stopped||epoch!==detailEpoch||account?.id!==scope.userId||normalizedMst(currentSearchMst()||govtMst)!==scope.mst)break;const memory=details.get(idOf(row));const d=memory&&!memory.cachedOnly&&!memory.error?memory:await window.AutoTaxInvoiceCache?.get(scope,row);if(d&&!d.error&&!d.cachedOnly&&epoch===detailEpoch&&account?.id===scope.userId&&normalizedMst(currentSearchMst()||govtMst)===scope.mst)result.set(row.key,d);}return result;}
+ if(cacheOnly){
+  const result=new Map();
+  for(const row of scopeRows){
+   if(!current())break;
+   const memory=details.get(idOf(row));
+   const d=memory&&!memory.cachedOnly&&!memory.error?memory:await window.AutoTaxInvoiceCache?.get(scope,row);
+   if(d&&!d.error&&!d.cachedOnly&&current())result.set(row.key,d);
+  }
+  return result;
+ }
  const queue=scopeRows.filter(r=>{
   const d=details.get(idOf(r));
   return !d||d.cachedOnly||d.error||(retryIncomplete&&!validOriginalXml(d)&&Number(r.tgtcthue||0)>0&&!d.lines?.length);
@@ -1025,36 +1052,43 @@ async function loadDetails(scopeRows=rows,{quiet=false,retryIncomplete=false,inc
  let next=0,completed=0;
  const worker=async()=>{
   for(;;){
-   if(stopped||epoch!==detailEpoch)return;
+   if(!current())return;
    const index=next++;
    if(index>=queue.length)return;
-   const row=queue[index],id=idOf(row);
+   const row=queue[index],id=idOf(row),pendingKey=JSON.stringify([scope.userId,scope.mst,epoch,id]);
    try{
-    if(!pendingDetails.has(id)){
+    if(!pendingDetails.has(pendingKey)){
      const cache=window.AutoTaxInvoiceCache;
-     const scope=localSearchScope(currentSearchMst()||govtMst);
      const request=(async()=>{
       const cached=await cache?.get(scope,row);
-      if(cached&&(validOriginalXml(cached)||!(retryIncomplete&&Number(row.tgtcthue||0)>0&&!cached.lines?.length)))return cached;
-      const fresh=await HDDT.fetchInvoice(row,()=>stopped||epoch!==detailEpoch);
-      if(!isTracuuOnly()&&!stopped&&epoch===detailEpoch)void cache?.put(scope,row,fresh).catch(()=>{});
+      if(!current())return null;
+      const canUseCloud=cloud&&Number(row.ttxly)!==6;
+      if(cached&&(validOriginalXml(cached)||(!canUseCloud&&!(retryIncomplete&&Number(row.tgtcthue||0)>0&&!cached.lines?.length))))return cached;
+      const restored=canUseCloud?await cloud.restore(scope,row,current,cloudSession,HDDT.invoiceFromXml):null;
+      if(!current())return null;
+      if(canUseCloud&&!restored&&(!govtToken||govtMst!==scope.mst))throw Error('Phiên cổng Thuế chưa sẵn sàng cho MST này.');
+      const fresh=restored||await HDDT.fetchInvoice(row,()=>!current());
+      if(!current())return null;
+      if(!isTracuuOnly())void cache?.put(scope,row,fresh).catch(()=>{});
+      if(canUseCloud&&!restored)await uploadCloudXml(cloud,scope,fresh,current);
       return fresh;
      })().then(
-      result=>{if(epoch===detailEpoch)details.set(id,result);return result},
-      error=>{if(epoch===detailEpoch)details.set(id,{error:error.message,errorStatus:Number(error.status)||null,
+      result=>{if(current()&&result)details.set(id,result);return result},
+      error=>{if(current())details.set(id,{error:error.message,errorStatus:Number(error.status)||null,
        diagnostics:{xml:error.xmlState||'unknown',detail:error.status?'HTTP_'+Number(error.status):'transport_error'}});return null}
-     ).finally(()=>{if(pendingDetails.get(id)===request)pendingDetails.delete(id)});
-     pendingDetails.set(id,request);
+     ).finally(()=>{if(pendingDetails.get(pendingKey)===request)pendingDetails.delete(pendingKey)});
+     pendingDetails.set(pendingKey,request);
     }
-    await pendingDetails.get(id);
-   }catch(error){if(epoch===detailEpoch)details.set(id,{error:error.message,errorStatus:Number(error.status)||null,
+    await pendingDetails.get(pendingKey);
+   }catch(error){if(current())details.set(id,{error:error.message,errorStatus:Number(error.status)||null,
        diagnostics:{xml:error.xmlState||'unknown',detail:error.status?'HTTP_'+Number(error.status):'transport_error'}})}
    completed++;
    if(!quiet&&epoch===detailEpoch)progress('Đã đọc '+completed+'/'+queue.length+' chi tiết hóa đơn (tối đa 3 yêu cầu song song)');
   }
  };
  await Promise.all(Array.from({length:Math.min(3,queue.length)},()=>worker()));
- if(queue.length&&epoch===detailEpoch)document.dispatchEvent(new CustomEvent('autotax-invoice-detail-changed'));
+ if(!current())return new Map();
+ if(queue.length)document.dispatchEvent(new CustomEvent('autotax-invoice-detail-changed'));
  const good=new Map();
  for(const row of scopeRows){
   const result=details.get(idOf(row));
@@ -1238,8 +1272,9 @@ async function resyncInvoices(items){
   progress('Đồng bộ XML cục bộ · '+vn(range.from)+' – '+vn(range.to)+' · '+targets.length+' hóa đơn');
   const summary=await primeInvoiceXml(targets,scope,{force:true});
   if(!sameScope())throw Error('Đã dừng đồng bộ.');
-  success=!summary.failed&&!summary.unsaved;
-  show('Đồng bộ XML: '+summary.saved+' đã lưu · '+summary.failed+' lỗi · '+summary.unsaved+' chưa lưu.',success);
+  success=!summary.failed&&!summary.unsaved&&!summary.cloudUnsynced;
+  show('Đồng bộ XML: '+summary.saved+' đã lưu · '+summary.failed+' lỗi · '+summary.unsaved+' chưa lưu.'+
+   (summary.cloudUnsynced?' '+summary.cloudUnsynced+' chưa đồng bộ Cloud.':''),success);
  }finally{busyState(false,true,success)}
 }
 async function resyncInvoice(row){return resyncInvoices([row]);}
@@ -1289,8 +1324,13 @@ window.WebInvoiceApp={
  async fetchDetail(row){
   if(!row)throw Error('Không tìm thấy hóa đơn.');
   const started=timingNow();
-  const cachedDetail=await window.AutoTaxInvoiceCache?.get?.(localSearchScope(currentSearchMst()||govtMst),row);
-  if(cachedDetail&&!cachedDetail.error){details.set(idOf(row),cachedDetail);return cachedDetail}
+  const scope=localSearchScope(currentSearchMst()||govtMst),epoch=detailEpoch;
+  const cachedDetail=await window.AutoTaxInvoiceCache?.get?.(scope,row);
+  if(epoch!==detailEpoch||account?.id!==scope.userId||normalizedMst(currentSearchMst()||govtMst)!==scope.mst)
+   throw Error('Phiên đọc chi tiết đã thay đổi.');
+  if(cachedDetail&&!cachedDetail.error&&(!cloudXml()||validOriginalXml(cachedDetail)||Number(row.ttxly)===6)){
+   details.set(idOf(row),cachedDetail);return cachedDetail
+  }
   const existing=details.get(idOf(row));
   if(existing?.error)details.delete(idOf(row));
   try{

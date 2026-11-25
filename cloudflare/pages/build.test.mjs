@@ -676,7 +676,7 @@ test('Ordinary search skips valid cached XML before requesting source details',(
  const web=read('web/web.js');
  assert.match(web,/async function search\(e,\{forceXml=false\}/);
  const cache=web.indexOf('if(validOriginalXml(cached)){summary.cached++');
- const fetch=web.indexOf('const fresh=await HDDT.fetchInvoice(row',cache);
+ const fetch=web.indexOf('await HDDT.fetchInvoice(row',cache);
  assert.ok(cache>=0&&fetch>cache);
 });
 

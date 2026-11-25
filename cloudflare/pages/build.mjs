@@ -18,6 +18,12 @@ const OUTPUT=join(ROOT,'.cloudflare-pages-dist');
 const flag=process.argv.find(x=>x.startsWith('--mode='));
 const mode=flag?.slice(7)||'staging';
 assert(['staging','production'].includes(mode),'Mode must be staging or production');
+const cloudXmlStaging=process.argv.includes('--cloud-xml-staging');
+const stagingKey=process.env.AUTOTAX_CLOUD_XML_STAGING_PUBLISHABLE_KEY||'';
+if(cloudXmlStaging){
+ assert(mode==='staging','Cloud XML pilot requires a staging build');
+ assert(/^sb_publishable_[A-Za-z0-9_-]+$/.test(stagingKey),'A staging Supabase publishable key is required');
+}
 assert(existsSync(join(SOURCE,'index.html')),'Missing docs/index.html');
 const EXT=new Set(['.html','.htm','.js','.mjs','.css','.json','.webmanifest','.svg',
  '.png','.jpg','.jpeg','.gif','.webp','.avif','.ico','.woff','.woff2',
@@ -863,6 +869,20 @@ if(mode==='staging'){
   const html=readFileSync(path,'utf8');
   assert(/<\/head>/i.test(html),'HTML missing </head>: '+file);
   writeFileSync(path,html.replace(/<\/head>/i,tag+'\n</head>'));
+ }
+ if(cloudXmlStaging){
+  const productionProject='lggtdlxztweyyzdcjkbg';
+  const productionKey='sb_publishable_AQwqzKthtToSqBVIVUy7Kw_dzNJMkIn';
+  assert(stagingKey!==productionKey,'The Cloud XML pilot requires the staging Supabase key');
+  for(const {p} of staticText){
+   if(!existsSync(p))continue;
+   const before=readFileSync(p,'utf8');
+   const after=before.replaceAll(productionProject,'vzunqerkttcctnxzmfot').replaceAll(productionKey,stagingKey);
+   if(after!==before)writeFileSync(p,after,'utf8');
+  }
+  const index=join(OUTPUT,'index.html'),html=readFileSync(index,'utf8');
+  writeFileSync(index,html.replace(/<\/head>/i,'<meta name="autotax-cloud-xml" content="staging">\n'+
+   '<script src="/web/cloud-xml-sync.js?v=20261126-cloud-xml-v1"></script>\n</head>'),'utf8');
  }
  write('robots.txt','User-agent: *\nDisallow: /\n');
  headers.push('  X-Robots-Tag: noindex, nofollow, noarchive');

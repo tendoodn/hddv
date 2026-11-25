@@ -1,0 +1,114 @@
+/* Web Cloud XML staging client. The Pages binding verifies rights on each request. */
+(() => {
+  'use strict';
+  const maxBytes = 5 * 1024 * 1024;
+  const endpoint = '/api/cloud-xml';
+  const mstPattern = /^(?:\d{10}|\d{12}|\d{13})$/;
+  const text = value => String(value ?? '').trim();
+  const normalizedMst = value => text(value).replace(/^(\d{10})-(\d{3})$/, '$1$2');
+  const number = value => text(value).replace(/^0+(?=\d)/, '');
+  const error = (message, xmlState, status) => Object.assign(Error(message), {xmlState, status});
+  function invoiceKey(row, mst) {
+    const kind = text(row.kind), form = text(row.form), series = text(row.khhdon).toUpperCase();
+    const seller = normalizedMst(row.nbmst), buyer = normalizedMst(row.nmmst);
+    const type = number(row.khmshdon), serial = number(row.shdon);
+    if (!['sold', 'purchase'].includes(kind) || !['hddt', 'mtt'].includes(form) ||
+        !/^[1-9]$/.test(type) || !/^[CK]\d{2}[TDLMNBGHX][A-Z]{2}$/.test(series) ||
+        (series[3] === 'M') !== (form === 'mtt') || !/^\d{1,8}$/.test(text(row.shdon)) ||
+        !mstPattern.test(seller) || (buyer && !mstPattern.test(buyer)) ||
+        (kind === 'sold' ? seller : buyer) !== mst) {
+      throw error('Chưa đủ định danh để kiểm tra XML Cloud.', 'cloud_identity_unavailable');
+    }
+    return [kind, form, type, series, serial, seller, buyer];
+  }
+  function checkScope(current) {
+    if (!current()) throw error('Phiên đọc XML đã thay đổi.', 'cloud_cancelled');
+  }
+  async function readBytes(response) {
+    if (!response.body) throw error('Cloud trả XML rỗng.', 'cloud_integrity');
+    const reader = response.body.getReader(), chunks = [];
+    let length = 0;
+    try {
+      for (;;) {
+        const {done, value} = await reader.read();
+        if (done) break;
+        length += value.byteLength;
+        if (length > maxBytes) {
+          await reader.cancel();
+          throw error('XML Cloud vượt giới hạn 5 MB.', 'cloud_integrity');
+        }
+        chunks.push(value);
+      }
+    } finally { reader.releaseLock(); }
+    const bytes = new Uint8Array(length);
+    let offset = 0;
+    for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+    return bytes;
+  }
+  async function request(scope, current, getSession, params, options) {
+    checkScope(current);
+    const session = await getSession();
+    checkScope(current);
+    if (session?.user?.id !== scope.userId || !session.access_token) {
+      throw error('Phiên AutoTax Cloud không còn hợp lệ.', 'cloud_denied', 401);
+    }
+    try {
+      const response = await fetch(endpoint + '?' + params, {
+        ...options, headers: {...options.headers, Authorization: 'Bearer ' + session.access_token},
+        cache: 'no-store', credentials: 'same-origin', redirect: 'error', signal: AbortSignal.timeout(8000),
+      });
+      checkScope(current);
+      return response;
+    } catch (cause) {
+      checkScope(current);
+      if (cause.xmlState) throw cause;
+      throw error('Chưa kiểm tra được trạng thái XML Cloud.', 'cloud_unavailable');
+    }
+  }
+  async function restore(scope, row, current, getSession, parse) {
+    const key = invoiceKey(row, scope.mst);
+    const params = new URLSearchParams({mst: scope.mst, identity: JSON.stringify(key)});
+    const response = await request(scope, current, getSession, params, {method: 'GET'});
+    if (response.status === 404 && (await response.json().catch(() => null))?.error === 'not_found') {
+      checkScope(current);
+      return null;
+    }
+    if (response.status !== 200) {
+      const denied = [401, 403].includes(response.status);
+      throw error(denied ? 'Tài khoản chưa có quyền đọc XML Cloud cho MST này.' :
+        'Chưa xác minh được XML trên Cloud.', denied ? 'cloud_denied' : 'cloud_unavailable', response.status);
+    }
+    const sha = response.headers.get('X-XML-SHA256') || '';
+    if (!/^[a-f0-9]{64}$/.test(sha) || !/^application\/xml(?:;|$)/i.test(response.headers.get('Content-Type') || '')) {
+      throw error('Cloud trả thông tin kiểm tra XML không hợp lệ.', 'cloud_integrity');
+    }
+    try {
+      const bytes = await readBytes(response);
+      const digest = await crypto.subtle.digest('SHA-256', bytes);
+      const calculated = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+      if (!bytes.length || calculated !== sha) throw Error('digest');
+      const xml = new TextDecoder('utf-8', {fatal: true}).decode(bytes);
+      if (/<!\s*(?:DOCTYPE|ENTITY)/i.test(xml)) throw Error('declaration');
+      const invoice = parse(xml);
+      const actual = invoiceKey({...invoice.head, kind: row.kind, form: row.form}, scope.mst);
+      if (actual.some((value, index) => value !== key[index] && !(index === 6 && key[0] === 'sold' && !key[6]))) {
+        throw Error('identity');
+      }
+      checkScope(current);
+      return {...invoice, source: 'xml', xml: bytes, files: {'invoice.xml': bytes}, diagnostics: {xml: 'cloud_restored'}};
+    } catch (cause) {
+      checkScope(current);
+      if (cause.xmlState) throw cause;
+      throw error('XML Cloud không vượt qua kiểm tra dữ liệu hóa đơn.', 'cloud_integrity');
+    }
+  }
+  async function upload(scope, bytes, current, getSession) {
+    if (!(bytes instanceof Uint8Array) || !bytes.length || bytes.length > maxBytes) return false;
+    const params = new URLSearchParams({mst: scope.mst});
+    const response = await request(scope, current, getSession, params, {
+      method: 'PUT', headers: {'Content-Type': 'application/xml'}, body: bytes,
+    });
+    return response.status === 201 || response.status === 200;
+  }
+  window.AutoTaxCloudXml = Object.freeze({restore, upload});
+})();

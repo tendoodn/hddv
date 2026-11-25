@@ -205,8 +205,8 @@ test('workerd storage and grants round trip with local D1/R2', async (t) => {
   ownerRightsBeforeRevocation = undefined;
 
   // Web already has the invoice identity from its list, but does not have the object hash.
-  const byIdentity = '&identity=' + encodeURIComponent(stored.identity);
-  const missingIdentity = '&identity=' + encodeURIComponent(stored.identity.replace('00000123', '00000124'));
+  const byIdentity = '&identity=' + encodeURIComponent(stored.identity.replace('00000123', '123'));
+  const missingIdentity = '&identity=' + encodeURIComponent(stored.identity.replace('00000123', '124'));
   assert.equal((await expectJson(await request('xml', { query: missingIdentity }), 404)).error, 'not_found');
   await expectJson(await request('xml', { account: 'unrelated', query: byIdentity }), 404);
   await expectJson(await request('xml', { query: byIdentity + '&sha256=' + sha }), 400);
@@ -223,4 +223,7 @@ test('workerd storage and grants round trip with local D1/R2', async (t) => {
   const latestObject = await db.prepare('SELECT object_key FROM objects WHERE sha256=?').bind(updated.sha256).first();
   await bucket.delete(latestObject.object_key);
   assert.equal((await expectJson(await request('xml', { query: byIdentity }), 503)).error, 'object_missing_reconcile');
+  const paddedDifferently = Buffer.from(xml.toString().replace('00000123', '00123'));
+  await expectJson(await request('xml', { body: paddedDifferently }), 201);
+  assert.equal((await expectJson(await request('xml', { query: byIdentity }), 409)).error, 'ambiguous_invoice_identity');
 });

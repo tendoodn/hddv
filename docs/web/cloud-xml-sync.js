@@ -105,10 +105,16 @@
   async function upload(scope, bytes, current, getSession) {
     if (!(bytes instanceof Uint8Array) || !bytes.length || bytes.length > maxBytes) return false;
     const params = new URLSearchParams({mst: scope.mst});
+    const sha = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), byte => byte.toString(16).padStart(2, '0')).join('');
+    checkScope(current);
     const response = await request(scope, current, getSession, params, {
       method: 'PUT', headers: {'Content-Type': 'application/xml'}, body: bytes,
     });
-    return response.status === 201 || response.status === 200;
+    if (![200, 201].includes(response.status) || !/^application\/json(?:;|$)/i.test(response.headers.get('Content-Type') || '')) return false;
+    const receipt = await response.json().catch(() => null);
+    checkScope(current);
+    return !!receipt && receipt.sha256 === sha && Number.isSafeInteger(receipt.revision) && receipt.revision > 0 &&
+      ((response.status === 201 && receipt.state === 'ready') || (response.status === 200 && receipt.state === 'unchanged'));
   }
   const identity = (scope, row) => JSON.stringify(invoiceKey(row, scope.mst));
   window.AutoTaxCloudXml = Object.freeze({identity, restore, upload});

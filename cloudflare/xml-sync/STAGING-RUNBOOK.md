@@ -1,5 +1,5 @@
 # AutoTax Cloud XML — staging access and verification
-No commands here have been run remotely on Cloudflare. No API token, private key, invoice or auth token belongs in chat, GitHub or Drive.
+See `CHECKPOINT.md` for the latest verified Cloudflare resources and tests. No API token, private key, invoice or auth token belongs in chat, GitHub or Drive.
 
 1. Use the existing Cloudflare account only after the owner approves the staging resource plan. Prefer an isolated account or scoped staging resources. Run `wrangler login` in the owner's terminal or set account-owned API token via secret environment variables `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`; verify `wrangler whoami`. For creating workers, Cloudflare Workers product Admin is required; after creation restrict to Editor for the specific staging workers. Separate direct R2/D1 creation/query permissions are needed to provision them. Never request Global API Key; restrict scope and expiration. Do not grant zone/DNS access for private staging.
 2. Install a reviewed, pinned Wrangler release from the official registry on an authenticated machine. Run the local JavaScript and SQLite checks with `bash verify-local.sh`. Check `CHECKPOINT.md` for recorded local Miniflare results and current remote verification status.
@@ -12,6 +12,8 @@ No commands here have been run remotely on Cloudflare. No API token, private key
 Before enabling the grants Worker, confirm the staging Supabase project has the RPC defined in `personal-rights.staging.sql`. Keep `autotax_cloud_private` outside the Data API's exposed schemas. Confirm anonymous execute is denied and the public wrapper is SECURITY INVOKER. With a staging fixture account, verify a valid personal MST succeeds and that the same access token gives a denial immediately after signing out. Also confirm expiry, forced reset, and invoice-only entitlement deny access. This SQL belongs to Supabase staging and is independent of the D1 migrations.
 
 ## Web staging pilot
+
+Reuse the initialized D1 database and private R2 bucket named `autotax-xml-staging` when their account, privacy settings and schema match the checkpoint. The D1 database already has migrations 001–006. Recheck the zero limits before binding private Workers.
 
 Use an Access-protected Pages preview for `feature/cloud-xml-sync`. On that preview, set the service binding `CLOUD_XML_STORAGE` to the private staging storage Worker and set `CLOUD_XML_WEB_ORIGIN` to the exact HTTPS preview origin. Enable the route with `CLOUD_XML_WEB_ENABLED=staging-approved` only after verifying those bindings and the staging Auth project.
 

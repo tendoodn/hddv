@@ -1,5 +1,13 @@
 # AutoTax Cloud XML Sync checkpoint
 
+## 2026-11-26 06:50 · Staging foundation · Asia/Ho_Chi_Minh
+
+- The owner resumed Web development after moving `/tp`, so the Automation was re-enabled on its existing schedule. The Cloudflare connector named `XML` was verified against the original account hosting Pages project `tracuuhoadon`. That account still lists the old `tp-office-preview` bucket and `tp-office-gateway` Worker. Leave both untouched.
+- Before provisioning, Cloudflare reported 681,297 payload bytes and 84 metadata bytes in Standard storage, 193 R2 operation requests in the reviewed 29-day window, and no existing D1 databases. Billing subscription read returned 403 for the connector. No plan or billing settings were changed.
+- Created dedicated APAC resources with name `autotax-xml-staging`: one R2 Standard bucket and one D1 database. Verified the bucket has r2.dev disabled and zero custom domains. Applied migrations 001–006 to the fresh D1 via the scoped Cloudflare connector. All 23 statements succeeded. Readback found 12 application tables, four triggers, foreign keys enabled, zero configured budget limits and no vaults, uploads or revisions. A synthetic batch hit `global_quota` on reservation and rolled back its preceding vault insert.
+- Tested Web code `26f4added193962f10956fa55857b813564c5218` and tests `36d411c39716562581426f200a83998adf17bf95` through checkpoint `e41b45be`. Passed 87 Web/build/sold-XML checks, 67 Worker JavaScript results, 9 SQLite tests and the local Workerd round trip. The separate PDF suite reproduced the same seven baseline failures. GitHub reported zero PR runs and no Web deployment status for the test SHA.
+- Next, bind the existing staging bucket/DB to private staging Workers, use the staging Supabase publishable key and only fixture accounts, and connect an Access-protected Pages preview. Do not reapply migrations to the initialized D1. Limits remain zero pending pilot activation; no Workers/Pages release or production change was made in this session.
+
 ## 2026-11-26 · 06:43 manual development · Asia/Ho_Chi_Minh
 
 - Web baseline was `252792879e3050dd8ddb3b934707fd55530cbb81`; current Web main observed `a72b22ec16d63e99a72d4bcb62e91eb60c6ba14f`. Web only; do not merge divergent main blindly.

@@ -105,8 +105,10 @@ function taxMode(){
 function debts(){
  head('Báo cáo công nợ','Tính từ giá trị đăng ký trừ các khoản đã thu.',newButton());
  const list=state.records, total=list.reduce((n,r)=>n+Number(r.amount),0), paid=list.reduce((n,r)=>n+Number(r.paid_amount||0),0), owed=total-paid;
- const byService=Object.keys(services).map(p=>{const rs=list.filter(r=>r.product===p);return {label:services[p],count:rs.length,total:rs.reduce((a,r)=>a+Number(r.amount),0),owed:rs.reduce((a,r)=>a+debt(r),0)}})
- $('pageBody').innerHTML='<section class="stats">'+[['Giá trị đăng ký',money(total),'Tất cả hồ sơ'],['Đã thu',money(paid),'Đã ghi nhận'],['Còn phải thu',money(owed),'Công nợ đang mở'],['Hồ sơ chưa thu đủ',V(list.filter(r=>debt(r)>0).length),'Có phát sinh công nợ']].map(([a,b,c])=>'<article class="stat"><div class="stat-label">'+a+'</div><div class="stat-value">'+b+'</div><div class="stat-note">'+c+'</div></article>').join('')+'</section><div class="panel"><div class="panel-head"><h3>Công nợ theo dịch vụ</h3></div>'+byService.map(s=>'<div class="summary-line"><span>'+E(s.label)+' · '+V(s.count)+' hồ sơ</span><strong>'+money(s.owed)+' / '+money(s.total)+'</strong></div>').join('')+'</div><div class="panel"><div class="panel-head"><h3>Danh sách còn công nợ</h3></div>'+table(list.filter(r=>debt(r)>0))+'</div>'+(!isLeader()?'<p class="small-note">CTV chỉ xem công nợ của hồ sơ do mình gửi. Trưởng nhóm chịu trách nhiệm cập nhật số tiền đã thu.</p>':'');
+ const byService=Object.keys(services).map(p=>{const rs=list.filter(r=>r.product===p);return {label:services[p],count:rs.length,total:rs.reduce((a,r)=>a+Number(r.amount),0),owed:rs.reduce((a,r)=>a+debt(r),0)}});
+ const mstMap=new Map();for(const r of list){const k=r.mst||'Chưa có MST';const s=mstMap.get(k)||{mst:k,count:0,total:0,owed:0};s.count++;s.total+=Number(r.amount);s.owed+=debt(r);mstMap.set(k,s)}
+ const byMst=[...mstMap.values()].filter(s=>s.owed>0).sort((a,b)=>b.owed-a.owed);
+ $('pageBody').innerHTML='<section class="stats">'+[['Giá trị đăng ký',money(total),'Tất cả hồ sơ'],['Đã thu',money(paid),'Đã ghi nhận'],['Còn phải thu',money(owed),'Công nợ đang mở'],['Hồ sơ chưa thu đủ',V(list.filter(r=>debt(r)>0).length),'Có phát sinh công nợ']].map(([a,b,c])=>'<article class="stat"><div class="stat-label">'+a+'</div><div class="stat-value">'+b+'</div><div class="stat-note">'+c+'</div></article>').join('')+'</section><div class="panel"><div class="panel-head"><h3>Công nợ theo dịch vụ</h3></div>'+byService.map(s=>'<div class="summary-line"><span>'+E(s.label)+' · '+V(s.count)+' hồ sơ</span><strong>'+money(s.owed)+' / '+money(s.total)+'</strong></div>').join('')+'</div><div class="panel"><div class="panel-head"><h3>Công nợ theo MST</h3></div>'+(byMst.map(s=>'<div class="summary-line"><span><strong>'+E(s.mst)+'</strong> · '+V(s.count)+' hồ sơ</span><strong>'+money(s.owed)+' / '+money(s.total)+'</strong></div>').join('')||'<div class="empty">Không có MST còn công nợ</div>')+'</div><div class="panel"><div class="panel-head"><h3>Danh sách còn công nợ</h3></div>'+table(list.filter(r=>debt(r)>0))+'</div>'+(!isLeader()?'<p class="small-note">CTV chỉ xem công nợ của hồ sơ do mình gửi. Trưởng nhóm chịu trách nhiệm cập nhật số tiền đã thu.</p>':'');
 }
 function expiry(){
  head('Báo cáo thời hạn','Gia hạn kịp thời các gói Tendoo và CKS.');
@@ -119,7 +121,7 @@ function team(){
  if(!state.member){
    $('pageBody').innerHTML='<div class="group-card"><h3>Tham gia không gian làm việc</h3><p>Chấp nhận lời mời trưởng nhóm đã gửi đến email của bạn, hoặc tạo nhóm mới nếu bạn là trưởng nhóm.</p>'+(state.invites.length?state.invites.map(i=>'<div class="summary-line"><span>Lời mời tham gia nhóm · '+E(i.email)+'</span><button class="btn primary sm" data-action="accept" data-id="'+E(i.id)+'">Tham gia</button></div>').join(''):'<p class="small-note">Chưa có lời mời đang chờ cho email này.</p>')+'<form id="createGroupForm" class="inline-form"><label>Tên nhóm mới<input required maxlength="100" name="name" placeholder="Ví dụ: Nhóm kinh doanh"></label><button class="btn primary" type="submit">Tạo nhóm</button></form></div>';return;
  }
- $('pageBody').innerHTML='<div class="panels-grid"><div class="panel"><div class="panel-head"><h3>Thông tin nhóm</h3></div><div class="summary-line"><span>Tên nhóm</span><strong>'+E(state.group.name)+'</strong></div><div class="summary-line"><span>Thành viên</span><strong>'+V(state.members.length)+'</strong></div><div class="summary-line"><span>Vai trò của bạn</span><strong>'+(isLeader()?'Trưởng nhóm':'Cộng tác viên')+'</strong></div></div><div class="panel"><div class="panel-head"><h3>Thành viên</h3></div>'+(state.members.map(m=>'<div class="summary-line"><span>'+E(m.email||m.user_id)+'</span><span class="pill '+(m.role==='leader'?'done':'neutral')+'">'+(m.role==='leader'?'Trưởng nhóm':'CTV')+'</span></div>').join('')||'<div class="empty">Không có thành viên</div>')+'</div></div>'+(isLeader()?'<div class="panel"><div class="panel-head"><div><h3>Mời cộng tác viên</h3><p>CTV tạo tài khoản với đúng email được mời, sau đó chấp nhận lời mời.</p></div></div><form id="inviteForm" class="inline-form"><label>Email cộng tác viên<input name="email" type="email" required placeholder="ctv@congty.vn" maxlength="254"></label><button type="submit" class="btn primary">Gửi lời mời</button></form><div style="margin-top:20px">'+state.invites.map(i=>'<div class="summary-line"><span>'+E(i.email)+'</span><span class="pill '+(i.status==='accepted'?'done':'wait')+'">'+(i.status==='accepted'?'Đã tham gia':'Đang chờ')+'</span></div>').join('')+'</div></div>':'');
+ $('pageBody').innerHTML='<div class="panels-grid"><div class="panel"><div class="panel-head"><h3>Thông tin nhóm</h3></div><div class="summary-line"><span>Tên nhóm</span><strong>'+E(state.group.name)+'</strong></div><div class="summary-line"><span>Thành viên</span><strong>'+V(state.members.length)+'</strong></div><div class="summary-line"><span>Vai trò của bạn</span><strong>'+(isLeader()?'Trưởng nhóm':'Cộng tác viên')+'</strong></div></div><div class="panel"><div class="panel-head"><h3>Thành viên</h3></div>'+(state.members.map(m=>'<div class="summary-line"><span>'+E(m.email||m.user_id)+'</span><span class="action-bar"><span class="pill '+(m.role==='leader'?'done':'neutral')+'">'+(m.role==='leader'?'Trưởng nhóm':'CTV')+'</span>'+(isLeader()&&m.role==='collaborator'?'<button class="btn sm danger" data-action="remove-member" data-id="'+E(m.user_id)+'" data-label="'+E(m.email||'')+'">Gỡ</button>':'')+'</span></div>').join('')||'<div class="empty">Không có thành viên</div>')+'</div></div>'+(isLeader()?'<div class="panel"><div class="panel-head"><div><h3>Mời cộng tác viên</h3><p>CTV tạo tài khoản với đúng email được mời, sau đó chấp nhận lời mời.</p></div></div><form id="inviteForm" class="inline-form"><label>Email cộng tác viên<input name="email" type="email" required placeholder="ctv@congty.vn" maxlength="254"></label><button type="submit" class="btn primary">Gửi lời mời</button></form><div style="margin-top:20px">'+state.invites.map(i=>'<div class="summary-line"><span>'+E(i.email)+'</span><span class="action-bar"><span class="pill '+(i.status==='accepted'?'done':i.status==='revoked'?'neutral':'wait')+'">'+(i.status==='accepted'?'Đã tham gia':i.status==='revoked'?'Đã thu hồi':'Đang chờ')+'</span>'+(i.status==='pending'?'<button class="btn sm ghost" data-action="revoke-invite" data-id="'+E(i.id)+'" data-label="'+E(i.email)+'">Thu hồi</button>':'')+'</span></div>').join('')+'</div></div>':'');
 }
 function render(){
  if(!state.user)return;
@@ -222,6 +224,20 @@ async function acceptInvite(id){
  const result=await request(()=>state.db.rpc('tp_accept_invite',{p_invite_id:id}));
  if(result){toast('Đã tham gia nhóm.');await reload()}
 }
+function revokeInvite(id,email){
+ if(!isLeader())return;
+ confirmBox('Thu hồi lời mời','Thu hồi lời mời gửi tới '+email+'?',async()=>{
+  const result=await request(()=>state.db.rpc('tp_revoke_invite',{p_invite_id:id}));
+  if(result){toast('Đã thu hồi lời mời.');await reload()}
+ });
+}
+function removeMember(userId,email){
+ if(!isLeader())return;
+ confirmBox('Gỡ cộng tác viên','Gỡ '+email+' khỏi nhóm? Hồ sơ CTV đã gửi vẫn được giữ lại trong nhóm.',async()=>{
+  const result=await request(()=>state.db.rpc('tp_remove_member',{p_user_id:userId}));
+  if(result){toast('Đã gỡ cộng tác viên.');await reload()}
+ });
+}
 const documents=createDocumentManager({getDb:()=>state.db,isEditable,toast,fail,confirmBox});
 function bind(){
  documents.bind();
@@ -250,6 +266,8 @@ function bind(){
   if(btn.dataset.action==='new')return openRecord();
   if(btn.dataset.action==='new-for-mst')return openRecord(undefined,btn.dataset.mst);
   if(btn.dataset.action==='accept')return acceptInvite(btn.dataset.id);
+  if(btn.dataset.action==='revoke-invite')return revokeInvite(btn.dataset.id,btn.dataset.label);
+  if(btn.dataset.action==='remove-member')return removeMember(btn.dataset.id,btn.dataset.label);
   actionRecord(btn.dataset.action,btn.dataset.id);
  });
  $('pageHead').addEventListener('click',ev=>{if(ev.target.closest('[data-action="new"]'))openRecord()});

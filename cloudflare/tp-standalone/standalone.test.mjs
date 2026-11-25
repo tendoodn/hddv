@@ -36,6 +36,9 @@ test('the gateway forwards only TP routes and hides the upstream from the browse
   });
   assert.equal((await gateway.fetch(new Request(publicOrigin+'/tp-bogus'),env)).status,404);
   assert.equal((await gateway.fetch(new Request(publicOrigin+'/'),env)).status,404);
+  const www = await gateway.fetch(new Request('https://www.tracuuhoadon.top/tp/'),env);
+  assert.equal(www.status,308);
+  assert.equal(www.headers.get('Location'),publicOrigin+'/tp/');
   const redirect = await gateway.fetch(new Request(publicOrigin+'/tp?check=1'),env);
   assert.equal(redirect.status,308);
   assert.equal(redirect.headers.get('Location'),'/tp/?check=1');

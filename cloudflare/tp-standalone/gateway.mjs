@@ -1,10 +1,17 @@
 export default {
   async fetch(request, env) {
     const source = new URL(request.url);
-    if (source.origin !== env.TP_PUBLIC_ORIGIN ||
-        (source.pathname !== '/tp' && !source.pathname.startsWith('/tp/'))) {
+    if (source.pathname !== '/tp' && !source.pathname.startsWith('/tp/')) {
       return new Response(null, {status: 404});
     }
+    const canonical = new URL(env.TP_PUBLIC_ORIGIN);
+    if (source.origin === canonical.protocol + '//www.' + canonical.host) {
+      return new Response(null, {
+        status: 308,
+        headers: {Location: new URL(source.pathname + source.search, canonical).href, 'Cache-Control': 'no-store'}
+      });
+    }
+    if (source.origin !== canonical.origin) return new Response(null, {status: 404});
     if (!env.TP_ORIGIN_TOKEN || !env.TP_UPSTREAM_URL) {
       return new Response('TP Office gateway is not configured', {status: 503});
     }
@@ -30,6 +37,7 @@ export default {
     const outputHeaders = new Headers(response.headers);
     outputHeaders.delete('Set-Cookie');
     outputHeaders.set('Cache-Control','no-store');
+    outputHeaders.set('X-TP-Deployment','standalone');
     const location = outputHeaders.get('Location');
     if (location) {
       const destination = new URL(location, target);

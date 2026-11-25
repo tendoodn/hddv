@@ -43,7 +43,10 @@ Auth redirect URLs stay the same.
 4. In the old account add exactly two Workers routes
    `tracuuhoadon.top/tp` and `tracuuhoadon.top/tp/*` to
    `tp-office-gateway`. Do not use `tracuuhoadon.top/tp*`, which catches
-   unrelated paths. Keep the root site's DNS and configuration as they were.
+   unrelated paths. If the old Pages project also serves `www`, route only
+   `www.tracuuhoadon.top/tp` and `www.tracuuhoadon.top/tp/*` to the gateway
+   so those aliases redirect to the canonical hostname. Keep the root site's
+   DNS and configuration as they were.
 5. Verify the live `/tp/` login, one private file read/write/delete,
    forbidden access, HSTP recovery redirect, and the AutoTax root,
    `/pdf/` and `/baogia/` paths. Keep the source bucket as a private rollback

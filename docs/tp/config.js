@@ -4,5 +4,5 @@
 window.TP_CONFIG = Object.freeze({
   url: 'https://qzqpsnbdyyginlplhacd.supabase.co',
   publishableKey: '',
-  wasmAvailable: false // set true only after /tp/engine.wasm is compiled and published
+  wasmAvailable: true
 });

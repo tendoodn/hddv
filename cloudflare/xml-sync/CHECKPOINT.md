@@ -1,5 +1,11 @@
 # AutoTax Cloud XML Sync checkpoint
 
+## 2026-11-26 06:00 · Web pilot follow-up · Asia/Ho_Chi_Minh
+
+- Latest tested Web commit on `tendoodn/hddv:feature/cloud-xml-sync` is `c2ce94de905f04a39f009ef0699cc7d8219cf5df`. Concurrent background XML sync and detail reads now share one in-flight operation per account, MST, search epoch and canonical invoice identity. The reproduced sequence of two Cloud reads, two Tax downloads and two Cloud writes became one of each on a confirmed miss. A shared failed Cloud check is released for a later retry without calling Tax.
+- Verified 86 Web build, browser-flow and sold-XML results, 67 Worker JavaScript results and 9 SQLite tests. The local staging build and the Chromium Pages/IndexedDB restoration check passed. The separate PDF-source regression had the same 7 failures as the recorded baseline. GitHub reported zero PR workflow runs and no Web/Cloud XML deployment status for this SHA.
+- No Cloudflare staging credentials or identity were available. The user confirmed an existing R2 bucket for `/tp`. Before setting a nonzero AutoTax budget, verify remaining storage and operation allowance for the shared Cloudflare account and use a dedicated private bucket. No remote resources or billing were changed.
+
 ## Web pilot integration · 2026-11-26 · Asia/Ho_Chi_Minh
 
 - Latest tested code commit on `tendoodn/hddv:feature/cloud-xml-sync` is `5ed74e53f2bbdc3e3d8f9781f8e240c237fcc2a9`. The default-disabled Web pilot connects `primeInvoiceXml` and `loadDetails` to the same-origin Pages bridge and private Cloud XML Worker. Local IndexedDB originals retain precedence during normal reads. A Cloud hit is byte- and identity-verified and restored using the Web XML parser. Only an authorized, exact Cloud miss permits the existing Tax XML download. The bridge admits create-only uploads and manual sync can reuse a local original after a confirmed miss.

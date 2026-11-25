@@ -81,6 +81,7 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox}){
        const present=kinds.has(x.kind);
        return '<div class="summary-line document-row"><span>'+esc(x.label)+'<small>'+(present?'Đã lưu riêng tư':'Chưa tải lên')+'</small></span><div class="action-bar">'+
          (present?'<button class="btn sm ghost" data-doc-action="view" data-kind="'+x.kind+'">Xem</button>':'')+
+         (isEditable(r)?'<button class="btn sm" data-doc-action="replace" data-kind="'+x.kind+'">'+(present?'Thay thế':'Tải lên')+'</button>':'')+
          (present&&isEditable(r)?'<button class="btn sm danger" data-doc-action="remove" data-kind="'+x.kind+'">Gỡ</button>':'')+'</div></div>';
      }).join('');
    }catch(e){$('documentsList').textContent='Không đọc được tài liệu.';fail(e)}
@@ -103,6 +104,11 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox}){
      anchor.href=url;anchor.target='_blank';anchor.rel='noopener noreferrer';
      anchor.click();
      setTimeout(()=>URL.revokeObjectURL(url),120000);
+   }else if(action==='replace'&&isEditable(r)){
+     picker.dataset.kind=kind;
+     picker.accept=kind==='gpkd'?'image/jpeg,image/png,image/webp,application/pdf':'image/jpeg,image/png,image/webp';
+     picker.value='';
+     picker.click();
    }else if(action==='remove'&&isEditable(r)){
      confirmBox('Gỡ giấy tờ','Xóa '+TYPES.find(x=>x.kind===kind).label+' khỏi hồ sơ?',async()=>{
        const {error}=await storage().remove([path(r,kind)]);
@@ -112,7 +118,21 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox}){
      });
    }
  }
+ // One hidden picker for replacing a single side/document from the dialog.
+ const picker=document.createElement('input');
+ picker.type='file';picker.hidden=true;
+ async function replaceChosen(){
+   const file=picker.files?.[0],kind=picker.dataset.kind,r=current;
+   if(!file||!r||!isEditable(r)||!TYPES.some(x=>x.kind===kind))return;
+   const contentType=await detectMime(file,kind);
+   const {error}=await storage().upload(path(r,kind),file,{upsert:true,contentType,cacheControl:'0'});
+   if(error)throw error;
+   toast('Đã cập nhật '+TYPES.find(x=>x.kind===kind).label+'.');
+   if(modal.open&&current?.id===r.id)await renderList(r);
+ }
  function bind(){
+   modal.appendChild(picker);
+   picker.addEventListener('change',()=>void replaceChosen().catch(fail).finally(()=>{picker.value=''}));
    for(const input of form.querySelectorAll('input[type=file]'))input.addEventListener('change',refreshLabels);
    $('closeDocuments').addEventListener('click',()=>modal.close());
    modal.addEventListener('close',()=>{current=null});

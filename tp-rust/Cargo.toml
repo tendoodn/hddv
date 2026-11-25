@@ -14,3 +14,6 @@ opt-level = "z"
 lto = true
 strip = "symbols"
 codegen-units = 1
+
+[profile.dev]
+panic = "abort"

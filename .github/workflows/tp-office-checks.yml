@@ -45,6 +45,8 @@ jobs:
         run: |
           rustup toolchain install stable --profile minimal --target wasm32-unknown-unknown
           rustup default stable
+      - name: Test TP Rust engine natively
+        run: cargo test --manifest-path tp-rust/Cargo.toml
       - name: Compile TP Rust calculation engine
         run: bash tp-rust/build.sh
       - name: Verify WASM ABI and examples

@@ -1,10 +1,10 @@
 // TP Office deterministic calculations.
 // Pure Rust/WebAssembly, no access to Supabase, auth, DOM, or CCCD.
-#![no_std]
+#![cfg_attr(not(test), no_std)]
 
-use core::panic::PanicInfo;
+#[cfg(not(test))]
 #[panic_handler]
-fn panic(_: &PanicInfo<'_>) -> ! { loop {} }
+fn panic(_: &core::panic::PanicInfo<'_>) -> ! { loop {} }
 
 fn leap(year:i32)->bool { year % 4 == 0 && (year % 100 != 0 || year % 400 == 0) }
 
@@ -66,3 +66,21 @@ pub extern "C" fn tp_days_between(from_yyyymmdd:i32,to_yyyymmdd:i32)->i32{
 // Exposed for smoke tests, not a backend authorization check.
 #[no_mangle]
 pub extern "C" fn tp_engine_version()->i32 { 1 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn matches_js_fallback() {
+        assert_eq!(tp_engine_version(), 1);
+        assert_eq!(tp_debt_vnd(500_000, 300_000), 200_000);
+        assert_eq!(tp_debt_vnd(100, 300), 0);
+        assert_eq!(tp_debt_vnd(-1, 0), -1);
+        assert_eq!(tp_expiry_yyyymmdd(20240229, 1), 20250228);
+        assert_eq!(tp_expiry_yyyymmdd(20240229, 2), 20260228);
+        assert_eq!(tp_expiry_yyyymmdd(20240229, 4), 0);
+        assert_eq!(tp_days_between(20240228, 20240301), 2);
+        assert_eq!(tp_days_between(20230228, 20230301), 1);
+        assert_eq!(tp_days_between(20230230, 20230301), i32::MIN);
+    }
+}

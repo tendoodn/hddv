@@ -5,7 +5,7 @@
 (()=>{
  'use strict';
  const normalizeEmail=value=>String(value||'').trim().toLowerCase();
- const validEmail=value=>/^[^@\s]+@(gmail\.com|hotmail\.com|yahoo\.com|yahoo\.com\.vn)$/i.test(normalizeEmail(value));
+ const validEmail=value=>/^[^@\s]+@gmail\.com$/i.test(normalizeEmail(value));
  const normalizeName=value=>String(value||'').trim().replace(/\s+/g,' ');
  function message(error, fallback='Không thực hiện được thao tác. Vui lòng thử lại.'){
   const raw=String(error?.code||'')+' '+String(error?.message||error?.msg||error?.error_description||error?.error||error||'');
@@ -41,7 +41,7 @@
  const duplicateSignup=data=>!!(data?.user&&Array.isArray(data.user.identities)&&!data.user.identities.length);
  function validateSignup({name,email,password,confirmPassword}){
   if(normalizeName(name).length<2||normalizeName(name).length>100)return 'Tên người dùng phải từ 2 đến 100 ký tự.';
-  if(!validEmail(email))return 'Chỉ hỗ trợ đăng ký bằng Gmail, Hotmail hoặc Yahoo Mail.';
+  if(!validEmail(email))return 'Chỉ hỗ trợ đăng ký bằng địa chỉ Gmail (@gmail.com).';
   if(String(password||'').length<8||String(password||'').length>128)return 'Mật khẩu phải từ 8 đến 128 ký tự.';
   if(confirmPassword!==undefined&&password!==confirmPassword)return 'Hai lần nhập mật khẩu không khớp.';
   return '';

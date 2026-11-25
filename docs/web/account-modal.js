@@ -222,7 +222,7 @@ $('webSignupForm').addEventListener('submit',async e=>{
 $('webForgotForm').addEventListener('submit',async e=>{
  e.preventDefault();
  const btn=$('webForgotSubmit'),email=$('webForgotEmail').value.trim().toLowerCase();
- if(!allowedEmail(email))return message('webForgotStatus','Nhập email đã đăng ký (Gmail, Hotmail hoặc Yahoo).',true);
+ if(!allowedEmail(email))return message('webForgotStatus','Nhập địa chỉ email đã đăng ký.',true);
  btn.disabled=true;message('webForgotStatus');
  try{
   const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo:'https://tracuuhoadon.top/signin/?type=recovery'});

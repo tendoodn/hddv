@@ -626,7 +626,7 @@ test('R120b monthly Free quota filters server results and revalidates cached row
 
 test('OTP signup/recovery use the existing Auth provider and versioned asset',()=>{
  const auth=read('signin/r28/signin-auth-v1.js'), page=read('xac-nhan/index.html');
- assert.match(read('signin/index.html'),/signin-auth-v1\.js\?v=20261125-r124/);
+ assert.match(read('signin/index.html'),/signin-auth-v1\.js\?v=20261125-r125/);
  assert.match(auth,/openOtp\(email,'email'\)/);
  assert.match(auth,/openOtp\(email,'recovery'\)/);
  assert.match(page,/auth\.verifyOtp\(/);
@@ -684,8 +684,8 @@ test('R124 unverified login offers OTP resend and provider-specific mail popup',
  const auth=read('signin/r28/signin-auth-v1.js'),html=read('signin/index.html'),css=read('signin/r45-scene-fit.css');
  assert.match(html,/id="webLoginRecoveryActions"[^>]*hidden/);
  assert.match(html,/id="webLoginOpenEmail"/);
- for(const host of ['mail.google.com','outlook.live.com','mail.yahoo.com'])assert.ok(auth.includes(host));
- assert.match(auth,/window\.open\(url,'_blank','popup,width=780,height=620,noopener,noreferrer'/);
+ assert.ok(auth.includes('mail.google.com'));assert.doesNotMatch(auth,/outlook\.live\.com|mail\.yahoo\.com/);
+ assert.match(auth,/window\.open\('https:\/\/mail\.google\.com\/mail\/','_blank','popup,width=780,height=620,noopener,noreferrer'/);
  assert.match(css,/font-size:22\.06px!important/);
  assert.match(read('password-toggle.js'),/button\.tabIndex=-1/);
  new Function(auth);new Function(read('password-toggle.js'));
@@ -699,3 +699,5 @@ test('R124 ledger choice popovers follow their column and retain exclusive squar
  assert.match(read('web/premium-workspace-v2.css'),/body>main.wrap>\.autotax-guide\{width:100%!important;max-width:none!important/);
  new Function(js);
 });
+
+test('R125 Gmail-only new signup, Gmail popup and neutral account copy',()=>{const auth=read('signin/r28/signin-auth-v1.js'),html=read('signin/index.html'),flow=read('account-flow.js');assert.match(html,/>Kiểm tra Gmail<\/button>/);assert.doesNotMatch(auth,/Anh có thể/);assert.match(flow,/Chỉ hỗ trợ đăng ký bằng địa chỉ Gmail/);const sandbox={};new Function('window',flow)(sandbox);assert.equal(sandbox.AutoTaxAccountFlow.validEmail('example@gmail.com'),true);assert.equal(sandbox.AutoTaxAccountFlow.validEmail('example@hotmail.com'),false);});

@@ -123,7 +123,7 @@
  function displaySession(user){
   if(!user?.id)return false;
   if(passwordRecovery){resetView();return true}
-  if(manualRecovery){message('webLoginStatus','Phiên đăng nhập cũ vẫn được lưu. Anh có thể đăng nhập lại hoặc chọn Đăng xuất phiên bị kẹt bên dưới.');return true}
+  if(manualRecovery){message('webLoginStatus','Phiên đăng nhập cũ vẫn được lưu. Bạn có thể đăng nhập lại hoặc chọn Đăng xuất phiên bị kẹt bên dưới.');return true}
   proceed();return true;
  }
  document.querySelectorAll('[data-auth-back]').forEach(btn=>btn.addEventListener('click',()=>{
@@ -219,7 +219,7 @@
  $('webForgotForm')?.addEventListener('submit',async event=>{
   event.preventDefault();
   const email=$('webForgotEmail').value.trim().toLowerCase(),btn=$('webForgotSubmit');
-  if(!allowedEmail(email))return message('webForgotStatus','Email phải là Gmail, Hotmail hoặc Yahoo.',true);
+  if(!allowedEmail(email))return message('webForgotStatus','Nhập địa chỉ email đã đăng ký.',true);
   if(btn.disabled)return;btn.disabled=true;
   try{
    const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo:redirectTo+'?type=recovery'});
@@ -255,7 +255,7 @@
  });
  loginView();
  client.auth.getSession().then(({data,error})=>{
-  if(error){message('webLoginStatus','Không khôi phục được phiên đăng nhập. Anh có thể đăng nhập lại.',true);return}
+  if(error){message('webLoginStatus','Không khôi phục được phiên đăng nhập. Bạn có thể đăng nhập lại.',true);return}
   if(data?.session?.user&&!loginPending&&!signupPending)displaySession(data.session.user);
  }).catch(()=>message('webLoginStatus','Không thể kiểm tra phiên đăng nhập. Vui lòng thử lại.',true));
 })();

@@ -202,7 +202,7 @@
  function displaySession(user){
   if(!user?.id)return false;
   if(passwordRecovery){resetView();return true}
-  if(manualRecovery){if(new URLSearchParams(location.search).get('otp_reset')!=='done')message('webLoginStatus','Phiên đăng nhập cũ vẫn được lưu. Anh có thể đăng nhập lại hoặc chọn Đăng xuất phiên bị kẹt bên dưới.');return true}
+  if(manualRecovery){if(new URLSearchParams(location.search).get('otp_reset')!=='done')message('webLoginStatus','Phiên đăng nhập cũ vẫn được lưu. Bạn có thể đăng nhập lại hoặc chọn Đăng xuất phiên bị kẹt bên dưới.');return true}
   proceed(user);return true;
  }
  document.querySelectorAll('[data-auth-back]').forEach(btn=>btn.addEventListener('click',()=>{
@@ -283,11 +283,7 @@
   finally{signupPending=false;btn.disabled=false}
  });
  $('webLoginOpenEmail')?.addEventListener('click',()=>{
-  const email=$('webLoginEmail').value.trim().toLowerCase();
-  const domain=email.split('@')[1]||'';
-  const url=domain==='gmail.com'?'https://mail.google.com/mail/':domain==='hotmail.com'?'https://outlook.live.com/mail/':/^yahoo\.com(?:\.vn)?$/.test(domain)?'https://mail.yahoo.com/':'';
-  if(!url)return message('webLoginStatus','Nhập địa chỉ email đã đăng ký để mở hộp thư.',true);
-  window.open(url,'_blank','popup,width=780,height=620,noopener,noreferrer');
+  window.open('https://mail.google.com/mail/','_blank','popup,width=780,height=620,noopener,noreferrer');
  });
  $('webLoginResend')?.addEventListener('click',async()=>{
   const email=$('webLoginEmail').value.trim().toLowerCase(),btn=$('webLoginResend');
@@ -304,7 +300,7 @@
  $('webForgotForm')?.addEventListener('submit',async event=>{
   event.preventDefault();
   const email=$('webForgotEmail').value.trim().toLowerCase(),btn=$('webForgotSubmit');
-  if(!allowedEmail(email))return message('webForgotStatus','Email phải là Gmail, Hotmail hoặc Yahoo.',true);
+  if(!allowedEmail(email))return message('webForgotStatus','Nhập địa chỉ email đã đăng ký.',true);
   if(btn.disabled||otpRequestPending)return;btn.disabled=true;otpRequestPending=true;
   try{
    const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo:redirectTo+'?type=recovery'});
@@ -343,7 +339,7 @@
  loginView();
  if(new URLSearchParams(location.search).get('otp_reset')==='done')message('webLoginStatus','Đã đổi mật khẩu. Vui lòng đăng nhập bằng mật khẩu mới.');
  client.auth.getSession().then(({data,error})=>{
-  if(error){message('webLoginStatus','Không khôi phục được phiên đăng nhập. Anh có thể đăng nhập lại.',true);return}
+  if(error){message('webLoginStatus','Không khôi phục được phiên đăng nhập. Bạn có thể đăng nhập lại.',true);return}
   if(data?.session?.user&&!loginPending&&!signupPending&&!otpBusy&&!otpEmail&&!otpRequestPending)displaySession(data.session.user);
  }).catch(()=>message('webLoginStatus','Không thể kiểm tra phiên đăng nhập. Vui lòng thử lại.',true));
 })();

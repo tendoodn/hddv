@@ -5640,14 +5640,14 @@ html[data-at-theme="dark"] #goi .text-amber-300 {
 <span class="signin-help">Sử dụng mật khẩu riêng của AutoTax, không phải mật khẩu cổng Thuế.</span>
 <p id="webLoginStatus" class="web-dialog-status" hidden role="status" aria-live="polite"></p>
 <button id="webLoginSubmit" class="signin-submit" type="submit">Đăng nhập <svg class="icon"><use href="#i-arrow"/></svg></button>
-<div id="webLoginRecoveryActions" class="at-login-recovery-actions" hidden><button id="webLoginResend" type="button" class="auth-resend">Gửi lại OTP</button><button id="webLoginOpenEmail" type="button" class="auth-resend">Chuyển đến Email</button></div>
+<div id="webLoginRecoveryActions" class="at-login-recovery-actions" hidden><button id="webLoginResend" type="button" class="auth-resend">Gửi lại OTP</button><button id="webLoginOpenEmail" type="button" class="auth-resend">Kiểm tra Gmail</button></div>
 </form>
 <section id="webSignupDialog" class="at-auth-panel at-signup-dialog" aria-labelledby="webSignupTitle" hidden>
     <form id="webSignupForm">
      <div class="web-dialog-head"><h2 id="webSignupTitle">Đăng ký</h2><button type="button" data-auth-back aria-label="Quay lại đăng nhập">←</button></div>
      <div class="at-signup-field"><label for="webSignupName">Tên người dùng *</label><input id="webSignupName" required type="text" minlength="2" maxlength="100" autocomplete="name" placeholder="Tên hiển thị"></div>
      <div class="at-signup-field"><label for="webSignupUsername">Tên đăng nhập *</label><input id="webSignupUsername" type="text" required minlength="4" maxlength="32" autocomplete="off" spellcheck="false" placeholder="Ví dụ: nguyenvana" pattern="[a-z][a-z0-9]{3,31}"></div>
-     <div class="at-signup-field at-signup-field--email"><label for="webSignupEmail">Địa chỉ email *</label><input id="webSignupEmail" required type="email" autocomplete="email" placeholder="ten@gmail.com"></div>
+     <div class="at-signup-field at-signup-field--email"><label for="webSignupEmail">Địa chỉ Gmail *</label><input id="webSignupEmail" required type="email" pattern="[^@\s]+@gmail\.com" title="Chỉ hỗ trợ đăng ký bằng Gmail" autocomplete="email" placeholder="ten@gmail.com"></div>
      <div class="at-signup-field"><label for="webSignupPassword">Mật khẩu AutoTax *</label><span class="at-password-reveal"><input id="webSignupPassword" type="password" required minlength="8" maxlength="128" autocomplete="new-password" placeholder="Tối thiểu 8 ký tự"><button type="button" class="at-password-eye" tabindex="-1" data-password-target="webSignupPassword" aria-label="Hiện mật khẩu" aria-pressed="false">Hiện</button></span></div>
      <div class="at-signup-field"><label for="webSignupConfirm">Xác nhận mật khẩu *</label><span class="at-password-reveal"><input id="webSignupConfirm" type="password" required minlength="8" maxlength="128" autocomplete="new-password" placeholder="Nhập lại mật khẩu"><button type="button" class="at-password-eye" tabindex="-1" data-password-target="webSignupConfirm" aria-label="Hiện mật khẩu" aria-pressed="false">Hiện</button></span></div>
      <p class="autotax-identity-hint" role="note">Đặt mật khẩu riêng cho AutoTax, không dùng mật khẩu Gmail hoặc cổng Thuế. <a href="/chinh-sach-bao-mat/">Chính sách bảo mật</a>.</p>
@@ -6416,8 +6416,8 @@ html[data-at-theme="dark"] #goi .text-amber-300 {
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.76.1/dist/umd/supabase.js"></script>
 <script>if(!window.supabase){document.write('<scr'+'ipt src="https://unpkg.com/@supabase/supabase-js@2.76.1/dist/umd/supabase.js"></scr'+'ipt>')}</script>
-<script src="/account-flow.js?v=20261107pass8"></script>
+<script src="/account-flow.js?v=20261125-r125"></script>
 <script src="/auth-extension-bridge.js?v=1.2.30.4.12"></script>
-<script src="/signin/r28/signin-auth-v1.js?v=20261125-r124"></script>
+<script src="/signin/r28/signin-auth-v1.js?v=20261125-r125"></script>
 </body>
 </html>

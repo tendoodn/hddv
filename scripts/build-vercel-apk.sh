@@ -65,7 +65,7 @@ for edition in lite full; do
   input="$BL/$edition/release/app-$edition-release-unsigned.apk"
   [[ -s "$input" ]] || { echo "Missing unsigned $edition APK";exit 33;}
   "$ALIGN" -f -p 4 "$input" "$WORK/$edition-aligned.apk"
-  if [[ "$edition" == lite ]]; then name="AutoTax_Lite_V1.2.30.2.apk";else name="AutoTax_V1.2.30.2.apk";fi
+  if [[ "$edition" == lite ]]; then name="AutoTax_Lite_V1.3.0.3.b.apk";else name="AutoTax_V1.3.0.3.b.apk";fi
   "$SIGN" sign --key "$WORK/private-key.pem" --cert "$WORK/signing-cert.pem" \
     --out "$ROOT/apk-dist/$name" "$WORK/$edition-aligned.apk"
   "$SIGN" verify --verbose --print-certs "$ROOT/apk-dist/$name" | grep -E 'Verified|certificate SHA-256 digest' || exit 35
@@ -77,12 +77,12 @@ for apk in "$ROOT/apk-dist/"*.apk; do
   base64 -w 0 "$apk" > "$apk.b64.txt"
   sha256sum "$apk" | awk '{print $1}' > "$apk.sha256"
 done
-echo 'Signed APK release 1.2.30.2 generated for both editions.'
+echo 'Signed APK release 1.3.0.3.b generated for both editions.'
 cat > "$ROOT/apk-dist/index.html" <<'HTML'
-<!doctype html><html lang="vi"><meta charset="utf-8"><title>AutoTax 1.2.30.2 – APK</title>
-<h1>AutoTax Android 1.2.30.2</h1>
+<!doctype html><html lang="vi"><meta charset="utf-8"><title>AutoTax 1.3.0.3.b – APK</title>
+<h1>AutoTax Android 1.3.0.3.b</h1>
 <p>Hai tệp APK ký cùng chứng chỉ chính thức:</p><ul>
-<li><a href="AutoTax_V1.2.30.2.apk">AutoTax đầy đủ</a></li>
-<li><a href="AutoTax_Lite_V1.2.30.2.apk">AutoTax Lite</a></li>
+<li><a href="AutoTax_V1.3.0.3.b.apk">AutoTax đầy đủ</a></li>
+<li><a href="AutoTax_Lite_V1.3.0.3.b.apk">AutoTax Lite</a></li>
 </ul></html>
 HTML

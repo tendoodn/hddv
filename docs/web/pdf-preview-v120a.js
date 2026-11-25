@@ -180,7 +180,7 @@
    }catch{}
    filename=sourceMode?(canonicalPdf&&source?.sourceOriginal===true?canonicalPdf:sourceFile):
     canonicalPdf||sourceFile;
-   captureFilename=canonicalPng||'hoa_don_PNG_Dung_Lai.png';
+   captureFilename=canonicalPng||'hoa_don_KhongRoNgayKy.png';
    url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));
    // Mobile Chromium frequently has no PDF iframe plugin. Render every page
    // with PDF.js onto HTML canvas so it also works in Android browsers.

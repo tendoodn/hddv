@@ -653,3 +653,12 @@ test('OTP is the existing fourth auth swipe screen, not a route redirect',()=>{
  assert.match(auth,/otpRecoveryVerified&&otpRecoveryClient/);
  assert.doesNotMatch(auth,/location\.assign\(target\.pathname/);
 });
+
+test('R122 auth field borders fit without moving the form or pinned heading',()=>{
+ const css=read('signin/r45-scene-fit.css');
+ assert.match(css,/\.at-auth-swipe-viewport input:not\(\[type="checkbox"\]\)/);
+ assert.match(css,/width:calc\(100% - 6px\)!important;max-width:calc\(100% - 6px\)!important/);
+ assert.match(css,/margin-inline:auto!important/);
+ assert.match(css,/\.at-auth-pinned-head>button#atAuthPinnedBack\{\s*scale:\.85;transform-origin:center center/);
+ assert.match(read('signin/index.html'),/r45-scene-fit\.css\?v=20261125-auth-fit-r122/);
+});

@@ -224,7 +224,7 @@ for(const scene of ['dang-nhap','trang-chu','ai-tendoo','tinh-nang','giai-phap',
  assert(signinR28Html.includes('id="'+scene+'"'),'R28 story scene removed: '+scene);
 }
 for(const asset of ['r45-scene-fit.css','r45-pdf-engine.js']){
- const query=asset==='r45-scene-fit.css'?'20261123-scenes-r61':'20261123-r45';
+ const query=asset==='r45-scene-fit.css'?'20261125-auth-fit-r122':'20261123-r45';
  assert(signinR28Html.includes('/signin/'+asset+'?v='+query),
   'R45 scene/preview asset missing: '+asset);
 }

@@ -247,6 +247,23 @@ html.at-signin-page #pdf-source .pdf-demo .flow-node{
 /* R61: keep all auth form heights stable while exposing their password. */
 html.at-signin-page .at-password-reveal{display:block;position:relative;width:100%;min-width:0}
 html.at-signin-page .at-password-reveal>input{display:block;width:100%!important;padding-right:53px!important}
+/* R122: shrink controls symmetrically inside the fixed swipe viewport.
+   Do not move form/paper/header anchors, labels or animation. */
+html.at-signin-page #webLoginDialog .at-auth-swipe-viewport input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+html.at-signin-page #webLoginDialog .at-auth-swipe-viewport .at-password-reveal{
+ box-sizing:border-box!important;width:calc(100% - 6px)!important;max-width:calc(100% - 6px)!important;min-width:0!important;
+ margin-inline:auto!important;
+}
+html.at-signin-page #webLoginDialog .at-auth-swipe-viewport .at-password-reveal>input{
+ width:100%!important;max-width:100%!important;margin-inline:0!important;
+}
+html.at-signin-page #webLoginDialog .at-auth-swipe-viewport input:not([type="checkbox"]):not([type="radio"]):focus-visible{
+ outline-offset:-2px!important;
+}
+html.at-signin-page #webLoginDialog .at-auth-pinned-head>button#atAuthPinnedBack{
+ scale:.85;transform-origin:center center;box-sizing:border-box!important;
+ outline-offset:-2px!important;
+}
 html.at-signin-page .at-password-reveal>.at-password-eye{
  position:absolute;top:50%;right:8px;transform:translateY(-50%);
  min-width:40px;min-height:32px;padding:4px 5px;z-index:2;

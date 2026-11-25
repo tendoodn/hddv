@@ -38,7 +38,7 @@
   </div>
 </section>
 <div id="appPage" class="app-page" hidden>
-  <aside class="sidebar">
+  <aside class="sidebar" id="appSidebar">
     <a href="/tp/" class="brand" aria-label="TP Office"><span class="mark">TP<span>.</span></span><span class="brand-caption"><b>TP Office</b><small>QUẢN LÝ NỘI BỘ</small></span></a>
     <div class="nav-caption">KHÔNG GIAN LÀM VIỆC</div>
     <nav id="sideNav" aria-label="Điều hướng">
@@ -46,6 +46,8 @@
       <button class="nav-link" data-view="records"><span class="nav-icon">▤</span> Hồ sơ đăng ký</button>
       <button class="nav-link" data-view="tax"><span class="nav-icon">⌗</span> Hồ sơ theo MST</button>
       <button class="nav-link" data-view="debts"><span class="nav-icon">◴</span> Công nợ</button>
+      <button class="nav-link" data-view="handover"><span class="nav-icon" aria-hidden="true">↔</span> Bàn giao công nợ</button>
+      <button class="nav-link" data-view="mysign"><span class="nav-icon" aria-hidden="true">▣</span> MySign trường học</button>
       <button class="nav-link" data-view="expiry"><span class="nav-icon">▣</span> Thời hạn gói</button>
       <button class="nav-link" data-view="team"><span class="nav-icon">♧</span> Nhóm & thành viên</button>
     </nav>
@@ -53,7 +55,8 @@
   </aside>
   <div class="workspace">
     <header class="topbar">
-      <div><div class="breadcrumb">TP OFFICE <span>/</span> <span id="currentLocation">TỔNG QUAN</span></div><b id="welcome">Xin chào</b></div>
+      <button type="button" class="btn ghost" id="toggleSidebar" aria-controls="appSidebar" aria-expanded="true">Ẩn menu</button>
+      <div class="top-location"><div class="breadcrumb">TP OFFICE <span>/</span> <span id="currentLocation">TỔNG QUAN</span></div><b id="welcome">Xin chào</b></div>
       <div class="top-actions"><span id="roleTag" class="role-tag"></span><span id="userEmail" class="top-email"></span><button type="button" class="btn ghost" id="logoutBtn">Đăng xuất</button></div>
     </header>
     <main class="content">
@@ -76,6 +79,8 @@
       <label id="quantityWrap" hidden>Số tờ <select name="invoice_quantity"><option>300</option><option>500</option><option>1000</option><option>2000</option><option>3000</option><option>5000</option><option>10000</option><option>20000</option></select></label>
       <label>Số tiền (VNĐ) <input name="amount" type="number" min="0" step="1" required placeholder="0"></label>
       <label id="paidWrap" hidden>Đã thu (VNĐ) <input name="paid_amount" type="number" min="0" step="1" value="0"></label>
+      <label id="collectorWrap" hidden>Giao cho CTV thu tiền <select name="collector_id" id="collectorField"></select></label>
+      <label id="handedWrap" hidden>Đã bàn giao cho trưởng nhóm (VNĐ) <input name="handed_amount" type="number" min="0" max="9007199254740991" step="1" value="0"></label>
       <label id="connectedWrap" hidden>Ngày đấu nối <input name="connected_at" type="date"></label>
       <label class="full">Ghi chú <textarea name="notes" rows="3" maxlength="1000" placeholder="Thông tin bổ sung (không bắt buộc)"></textarea></label>
     </div>
@@ -109,6 +114,13 @@
     <header class="dialog-top"><div><span class="eyebrow">TÀI LIỆU XÁC MINH</span><h2 id="documentsTitle">Hồ sơ</h2></div><button type="button" class="icon-close" id="closeDocuments" aria-label="Đóng">×</button></header>
     <p class="small-note">Chỉ truy cập tài liệu bằng tài khoản TP có quyền. Không tạo liên kết công khai.</p>
     <div id="documentsList"></div>
+  </div>
+</dialog>
+<dialog id="documentPreview" class="document-preview" aria-labelledby="previewTitle">
+  <div class="record-form">
+    <header class="dialog-top"><h2 id="previewTitle">Giấy tờ</h2><button type="button" class="btn ghost" id="closePreview">Đóng</button></header>
+    <div id="previewBody" aria-live="polite"></div>
+    <footer class="dialog-actions"><a id="downloadPreview" class="btn primary" hidden>Tải xuống</a></footer>
   </div>
 </dialog>
 <dialog id="confirmDialog" class="confirm-dialog"><div class="confirm-inner"><h2 id="confirmTitle">Xác nhận</h2><p id="confirmText"></p><div class="dialog-actions"><button type="button" class="btn ghost" id="confirmNo">Hủy</button><button type="button" class="btn danger" id="confirmYes">Xác nhận</button></div></div></dialog>

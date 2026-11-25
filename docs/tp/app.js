@@ -1,13 +1,14 @@
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.57.4?bundle';
 import {initialize as initializeEngine,expiry as calculateExpiry,debt as calculateDebt,daysBetween} from '/tp/engine.js';
 import {createDocumentManager} from '/tp/documents.js';
+import {createMySign} from '/tp/mysign.js';
 const $=id=>document.getElementById(id);
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const V=n=>new Intl.NumberFormat('vi-VN').format(Number(n)||0);
 const D=s=>s?new Date(String(s).slice(0,10)+'T12:00:00Z').toLocaleDateString('vi-VN',{timeZone:'UTC'}):'—';
 const services={tendoo:'Tendoo',sinvoice:'Sinvoice',cks:'CKS'};
-const pages={overview:['Tổng quan','Tổng quan'],records:['Hồ sơ đăng ký','Hồ sơ'],tax:['Hồ sơ theo MST','Theo MST'],debts:['Công nợ','Công nợ'],expiry:['Thời hạn gói','Thời hạn'],team:['Nhóm & thành viên','Thành viên']};
-const state={db:null,user:null,member:null,group:null,records:[],members:[],invites:[],view:'overview',filters:{search:'',product:'all',status:'all',mst:'all',before:'',taxSearch:''},authMode:'login'};
+const pages={overview:['Tổng quan','Tổng quan'],records:['Hồ sơ đăng ký','Hồ sơ'],tax:['Hồ sơ theo MST','Theo MST'],debts:['Công nợ','Công nợ'],handover:['Bàn giao công nợ','Bàn giao công nợ'],mysign:['MySign trường học','MySign trường học'],expiry:['Thời hạn gói','Thời hạn'],team:['Nhóm & thành viên','Thành viên']};
+const state={db:null,user:null,member:null,group:null,records:[],members:[],invites:[],handover:null,collectionsReady:false,view:'overview',filters:{search:'',product:'all',status:'all',mst:'all',before:'',taxSearch:''},authMode:'login'};
 let confirmAction=null,noticeTimer=null;
 const cf=window.TP_CONFIG||{};
 const configured=/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/.test(cf.url||'') && typeof cf.publishableKey==='string'&&cf.publishableKey.length>15;
@@ -19,7 +20,7 @@ function isLeader(){return state.member?.role==='leader'}
 function todayVN(){return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())}
 function expiryOf(r){if(!r.connected_at||!r.duration_years||r.status!=='connected')return null;return calculateExpiry(r.connected_at,r.duration_years)}
 function daysUntil(s){return s?daysBetween(todayVN(),s):null}
-function money(n){return V(n)+' đ'}
+function money(n){return (typeof n==='string'&&/^\d+$/.test(n)?new Intl.NumberFormat('vi-VN').format(BigInt(n)):V(n))+' đ'}
 function debt(r){return calculateDebt(r.amount,r.paid_amount||0)}
 function packageName(r){return r.product==='sinvoice'?V(r.invoice_quantity)+' tờ':String(r.duration_years||'—')+' năm'}
 function pill(r){return r.status==='connected'?'<span class="pill done">Đã đấu nối</span>':'<span class="pill wait">Chờ đấu nối</span>'}
@@ -32,15 +33,17 @@ async function reload(){
  const userRes=await request(()=>state.db.auth.getUser());if(!userRes)return;
  state.user=userRes.data?.user||null;if(!state.user){showAuth();return}
  const memberRes=await request(()=>state.db.from('tp_members').select('*').eq('user_id',state.user.id).maybeSingle());if(!memberRes)return;
- state.member=memberRes.data;state.group=null;state.records=[];state.members=[];state.invites=[];
+ state.member=memberRes.data;state.group=null;state.records=[];state.members=[];state.invites=[];state.handover=null;state.collectionsReady=false;
  if(state.member){
    const groupRes=await request(()=>state.db.from('tp_groups').select('*').eq('id',state.member.group_id).single());if(!groupRes)return;
    state.group=groupRes.data;
-   const [records,members,invites]=await Promise.all([
+   const [records,members,invites,collections]=await Promise.all([
      request(()=>state.db.from('tp_records').select('*').eq('group_id',state.group.id).order('created_at',{ascending:false}).limit(2000)),
      request(()=>state.db.from('tp_members').select('user_id,email,role,created_at').eq('group_id',state.group.id).order('created_at')),
-     isLeader()?request(()=>state.db.from('tp_invites').select('*').eq('group_id',state.group.id).order('created_at',{ascending:false})):Promise.resolve({data:[]})
+     isLeader()?request(()=>state.db.from('tp_invites').select('*').eq('group_id',state.group.id).order('created_at',{ascending:false})):Promise.resolve({data:[]}),
+     state.db.from('tp_records').select('collector_id,handed_amount').limit(0)
    ]);
+   state.collectionsReady=!collections.error;
    state.records=records?.data||[];state.members=members?.data||[];state.invites=invites?.data||[];
  }else{
    const invites=await request(()=>state.db.from('tp_invites').select('*').eq('email',String(state.user.email||'').toLowerCase()).eq('status','pending'));
@@ -62,10 +65,11 @@ function totalStats(){
 }
 function isEditable(r){return isLeader()||(r.created_by===state.user.id&&r.status==='pending')}
 function row(r){
+ const paperCells=Object.entries({cccd_front:'CCCD mặt trước',cccd_back:'CCCD mặt sau',gpkd:'GPKD'}).map(([kind,label])=>'<td class="document-cell"><button class="link-btn" data-action="view-file" data-kind="'+kind+'" data-id="'+E(r.id)+'" aria-label="Xem '+E(label)+'">Xem</button></td>').join('');
  const action='<div class="action-bar"><button class="link-btn" data-action="documents" data-id="'+E(r.id)+'">Giấy tờ</button>'+(isEditable(r)?'<button class="link-btn" data-action="edit" data-id="'+E(r.id)+'">Sửa</button>':'')+(isLeader()&&r.status==='pending'?'<button class="link-btn" data-action="connect" data-id="'+E(r.id)+'">Đã đấu nối</button>':'')+(isEditable(r)?'<button class="link-btn red" data-action="delete" data-id="'+E(r.id)+'">Xóa</button>':'')+'</div>';
- return '<tr><td>'+service(r)+'</td><td><strong>'+E(r.mst||'Chưa có')+'</strong></td><td><strong>'+E(r.buyer_name)+'</strong><br><span class="muted-cell">'+E(r.phone)+' · CCCD ••••'+E(String(r.cccd).slice(-4))+'</span></td><td>'+E(packageName(r))+'</td><td class="money">'+money(r.amount)+'</td><td class="money '+(debt(r)?'positive':'')+'">'+money(debt(r))+'</td><td>'+pill(r)+'</td><td>'+D(r.connected_at)+'</td><td>'+action+'</td></tr>'
+ return '<tr><td>'+service(r)+'</td><td><strong>'+E(r.mst||'Chưa có')+'</strong></td><td><strong>'+E(r.buyer_name)+'</strong><br><span class="muted-cell">'+E(r.phone)+' · CCCD ••••'+E(String(r.cccd).slice(-4))+'</span></td><td>'+E(packageName(r))+'</td><td class="money">'+money(r.amount)+'</td><td class="money '+(debt(r)?'positive':'')+'">'+money(debt(r))+'</td><td>'+pill(r)+'</td><td>'+D(r.connected_at)+'</td>'+paperCells+'<td>'+action+'</td></tr>'
 }
-const table=(items)=>'<div class="table-scroll"><table class="data-table"><thead><tr><th>Dịch vụ</th><th>MST</th><th>Người mua</th><th>Gói</th><th>Giá trị</th><th>Công nợ</th><th>Trạng thái</th><th>Đấu nối</th><th>Thao tác</th></tr></thead><tbody>'+items.map(row).join('')+'</tbody></table></div>'+(items.length?'':'<div class="empty"><b>Chưa có hồ sơ phù hợp</b>Hãy tạo hồ sơ đầu tiên hoặc thay đổi bộ lọc.</div>');
+const table=(items)=>'<div class="table-scroll"><table class="data-table"><thead><tr><th>Dịch vụ</th><th>MST</th><th>Người mua</th><th>Gói</th><th>Giá trị</th><th>Công nợ</th><th>Trạng thái</th><th>Đấu nối</th><th scope="col">CC MT</th><th scope="col">CC MS</th><th scope="col">GPKD</th><th>Thao tác</th></tr></thead><tbody>'+items.map(row).join('')+'</tbody></table></div>'+(items.length?'':'<div class="empty"><b>Chưa có hồ sơ phù hợp</b>Hãy tạo hồ sơ đầu tiên hoặc thay đổi bộ lọc.</div>');
 function overview(){
  head('Tổng quan hoạt động','Theo dõi hồ sơ và các số liệu mới nhất.',newButton());
  const recent=state.records.slice(0,6),soon=state.records.map(r=>({...r,expiry:expiryOf(r)})).filter(r=>r.expiry&&daysUntil(r.expiry)<=30).sort((a,b)=>a.expiry.localeCompare(b.expiry)).slice(0,5);
@@ -103,12 +107,32 @@ function taxMode(){
 }
 
 function debts(){
- head('Báo cáo công nợ','Tính từ giá trị đăng ký trừ các khoản đã thu.',newButton());
- const list=state.records, total=list.reduce((n,r)=>n+Number(r.amount),0), paid=list.reduce((n,r)=>n+Number(r.paid_amount||0),0), owed=total-paid;
- const byService=Object.keys(services).map(p=>{const rs=list.filter(r=>r.product===p);return {label:services[p],count:rs.length,total:rs.reduce((a,r)=>a+Number(r.amount),0),owed:rs.reduce((a,r)=>a+debt(r),0)}});
- const mstMap=new Map();for(const r of list){const k=r.mst||'Chưa có MST';const s=mstMap.get(k)||{mst:k,count:0,total:0,owed:0};s.count++;s.total+=Number(r.amount);s.owed+=debt(r);mstMap.set(k,s)}
- const byMst=[...mstMap.values()].filter(s=>s.owed>0).sort((a,b)=>b.owed-a.owed);
- $('pageBody').innerHTML='<section class="stats">'+[['Giá trị đăng ký',money(total),'Tất cả hồ sơ'],['Đã thu',money(paid),'Đã ghi nhận'],['Còn phải thu',money(owed),'Công nợ đang mở'],['Hồ sơ chưa thu đủ',V(list.filter(r=>debt(r)>0).length),'Có phát sinh công nợ']].map(([a,b,c])=>'<article class="stat"><div class="stat-label">'+a+'</div><div class="stat-value">'+b+'</div><div class="stat-note">'+c+'</div></article>').join('')+'</section><div class="panel"><div class="panel-head"><h3>Công nợ theo dịch vụ</h3></div>'+byService.map(s=>'<div class="summary-line"><span>'+E(s.label)+' · '+V(s.count)+' hồ sơ</span><strong>'+money(s.owed)+' / '+money(s.total)+'</strong></div>').join('')+'</div><div class="panel"><div class="panel-head"><h3>Công nợ theo MST</h3></div>'+(byMst.map(s=>'<div class="summary-line"><span><strong>'+E(s.mst)+'</strong> · '+V(s.count)+' hồ sơ</span><strong>'+money(s.owed)+' / '+money(s.total)+'</strong></div>').join('')||'<div class="empty">Không có MST còn công nợ</div>')+'</div><div class="panel"><div class="panel-head"><h3>Danh sách còn công nợ</h3></div>'+table(list.filter(r=>debt(r)>0))+'</div>'+(!isLeader()?'<p class="small-note">CTV chỉ xem công nợ của hồ sơ do mình gửi. Trưởng nhóm chịu trách nhiệm cập nhật số tiền đã thu.</p>':'');
+ head('Báo cáo công nợ','Tổng tiền phải thu theo mã số thuế.',newButton());
+ const byMst=new Map();
+ for(const r of state.records){
+  const totals=byMst.get(r.mst)||{amount:0,paid:0,owed:0};
+  totals.amount+=Number(r.amount);
+  totals.paid+=Number(r.paid_amount||0);
+  totals.owed+=debt(r);
+  byMst.set(r.mst,totals);
+ }
+ const rows=[...byMst].filter(([,r])=>r.owed>0).sort((a,b)=>b[1].owed-a[1].owed);
+ $('pageBody').innerHTML='<div class="panel"><div class="panel-head"><h3>Công nợ theo MST</h3></div><div class="table-scroll"><table class="data-table"><thead><tr><th>MST</th><th>Tổng tiền</th><th>Đã thu</th><th>Còn phải thu</th></tr></thead><tbody>'+rows.map(([mst,r])=>'<tr><td>'+E(mst||'Chưa có MST')+'</td><td>'+money(r.amount)+'</td><td>'+money(r.paid)+'</td><td>'+money(r.owed)+'</td></tr>').join('')+'</tbody></table></div>'+(rows.length?'':'<div class="empty">Không có MST còn công nợ</div>')+'</div>';
+}
+function handover(){
+ head('Bàn giao công nợ','Theo dõi tiền CTV đã thu, đã giao và còn giữ.');
+ if(!state.collectionsReady){$('pageBody').textContent='Tính năng bàn giao chưa được cấu hình.';return}
+ const rows=state.handover;
+ $('pageBody').innerHTML='<div class="panel">'+(rows===null?'<div class="empty">Đang tải số liệu bàn giao…</div>':rows.length?
+  '<div class="table-scroll"><table class="data-table"><thead><tr><th>CTV</th><th>Còn phải thu từ khách</th><th>Đã thu</th><th>Đã bàn giao</th><th>Còn phải bàn giao</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+E(r.collector_email||r.collector_id)+'</td><td>'+money(r.remaining_to_collect)+'</td><td>'+money(r.collected)+'</td><td>'+money(r.handed)+'</td><td>'+money(r.remaining_to_hand)+'</td></tr>').join('')+'</tbody></table></div>':'<div class="empty">Chưa có hồ sơ giao CTV thu tiền</div>')+'</div>';
+}
+async function loadHandover(){
+ const group=state.group?.id,user=state.user?.id;
+ const result=await request(()=>state.db.rpc('tp_collection_summary'));
+ if(state.group?.id!==group||state.user?.id!==user||state.view!=='handover')return;
+ if(!result){$('pageBody').textContent='Không tải được số liệu bàn giao.';return}
+ state.handover=result.data||[];
+ handover();
 }
 function expiry(){
  head('Báo cáo thời hạn','Gia hạn kịp thời các gói Tendoo và CKS.');
@@ -129,7 +153,8 @@ function render(){
  const current=pages[state.view]||pages.overview;
  $('currentLocation').textContent=current[1].toLocaleUpperCase('vi-VN');
  document.querySelectorAll('.nav-link').forEach(el=>{el.classList.toggle('active',el.dataset.view===state.view);el.disabled=!state.member&&el.dataset.view!=='team'});
- ({overview,records,tax:taxMode,debts,expiry,team}[state.view]||overview)();
+ ({overview,records,tax:taxMode,debts,handover,mysign:mySign.render,expiry,team}[state.view]||overview)();
+ if(state.view==='handover'&&state.collectionsReady)void loadHandover();
 }
 function switchView(view){if(!pages[view]||(!state.member&&view!=='team'))return;state.view=view;render()}
 function openRecord(id,prefilledMst=''){
@@ -142,8 +167,23 @@ function openRecord(id,prefilledMst=''){
  if(!record){f.elements.namedItem('invoice_quantity').value='300';f.elements.namedItem('mst').value=prefilledMst}
  $('recordDialogTitle').textContent=record?'Chỉnh sửa hồ sơ':'Tạo hồ sơ mới';
  $('paidWrap').hidden=!isLeader();
+ const collector=$('collectorField');
+ const options=state.members.filter(m=>m.role==='collaborator').map(m=>new Option(m.email||m.user_id,m.user_id));
+ if(record?.collector_id&&!options.some(o=>o.value===record.collector_id))
+  options.push(new Option('CTV đã rời nhóm',record.collector_id));
+ collector.replaceChildren(new Option('Trưởng nhóm tự thu',''),...options);
+ collector.value=record?.collector_id||'';
+ collector.disabled=!state.collectionsReady||!isLeader()||Boolean(record?.collector_id&&Number(record?.paid_amount)>0);
+ $('collectorWrap').hidden=!state.collectionsReady||!isLeader();
+ f.elements.namedItem('handed_amount').value=record?.handed_amount||0;
+ updateHandedField();
  $('connectedWrap').hidden=!(isLeader()&&record?.status==='connected');
  switchProduct();documents.refreshLabels();$('recordDialog').showModal();if(record)void documents.fillExisting(record);
+}
+function updateHandedField(){
+ const enabled=state.collectionsReady&&isLeader()&&Boolean($('collectorField').value);
+ $('handedWrap').hidden=!enabled;
+ $('recordForm').elements.namedItem('handed_amount').disabled=!enabled;
 }
 function switchProduct(){
  const isInvoice=$('productField').value==='sinvoice';
@@ -171,14 +211,22 @@ async function saveRecord(ev){
   return toast('CCCD phải có đúng 12 chữ số.',true);
  if(isLeader()){
   payload.paid_amount=paid;
+  if(state.collectionsReady){
+   payload.collector_id=get('collector_id')||null;
+   const handed=Number(get('handed_amount')||0);
+   if(!Number.isSafeInteger(handed)||handed<0||handed>paid||(!payload.collector_id&&handed))
+    return toast('Tiền đã bàn giao phải từ 0 đến số tiền đã thu của CTV.',true);
+   payload.handed_amount=handed;
+  }
   if(record?.status==='connected')payload.connected_at=get('connected_at')||record.connected_at;
  }else if(!id){payload.paid_amount=0}
  if(!id)Object.assign(payload,{group_id:state.group.id,created_by:state.user.id,status:'pending'});
  const button=$('saveRecord');button.disabled=true;
  try{
   const files=await documents.prepare();
-  const result=await request(()=>id?state.db.from('tp_records').update(payload).eq('id',id).select('id').single():state.db.from('tp_records').insert(payload).select('id').single());
+  const result=await request(()=>id?state.db.from('tp_records').update(payload).eq('id',id).eq('updated_at',record.updated_at).select('id').maybeSingle():state.db.from('tp_records').insert(payload).select('id').single());
   if(!result)return;
+  if(!result.data){await reload();return toast('Hồ sơ vừa thay đổi. Đóng biểu mẫu và mở lại để cập nhật.',true)}
   let uploadError='';
   try{await documents.upload({group_id:state.group.id,id:result.data.id},files)}
   catch(error){uploadError=error?.message||'Không tải đủ giấy tờ.'}
@@ -189,9 +237,10 @@ async function saveRecord(ev){
  finally{button.disabled=false}
 }
 function confirmBox(title,body,action){$('confirmTitle').textContent=title;$('confirmText').textContent=body;confirmAction=action;$('confirmDialog').showModal()}
-async function actionRecord(action,id){
+async function actionRecord(action,id,kind){
  const r=state.records.find(x=>x.id===id);if(!r)return;
  if(action==='edit')return openRecord(id);
+ if(action==='view-file')return documents.view(r,kind);
  if(action==='documents')return documents.open(r);
  if(action==='connect'){
    if(!isLeader()||r.status!=='pending')return;
@@ -243,8 +292,19 @@ function removeMember(userId,email){
  });
 }
 const documents=createDocumentManager({getDb:()=>state.db,isEditable,toast,fail,confirmBox});
+const mySign=createMySign({
+ getContext:()=>({db:state.db,user:state.user,group:state.group,active:state.view==='mysign'&&Boolean(state.group)}),
+ documents,request,head,E,toast,fail,confirmBox
+});
 function bind(){
  documents.bind();
+ $('toggleSidebar').addEventListener('click',()=>{
+  const collapsed=$('appPage').classList.toggle('sidebar-collapsed');
+  $('appSidebar').hidden=collapsed;
+  $('toggleSidebar').textContent=collapsed?'Hiện menu':'Ẩn menu';
+  $('toggleSidebar').setAttribute('aria-expanded',String(!collapsed));
+ });
+ $('collectorField').addEventListener('change',updateHandedField);
  $('authMode').addEventListener('click',()=>{
   state.authMode=state.authMode==='login'?'register':'login';
   $('authTitle').textContent=state.authMode==='login'?'Đăng nhập':'Đăng ký';
@@ -272,7 +332,7 @@ function bind(){
   if(btn.dataset.action==='accept')return acceptInvite(btn.dataset.id);
   if(btn.dataset.action==='revoke-invite')return revokeInvite(btn.dataset.id,btn.dataset.label);
   if(btn.dataset.action==='remove-member')return removeMember(btn.dataset.id,btn.dataset.label);
-  actionRecord(btn.dataset.action,btn.dataset.id);
+  actionRecord(btn.dataset.action,btn.dataset.id,btn.dataset.kind);
  });
  $('pageHead').addEventListener('click',ev=>{if(ev.target.closest('[data-action="new"]'))openRecord()});
  $('pageBody').addEventListener('input',ev=>{if(ev.target.id==='recordSearch'){state.filters.search=ev.target.value;$('recordList').innerHTML=table(filtered())}else if(ev.target.id==='taxSearch'){state.filters.taxSearch=ev.target.value;$('taxGroups').innerHTML=taxGroupsMarkup()}});

@@ -31,7 +31,11 @@ function showAuth(){state.user=null;state.member=null;state.group=null;$('authPa
 function showApp(){ $('authPage').hidden=true;$('appPage').hidden=false;$('userEmail').textContent=state.user?.email||'';$('roleTag').textContent=isLeader()?'Trưởng nhóm':state.member?'Cộng tác viên':'Chưa có nhóm';$('welcome').textContent=state.group?state.group.name:'Thiết lập không gian làm việc'}
 async function reload(){
  if(!state.db)return;
- const userRes=await request(()=>state.db.auth.getUser());if(!userRes)return;
+ const userRes=await request(async()=>{
+  const result=await state.db.auth.getUser();
+  // A visitor without a session is already in the signed-out state.
+  return result.error?.name==='AuthSessionMissingError'?{data:{user:null}}:result;
+ });if(!userRes)return;
  state.user=userRes.data?.user||null;if(!state.user){showAuth();return}
  if(state.user.app_metadata?.tp_password_reset_required===true){
   const user=state.user;

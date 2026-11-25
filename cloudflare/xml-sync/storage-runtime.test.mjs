@@ -111,13 +111,13 @@ test('workerd storage and grants round trip with local D1/R2', async (t) => {
   const db = await mf.getD1Database('INDEX', 'storage');
   for (const sql of migrationStatements) await db.prepare(sql).run();
   const bucket = await mf.getR2Bucket('XML_BUCKET', 'storage');
-  const request = (path, { account = 'owner', query = '', body } = {}) => mf.dispatchFetch(
+  const request = (path, { account = 'owner', query = '', body, revision = 0 } = {}) => mf.dispatchFetch(
     'http://localhost/v1/' + path + '?mst=' + mst + query,
     {
       method: body ? 'PUT' : 'GET',
       headers: {
         Authorization: 'Bearer ' + account,
-        ...(body && { 'Content-Type': 'application/xml', 'X-Expected-Revision': '0' }),
+        ...(body && { 'Content-Type': 'application/xml', 'X-Expected-Revision': String(revision) }),
       },
       body,
     },
@@ -202,4 +202,25 @@ test('workerd storage and grants round trip with local D1/R2', async (t) => {
     '/auth/v1/user', '/rest/v1/rpc/autotax_cloud_personal_allowed_v1',
     '/auth/v1/user', '/rest/v1/rpc/autotax_cloud_personal_allowed_v1',
   ]);
+  ownerRightsBeforeRevocation = undefined;
+
+  // Web already has the invoice identity from its list, but does not have the object hash.
+  const byIdentity = '&identity=' + encodeURIComponent(stored.identity);
+  const missingIdentity = '&identity=' + encodeURIComponent(stored.identity.replace('00000123', '00000124'));
+  assert.equal((await expectJson(await request('xml', { query: missingIdentity }), 404)).error, 'not_found');
+  await expectJson(await request('xml', { account: 'unrelated', query: byIdentity }), 404);
+  await expectJson(await request('xml', { query: byIdentity + '&sha256=' + sha }), 400);
+  await expectJson(await request('xml', { query: '&identity=' + encodeURIComponent(stored.identity.replace(mst, '1111111111')) }), 400);
+  ownerRightsBeforeRevocation = 1;
+  await expectJson(await request('xml', { query: missingIdentity }), 403);
+  ownerRightsBeforeRevocation = undefined;
+
+  const updated = await expectJson(await request('xml', { body: stale, revision: 1 }), 201);
+  const latest = await request('xml', { query: byIdentity });
+  assert.equal(latest.status, 200);
+  assert.equal(latest.headers.get('X-XML-SHA256'), updated.sha256);
+  assert.deepEqual(Buffer.from(await latest.arrayBuffer()), stale);
+  const latestObject = await db.prepare('SELECT object_key FROM objects WHERE sha256=?').bind(updated.sha256).first();
+  await bucket.delete(latestObject.object_key);
+  assert.equal((await expectJson(await request('xml', { query: byIdentity }), 503)).error, 'object_missing_reconcile');
 });

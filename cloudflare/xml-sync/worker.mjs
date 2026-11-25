@@ -1,4 +1,4 @@
-import {assertGrant,invoiceIdentity,MAX_XML_BYTES} from './policy.mjs';
+import {assertGrant,checkedInvoiceIdentity,invoiceIdentity,MAX_XML_BYTES} from './policy.mjs';
 import {admitOperation} from './budget.mjs';
 import {admitResource} from './resource-budget.mjs';
 const json=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
@@ -130,13 +130,27 @@ export default {async fetch(req,env){
    const verified=await grant(env,req,mst,'read');if(verified.subject!==g.subject||verified.vaultId!==g.vaultId)throw failure('cloud_access_denied',403);
    const items=result.results.slice(0,100);return json({items,next:items.at(-1)?.seq??Number(after),more:result.results.length>100});
   }
-  const sha=url.searchParams.get('sha256')||'';if(!/^[a-f0-9]{64}$/.test(sha))throw failure('invalid_hash',400);
-  const o=await stmt(env,"SELECT o.object_key,o.raw_bytes FROM objects o WHERE o.vault_id=? AND o.mst=? AND o.sha256=? AND o.state='ready' AND EXISTS(SELECT 1 FROM revisions r WHERE r.vault_id=o.vault_id AND r.mst=o.mst AND r.sha256=o.sha256)",g.vaultId,mst,sha).first();
-  if(!o)throw failure('not_found',404);
+  const hash=url.searchParams.get('sha256'),requestedIdentity=url.searchParams.get('identity');
+  const verifyReadGrant=async()=>{
+   const verified=await grant(env,req,mst,'read');
+   if(verified.subject!==g.subject||verified.vaultId!==g.vaultId)throw failure('cloud_access_denied',403);
+  };
+  let o;
+  if(requestedIdentity!==null){
+   if(hash!==null)throw failure('ambiguous_xml_lookup',400);
+   let identity;try{identity=checkedInvoiceIdentity(requestedIdentity,mst)}catch{throw failure('invalid_invoice_identity',400)}
+   o=await stmt(env,'SELECT r.sha256,o.object_key,o.raw_bytes,o.state FROM revisions r LEFT JOIN objects o ON o.vault_id=r.vault_id AND o.mst=r.mst AND o.sha256=r.sha256 WHERE r.vault_id=? AND r.mst=? AND r.identity=? ORDER BY r.revision DESC LIMIT 1',g.vaultId,mst,identity).first();
+   if(!o){await verifyReadGrant();throw failure('not_found',404)}
+   if(o.state!=='ready')throw failure('object_missing_reconcile',503);
+  }else{
+   if(!/^[a-f0-9]{64}$/.test(hash||''))throw failure('invalid_hash',400);
+   o=await stmt(env,"SELECT o.sha256,o.object_key,o.raw_bytes FROM objects o WHERE o.vault_id=? AND o.mst=? AND o.sha256=? AND o.state='ready' AND EXISTS(SELECT 1 FROM revisions r WHERE r.vault_id=o.vault_id AND r.mst=o.mst AND r.sha256=o.sha256)",g.vaultId,mst,hash).first();
+   if(!o)throw failure('not_found',404);
+  }
   const stored=await env.XML_BUCKET.get(o.object_key);if(!stored)throw failure('object_missing_reconcile',503);
   const bytes=await bounded(stored.body.pipeThrough(new DecompressionStream('gzip')),MAX_XML_BYTES);
-  if(bytes.byteLength!==o.raw_bytes||await digest(bytes)!==sha)throw failure('integrity_failure',503);
-  const verified=await grant(env,req,mst,'read');if(verified.subject!==g.subject||verified.vaultId!==g.vaultId)throw failure('cloud_access_denied',403);
-  return new Response(bytes,{headers:{'Content-Type':'application/xml','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-XML-SHA256':sha}});
+  if(bytes.byteLength!==o.raw_bytes||await digest(bytes)!==o.sha256)throw failure('integrity_failure',503);
+  await verifyReadGrant();
+  return new Response(bytes,{headers:{'Content-Type':'application/xml','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-XML-SHA256':o.sha256}});
  }catch(e){return json({error:e.status?e.message:'cloud_unavailable'},e.status||503)}
 }};

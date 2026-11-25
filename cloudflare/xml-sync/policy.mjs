@@ -3,11 +3,19 @@ export const LIMIT_BYTES=1_000_000_000;
 export const MAX_XML_BYTES=5*1024*1024;
 const mstPattern=/^(?:[0-9]{10}|[0-9]{12}|[0-9]{13})$/;
 const hashPattern=/^[a-f0-9]{64}$/;
+const identityFields=['kind','form','khmshdon','khhdon','shdon','nbmst','nmmst'];
 export function invoiceIdentity(row){
- const keys=['kind','form','khmshdon','khhdon','shdon','nbmst','nmmst'];
- const parts=keys.map(k=>String(row?.[k]??'').trim());
+ const parts=identityFields.map(k=>String(row?.[k]??'').trim());
  if(!['purchase','sold'].includes(parts[0])||parts.slice(1,6).some(x=>!x||x.length>128)||parts[6].length>128||!mstPattern.test(parts[5]))throw Error('invalid_invoice_identity');
  return JSON.stringify(parts);
+}
+export function checkedInvoiceIdentity(identity,mst){
+ if(typeof identity!=='string'||identity.length>2048)throw Error('invalid_invoice_identity');
+ const parts=JSON.parse(identity);
+ if(!Array.isArray(parts)||parts.length!==identityFields.length||parts.some(part=>typeof part!=='string'))throw Error('invalid_invoice_identity');
+ const row=Object.fromEntries(identityFields.map((key,index)=>[key,parts[index]]));
+ if(invoiceIdentity(row)!==identity||(row.kind==='purchase'?row.nmmst:row.nbmst)!==mst)throw Error('invalid_invoice_identity');
+ return identity;
 }
 export function assertGrant(grant,{subject,mst,operation,now=Date.now()}){
  if(!grant||!subject||grant.subject!==subject||grant.mst!==mst||!mstPattern.test(mst)||!grant.vaultId||grant.active!==true||!Number.isFinite(grant.expiresAt)||grant.expiresAt<=now||!Array.isArray(grant.operations)||!grant.operations.includes(operation))throw Error('cloud_access_denied');

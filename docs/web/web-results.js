@@ -811,7 +811,7 @@ function init(){
  });
  if(!window.AutoTaxLite)updateStock();
 }
-window.WebResults={render,append,finish,resetForSearch,setKind,syncRows,exportRows:pickedRows,excelRows,filteredRows:filterRows,exportSuffix,
+window.WebResults={render,append,finish,resetForSearch,setKind,syncRows,exportRows:pickedRows,excelRows,allRows:()=>dataset.slice(),filteredRows:filterRows,exportSuffix,
  sortRows:rows=>sortInvoiceRows(Array.isArray(rows)?rows:[]),
  getDateSortAsc:()=>dateSortAsc,init};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();

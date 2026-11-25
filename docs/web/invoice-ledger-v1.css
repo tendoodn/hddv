@@ -8,7 +8,7 @@ html[data-at-theme="dark"] #results:has(#atLedgerTable){--ledger-bg:#1f2229;--le
 #results .at-ledger-toolbar :is(button,summary){display:inline-flex;align-items:center;justify-content:center;background:var(--ledger-action)!important;color:var(--ledger-action-ink)!important;-webkit-text-fill-color:var(--ledger-action-ink)!important;border:0!important;box-shadow:none!important;border-radius:9px;min-height:36px;padding:8px 13px;font-size:13px;font-weight:550;cursor:pointer;white-space:nowrap}
 #results .at-ledger-toolbar button:disabled{opacity:.55;cursor:not-allowed}
 #atLedgerExcelMenu,#atLedgerActions,#atLedgerSettings{position:relative}
-#atLedgerExcelMenu>summary::after,#atLedgerActions>summary::after{content:"⌄";margin-left:12px}
+#atLedgerActions>summary::after{content:"⌄";margin-left:12px}
 #atLedgerSettings>summary{font-size:21px!important;line-height:1;min-width:36px;list-style:none}
 #atLedgerSettings>summary::-webkit-details-marker{display:none}
 #results .at-ledger-menu{width:min(246px,85vw);background:var(--ledger-bg);border:1px solid var(--ledger-line);box-shadow:0 10px 30px #0003;border-radius:9px;padding:4px;display:grid;gap:1px}
@@ -134,10 +134,10 @@ body.autotax-web-main #results .invoice-stats .k-ratio-card>strong{grid-column:1
  body.autotax-web-main #results .invoice-stats strong{font-size:clamp(20.16px,5.76vw,25.92px)!important;line-height:1.2!important}
 }
 
-#results #atLedgerExcelMenu{min-width:0}
-#results #atLedgerExcelMenu>summary{list-style:none}
+#results .at-ledger-excel-split{display:flex;align-items:stretch;min-width:0;gap:0}
+#results .at-ledger-excel-split>#exportExcel{border-radius:9px 0 0 9px!important;flex:1;min-width:0}
+#results #atLedgerExcelMenu{min-width:0;flex:0 0 auto}
+#results #atLedgerExcelMenu>summary{list-style:none;border-radius:0 9px 9px 0!important;border-left:1px solid color-mix(in srgb,var(--ledger-action-ink) 24%,transparent)!important;padding:8px 9px;min-width:28px;box-sizing:border-box}
 #results #atLedgerExcelMenu>summary::-webkit-details-marker{display:none}
-#results #atLedgerExcelMenu hr{width:100%;border:0;border-top:1px solid var(--ledger-line);margin:3px 0}
-#results #atLedgerExcelMenu #exportExcel{background:var(--ledger-action)!important;color:var(--ledger-action-ink)!important;justify-content:center!important;font-weight:600!important}
-
-@media(max-width:700px){#results #atLedgerExcelMenu>summary{width:100%!important;min-width:0!important;padding:6px 3px!important;font-size:clamp(10px,2.85vw,13px)!important;box-sizing:border-box}#results #atLedgerExcelMenu>summary::after{margin-left:4px}}
+#results #atLedgerExcelMenu .at-ledger-menu{width:min(165px,85vw)}
+@media(max-width:700px){#results .at-ledger-excel-split>#exportExcel{font-size:clamp(9px,2.5vw,13px)!important;white-space:normal!important;padding:5px 2px!important;line-height:1.15}#results #atLedgerExcelMenu>summary{min-width:22px;padding:6px 3px!important;min-height:36px;box-sizing:border-box}}

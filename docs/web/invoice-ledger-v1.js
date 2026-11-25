@@ -297,7 +297,7 @@ function init(callbacks){
  $('atLedgerBulkExpense').addEventListener('click',()=>{const picked=api.picked();$('atLedgerActions').open=false;if(!showExpense){$('atLedgerExpenseToggle').checked=true;showExpense=true;optionalCol('expense',true)}openExpense(picked)});
  $('atLedgerBulkTags').addEventListener('click',()=>{const picked=api.picked();$('atLedgerActions').open=false;if(!showTags){$('atLedgerTagsToggle').checked=true;showTags=true;api.refresh()}openTags(picked)});
  $('exportPdfXmlPairs').addEventListener('click',async()=>{if(api.app()?.busy()||window.AutoTaxRequirePaid?.()===false)return;$('atLedgerActions').open=false;try{await api.app().exportInvoicePairs(api.picked())}catch(e){api.app()?.show(e.message||String(e))}});
- $('exportExcel').addEventListener('click',()=>{$('atLedgerExcelMenu').open=false});
+ for(const id of ['exportExcel','exportExcelExpense','exportExcelFull'])$(id).addEventListener('click',()=>{$('atLedgerExcelMenu').open=false});
  bindExcel();
  const viewportChanged=()=>{placePopover();if($('atLedgerExcelDialog').open)syncExcelViewport()};
  window.addEventListener('resize',viewportChanged,{passive:true});window.addEventListener('scroll',viewportChanged,{passive:true,capture:true});
@@ -314,7 +314,7 @@ function init(callbacks){
   popup.addEventListener('toggle',()=>{if(!popup.matches(':popover-open'))details.open=false});
  }
 }
-function excelOptions(){return {hdkd:$('atExcelHdkd').checked,reduction:$('atExcelReduction').checked,details:$('atExcelDetails').checked,lists:$('atExcelLists').checked,expenseOnly:document.querySelector('input[name="atExcelExpenseScope"]:checked')?.value==='expense'};}
+
 function isExpense(row){ensureScope();const value=record(row).expense;return !!value&&value!=='Không phân loại';}
-window.AutoTaxInvoiceLedger={init,filter,render,reset,savedExcelColumns,setDisplayDate,getDisplayDate,excelOptions,isExpense};
+window.AutoTaxInvoiceLedger={init,filter,render,reset,savedExcelColumns,setDisplayDate,getDisplayDate,isExpense};
 })();

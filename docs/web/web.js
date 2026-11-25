@@ -57,7 +57,7 @@ function requirePaid(){
  return false;
 }
 window.AutoTaxRequirePaid=requirePaid;
-const premiumActions=['#atLedgerExcelMenu','#exportAllZip','#exportExcel','#exportXml','#exportHtml','#exportPdf','#resyncInvoices','#exportPdfXmlPairs','#atLedgerCloud','#atLedgerExcelConfig','#atLedgerImportToggle','#changeOutputFolderWeb','#openingStockToggle','#openingStockSave','#stockSkuOpen','#stockSkuChoose','#stockSkuSave','#stockMapBtn','#stockCreateProductsBtn','#stockCreateProductsDialogBtn','#stockDownloadBtn','#stockSingleBtn','#saveSkuMap','#downloadMappedStock','#downloadSingleMappedStock','#stockCatalogUpdate','#clearLocalInvoiceHistory','#atEditGrant','#extensionHeaderDownloadBtn','#atSideDownloadBundle','[data-audit]','[data-issuer-popup]','.at-ledger-xml','.at-ledger-import-delete','.lite-entered-check'].join(',');
+const premiumActions=['#atLedgerExcelMenu','#exportAllZip','#exportExcel','#exportExcelExpense','#exportExcelFull','#exportXml','#exportHtml','#exportPdf','#resyncInvoices','#exportPdfXmlPairs','#atLedgerCloud','#atLedgerExcelConfig','#atLedgerImportToggle','#changeOutputFolderWeb','#openingStockToggle','#openingStockSave','#stockSkuOpen','#stockSkuChoose','#stockSkuSave','#stockMapBtn','#stockCreateProductsBtn','#stockCreateProductsDialogBtn','#stockDownloadBtn','#stockSingleBtn','#saveSkuMap','#downloadMappedStock','#downloadSingleMappedStock','#stockCatalogUpdate','#clearLocalInvoiceHistory','#atEditGrant','#extensionHeaderDownloadBtn','#atSideDownloadBundle','[data-audit]','[data-issuer-popup]','.at-ledger-xml','.at-ledger-import-delete','.lite-entered-check'].join(',');
 document.addEventListener('click',event=>{
  if(paidReady()||!(event.target instanceof Element)||!event.target.closest(premiumActions))return;
  event.preventDefault();event.stopImmediatePropagation();requirePaid();
@@ -76,7 +76,7 @@ const syncTierUi=tier=>{
    mstInput.title='MST TRACUU đã khóa, không thể đổi';
   }else mstInput.removeAttribute('title');
  }
- for(const id of ['exportAllZip','exportExcel','exportXml','exportHtml','exportPdf','resyncInvoices','exportPdfXmlPairs']){
+ for(const id of ['exportAllZip','exportExcel','exportExcelExpense','exportExcelFull','exportXml','exportHtml','exportPdf','resyncInvoices','exportPdfXmlPairs']){
   const el=$(id);if(!el)continue;el.hidden=false;el.disabled=busy;
  }
  document.dispatchEvent(new CustomEvent('autotax-tier-change',{detail:{tier:window.AutoTaxTier}}));
@@ -204,7 +204,7 @@ const busyState=(value,keepLog=false,success=false)=>{busy=!!value;document.disp
   if(spinner)spinner.hidden=!value;
   const active=$('downloadConsoleActive');if(active)active.hidden=!value;
   $('progress').hidden=!value&&!keepLog;if(value){$('progressLog').replaceChildren();progressIndex=0;progress('> autotax scan --live');progress('Đang khởi tạo phiên quét…');$('stopBtn').textContent='Dừng'}else if(keepLog){$('stopBtn').textContent='Đóng'}$('searchBtn').disabled=false;$('searchBtn').textContent=value?'Dừng':'Tìm kiếm';
-  for(const id of ['exportAllZip','exportExcel','exportXml','exportHtml','exportPdf','resyncInvoices','exportPdfXmlPairs'])if($(id))$(id).disabled=!!value;};
+  for(const id of ['exportAllZip','exportExcel','exportExcelExpense','exportExcelFull','exportXml','exportHtml','exportPdf','resyncInvoices','exportPdfXmlPairs'])if($(id))$(id).disabled=!!value;};
 const govSession={get token(){return govtToken}};
 window.WebTaxState=govSession;
 const showGatewayHelp=visible=>{$('gdtConnectionHelp').hidden=!visible;};
@@ -1086,7 +1086,7 @@ function download(filename,data,mime){
 async function exportFileCore(kind,excelOptions=null){
   if(isTracuuOnly())throw Error('Gói TRACUU 0Đ không có quyền xuất tệp.');
  if(!paidReady())throw Error('Chưa xác minh được quyền xuất tệp.');
- let targetRows=kind==='excel'&&excelOptions?(window.WebResults?.excelRows?.()||rows):(window.WebResults?.exportRows?.()||rows);
+ let targetRows=kind==='excel'&&excelOptions?(excelOptions.full||excelOptions.expenseOnly?(window.WebResults?.allRows?.()||rows):(window.WebResults?.excelRows?.()||rows)):(window.WebResults?.exportRows?.()||rows);
  if(kind==='excel'&&excelOptions?.expenseOnly)targetRows=targetRows.filter(row=>window.AutoTaxInvoiceLedger?.isExpense(row));
  if(!targetRows.length)throw Error('Không có hóa đơn trong phạm vi xuất. Kiểm tra các ô đã tick, bộ lọc hoặc phân loại chi phí.');
  stopped=false;
@@ -1095,7 +1095,7 @@ async function exportFileCore(kind,excelOptions=null){
  progress('Bắt đầu tải '+targetRows.length+' hóa đơn · '+label+'…');
  try{
   const stamp=(readVnDate('fromDate')||'').replace(/-/g,'')+'_'+(readVnDate('toDate')||'').replace(/-/g,'')+
-   (window.WebResults?.exportSuffix?.()||'');
+   (kind==='excel'&&excelOptions?.full?'_tat_ca':kind==='excel'&&excelOptions?.expenseOnly?'_chi_phi':(window.WebResults?.exportSuffix?.()||''));
   const fileBase='AutoTax_'+safe(govtMst)+'_'+stamp;
   let detailMap=new Map();
   if(kind==='xml'||(kind==='excel'&&(!excelOptions||excelOptions.details||excelOptions.hdkd||excelOptions.reduction||excelOptions.lists)))detailMap=await loadDetails(targetRows,{retryIncomplete:kind==='excel',includeErrors:kind==='excel'});
@@ -1106,7 +1106,7 @@ async function exportFileCore(kind,excelOptions=null){
     ' hóa đơn chưa đủ dòng hàng; Excel ghi từng số hóa đơn thiếu để đối chiếu.');
    const book=Report.buildSheets(targetRows,detailMap,{
     withLines:excelOptions?excelOptions.details:true,withPdf:true,
-    sheets:excelOptions?{reduction:excelOptions.reduction,hdkd:excelOptions.hdkd,list:excelOptions.lists,risk:false,seller:false,adjust:false,gtgt:false}:{reduction:true,hdkd:true,risk:true,seller:true,adjust:true,gtgt:false}
+    sheets:excelOptions?{reduction:excelOptions.reduction,hdkd:excelOptions.hdkd,list:excelOptions.lists,risk:excelOptions.risk,seller:excelOptions.seller,adjust:excelOptions.adjust,gtgt:false}:{reduction:true,hdkd:true,risk:true,seller:true,adjust:true,gtgt:false}
    });
    if(!book.length)throw Error('Không có sheet phù hợp với lựa chọn. Hãy chọn thêm loại bảng kê.');
    window.Report.projectDetailColumns?.(book,window.AutoTaxInvoiceLedger?.savedExcelColumns());
@@ -1166,9 +1166,12 @@ async function exportFileCore(kind,excelOptions=null){
  }catch(e){progress('Lỗi xuất '+label+': '+e.message);show('Không xuất được tệp: '+e.message);throw e}
  finally{/* Download Console chỉ hoàn tất sau khi ZIP thực sự được lưu. */}
 }
-async function exportFile(kind){
- const excelOptions=kind==='excel'?window.AutoTaxInvoiceLedger?.excelOptions?.()||null:null;
- if(excelOptions&&!['hdkd','reduction','details','lists'].some(k=>excelOptions[k]))return show('Chọn ít nhất một sheet Excel.');
+function excelPreset(mode){
+ const full=mode==='full';
+ return {hdkd:true,reduction:full,details:true,lists:full,risk:full,seller:full,adjust:full,full,expenseOnly:mode==='expense'};
+}
+async function exportFile(kind,excelMode='detail'){
+ const excelOptions=kind==='excel'&&window.AutoTaxInvoiceLedger?excelPreset(excelMode):null;
   if(!requirePaid())return;
  // Original-source mode is best-effort: verified source bytes are preferred,
  // while unavailable originals are explicitly marked as reconstructed PDFs.
@@ -1413,6 +1416,8 @@ function init(){
  $('closeGdtLoginError').addEventListener('click',()=>$('gdtLoginErrorDialog').close());
  for(const [id,kind] of [['exportAllZip','all'],['exportExcel','excel'],['exportXml','xml'],['exportHtml','html'],['exportPdf','pdf']])
   $(id).addEventListener('click',()=>exportFile(kind));
+ $('exportExcelExpense')?.addEventListener('click',()=>exportFile('excel','expense'));
+ $('exportExcelFull')?.addEventListener('click',()=>exportFile('excel','full'));
  window.addEventListener('pagehide',()=>{govtToken='';govtMst='';$('gdtPassword').value='';window.GdtVault?.lock()});
  refreshAccount();
 }

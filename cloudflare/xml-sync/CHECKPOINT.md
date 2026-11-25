@@ -1,5 +1,12 @@
 # AutoTax Cloud XML Sync checkpoint
 
+## 2026-11-26 03:00 · Asia/Ho_Chi_Minh
+
+- Latest tested code commit on `tendoodn/hddv:feature/cloud-xml-sync` is `c161c5ce583df485f870fe519770b2d5567465d2`. It adds the standalone Python XMLDSig fixture suite, pinned dependencies, and reproduction commands. The Worker remains a structural validator.
+- `bash cloudflare/xml-sync/verify-local.sh` passed 62 JavaScript and 9 Python SQLite tests. `python cloudflare/xml-sync/signature_fixture_test.py` in the pinned Python 3.12 environment passed 7 tests, including three verified invoice forms/party cases. The local suite matches the signed invoice to Worker-derived identity and verifies signature, digest, local CA chain and rejection of duplicate IDs, wrapping, external references and DTDs. `pip check` and `git diff --check` passed.
+- GitHub returned zero PR workflow runs for the code SHA. The branch has no applicable push workflow. Vercel APK preview for the SHA was blocked by project collaboration settings. [Vercel preview status](https://vercel.com/hddv/autotax-apk-build/CTMRHvvnsKtW9Ga2yqHfkyDPhEuG)
+- Cloudflare credentials are still absent. Supabase staging and production received no writes in this session. `tendoodn/tax:main` is still `4543f77ed81d09cd550ba498618d6d26bde7228f` and the development branch is still absent.
+
 ## 2026-11-26 01:00 · Asia/Ho_Chi_Minh
 
 - Latest tested code commit on `tendoodn/hddv:feature/cloud-xml-sync` is `a1fd60cc7348306bc8dc35b44e7f267ecbca7543`. The personal Cloud grant now uses a dedicated boolean RPC that checks the caller's current Auth session, account status, and existing personal MST entitlement. An unavailable RPC fails closed. The existing AutoTax MST RPC and shared grant path were preserved.
@@ -18,6 +25,6 @@
 
 ## Next session
 
-Read the current HEAD, `PHASE2C.md`, `STAGING-RUNBOOK.md`, and the actual Worker and Add-on source. Stay in Phase 2C until the staging gates are evidenced. The Codex Cloud instance showed neither Cloudflare credentials nor a configured identity. Verify the staging account, existing resources, scoped permissions, and approved budget before remote Cloudflare operations. Verify the staging RPC with a real fixture sign-out and confirm the private schema is outside the Data API exposure list. Run the staging cases for D1 rollback and concurrent reservations, R2 conditional writes and metadata, and live rights/revocation with synthetic invoices and test accounts. Continue locally with signed-fixture acceptance described in `PHASE2C.md` when staging is blocked.
+Read the current HEAD, `PHASE2C.md`, `STAGING-RUNBOOK.md`, and the actual Worker and Add-on source. Stay in Phase 2C until the staging gates are evidenced. Verify the staging account, existing resources, scoped permissions, and approved budget before remote Cloudflare operations. Verify the staging RPC with a real fixture sign-out and confirm the private schema is outside the Data API exposure list. Run the staging cases for D1 rollback and concurrent reservations, R2 conditional writes and metadata, and live rights/revocation with synthetic invoices and test accounts. Continue locally with a Miniflare storage round trip using synthetic fixtures. Approved genuine-format samples, issuer trust and revocation policy remain necessary before selecting a production XMLDSig profile.
 
 Use private R2 for XML, Workers for authorization and synchronization, D1 for metadata, and IndexedDB for the client cache. Preserve the current PDF flow. Do not store XML in Supabase or call the Tax API again for XML already in Cloud. Use the development branch, protect credentials and customer data, and keep spending within the approved scope.

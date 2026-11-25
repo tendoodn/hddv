@@ -169,3 +169,57 @@ test('MySign R2 routes enforce inherited school access and attachment types', as
  assert.equal((await call('GET','school','phu_luc')).status,404);
  assert.equal((await call('GET','teacher','cccd_front')).status,200);
 });
+
+test('temporary password API checks the gate and role and forces new credentials without mail',async t=>{
+ const source=read('functions/tp/_password.js');
+ const {onRequest}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+ const leader='10000000-0000-0000-0000-000000000001';
+ const ctv='10000000-0000-0000-0000-000000000002';
+ const group='10000000-0000-0000-0000-000000000003';
+ const calls=[];
+ let installed=true;
+ let pending=false;
+ t.mock.method(globalThis,'fetch',async(url,options)=>{
+  if(url.endsWith('/auth/v1/user')){
+   const id=options.headers.Authorization==='Bearer leader'?leader:ctv;
+   return Response.json({id,email:'fixture@example.test',app_metadata:{tp_password_reset_required:id===ctv&&pending}});
+  }
+  if(url.includes('tp_password_gate_installed'))return installed?Response.json(true):new Response(null,{status:404});
+  if(url.includes('role=eq.leader'))return Response.json(url.includes(leader)?[{group_id:group}]:[]);
+  if(url.includes('role=eq.collaborator')){
+   assert.match(url,new RegExp(group));
+   return Response.json(url.includes(ctv)?[{user_id:ctv}]:[]);
+  }
+  if(url.includes('/auth/v1/token')){
+   assert.equal(JSON.parse(options.body).password,'temporary-fixture');
+   return Response.json({user:{id:ctv,app_metadata:{tp_password_reset_required:pending}}});
+  }
+  assert(url.endsWith('/auth/v1/admin/users/'+ctv));
+  assert.equal(options.headers.apikey,'sb_secret_fixture');
+  const submitted=JSON.parse(options.body);
+  calls.push(submitted);
+  pending=submitted.app_metadata.tp_password_reset_required===true;
+  return Response.json({});
+ });
+ const call=(token,body,origin='https://test.example')=>onRequest({
+  request:new Request('https://test.example/tp/_password',{
+   method:'POST',headers:{Authorization:'Bearer '+token,Origin:origin,'Content-Type':'application/json'},
+   body:JSON.stringify(body)
+  }),
+  env:{TP_SUPABASE_PUBLISHABLE_KEY:'fixture',TP_SUPABASE_AUTH_ADMIN_KEY:'sb_secret_fixture'}
+ });
+ const issue={action:'issue',memberId:ctv,password:'temporary-fixture'};
+ installed=false;
+ assert.equal((await call('leader',issue)).status,503);
+ installed=true;
+ assert.equal((await call('leader',issue,'https://other.example')).status,403);
+ assert.equal((await call('ctv',{...issue,memberId:leader})).status,403);
+ assert.equal((await call('leader',{...issue,memberId:group})).status,404);
+ assert.equal((await call('leader',issue)).status,200);
+ assert.deepEqual(calls[0],{password:'temporary-fixture',app_metadata:{tp_password_reset_required:true}});
+ assert.equal((await call('ctv',{action:'rotate',temporary:'temporary-fixture',password:'temporary-fixture'})).status,400);
+ assert.equal((await call('ctv',{action:'rotate',temporary:'temporary-fixture',password:'replacement-fixture'})).status,200);
+ assert.equal(calls[1].app_metadata.tp_password_reset_required,null);
+ assert(!Number.isNaN(Date.parse(calls[1].app_metadata.tp_password_changed_after)));
+ assert.equal(calls.length,2);
+});

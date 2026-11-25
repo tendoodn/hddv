@@ -32,6 +32,7 @@
         <button type="submit" class="btn primary wide" id="authSubmit">Đăng nhập</button>
       </form>
       <p id="authHint" class="hint"></p>
+      <button id="forgotPassword" class="text-button" type="button">Quên mật khẩu?</button>
       <button id="authMode" class="text-button" type="button">Chưa có tài khoản? Đăng ký</button>
       <p class="auth-foot">Hệ thống TP độc lập với tài khoản và dữ liệu AutoTax.</p>
     </div>
@@ -57,7 +58,7 @@
     <header class="topbar">
       <button type="button" class="btn ghost" id="toggleSidebar" aria-controls="appSidebar" aria-expanded="true">Ẩn menu</button>
       <div class="top-location"><div class="breadcrumb">TP OFFICE <span>/</span> <span id="currentLocation">TỔNG QUAN</span></div><b id="welcome">Xin chào</b></div>
-      <div class="top-actions"><span id="roleTag" class="role-tag"></span><span id="userEmail" class="top-email"></span><button type="button" class="btn ghost" id="logoutBtn">Đăng xuất</button></div>
+      <div class="top-actions"><span id="roleTag" class="role-tag"></span><span id="userEmail" class="top-email"></span><button type="button" class="btn ghost" id="changePassword">Đổi mật khẩu</button><button type="button" class="btn ghost" id="logoutBtn">Đăng xuất</button></div>
     </header>
     <main class="content">
       <div id="pageHead" class="page-head"></div>
@@ -65,6 +66,20 @@
     </main>
   </div>
 </div>
+<dialog id="passwordDialog" aria-labelledby="passwordTitle">
+  <form id="passwordForm" class="record-form">
+    <header class="dialog-top"><h2 id="passwordTitle">Mật khẩu</h2><button type="button" class="icon-close" id="closePassword" aria-label="Đóng">×</button></header>
+    <p id="passwordAccount" class="muted" hidden></p>
+    <div class="field-grid">
+      <label class="full" id="recoveryEmailWrap" hidden>Email<input name="email" type="email" autocomplete="email" maxlength="254"></label>
+      <label class="full" id="currentPasswordWrap" hidden><span id="currentPasswordLabel">Mật khẩu hiện tại</span><input name="current_password" type="password" autocomplete="current-password"></label>
+      <label class="full" id="newPasswordWrap">Mật khẩu mới<input name="new_password" type="password" autocomplete="new-password" minlength="8" placeholder="Ít nhất 8 ký tự"></label>
+      <label class="full" id="confirmPasswordWrap">Nhập lại mật khẩu mới<input name="confirm_password" type="password" autocomplete="new-password" minlength="8"></label>
+    </div>
+    <p id="passwordStatus" class="hint" role="status" aria-live="polite"></p>
+    <footer class="dialog-actions"><button class="btn primary" id="savePassword" type="submit">Lưu mật khẩu</button></footer>
+  </form>
+</dialog>
 <dialog id="recordDialog">
   <form id="recordForm" class="record-form">
     <header class="dialog-top"><div><span class="eyebrow">HỒ SƠ DỊCH VỤ</span><h2 id="recordDialogTitle">Tạo hồ sơ</h2></div><button type="button" class="icon-close" id="closeRecord" aria-label="Đóng">×</button></header>

@@ -72,3 +72,9 @@ URL sau khi merge và Cloudflare Pages build: https://tracuuhoadon.top/tp/
 - HSTP `qzqpsnbdyyginlplhacd` cần hai migration `20261125161237_tp_collections.sql` rồi `20261125161352_tp_mysign.sql` trong thư mục `supabase/tp`.
 - Công nợ khách hàng = tổng giá trị hồ sơ theo MST trừ đã thu. Tiền còn phải bàn giao = tiền CTV đã thu trừ tiền trưởng nhóm đã nhận. Trưởng nhóm nhập các số lũy kế khi sửa hồ sơ. CTV nhận hồ sơ do trưởng nhóm giao hoặc tự gửi hồ sơ mới. Hồ sơ cũ giữ nguyên số đã thu, quản lý có thể gán CTV nếu có căn cứ. Gán CTV chỉ cấp quyền xem tổng số tiền, giấy tờ gốc vẫn theo quyền hồ sơ.
 - MySign dùng bucket R2 của môi trường TP Office, chung ngưỡng 9,5 GB. Trưởng nhóm xem trường trong nhóm, CTV xem và cập nhật giấy tờ của trường do mình tạo. Mỗi trường có Phụ lục, Phiếu yêu cầu, QĐ HT và nhiều bộ CCCD của thầy cô. Tên và số điện thoại ở HSTP, tệp gốc ở R2 riêng tư. Nút **Gỡ** giấy tờ giải phóng phần dung lượng của tệp.
+
+## Mật khẩu TP Office
+
+- Người dùng đã đăng nhập có thể chọn **Đổi mật khẩu** và xác nhận mật khẩu hiện tại. **Quên mật khẩu?** gửi email khôi phục HSTP về đúng địa chỉ `/tp/` được cho phép.
+- Trưởng nhóm có thể chọn **Nhóm & thành viên → Cấp mật khẩu tạm** cho từng CTV. Mật khẩu do trưởng nhóm nhập, gửi riêng cho CTV. Không có mật khẩu mặc định trong mã nguồn. Sau khi đăng nhập, CTV phải đặt mật khẩu mới và đăng nhập lại. HSTP chặn dữ liệu TP, RPC và giấy tờ với các phiên cũ và phiên mở bằng mật khẩu tạm.
+- Để bật cấp mật khẩu tạm, chạy `supabase/tp/20261125165956_tp_temporary_passwords.sql` **chỉ trên HSTP qzqpsnbdyyginlplhacd**, sau các migration Bàn giao và MySign. Lưu khóa quản trị Auth của chính HSTP vào **Cloudflare Pages → Variables and secrets** dưới dạng **Secret** tên `TP_SUPABASE_AUTH_ADMIN_KEY` trong đúng môi trường. Không đưa giá trị khóa vào Git, nội dung chat hoặc biến cấu hình trình duyệt. Redeploy rồi chạy QA với tài khoản CTV thử riêng.

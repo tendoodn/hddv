@@ -3,12 +3,14 @@ import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
 import worker from './worker.mjs';
+import validator from './validator.mjs';
 const mst='0123456789',subject='fixture-user',vaultId='vault-a',invoice={kind:'purchase',form:'hddt',khmshdon:'1',khhdon:'C26TAA',shdon:'001',nbmst:'0987654321',nmmst:mst};
 const xml='<HDon><DLHDon><TTChung><SHDon>001</SHDon></TTChung></DLHDon></HDon>';
 const sql=p=>readFileSync(new URL(p,import.meta.url),'utf8');
 function harness(t){
  const db=new DatabaseSync(':memory:');t.after(()=>db.close());
- db.exec(sql('./001-schema.sql'));db.exec(sql('./002-grants.sql'));
+ db.exec(sql('./001-schema.sql'));db.exec(sql('./002-grants.sql'));db.exec(sql('./003-operation-budget.sql'));
+ db.exec('UPDATE cloud_operation_limits SET max_reads=100,max_writes=100,max_r2_reads=200,max_r2_writes=100');
  db.exec("UPDATE cloud_budget SET cap_bytes=100000; INSERT INTO vaults(vault_id,mst,enabled,cap_bytes) VALUES('vault-a','0123456789',1,100000)");
  const state={writeFailures:0,grantCalls:0,denyOnCall:Infinity,puts:0,validatorCalls:0};
  const map=new Map();
@@ -65,4 +67,25 @@ test('cloud grant ledger allows one owner per vault and one vault per owner/MST'
  assert.throws(()=>h.db.prepare('INSERT INTO cloud_grants(subject,mst,vault_id,expires_at) VALUES(?,?,?,?)').run(v,mst,vaultId,Date.now()+60000),/UNIQUE/);
  h.db.prepare('INSERT INTO vaults(vault_id,mst) VALUES(?,?)').run('vault-b',mst);
  assert.throws(()=>h.db.prepare('INSERT INTO cloud_grants(subject,mst,vault_id,expires_at) VALUES(?,?,?,?)').run(u,mst,'vault-b',Date.now()+60000),/UNIQUE/);
+});
+
+test('Worker calls actual strict XML validator, restores exact original and denies wrong parties',async t=>{
+ const h=harness(t);
+ h.env.XML_VALIDATOR={fetch:(url,opts)=>validator.fetch(new Request(url,opts),{XML_VALIDATOR_ENABLED:'staging-approved'})};
+ const original='<HDon><DLHDon><TTChung><KHMSHDon>1</KHMSHDon><KHHDon>C26TAA</KHHDon><SHDon>00000123</SHDon><NLap>2026-11-25</NLap></TTChung><NDHDon><NBan><MST>0987654321</MST></NBan><NMua><MST>0123456789</MST></NMua><TToan/></NDHDon></DLHDon></HDon>';
+ assert.equal((await h.send('PUT','xml',original.replace('0123456789','1111111111'),0)).status,400);
+ assert.equal(h.usage(),0);assert.equal(h.state.puts,0);
+ const result=await h.send('PUT','xml',original,0);assert.equal(result.status,201);
+ const body=await result.json();assert.equal(JSON.parse(body.identity)[4],'00000123');
+ const res=await worker.fetch(new Request('https://fixture/v1/xml?mst='+mst+'&sha256='+body.sha256,{headers:{Authorization:'Bearer fixture'}}),h.env);
+ assert.equal(res.status,200);assert.equal(await res.text(),original);
+});
+test('closed operation budget blocks write before validator and R2',async t=>{
+ const h=harness(t);h.db.exec('UPDATE cloud_operation_limits SET max_writes=0');
+ const r=await h.send('PUT','xml',xml,0);assert.equal(r.status,429);assert.equal((await r.json()).error,'cloud_operation_budget');
+ assert.equal(h.state.validatorCalls,0);assert.equal(h.usage(),0);assert.equal(h.state.puts,0);
+});
+test('unavailable validator is retriable, not falsely reported as invalid XML',async t=>{
+ const h=harness(t);h.env.XML_VALIDATOR={fetch:async()=>new Response(null,{status:503})};
+ const r=await h.send('PUT','xml',xml,0);assert.equal(r.status,503);assert.equal((await r.json()).error,'validator_unavailable');assert.equal(h.usage(),0);
 });

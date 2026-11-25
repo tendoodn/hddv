@@ -1,4 +1,5 @@
 import {assertGrant,invoiceIdentity,MAX_XML_BYTES} from './policy.mjs';
+import {admitOperation} from './budget.mjs';
 const json=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 const failure=(code,status)=>Object.assign(Error(code),{status});
 const hex=bytes=>Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');
@@ -14,6 +15,7 @@ async function grant(env,req,mst,operation){
  if(!authorization||!/^Bearer [^\s]+$/.test(authorization))throw failure('unauthorized',401);
  if(!env.CLOUD_GRANTS)throw failure('grant_service_unavailable',503);
  const response=await env.CLOUD_GRANTS.fetch('https://internal/authorize',{method:'POST',headers:{Authorization:authorization,'Content-Type':'application/json'},body:JSON.stringify({mst,operation}),redirect:'error'});
+ if(response.status>=500)throw failure('grant_service_unavailable',503);
  if(!response.ok)throw failure('cloud_access_denied',403);
  const g=await response.json();
  try{assertGrant(g,{subject:g.subject,mst,operation});}catch{throw failure('cloud_access_denied',403)}
@@ -33,6 +35,7 @@ async function validate(env,bytes,mst){
  let s;try{s=new TextDecoder('utf-8',{fatal:true}).decode(bytes)}catch{throw failure('invalid_xml',400)}
  if(!s.trimStart().startsWith('<')||/<!\s*(?:DOCTYPE|ENTITY)/i.test(s))throw failure('invalid_xml',400);
  const r=await env.XML_VALIDATOR.fetch('https://internal/validate',{method:'POST',headers:{'Content-Type':'application/xml','X-AutoTax-MST':mst},body:bytes,redirect:'error'});
+ if(r.status>=500)throw failure('validator_unavailable',503);
  if(!r.ok)throw failure('invalid_xml',400);
  const row=await r.json();
  if(!row||!((row.kind==='purchase'&&String(row.nmmst)===mst)||(row.kind==='sold'&&String(row.nbmst)===mst)))throw failure('invoice_mst_mismatch',403);
@@ -94,13 +97,14 @@ async function upload(req,env,g,mst){
 }
 export default {async fetch(req,env){
  try{
-  // No deployment configuration is shipped. Enabling requires explicit staging gate.
+  // Example configs ship disabled. Enabling requires explicit staging gate and budget.
   if(env.CLOUD_ENABLED!=='staging-approved'||!env.INDEX||!env.XML_BUCKET||!env.CLOUD_GRANTS||!env.XML_VALIDATOR)return json({error:'cloud_disabled'},503);
   const url=new URL(req.url),mst=url.searchParams.get('mst')||'';
   if(!/^(?:[0-9]{10}|[0-9]{12}|[0-9]{13})$/.test(mst))throw failure('invalid_mst',400);
   const operation=req.method==='PUT'&&url.pathname==='/v1/xml'?'write':req.method==='GET'&&['/v1/manifest','/v1/xml','/v1/usage'].includes(url.pathname)?'read':null;
   if(!operation)throw failure('not_found',404);
   const g=await grant(env,req,mst,operation),v=await vault(env,g,mst);
+  if(!await admitOperation(env,url.pathname,operation))throw failure('cloud_operation_budget',429);
   if(operation==='write')return await upload(req,env,g,mst);
   if(url.pathname==='/v1/usage')return json({allocatedBytes:v.allocated_bytes,limitBytes:v.cap_bytes,warning:v.allocated_bytes>=v.cap_bytes*.9});
   if(url.pathname==='/v1/manifest'){

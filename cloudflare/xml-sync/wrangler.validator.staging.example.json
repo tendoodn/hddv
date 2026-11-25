@@ -1,0 +1,10 @@
+{
+  "name": "autotax-xml-validator-staging",
+  "main": "validator.mjs",
+  "compatibility_date": "2026-11-25",
+  "workers_dev": false,
+  "preview_urls": false,
+  "vars": {
+    "XML_VALIDATOR_ENABLED": "disabled"
+  }
+}

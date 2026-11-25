@@ -610,6 +610,20 @@ async function refreshAccountCore(epoch){
   }
   await window.GdtVault?.setUser(account.id,allProfiles,selectedMode);
   if(epoch!==accountRefreshEpoch||account?.id!==requestedUserId)return;
+  // Migrate old personal device credentials only after the ownership and
+  // shared-profile catalogs succeeded. Shared passwords stay live/read-only.
+  if(!profiles.error&&!sharedRows.error&&Array.isArray(profiles.data)&&Array.isArray(sharedRows.data)){
+   const migrateUser=requestedUserId;
+   void (async()=>{
+    if(!await window.AutoTaxSharedMstVault?.unlocked())return;
+    for(const profile of allProfiles){
+     if(account?.id!==migrateUser||epoch!==accountRefreshEpoch)break;
+     if(profile.source!=='personal')continue;
+     try{await window.AutoTaxProfileVault?.migrate(migrateUser,profile.mst)}
+     catch(error){console.warn('MST local migration pending:',error.message)}
+    }
+   })();
+  }
   maybeRemindTaxPassword(profiles.data||[]);
   document.dispatchEvent(new CustomEvent('autotax-web-user-ready',{detail:{userId:account.id}}));
   if(!rows.length)void restoreLatestLocalResults().catch(error=>
@@ -637,7 +651,13 @@ async function signIntoTax(mst){
  const username=mst;
  if(!$('gdtPassword').value)await window.GdtVault?.select(mst);
  const password=$('gdtPassword').value;
- if(!password)throw Error('Hồ sơ chưa có mật khẩu cổng Thuế. Mở Quản lý MST → Sửa để cập nhật.');
+ if(!password){
+  const profile=window.GdtVault?.getProfiles().find(p=>p.mst===mst);
+  if(profile?.source==='share')throw Error('MST chia sẻ chưa có mật khẩu khả dụng. Vui lòng kiểm tra quyền chia sẻ.');
+  if(!await window.AutoTaxSharedMstVault?.unlocked())
+   throw Error('Kho đồng bộ mật khẩu MST chưa mở khóa. Đăng xuất và đăng nhập lại AutoTax bằng mật khẩu tài khoản.');
+  throw Error('Chưa tìm thấy mật khẩu MST khả dụng. Kiểm tra máy đã lưu mật khẩu hoặc mở Quản lý MST → Sửa để cập nhật.');
+ }
  if(!captchaKey||Date.now()-captchaIssuedAt>120000)await getCaptcha();
  if(!captchaKey)throw Error('Không lấy được CAPTCHA từ cổng Thuế. Hãy bấm Đổi mã và thử lại.');
  const getValue=()=>$('captchaInput').value.trim()||(captchaMode==='automatic'?captchaValue:'');

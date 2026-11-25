@@ -5,5 +5,7 @@ cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 for file in worker.mjs grant.mjs budget.mjs validator.mjs reconcile.mjs resource-budget.mjs; do
   node --check "$file"
 done
-node --experimental-transform-types --test policy.test.mjs grant.test.mjs worker.test.mjs validator.test.mjs budget.test.mjs resource-budget.test.mjs shared-grants.test.mjs
+# Run in one process so the test reporter records each case even when the
+# execution environment does not preserve Node's child-process test reporting.
+node --experimental-transform-types --test --test-isolation=none policy.test.mjs grant.test.mjs worker.test.mjs validator.test.mjs budget.test.mjs resource-budget.test.mjs shared-grants.test.mjs
 python3 schema_test.py

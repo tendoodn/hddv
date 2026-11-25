@@ -166,6 +166,7 @@ async function select(mst,{userAction=false}={}){
  const borrowed=profiles.some(p=>p.mst===mst&&p.source==='share');
  input.readOnly=borrowed;
  const stamp=++requestSeq;
+ const selectOwner=owner;
  updateChosen();
  if(!owner||!(/^(?:\d{10}|\d{12}|\d{13})$/.test(mst))||
    false)return;
@@ -209,7 +210,7 @@ async function select(mst,{userAction=false}={}){
    if(cloudResult.status==='rejected')
     notify('Đã khôi phục mật khẩu MST trên máy; kho đồng bộ đang chờ mở khóa.');
    else notify('Đã khôi phục mật khẩu MST '+mst+' trên máy.');
-   void window.AutoTaxSharedMstVault?.importLocal?.(mst,local)?.catch(e=>
+   void window.AutoTaxSharedMstVault?.importLocal?.(mst,local,selectOwner)?.catch(e=>
     console.warn('Chưa đồng bộ được mật khẩu cũ:',e.message));
    return;
   }
@@ -218,7 +219,7 @@ async function select(mst,{userAction=false}={}){
   if(extension){
    input.value=extension;
    try{await writeStore('credentials',entryKey(mst),await encryptPassword(extension))}catch{}
-   void window.AutoTaxSharedMstVault?.save?.(mst,extension).catch(()=>{});
+   void window.AutoTaxSharedMstVault?.importLocal?.(mst,extension,selectOwner).catch(()=>{});
    notify('Đã lấy mật khẩu MST từ Add-on và lưu vào Web.');
    return;
   }

@@ -59,33 +59,43 @@ async function showUnlockIfNeeded(requestedOwner){
  if(!unlocked&&!$('atMstEditStatus').textContent)status('atMstEditStatus','Đã đăng nhập AutoTax. Cần xác thực một lần để mở kho mật khẩu MST trên thiết bị này.');
 }
 const button=(text,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.addEventListener('click',fn);return b};
-let marqueeFrame=0,mstMotion=null,mstMotionKey='';
-const reduceMstMotion=matchMedia('(prefers-reduced-motion: reduce)');
+// One native scroll controller for the selected MST. No CSS animation cascade.
+let marqueeFrame=0,mstScrollFrame=0,mstScrollKey='',mstTravel=0,mstPosition=0,mstDirection=1,mstTick=0,mstHold=0;
+function stopMstScroll(){
+ if(mstScrollFrame)cancelAnimationFrame(mstScrollFrame);
+ mstScrollFrame=0;mstTick=0;mstHold=0;
+}
+function advanceMstMarquee(now){
+ mstScrollFrame=0;
+ const clip=$('atSelectedMstClip');
+ if(!clip?.isConnected||document.hidden||!clip.clientWidth||mstTravel<=1){mstTick=0;return}
+ if(!mstTick){mstTick=now;mstHold=now+600}
+ const elapsed=Math.max(0,Math.min(now-mstTick,100));
+ mstTick=now;
+ if(now>=mstHold){
+  mstPosition=Math.max(0,Math.min(mstTravel,mstPosition+mstDirection*elapsed*.024));
+  if(mstPosition===0||mstPosition===mstTravel){mstDirection*=-1;mstHold=now+800}
+  clip.scrollLeft=Math.round(mstPosition);
+ }
+ mstScrollFrame=requestAnimationFrame(advanceMstMarquee);
+}
 function measureMstMarquee(){
  if(marqueeFrame)return;
  marqueeFrame=requestAnimationFrame(()=>{
   marqueeFrame=0;
   const e=$('atSelectedMstText'),clip=$('atSelectedMstClip');
   if(!e||!clip)return;
-  // Measure the entire unbroken name + MST, not the clipped button or transformed rectangle.
   const available=clip.clientWidth;
-  if(available<=0)return;
-  const range=document.createRange();range.selectNodeContents(e);
-  const full=Math.max(e.scrollWidth,e.offsetWidth,Math.ceil(range.getBoundingClientRect().width));
-  const travel=Math.max(0,Math.ceil(full-available));
-  const key=JSON.stringify([e.textContent,available,travel,reduceMstMotion.matches]);
-  if(key===mstMotionKey)return;
-  mstMotionKey=key;
-  mstMotion?.cancel();mstMotion=null;e.classList.remove('at-query-scroll');
-  e.style.removeProperty('animation');
-  e.style.setProperty('--at-mst-travel',(-travel)+'px');
-  e.style.setProperty('--at-mst-duration',Math.max(5,travel/24+2)+'s');
-  if(travel<=1||reduceMstMotion.matches)return;
-  // Animate an independent CSS translate property, avoiding global button
-  // animation and transform overrides. Polling/profile refresh does not restart it.
-  if(typeof e.animate==='function'&&CSS.supports('translate','1px 0px')){
-   mstMotion=e.animate([{translate:'0px 0px',offset:0},{translate:'0px 0px',offset:.1},{translate:(-travel)+'px 0px',offset:.9},{translate:(-travel)+'px 0px',offset:1}],{duration:Math.max(5000,travel/24*1000+2000),iterations:Infinity,direction:'alternate',easing:'ease-in-out'});
-  }else e.classList.add('at-query-scroll');
+  if(!available||document.hidden){stopMstScroll();return}
+  // scrollWidth measures the unbroken label regardless of parent zoom, CSS
+  // transform, animation priority, or system animation preference.
+  const travel=Math.max(0,clip.scrollWidth-available);
+  const key=JSON.stringify([e.textContent,available,travel]);
+  if(key!==mstScrollKey){
+   stopMstScroll();mstScrollKey=key;mstTravel=travel;mstPosition=0;mstDirection=1;clip.scrollLeft=0;
+  }
+  if(travel<=1){stopMstScroll();clip.scrollLeft=0;return}
+  if(!mstScrollFrame)mstScrollFrame=requestAnimationFrame(advanceMstMarquee);
  });
 }
 function refresh(){
@@ -318,7 +328,8 @@ function init(){
  document.addEventListener('autotax-tier-change',refresh);
  window.addEventListener('resize',()=>{measureMstMarquee();measureCloudListNames()},{passive:true});
  if(window.ResizeObserver){const observer=new ResizeObserver(measureMstMarquee);observer.observe($('atSelectedMstClip'));observer.observe($('atSelectedMstText'));}
- reduceMstMotion.addEventListener?.('change',measureMstMarquee);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)stopMstScroll();else measureMstMarquee()});
+ window.addEventListener('pageshow',measureMstMarquee);
  document.fonts?.ready?.then(()=>{measureMstMarquee();measureCloudListNames()});
  refresh();
 }

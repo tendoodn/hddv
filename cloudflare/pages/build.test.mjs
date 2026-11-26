@@ -544,8 +544,8 @@ test('R103 invoice range uses calendar dates and resync bypasses XML cache',()=>
  assert.deepEqual(helpers.invoiceRange(['2026-11-24','2026-11-02','2026-11-10'],x=>x),{from:'2026-11-02',to:'2026-11-24'});
  assert.deepEqual(helpers.invoiceRange(['2026-11-24'],x=>x),{from:'2026-11-24',to:'2026-11-24'});
  assert.equal(helpers.invoiceRange(['2026-11-24',''],x=>x),null);
- assert.match(web,/force\|\|cloudFirst\?null:await cache\?\.getXml/);
- assert.match(web,/primeInvoiceXml\(rows,cacheScope,\{force:forceXml\}\)/);
+ assert.match(web,/force\|\|\(cloudFirst&&!match\)\?null:await cache\?\.getXml/);
+ assert.match(web,/primeInvoiceXml\(rows,cacheScope,\{force:forceXml,query:cacheQuery\}\)/);
  assert.match(cache,/durableXml\?xmlKey/);assert.match(cache,/tx.oncomplete=\(\)=>resolve\(true\)/);
  assert.match(results,/return selected.length\?selected:dataset.slice\(\)/);
  assert.doesNotMatch(root,/<label>Phạm vi/);assert.doesNotMatch(root,/id="visibleKind"/);
@@ -591,7 +591,7 @@ test('R117c all three illustrated guides live inside settings',()=>{for(const ht
 
 test('R117d only explicit resync bypasses XML cache and preserves date controls',()=>{
  const web=read('web/web.js'),sync=web.slice(web.indexOf('async function resyncInvoices('),web.indexOf('async function resyncInvoice('));
- assert.match(web,/if\(validOriginalXml\(cached\)\)\{summary.cached\+\+;summarize\(row,cached\);continue;\}/);
+ assert.match(web,/if\(validOriginalXml\(cached\)&&useLocal\)\{summary.cached\+\+;summarize\(row,cached\);continue;\}/);
  assert.doesNotMatch(sync,/setVnDate|await search\(/);assert.match(sync,/await ensurePermission\(mst\)/);assert.match(sync,/primeInvoiceXml\(targets,scope,\{force:true\}\)/);assert.match(sync,/day>=range.from&&day<=range.to/);
 });
 
@@ -681,7 +681,7 @@ test('R123 display date uses existing date dialog without starting a search',()=
 test('Ordinary search skips valid cached XML before requesting source details',()=>{
  const web=read('web/web.js');
  assert.match(web,/async function search\(e,\{forceXml=false\}/);
- const cache=web.indexOf('if(validOriginalXml(cached)){summary.cached++');
+ const cache=web.indexOf('if(validOriginalXml(cached)&&useLocal){summary.cached++');
  const fetch=web.indexOf('await HDDT.fetchInvoice(row',cache);
  assert.ok(cache>=0&&fetch>cache);
 });

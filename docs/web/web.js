@@ -983,7 +983,7 @@ async function search(e,{forceXml=false}={}){
   // Free TRACUU keeps its existing preview-only behavior, never bulk download XML.
   let xmlSummary=null;
   if(!isTracuuOnly()&&rows.length){
-   xmlSummary=await primeInvoiceXml(rows,cacheScope,{force:forceXml});
+   xmlSummary=await primeInvoiceXml(rows,cacheScope,{force:forceXml,query:cacheQuery});
    if(stopped)throw Error('Đã dừng theo yêu cầu.');
    if(!result.skipped?.length&&activeSearchScope())await window.AutoTaxInvoiceCache?.putSearch?.(cacheScope,cacheQuery,rows,searchMeta);
   }
@@ -1120,10 +1120,53 @@ function syncCloudXml(cloud,scope,row,epoch,current){
  }
  return pending;
 }
-async function primeInvoiceXml(items,scope,{force=false}={}){
+async function catalogXmlMatches(cloud,scope,items,query,current){
+ const matches=new Map();
+ if(!cloud?.catalog||query?.mode!=='mst'||items.length<2||
+    !profileAllowedMsts.includes(scope.mst)||sharedAllowedMsts.includes(scope.mst))return matches;
+ const {from,to}=query,days=(Date.parse(to)-Date.parse(from))/86400000;
+ if(!Number.isInteger(days)||days<0||days>=92)return matches;
+ const active=()=>current()&&selectedMode==='mst'&&profileAllowedMsts.includes(scope.mst)&&!sharedAllowedMsts.includes(scope.mst);
+ if(!active())return matches;
+ const candidates=new Map();
+ for(const row of items){
+  if(Number(row.ttxly)===6)continue;
+  const day=invoiceIssueDay(row);
+  if(!day||day<from||day>to)continue;
+  let key;
+  try{key=cloud.identity(scope,row)}catch{continue}
+  candidates.set(key,candidates.has(key)?null:{row,day});
+ }
+ if(candidates.size<2)return matches;
+ const seen=new Set();
+ let after=null;
+ try{
+  for(let pageNumber=0;pageNumber<2;pageNumber++){
+   const page=await cloud.catalog(scope,{from,to,after},active,cloudSession);
+   if(!active())break;
+   for(const entry of page.entries){
+    const key=cloud.identity(scope,entry.row),candidate=candidates.get(key);
+    if(!candidate)continue;
+    if(seen.has(key))matches.delete(candidate.row);
+    else if(candidate.day===entry.row.issueDay)matches.set(candidate.row,entry);
+    seen.add(key);
+   }
+   if(!page.more)return matches;
+   after=page.next;
+  }
+ }catch{
+  // The exact lookup still checks permission and presence before any Tax request.
+ }
+ matches.clear();
+ return matches;
+}
+async function primeInvoiceXml(items,scope,{force=false,query=null}={}){
  const epoch=detailEpoch,cache=window.AutoTaxInvoiceCache,cloud=cloudXml();
  const cloudFirst=!!cloud&&prioritizesCloudXml(scope);
- const current=()=>!stopped&&epoch===detailEpoch&&account?.id===scope.userId&&normalizedMst(currentSearchMst())===scope.mst&&govtMst===scope.mst;
+ const token=govtToken,mode=selectedMode;
+ const current=()=>!stopped&&epoch===detailEpoch&&account?.id===scope.userId&&normalizedMst(currentSearchMst())===scope.mst&&
+  govtMst===scope.mst&&govtToken===token&&selectedMode===mode;
+ const matches=!force&&cloudFirst&&cache?.getXml&&await catalogXmlMatches(cloud,scope,items,query,current);
  const summary={cached:0,saved:0,failed:0,unsaved:0,notApplicable:0,cloudUnsynced:0};let next=0,done=0;
  const summarize=(row,d)=>{const day=invoiceCalendarDay(d?.head?.nlap);if(day)row.issueDay=day;const signed=invoiceCalendarDay(d?.head?.seller?.time)||invoiceCalendarDay(d?.head?.signatureTime);if(signed)row.signedDay=signed;
   if(details.get(idOf(row))===d&&validOriginalXml(d))return;
@@ -1133,9 +1176,14 @@ async function primeInvoiceXml(items,scope,{force=false}={}){
   const i=next++;if(i>=items.length)return;const row=items[i];
   try{
    if(Number(row.ttxly)===6){summary.notApplicable++;summarize(row,{diagnostics:{xml:'not_applicable'}});continue;}
-   const cached=force||cloudFirst?null:await cache?.getXml?.(scope,row);
+   const match=matches&&matches.get(row);
+   const cached=force||(cloudFirst&&!match)?null:await cache?.getXml?.(scope,row);
    if(!current())return;
-   if(validOriginalXml(cached)){summary.cached++;summarize(row,cached);continue;}
+   // A listed digest can only confirm a previously verified local original. The
+   // catalog cannot confirm a miss or stand in for downloading a new revision.
+   const useLocal=!cloudFirst||(match&&profileAllowedMsts.includes(scope.mst)&&!sharedAllowedMsts.includes(scope.mst)&&
+    cached?.diagnostics?.cloudSha256===match.sha256&&String(cached.head?.shdon??'').trim()===match.row.shdon);
+   if(validOriginalXml(cached)&&useLocal){summary.cached++;summarize(row,cached);continue;}
    const synced=cloud?await syncCloudXml(cloud,scope,row,epoch,current):null;
    if(!current()||(cloud&&!synced))return;
    const fresh=synced?synced.detail:await HDDT.fetchInvoice(row,()=>!current());

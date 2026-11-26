@@ -36,7 +36,7 @@ function fixture({enabled = true, respond = () => cloudHit(), cached = null, wro
     CustomEvent: class {},
     idOf: r => r.key, currentSearchMst: () => scope.mst, localSearchScope: () => scope,
     normalizedMst: v => v, isLiteSurface: () => false, isTracuuOnly: () => false,
-    invoiceCalendarDay: () => '', progress: () => {},
+    invoiceCalendarDay: () => '', invoiceIssueDay: r => r.issueDay, progress: () => {},
     validOriginalXml: detail => detail?.xml instanceof Uint8Array && detail.xml.length > 0,
     HDDT: {invoiceFromXml: () => ({head: {...row, shdon: wrongHead ? '124' : '00000123'}}),
       fetchInvoice: async () => {calls.push('Tax'); return {source: 'xml', xml: original};}},
@@ -431,6 +431,59 @@ test('Web Cloud catalog rejects asserted coverage, another MST, stale cursor and
   const denied=fixture({respond:()=>new Response(null,{status:403})});
   await assert.rejects(denied.context.window.AutoTaxCloudXml.catalog(scope,query,()=>true,session),{xmlState:'cloud_denied'});
   assert.deepEqual(denied.calls,['GET']);
+});
+
+test('a Cloud-first Web search reuses matching verified local XML and checks every other invoice exactly', async () => {
+  const issueDay = '2026-11-25';
+  const rows = [123, 124, 125].map(shdon => ({...row, key:String(shdon), shdon, issueDay}));
+  const storedSerial = r => String(r.shdon).padStart(8,'0');
+  const bytes = r => new TextEncoder().encode('<HDon>'+storedSerial(r)+'</HDon>');
+  const sha = r => createHash('sha256').update(bytes(r)).digest('hex');
+  const entry = (r, seq) => ({seq,revision:1,issueDay,sha256:sha(r),
+    identity:JSON.stringify(['purchase','hddt','1',r.khhdon,storedSerial(r),r.nbmst,r.nmmst])});
+  const catalogURL = url => new URL(url,'https://preview.invalid').searchParams;
+  const firstPage = {entries:[entry(rows[0],10)],more:true,next:issueDay+'.10.'+'a'.repeat(64)};
+  const secondPage = {entries:[entry(rows[1],11)],more:false,next:null};
+  const query = {from:'2026-11-01',to:'2026-11-30',mode:'mst'};
+  for (const scenario of ['matching', 'old-digest', 'ambiguous', 'partial', 'denied', 'changed-session', 'forced']) {
+    const requests = [];
+    const f = fixture({source:'cloud',respond(url,_options,current) {
+      const params = catalogURL(url);
+      if(params.get('view')==='catalog'){
+        requests.push('catalog');
+        if(scenario==='changed-session')current.govtToken='replacement';
+        const later = params.has('after');
+        if(later&&scenario==='denied')return new Response(null,{status:403});
+        let page = later ? secondPage : firstPage;
+        if(later&&scenario==='ambiguous')page={...page,entries:[...page.entries,
+          {...entry(rows[0],12),identity:entry(rows[0],12).identity.replace('00000123','123')}]};
+        if(later&&scenario==='partial')page={...page,more:true,next:issueDay+'.12.'+'a'.repeat(64)};
+        return Response.json({items:page.entries,more:page.more,next:page.next,coverage:'unknown'});
+      }
+      const serial = JSON.parse(params.get('identity'))[4];
+      requests.push(serial);
+      if(scenario==='denied')return new Response(null,{status:403});
+      if(scenario==='ambiguous'&&serial==='123')return Response.json({error:'ambiguous_invoice_identity'},{status:409});
+      const r=rows.find(item=>String(item.shdon)===serial);
+      return new Response(bytes(r),{headers:{'Content-Type':'application/xml','X-XML-SHA256':sha(r)}});
+    }});
+    f.context.window.AutoTaxInvoiceCache.getXml=async (_scope,r)=>r===rows[2]?null:{
+      source:'xml',xml:bytes(r),head:{shdon:storedSerial(r)},
+      diagnostics:{cloudSha256:scenario==='old-digest'&&r===rows[0]?'b'.repeat(64):sha(r)},
+    };
+    f.context.HDDT.invoiceFromXml=xml=>({head:{...row,shdon:/\d+/.exec(xml)[0]}});
+    const result=await f.api.primeInvoiceXml(rows,scope,{query,force:scenario==='forced'});
+    const prefix=['catalog','catalog'];
+    const expected={matching:[...prefix,'125'],'old-digest':[...prefix,'123','125'],ambiguous:[...prefix,'123','125'],
+      partial:[...prefix,'123','124','125'],denied:[...prefix,'123','124','125'],
+      'changed-session':['catalog'],forced:['123','124','125']};
+    const catalogs = expected[scenario].filter(call=>call==='catalog').length;
+    assert.deepEqual(requests.slice(0,catalogs),expected[scenario].slice(0,catalogs),scenario);
+    assert.deepEqual(requests.slice(catalogs).sort(),expected[scenario].slice(catalogs),scenario);
+    assert.equal(f.calls.includes('Tax'),false,scenario);
+    assert.equal(result.cached,{matching:2,'old-digest':1,ambiguous:1}[scenario]||0,scenario);
+    assert.equal(result.failed,{denied:3,ambiguous:1}[scenario]||0,scenario);
+  }
 });
 
 test('Pages forwards the bounded catalog on explicit staging only', async () => {

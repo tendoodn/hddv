@@ -1,4 +1,4 @@
-import {buildComparison,downloadComparison} from '/tp/comparison.js?v=scan1';
+import {buildComparison,downloadComparison} from '/tp/comparison.js?v=scan2';
 // Isolated TP Office private document manager.
 // No public URLs, no localStorage, no document content in PostgreSQL.
 const TYPES=[

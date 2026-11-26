@@ -799,3 +799,32 @@ test('R137 quick MST creation is full Web only, with a bounded template and inse
  assert.ok(js.includes("for(const r of rows)r.password=''"));
  new Function(js);new Function(excel);
 });
+
+test('R138 Web and Lite share one three-button selected MST action group',()=>{
+ const js=read('web/query-controls-v1.js'),css=read('web/query-controls-v1.css');
+ for(const html of [root,lite]){
+  const block=html.match(/<div class="at-query-mst-actions">([^]*?)<\/div>/)?.[1];
+  assert.ok(block);
+  assert.deepEqual([...block.matchAll(/id="(atManageMst|atEditSelectedMst|atDeleteMst)"/g)].map(m=>m[1]),['atManageMst','atEditSelectedMst','atDeleteMst']);
+  for(const id of ['atManageMst','atEditSelectedMst','atDeleteMst'])assert.equal((html.match(new RegExp('id="'+id+'"','g'))||[]).length,1);
+  assert.ok(!html.includes('class="at-query-pair"'));
+ }
+ assert.ok(!css.includes('.at-query-pair'));
+ assert.ok(css.includes('grid-template-columns:repeat(3,minmax(0,1fr))'));
+ const refresh=js.slice(js.indexOf('function refresh(){'),js.indexOf('function cloudLabel'));
+ assert.ok(refresh.includes('!!p&&!borrowed(p)&&!working'));
+ const start=js.indexOf("$('atEditSelectedMst').addEventListener('click',");
+ const end=js.indexOf("$('atDeleteMst').addEventListener",start);
+ assert.ok(start>=0&&end>start);
+ const snippet=js.slice(start,end);
+ let selected=null,account='owner',busy=false,opened=[],handler;
+ const el={addEventListener(type,fn){assert.equal(type,'click');handler=fn}};
+ new Function('$','profiles','active','owner','borrowed','getBusy','openEdit',snippet.replace('||working||','||getBusy()||'))(id=>id==='atEditSelectedMst'?el:null,()=>selected?[selected]:[],()=> '0000000000',()=>account,p=>p.shared_readonly===true,()=>busy,p=>opened.push(p));
+ handler();assert.equal(opened.length,0);
+ selected={mst:'0000000000',shared_readonly:true};handler();assert.equal(opened.length,0);
+ selected={mst:'0000000000',shared_readonly:false};account='';handler();assert.equal(opened.length,0);
+ account='owner';busy=true;handler();assert.equal(opened.length,0);
+ busy=false;handler();assert.equal(opened.length,1);assert.equal(opened[0],selected);
+ for(const html of [root,lite,sw,liteSw])for(const asset of ['query-controls-v1.js','query-controls-v1.css'])assert.ok(html.includes(releaseAsset(asset)));
+ new Function(js);
+});

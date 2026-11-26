@@ -1,0 +1,49 @@
+/* AutoTax 1.3.0.3 — scoped UI, no API or PDF pipeline changes. */
+.tendoo-account-phone .tendoo-phone-save-row{align-items:center!important;gap:8px!important}
+.tendoo-account-phone .tendoo-phone-save-guidance{min-width:0;flex:1 1 0;display:flex;flex-direction:column;justify-content:center;gap:2px}
+.tendoo-account-phone .tendoo-phone-save-guidance small{display:block;font-size:clamp(10.8px,2.76vw,13.2px)!important;line-height:1.25!important;color:#47627e!important;overflow-wrap:break-word}
+.tendoo-account-phone .tendoo-phone-save-guidance .tendoo-phone-verify-inline{color:#c91225!important;font-weight:900!important;text-decoration:underline!important;text-decoration-thickness:1.5px!important;text-underline-offset:2px;white-space:nowrap}
+.tendoo-account-phone #tendooPhoneSave{min-width:57px;min-height:40px!important;padding:7px 12px;flex:0 0 auto}
+#tendooImportScreen .tendoo-import-head{flex-direction:column;align-items:stretch;gap:8px!important}
+#tendooImportScreen .tendoo-import-head>div:first-child{min-width:0;flex:1 1 auto}
+#tendooImportScreen .tendoo-import-head-actions{display:flex;flex-direction:row;flex-wrap:wrap;gap:5px;align-items:center;justify-content:space-between;flex:0 1 auto;min-width:0;transform:none!important}
+#tendooImportScreen .tendoo-import-head-actions .tendoo-open-completed-card{display:inline-flex!important;align-items:center;gap:6px;min-height:35px;max-width:100%;width:auto!important;margin:0!important;padding:6px 8px!important;font-size:clamp(10px,2.5vw,12px)!important;line-height:1.2!important;border-radius:7px;white-space:normal}
+#tendooImportScreen .tendoo-import-head-actions .tendoo-open-completed-card input[type=checkbox]{width:18px;height:18px;flex:0 0 18px;accent-color:#16a34a}
+#tendooImportScreen #tendooImportClose{flex:0 0 auto;border:1px solid #de2942!important;color:#b51430!important;background:#fff!important;min-height:35px;padding:7px 13px!important;border-radius:9px;line-height:1.2;cursor:pointer}
+#tendooImportScreen #tendooImportClose:focus-visible{outline:2px solid #b51430;outline-offset:2px}
+#tendooImportScreen .tendoo-import-card.is-draft:not(.is-completed){background:#fff3e2!important;border-color:#e59b2c!important}
+#tendooImportScreen .tendoo-import-card.is-draft:not(.is-completed) .tendoo-draft-check{color:#b45309!important}
+#tendooImportScreen .tendoo-import-card.is-completed{background:#effff4!important;border-color:#15825b!important}
+@media(max-width:420px){#tendooImportScreen .tendoo-import-head{padding:9px!important}#tendooImportScreen .tendoo-import-head-actions .tendoo-open-completed-card{max-width:100%}#tendooImportScreen .tendoo-import-head h2{font-size:17px}}
+
+#licEntitlementsDisclosure>summary{cursor:pointer;font-weight:750;padding:4px 0}
+#dateRangeDialog{box-sizing:border-box;width:min(540px,calc(100vw - 16px));max-height:calc(100dvh - 20px);overflow:auto;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--fg)}
+#dateRangeDialog::backdrop{background:#0008}
+.date-range-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.date-range-head h2{margin:0}
+#dateRangeDialog #dateRangeApply{display:block;margin:12px 0 0 auto;min-height:36px;padding:6px 14px}
+#dateRangeDialog #dateRange{position:relative}
+#dateRangeDialog .dp:not([hidden]){position:relative;grid-column:1/-1;top:auto}
+#tendooImportScreen #tendooImportBatch{flex:1 1 auto;min-height:35px;background:#e60026!important;color:white!important;border:1px solid #e60026!important;padding:6px 7px!important}
+#tendooImportScreen .tendoo-batch-choice{display:inline-flex;align-items:center;gap:6px;font-size:12px}
+#tendooImportScreen .tendoo-batch-choice[hidden]{display:none}
+#tendooImportScreen .tendoo-batch-choice input{width:16px;height:16px;margin:0;accent-color:#15825b}
+#tendooBatchReport{font-size:12px;margin-block:6px}
+#tendooBatchResults{max-height:12rem;overflow:auto;margin:5px 0;padding-inline-start:24px}
+#tendooBatchResults li{margin-block:3px;overflow-wrap:anywhere}
+#tendooImportScreen .tendoo-import-head-actions .tendoo-open-completed-card{flex:1 1 auto;max-width:none}
+.history-table td:nth-child(4){text-align:right;font-variant-numeric:tabular-nums}
+
+#dateRangeDialog #presets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
+#dateRangeDialog #presets .chip{min-width:0;white-space:normal;padding:6px 3px;min-height:34px;font-size:11px;border-radius:6px}
+
+/* Compact verified Tendoo card, using the existing identity controls. */
+.tendoo-account-phone .tendoo-identity-header{display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:4px;min-width:0}
+.tendoo-account-phone .tendoo-identity-header>strong{min-width:0;white-space:nowrap;font-size:clamp(9px,2.6vw,13px)}
+.tendoo-account-phone #tendooPhoneSavedRow:not([hidden]){display:flex;flex-wrap:nowrap;align-items:center;gap:4px;flex:0 0 auto}
+.tendoo-account-phone #tendooPhoneVerifiedLabel{color:#16834b!important;white-space:nowrap;font-size:clamp(9px,2.5vw,12px)!important}
+.tendoo-account-phone #tendooPhoneChange{min-height:26px;padding:3px 6px;font-size:11px;white-space:nowrap}
+.tendoo-account-phone .tendoo-phone-edit-row{gap:3px}
+.tendoo-account-phone .tendoo-phone-save-row{margin-top:0;align-items:center!important}
+.tendoo-account-phone .autotax-ai-quick-advice{margin:5px 0 0!important}
+#openDateRange{white-space:normal;overflow-wrap:normal;font-variant-numeric:tabular-nums;letter-spacing:-.25px}

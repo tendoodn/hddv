@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chọn thư mục lưu hóa đơn AutoTax</title>
+<style>
+:root{font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:#272124;background:#fff6f6}
+body{margin:0;min-height:100vh;display:grid;place-items:center}
+main{width:min(570px,93vw);padding:28px;background:white;border:1px solid #f5c4ca;border-radius:16px;box-shadow:0 12px 45px #48000418}
+h1{font-size:21px;color:#b80010;margin:0 0 12px}p{margin:0 0 16px}
+.actions{display:flex;gap:10px;flex-wrap:wrap}
+button{font:inherit;cursor:pointer;font-weight:750;padding:11px 16px;border-radius:9px;border:1px solid #d89a9f;background:#fff}
+button.primary{background:#e60012;color:#fff;border-color:#e60012}
+button:disabled{opacity:.55;cursor:wait}
+#status{display:block;margin-top:14px;color:#6d3338}
+</style></head><body><main>
+<h1>Chọn thư mục lưu hóa đơn</h1>
+<p>Chỉ cần chọn một lần. AutoTax sẽ ghi riêng các file Excel, XML, HTML, PDF và phiếu nhập hàng vào các thư mục con trong vị trí bạn chọn.</p>
+<p>Không tự nén ZIP. Chrome có thể hỏi cấp lại quyền sau khi khởi động lại.</p>
+<div class="actions">
+<button id="pickFolder" class="primary" type="button">Chọn thư mục trên máy</button>
+<button id="cancelFolder" type="button">Hủy</button>
+</div>
+<small id="status" role="status">Hãy bấm Chọn thư mục để cấp quyền ghi.</small>
+</main>
+<script src="./download-folder.js"></script>
+<script src="./folder-picker.js"></script>
+</body></html>

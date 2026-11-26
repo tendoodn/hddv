@@ -1,0 +1,26 @@
+/* AutoTax XML cache: OPFS originals, small OPFS search snapshots, transient parsed details. */
+(()=>{'use strict';
+const backend=()=>globalThis.AutoTaxLocalXml;
+const TTL=365*86400000,MAX_ROWS=50000,MAX_BYTES=8*1024*1024,MAX_MEMORY=180,ROOT='autotax-search-v1';
+const memory=new Map();let hits=0,misses=0,searchHits=0,searchMisses=0;
+const validScope=s=>!!s&&/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(s.userId)&&/^(?:\d{10}|\d{12}|\d{13})$/.test(s.mst);
+const identity=r=>[r?.kind,r?.form,r?.khmshdon,r?.khhdon,r?.shdon,r?.nbmst,r?.nmmst].map(v=>String(v??'')).join('|');
+const fingerprint=r=>[r?.tdlap,r?.tthai,r?.ttxly,r?.tgtttbso,r?.tgtthue,r?.id].map(v=>String(v??'')).join('|');
+const stable=v=>Array.isArray(v)?v.map(stable):v&&typeof v==='object'?Object.fromEntries(Object.keys(v).sort().map(k=>[k,stable(v[k])])):v??null;
+const queryOf=q=>({from:String(q?.from||''),to:String(q?.to||''),kinds:[...(q?.kinds||[])].map(String).sort(),forms:[...(q?.forms||[])].map(String).sort(),filters:stable(q?.filters||{}),mode:String(q?.mode||'')});
+const scopeKey=s=>s.userId.toLowerCase()+'|'+s.mst+'|';
+const detailKey=(s,r)=>scopeKey(s)+JSON.stringify([identity(r),fingerprint(r)]);
+function remember(k,d){memory.delete(k);memory.set(k,d);while(memory.size>MAX_MEMORY)memory.delete(memory.keys().next().value);}
+async function getXml(scope,row){if(!validScope(scope)||!row)return null;try{const b=await backend()?.preferredRead(scope,row);return b?backend().parse(scope,row,b):null;}catch{return null;}}
+async function get(scope,row){if(!validScope(scope)||!row)return null;const d=await getXml(scope,row);if(d){hits++;return d;}const k=detailKey(scope,row),v=memory.get(k);if(v){hits++;remember(k,v);return v;}misses++;return null;}
+async function put(scope,row,d){if(!validScope(scope)||!row||!d||d.error||!['xml','detail'].includes(d.source))return false;if(d.xml instanceof Uint8Array){try{if(backend()?.parse(scope,row,d.xml)){const result=await backend().preferredWrite(scope,row,d.xml);if(result?.ok)return true;}}catch{}return false;}remember(detailKey(scope,row),d);return true;}
+async function searchDir(scope){if(!validScope(scope)||!navigator.storage?.getDirectory)throw Error('search_storage_unavailable');const root=await(await navigator.storage.getDirectory()).getDirectoryHandle(ROOT,{create:true});const user=await root.getDirectoryHandle(scope.userId.toLowerCase(),{create:true});return user.getDirectoryHandle(scope.mst,{create:true});}
+async function nameFor(q){return (await backend().hash(new TextEncoder().encode(JSON.stringify(queryOf(q)))))+'.json';}
+async function readSnapshot(dir,name){try{const f=await(await dir.getFileHandle(name)).getFile();if(f.size>MAX_BYTES)return null;const v=JSON.parse(await f.text());return v?.expiresAt>Date.now()&&Array.isArray(v.rows)?v:null;}catch{return null;}}
+async function putSearch(scope,query,rows,meta={}){if(!validScope(scope)||!Array.isArray(rows)||!navigator.locks)return false;try{return await navigator.locks.request(ROOT+':'+scope.userId.toLowerCase(),async()=>{const dir=await searchDir(scope),name=await nameFor(query),now=Date.now(),rec={scopeKey:scopeKey(scope),query:queryOf(query),savedAt:now,expiresAt:now+TTL,rows:rows.slice(0,MAX_ROWS),meta:stable(meta)};const raw=new TextEncoder().encode(JSON.stringify(rec));if(raw.length>MAX_BYTES)return false;const out=await(await dir.getFileHandle(name,{create:true})).createWritable();try{await out.write(raw);await out.close();}catch(e){try{await out.abort();}catch{}throw e;}return true;});}catch{return false;}}
+async function getSearch(scope,query,{maxAgeMs=Infinity}={}){if(!validScope(scope))return null;try{const rec=await readSnapshot(await searchDir(scope),await nameFor(query));if(rec?.scopeKey===scopeKey(scope)&&Date.now()-rec.savedAt<=maxAgeMs){searchHits++;return rec;}}catch{}searchMisses++;return null;}
+async function getLatestSearch(scope){if(!validScope(scope))return null;try{const dir=await searchDir(scope);let best=null;for await(const [name,handle] of dir.entries()){if(handle.kind!=='file'||!/^\w{64}\.json$/.test(name))continue;const rec=await readSnapshot(dir,name);if(rec?.scopeKey===scopeKey(scope)&&(!best||rec.savedAt>best.savedAt))best=rec;}return best;}catch{return null;}}
+async function clearForAccount(userId,mst=''){if(!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(userId)||(mst&&!/^(?:\d{10}|\d{12}|\d{13})$/.test(mst)))throw Error('invalid_clear_scope');userId=userId.toLowerCase();if(!navigator.locks||!backend())throw Error('local_xml_unavailable');await backend().preferredClear(userId,mst);await navigator.locks.request(ROOT+':'+userId,async()=>{const root=await(await navigator.storage.getDirectory()).getDirectoryHandle(ROOT,{create:true});try{if(mst){const user=await root.getDirectoryHandle(userId);await user.removeEntry(mst,{recursive:true});}else await root.removeEntry(userId,{recursive:true});}catch(e){if(e.name!=='NotFoundError')throw e;}});for(const k of [...memory.keys()])if(k.startsWith(userId+'|'+(mst?mst+'|':'')))memory.delete(k);return 1;}
+function stats(){return {hits,misses,searchHits,searchMisses,memoryItems:memory.size,persistent:!!navigator.storage?.getDirectory,retentionDays:365};}
+globalThis.AutoTaxInvoiceCache=Object.freeze({get,getXml,put,putSearch,getSearch,getLatestSearch,stats,identity,fingerprint,clearForAccount});
+})();

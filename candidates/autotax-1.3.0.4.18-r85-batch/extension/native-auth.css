@@ -1,0 +1,41 @@
+/* MST profiles and on-demand government credential dialog. */
+.at-addon-mst{display:grid;gap:7px;padding:6px 0 10px;min-width:0;color:var(--fg,#172033)}
+.at-addon-mst>label{font-size:13px;font-weight:700}
+.at-addon-mst button,.at-addon-mst-dialog button,.at-addon-mst-dialog input,.at-addon-mst-dialog a{box-sizing:border-box;min-height:42px;border:1px solid var(--line,#c4cedd);border-radius:9px;background:var(--field,#f8fafc);color:var(--fg,#172033);font:inherit;padding:8px 10px}
+/* One compact label/mode row; the selected MST keeps its full-width field. */
+.at-addon-mst-fields{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px 8px;align-items:center;min-width:0}
+.at-addon-mst-fields:has(#lic-mode-wrap[hidden]){grid-template-columns:minmax(0,1fr)}
+.at-addon-mst-caption,#atAddonMstProfiles #lic-mode-wrap>label{margin:0;font-size:clamp(10px,2.9vw,13px);font-weight:700;white-space:nowrap;color:var(--fg)}
+#atAddonMstProfiles .lic-mode-toolbar{display:block;min-width:0}
+#atAddonMstProfiles .lic-mode-toolbar:has(#lic-mode-wrap[hidden]){display:none!important}
+#atAddonMstProfiles #lic-mode-wrap:not([hidden]){display:flex!important;flex-wrap:nowrap;align-items:center;gap:5px;margin:0;min-width:0}
+#atAddonMstProfiles #lic-mode{flex:1 1 auto;width:auto;min-width:0;max-width:100%;height:30px;min-height:30px;padding:3px 4px;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--fg);font-size:clamp(10px,2.8vw,13px);white-space:nowrap}
+.at-addon-mst-picker{grid-column:1/-1;display:flex!important;align-items:center;justify-content:flex-start;overflow:hidden;white-space:nowrap;min-width:0;width:100%;text-align:left;height:42px}
+.at-mst-clip{display:block!important;min-width:0!important;max-width:100%!important;width:100%!important;overflow:hidden!important;white-space:nowrap!important;direction:ltr!important;scroll-behavior:auto!important;scroll-snap-type:none!important;text-align:left}
+.at-addon-mst-picker>.at-mst-clip{flex:1 1 0!important}
+.at-mst-track,#atAddonMstText{display:inline-block!important;min-width:max-content!important;width:max-content!important;max-width:none!important;white-space:nowrap!important;overflow:visible!important;flex:none!important}
+.at-addon-mst-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;min-width:0}
+.at-addon-mst-main-actions{grid-template-columns:repeat(3,minmax(0,1fr))}
+.at-addon-mst-main-actions>button{font-size:clamp(11px,3vw,14px);padding-inline:4px;min-width:0}
+.at-addon-mst-actions>*{width:100%;min-width:0;text-align:center;text-decoration:none;white-space:nowrap}
+.at-addon-mst-dialog{box-sizing:border-box;width:min(450px,calc(100vw - 20px));max-height:calc(100dvh - 20px);overflow:auto;border:1px solid var(--line,#cbd5e1);border-radius:12px;background:var(--surface,#fff);color:var(--fg,#172033);padding:14px;margin:auto;position:fixed;inset:0}
+.at-addon-mst-dialog::backdrop{background:#0f172a66}.at-addon-mst-dialog:not([open]),.at-addon-mst-dialog [hidden],#demoGdtMst[hidden],#atAddonMstNotice[hidden]{display:none!important}
+.at-addon-mst-dialog[open]{display:grid;gap:9px}.at-addon-mst-dialog header{display:flex!important;flex-wrap:nowrap!important;align-items:center;justify-content:space-between;gap:8px;min-width:0}.at-addon-mst-dialog header h2{white-space:nowrap;flex:1 1 auto;min-width:0}.at-addon-mst-dialog header button{flex:0 0 auto;width:auto!important;white-space:nowrap}.at-addon-mst-dialog h2{margin:0;font-size:16px}.at-addon-mst-dialog input{width:100%;min-width:0}
+#atAddonMstList[open]{display:flex!important;flex-direction:column;overflow:hidden!important;height:min(660px,calc(100dvh - 20px));gap:8px;font-size:13px!important}
+#atAddonMstList>header,#atAddonMstList>input,#atAddonMstList>.at-addon-mst-actions{flex:none}
+#atAddonMstRows{flex:1 1 0;min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:7px}
+#atAddonMstList .at-addon-mst-row{display:grid;flex:none;min-width:0;gap:5px;padding:8px;border:1px solid #9cc3ef;border-radius:9px;font-size:13px!important;line-height:1.35;overflow:hidden}
+#atAddonMstList .at-addon-mst-row small{font-size:11px!important;line-height:1.3}
+#atAddonMstList :is(button,a,input){font-size:12px!important;min-height:34px!important;padding:6px 8px!important}
+#atAddonMstList .at-addon-mst-row .at-mst-track{font-size:13px!important}
+#lic-mst-vault-status{font-size:12px;line-height:1.4}#lic-mst-vault-status:empty{display:none!important}
+#taxCredentialDialog[open]{font-size:13px;gap:6px;padding:12px}#taxCredentialDialog :is(input,button){font-size:13px!important;min-height:36px!important;padding:6px 8px!important}
+.demo-gdt-password{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px}.demo-gdt-actions{display:flex;gap:6px}.demo-gdt-actions button{flex:1;min-width:0}.demo-gdt-actions button.primary{background:#e60026;color:#fff;border-color:#e60026}
+.demo-gdt-captcha:not([hidden]){display:grid;gap:6px}.demo-gdt-captcha-image,.demo-gdt-captcha-entry{display:grid;gap:5px}.demo-gdt-captcha img{width:100%;height:68px;object-fit:contain;background:white;border-radius:6px}
+#demoGdtStatus,#atAddonMstNotice,#demoGdtCaptchaConfidence{font-size:12px;line-height:1.4}#demoGdtStatus.demo-error,#atAddonMstNotice{color:#d13535}
+
+ .at-quick-head{display:flex;gap:5px;flex:none}
+#atQuickMst[open]{font-size:13px!important;padding:12px;gap:8px;max-height:calc(100dvh - 20px);overflow:auto}
+#atQuickMst :is(button,input){font-size:12px!important;min-height:34px!important;padding:6px 8px!important}
+#atQuickMst small{font-size:11px!important;line-height:1.4}#atQuickRun{background:#e60026!important;color:white!important}
+#atQuickReport{max-height:140px;overflow:auto;font-size:12px}#atQuickReport p{margin:3px 0;font-size:12px}

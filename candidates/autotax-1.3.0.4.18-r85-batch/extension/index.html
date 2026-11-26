@@ -1,0 +1,619 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <script src="./autotax-contract.js"></script>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AutoTax 1.3.0.4.18 · Tải hóa đơn điện tử</title>
+  <link rel="icon" type="image/png" href="./assets/branding/autotax-favicon-browser-light-v13.png" media="(prefers-color-scheme: light)" />
+  <link rel="icon" type="image/png" href="./assets/branding/autotax-favicon-browser-dark-v13.png" media="(prefers-color-scheme: dark)" />
+  <link rel="stylesheet" href="panel.css" />
+<link rel="stylesheet" href="native-auth.css" />
+  <link rel="preconnect" href="https://lggtdlxztweyyzdcjkbg.supabase.co" crossorigin>
+  <style>.autotax-auth-dialog{width:min(390px,calc(100vw - 18px));max-height:92dvh;overflow:auto;padding:17px!important}.autotax-auth-dialog form{display:flex;flex-direction:column;gap:7px}.autotax-auth-dialog h2{font-size:18px;margin:2px 0 8px}.autotax-auth-dialog input{box-sizing:border-box;width:100%;min-height:40px}.autotax-auth-dialog .license-buttons{display:flex;gap:8px;margin-top:10px}.autotax-auth-dialog .license-buttons button{flex:1;min-width:0}</style><style id="autotax-v121-addon-gate">
+body.autotax-account-signed-out>header{display:flex!important}
+body.autotax-account-signed-out main> :not(#license-card){display:none!important}
+body.autotax-account-signed-out #license-card> :not(#lic-auth){display:none!important}
+body.autotax-account-signed-out #license-card{max-width:540px;margin:24px auto;padding:22px}
+body.autotax-account-signed-out #lic-auth{display:block!important}
+body.autotax-account-signed-out>.footer{display:none!important}
+</style><style id="autotax-addon-brand-v121">.topbar>img.logo{width:48px!important;height:48px!important;object-fit:contain}.topbar .title-row h1{font-size:1.5em!important;display:flex!important;align-items:baseline;gap:5px;white-space:nowrap}.topbar .title-row h1 .autotax-addon-brand-sub{font-size:25%!important;line-height:1.2!important;font-weight:700!important}</style><link rel="stylesheet" href="./panel-v1249.css?v=12415"><link rel="stylesheet" href="./panel-r20-ui1.css"><link rel="stylesheet" href="./panel-r1303.css">
+<style id="autotax-integrated-wordmark-v12418">
+header.topbar{gap:6px!important}
+header.topbar .autotax-logo-home{flex:none!important;padding:0!important;border-radius:0!important;background:transparent!important}
+header.topbar .autotax-logo-home img.autotax-wordmark{width:clamp(130px,38vw,180px)!important;height:auto!important;max-height:46px!important;object-fit:contain!important;border:0!important;border-radius:0!important;margin:0!important;background:transparent!important}
+header.topbar .titles{flex:1 1 auto!important;min-width:0!important}
+header.topbar .title-row{gap:5px!important;justify-content:flex-end!important}
+header.topbar .title-row h1{font-size:11px!important;min-width:0!important;margin:0!important;white-space:nowrap!important}
+header.topbar .title-row h1 .autotax-addon-brand-sub{font-size:11px!important;line-height:1.2!important;font-weight:750!important}
+@media(max-width:360px){header.topbar .autotax-logo-home img.autotax-wordmark{width:118px!important}header.topbar .title-row h1 .autotax-addon-brand-sub{font-size:9px!important}}
+</style>
+<link rel="stylesheet" href="styles/auth-dialog-v1.css">
+</head>
+<body class="autotax-account-signed-out">
+  <script src="./floating-bootstrap.js"></script>
+  <nav id="autotaxMiniBar" aria-label="AutoTax menu thu gọn" hidden>
+    <img src="./icons/icon-48.png" width="28" height="28" alt="AutoTax"/>
+    <strong>AutoTax</strong>
+    <button id="autotaxMiniRestore" type="button" title="Mở lại bảng điều khiển">Hiện bảng</button>
+    <button id="autotaxMiniFloating" type="button" title="Hiện dạng cửa sổ nổi kéo thả">Hiện cửa sổ nổi</button>
+  </nav>
+  <header class="topbar">
+    <a class="autotax-logo-home" href="https://tracuuhoadon.top/" target="_blank" rel="noopener noreferrer" aria-label="Mở trang chủ AutoTax"><img class="logo autotax-wordmark" src="./assets/branding/autotax-logo-browser-light-v13.png" alt="AUTOTAX" width="155" height="30" /></a>
+    <div class="titles">
+      <div class="title-row">
+        <h1 title="AutoTax - Công cụ tải HĐĐT"><span class="autotax-addon-brand-sub">ADD-ON</span></h1>
+        <button id="reconnect" class="icon" title="Kiểm tra lại kết nối" aria-label="Kiểm tra lại kết nối">↻</button>
+        <button id="autotaxHeaderFloating" class="panel-top-action" type="button" title="Hiện cửa sổ nổi kéo thả" aria-label="Hiện cửa sổ nổi">Hiện cửa sổ nổi</button>
+        <span id="session" class="badge">Đang kết nối…</span>
+      </div>
+      <div class="sub-row">
+        <div id="company" class="company" hidden><strong id="companyMst" hidden></strong><span id="companyNameClip" class="at-mst-clip"><span id="companyNameMarquee" hidden></span><span id="companyFullLabel" class="at-mst-track"></span></span></div>
+        <div id="noCompany" class="company muted">Chưa kết nối cổng Thuế trong Add-on</div>
+
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section id="license-card" class="license-card" aria-label="Tài khoản và gói AutoTax">
+  <div class="license-head">
+    <div class="license-primary">
+      <strong id="lic-header-email" class="license-header-email" hidden>Xin chào bạn</strong>
+      <div id="lic-account-quick-actions" class="license-buttons license-main-actions" hidden>
+       <a id="lic-renew-now" class="license-account-link" href="https://tracuuhoadon.top/?panel=plans" target="_blank" rel="noopener noreferrer" hidden>Gia hạn gói</a>
+       <a id="lic-manage-account" class="license-account-link" href="https://tracuuhoadon.top/?panel=share" target="_blank" rel="noopener noreferrer" hidden>Chia sẻ MST</a>
+       <button id="lic-logout" type="button" class="license-header-logout" hidden>Đăng xuất</button>
+      </div>
+
+      <div hidden><button id="lic-password-open" type="button">Đổi mật khẩu</button></div>
+    </div>
+    <div class="license-head-actions">
+
+    </div>
+  </div>
+  <section id="lic-auth" class="autotax-auth-inline" data-auth-screen="login" aria-labelledby="lic-auth-title">
+<div class="signin-preview-top"><span class="signin-status-dot"></span> TÀI KHOẢN AUTOTAX <span id="lic-auth-tag" class="signin-preview-tag">Đăng nhập</span></div>
+<header class="at-auth-head"><h2 id="lic-auth-title" aria-live="polite">Chào mừng quay lại!</h2><button type="button" id="lic-auth-back" aria-label="Quay lại đăng nhập" hidden>←</button></header>
+<div class="at-auth-stage">
+<form class="at-auth-screen" data-screen="login" id="lic-login-form" autocomplete="on">
+<p class="at-login-subtitle">Đăng nhập để tiếp tục công việc của bạn.</p>
+<label for="lic-email">Tên đăng nhập hoặc email</label><input id="lic-email" type="text" inputmode="email" autocomplete="username" placeholder="Username hoặc email đã đăng ký" required>
+<label for="lic-password">Mật khẩu AutoTax</label><input id="lic-password" type="password" autocomplete="current-password" placeholder="Nhập mật khẩu của bạn" required>
+<span class="signin-help">Sử dụng mật khẩu riêng của AutoTax, không phải mật khẩu cổng Thuế.</span>
+<label class="autotax-remember-account"><input id="lic-remember-login" type="checkbox" checked>Ghi nhớ tài khoản trên thiết bị này</label>
+<p id="lic-login-status" class="lic-message" role="status" hidden></p><button id="lic-login" type="submit" class="primary signin-submit">Đăng nhập →</button>
+<div id="lic-login-recovery" class="web-dialog-actions" hidden><button id="lic-login-resend" type="button">Gửi lại OTP</button><button id="lic-login-gmail" type="button">Kiểm tra Gmail</button></div></form>
+<form class="at-auth-screen" data-screen="signup" id="lic-signup-form" hidden><div class="lic-signup-fields">
+<label for="lic-register-name">Tên người dùng *<input id="lic-register-name" type="text" minlength="2" maxlength="100" required autocomplete="name" placeholder="Tên hiển thị"></label>
+<label for="lic-register-username">Tên đăng nhập *<input id="lic-register-username" type="text" minlength="4" maxlength="32" pattern="[a-z][a-z0-9]{3,31}" required autocomplete="off" spellcheck="false" placeholder="Ví dụ: nguyenvana"></label>
+<label for="lic-register-email" class="lic-signup-wide">Địa chỉ Gmail *<input id="lic-register-email" type="email" required autocomplete="email" pattern="[^@\s]+@[gG][mM][aA][iI][lL]\.[cC][oO][mM]" title="Chỉ hỗ trợ đăng ký bằng Gmail" placeholder="ten@gmail.com"></label>
+<label for="lic-register-password">Mật khẩu AutoTax *<input id="lic-register-password" type="password" required minlength="8" maxlength="128" autocomplete="new-password" placeholder="Tối thiểu 8 ký tự"></label>
+<label for="lic-register-confirm">Xác nhận mật khẩu *<input id="lic-register-confirm" type="password" required minlength="8" maxlength="128" autocomplete="new-password" placeholder="Nhập lại mật khẩu"></label></div>
+<p class="autotax-identity-hint">Đặt mật khẩu riêng cho AutoTax, không dùng mật khẩu Gmail hoặc cổng Thuế. <a href="https://tracuuhoadon.top/chinh-sach-bao-mat/" target="_blank" rel="noopener">Chính sách bảo mật</a>.</p><p id="lic-register-status" class="lic-message" role="status" hidden></p><div class="web-dialog-actions"><button id="lic-register-submit" class="primary signin-submit" type="submit">Tạo tài khoản</button><button type="button" data-auth-back>Quay lại</button></div><p class="at-auth-return-note">Đã có tài khoản? <button type="button" data-auth-back>Đăng nhập</button></p></form>
+<form class="at-auth-screen" data-screen="forgot" id="lic-forgot-form" hidden><label for="lic-forgot-email">Email đã đăng ký (không dùng username)</label><input id="lic-forgot-email" type="email" required autocomplete="email"><p id="lic-forgot-status" class="lic-message" role="status" hidden></p><div class="web-dialog-actions"><button id="lic-forgot-submit" type="submit" class="primary signin-submit">Gửi mã OTP</button><button type="button" data-auth-back>Quay lại</button></div></form>
+<section class="at-auth-screen" data-screen="otp" hidden><form id="lic-otp-form"><p class="signin-help">Mã xác thực gửi đến <strong id="lic-otp-recipient"></strong></p><label for="lic-otp-code">Nhập mã 6 chữ số</label><input id="lic-otp-code" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="000000" pattern="[0-9]{6}" required><div class="web-dialog-actions"><button id="lic-otp-submit" type="submit" class="primary signin-submit">Xác thực</button><button id="lic-otp-resend" type="button">Gửi lại mã</button></div><button id="lic-otp-gmail" type="button" class="auth-resend">Kiểm tra Gmail</button></form>
+<form id="lic-otp-reset" hidden><label for="lic-otp-password">Mật khẩu mới</label><input id="lic-otp-password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required><label for="lic-otp-confirm">Nhập lại mật khẩu mới</label><input id="lic-otp-confirm" type="password" autocomplete="new-password" minlength="8" maxlength="128" required><div class="web-dialog-actions"><button id="lic-otp-save" type="submit" class="primary signin-submit">Đổi mật khẩu</button><button type="button" data-auth-back>Quay lại</button></div></form><p id="lic-otp-status" role="status" aria-live="polite"></p></section>
+</div><footer class="at-auth-footer"><button id="lic-register" type="button">Tạo tài khoản</button><button id="lic-forgot-password" type="button">Quên mật khẩu</button></footer>
+<div class="signin-preview-foot"><span>AutoTax · <a href="https://tracuuhoadon.top/chinh-sach-bao-mat/" target="_blank" rel="noopener">Chính sách bảo mật</a></span><a href="https://zalo.me/0393906086" target="_blank" rel="noopener">Liên hệ hỗ trợ đặt lại mật khẩu</a></div></section>
+  <div id="lic-account" hidden>
+    <div id="atAddonMstProfiles" class="at-addon-mst">
+      <div class="at-addon-mst-fields">
+        <div class="lic-mode-toolbar"><div id="lic-mode-wrap" class="license-mode" hidden><label for="lic-mode">Chế độ sử dụng</label><select id="lic-mode"><option value="mst">Chỉ sử dụng MST</option><option value="invoice">Chỉ sử dụng số tờ</option></select></div></div>
+        <label for="atAddonMstSelect" class="at-addon-mst-caption">Hồ sơ MST</label>
+        <button id="atAddonMstSelect" type="button" class="at-addon-mst-picker"><span class="at-mst-clip" id="atAddonMstClip"><span id="atAddonMstText">Chọn hồ sơ MST</span></span></button>
+      </div>
+      <div class="at-addon-mst-actions at-addon-mst-main-actions"><button id="atAddonMstManage" type="button">Quản lý MST</button><button id="atAddonMstEdit" type="button" disabled>Sửa</button><button id="atAddonMstDelete" type="button" disabled>Xóa MST</button></div>
+      <small id="atAddonMstNotice" role="status" aria-live="polite" hidden></small>
+      <small id="lic-mst-vault-status" role="status" aria-live="polite"></small>
+    </div>
+    <select id="demoGdtMst" disabled aria-label="Hồ sơ MST" hidden><option value=""></option></select>
+    <dialog id="atAddonMstList" class="at-addon-mst-dialog" aria-labelledby="atAddonMstListTitle">
+      <header><h2 id="atAddonMstListTitle">Quản lý MST</h2><div class="at-quick-head"><button id="atQuickOpen" type="button">Tạo nhanh</button><button id="atAddonMstListClose" type="button">Đóng</button></div></header>
+      <input id="atAddonMstFilter" type="search" autocomplete="off" placeholder="Tìm MST hoặc tên hồ sơ" aria-label="Tìm hồ sơ MST">
+      <div id="atAddonMstRows"></div>
+      <div class="at-addon-mst-actions"><button id="atAddonMstAdd" type="button">Thêm MST</button><a href="https://tracuuhoadon.top/?panel=mst" target="_blank" rel="noopener noreferrer">Cấp quyền MST</a></div>
+    </dialog>
+    <dialog id="atQuickMst" class="at-addon-mst-dialog" aria-labelledby="atQuickTitle"><header><h2 id="atQuickTitle">Tạo nhanh hồ sơ</h2><button id="atQuickClose" type="button">Đóng</button></header><button id="atQuickTemplate" type="button">Tải file mẫu Excel</button><label for="atQuickFile">Tải file .xlsx lên</label><input id="atQuickFile" type="file" accept=".xlsx"><small>Ba cột bắt buộc. MST trùng sẽ bỏ qua. File chỉ đọc trên máy; không gửi file mật khẩu lên máy chủ.</small><button id="atQuickRun" type="button">Tạo hồ sơ</button><small id="atQuickStatus" role="status"></small><div id="atQuickReport"></div></dialog>
+    <dialog id="taxCredentialDialog" class="at-addon-mst-dialog" aria-labelledby="taxCredentialTitle">
+      <header><h2 id="taxCredentialTitle">Xác thực hồ sơ MST</h2><button id="taxCredentialClose" type="button">Đóng</button></header>
+      <label for="demoGdtMstNew">Mã số thuế</label>
+      <input id="demoGdtMstNew" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" maxlength="13" placeholder="Nhập mã số thuế">
+        <label for="demoGdtPassword">Mật khẩu cổng hóa đơn điện tử</label>
+        <div class="demo-gdt-password">
+          <input id="demoGdtPassword" type="text" inputmode="text" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" class="tax-secret-input" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-protonpass-ignore="true" data-form-type="other" placeholder="Mật khẩu riêng của MST" maxlength="256" disabled>
+          <button id="demoGdtReveal" type="button" aria-label="Hiện hoặc ẩn mật khẩu cổng Thuế">◉</button>
+        </div>
+        <div class="demo-gdt-actions">
+          <button id="demoGdtLogin" type="button" class="primary" disabled>Đăng nhập cổng Thuế</button>
+          <button id="demoGdtLogout" type="button" hidden>Ngắt kết nối</button>
+        </div>
+        <div id="demoGdtCaptchaBox" class="demo-gdt-captcha" hidden>
+          <div class="demo-gdt-captcha-image"><label>Ảnh CAPTCHA</label><img id="demoGdtCaptchaImage" alt="CAPTCHA từ cổng hóa đơn điện tử"></div>
+          <div class="demo-gdt-captcha-entry"><label for="demoGdtCaptchaInput">Nhập CAPTCHA</label><input id="demoGdtCaptchaInput" type="text" autocomplete="off" autocapitalize="off" maxlength="20" placeholder="Nhập mã trên ảnh khi cần"><button id="demoGdtCaptchaReload" type="button" disabled>Đổi mã ↻</button></div>
+        </div>
+        <small id="demoGdtStatus" role="status"></small>
+      <small id="demoGdtCaptchaConfidence" role="status" aria-live="polite" hidden></small>
+    </dialog>
+    <details id="licEntitlementsDisclosure" class="section"><summary>Xem gói đang sử dụng</summary><div id="lic-entitlements" class="license-entitlements"><div class="license-empty">Đang tải quyền sử dụng…</div></div></details>
+    <div id="lic-trial-panel" class="license-entitlement" hidden>
+      <div><b>Dùng thử 7 ngày · 1 MST + 100 tờ</b><small>Kích hoạt ngay, không cần nhập MST. Gói dùng thử của email chỉ cấp một lần.</small>
+        <input id="lic-trial-mst" hidden aria-hidden="true">
+      </div>
+      <button id="lic-trial-start" type="button">Kích hoạt dùng thử</button>
+    </div>
+    <div class="license-status-row"><span id="lic-state" class="lic-state locked">Đang kiểm tra…</span></div>
+    <div id="lic-password-box" hidden><label for="lic-current-password">Mật khẩu hiện tại</label><input id="lic-current-password" type="password" autocomplete="current-password" placeholder="Nhập mật khẩu hiện tại"><label for="lic-new-password">Mật khẩu mới</label><input id="lic-new-password" type="password" autocomplete="new-password" minlength="8" placeholder="Ít nhất 8 ký tự"><button id="lic-password-save" type="button">Cập nhật mật khẩu</button></div>
+    <div id="lic-packages" class="license-packages" hidden><div class="license-package-head"><strong>Chọn gói muốn mua</strong><button id="lic-packages-close" type="button">Đóng</button></div><div id="lic-package-list"></div></div>
+    <dialog id="lic-payment" class="license-payment autotax-qr-modal" aria-modal="true" aria-label="Thanh toán chuyển khoản" hidden>
+ <p id="lic-payment-info"></p><img id="lic-qr" alt="QR thanh toán AutoTax">
+  <p id="lic-qr-countdown" aria-live="polite">QR có thời hạn 10 phút</p>
+  <button id="lic-download-qr" type="button">Tải ảnh QR</button>
+ <div class="license-coupon"><label for="lic-coupon-code">Mã giảm giá</label>
+ <input id="lic-coupon-code" type="text" maxlength="32" autocomplete="off" placeholder="Nhập mã giảm giá">
+ <button id="lic-coupon-apply" type="button">Áp dụng / bỏ mã</button>
+ <small>Đổi mã sẽ tạo QR mới, QR cũ hết hiệu lực.</small>
+ <small id="lic-coupon-status" role="status"></small></div>
+ <button id="lic-close-qr" type="button">Đóng QR</button></dialog>
+  </div>
+  <p id="lic-message" class="lic-message" hidden></p>
+</section>
+    <div id="mstGuardMessage" class="mst-guard" role="alert" hidden>
+      <strong>MST chưa được cấp quyền tra cứu</strong>
+      <span id="mstGuardReason">MST này chưa được cấp quyền trong danh sách gói MST. Mở Quản lý tài khoản để tick và bấm Cấp quyền.</span>
+    </div>
+
+    <details class="history-card" id="historyCard">
+      <summary><span><strong>Theo dõi hóa đơn</strong><small id="historySummary">Đang tải lịch sử cục bộ…</small></span><span class="history-count" id="historyCount">0</span></summary>
+      <div class="history-tools">
+        <input id="historySearch" type="search" placeholder="Tìm số hóa đơn, MST, tên đơn vị…">
+        <select id="historyFilter" aria-label="Lọc trạng thái"><option value="all">Tất cả</option><option value="searched">Đã tra cứu</option><option value="downloaded">Đã tải về</option><option value="notDownloaded">Chưa tải về</option></select>
+        <select id="historyMst" aria-label="Lọc lịch sử theo hồ sơ MST"><option value="">Tất cả MST</option></select>
+      </div>
+      <div class="history-table-wrap"><table class="history-table"><thead><tr><th>Ngày</th><th>Số / ký hiệu</th><th>Đối tác</th><th>Tổng tiền</th><th>Trạng thái</th></tr></thead><tbody id="historyRows"><tr><td colspan="5">Chưa có lịch sử.</td></tr></tbody></table></div>
+      <nav class="history-pagination" aria-label="Phân trang theo dõi hóa đơn"><button id="historyPrev" type="button">‹ Trước</button><span id="historyPageInfo" role="status">Trang 1 / 1</span><button id="historyNext" type="button">Sau ›</button></nav>
+      <div class="history-foot"><span>10 hóa đơn/trang · Lịch sử theo từng MST lưu trên thiết bị.</span><button id="historyRefresh" type="button">Làm mới</button><button id="historyExport" type="button">Xuất CSV</button></div>
+    </details>
+
+
+
+
+
+    <section class="section autotax-kind-scope">
+      <h2>Loại hóa đơn</h2>
+      <div class="checks autotax-kind-row" role="group" aria-label="Loại hóa đơn">
+        <label class="check"><input type="checkbox" name="kind" value="purchase" checked />Mua vào</label>
+        <label class="check"><input type="checkbox" name="kind" value="sold" />Bán ra</label>
+      </div>
+      <div id="skuQuickSettings" class="autotax-ai-toggle">
+        <label class="check" title="Nhập hàng AI từ PDF dựng AutoTax trên Tendoo; yêu cầu tên và SĐT cửa hàng đã xác minh.">
+          <input id="tendooImportCheck" type="checkbox" /> <span>Nhập hàng nhanh Tendoo bằng AI</span>
+        </label>
+      <label class="toggle-box">
+        <span class="toggle-text">
+          <strong>Chỉ HĐ thay thế / điều chỉnh / hủy</strong>
+
+        </span>
+        <input id="adjOnly" type="checkbox" role="switch" />
+        <span class="switch" aria-hidden="true"></span>
+      </label>
+        <div class="autotax-ai-hidden-legacy" hidden>
+          <input id="tendooSyncCheck" type="checkbox" name="sheet" value="tendoo" />
+          <input id="tendooProgressCheck" type="checkbox" />
+          <button id="tendooQuickSetup" type="button" hidden aria-hidden="true" tabindex="-1">Đã ngừng dùng</button>
+          <span id="tendooQuickStatus"></span>
+          <button id="openTendooDemoQueue" type="button" hidden>Danh sách</button>
+        </div>
+        <div id="tendooAccountPhoneWrap" class="tendoo-account-phone" hidden>
+          <div class="tendoo-identity-header"><strong>Liên kết Tên và SĐT cửa hàng</strong>
+          <div id="tendooPhoneSavedRow" class="tendoo-phone-row" hidden>
+            <strong id="tendooNameSavedValue" hidden></strong><strong id="tendooPhoneSavedValue" hidden></strong><small id="tendooPhoneVerifiedLabel" class="tendoo-verified-label" hidden>Đã xác minh</small>
+            <button id="tendooPhoneChange" type="button" class="outline">Đổi</button>
+          </div></div>
+          <div id="tendooPhoneEditRow" class="tendoo-phone-edit-row">
+            <label for="tendooAccountName">Tên cửa hàng
+              <input id="tendooAccountName" type="text" autocomplete="off" maxlength="160" placeholder="Tên cửa hàng trên Tendoo" />
+            </label>
+            <label for="tendooAccountPhone">SĐT cửa hàng
+              <input id="tendooAccountPhone" type="tel" inputmode="tel" autocomplete="off" maxlength="15"
+                placeholder="Số điện thoại tại Thông tin cửa hàng" />
+            </label>
+            <div class="tendoo-phone-save-row"><div class="tendoo-phone-save-guidance"><small id="tendooPhoneEditHint">Điều chỉnh Tên/SĐT, bấm Lưu. SĐT cũ hiệu lực đến khi xác minh.</small><small>Bấm <a class="tendoo-phone-verify-inline" href="https://seller-v3.tendoo.vn/setting/store-info" target="_blank" rel="noopener noreferrer">Kiểm Tra Tendoo</a> để lấy thông tin Tên/SĐT.</small></div><button id="tendooPhoneSave" type="button" class="primary">Lưu</button></div>
+        <p id="autotaxAiQuickAdvice" class="autotax-ai-quick-advice">AutoTax tự kiểm tra liên kết. Nếu có sản phẩm chưa liên kết, hãy liên kết /tạo thêm trên Tendoo; sau đó bấm Tạo phiếu nhập; AutoTax sẽ tiếp tục sau thao tác đó.</p>
+          </div>
+          <small id="tendooAccountPhoneStatus" role="status">Chưa xác minh cửa hàng Tendoo.</small>
+        </div>
+      </div>
+    </section>
+
+<section class="section">
+      <div class="section-head">
+        <h2>Định dạng tải về (chọn nhiều)</h2>
+        <button id="clearFmt" type="button" class="link">Bỏ chọn</button>
+      </div>
+      <div id="downloadFormatTiles" class="tiles autotax-formats-four" role="group" aria-label="Định dạng tải về">
+        <label class="tile"><input type="checkbox" name="fmt" value="excel" checked /><span>Excel</span></label>
+        <label class="tile"><input type="checkbox" name="fmt" value="xml" /><span>XML</span></label>
+        <label class="tile" title="Tải PDF: ưu tiên PDF gốc nhà phát hành; nếu không có thì dựng PDF AutoTax bằng bộ dựng cũ. Không lấy PDF nguồn Cổng Thuế."><input type="checkbox" name="fmt" value="pdf" /><span>PDF</span></label>
+        <label class="tile"><input type="checkbox" name="fmt" value="html" /><span>HTML</span></label>
+      </div>
+      <button id="issuerOpenNext" type="button" class="outline" hidden>Tra PDF gốc đang chờ</button>
+      <!-- Sheet thêm trong file Excel (DS hóa đơn + Chi tiết sản phẩm luôn có) -->
+      <fieldset id="sheetOpts" class="sheet-opts" aria-label="Sheet thêm trong Excel">
+        <legend>Sheet thêm trong Excel (chọn nhiều)</legend>
+        <div class="checks sheet-grid">
+          <label class="check" title="Mẫu bảng kê tải lên HTKK (NQ 142/2024/QH15)"><input type="checkbox" name="sheet" value="reduction"/>PL giảm thuế GTGT</label>
+          <label id="hdkdOpt" class="check" title="Mẫu 01-2/BK-HĐKD cho hộ kinh doanh, lập từ hóa đơn mua vào"><input type="checkbox" name="sheet" value="hdkd" checked/>Bảng kê HĐKD</label>
+          <label class="check" title="Hóa đơn hủy/thay thế, lệch số học, thanh toán tiền mặt từ 5 triệu, chữ ký số, ngày ký khác tháng"><input type="checkbox" name="sheet" value="risk" checked/>Kiểm tra rủi ro HĐ</label>
+          <label class="check" title="Thêm 2 cột vào DS hóa đơn: người bán (mua vào) / người mua (bán ra) có tên trong danh sách công khai người sử dụng hóa đơn không hợp pháp của cổng không (tra gộp, lưu kết quả trên máy)"><input type="checkbox" name="sheet" value="seller"/>Kiểm tra rủi ro MST</label>
+          <label id="gtgtOpt" class="check" title="Tờ khai 01/GTGT điền sẵn từ hóa đơn để đối chiếu – chỉ lập khi chọn trọn 1 tháng hoặc 1 quý"><input type="checkbox" name="sheet" value="gtgt"/>Tờ khai 01/GTGT (tham khảo)</label>
+          <label class="check" title="Đặt HĐ thay thế/điều chỉnh cạnh HĐ gốc, tô màu chỗ thay đổi"><input type="checkbox" name="sheet" value="adjust"/>So sánh HĐ thay thế với HĐ gốc</label>
+          </div>
+        <!-- Tùy chọn nhập kho được chuyển xuống hàng nút riêng bên dưới. -->
+        <div id="tendooSummary" class="tendoo-summary autotax-legacy-retired" hidden aria-hidden="true">
+          <strong id="tendooSummaryText">Chưa tải danh mục sản phẩm.</strong>
+          <button id="tendooConfigureBtn" type="button" hidden disabled>Đã ngừng dùng</button>
+        </div>
+      </fieldset>
+
+    </section>
+
+    <!-- TEST28 recovery: remove the two obsolete Quick Links cards. -->
+
+    <!-- Nhật ký cũ đã ẩn, dùng AutoTax Console thay thế. -->
+      <ol id="log" hidden aria-hidden="true"></ol>
+  </main>
+
+    <dialog id="dateRangeDialog" aria-labelledby="dateRangeTitle"><div class="date-range-head"><h2 id="dateRangeTitle">Khoảng thời gian</h2><button id="dateRangeCancel" type="button">Đóng</button></div>
+      <div id="dateRange" class="grid2 daterange">
+        <div class="field"><label for="fromText">Từ ngày</label><input id="fromText" class="date" autocomplete="off" /></div>
+        <div class="field"><label for="toText">Đến ngày</label><input id="toText" class="date" autocomplete="off" /></div>
+        <input id="from" type="hidden" /><input id="to" type="hidden" />
+      </div>
+      <div id="presets" class="presets" role="group" aria-label="Chọn nhanh khoảng ngày"></div>
+      <div id="rangeHint" class="hint"></div>
+    <button id="dateRangeApply" class="primary" type="button">Áp dụng</button></dialog>
+  <footer class="footer">
+    <dl class="summary">
+      <div><dt>Khoảng ngày:</dt><dd id="sumRange">—</dd></div>
+      <div><dt>Hóa đơn tải về:</dt><dd id="sumKinds">—</dd></div>
+      <div><dt>Định dạng tải về:</dt><dd id="sumFmt">—</dd></div>
+    </dl>
+    <progress id="bar" value="0" max="1"></progress>
+    <div class="actions">
+      <button id="openDateRange" type="button" aria-label="Chọn khoảng thời gian"></button>
+      <button id="run" class="primary" disabled>Tìm kiếm</button>
+      <button id="autotaxConsoleReopen" type="button" hidden>Xem tiến trình</button>
+      <button id="changeOutputFolder" type="button" title="Chọn lại thư mục lưu các tệp Excel, XML, HTML, PDF, nhập hàng">Đổi thư mục lưu</button>
+      <button id="stop" hidden>Dừng</button>
+    </div>
+    <div id="status" class="status"></div>
+  </footer>
+
+  <!-- Màn hình nhập hàng nằm NGAY TRONG Side Panel, không mở trang /demo. -->
+  <section id="tendooImportScreen" class="tendoo-import-screen" aria-label="Danh sách hóa đơn nhập hàng" hidden>
+    <header class="tendoo-import-head">
+      <div><h2>Nhập hàng Tendoo</h2><small id="tendooImportSummary">Đang tải hóa đơn mua vào…</small></div>
+      <div class="tendoo-import-head-actions">
+        <button id="tendooImportBatch" type="button">Nhập hàng loạt</button>
+        <label class="tendoo-open-completed-card" for="tendooOpenAfterFinishCheck">
+          <input id="tendooOpenAfterFinishCheck" type="checkbox" checked />
+          <span>Mở đơn sau khi hoàn thành</span>
+        </label>
+        <button id="tendooImportClose" type="button" class="outline">Đóng</button>
+      </div>
+    </header>
+    <p id="tendooImportStatus" role="status" aria-live="polite"></p>
+    <div id="tendooImportTabs" class="autotax-import-tabs" role="tablist" aria-label="Trạng thái nhập hàng">
+      <button id="tendooTabPending" class="autotax-import-tab" type="button" role="tab" aria-selected="true" aria-controls="tendooImportList">Chưa nhập hàng <span id="tendooTabPendingCount" aria-hidden="true"></span></button>
+      <button id="tendooTabDone" class="autotax-import-tab" type="button" role="tab" aria-selected="false" aria-controls="tendooImportList">Đã nhập hàng <span id="tendooTabDoneCount" aria-hidden="true"></span></button>
+    </div>
+    <label id="tendooBatchSelection" class="tendoo-batch-choice" hidden>
+      <input id="tendooBatchSelectAll" type="checkbox" /> Chọn tất cả <span id="tendooBatchSelectedCount"></span>
+    </label>
+    <details id="tendooBatchReport" hidden>
+      <summary>Kết quả nhập hàng loạt</summary>
+      <ol id="tendooBatchResults"></ol>
+    </details>
+    <div id="tendooImportToolbarLegacy" hidden>
+      <button id="tendooDownloadAll" type="button">Tải tất cả Excel</button>
+      <section id="tendooLiveProgress" hidden>
+        <span id="tendooLiveStage"></span><div id="tendooLiveInvoice"></div>
+        <progress id="tendooLiveBar"></progress><ol id="tendooLiveEvents"></ol>
+      </section>
+    </div>
+    <dialog id="autotaxAiProgress" class="autotax-ai-progress" aria-labelledby="autotaxAiProgressTitle">
+      <h3 id="autotaxAiProgressTitle">Nhập hàng nhanh Tendoo bằng AI</h3>
+      <p id="autotaxAiProgressStatus" role="status">Đang chuẩn bị ảnh PNG…</p>
+      <div id="autotaxAiProgressSteps" class="autotax-ai-steps" aria-live="polite"></div>
+      <p id="autotaxAiProgressAdvice">AutoTax tự kiểm tra liên kết. Nếu có sản phẩm chưa liên kết, hãy liên kết /tạo thêm trên Tendoo; sau đó bấm Tạo phiếu nhập; AutoTax sẽ tiếp tục sau thao tác đó.</p>
+      <button id="autotaxAiProgressClose" type="button">Đóng thông báo</button>
+    </dialog>
+    <dialog id="autotaxAiPdfDialog" class="autotax-ai-pdf-dialog" aria-labelledby="autotaxAiPdfTitle">
+      <header class="autotax-ai-pdf-header">
+        <strong id="autotaxAiPdfTitle">PDF dựng hóa đơn</strong>
+        <nav class="autotax-ai-pdf-tools" aria-label="Điều khiển PDF">
+          <button id="autotaxAiPdfZoomOut" type="button" title="Thu nhỏ PDF" aria-label="Thu nhỏ PDF">−</button>
+          <button id="autotaxAiPdfZoomIn" type="button" title="Phóng to PDF" aria-label="Phóng to PDF">+</button>
+          <button id="autotaxAiPdfFit" type="button" title="Vừa trang" aria-label="Xem PDF vừa trang">Vừa</button><output id="autotaxAiPdfZoomValue" aria-live="polite" aria-label="Mức phóng to">100%</output>
+          <button id="autotaxAiPdfDownload" type="button" title="Lưu bản dựng AutoTax" aria-label="Tải PDF">Tải PDF</button>
+          <button id="autotaxAiPdfClose" type="button" class="outline">Đóng</button>
+        </nav>
+      </header>
+      <div id="autotaxAiPdfInfo" class="autotax-ai-pdf-info" role="status"></div>
+      <div id="autotaxAiPdfViewport" class="autotax-ai-pdf-viewport"><div id="autotaxAiPdfZoomCanvas" class="autotax-ai-pdf-zoom-canvas">
+          <iframe id="autotaxAiPdfFrame" title="Xem PDF dựng AutoTax ngay trong Add-on" loading="lazy"></iframe>
+        </div></div>
+    </dialog>
+    <div id="tendooImportList" class="tendoo-import-list"></div><p id="tendooImportEmpty" class="autotax-import-empty" role="status"></p>
+    <dialog id="tendooImportResultDialog" class="tendoo-import-result" aria-labelledby="tendooImportResultMessage">
+      <div class="tendoo-result-heading">
+        <strong id="tendooImportResultMessage" role="status"></strong>
+        <button id="tendooImportResultClose" class="tendoo-result-close" type="button" aria-label="Đóng thông báo">Đóng</button>
+      </div>
+      <p id="tendooImportResultInfo"></p>
+      <strong id="tendooImportResultWarning" class="tendoo-result-warning" role="alert" hidden>PHÁT HIỆN TIỀN TỔNG TRÊN TENDOO KHÔNG KHỚP TRÊN HÓA ĐƠN, VUI LÒNG KIỂM TRA LẠI ĐƠN HÀNG TRÊN TENDOO TRƯỚC KHI HOÀN THÀNH ĐƠN THỦ CÔNG</strong>
+      <div class="tendoo-result-actions">
+        <button id="tendooImportGoToList" type="button">Đến Nhập Hàng</button>
+      </div>
+    </dialog>
+    
+
+  </section>
+
+  <section id="autotaxSkuHold" class="autotax-sku-hold" hidden aria-label="Đang chờ liên kết SKU">
+    <div class="autotax-sku-hold-inner">
+      <h2>Phát hiện sản phẩm lệch SKU</h2>
+      <p>Vui lòng liên kết đúng sản phẩm hoặc tạo thêm sản phẩm mới trên Tendoo trước khi tiếp tục nhập hàng.</p>
+      <p>Cửa sổ liên kết trên tab đang làm việc có thể kéo thả, thay đổi kích thước và tạm ẩn.</p>
+      <p id="autotaxProductFinalStatus" role="status" hidden></p>
+      <button id="autotaxProductResume" type="button" hidden>Kiểm tra lại tác vụ Tendoo đã gửi (không tạo trùng)</button>
+      <div class="autotax-sku-hold-buttons"><button id="autotaxSkuShow" type="button" class="primary">Hiện liên kết SKU</button>
+        <button id="autotaxSkuContinue" type="button" disabled>Tiếp tục nhập hàng</button></div>
+    </div>
+  </section>
+  <section id="autotaxBcGuide" class="autotax-bc-guide autotax-legacy-retired" hidden aria-label="Cập nhật danh mục BC sau khi tạo sản phẩm">
+    <h2>✓ Đã nhập sản phẩm mới vào Tendoo</h2>
+    <p><strong>Danh mục SKU được AutoTax tự bổ sung</strong> khi Tendoo xác nhận toàn bộ sản phẩm tạo thành công. Chỉ cần tải lại BC khi có lỗi xác minh.</p>
+    <p>Danh mục sản phẩm hiện được đối chiếu bằng AI của Tendoo, không cần xuất báo cáo sản phẩm cũ.</p>
+    <img class="autotax-bc-export-help" src="./assets/tendoo-xuat-file-excel.png" alt="Như hình: bấm ⋮ cạnh Nhập file, chọn Xuất file Excel" width="458" height="296" loading="lazy" />
+    
+    
+    <button id="autotaxBcGuideSetup" type="button" class="primary">Cập nhật BC thủ công</button>
+    <a href="https://seller-v3.tendoo.vn/products-v2" target="_blank" rel="noopener noreferrer">Mở danh mục Tendoo</a>
+    <small id="autotaxBcGuideStatus" role="status"></small>
+  </section>
+  <section id="autotaxTaskProgress" class="autotax-task-progress" hidden aria-label="Tiến trình nhập sản phẩm Tendoo" role="status" aria-live="polite">
+    <strong id="autotaxTaskProgressTitle">Đang nhập sản phẩm Tendoo</strong>
+    <div id="autotaxTaskProgressText">Đang khởi tạo…</div>
+    <progress id="autotaxTaskProgressBar" value="0" max="100"></progress>
+  </section>
+  <!-- Console toàn màn hình. UI tra cứu vẫn giữ nguyên trạng thái trong DOM. -->
+  <section id="autotaxScanScreen" class="autotax-scan-screen" aria-label="Tiến trình tải hóa đơn" hidden>
+    <div class="autotax-scan-top">
+      <div class="autotax-scan-title">
+        <div><strong>AutoTax đang quét</strong><small id="autotaxScanMst">Chờ xác định MST…</small></div>
+        <span id="autotaxScanState" class="autotax-scan-state is-running" role="status">Đang chạy</span>
+      </div>
+
+    </div>
+    <div class="autotax-console-window">
+      <div class="autotax-console-head">
+        <span class="autotax-console-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        <strong>autotax://scan/live</strong><span id="autotaxConsoleLineCount">0 / 20</span>
+      </div>
+      <div class="autotax-console-body" role="log" aria-label="20 tiến trình mới nhất" aria-live="polite" aria-relevant="additions">
+        <div id="autotaxConsoleLines" class="autotax-console-lines"></div>
+        <span class="autotax-console-cursor" aria-hidden="true">▍</span>
+      </div>
+    </div>
+    <div class="autotax-scan-bottom">
+      <div id="autotaxScanProgressText" class="autotax-scan-progress-text" aria-hidden="true" hidden></div>
+      <div class="autotax-scan-progress" hidden aria-hidden="true"><span id="autotaxScanProgressBar"></span></div>
+      <div id="autotaxScanGreeting" class="autotax-scan-greeting" hidden>
+        <div class="autotax-greeting-icon">✓</div>
+        <strong>Đã tải xong!</strong>
+        <p id="autotaxScanGreetingDetails"></p>
+        <p>Chúc bạn một ngày mới tốt lành!</p>
+      </div>
+      <div class="autotax-scan-controls">
+        <button id="autotaxScanStop" type="button" class="autotax-scan-stop">Dừng</button>
+        <button id="autotaxScanContinue" type="button" class="primary">Tiếp tục tra cứu</button>
+      </div>
+    </div>
+  </section>
+  <dialog id="tendooSettingsDialog" class="tendoo-dialog" aria-labelledby="tendooSettingsTitle">
+    <h2 id="tendooSettingsTitle">Quản lý file mẫu nhập kho</h2>
+    <label for="stockPlatform">1. Chọn phần mềm nhập kho</label>
+    <select id="stockPlatform">
+      <option value="tendoo">Tendoo</option>
+      <option value="misa">MISA eShop</option>
+    </select>
+    <p id="stockTemplateInfo">Tendoo: mẫu nhập kho GTGT 11 cột được tích hợp sẵn. Không cần tải file mẫu.</p>
+    <details class="autotax-bc-export-details">
+      <summary>📖 Hướng dẫn lấy file sản phẩm từ Tendoo</summary>
+      <p>Trong Danh sách sản phẩm Tendoo, chọn ⋮ cạnh Nhập file → Xuất file Excel, sau đó tải file vừa xuất vào AutoTax.</p>
+      <img class="autotax-bc-export-help" src="./assets/tendoo-xuat-file-excel.png" alt="Như hình: ⋮ → Xuất file Excel" width="458" height="296" loading="lazy" />
+    </details>
+    <label for="tendooCatalogFile" id="stockCatalogLabel">Danh mục nhập kho cũ đã ngừng sử dụng</label>
+    <input id="tendooCatalogFile" type="file" accept=".xlsx,.csv">
+    <section id="misaStockSettings" hidden>
+      <label for="misaWarehouse">3. Mã kho trên MISA (*)</label>
+      <input id="misaWarehouse" type="text" autocomplete="off" placeholder="Ví dụ: KHO01" maxlength="60">
+      <label for="misaLastDoc">4. Mã chứng từ gần nhất trên phần mềm MISA (*)</label>
+      <input id="misaLastDoc" type="text" autocomplete="off" placeholder="Ví dụ: NK0001" maxlength="50">
+      <small>Nhập đúng mã của chứng từ mới nhất đã có trong MISA. AutoTax sẽ tăng phần số lên 1 cho hóa đơn đầu tiên, rồi tiếp tục tăng theo từng hóa đơn.</small>
+    </section>
+    <p id="tendooSetupStatus" class="tendoo-setup-status" role="status">Hãy tải danh mục sản phẩm để tiếp tục.</p>
+    <small>Danh mục sản phẩm và liên kết SKU được mã hóa, ghi nhớ <strong>chỉ trên thiết bị này</strong> theo tài khoản AutoTax và MST. Khi chuyển thiết bị, người dùng cần nhập lại file danh mục; không gửi dữ liệu SKU lên máy chủ.</small>
+    <div class="license-buttons">
+      <button id="tendooSettingsApply" type="button" class="primary">Lưu cấu hình</button>
+      <button id="tendooSettingsCancel" type="button">Đóng</button>
+    </div>
+    <small>Mẫu nhập kho Tendoo/MISA được tích hợp; dữ liệu danh mục và ánh xạ SKU không có gói đồng bộ trực tuyến.</small>
+  </dialog>
+  <dialog id="autotaxTendoo365Dialog" class="license-gift-dialog" aria-labelledby="autotaxTendoo365Title">
+    <h2 id="autotaxTendoo365Title">Gói đồng bộ TENDOO365 · 365 ngày / MST</h2>
+    <p id="autotaxTendoo365Message">MST đang tra cứu: Chưa chọn</p>
+    <p id="autotaxTendoo365Price" class="hint"><strong>TENDOO365 · 99.000đ / 365 ngày</strong></p>
+    <div class="license-buttons">
+      <button id="autotaxTendoo365Buy" type="button">Mua gói</button>
+      <button id="autotaxTendoo365Close" type="button">Đóng</button>
+    </div>
+  </dialog>
+  <dialog id="tendooMatchDialog" class="tendoo-dialog" aria-labelledby="tendooMatchTitle">
+    <div class="tendoo-match-sticky-head"><h2 id="tendooMatchTitle">Liên kết lại mã hàng</h2><button id="tendooMatchCloseTop" type="button" title="Đóng">Đóng ✕</button></div>
+    <p id="tendooMatchHelp">Liên kết đủ 100% mã hàng mới có thể vào danh sách nhập hàng. Tải lại file SKU nếu tên hàng chưa có, Add-on sẽ tự đối chiếu lần nữa.</p>
+    <input id="tendooReplacementFile" type="file" accept=".xlsx,.csv" hidden>
+    <form id="tendooMatchForm">
+      <div id="tendooMissingList" class="tendoo-missing-list"></div>
+      <div class="license-buttons">
+        <button id="tendooMatchApply" type="submit" class="primary">Liên kết &amp; tiếp tục</button>
+        <button id="tendooReplaceCatalog" type="button" class="autotax-red-button">Cập nhật file mẫu SKU</button>
+        <button id="tendooCreateProducts" type="button">Tạo nhanh sản phẩm</button>
+        <button id="tendooMatchCancel" type="button">Hủy nhập hàng</button><button id="tendooMatchClose" type="button" title="Đóng cửa sổ liên kết">Đóng popup</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="tendooCancelDialog" class="tendoo-identity-dialog" aria-labelledby="tendooCancelTitle">
+    <h2 id="tendooCancelTitle">Các mã NH đã nhập</h2>
+    <p>Hiển thị cả phiếu nháp và phiếu nhập kho, không lọc ngày. Với phiếu <strong>chưa thanh toán</strong>, AutoTax hỏi xác nhận rồi gửi một yêu cầu hủy, kiểm tra lại kết quả. Với phiếu <strong>đã thanh toán</strong>, mở Tendoo để chọn <strong>Hủy phiếu chi gốc</strong>, không chọn Tạo phiếu hoàn tiền. Nếu kết quả hủy chưa chắc chắn, chỉ bấm Kiểm tra đã hủy, không gửi lại.</p>
+    <div id="tendooCancelOrders" class="tendoo-cancel-orders"></div>
+    <button id="tendooCancelClose" type="button">Đóng</button>
+  </dialog>
+  <dialog id="tendooIdentityDialog" class="tendoo-identity-dialog" aria-labelledby="tendooIdentityTitle">
+    <h2 id="tendooIdentityTitle">Kiểm tra tài khoản Tendoo</h2>
+    <p id="tendooIdentityDialogMessage">SĐT cửa hàng hoặc phiên đăng nhập Tendoo không khớp. Chưa thực hiện nhập kho.</p>
+    <label for="tendooIdentityPopupName">Tên cửa hàng trên phiên Tendoo</label>
+    <input id="tendooIdentityPopupName" type="text" autocomplete="off" maxlength="160" placeholder="Tên cửa hàng" />
+    <label for="tendooIdentityPopupPhone">SĐT Tendoo (trong Thông tin cửa hàng)</label>
+    <input id="tendooIdentityPopupPhone" type="tel" inputmode="tel" autocomplete="off" maxlength="15" placeholder="Số điện thoại* của cửa hàng Tendoo" />
+    <p id="tendooIdentityPopupStatus" role="status">Chưa xác minh.</p>
+    <div class="tendoo-identity-actions">
+      <button id="tendooIdentityUpdate" type="button" class="primary">Cập nhật</button>
+      <a id="tendooIdentityVisit" href="https://seller-v3.tendoo.vn/setting/store-info" target="_blank" rel="noopener noreferrer">Kiểm tra Tendoo</a>
+      <button id="tendooIdentityClose" type="button">Đóng</button>
+    </div>
+    <small>AutoTax bắt buộc đối chiếu chính xác Tên cửa hàng, SĐT, tài khoản và cửa hàng trên phiên Tendoo trước khi lưu hoặc nhập hàng. Không tự nhập hàng sau khi cập nhật.</small>
+  </dialog>
+  <dialog id="tendooCreatePreviewDialog" class="tendoo-dialog autotax-stock-preview" aria-labelledby="tendooCreatePreviewTitle">
+    <div class="tendoo-match-sticky-head"><h2 id="tendooCreatePreviewTitle">Sản phẩm chuẩn bị tạo trên Tendoo</h2><button id="tendooCreatePreviewCloseTop" type="button">Đóng ✕</button></div>
+    <p>Kiểm tra SKU, tên, đơn vị, giá vốn và giá bán. AutoTax sẽ nhập bằng API Tendoo chạy ngầm và chỉ báo thành công khi đủ số dòng; không cần đợi giao diện Tendoo tải xong.</p>
+    <div class="autotax-create-table-scroll"><table class="autotax-create-table">
+      <thead><tr><th>SKU</th><th>Tên sản phẩm</th><th>Đơn vị</th><th>Đơn giá vốn</th><th>Giá bán</th></tr></thead>
+      <tbody id="tendooCreatePreviewRows"></tbody></table></div>
+    <p id="tendooCreatePreviewStatus" role="status">Chưa gửi sản phẩm lên Tendoo.</p>
+    <div class="autotax-create-actions"><button id="tendooCreatePreviewSave" type="button" class="primary">Nhập trực tiếp Tendoo</button> <button id="tendooCreatePreviewManual" type="button">Tải file Excel sản phẩm</button>
+      <button id="tendooCreatePreviewClose" type="button">Đóng</button></div>
+  </dialog>
+  <dialog id="lic-invoice-limit-dialog" class="license-gift-dialog"><h2>Hết hạn mức tra cứu</h2><p>hết hạn mức tra cứu vui lòng mua thêm số hoá đơn</p><div class="license-buttons"><a href="https://tracuuhoadon.top/#planSection" target="_blank" rel="noopener noreferrer">Mua thêm số hóa đơn</a><button id="lic-invoice-limit-close" type="button">Đóng</button></div></dialog>
+  
+
+<dialog id="lic-mst-consent-dialog" class="license-gift-dialog" aria-label="Cấp quyền MST"><h2>Cấp quyền MST</h2><p>Có muốn cấp quyền sử dụng MST cho MST vừa đăng nhập không?</p><div class="license-buttons"><button id="lic-mst-consent-yes" type="button" class="primary">Có</button><button id="lic-mst-consent-no" type="button">Không</button></div></dialog>
+<dialog id="autotaxMstPermissionDialog" class="license-gift-dialog autotax-mst-permission-dialog"
+ aria-labelledby="autotaxMstPermissionTitle" aria-describedby="autotaxMstPermissionText">
+ <h2 id="autotaxMstPermissionTitle">MST chưa được cấp quyền</h2>
+ <p id="autotaxMstPermissionText">MST chưa được cấp quyền sử dụng gói MST.</p>
+ <div class="license-buttons">
+  <a id="autotaxMstPermissionLink" class="autotax-mst-permission-cta"
+    href="https://tracuuhoadon.top/?panel=mst" target="_blank" rel="noopener noreferrer">Cấp quyền MST</a>
+  <button id="autotaxMstPermissionClose" type="button">Đóng</button>
+ </div>
+</dialog>
+  <dialog id="lic-mst-purchase-mode-dialog" class="license-gift-dialog"
+ aria-labelledby="lic-mst-purchase-title" aria-describedby="lic-mst-purchase-preview">
+ <h2 id="lic-mst-purchase-title">Mua gói MST: chọn cách sử dụng</h2>
+ <p>Bạn muốn tăng số MST được dùng hay gia hạn MST đang có?</p>
+ <p id="lic-mst-purchase-preview" class="hint">Mua thêm gói MST sẽ áp dụng đúng lựa chọn trước khi tạo QR thanh toán.</p>
+ <div class="license-buttons" style="display:grid;grid-template-columns:1fr 1fr;gap:7px">
+  <button id="lic-mst-purchase-quantity" type="button">Tăng số lượng dùng</button>
+  <button id="lic-mst-purchase-duration" type="button">Tăng thời gian dùng</button>
+ </div>
+ <div class="license-buttons" style="margin-top:8px">
+  <button id="lic-mst-purchase-cancel" type="button">Hủy</button>
+ </div>
+</dialog>
+ <dialog id="lic-payment-success-dialog" class="license-gift-dialog autotax-paid-dialog" aria-labelledby="lic-payment-success-title">
+ <h2 id="lic-payment-success-title">✓ Thanh toán thành công!</h2>
+ <p id="lic-payment-success-text">Gói sử dụng đã được ghi nhận.</p>
+ <p id="lic-payment-success-countdown" aria-live="polite">Tự đóng sau 5 giây</p>
+ <div class="license-buttons"><button id="lic-payment-success-close" type="button">Đóng thông báo</button></div>
+</dialog>
+<dialog id="lic-mst-limit-dialog" class="license-gift-dialog">
+    <h2>Đã đạt giới hạn MST</h2>
+    <p>Bạn đã hết hạn mức. Vui lòng chọn gói phù hợp</p>
+    <div class="license-buttons"><a href="https://tracuuhoadon.top/?panel=plans" target="_blank" rel="noopener noreferrer">Mở Quản lý tài khoản</a>
+    <button id="lic-limit-close" type="button">Đóng</button></div>
+  </dialog>
+  <dialog id="lic-forced-password-dialog" class="license-gift-dialog" aria-labelledby="lic-forced-password-title" aria-modal="true">
+    <form id="lic-forced-password-form">
+      <h2 id="lic-forced-password-title">Đổi mật khẩu bắt buộc</h2>
+      <p>Mật khẩu tài khoản vừa được Admin đặt lại. Bạn phải đổi sang mật khẩu mới (tối thiểu 8 ký tự) trước khi sử dụng AutoTax.</p>
+      <label for="lic-forced-password-new">Mật khẩu mới</label>
+      <input id="lic-forced-password-new" type="password" autocomplete="new-password" required minlength="8" maxlength="128" placeholder="Nhập mật khẩu mới">
+      <label for="lic-forced-password-confirm">Nhập lại mật khẩu mới</label>
+      <input id="lic-forced-password-confirm" type="password" autocomplete="new-password" required minlength="8" maxlength="128" placeholder="Nhập lại mật khẩu">
+      <p id="lic-forced-password-error" class="lic-message" role="alert" hidden></p>
+      <button id="lic-forced-password-save" type="submit" class="primary">Lưu mật khẩu mới</button>
+    </form>
+  </dialog>
+  <dialog id="lic-password-age-dialog" class="license-gift-dialog">
+    <h2>Nhắc đổi mật khẩu cổng Thuế</h2>
+    <p id="lic-password-age-text">Mật khẩu MST đã đến mốc 80 ngày.</p>
+    <div class="license-buttons"><a href="https://hoadondientu.gdt.gov.vn/" target="_blank" rel="noopener noreferrer">Đổi mật khẩu tại cổng Thuế</a>
+    <button id="lic-password-age-close" type="button">Để sau</button></div>
+  </dialog>
+  <!-- Hiện khi tải xong (không hiện khi bấm Dừng) -->
+  <dialog id="doneModal" class="modal" aria-labelledby="doneTitle">
+    <div class="modal-icon" aria-hidden="true">✓</div>
+    <h3 id="doneTitle">Đã tải xong!</h3>
+    <p id="doneText" class="modal-text"></p>
+    <p class="modal-text">Chúc bạn một ngày mới tốt lành!</p>
+    <form method="dialog"><button class="primary">Đóng</button></form>
+  </dialog>
+
+
+
+  <script src="./web/zip.js"></script>
+  <script src="./web/xlsx.js"></script>
+  <script src="./web/tendoo-import.js"></script>
+   <script src="./web/workbook-fast-v120.js"></script>
+  
+   <script src="./web/report.js"></script>
+  <script src="./pdf-filename.js"></script>
+  <script src="./web/pdf-ai-v10.js"></script>
+  <script src="./web/pdf.js"></script>
+  <script src="./web/captcha-svg-templates.js"></script>
+  <script src="./web/captcha-svg.js"></script>
+
+
+  <script src="./web/period-k.js"></script>
+  <script src="./web/issuer-portals.js"></script>
+  <script src="./web/hddt-api.js"></script>
+  <script src="./secure-storage.js"></script>
+  <script src="./mst-sync.js"></script>
+  <script src="./stock-catalog-sync.js"></script>
+  <script src="./download-folder.js"></script>
+  <script src="./account-flow.js"></script>
+  <script src="./mst-share-v1.js"></script>
+  <script src="./mst-grant-dialog.js"></script>
+  <script src="./license.js"></script>
+  <script src="./mst-marquee.js"></script>
+  <script src="./native-auth.js"></script>
+  <script src="./mst-quick-import.js"></script>
+  <script src="./zip-batch.js"></script>
+  <script src="./web/local-xml-v1.js"></script>
+  <script src="./web/invoice-cache-v120.js"></script>
+  <script src="./test-invoice-db-reset.js"></script>
+   <script src="./issuer-reference-v1.js"></script>
+  <script src="./native-runner.js"></script>
+  <script src="./password-toggle.js"></script>
+  <script src="./tendoo-ai-tab-refresh.js"></script>
+  <script src="./tendoo-ai-money-r8.js"></script>
+  <script src="./tendoo-ai-journal.js"></script>
+  <script src="./tendoo-ai-core.js"></script>
+  <script type="module" src="./panel.js"></script>
+  <script src="./release-notice-v120.js"></script>
+<script src="./brand-contrast-v126.js"></script>
+</body>
+</html>

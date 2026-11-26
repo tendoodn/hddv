@@ -1,5 +1,9 @@
 # AutoTax Cloud XML Sync checkpoint
 
+## 2026-11-26 17:54 · Cloud XML price approval · Asia/Ho_Chi_Minh
+
+- The owner approved VND 10,000 per 30 days and VND 79,000 per 365 days for 1 GB of Cloud XML storage per MST. The approval covers prices. Provider webhook verification, interactive two-device acceptance and release authorization remain open. The server sale and production flags stay closed.
+
 ## 2026-11-26 17:19 · Cloud checkout on the shared SePay channel · Asia/Ho_Chi_Minh
 
 - Tested Web code `d3f69904451e40165b3cb11545e2dacd02ee4a02` on `tendoodn/hddv:feature/cloud-xml-sync`. The Cloud checkout reuses AutoTax's existing SePay receiving channel, ADDON references, dispatcher, receipt deduplication and shared Web QR dialog. The order snapshots the selected MST, package, amount and QR deadline. The Cloud catalog is hidden by the server sale switch and the preview-only build flag. The inactive 1 GB plans use proposed prices of VND 10,000 per 30 days and VND 79,000 per 365 days.

@@ -1,0 +1,19 @@
+[package]
+name = "tp-office-engine"
+version = "0.1.0"
+edition = "2021"
+description = "Deterministic in-browser TP Office debt and expiry calculations"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[profile.release]
+panic = "abort"
+opt-level = "z"
+lto = true
+strip = "symbols"
+codegen-units = 1
+
+[profile.dev]
+panic = "abort"

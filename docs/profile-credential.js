@@ -1,6 +1,6 @@
 /* Customer portal: AES-GCM encrypted MST passwords using the SAME origin/database
  * and account-specific nonextractable key as docs/web/vault.js.
- * Never uploads passwords, keys, or ciphertext to Supabase.
+ * Device cache; account-scoped ciphertext is uploaded only through mst-sync.js.
  */
 (()=>{
 'use strict';
@@ -61,7 +61,7 @@ async function save(user,mst,password){
  try{prior=await decrypt(user,await read(user,mst))}catch{}
  if(prior===password){
   await syncTeamMst(mst,password);
-  try{await window.AutoTaxSharedMstVault?.importLocal(mst,password);return {stored:true,changed:false,synced:true}}
+  try{await window.AutoTaxSharedMstVault.importLocal(mst,password,user);return {stored:true,changed:false,synced:true}}
   catch(e){return {stored:true,changed:false,synced:false,error:e.message}}
  }
  const secret=await key(user),iv=crypto.getRandomValues(new Uint8Array(12));
@@ -75,7 +75,7 @@ async function save(user,mst,password){
  });
  await syncTeamMst(mst,password);
  try{
-  await window.AutoTaxSharedMstVault?.save(mst,password);
+  await window.AutoTaxSharedMstVault.save(mst,password,user);
   return {stored:true,changed:true,synced:true};
  }catch(e){return {stored:true,changed:true,synced:false,error:e.message}}
 
@@ -109,9 +109,10 @@ async function migrate(user,mst){
  if(migrationFinished.has(id))return false;
  if(migrationPending.has(id))return migrationPending.get(id);
  const run=(async()=>{
+  if(!window.AutoTaxSharedMstVault||!await window.AutoTaxSharedMstVault.unlocked())return false;
   const record=await read(user,mst);
   if(!record){migrationFinished.add(id);return false}
-  const imported=await window.AutoTaxSharedMstVault?.importLocal(mst,await decrypt(user,record));
+  const imported=await window.AutoTaxSharedMstVault.importLocal(mst,await decrypt(user,record),user);
   migrationFinished.add(id);
   return imported;
  })();

@@ -1,0 +1,225 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync,existsSync} from 'node:fs';
+import {resolve,dirname} from 'node:path';
+import {fileURLToPath} from 'node:url';
+
+const root=resolve(dirname(fileURLToPath(import.meta.url)),'../..');
+const read=p=>readFileSync(resolve(root,p),'utf8');
+const engineSource=read('docs/tp/engine.js');
+const calc=await import('data:text/javascript;base64,'+Buffer.from(engineSource).toString('base64'));
+
+test('TP is a self-contained HTML + JavaScript + Rust app',()=>{
+ const html=read('docs/tp/index.html');
+ assert.match(html,/\/tp\/app\.js/);
+ assert.match(html,/\/tp\/style\.css/);
+ assert.match(html,/\/tp\/config\.js/);
+ assert.doesNotMatch(html,/autotax-[\w-]+\.js|\/web\/|\/lite\/|\/assets\/content-protection/);
+ assert.match(read('docs/tp/config.js'),/qzqpsnbdyyginlplhacd/);
+ assert.ok(existsSync(resolve(root,'tp-rust/src/lib.rs')));
+ assert.ok(existsSync(resolve(root,'tp-rust/Cargo.toml')));
+});
+test('JS and Rust contract handles term, leap day, debt',()=>{
+ assert.equal(calc.debt(500000,300000),200000);
+ assert.equal(calc.debt(100,150),0);
+ assert.equal(calc.expiry('2024-02-29',1),'2025-02-28');
+ assert.equal(calc.expiry('2024-02-29',2),'2026-02-28');
+ assert.equal(calc.expiry('2024-02-29',3),'2027-02-28');
+ assert.equal(calc.expiry('2024-01-31',1),'2025-01-31');
+ assert.equal(calc.daysBetween('2024-02-28','2024-03-01'),2);
+ assert.equal(calc.daysBetween('2026-11-23','2026-11-23'),0);
+});
+test('Backend schema enforces the same business rules',()=>{
+ const sql=read('supabase/tp/001_tp_office.sql');
+ for(const token of ['tp_record_write_guard','tp_accept_invite','Asia/Ho_Chi_Minh','enable row level security','tp_private.is_leader()','tp_records_read','tp_package_check','tp_connected_check']){
+   assert.ok(sql.includes(token),'Missing server guard: '+token);
+ }
+});
+test('TP pages are excluded from AutoTax-only browser protections',()=>{
+ const pack=read('cloudflare/pages/build.mjs');
+ assert.match(pack,/file\.startsWith\('tp\/'\)/);
+ assert.match(pack,/page\.startsWith\('tp\/'\)/);
+ assert.match(pack,/tp\/index\.html/);
+});
+
+test('MST form, grouping, and private document inputs ship together',()=>{
+ const html=read('docs/tp/index.html');
+ const app=read('docs/tp/app.js');
+ const docModule=read('docs/tp/documents.js');
+ const sql=read('supabase/tp/002_tp_mst_private_documents.sql');
+ for(const token of ['name="mst"','data-view="tax"','cccd_front_file','cccd_back_file','gpkd_file','documentsDialog']){
+  assert.ok(html.includes(token),'Missing TP UI: '+token);
+ }
+ for(const token of ['function taxGroupsMarkup','function taxMode','filterTax','documents.prepare()','documents.upload(','documents.removeAll(']){
+  assert.ok(app.includes(token),'Missing client flow: '+token);
+ }
+ for(const token of ['tp-private-files','create policy tp_storage_read','create policy tp_storage_insert','create policy tp_storage_update','create policy tp_storage_delete','tp_private.can_access_document','public,anon']){
+  assert.ok(sql.includes(token),'Missing server-side security: '+token);
+ }
+ assert.match(docModule,/storage\(\)\.download\(/);
+ assert.doesNotMatch(docModule,/getPublicUrl|createSignedUrl|service_role/);
+ assert.match(docModule,/MAX_SIZE=10\*1024\*1024/);
+ // Per-side replace from the documents dialog: same private path, upsert, MIME re-checked.
+ assert.match(docModule,/data-doc-action="replace"/);
+ assert.match(docModule,/async function replaceChosen\(\)\{[\s\S]*detectMime\(file,kind\)[\s\S]*writeFile\(r,kind,file,contentType\)/);
+});
+test('private documents are isolated from AutoTax production code and scripts',()=>{
+ const html=read('docs/tp/index.html');
+ const config=read('docs/tp/config.js');
+ assert.match(config,/qzqpsnbdyyginlplhacd/);
+ assert.doesNotMatch(html,/autotax-web|\/web\/|\/lite\//);
+ assert.doesNotMatch(config,/lggtdlxztweyyzdcjkbg|vzunqerkttcctnxzmfot/);
+});
+
+test('R2 quota accounts for replacement, deletion and simultaneous uploads', async (t)=>{
+ const source=read('functions/tp/_files/[[path]].js');
+ const {onRequest}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+ const id='10000000-0000-0000-0000-000000000001';
+ const user='10000000-0000-0000-0000-000000000002';
+ const group='10000000-0000-0000-0000-000000000003';
+ const old=group+'/'+id+'/cccd_front';
+ const lock='_tp/quota-write-lock';
+ const objects=new Map([['existing',9_499_999_980],[old,10]]);
+ t.mock.method(globalThis,'fetch',async url=>{
+   if(url.includes('/auth/'))return Response.json({id:user});
+   if(url.includes('tp_members'))return Response.json([{role:'leader'}]);
+   return Response.json([{group_id:group,status:'connected',created_by:user}]);
+ });
+ const bucket={
+   async put(key,body,options){
+     if(options.onlyIf?.get('If-None-Match')==='*'&&objects.has(key))return null;
+     objects.set(key,body.length);
+     return {key};
+   },
+   async list({cursor}){
+     const entries=[...objects].map(([key,size])=>({key,size}));
+     return cursor?{objects:entries.slice(1),truncated:false}
+       :{objects:entries.slice(0,1),truncated:true,cursor:'next'};
+   },
+   async delete(key){objects.delete(key)}
+ };
+ const png=size=>{
+   const bytes=new Uint8Array(size);
+   bytes.set([137,80,78,71,13,10,26,10]);
+   return bytes;
+ };
+ const call=(method,kind,size)=>onRequest({
+   request:new Request('https://preview.example/tp/_files/'+id+'/'+kind,{
+     method,headers:{Authorization:'Bearer test'},body:size?png(size):undefined
+   }),
+   params:{path:[id,kind]},
+   env:{TP_DOCUMENTS:bucket,TP_SUPABASE_PUBLISHABLE_KEY:'fixture'}
+ });
+ assert.equal((await call('PUT','cccd_front',20)).status,204);
+ assert.equal(objects.get(old),20);
+ const full=await call('PUT','cccd_back',8);
+ assert.equal(full.status,507);
+ assert.deepEqual(await full.json(),{code:'storage_quota_exceeded'});
+ assert.equal((await call('DELETE','cccd_front')).status,204);
+ const responses=await Promise.all([call('PUT','cccd_front',12),call('PUT','cccd_back',12)]);
+ assert.deepEqual(responses.map(r=>r.status).sort(),[204,409]);
+ const blockedKind=responses[0].status===409?'cccd_front':'cccd_back';
+ assert.equal((await call('PUT',blockedKind,12)).status,507);
+ assert.equal(objects.has(lock),false);
+});
+
+test('MySign R2 routes enforce inherited school access and attachment types', async (t)=>{
+ const source=read('functions/tp/_files/[[path]].js');
+ const {onRequest}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+ const id='10000000-0000-0000-0000-000000000001';
+ const user='10000000-0000-0000-0000-000000000002';
+ const group='10000000-0000-0000-0000-000000000003';
+ let schoolVisible=true;
+ const objects=new Map();
+ t.mock.method(globalThis,'fetch',async url=>{
+  if(url.includes('/auth/'))return Response.json({id:user});
+  if(url.includes('tp_members'))return Response.json([{role:'collaborator'}]);
+  if(!schoolVisible)return Response.json([]);
+  const school={group_id:group,created_by:user};
+  if(url.includes('tp_mysign_teachers')){
+   assert.match(url,/!inner/);
+   return Response.json([{school}]);
+  }
+  assert.match(url,/tp_mysign_schools/);
+  return Response.json([school]);
+ });
+ const bucket={
+  async put(key,body,options){objects.set(key,{body,httpMetadata:options.httpMetadata});return {key}},
+  async list(){return {objects:[...objects].map(([key,file])=>({key,size:file.body.length})),truncated:false}},
+  async get(key){return objects.get(key)},
+  async delete(key){objects.delete(key)}
+ };
+ const call=(method,entity,slot,body)=>onRequest({
+  request:new Request('https://preview.example/',{method,headers:{Authorization:'Bearer fixture'},body}),
+  params:{path:[entity,id,slot]},env:{TP_DOCUMENTS:bucket,TP_SUPABASE_PUBLISHABLE_KEY:'fixture'}
+ });
+ const pdf=new TextEncoder().encode('%PDF-1.6');
+ const png=new Uint8Array([137,80,78,71,13,10,26,10,0]);
+ assert.equal((await call('PUT','school','phu_luc',pdf)).status,204);
+ assert.equal((await call('PUT','teacher','cccd_front',pdf)).status,415);
+ assert.equal((await call('PUT','teacher','cccd_front',png)).status,204);
+ assert.equal((await call('PUT','teacher','qd_ht',png)).status,404);
+ assert(objects.has(group+'/mysign/school/'+id+'/phu_luc'));
+ assert(objects.has(group+'/mysign/teacher/'+id+'/cccd_front'));
+ schoolVisible=false;
+ assert.equal((await call('GET','teacher','cccd_front')).status,404);
+ assert.equal((await call('DELETE','school','phu_luc')).status,404);
+ schoolVisible=true;
+ assert.equal((await call('DELETE','school','phu_luc')).status,204);
+ assert.equal((await call('GET','school','phu_luc')).status,404);
+ assert.equal((await call('GET','teacher','cccd_front')).status,200);
+});
+
+test('temporary password API checks the gate and role and forces new credentials without mail',async t=>{
+ const source=read('functions/tp/_password.js');
+ const {onRequest}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+ const leader='10000000-0000-0000-0000-000000000001';
+ const ctv='10000000-0000-0000-0000-000000000002';
+ const group='10000000-0000-0000-0000-000000000003';
+ const calls=[];
+ let installed=true;
+ let pending=false;
+ t.mock.method(globalThis,'fetch',async(url,options)=>{
+  if(url.endsWith('/auth/v1/user')){
+   const id=options.headers.Authorization==='Bearer leader'?leader:ctv;
+   return Response.json({id,email:'fixture@example.test',app_metadata:{tp_password_reset_required:id===ctv&&pending}});
+  }
+  if(url.includes('tp_password_gate_installed'))return installed?Response.json(true):new Response(null,{status:404});
+  if(url.includes('role=eq.leader'))return Response.json(url.includes(leader)?[{group_id:group}]:[]);
+  if(url.includes('role=eq.collaborator')){
+   assert.match(url,new RegExp(group));
+   return Response.json(url.includes(ctv)?[{user_id:ctv}]:[]);
+  }
+  if(url.includes('/auth/v1/token')){
+   assert.equal(JSON.parse(options.body).password,'temporary-fixture');
+   return Response.json({user:{id:ctv,app_metadata:{tp_password_reset_required:pending}}});
+  }
+  assert(url.endsWith('/auth/v1/admin/users/'+ctv));
+  assert.equal(options.headers.apikey,'sb_secret_fixture');
+  const submitted=JSON.parse(options.body);
+  calls.push(submitted);
+  pending=submitted.app_metadata.tp_password_reset_required===true;
+  return Response.json({});
+ });
+ const call=(token,body,origin='https://test.example')=>onRequest({
+  request:new Request('https://test.example/tp/_password',{
+   method:'POST',headers:{Authorization:'Bearer '+token,Origin:origin,'Content-Type':'application/json'},
+   body:JSON.stringify(body)
+  }),
+  env:{TP_SUPABASE_PUBLISHABLE_KEY:'fixture',TP_SUPABASE_AUTH_ADMIN_KEY:'sb_secret_fixture'}
+ });
+ const issue={action:'issue',memberId:ctv,password:'temporary-fixture'};
+ installed=false;
+ assert.equal((await call('leader',issue)).status,503);
+ installed=true;
+ assert.equal((await call('leader',issue,'https://other.example')).status,403);
+ assert.equal((await call('ctv',{...issue,memberId:leader})).status,403);
+ assert.equal((await call('leader',{...issue,memberId:group})).status,404);
+ assert.equal((await call('leader',issue)).status,200);
+ assert.deepEqual(calls[0],{password:'temporary-fixture',app_metadata:{tp_password_reset_required:true}});
+ assert.equal((await call('ctv',{action:'rotate',temporary:'temporary-fixture',password:'temporary-fixture'})).status,400);
+ assert.equal((await call('ctv',{action:'rotate',temporary:'temporary-fixture',password:'replacement-fixture'})).status,200);
+ assert.equal(calls[1].app_metadata.tp_password_reset_required,null);
+ assert(!Number.isNaN(Date.parse(calls[1].app_metadata.tp_password_changed_after)));
+ assert.equal(calls.length,2);
+});

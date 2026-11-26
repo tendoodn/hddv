@@ -296,8 +296,8 @@ function init(callbacks){
  $('atLedgerExcelConfig').addEventListener('click',()=>{ $('atLedgerSettings').open=false;void openExcel() });
  $('atLedgerClearTags').addEventListener('click',()=>{bulkTagClear=true;draftTags=[];drawTags()});
  $('atLedgerClearFilters').addEventListener('click',()=>{reset();api.refresh()});
- $('atLedgerBulkExpense').addEventListener('click',()=>{const picked=api.picked();$('atLedgerActions').open=false;if(!showExpense){$('atLedgerExpenseToggle').checked=true;showExpense=true;optionalCol('expense',true)}openExpense(picked)});
- $('atLedgerBulkTags').addEventListener('click',()=>{const picked=api.picked();$('atLedgerActions').open=false;if(!showTags){$('atLedgerTagsToggle').checked=true;showTags=true;api.refresh()}openTags(picked)});
+ $('atLedgerBulkExpense').addEventListener('click',()=>{const picked=api.picked();$('atLedgerActions').open=false;if(!Array.isArray(picked)||picked.length===0){api.app()?.show('Vui lòng chọn ít nhất 1 hóa đơn trước.');return;}if(!showExpense){$('atLedgerExpenseToggle').checked=true;showExpense=true;optionalCol('expense',true)}openExpense(picked)});
+ $('atLedgerBulkTags').addEventListener('click',()=>{const picked=api.picked();$('atLedgerActions').open=false;if(!Array.isArray(picked)||picked.length===0){api.app()?.show('Vui lòng chọn ít nhất 1 hóa đơn trước.');return;}if(!showTags){$('atLedgerTagsToggle').checked=true;showTags=true;api.refresh()}openTags(picked)});
  $('exportPdfXmlPairs').addEventListener('click',async()=>{if(api.app()?.busy()||window.AutoTaxRequirePaid?.()===false)return;$('atLedgerActions').open=false;try{await api.app().exportInvoicePairs(api.picked())}catch(e){api.app()?.show(e.message||String(e))}});
  for(const id of ['exportExcel','exportExcelExpense','exportExcelFull'])$(id).addEventListener('click',()=>{$('atLedgerExcelMenu').open=false});
  bindExcel();

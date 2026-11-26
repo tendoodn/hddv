@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="theme-color" content="#14213d">
+<title>TP Office — Quản lý hồ sơ nội bộ</title>
+<link rel="stylesheet" href="/tp/style.css?v=2">
+<script defer src="/tp/config.js"></script>
+<script type="module" src="/tp/app.js?v=2"></script>
+</head>
+<body>
+<div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+<section id="authPage" class="auth-page">
+  <div class="auth-brand">
+    <div class="auth-mark">TP<span>.</span></div>
+    <p class="eyebrow">NỀN TẢNG QUẢN LÝ NỘI BỘ</p>
+    <h1>Hồ sơ gọn gàng.<br><em>Công việc rõ ràng.</em></h1>
+    <p>Quản lý đăng ký Tendoo, Sinvoice và CKS, theo dõi đấu nối, công nợ và ngày hết hạn trong một nơi.</p>
+    <div class="auth-features"><span>Hồ sơ tập trung</span><span>Quyền trưởng nhóm & CTV</span><span>Báo cáo tức thời</span></div>
+  </div>
+  <div class="auth-form-panel">
+    <div class="auth-box">
+      <div class="mobile-mark">TP<span>.</span> <small>OFFICE</small></div>
+      <span class="eyebrow">KHU VỰC DÀNH CHO NHÂN SỰ</span>
+      <h2 id="authTitle">Đăng nhập</h2>
+      <p class="muted">Dữ liệu bảo vệ bằng tài khoản cá nhân và phân quyền nhóm.</p>
+      <form id="authForm" autocomplete="on">
+        <label>Email công việc<input name="email" type="email" required autocomplete="email" placeholder="ten@congty.vn" maxlength="254"></label>
+        <label>Mật khẩu<input name="password" type="password" required minlength="8" autocomplete="current-password" placeholder="Ít nhất 8 ký tự"></label>
+        <button type="submit" class="btn primary wide" id="authSubmit">Đăng nhập</button>
+      </form>
+      <p id="authHint" class="hint"></p>
+      <button id="forgotPassword" class="text-button" type="button">Quên mật khẩu?</button>
+      <button id="authMode" class="text-button" type="button">Chưa có tài khoản? Đăng ký</button>
+      <p class="auth-foot">Hệ thống TP độc lập với tài khoản và dữ liệu AutoTax.</p>
+    </div>
+  </div>
+</section>
+<div id="appPage" class="app-page" hidden>
+  <aside class="sidebar" id="appSidebar">
+    <a href="/tp/" class="brand" aria-label="TP Office"><span class="mark">TP<span>.</span></span><span class="brand-caption"><b>TP Office</b><small>QUẢN LÝ NỘI BỘ</small></span></a>
+    <div class="nav-caption">KHÔNG GIAN LÀM VIỆC</div>
+    <nav id="sideNav" aria-label="Điều hướng">
+      <button class="nav-link active" data-view="overview"><span class="nav-icon">▦</span> Tổng quan</button>
+      <button class="nav-link" data-view="records"><span class="nav-icon">▤</span> Hồ sơ đăng ký</button>
+      <button class="nav-link" data-view="tax"><span class="nav-icon">⌗</span> Hồ sơ theo MST</button>
+      <button class="nav-link" data-view="debts"><span class="nav-icon">◴</span> Công nợ</button>
+      <button class="nav-link" data-view="handover"><span class="nav-icon" aria-hidden="true">↔</span> Bàn giao công nợ</button>
+      <button class="nav-link" data-view="mysign"><span class="nav-icon" aria-hidden="true">▣</span> MySign trường học</button>
+      <button class="nav-link" data-view="expiry"><span class="nav-icon">▣</span> Thời hạn gói</button>
+      <button class="nav-link" data-view="team"><span class="nav-icon">♧</span> Nhóm & thành viên</button>
+    </nav>
+    <div class="sidebar-footer"><div class="footer-dot"></div><span>Dữ liệu riêng • Chỉ người được cấp quyền</span></div>
+  </aside>
+  <div class="workspace">
+    <header class="topbar">
+      <button type="button" class="btn ghost" id="toggleSidebar" aria-controls="appSidebar" aria-expanded="true">Ẩn menu</button>
+      <div class="top-location"><div class="breadcrumb">TP OFFICE <span>/</span> <span id="currentLocation">TỔNG QUAN</span></div><b id="welcome">Xin chào</b></div>
+      <div class="top-actions"><span id="roleTag" class="role-tag"></span><span id="userEmail" class="top-email"></span><button type="button" class="btn ghost" id="changePassword">Đổi mật khẩu</button><button type="button" class="btn ghost" id="logoutBtn">Đăng xuất</button></div>
+    </header>
+    <main class="content">
+      <div id="pageHead" class="page-head"></div>
+      <div id="pageBody"></div>
+    </main>
+  </div>
+</div>
+<dialog id="passwordDialog" aria-labelledby="passwordTitle">
+  <form id="passwordForm" class="record-form">
+    <header class="dialog-top"><h2 id="passwordTitle">Mật khẩu</h2><button type="button" class="icon-close" id="closePassword" aria-label="Đóng">×</button></header>
+    <p id="passwordAccount" class="muted" hidden></p>
+    <div class="field-grid">
+      <label class="full" id="recoveryEmailWrap" hidden>Email<input name="email" type="email" autocomplete="email" maxlength="254"></label>
+      <label class="full" id="currentPasswordWrap" hidden><span id="currentPasswordLabel">Mật khẩu hiện tại</span><input name="current_password" type="password" autocomplete="current-password"></label>
+      <label class="full" id="newPasswordWrap">Mật khẩu mới<input name="new_password" type="password" autocomplete="new-password" minlength="8" placeholder="Ít nhất 8 ký tự"></label>
+      <label class="full" id="confirmPasswordWrap">Nhập lại mật khẩu mới<input name="confirm_password" type="password" autocomplete="new-password" minlength="8"></label>
+    </div>
+    <p id="passwordStatus" class="hint" role="status" aria-live="polite"></p>
+    <footer class="dialog-actions"><button class="btn primary" id="savePassword" type="submit">Lưu mật khẩu</button></footer>
+  </form>
+</dialog>
+<dialog id="recordDialog">
+  <form id="recordForm" class="record-form">
+    <header class="dialog-top"><div><span class="eyebrow">HỒ SƠ DỊCH VỤ</span><h2 id="recordDialogTitle">Tạo hồ sơ</h2></div><button type="button" class="icon-close" id="closeRecord" aria-label="Đóng">×</button></header>
+    <input type="hidden" name="record_id">
+    <div class="field-grid">
+      <label class="full">Dịch vụ <select name="product" id="productField" required><option value="tendoo">Tendoo</option><option value="sinvoice">Sinvoice</option><option value="cks">CKS</option></select></label>
+      <label class="full">Mã số thuế (MST / số định danh) <input name="mst" inputmode="numeric" pattern="([0-9]{10}|[0-9]{12}|[0-9]{13})" maxlength="13" required placeholder="MST / số định danh 10, 12 hoặc 13 số" autocomplete="off"></label>
+      <label>Số điện thoại <input name="phone" type="tel" inputmode="numeric" pattern="[0-9+ .()-]{9,18}" maxlength="18" required placeholder="09xxxxxxxx"></label>
+      <label>CCCD <input name="cccd" type="text" inputmode="numeric" pattern="[0-9]{12}" maxlength="12" minlength="12" required placeholder="12 chữ số"></label>
+      <label class="full">Tên người mua <input name="buyer_name" maxlength="160" required placeholder="Họ và tên khách hàng"></label>
+      <label id="durationWrap">Gói cước <select name="duration_years"><option value="1">1 năm</option><option value="2">2 năm</option><option value="3">3 năm</option></select></label>
+      <label id="quantityWrap" hidden>Số tờ <select name="invoice_quantity"><option>300</option><option>500</option><option>1000</option><option>2000</option><option>3000</option><option>5000</option><option>10000</option><option>20000</option></select></label>
+      <label>Số tiền (VNĐ) <input name="amount" type="number" min="0" step="1" required placeholder="0"></label>
+      <label id="paidWrap" hidden>Đã thu (VNĐ) <input name="paid_amount" type="number" min="0" step="1" value="0"></label>
+      <label id="collectorWrap" hidden>Giao cho CTV thu tiền <select name="collector_id" id="collectorField"></select></label>
+      <label id="handedWrap" hidden>Đã bàn giao cho trưởng nhóm (VNĐ) <input name="handed_amount" type="number" min="0" max="9007199254740991" step="1" value="0"></label>
+      <label id="connectedWrap" hidden>Ngày đấu nối <input name="connected_at" type="date"></label>
+      <label class="full">Ghi chú <textarea name="notes" rows="3" maxlength="1000" placeholder="Thông tin bổ sung (không bắt buộc)"></textarea></label>
+    </div>
+    <section class="tp-documents" aria-label="Tài liệu xác minh">
+      <div class="tp-doc-head"><b>Giấy tờ đính kèm</b><small>Kho riêng tư, chỉ người có quyền được xem</small></div>
+      <div class="tp-upload-grid">
+        <div class="tp-upload-card">
+          <strong>1. Tải 2 mặt CCCD</strong>
+          <p>Chụp rõ mặt trước và mặt sau</p>
+          <div class="tp-upload-pair">
+            <label class="btn upload-button">Mặt trước <input name="cccd_front_file" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"></label>
+            <label class="btn upload-button">Mặt sau <input name="cccd_back_file" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"></label>
+          </div>
+          <div id="cccdFileState" class="upload-state" aria-live="polite">Chưa chọn ảnh</div>
+        </div>
+        <div class="tp-upload-card">
+          <strong>2. Tải GPKD</strong>
+          <p>Ảnh hoặc PDF giấy phép kinh doanh</p>
+          <label class="btn upload-button">Chọn GPKD <input name="gpkd_file" type="file" accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf"></label>
+          <div id="gpkdFileState" class="upload-state" aria-live="polite">Chưa chọn tệp</div>
+        </div>
+      </div>
+      <p class="small-note">Dung lượng tối đa 10 MB/tệp. Tài liệu chỉ được tải lên sau khi lưu hồ sơ. CTV không thay đổi giấy tờ sau khi hồ sơ đã đấu nối.</p>
+    </section>
+    <p class="form-note">CTV gửi hồ sơ ở trạng thái Chờ đấu nối. Ngày đấu nối chỉ được xác nhận hoặc chỉnh sửa bởi trưởng nhóm.</p>
+    <footer class="dialog-actions"><button type="button" class="btn ghost" id="cancelRecord">Hủy</button><button class="btn primary" type="submit" id="saveRecord">Lưu hồ sơ</button></footer>
+  </form>
+</dialog>
+<dialog id="documentsDialog" class="tp-doc-dialog">
+  <div class="record-form">
+    <header class="dialog-top"><div><span class="eyebrow">TÀI LIỆU XÁC MINH</span><h2 id="documentsTitle">Hồ sơ</h2></div><button type="button" class="icon-close" id="closeDocuments" aria-label="Đóng">×</button></header>
+    <p class="small-note">Chỉ truy cập tài liệu bằng tài khoản TP có quyền. Không tạo liên kết công khai.</p>
+    <div id="documentsList"></div>
+  </div>
+</dialog>
+<dialog id="documentPreview" class="document-preview" aria-labelledby="previewTitle">
+  <div class="record-form">
+    <header class="dialog-top"><h2 id="previewTitle">Giấy tờ</h2><button type="button" class="btn ghost" id="closePreview">Đóng</button></header>
+    <div id="previewBody" aria-live="polite"></div>
+    <footer class="dialog-actions"><a id="downloadPreview" class="btn primary" hidden>Tải xuống</a></footer>
+  </div>
+</dialog>
+<dialog id="confirmDialog" class="confirm-dialog"><div class="confirm-inner"><h2 id="confirmTitle">Xác nhận</h2><p id="confirmText"></p><div class="dialog-actions"><button type="button" class="btn ghost" id="confirmNo">Hủy</button><button type="button" class="btn danger" id="confirmYes">Xác nhận</button></div></div></dialog>
+</body>
+</html>

@@ -37,32 +37,76 @@ function createMstDialogFlow(list,children,getOwner,render){
 let page=1,editing=null,deleting=null,editingOwner='',deletingOwner='',working=false,mstDialogs=null;
 const borrowed=p=>p?.shared_readonly===true||p?.source==='share'||p?.source==='team';
 const passwordDate=value=>{if(!value)return '';const d=new Date(value);return Number.isFinite(d.getTime())?new Intl.DateTimeFormat('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',day:'2-digit',month:'2-digit',year:'numeric'}).format(d):''};
-function resetSecret(){const field=$('atEditPassword'),toggle=$('atEditPasswordToggle');field.type='password';field.value='';toggle.textContent='Hiện';toggle.setAttribute('aria-pressed','false');toggle.setAttribute('aria-label','Hiện mật khẩu')}
+function maskSecret(field,show=false){
+ if(window.CSS?.supports?.('-webkit-text-security','disc')){
+  field.classList.toggle('at-tax-secret-reveal',show);
+  field.type='text';
+  if(!show&&getComputedStyle(field).getPropertyValue('-webkit-text-security')!=='disc')field.type='password';
+ }else field.type=show?'text':'password';
+}
+function resetSecret(){
+ const field=$('atEditPassword'),toggle=$('atEditPasswordToggle');
+ field.value='';maskSecret(field);toggle.textContent='Hiện';toggle.setAttribute('aria-pressed','false');toggle.setAttribute('aria-label','Hiện mật khẩu');
+ const unlock=$('atMstAccountSecret');if(unlock){unlock.value='';maskSecret(unlock);}
+ $('atMstVaultUnlock').hidden=true;
+}
+async function showUnlockIfNeeded(requestedOwner){
+ const vault=window.AutoTaxSharedMstVault;
+ if(!vault?.unlocked)return;
+ const unlocked=await vault.unlocked();
+ if(!$('atMstEdit').open||editingOwner!==requestedOwner||owner()!==requestedOwner)return;
+ $('atMstVaultUnlock').hidden=unlocked;
+ if(!unlocked&&!$('atMstEditStatus').textContent)status('atMstEditStatus','Đã đăng nhập AutoTax. Cần xác thực một lần để mở kho mật khẩu MST trên thiết bị này.');
+}
 const button=(text,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.addEventListener('click',fn);return b};
-let marqueeFrame=0;
+// One native scroll controller for the selected MST. No CSS animation cascade.
+let marqueeFrame=0,mstScrollFrame=0,mstScrollKey='',mstTravel=0,mstPosition=0,mstDirection=1,mstTick=0,mstHold=0;
+function stopMstScroll(){
+ if(mstScrollFrame)cancelAnimationFrame(mstScrollFrame);
+ mstScrollFrame=0;mstTick=0;mstHold=0;
+}
+function advanceMstMarquee(now){
+ mstScrollFrame=0;
+ const clip=$('atSelectedMstClip');
+ if(!clip?.isConnected||document.hidden||!clip.clientWidth||mstTravel<=1){mstTick=0;return}
+ if(!mstTick){mstTick=now;mstHold=now+600}
+ const elapsed=Math.max(0,Math.min(now-mstTick,100));
+ mstTick=now;
+ if(now>=mstHold){
+  mstPosition=Math.max(0,Math.min(mstTravel,mstPosition+mstDirection*elapsed*.024));
+  if(mstPosition===0||mstPosition===mstTravel){mstDirection*=-1;mstHold=now+800}
+  clip.scrollLeft=Math.round(mstPosition);
+ }
+ mstScrollFrame=requestAnimationFrame(advanceMstMarquee);
+}
 function measureMstMarquee(){
  if(marqueeFrame)return;
  marqueeFrame=requestAnimationFrame(()=>{
   marqueeFrame=0;
-  const e=$('atSelectedMstText'),p=e.parentElement;
-  const style=getComputedStyle(p),available=p.clientWidth-parseFloat(style.paddingLeft||0)-parseFloat(style.paddingRight||0);
-  const travel=Math.max(0,Math.ceil(Math.max(e.scrollWidth,e.offsetWidth,e.getBoundingClientRect().width/(p.getBoundingClientRect().width/p.offsetWidth||1))-available));
-  if(available<=0)return;
-  e.classList.toggle('at-query-scroll',travel>1);
-  if(travel>1&&getComputedStyle(e).animationName==='none'&&!matchMedia('(prefers-reduced-motion: reduce)').matches)e.style.setProperty('animation','atQueryMarquee var(--at-mst-duration,10s) ease-in-out infinite alternate','important');
-  else if(travel<=1)e.style.removeProperty('animation');
-  if(e.dataset.travel===String(travel))return;e.dataset.travel=String(travel);
-  e.style.setProperty('--at-mst-travel',(-travel)+'px');
-  e.style.setProperty('--at-mst-duration',Math.max(5,travel/24+2)+'s');
+  const e=$('atSelectedMstText'),clip=$('atSelectedMstClip');
+  if(!e||!clip)return;
+  const available=clip.clientWidth;
+  if(!available||document.hidden){stopMstScroll();return}
+  // scrollWidth measures the unbroken label regardless of parent zoom, CSS
+  // transform, animation priority, or system animation preference.
+  const travel=Math.max(0,clip.scrollWidth-available);
+  const key=JSON.stringify([e.textContent,available,travel]);
+  if(key!==mstScrollKey){
+   stopMstScroll();mstScrollKey=key;mstTravel=travel;mstPosition=0;mstDirection=1;clip.scrollLeft=0;
+  }
+  if(travel<=1){stopMstScroll();clip.scrollLeft=0;return}
+  if(!mstScrollFrame)mstScrollFrame=requestAnimationFrame(advanceMstMarquee);
  });
 }
 function refresh(){
+ if($('atMstQuick')?.open&&quickOwner!==owner()){mstDialogs?.clear();$('atMstQuick').close();resetQuick()}
+
  if($('atMstEdit').open&&editingOwner!==owner()){mstDialogs?.clear();$('atMstEdit').close();resetSecret()}
  if($('atMstDelete').open&&deletingOwner!==owner()){mstDialogs?.clear();$('atMstDelete').close()}
  if(!owner()&&$('atMstList').open)$('atMstList').close();
  const m=active(),p=profiles().find(x=>x.mst===m);
  const title=p?label(p)+' · '+m:m||'Chọn hồ sơ MST';
- const e=$('atSelectedMstText');if(e.textContent!==title)e.textContent=title;e.parentElement.title=title;
+ const e=$('atSelectedMstText');if(e.textContent!==title)e.textContent=title;$('atSelectedMst').title=title;
  measureMstMarquee();
  $('atDeleteMst').disabled=!owner()||!p||borrowed(p)||working;
  $('atManageMst').disabled=!owner()||working;
@@ -139,6 +183,7 @@ function openEdit(p=null){
  $('atEditPasswordDate').value=passwordDate(p?.password_updated_at)|| (p?'Chưa nhập mật khẩu':'');
  $('atEditPassword').required=!p;$('atEditGrant').checked=!!p?.mst_allowed;
  status('atMstEditStatus','');mstDialogs.open($('atMstEdit'));
+ void showUnlockIfNeeded(editingOwner).catch(()=>{});
  // Leave passwords blank; users enter a replacement only when needed.
 }
 async function saveEdit(e){
@@ -153,6 +198,22 @@ async function saveEdit(e){
  const same=()=>{if(currentOwner!==owner())throw Error('Tài khoản đã thay đổi. Đăng nhập lại.')};
  working=true;$('atMstSave').disabled=true;status('atMstEditStatus','Đang lưu…');
  try{
+  const vault=window.AutoTaxSharedMstVault;
+  const accountPassword=$('atMstAccountSecret').value;
+  if(password||accountPassword){
+   if(!vault?.unlocked||!vault?.unlockCurrentAccount)throw Error('Kho đồng bộ mật khẩu chưa sẵn sàng.');
+   if(!await vault.unlocked()||accountPassword){
+    $('atMstVaultUnlock').hidden=false;
+    if(!accountPassword){
+     $('atMstAccountSecret').focus();
+     throw Error('Anh/chị đã đăng nhập. Nhập mật khẩu AutoTax ở ô xác thực để mở kho MST, không cần đăng xuất.');
+    }
+    status('atMstEditStatus','Đang xác thực kho MST…');
+    try{await vault.unlockCurrentAccount(window.AutoTaxSharedClient,currentOwner,accountPassword);same();}
+    finally{$('atMstAccountSecret').value='';}
+    $('atMstVaultUnlock').hidden=true;
+   }
+  }
   if(!old){await rpc('addon_add_mst_profile_v33',{p_mst:mst});same()}
   if(name!==(old?.display_name||'')){await rpc('addon_set_mst_profile_name',{p_mst:mst,p_display_name:name});same()}
   if(password){
@@ -239,15 +300,121 @@ function openRange(purpose='search'){
  }
  $('atRangeDialog').showModal();
 }
+// Web-only import, no plaintext persistence and no updates to existing MSTs.
+let quickOwner='',quickBusy=false;
+function resetQuick(){
+ const f=$('atMstQuickFile'),p=$('atMstQuickSecret');
+ if(f)f.value='';if(p)p.value='';
+}
+async function openQuick(){
+ if(working||quickBusy||!owner()||!$('atMstQuick'))return;
+ quickOwner=owner();resetQuick();status('atMstQuickStatus','');$('atMstQuickReport').replaceChildren();
+ $('atMstQuickUnlock').hidden=true;
+ if(!mstDialogs.open($('atMstQuick')))return;
+ try{const unlocked=await window.AutoTaxSharedMstVault?.unlocked();if(quickOwner===owner()&&$('atMstQuick').open)$('atMstQuickUnlock').hidden=!!unlocked;}catch{}
+}
+function downloadQuickTemplate(){
+ try{
+  const bytes=window.AutoTaxMstQuickExcel.template(),url=URL.createObjectURL(new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+  const link=document.createElement('a');link.href=url;link.download='Mau_tao_nhanh_ho_so_MST.xlsx';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ }catch{status('atMstQuickStatus','Không tạo được file mẫu.')}
+}
+async function importQuick(){
+ const requestedOwner=quickOwner,dialog=$('atMstQuick'),file=$('atMstQuickFile').files?.[0];
+ if(working||quickBusy||!requestedOwner||requestedOwner!==owner()||!dialog.open)return;
+ if(!file)return status('atMstQuickStatus','Chọn file Excel trước.');
+ const same=()=>{if(requestedOwner!==owner()||!dialog.open)throw Error('account_changed')};
+ const statusEl=$('atMstQuickStatus'),report=$('atMstQuickReport'),vault=window.AutoTaxSharedMstVault;
+ const show=(line,msg)=>{const p=document.createElement('p');p.textContent='Dòng '+line+': '+msg;report.append(p)};
+ let rows=[],added=0,skipped=0,failed=0,partial=0,processed=0;
+ working=quickBusy=true;report.replaceChildren();
+ for(const id of ['atMstQuickImport','atMstQuickClose','atMstQuickTemplate','atMstQuickFile','atMstQuickSecret'])$(id).disabled=true;
+ try{
+  statusEl.textContent='Đang đọc file…';rows=await window.AutoTaxMstQuickExcel.read(file);same();
+  $('atMstQuickFile').value='';
+  if(!rows.length)throw Error('empty_file');
+  const existing=await rpc('addon_list_my_mst_assignments');same();
+  if(!Array.isArray(existing))throw Error('catalog_unavailable');
+  const known=new Set([...profiles(),...existing].map(p=>p.mst)),seen=new Set();
+  // Preflight skips duplicates before considering validation errors.
+  const queue=[];
+  for(const r of rows){
+   if(r.mst&&(known.has(r.mst)||seen.has(r.mst))){skipped++;show(r.line,'Bỏ qua MST trùng.');continue;}
+   if(r.mst)seen.add(r.mst);
+   if(r.error){failed++;show(r.line,r.error);continue;}
+   queue.push(r);
+  }
+  if(queue.length){
+   if(!vault?.unlocked||!vault?.importLocal||!vault?.get)throw Error('vault_unavailable');
+   if(!await vault.unlocked()){
+    const secret=$('atMstQuickSecret').value;$('atMstQuickUnlock').hidden=false;
+    if(!secret)throw Error('vault_locked');
+    try{await vault.unlockCurrentAccount(window.AutoTaxSharedClient,requestedOwner,secret);same()}finally{$('atMstQuickSecret').value='';}
+   }
+   $('atMstQuickUnlock').hidden=true;
+  }
+  for(const r of queue){
+   same();let created=false;
+   try{
+    statusEl.textContent='Đang tạo '+(processed+1)+'/'+queue.length+'…';
+    if(r.grant&&window.AutoTaxRequirePaid?.()===false){failed++;show(r.line,'Tài khoản chưa có quyền kích hoạt MST.');continue;}
+    const found=await vault.get(r.mst);same();
+    if(found!==null){skipped++;show(r.line,'Bỏ qua vì đã có mật khẩu trong kho.');continue;}
+    const result=await rpc('addon_add_mst_profile_v33',{p_mst:r.mst});same();
+    if(result?.already_linked===true){skipped++;show(r.line,'Bỏ qua MST đã tồn tại.');continue;}
+    if(result?.success!==true||result?.already_linked!==false)throw Error('create_unconfirmed');
+    created=true;
+    // Insert-only cloud vault operation; never overwrite a concurrent credential.
+    const inserted=await vault.importLocal(r.mst,r.password,requestedOwner);same();
+    if(!inserted||await vault.get(r.mst)!==r.password)throw Error('vault_unconfirmed');same();
+    if(r.name){await rpc('addon_set_mst_profile_name',{p_mst:r.mst,p_display_name:r.name});same();}
+    await rpc('addon_mark_mst_password_updated',{p_mst:r.mst});same();
+    if(r.grant){
+     const grants=await rpc('addon_list_my_mst_assignments');same();
+     if(!Array.isArray(grants))throw Error('grant_unconfirmed');
+     const allowed=new Set(grants.filter(p=>p.mst_allowed===true).map(p=>p.mst));allowed.add(r.mst);
+     await rpc('addon_set_allowed_msts_v115',{p_msts:[...allowed]});same();
+    }
+    added++;show(r.line,'Đã tạo hồ sơ.');
+   }catch(error){
+    if(requestedOwner!==owner()||!dialog.open)throw Error('account_changed');
+    if(created){partial++;show(r.line,'Đã tạo hồ sơ nhưng chưa hoàn tất mật khẩu hoặc quyền. Kiểm tra bằng nút Sửa.');}
+    else{failed++;show(r.line,'Không tạo được hồ sơ. Kiểm tra quyền và thử lại.');}
+   }finally{r.password='';processed++;}
+  }
+  same();await window.AutoTaxRefreshWebAccount?.({force:true});same();
+  statusEl.textContent='Đã tạo '+added+' · Bỏ qua '+skipped+' · Lỗi '+failed+' · Chưa hoàn tất '+partial;
+ }catch(error){
+  const messages={empty_file:'File không có hồ sơ.',vault_locked:'Nhập mật khẩu AutoTax hiện tại, sau đó chọn lại file.',vault_unavailable:'Kho mật khẩu chưa sẵn sàng.',catalog_unavailable:'Không đọc được danh sách MST.',account_changed:'Tài khoản đã thay đổi. Đã dừng nhập.'};
+  statusEl.textContent=messages[error.message]||'Không xử lý được file. Kiểm tra file mẫu, kho MST và thử lại.';
+  if(requestedOwner===owner())await window.AutoTaxRefreshWebAccount?.({force:true}).catch(()=>{});
+ }finally{
+  for(const r of rows)r.password='';rows=[];resetQuick();
+  working=quickBusy=false;
+  for(const id of ['atMstQuickImport','atMstQuickClose','atMstQuickTemplate','atMstQuickFile','atMstQuickSecret'])$(id).disabled=false;
+  refresh();
+ }
+}
 function init(){
- mstDialogs=createMstDialogFlow($('atMstList'),[$('atMstEdit'),$('atMstDelete')],owner,renderList);
+ mstDialogs=createMstDialogFlow($('atMstList'),[$('atMstEdit'),$('atMstDelete'),$('atMstQuick')].filter(Boolean),owner,renderList);
+ if($('atMstQuick')){
+  $('atMstQuickOpen').addEventListener('click',()=>void openQuick());
+  $('atMstQuickClose').addEventListener('click',()=>{if(!quickBusy)$('atMstQuick').close()});
+  $('atMstQuickTemplate').addEventListener('click',downloadQuickTemplate);
+  $('atMstQuickImport').addEventListener('click',()=>void importQuick());
+  $('atMstQuick').addEventListener('cancel',e=>{if(quickBusy)e.preventDefault()});
+  $('atMstQuick').addEventListener('close',()=>{resetQuick();quickOwner='';$('atMstQuickReport').replaceChildren()});
+ }
  for(const b of document.querySelectorAll('[data-at-close]'))b.addEventListener('click',()=>{const d=$(b.dataset.atClose);if(!working)d.close()});
  $('atSelectedMst').addEventListener('click',manage);$('atManageMst').addEventListener('click',manage);
  $('atDeleteMst').addEventListener('click',()=>openDelete(profiles().find(p=>p.mst===active())));
  $('atMstFilter').addEventListener('input',()=>{page=1;renderList()});
  $('atMstPrev').addEventListener('click',()=>{page--;renderList()});$('atMstNext').addEventListener('click',()=>{page++;renderList()});
  $('atMstAdd').addEventListener('click',()=>openEdit());$('atMstEditForm').addEventListener('submit',saveEdit);
- $('atEditPasswordToggle').addEventListener('click',()=>{const field=$('atEditPassword'),toggle=$('atEditPasswordToggle');const show=field.type==='password';field.type=show?'text':'password';toggle.textContent=show?'Ẩn':'Hiện';toggle.setAttribute('aria-pressed',String(show));toggle.setAttribute('aria-label',show?'Ẩn mật khẩu':'Hiện mật khẩu')});
+ $('autotaxTaxCredentialSilo')?.addEventListener('submit',e=>e.preventDefault());
+ $('atEditPassword').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();if(!working)$('atMstEditForm').requestSubmit();}});
+ resetSecret();
+ $('atEditPasswordToggle').addEventListener('click',()=>{const field=$('atEditPassword'),toggle=$('atEditPasswordToggle');const show=toggle.getAttribute('aria-pressed')!=='true';maskSecret(field,show);toggle.textContent=show?'Ẩn':'Hiện';toggle.setAttribute('aria-pressed',String(show));toggle.setAttribute('aria-label',show?'Ẩn mật khẩu':'Hiện mật khẩu')});
  $('atMstEdit').addEventListener('close',()=>{resetSecret();editing=null;editingOwner=''});
  $('atMstEdit').addEventListener('cancel',e=>{if(working)e.preventDefault()});
  $('atMstDelete').addEventListener('close',()=>{deleting=null;deletingOwner=''});
@@ -265,7 +432,9 @@ function init(){
  document.addEventListener('autotax-query-profiles',refresh);
  document.addEventListener('autotax-tier-change',refresh);
  window.addEventListener('resize',()=>{measureMstMarquee();measureCloudListNames()},{passive:true});
- if(window.ResizeObserver){const observer=new ResizeObserver(measureMstMarquee);observer.observe($('atSelectedMst'));observer.observe($('atSelectedMstText'));}
+ if(window.ResizeObserver){const observer=new ResizeObserver(measureMstMarquee);observer.observe($('atSelectedMstClip'));observer.observe($('atSelectedMstText'));}
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)stopMstScroll();else measureMstMarquee()});
+ window.addEventListener('pageshow',measureMstMarquee);
  document.fonts?.ready?.then(()=>{measureMstMarquee();measureCloudListNames()});
  refresh();
 }

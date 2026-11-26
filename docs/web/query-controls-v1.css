@@ -9,10 +9,9 @@
 #searchForm .at-query-pair{display:grid;grid-template-columns:1fr 1fr;gap:6px;min-width:0}
 #searchForm #searchBtn,.at-query-red{background:var(--at-query-red)!important;color:#fff!important;border:1px solid var(--at-query-red)!important;font-weight:750!important}
 #atSelectedMst{display:flex!important;align-items:center!important;justify-content:flex-start!important;text-align:left!important;overflow:hidden!important;text-overflow:clip!important}
-#atSelectedMstText{display:inline-block!important;width:max-content!important;max-width:none!important;white-space:nowrap!important;flex:none!important;overflow:visible!important}
-#atSelectedMstText.at-query-scroll{animation:atQueryMarquee var(--at-mst-duration,10s) ease-in-out infinite alternate!important;animation-play-state:running!important}
+#searchForm #atSelectedMst #atSelectedMstClip{display:block!important;min-width:0!important;max-width:100%!important;width:100%!important;flex:1 1 0!important;overflow:hidden!important;overflow-x:hidden!important;overflow-y:hidden!important;text-align:left!important;white-space:nowrap!important;direction:ltr!important;scroll-behavior:auto!important;scroll-snap-type:none!important}
+#searchForm #atSelectedMstText{display:inline-block!important;min-width:max-content!important;width:max-content!important;max-width:none!important;white-space:nowrap!important;flex:none!important;overflow:visible!important;text-overflow:clip!important;line-height:inherit}
 @keyframes atQueryMarquee{0%,10%{transform:translate3d(0,0,0)}90%,100%{transform:translate3d(var(--at-mst-travel,0px),0,0)}}
-@media(prefers-reduced-motion:reduce){#atSelectedMstText.at-query-scroll{animation:none!important}}
 #atQueryState[hidden]{display:none!important}
 dialog.at-query-dialog{position:fixed!important;inset:0!important;margin:auto!important;width:min(900px,calc(100vw - 24px));max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);overflow:auto;padding:22px;border:1px solid var(--at-query-line);border-radius:16px;background:var(--at-query-bg);color:var(--at-query-ink);box-shadow:var(--at-query-shadow);transform:none!important;box-sizing:border-box}
 dialog.at-query-dialog::backdrop{background:var(--at-query-backdrop)}
@@ -32,6 +31,13 @@ dialog.at-query-small{width:min(564px,calc(100vw - 24px))}
 #atMstRows{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
 #atMstList .at-query-dialog-head,#atMstList .at-query-list-tools,#atMstList .at-query-pages{flex:none}
 #atMstListStatus:empty{display:none}
+.at-query-head-actions{display:flex;align-items:center;gap:6px;flex-wrap:nowrap}
+#atMstQuick[open]{display:grid;gap:10px}
+#atMstQuick [hidden]{display:none!important}
+#atMstQuick input{box-sizing:border-box;max-width:100%;width:100%}
+#atMstQuickReport{max-height:180px;overflow:auto;overflow-wrap:anywhere;font-size:13px}
+#atMstQuickReport p{margin:4px 0}
+@media(max-width:440px){#atMstList .at-query-dialog-head h2{font-size:15px}#atMstList .at-query-head-actions button{font-size:11px;padding:6px}}
 #atMstList .at-mst-actions button{min-height:32px;padding:4px 8px}
 .at-mst-row{display:grid;grid-template-columns:minmax(100px,.8fr) minmax(0,1.6fr) minmax(0,1.15fr) minmax(0,1.15fr) auto;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid var(--at-query-line);font-size:13px;overflow-wrap:anywhere}
 .at-mst-name{display:block;min-width:0;overflow:hidden;text-align:left;white-space:nowrap}
@@ -48,6 +54,9 @@ dialog.at-query-small{width:min(564px,calc(100vw - 24px))}
 .at-query-pages{justify-content:center;margin:12px 0 0}
 #atMstEdit{padding:28px}
 #atMstEditForm{display:grid;gap:13px;margin:0}
+#atMstEditForm [hidden]{display:none!important}
+#atMstEditForm input[data-at-tax-secret="true"]{-webkit-text-security:disc}
+#atMstEditForm input[data-at-tax-secret="true"].at-tax-secret-reveal{-webkit-text-security:none}
 #atMstEditForm .at-edit-field{display:grid;gap:6px;min-width:0}
 #atMstEditForm .at-edit-field>label{display:block;margin:0;font-size:14px;font-weight:750;color:var(--at-query-ink)}
 #atMstEditForm input:not([type=checkbox]){width:100%;min-width:0;min-height:47px;font-size:16px;padding:10px 12px}

@@ -178,7 +178,7 @@ test('Sidebar geometry and 2x2 controls have one definition, no icon glyphs',()=
  for(const page of ['index.html','lite/index.html']){
   const html=read(page);
   assert.equal((html.match(/id="atSideDownloadBundle"/g)||[]).length,1);
-  assert.ok(html.includes('sidebar-avatar-v24.css?v=20261124-mobile-r107'));
+  assert.ok(html.includes('sidebar-avatar-v24.css?v=20261126-r133'));
   assert.ok(html.includes(releaseAsset('sidebar-avatar-v24.js')));
   assert.ok(html.includes('title="Mua gói sử dụng"'));
   assert.ok(html.includes('>Tạo Shortcut</span>'));
@@ -207,7 +207,7 @@ test('Greeting retains original size with no appended override',()=>{
  assert.ok(!css.includes('margin:10px 0 4px!important'));
  assert.equal(css.split('html.at-workspace-route:not(.autotax-auth-gated) #atSidebar .at-side-greeting{').length-1,0);
  for(const page of ['index.html','lite/index.html'])
-  assert.ok(read(page).includes('sidebar-avatar-v24.css?v=20261124-mobile-r107'));
+  assert.ok(read(page).includes('sidebar-avatar-v24.css?v=20261126-r133'));
 });
 
 test('R85a one chevron only, no retired inner hamburger',()=>{
@@ -409,7 +409,7 @@ test('Mobile date header and MST action strip preserve the requested layout',()=
  assert.ok(css.includes('.at-mst-action-strip{display:contents}'));
  assert.ok(css.includes('.at-mst-row .at-mst-action-strip{grid-column:1/-1;display:grid;'));
  assert.ok(js.includes('actions.append(use,edit,del)'));
- assert.ok(js.includes('strip.append(grant,actions)'));
+ assert.ok(js.includes('strip.append(grant,cloud,actions)'));
 });
 
 test('Full ledger replaces old table while preserving pagination and Lite',()=>{
@@ -626,7 +626,7 @@ test('R120b monthly Free quota filters server results and revalidates cached row
 
 test('OTP signup/recovery use the existing Auth provider and versioned asset',()=>{
  const auth=read('signin/r28/signin-auth-v1.js'), page=read('xac-nhan/index.html');
- assert.match(read('signin/index.html'),/signin-auth-v1\.js\?v=20261125-r126/);
+ assert.match(read('signin/index.html'),/signin-auth-v1\.js\?v=20261126-r130/);
  assert.match(auth,/openOtp\(email,'email'\)/);
  assert.match(auth,/openOtp\(email,'recovery'\)/);
  assert.match(page,/auth\.verifyOtp\(/);
@@ -724,3 +724,78 @@ test('R128 retains Excel sheet checkboxes and direct expense/full actions',()=>{
 });
 
 test('R129 invoice kind is opt-in and remains before symbol',()=>{const l=read('web/invoice-ledger-v1.js');assert.match(root,/id="atLedgerInvoiceTypeToggle" type="checkbox">/);assert.match(l,/showInvoiceType=false,dialogTarget/);assert.match(l,/\['invoiceType','Loại hóa đơn',158\],\['symbol'/);assert.match(l,/showInvoiceType=e.target.checked;optionalCol\('invoiceType',showInvoiceType\)/);new Function(l);});
+
+
+test('R131 shared vault uses AutoTax account password and isolates tax inputs',()=>{
+ const vault=read('mst-sync.js'),query=read('web/query-controls-v1.js'),css=read('web/query-controls-v1.css');
+ for(const html of [root,lite]){
+  assert.match(html,/id="atEditPassword" type="text" form="autotaxTaxCredentialSilo" autocomplete="off"/);
+  assert.match(html,/id="webLoginPassword" type="password" autocomplete="current-password"/);
+  assert.equal((html.match(/id="atMstVaultUnlock"/g)||[]).length,1);
+ }
+ for(const html of [root,lite,sw,liteSw])for(const asset of ['mst-sync.js','query-controls-v1.js','query-controls-v1.css','profile-credential.js'])assert.ok(html.includes(releaseAsset(asset)),asset+' revision mismatch');
+ assert.ok(css.includes('-webkit-text-security:disc'));
+ assert.ok(query.includes('unlockCurrentAccount(window.AutoTaxSharedClient,currentOwner,accountPassword)'));
+ assert.ok(vault.includes('verified?.user?.id!==expectedUser'));
+ assert.ok(vault.includes('resolution=ignore-duplicates'));
+ for(const path of ['signin/index.html','login/index.html'])assert.ok(read(path).includes(releaseAsset('mst-sync.js')));
+ for(const path of ['signin/r28/signin-auth-v1.js','signin/signin-auth-v1.js'])assert.ok(read(path).includes('unlockForLogin(client,session,pass)'));
+ new Function(vault);new Function(query);
+});
+
+ test('R132 Cloud status never claims unverified data; R131 vault recovery remains intact',()=>{
+ const js=read('web/query-controls-v1.js'),css=read('web/query-controls-v1.css');
+ for(const html of [root,lite]){assert.ok(html.includes('Cấp quyền sử dụng gói MST và đồng bộ Cloud'));assert.ok(html.includes('Cloud đang chuẩn bị triển khai'));assert.ok(html.includes('id="atMstVaultUnlock"'));}
+ assert.ok(js.includes('unlockCurrentAccount'));assert.ok(css.includes('-webkit-text-security:disc'));assert.ok(css.includes('width:min(1140px,calc(100vw - 24px))'));
+ const status=new Function(js.slice(js.indexOf('function cloudLabel('),js.indexOf('function measureCloudListNames('))+';return cloudLabel')();
+ assert.equal(status({})[1],'unknown');assert.equal(status({cloud_status:{code:'synced'}})[1],'synced');assert.equal(status({cloud_status:{code:'grace'}})[1],'grace');assert.equal(status({cloud_status:{code:'unsynced'}})[1],'unsynced');new Function(js);
+ });
+
+ test('R133 device controls and explicit bulk selection',()=>{
+ const js=read('web/sidebar-avatar-v24.js'),css=read('web/sidebar-avatar-v24.css'),ledger=read('web/invoice-ledger-v1.js');
+ assert.ok(js.includes('extension.hidden=mobileDevice()||extensionInstalled'));
+ assert.ok(js.includes('autotax-issuer-external-ping'));
+ assert.ok(js.includes('shortcut&&pwa()'));
+ assert.ok(css.includes('#extensionHeaderDownloadBtn)[hidden]'));
+ assert.equal(ledger.split('Vui lòng chọn ít nhất 1 hóa đơn trước.').length-1,2);
+ new Function(js);new Function(ledger);
+ });
+
+test('R136 one selected MST native scroll controller, with no CSS animation dependency',()=>{
+ const js=read('web/query-controls-v1.js'),css=read('web/query-controls-v1.css');
+ for(const html of [root,lite]){
+  assert.match(html,/id="atSelectedMstClip"><span id="atSelectedMstText"/);
+  assert.equal((html.match(/id="atSelectedMstText"/g)||[]).length,1);
+  assert.equal((html.match(/<script[^>]*query-controls-v1\.js/g)||[]).length,1);
+ }
+ assert.ok(js.includes('clip.scrollWidth-available'));
+ assert.ok(js.includes('clip.scrollLeft=Math.round(mstPosition)'));
+ assert.ok(js.includes('if(key!==mstScrollKey)'));
+ assert.ok(!js.includes('mstMotion=e.animate'));
+ assert.ok(!css.includes('#atSelectedMstText.at-query-scroll'));
+ assert.ok(css.includes('scroll-behavior:auto!important'));
+ for(const html of [root,lite,sw,liteSw])for(const asset of ['query-controls-v1.js','query-controls-v1.css'])assert.ok(html.includes(releaseAsset(asset)));
+ new Function(js);
+});
+
+test('R137 quick MST creation is full Web only, with a bounded template and insert-only credential handling',()=>{
+ const js=read('web/query-controls-v1.js'),excel=read('web/mst-quick-excel-v1.js');
+ assert.match(root,/id="atMstQuickOpen"[^>]*>Tạo nhanh hồ sơ/);
+ assert.match(root,/id="atMstQuickFile" type="file" accept=".xlsx"/);
+ assert.doesNotMatch(lite,/id="atMstQuickOpen"|mst-quick-excel-v1\.js/);
+ assert.ok(root.includes(releaseAsset('mst-quick-excel-v1.js')));
+ assert.ok(sw.includes(releaseAsset('mst-quick-excel-v1.js')));
+ const zip={writeZip:parts=>parts},w={};new Function('window','Zip',excel)(w,zip);
+ const parts=w.AutoTaxMstQuickExcel.template();
+ const sheet=parts.find(p=>p.name==='xl/worksheets/sheet1.xml').data;
+ const style=parts.find(p=>p.name==='xl/styles.xml').data;
+ assert.match(sheet,/Tên MST/);assert.match(sheet,/Mật khẩu/);
+ assert.match(sheet,/sqref="D2:D501"/);
+ assert.match(sheet,/Kích hoạt MST,Không kích hoạt/);
+ assert.match(style,/numFmtId="49"/);
+ assert.ok(js.includes('known.has(r.mst)||seen.has(r.mst)'));
+ assert.ok(js.includes('result?.already_linked===true'));
+ assert.ok(js.includes('vault.importLocal(r.mst,r.password,requestedOwner)'));
+ assert.ok(js.includes("for(const r of rows)r.password=''"));
+ new Function(js);new Function(excel);
+});

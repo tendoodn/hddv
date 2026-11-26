@@ -166,6 +166,7 @@ async function select(mst,{userAction=false}={}){
  const borrowed=profiles.some(p=>p.mst===mst&&p.source==='share');
  input.readOnly=borrowed;
  const stamp=++requestSeq;
+ const selectOwner=owner;
  updateChosen();
  if(!owner||!(/^(?:\d{10}|\d{12}|\d{13})$/.test(mst))||
    false)return;
@@ -209,7 +210,7 @@ async function select(mst,{userAction=false}={}){
    if(cloudResult.status==='rejected')
     notify('Đã khôi phục mật khẩu MST trên máy; kho đồng bộ đang chờ mở khóa.');
    else notify('Đã khôi phục mật khẩu MST '+mst+' trên máy.');
-   void window.AutoTaxSharedMstVault?.importLocal?.(mst,local)?.catch(e=>
+   void window.AutoTaxSharedMstVault?.importLocal?.(mst,local,selectOwner)?.catch(e=>
     console.warn('Chưa đồng bộ được mật khẩu cũ:',e.message));
    return;
   }
@@ -218,7 +219,7 @@ async function select(mst,{userAction=false}={}){
   if(extension){
    input.value=extension;
    try{await writeStore('credentials',entryKey(mst),await encryptPassword(extension))}catch{}
-   void window.AutoTaxSharedMstVault?.save?.(mst,extension).catch(()=>{});
+   void window.AutoTaxSharedMstVault?.importLocal?.(mst,extension,selectOwner).catch(()=>{});
    notify('Đã lấy mật khẩu MST từ Add-on và lưu vào Web.');
    return;
   }
@@ -312,19 +313,22 @@ async function saveAfterLogin(mst,password){
 async function exportCredential(mst){
  const number=normalize(mst);
  if(!owner||!validMst(number)||profiles.some(p=>p.mst===number&&p.source==='share'))return null;
- // The encrypted device vault is committed before Web emits MST selection.
- // An older cloud copy must NEVER overwrite the freshly saved Web password
- // when the Add-on asks for that same account's selected MST.
- try{
-  const record=await readStore('credentials',entryKey(number));
-  if(record){
-   const fresh=String(await decryptPassword(record)).slice(0,MAX_PASS);
-   if(fresh)return fresh;
-  }
- }catch{}
+ // The shared cloud vault is authoritative across Web/App/Add-on.
+ // Local credentials are an offline/recovery fallback only.
+ const requestedOwner=owner;
  try{
   const cloud=await window.AutoTaxSharedMstVault?.get?.(number);
+  if(owner!==requestedOwner)return null;
   if(cloud)return String(cloud).slice(0,MAX_PASS);
+ }catch{}
+ if(owner!==requestedOwner)return null;
+ try{
+  const record=await readStore('credentials',entryKey(number));
+  if(owner!==requestedOwner)return null;
+  if(record){
+   const fresh=String(await decryptPassword(record)).slice(0,MAX_PASS);
+   if(owner===requestedOwner&&fresh)return fresh;
+  }
  }catch{}
  return null;
 }

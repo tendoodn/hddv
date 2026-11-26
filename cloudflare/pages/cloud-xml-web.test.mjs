@@ -454,3 +454,60 @@ test('Pages forwards the bounded catalog on explicit staging only', async () => 
   assert.deepEqual(await (await run(request(origin))).json(),{items:[],more:false,next:null,coverage:'unknown'});
   assert.deepEqual(calls,[['https://internal/v1/catalog?mst='+scope.mst+'&from=2026-11-01&to=2026-11-30','GET']]);
 });
+
+test('a Tax list counts as verified only after exhaustively reading consistent source pages', async () => {
+  const api = read('hddt-api.js');
+  const source = api.slice(api.indexOf('async function readMonth('),api.indexOf('  // Dòng hàng hóa chuẩn hóa'));
+  const entry = id => ({id,shdon:String(id),khhdon:'C26TAA',nbmst:'0987654321'});
+  const page = (rows,total,state) => ({datas:rows.map(entry),total,state});
+  async function scan(responses,{extraSource=false}={}) {
+    const expected = [...responses];
+    const search = runInNewContext(source+'\nsearch',{
+      KINDS:{sold:{path:'/sold',label:'Bán ra'},purchase:{path:'/purchase',label:'Mua vào'}},
+      FORMS:{hddt:{ep:'query',label:'HĐĐT'}},
+      searchString:()=>'',URL_SEARCH:(_ep,_path,_filter,state)=>state,
+      chunkLabel:()=>'',splitFor:()=>[{month:'2026-11'}],sleep:async()=>{},DELAY:0,
+      json:async value=>value,
+      searchGet:async ()=>{
+        assert.ok(expected.length,'unexpected Tax page');
+        const value=expected.shift();
+        if(value instanceof Error)throw value;
+        return value;
+      },
+      pick:(row,kind,form)=>({...row,key:String(row.id),kind,form}),
+    });
+    return search({tuNgay:'01/11/2026',denNgay:'30/11/2026',
+      kinds:extraSource?['purchase','sold']:['purchase'],forms:['hddt']});
+  }
+  const valid = await scan([page([1],2,'cursor-a'),page([2],2,null)]);
+  assert.equal(valid.listComplete,true);
+  assert.equal(valid.rows.length,2);
+  assert.equal((await scan([page([],0,null)])).listComplete,true);
+  for (const responses of [
+    [page([1],2,'cursor-a'),page([2],2,'cursor-a')],
+    [page([1],1,'cursor-a'),page([2],2,null)],
+    [page([1],1,'cursor-a'),page([1],1,null)],
+    [{error:'gateway response without a page',total:0}],
+    [{datas:[],state:null}],
+    [page([1,2],3,null),page([3],1,null)],
+    [{...page([1],1,null),free_quota_limited:true}],
+  ]) assert.equal((await scan(responses)).listComplete,false);
+  const partial = await scan([page([1],1,null),Error('Unavailable source')],{extraSource:true});
+  assert.equal(partial.listComplete,false);
+  assert.equal(partial.rows.length,1);
+  assert.equal(partial.skipped.length,1);
+});
+
+test('cached Tax list proof requires a dated MST snapshot with the exact saved row count', () => {
+  const ctx = {window:{},Date};
+  runInNewContext(read('invoice-cache-v120.js'),ctx);
+  const check = ctx.window.AutoTaxInvoiceCache.verifiedTaxListAt;
+  const verifiedAt = Date.now()-100;
+  const fixture = {query:{mode:'mst'},rows:[{key:'synthetic'}],
+    meta:{skipped:[],taxList:{version:1,rowCount:1,verifiedAt}}};
+  assert.equal(check(fixture),verifiedAt);
+  assert.equal(check({...fixture,rows:[]}),null);
+  assert.equal(check({...fixture,query:{mode:'invoice'}}),null);
+  assert.equal(check({...fixture,meta:{...fixture.meta,skipped:['unavailable source']}}),null);
+  assert.equal(check({...fixture,meta:{skipped:[]}}),null);
+});

@@ -151,7 +151,12 @@ async function restoreLatestLocalResults(force=false){
  if(window.WebResults?.finish)window.WebResults.finish(rows,record.meta?.skipped||[]);
  else renderResults(rows,record.meta?.skipped||[]);
 
- show('Đã khôi phục '+rows.length+' hóa đơn từ bộ nhớ cục bộ. Bấm Tra Cứu để cập nhật dữ liệu mới.',true);
+ const verifiedAt=!free&&!isLiteSurface()?window.AutoTaxInvoiceCache.verifiedTaxListAt?.(record):null;
+ const checked=verifiedAt&&authorizedRows.length===record.rows.length
+  ?' Đã đối chiếu danh sách với cổng Thuế lúc '+new Intl.DateTimeFormat('vi-VN',{
+   dateStyle:'short',timeStyle:'short',timeZone:'Asia/Ho_Chi_Minh',
+  }).format(verifiedAt)+'.':'';
+ show('Đã khôi phục '+rows.length+' hóa đơn từ bộ nhớ cục bộ.'+checked+' Bấm Tra Cứu để cập nhật dữ liệu mới.',true);
  return true;
 }
 const show=(msg,ok=false)=>{
@@ -875,7 +880,8 @@ async function search(e,{forceXml=false}={}){
  timingState.list=null;timingState.details.length=0;
  const scanStarted=timingNow();
  // Invalidate the previous background XML scan before starting a new search.
- detailEpoch++;pendingDetails.clear();details.clear();
+ const searchUser=account.id,searchEpoch=++detailEpoch;
+ pendingDetails.clear();details.clear();
  scanQuotaCounter=window.AutoTaxAccountFlow.createScanQuotaCounter();
  let scanCompleted=false;
  $('results').hidden=true;// Redundant top-of-search totals were removed; results use #results only.
@@ -901,6 +907,10 @@ async function search(e,{forceXml=false}={}){
   const authorized=new Map();
   const cacheScope=localSearchScope(mst);
   const cacheQuery=localSearchQuery(start,end);
+  const searchToken=govtToken;
+  const activeSearchScope=()=>!stopped&&account?.id===searchUser&&cacheScope.userId===searchUser&&
+   detailEpoch===searchEpoch&&currentSearchMst()===mst&&govtMst===mst&&govtToken===searchToken&&
+   selectedMode===cacheQuery.mode;
   let restoredFromCache=0;
   if(!forceXml)try{
    const cached=await window.AutoTaxInvoiceCache?.getSearch?.(cacheScope,cacheQuery);
@@ -934,7 +944,7 @@ async function search(e,{forceXml=false}={}){
   const portalStarted=timingNow();
   try{
    result=await HDDT.search({tuNgay:vn(start),denNgay:vn(end),
-    kinds:selected('kind'),forms:selected('form'),shouldStop:()=>stopped,
+    kinds:cacheQuery.kinds,forms:cacheQuery.forms,shouldStop:()=>stopped,
     onBatch,onProgress:p=>progress(p.label+' · '+p.count+' hóa đơn'),
     onWarn:msg=>show(msg),onWait:w=>progress(w.label+' · đang đợi cổng Thuế '+(w.secs||0)+' giây')});
   }finally{await claimTail}
@@ -953,14 +963,21 @@ async function search(e,{forceXml=false}={}){
   if(!profileVerifiedNames.has(mst)&&!profileDisplayNames.get(mst))
    await assignAutoMstName(mst,nameFromMatchedInvoices(rows,mst),
     'tên người mua/người bán khớp MST trên hóa đơn');
-  searchedBothKinds=selected('kind').includes('purchase')&&selected('kind').includes('sold');
+  searchedBothKinds=cacheQuery.kinds.includes('purchase')&&cacheQuery.kinds.includes('sold');
   if(window.WebResults?.finish)window.WebResults.finish(rows,result.skipped||[]);
   else renderResults(rows,result.skipped||[]);
+  const verifiedAt=Date.now();
+  const searchMeta={skipped:[],restoredFromCache,searchedAt:new Date(verifiedAt).toISOString()};
+  if(!isLiteSurface()&&!isTracuuOnly()&&cacheQuery.mode==='mst'&&profileAllowedMsts.includes(mst)&&
+     !sharedAllowedMsts.includes(mst)&&activeSearchScope()&&!quotaExceededDuringSearch&&
+     result.listComplete===true&&!result.skipped?.length&&rows.length===result.rows.length&&
+     new Set(rows.map(idOf)).size===rows.length){
+   searchMeta.taxList={version:1,verifiedAt,rowCount:rows.length};
+  }
   // If sold or machine-cashier source failed, preserve the previous complete
   // cache instead of replacing it with an incomplete result.
-  if(!result.skipped?.length)void window.AutoTaxInvoiceCache?.putSearch?.(cacheScope,cacheQuery,rows,{
-   skipped:[],restoredFromCache,searchedAt:new Date().toISOString()
-  }).catch(error=>console.warn('Không lưu được bộ nhớ hóa đơn cục bộ:',error.message));
+  if(!result.skipped?.length&&activeSearchScope())void window.AutoTaxInvoiceCache?.putSearch?.(cacheScope,cacheQuery,rows,searchMeta)
+   .catch(error=>console.warn('Không lưu được bộ nhớ hóa đơn cục bộ:',error.message));
   const listReadyMs=Math.round(timingNow()-scanStarted);
   // Authorized rows appear first; the bounded local XML scan is part of this same search.
   // Free TRACUU keeps its existing preview-only behavior, never bulk download XML.
@@ -968,7 +985,7 @@ async function search(e,{forceXml=false}={}){
   if(!isTracuuOnly()&&rows.length){
    xmlSummary=await primeInvoiceXml(rows,cacheScope,{force:forceXml});
    if(stopped)throw Error('Đã dừng theo yêu cầu.');
-   if(!result.skipped?.length)await window.AutoTaxInvoiceCache?.putSearch?.(cacheScope,cacheQuery,rows,{skipped:[],restoredFromCache,searchedAt:new Date().toISOString()});
+   if(!result.skipped?.length&&activeSearchScope())await window.AutoTaxInvoiceCache?.putSearch?.(cacheScope,cacheQuery,rows,searchMeta);
   }
   if(quotaExceededDuringSearch)show(QUOTA_MESSAGE);
   else show('Đã tra cứu '+rows.length+' hóa đơn được phép sử dụng.'+

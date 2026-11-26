@@ -158,6 +158,12 @@ async function put(scope,row,detail){
   return true;
  }catch{return false}
 }
+function verifiedTaxListAt(record){
+ const proof=record?.meta?.taxList,rows=record?.rows;
+ return proof?.version===1&&Number.isSafeInteger(proof.verifiedAt)&&proof.verifiedAt>0&&proof.verifiedAt<=Date.now()&&
+  record.query?.mode==='mst'&&Array.isArray(record.meta.skipped)&&record.meta.skipped.length===0&&
+  Array.isArray(rows)&&rows.length===proof.rowCount?proof.verifiedAt:null;
+}
 async function putSearch(scope,query,rows,meta={}){
  if(!validScope(scope)||!Array.isArray(rows))return false;
  const clean=rows.slice(0,MAX_SEARCH_ROWS).map(row=>({...row}));
@@ -165,12 +171,21 @@ async function putSearch(scope,query,rows,meta={}){
   key:searchKey(scope,query),scopeKey:scopeKey(scope),query:normalizeQuery(query),
   savedAt:now,expiresAt:now+TTL_MS,rows:clean,meta:stable(meta||{})
  };
+ if(!verifiedTaxListAt(record))delete record.meta.taxList;
  const db=await open();if(!db)return false;
  try{
-  await new Promise(resolve=>{
-   const tx=db.transaction(SEARCH_STORE,'readwrite');tx.objectStore(SEARCH_STORE).put(record);
-   tx.oncomplete=()=>resolve();tx.onerror=()=>resolve();tx.onabort=()=>resolve();
+  const saved=await new Promise(resolve=>{
+   const tx=db.transaction(SEARCH_STORE,'readwrite'),store=tx.objectStore(SEARCH_STORE);
+   const prior=store.get(record.key);
+   let wrote=false;
+   prior.onsuccess=()=>{
+    const before=Date.parse(prior.result?.meta?.searchedAt),after=Date.parse(record.meta.searchedAt);
+    if(Number.isFinite(before)&&Number.isFinite(after)&&before>after)return;
+    store.put(record);wrote=true;
+   };
+   tx.oncomplete=()=>resolve(wrote);tx.onerror=()=>resolve(false);tx.onabort=()=>resolve(false);
   });
+  if(!saved)return false;
   if(++writes%16===0)void trimStore(SEARCH_STORE,MAX_SEARCH_ITEMS);
   return true;
  }catch{return false}
@@ -254,6 +269,6 @@ async function clearForAccount(userId,mst=''){
 function stats(){return {hits,misses,searchHits,searchMisses,memoryItems:memory.size,
  persistent:!!('indexedDB' in globalThis),retentionDays:RETENTION_DAYS}}
 window.AutoTaxInvoiceCache=Object.freeze({
- get,getXml,put,putSearch,getSearch,getLatestSearch,getCloudCursor,putCloudCursor,stats,identity,fingerprint,clearForAccount
+ get,getXml,put,putSearch,getSearch,getLatestSearch,verifiedTaxListAt,getCloudCursor,putCloudCursor,stats,identity,fingerprint,clearForAccount
 });
 })();

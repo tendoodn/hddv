@@ -347,21 +347,34 @@
     const search=searchString(kind,form,chunk,filters),ep=FORMS[form].ep,map=new Map();
     const act='Tìm kiếm ('+FORMS[form].act+' '+KINDS[kind].act+')';
     const monthOf=d=>chunk.month||ym(d.tdlap?new Date(d.tdlap):parseVN(chunk.tuNgay));
-    let total=0;
+    let total=0,listComplete=false;
     for(let attempt=0;attempt<=3;attempt++){
       let state='',pageCount=0;
-      const seen=new Set();
+      let reportedTotal=null,consistent=true;
+      const seen=new Set(),seenInvoices=new Set();
+      listComplete=false;
       do{
         if(shouldStop())return {rows:[...map.values()],total,stopped:true};
         const response=await json(await searchGet(form,URL_SEARCH(ep,KINDS[kind].path,search,state),act,{
           shouldStop,timeout:FORMS[form].timeout,retries:FORMS[form].retries,onWait,onRetry
         }));
-        const page=Array.isArray(response?.datas)?response.datas:Array.isArray(response?.data)?response.data:[];
+        const suppliedPage=Array.isArray(response?.datas)?response.datas:response?.data;
+        const page=Array.isArray(suppliedPage)?suppliedPage:[];
+        if(!Array.isArray(suppliedPage))consistent=false;
+        if(response?.total!==undefined){
+          const raw=response.total,count=Number(raw);
+          if(!(typeof raw==='number'||(typeof raw==='string'&&/^\d+$/.test(raw)))||
+             !Number.isSafeInteger(count)||count<0||(reportedTotal!==null&&count!==reportedTotal))consistent=false;
+          else reportedTotal=count;
+        }
         if(Number.isFinite(Number(response?.total)))total=Math.max(total,Number(response.total));
         const newRows=[];
         for(const entry of page){
-          if(!entry||typeof entry!=='object')continue;
+          if(!entry||typeof entry!=='object'){consistent=false;continue;}
           const item=pick(entry,kind,form,monthOf(entry));
+          if(Array.isArray(entry)||!item.khhdon||!item.nbmst||!/^\d{1,8}$/.test(String(item.shdon??''))||
+             seenInvoices.has(item.key))consistent=false;
+          seenInvoices.add(item.key);
           if(!map.has(item.key))newRows.push(item);
           map.set(item.key,item);
         }
@@ -370,7 +383,11 @@
         pageCount++;
         if(response?.free_quota_limited===true)return {rows:[...map.values()],total,freeQuotaLimited:true};
         const next=typeof response?.state==='object'?(response.state&&JSON.stringify(response.state)):response?.state;
-        if(!page.length||!next||seen.has(String(next)))break;
+        if(!next){
+          listComplete=consistent&&reportedTotal!==null&&seenInvoices.size===reportedTotal&&map.size===reportedTotal;
+          break;
+        }
+        if(!page.length||seen.has(String(next)))break;
         seen.add(String(next));state=next;
         if(pageCount>2000)throw Error('Dừng phân trang quá lớn để tránh lặp API.');
         await sleep(DELAY);
@@ -378,7 +395,7 @@
       if(map.size>=total||attempt===3)break;
       await sleep(DELAY);
     }
-    return {rows:[...map.values()],total};
+    return {rows:[...map.values()],total,listComplete};
   }
   // Tra cứu tuần tự từng loại × hình thức × đoạn ngày (hóa đơn điện tử: tháng; máy tính tiền: đoạn tối đa 10 ngày).
   async function search({ tuNgay, denNgay, kinds, forms, filters = {}, onProgress = () => {}, onBatch = () => {}, onWarn = () => {}, onWait = () => {}, shouldStop = () => false }) {
@@ -392,7 +409,9 @@
     // A failure must not disable every other direction or date segment.
     // In particular: failing machine-cashier purchase must not suppress sold.
     const skipped = [];
+    let listComplete=true,sources=0;
     for (const form of forms) for (const kind of kinds) for (const chunk of splitFor(form, tuNgay, denNgay)) {
+      sources++;
       const label = `${KINDS[kind].label} · ${FORMS[form].label} · ${chunkLabel(chunk)}`;
       const base = rows.length;
       let r;
@@ -405,6 +424,7 @@
       } catch (e) {
         if (shouldStop()) return { rows, stopped: true };
         if (e.status === 401) throw e;
+        listComplete=false;
         const why=String(e?.message||e||'Lỗi không xác định').replace(/\.+$/,'');
         skipped.push(label+': '+why);
         onWarn('Không tải được '+label+' ('+why+'). Các loại hóa đơn và khoảng ngày khác vẫn tiếp tục.');
@@ -412,6 +432,7 @@
       }
       rows.push(...r.rows);
       if (r.stopped) return { rows, stopped: true };
+      listComplete=listComplete&&r.listComplete===true;
       if(r.freeQuotaLimited){const warning='Gói Free giới hạn 20 hóa đơn/tháng (giờ Việt Nam).';if(!skipped.includes(warning)){skipped.push(warning);onWarn(warning);}continue;}
       if (r.rows.length < r.total){
         const warning=label+': Cổng Thuế báo '+r.total+' hóa đơn nhưng mới đọc '+r.rows.length;
@@ -419,7 +440,7 @@
       }
     }
     // Keep a precise incomplete-source report for Excel/tax summaries and QA.
-    return { rows, skipped };
+    return { rows, skipped, listComplete:listComplete&&sources>0 };
   }
 
   // Dòng hàng hóa chuẩn hóa từ XML (HHDVu) hoặc JSON detail (hdhhdvu).

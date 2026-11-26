@@ -13,10 +13,16 @@ export function nextLifecycle(previous,snapshot,now){
  if(previous?.phase==='purging'||previous?.phase==='purged'||previous?.phase==='delete_pending')
   return {...previous,version:snapshot.version};
  if(!snapshot.exists)return state('delete_pending',now);
+ if(previous?.phase==='grace'&&now>=previous.deleteAt)return state('delete_pending',previous.deleteAt);
  if(snapshot.mstAllowed&&snapshot.cloudPaid)return state('active');
- if(previous?.phase==='grace')return now>=previous.deleteAt?state('delete_pending',previous.deleteAt):state('grace',previous.deleteAt);
+ if(previous?.phase==='grace')return state('grace',previous.deleteAt);
  if(previous?.phase==='active')return state('grace',now+GRACE_MS);
  return state('inactive');
+}
+// Timer evaluation is independent of the source event version.
+export function dueLifecycle(state,now){
+ if(!Number.isSafeInteger(now)||now<0)throw Error('invalid_time');
+ return state?.phase==='grace'&&now>=state.deleteAt?{...state,phase:'delete_pending'}:state;
 }
 export function canAccessCloud(state){return state?.phase==='active';}
 export function cloudStatus(state,readyCount,now){

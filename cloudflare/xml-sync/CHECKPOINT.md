@@ -1,5 +1,12 @@
 # AutoTax Cloud XML Sync checkpoint
 
+## 2026-11-26 14:54 · Web purchase tabs · Asia/Ho_Chi_Minh
+
+- Web commit `c0a187bee24b3dc95519f763a1d847d358fa6374` adds the default **Gói tra cứu** tab and the **Dịch vụ cloud** tab to the purchase panel. Tendoo is the first card in the two-column supplemental grid. Existing catalog purchase actions and Tendoo MST checkout stay separate. Combo descriptions follow catalog codes across both grids.
+- The **Gói Cloud XML** card opens the existing MST-scoped usage dialog on Cloud-enabled Web staging. The card stays closed for sale. No price, checkout, D1 entitlement provisioning, PDF or production change. The Cloud backend gate remains disabled.
+- Local staging build and the Chromium fixture passed at 1120 px and 342 px, covering keyboard navigation, card order, existing purchase actions, combo decoration and the Cloud usage request with the parent gate on and off. The combined Node command for `build.test.mjs`, `cloud-xml-web.test.mjs` and `usage-regression.test.mjs` reported 85 passes and the same four failures reproduced on `1dad83b4`. No Web GitHub Actions run exists for the code SHA.
+- Access-protected Cloudflare Pages preview `52fccd54-7002-4367-9118-627411a6d9a7` succeeded for the code SHA. The branch alias and deployment hostname both redirected unauthenticated purchase-panel requests to Access. [Protected preview](https://feature-cloud-xml-sync.autotax-xml-staging.pages.dev/?panel=plans)
+
 ## 2026-11-26 14:16 · Restore after Web sign-in and paid MST authorization · Asia/Ho_Chi_Minh
 
 - Tested and pushed code `fdb469ee4effec9be9c7c7722d7cf5a5278907ef` on `tendoodn/hddv:feature/cloud-xml-sync`. The default-disabled Web pilot restores the selected personal MST after the account and profile are ready. It reads up to eight latest exact identities at a time, verifies Cloud SHA and XML identity, stores originals and a vault-scoped continuation cursor in IndexedDB, and pauses when the tab, account, search or MST changes. Exact invoice identity remains the cache key. A partial list identity still goes through the existing Cloud lookup before Tax fallback. The background path does not request Tax XML or infer tax status. It does not replace the Web invoice list or alter the PDF source flow.

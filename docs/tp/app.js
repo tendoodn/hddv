@@ -1,6 +1,6 @@
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.57.4?bundle';
 import {initialize as initializeEngine,expiry as calculateExpiry,debt as calculateDebt,daysBetween} from '/tp/engine.js';
-import {createDocumentManager} from '/tp/documents.js?v=scan1';
+import {createDocumentManager} from '/tp/documents.js?v=scan2';
 import {createMySign} from '/tp/mysign.js';
 import {bindPasswords,temporaryPasswordRequest} from '/tp/passwords.js';
 const $=id=>document.getElementById(id);

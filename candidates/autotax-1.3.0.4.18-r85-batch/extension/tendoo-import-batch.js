@@ -22,8 +22,13 @@ function outcome(job, legacy, message = '') {
     return { state: 'draft', message: 'Kiểm tra phiếu nháp' + (code ? ' ' + code : '') };
   }
   if (job?.ticketId && !job.poId && (job.manualLinkRequired || job.state === 'LINKING_REQUIRED') &&
-      ['TICKET_READY', 'LINKING_REQUIRED', 'TICKET_ALL_LINKED'].includes(job.state)) {
+      !job.createNhAttempt && ['TICKET_CREATED', 'EXTRACTING', 'EXTRACTION_UNCERTAIN', 'TICKET_READY',
+        'LINKING_REQUIRED', 'TICKET_ALL_LINKED'].includes(job.state)) {
     return { state: 'link', message: 'Mở ticket #' + job.ticketId + ' để kiểm tra SKU và tạo phiếu' };
+  }
+  if (job?.ticketId && !job.poId && !job.createNhAttempt &&
+      ['TICKET_CREATED', 'EXTRACTING', 'EXTRACTION_UNCERTAIN', 'TICKET_READY'].includes(job.state)) {
+    return { state: 'ticket', message: 'Đã tạo Ticket #' + job.ticketId + ' · chờ đối soát Tendoo' };
   }
   if (legacyImportLocked(legacy) || (job && !['PNG_REJECTED', 'CANCELLED'].includes(job.state))) {
     return { state: 'review', message: message || 'Cần đối soát trên Tendoo trước khi gửi lại' };

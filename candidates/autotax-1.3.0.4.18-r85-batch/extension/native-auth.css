@@ -2,9 +2,7 @@
 .at-addon-mst{display:grid;gap:7px;padding:6px 0 10px;min-width:0;color:var(--fg,#172033)}
 .at-addon-mst>label{font-size:13px;font-weight:700}
 .at-addon-mst button,.at-addon-mst-dialog button,.at-addon-mst-dialog input,.at-addon-mst-dialog a{box-sizing:border-box;min-height:42px;border:1px solid var(--line,#c4cedd);border-radius:9px;background:var(--field,#f8fafc);color:var(--fg,#172033);font:inherit;padding:8px 10px}
-/* One compact label/mode row; the selected MST keeps its full-width field. */
-.at-addon-mst-fields{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px 8px;align-items:center;min-width:0}
-.at-addon-mst-fields:has(#lic-mode-wrap[hidden]){grid-template-columns:minmax(0,1fr)}
+.at-addon-mst-fields{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;align-items:center;min-width:0}
 .at-addon-mst-caption,#atAddonMstProfiles #lic-mode-wrap>label{margin:0;font-size:clamp(10px,2.9vw,13px);font-weight:700;white-space:nowrap;color:var(--fg)}
 #atAddonMstProfiles .lic-mode-toolbar{display:block;min-width:0}
 #atAddonMstProfiles .lic-mode-toolbar:has(#lic-mode-wrap[hidden]){display:none!important}

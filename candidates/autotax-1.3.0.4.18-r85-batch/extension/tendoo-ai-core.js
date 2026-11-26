@@ -3,6 +3,7 @@
  * Scoped by account, GDT MST, store identity and invoice key; no PDF saved to Supabase. */
 (()=>{'use strict';
 const journal=globalThis.AutoTaxAiJournal;
+const flow=globalThis.AutoTaxTendooOrderState;
 const OPEN_COMPLETED_PREF='autotax_tendoo_open_completed_v1';
 const shouldAutoOpen=async state=>state!=='IMPORTED'||(await chrome.storage.local.get(OPEN_COMPLETED_PREF))[OPEN_COMPLETED_PREF]!==false;
 const isPng=b=>b instanceof Uint8Array&&b.length>=33&&b[0]===137&&b[1]===80&&b[2]===78&&b[3]===71&&b[4]===13&&b[5]===10&&b[6]===26&&b[7]===10;
@@ -11,6 +12,41 @@ const ticketUrl=n=>{if(!/^\d{1,14}$/.test(String(n||'')))throw Error('Ticket Ten
 const orderUrl=o=>{if(!/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(String(o?.poId||'')))throw Error('ID phiếu Tendoo không hợp lệ.');const u=new URL('https://seller-v3.tendoo.vn/goods/inventory/import-book');u.search=new URLSearchParams({dialog:'ImportBookDetails',size:'full',placement:'top',id:o.poId,po_code:String(o.poCode||'')});return u.href};
 const read=journal.read;
 const get=async(row,q)=>(await read())[identity(row,q)]||null;
+const reconcile=(q,jobKeys)=>chrome.runtime.sendMessage({
+ type:'autotax-ai-reconcile-jobs',userId:q.userId,mst:q.mst,jobKeys
+});
+async function reconcileRows(q,rows,canContinue=()=>true){
+ if(!q?.userId||!q.mst||!rows.length)return;
+ const [jobs,data]=await Promise.all([read(),chrome.storage.local.get('autotax_demo_tendoo_draft_state_v10')]);
+ const history=data.autotax_demo_tendoo_draft_state_v10||{};
+ const jobKeys=[],legacyKeys=[];
+ for(const row of rows){
+  if(!row?.key||row.kind!=='purchase')continue;
+  const key=identity(row,q),job=jobs[key];
+  if(job&&job.state!=='CANCELLED'&&(job.ticketId||job.poId))jobKeys.push(key);
+  const receipt=history[[q.userId,q.mst,row.key].join('::')];
+  if(receipt?.poId&&receipt.state!=='IMPORT_CANCELED')legacyKeys.push(String(row.key));
+ }
+ const count=Math.max(jobKeys.length,legacyKeys.length);
+ for(let start=0;start<count&&canContinue();start+=100){
+  const result=await chrome.runtime.sendMessage({type:'autotax-ai-reconcile-jobs',userId:q.userId,mst:q.mst,
+   jobKeys:jobKeys.slice(start,start+100),legacyKeys:legacyKeys.slice(start,start+100)});
+  if(!result?.ok)break;
+ }
+}
+async function openTrackedTicket(key,job){
+ const url=ticketUrl(job.ticketId);
+ const tab=await chrome.tabs.create({url:'about:blank',active:false});
+ try{
+  const {applied}=await journal.update(key,current=>flow.canOpenTicket(current)&&
+   current.ticketId===job.ticketId?{...current,tabId:tab.id}:null);
+  if(!applied)throw Error('Ticket vừa thay đổi. Hãy kiểm tra lại trạng thái.');
+  await chrome.tabs.update(tab.id,{url,active:true});
+ }catch(error){
+  await chrome.tabs.remove(tab.id).catch(()=>{});
+  throw error;
+ }
+}
 const safeFilename=(row,head)=>globalThis.AutoTaxPdfNames.pngName(row,head);
 const show=(dialog,message)=>{if(!dialog)return;const status=dialog.querySelector('#autotaxAiProgressStatus');if(status)status.textContent=message;
  // Never pop an AI ticket/progress modal on a fully linked import;
@@ -59,13 +95,15 @@ async function start(invoice,q,{status=()=>{},dialog=null,batch=null}={}){
  if(old?.state!=='CANCELLED'&&old?.poId){
   // A user may have completed a draft while the addon was closed. Always
   // check Tendoo server before opening, NEVER start a new PNG/ticket.
-  await chrome.runtime.sendMessage({type:'autotax-ai-order-verify',
-   userId:q.userId,mst:q.mst,jobKey:key}).catch(()=>null);
-  old=await get(row,q)||old;
+  // The resumable worker reads the exact order before it can write.
+  if(!flow.canResume(old)){
+   await reconcile(q,[key]).catch(()=>null);
+   old=await get(row,q)||old;
+  }
   if(['DRAFT_SAVED','IMPORTED'].includes(old.state)){
    if(await allowOpen(old.state))await chrome.tabs.create({url:orderUrl(old),active:true});
    status(old.state==='IMPORTED'?'Đã nhập hàng.':'Đã lưu nháp: mở phiếu NH.');
-  }else if(old.state==='ORDER_READY'&&!old.apiAttempt){
+  }else if(flow.canResume(old)){
    status('Đã có '+old.poCode+'. Đang tiếp tục xử lý API trên chính NH này, không tạo NH mới.');
    if(batch)await batch.checkQueue();
    const resumed=await chrome.runtime.sendMessage({type:'autotax-ai-resume-existing-nh',
@@ -106,8 +144,7 @@ async function start(invoice,q,{status=()=>{},dialog=null,batch=null}={}){
    return;
   }
   if(batch){status('Ticket cần kiểm tra liên kết SKU trên Tendoo.');return;}
-  const tab=await chrome.tabs.create({url:ticketUrl(old.ticketId),active:true});
-  await journal.update(key,current=>current?.ticketId===old.ticketId&&!current.poId?{...current,tabId:tab.id}:null);
+  await openTrackedTicket(key,old);
   status(check.allLinked?'Đã liên kết đủ sau khi liên kết thủ công: chờ anh bấm Tạo phiếu nhập.':
     'Chưa liên kết '+(check.total-check.linked)+'/'+check.total+' sản phẩm; mở ticket để liên kết.');return;
  }
@@ -172,7 +209,7 @@ async function start(invoice,q,{status=()=>{},dialog=null,batch=null}={}){
   if(!result?.ok||!result.ticketId)
    throw Error(result?.error||'Tendoo chưa xác nhận ticket. Không tự gửi lại PDF để tránh trùng.');
   const allLinked=Number.isInteger(result.totalProducts)&&result.totalProducts>0&&
-   Number(result.linkedProducts)===result.totalProducts;
+   Number(result.linkedProducts)===result.totalProducts&&!result.requiresManualClick;
   if(allLinked){
    // Recorded Tendoo POST create-stock-in accepts {voucherId}. No ticket tab.
    if(batch)await batch.checkQueue();
@@ -186,21 +223,24 @@ async function start(invoice,q,{status=()=>{},dialog=null,batch=null}={}){
     created.finalState==='DRAFT_SAVED'?(batch?'Đã lưu nháp.':'Đã lưu nháp và mở NH.'):
     'API nền chưa xác nhận lưu/nhập NH: '+String(created.finalError||'thiếu dữ liệu Tendoo').slice(0,160);
    status(note);show(dialog,note);
-  }else if(Number.isInteger(result.totalProducts)&&result.totalProducts>0&&
+  }else if(result.requiresManualClick||Number.isInteger(result.totalProducts)&&result.totalProducts>0&&
            Number(result.linkedProducts)<result.totalProducts){
    // Ticket UI is only needed to let the user link missing SKU.
    await journal.update(key,current=>current?.ticketId===String(result.ticketId)&&!current.poId?
     {...current,manualLinkRequired:true,updatedAt:Date.now()}:null);
    if(batch){status('Chưa liên kết đủ sản phẩm trên ticket #'+result.ticketId+'.');return;}
-   const tab=await chrome.tabs.create({url:ticketUrl(result.ticketId),active:true});
-   await journal.update(key,current=>current?.ticketId===String(result.ticketId)&&!current.poId?
-    {...current,tabId:tab.id,updatedAt:Date.now()}:null);
+   await openTrackedTicket(key,{ticketId:String(result.ticketId)});
    status('Chưa liên kết đủ sản phẩm; đã mở ticket #'+result.ticketId+'.');
    show(dialog,'Còn sản phẩm chưa liên kết. Anh liên kết trên ticket, rồi bấm Tạo phiếu nhập.');
   }else{
-   status('Chưa xác minh được trạng thái liên kết SKU. Không mở ticket tùy tiện.');
+   status('Đã tạo Ticket #'+result.ticketId+' · chờ Tendoo xác nhận liên kết SKU.');
   }
  }catch(e){
+  const saved=await get(row,q);
+  if(flow.canOpenTicket(saved)){
+   status('Đã tạo Ticket #'+saved.ticketId+' · chờ đối soát Tendoo.');
+   return;
+  }
   const preUpload=/^Tendoo từ chối PNG trước khi upload:|^Tendoo nhận tệp khác tên PNG/.test(String(e?.message||''));
   const detail=String(e?.message||e);
   status(preUpload?'PNG bị Tendoo từ chối trước khi upload: '+detail:'Luồng AI chưa xác nhận: '+detail,true);
@@ -209,103 +249,114 @@ async function start(invoice,q,{status=()=>{},dialog=null,batch=null}={}){
   throw e;
  }
 }
-async function decorate(invoice,q,card,{verifyOrder=true}={}){
- const row=invoice.row,b=card.querySelector('.autotax-ai-import-action');if(!b)return;
- let x=await get(row,q);if(!card.isConnected)return;
- if(verifyOrder&&x?.poId&&x.state!=='CANCELLED'){
-  try{const checked=await chrome.runtime.sendMessage({type:'autotax-ai-order-verify',
-    userId:q.userId,mst:q.mst,jobKey:identity(row,q)});
-   if(checked?.ok)x=await get(row,q);
-  }catch{/* Unknown network results must not unlock a saved invoice. */}
- }
- const state=x?.state||'NOT_STARTED';
- const label={PNG_REJECTED:'PNG chưa hợp lệ, bấm để thử lại',CANCEL_UNVERIFIED:'Chờ xác minh hủy',UPLOADING:'Đang tạo ticket',VALIDATING_PDF:'Đang kiểm tra PNG',UPLOADING_AI:'Đang tải PNG',CREATING_TICKET:'Đang trích xuất',EXTRACTING:'Đang trích xuất',EXTRACTION_UNCERTAIN:'Ticket đang chờ xác minh',UPLOAD_UNCERTAIN:'Chưa xác minh upload',PENDING_TICKET:'Đang chờ ticket',TICKET_READY:'Đã tạo ticket',LINKING_REQUIRED:'Đã tạo ticket, cần liên kết',TICKET_ALL_LINKED:'Đã liên kết đủ, đang kiểm tra tạo NH',ORDER_READY:'Đã tạo NH, đang đối soát API nền',AWAITING_CONFIRMATION:'Chờ xác nhận Tendoo',DRAFT_SAVED:'Đã lưu nháp, chờ xác nhận',IMPORTED:'Đã nhập hàng',COMPLETE_UNVERIFIED:'Chờ xác minh',CANCELLED:'Nhập hàng'};
- const hasTicket=!!x?.ticketId&&state!=='CANCELLED';
- const hasNh=!!x?.poId&&state!=='CANCELLED';
- const canOpenTicket=hasTicket&&!hasNh&&!x.createNhAttempt&&
-   ['LINKING_REQUIRED','TICKET_ALL_LINKED','TICKET_READY'].includes(state);
- const canResume=state==='ORDER_READY'&&hasNh&&!x.apiAttempt;
- const cancelling=['CANCEL_PENDING','CANCEL_UNVERIFIED','DELETE_PENDING','DELETE_UNVERIFIED','TICKET_CANCELLED'].includes(state);
- b.textContent=cancelling?'Đang xác minh hủy':
-  hasNh?(state==='DRAFT_SAVED'?'Kiểm tra phiếu nháp':
-   state==='IMPORTED'?'Đã nhập hàng':state==='ORDER_READY'&&!x?.apiAttempt?'Tiếp tục xử lý NH':'Đang xử lý NH'):
-   hasTicket?(canOpenTicket&&(x.manualLinkRequired||state==='LINKING_REQUIRED')?'Mở ticket liên kết':canOpenTicket?'Tiếp tục ticket/NH':'Đã tạo ticket, đang xử lý'):label[state]||'Nhập hàng';
- // Avoid a second import click. The draft button only re-reads exact NH.
- // Only DRAFT and missing-SKU ticket buttons remain interactive as READ/RESUME.
- // All other existing jobs are locked against accidentally creating duplicates.
- const needsInvoice=['NOT_STARTED','CANCELLED','PNG_REJECTED'].includes(state);
- b.disabled=needsInvoice?!Array.isArray(invoice.lines)||!invoice.lines.length:
-   !(state==='DRAFT_SAVED'||canOpenTicket||canResume);
- b.dataset.importPending=String(b.disabled);
- b.classList.toggle('is-imported',['DRAFT_SAVED','IMPORTED'].includes(state));
+function decorate(invoice,card,job){
+ const button=card.querySelector('.autotax-ai-import-action');
+ const removeButton=card.querySelector('.autotax-ai-delete-action');
+ const follow=card.querySelector('.autotax-ai-followup-action');
+ if(!button||!removeButton||!follow)return;
+ const state=job?.state||'NOT_STARTED';
+ const ticket=flow.canOpenTicket(job);
+ const canResume=flow.canResume(job);
+ const saved=['DRAFT_SAVED','IMPORTED'].includes(state);
+ const cancelled=state==='CANCELLED';
+ const pendingCancel=['CANCEL_PENDING','CANCEL_UNVERIFIED','DELETE_PENDING','DELETE_UNVERIFIED'].includes(state);
+ const labels={
+  DRAFT_SAVED:'Đã lưu nháp',IMPORTED:'Đã nhập hàng',TICKET_CANCELLED:'Đã hủy Ticket',
+  LINKING_REQUIRED:'Đã tạo Ticket · Thiếu liên kết',TICKET_ALL_LINKED:'Đã tạo Ticket · Đủ liên kết',
+  PNG_REJECTED:'Thử lại nhập hàng',ORDER_READY:'Đã tạo phiếu nhập',
+  CREATING_ORDER:'Đang đối soát tạo phiếu',AWAITING_CONFIRMATION:'Chờ xác nhận Tendoo',
+  COMPLETE_UNVERIFIED:'Chờ xác minh phiếu nhập',UPLOAD_UNCERTAIN:'Chờ xác minh upload',
+  EXTRACTION_UNCERTAIN:'Chờ xác minh Ticket',UPLOADING:'Đang tạo Ticket',
+  VALIDATING_PDF:'Đang kiểm tra PNG',UPLOADING_AI:'Đang tải PNG',CREATING_TICKET:'Đang tạo Ticket',
+  PENDING_TICKET:'Đang tạo Ticket'
+ };
+ button.textContent=pendingCancel?'Chờ xác minh hủy':labels[state]||
+  (ticket?'Đã tạo Ticket':'Nhập hàng');
+ if(ticket&&['TICKET_CREATED','EXTRACTING','EXTRACTION_UNCERTAIN','TICKET_READY'].includes(state))
+  button.textContent='Đã tạo Ticket';
+ button.disabled=!flow.canStart(job)||!invoice.row?.key||!invoice.lines?.length;
+ button.dataset.importPending=String(button.disabled);
+ button.classList.toggle('is-imported',saved);
+ removeButton.textContent=state==='IMPORTED'?'Hủy phiếu nhập':
+  state==='DRAFT_SAVED'?'Hủy phiếu nháp':job?.ticketId&&!job.poId&&!cancelled?'Hủy Ticket':'Xóa';
+ removeButton.disabled=!flow.canCancel(job);
+ removeButton.dataset.importPending=String(removeButton.disabled);
+ follow.hidden=!(ticket||canResume||(!saved&&!cancelled&&(job?.poId||job?.ticketId)));
+ follow.textContent=ticket?'Mở Ticket':canResume?'Tiếp tục phiếu nhập':'Kiểm tra Tendoo';
  card.classList.toggle('is-completed',state==='IMPORTED');
+ card.classList.toggle('is-draft',state==='DRAFT_SAVED');
  card.dataset.importGroup=state==='IMPORTED'?'done':'pending';
  const detailActions=card.querySelector('.tendoo-invoice-inline-actions');
- if(detailActions&&x?.poId&&x?.poCode&&['DRAFT_SAVED','IMPORTED'].includes(state)&&
-    !detailActions.querySelector('.autotax-ai-order-detail')){
-  const view=document.createElement('button');view.type='button';
-  view.className='tendoo-open-order autotax-ai-order-detail';
-  view.textContent='Xem đơn Tendoo';
-  view.addEventListener('click',()=>void chrome.tabs.create({url:orderUrl(x),active:true}));
+ let view=detailActions?.querySelector('.autotax-ai-order-detail');
+ if(view&&(!saved||view.dataset.poId!==job?.poId)){view.remove();view=null;}
+ if(!view&&detailActions&&saved&&job?.poId&&job.poCode){
+  view=document.createElement('button');view.type='button';view.dataset.poId=job.poId;
+  view.className='tendoo-open-order autotax-ai-order-detail';view.textContent='Xem đơn Tendoo';
+  view.addEventListener('click',()=>void chrome.tabs.create({url:orderUrl(job),active:true}));
   detailActions.append(view);
  }
  const heading=card.querySelector('.tendoo-invoice-heading');
  if(heading){
-  const tag=heading.querySelector('.autotax-ai-ticket');
-  if(state==='CANCELLED'||!x?.ticketId||hasNh)tag?.remove();
-  else {let target=tag;if(!target){target=document.createElement('small');target.className='autotax-ai-ticket';heading.append(target)}target.textContent=' · Ticket #'+x.ticketId}
+  let tag=heading.querySelector('.autotax-ai-ticket');
+  if(cancelled||!job?.ticketId||job.poId)tag?.remove();
+  else{
+   if(!tag){tag=document.createElement('small');tag.className='autotax-ai-ticket';heading.append(tag);}
+   tag.textContent=' · Ticket #'+job.ticketId;
+  }
  }
 }
-async function remove(invoice,q,{status=()=>{},legacyCancel}={}){
- await verify(q);
- const current=await get(invoice.row,q);
- if(!current||current.state==='CANCELLED'){
-  if(legacyCancel)return legacyCancel();return;
+
+async function followup(invoice,q,{status=()=>{}}={}){
+ const key=identity(invoice.row,q),job=await get(invoice.row,q);
+ if(flow.canOpenTicket(job)){
+  await openTrackedTicket(key,job);
+  status('Đã mở Ticket #'+job.ticketId+'.');
+ }else if(flow.canResume(job)){
+  await start(invoice,q,{status});
+ }else if(job?.ticketId||job?.poId){
+  const result=await reconcile(q,[key]);
+  const current=await get(invoice.row,q);
+  const label={IMPORTED:'Đã nhập hàng',DRAFT_SAVED:'Đã lưu nháp',CANCELLED:'Đã xác nhận hủy'};
+  if(label[current?.state])status(label[current.state]+' · '+(current.poCode||current.cancelledTicketId||'Tendoo'));
+  else if(!result?.ok||result.failed)throw Error(result?.error||'Chưa xác minh được đúng phiếu Tendoo.');
+  else status('Tendoo chưa xác nhận kết quả cuối.');
  }
+}
+
+async function remove(invoice,q,{status=()=>{}}={}){
+ const current=await get(invoice.row,q);
+ if(!flow.canCancel(current))throw Error('Chưa có phiếu hoặc Ticket đủ điều kiện hủy.');
+ const jobKey=identity(invoice.row,q);
+ const scope={userId:q.userId,mst:q.mst,jobKey};
  if(current.poId){
-  const response=await chrome.runtime.sendMessage({type:'autotax-ai-order-cancel',
-   userId:q.userId,mst:q.mst,jobKey:identity(invoice.row,q),confirmPoCode:current.poCode});
-  if(response?.ok&&response.cancelled){
+  const paid=current.state==='IMPORTED';
+  const prompt=paid?'Hủy phiếu nhập '+current.poCode+' và Hủy phiếu chi gốc trên Tendoo?':
+   'Hủy phiếu nháp '+current.poCode+' trên Tendoo?';
+  if(!window.confirm(prompt))return;
+  const response=await chrome.runtime.sendMessage({...scope,
+   type:paid?'autotax-ai-order-cancel-paid-original':'autotax-ai-order-cancel',
+   confirmPoCode:current.poCode,confirmCancel:true,confirmAction:paid?'cancel-paid-original':'cancel-unpaid'});
+  if(response?.ok&&response.cancelled&&(!paid||response.originalPaymentCancelled)){
    await globalThis.AutoTaxTendooTabRefresh?.afterVerifiedDelete(current);
-   status('Tendoo đã xác nhận hủy phiếu nháp/chưa thanh toán. Tab đang mở đúng phiếu sẽ tải lại.');
+   status(paid?'Đã hủy phiếu nhập và phiếu chi gốc.':'Đã hủy phiếu nháp.');
    return;
   }
   if(response?.requiresManualPaidCancel){
-   // Paid original-voucher cancellation is different from deleting an unpaid
-   // draft. TEST8 proves a very narrow first-party cancellation flow.
-   if(current.state==='IMPORTED'&&current.intent==='IMPORT'&&
-      window.confirm('Phiếu '+current.poCode+' đã nhập hàng và có thanh toán. Anh xác nhận HỦY PHIẾU CHI GỐC (không tạo phiếu hoàn tiền) và hủy phiếu nhập? Chỉ tiếp tục nếu anh chủ động muốn đảo chứng từ tài chính.')){
-    const paid=await chrome.runtime.sendMessage({type:'autotax-ai-order-cancel-paid-original',
-     userId:q.userId,mst:q.mst,jobKey:identity(invoice.row,q),
-     confirmPoCode:current.poCode,confirmCancel:true,confirmAction:'cancel-paid-original'});
-    if(paid?.ok&&paid.originalPaymentCancelled){
-     await globalThis.AutoTaxTendooTabRefresh?.afterVerifiedDelete(current);
-     status('Tendoo xác nhận hủy phiếu và phiếu chi gốc. Tab đúng phiếu sẽ tải lại.');return;
-    }
-    if(!paid?.requiresManualPaidCancel)throw Error(paid?.error||'Hủy phiếu chi gốc chưa xác minh; giữ khóa.');
-   }
+   await reconcile(q,[jobKey]).catch(()=>null);
    await chrome.tabs.create({url:orderUrl(current),active:true});
-   status('Phiếu thanh toán không thuộc trường hợp đã xác minh. Hãy hủy thủ công trên Tendoo; chưa mở khóa nhập lại.');
+   status(response.error||'Hãy chọn Hủy phiếu chi trên Tendoo rồi đối soát lại.');
    return;
   }
   throw Error(response?.error||'Tendoo chưa xác nhận hủy đúng phiếu.');
  }
- if(current.ticketId){
-  if(!window.confirm('Hủy ticket Tendoo #'+current.ticketId+' của hóa đơn này? Không áp dụng cho phiếu đã nhập.'))return;
-  const result=await chrome.runtime.sendMessage({type:'autotax-ai-ticket-cancel',
-   userId:q.userId,mst:q.mst,jobKey:identity(invoice.row,q),confirmTicketId:String(current.ticketId)});
-  if(result?.ok&&result.cancelled&&result.deleted){
-   await globalThis.AutoTaxTendooTabRefresh?.afterVerifiedDelete(current,{ticketDeleted:true});
-   status('Đã xóa ticket #'+current.ticketId+'. Đã mở Sổ nhập hàng để thông báo.');return;
-  }
-  if(result?.uncertain){
-   await chrome.tabs.create({url:ticketUrl(current.ticketId),active:true});
-   throw Error(result.error||'Cần xác minh ticket tại Tendoo trước khi gửi lại.');
-  }
-  throw Error(result?.error||'Tendoo chưa xác nhận hủy ticket.');
+ if(!window.confirm('Hủy Ticket Tendoo #'+current.ticketId+' của hóa đơn này?'))return;
+ const result=await chrome.runtime.sendMessage({...scope,type:'autotax-ai-ticket-cancel',
+   confirmTicketId:String(current.ticketId),confirmCancel:true});
+ if(result?.ok&&result.cancelled&&result.deleted){
+  await globalThis.AutoTaxTendooTabRefresh?.afterVerifiedDelete(current,{ticketDeleted:true});
+  status('Đã hủy Ticket #'+current.ticketId+'.');return;
  }
- if(Number.isInteger(current.tabId)){await chrome.tabs.update(current.tabId,{active:true});status('Hãy kiểm tra lượt upload trước. Chưa xóa trạng thái chưa rõ kết quả.');return;}
- throw Error('Chưa xác định trạng thái Tendoo. Không xóa bằng cách đoán.');
+ throw Error(result?.error||'Tendoo chưa xác nhận hủy Ticket.');
 }
-window.AutoTaxAiCore=Object.freeze({start,decorate,remove,get,identity,verify});
+window.AutoTaxAiCore=Object.freeze({start,decorate,remove,followup,reconcileRows,get,identity,verify});
 })();

@@ -910,6 +910,39 @@
     return job;
   }
   const aiVoucherId=x=>/^\d{1,14}$/.test(String(x||''))?String(x):'';
+  const aiState=globalThis.AutoTaxTendooOrderState;
+  const ticketProgressStates=['TICKET_CREATED','EXTRACTING','EXTRACTION_UNCERTAIN','TICKET_READY','LINKING_REQUIRED','TICKET_ALL_LINKED'];
+  const ticketHasOrder=detail=>!!(detail.appVoucherCode||detail.purchaseOrderId||detail.poId);
+  const ticketStatus=detail=>String(detail.status||detail.voucherStatus||'').toUpperCase();
+  function voucherDetail(reply){
+    const data=reply.data;
+    if(!data||typeof data!=='object'||Array.isArray(data))return reply;
+    if(data.voucherId!=null&&reply.voucherId!=null&&String(data.voucherId)!==String(reply.voucherId))return {};
+    return {...reply,...data,voucherId:data.voucherId??reply.voucherId};
+  }
+  function aiStoreMatches(job,live){
+    return (!job.storeId||job.storeId===live.storeId)&&
+      (!job.businessId||[live.businessId,live.activeBusinessId].includes(job.businessId));
+  }
+  function ticketLink(detail){
+    if(detail.totalProducts==null||detail.linkedProducts==null||
+       detail.totalProducts===''||detail.linkedProducts==='')return null;
+    const total=Number(detail.totalProducts),linked=Number(detail.linkedProducts);
+    if(detail.extractStatus!=='SUCCESS'||!Number.isInteger(total)||total<1||
+       !Number.isInteger(linked)||linked<0||linked>total)return null;
+    return {total,linked,allLinked:total===linked};
+  }
+  async function recordTicketLink(key,ticketId,link,{auth,live}){
+    return aiModify(key,x=>{
+      assertAuthUnchanged(auth,live);
+      if(x.ticketId!==ticketId||x.poId||x.createNhAttempt||!ticketProgressStates.includes(x.state))return null;
+      const state=link.allLinked?'TICKET_ALL_LINKED':'LINKING_REQUIRED';
+      const manualLinkRequired=!!x.manualLinkRequired||x.state==='LINKING_REQUIRED'||!link.allLinked;
+      if(x.state===state&&x.manualLinkRequired===manualLinkRequired&&x.totalProducts===link.total&&
+         x.linkedProducts===link.linked&&!x.diagnostic)return null;
+      return {state,manualLinkRequired,totalProducts:link.total,linkedProducts:link.linked,diagnostic:''};
+    });
+  }
   async function aiFetch(bearer,identity,method,path,body=null){
     if(![AI_VALIDATE,AI_UPLOAD,AI_VOUCHERS,AI_VOUCHERS+'/canceled',AI_VOUCHERS+'/deleted',AI_RATES,AI_UPDATE_VAT,AI_CREATE_NH].includes(path)&&
        !(method==='GET'&&/^\/ai-gateway\/api\/proxy\/warehouse-service\/api\/v2\/ai-vouchers\/\d{1,14}$/.test(path)))
@@ -1013,29 +1046,21 @@
     if(job.storeId&&job.storeId!==live.storeId||job.businessId&&job.businessId!==live.businessId)
       return {ok:false,error:'Ticket thuộc cửa hàng khác. Không tự tạo phiếu.'};
     const ticket=await aiFetch(bearer,live,'GET',AI_VOUCHERS+'/'+job.ticketId);
-    if(String(ticket.voucherId||ticket.data?.voucherId||'')!==job.ticketId)
+    const detail=voucherDetail(ticket);
+    if(String(detail.voucherId||'')!==String(job.ticketId))
       return {ok:false,error:'Tendoo không trả đúng ID ticket.'};
-    const total=Number(ticket.totalProducts??ticket.data?.totalProducts);
-    const linked=Number(ticket.linkedProducts??ticket.data?.linkedProducts);
-    const extracted=String(ticket.extractStatus||ticket.data?.extractStatus||'')==='SUCCESS';
-    const verified=extracted&&Number.isInteger(total)&&total>0&&
-      Number.isInteger(linked)&&linked>=0&&linked<=total;
-    if(!verified)return {ok:false,waiting:true,error:'Ticket chưa trích xuất xong hoặc thiếu số sản phẩm đáng tin cậy.'};
-    const allLinked=total===linked;
-    const requiresManualClick=job.manualLinkRequired===true||job.state==='LINKING_REQUIRED';
-    // R6: ticket AI only verifies that all products are linked. The actual
-    // NHxxx purchase-order form owns tax_snapshot and supplier selection.
-    // No POST update-extract-product from ticket, and no VAT gate here.
-    const vat={ready:true,reason:'Thuế GTGT sẽ được chọn theo từng dòng trên phiếu NH.'};
-    await aiModify(key,x=>x.ticketId===job.ticketId?{
-      totalProducts:total,linkedProducts:linked,
-      ...(['TICKET_READY','LINKING_REQUIRED','TICKET_ALL_LINKED','EXTRACTING','EXTRACTION_UNCERTAIN'].includes(x.state)?{
-        state:allLinked?'TICKET_ALL_LINKED':'LINKING_REQUIRED'}:{})}:null);
-    return {ok:true,total,linked,allLinked,ticketId:job.ticketId,
-      requiresManualClick,autoEligible:allLinked&&!requiresManualClick&&!job.poId&&!job.createNhAttempt,
-      vatReady:true,vatReason:String(vat.reason||'').slice(0,175),
-      allowAutoCreate:!job.poId&&
-       ['TICKET_READY','LINKING_REQUIRED','TICKET_ALL_LINKED','EXTRACTING','EXTRACTION_UNCERTAIN'].includes(job.state)};
+    if(ticketHasOrder(detail)||['CANCELED','CANCELLED','DELETED'].includes(ticketStatus(detail))){
+      await aiReconcileJob({...job,key},{auth:bearer,live},ticket);
+      return {ok:false,ticketId:job.ticketId,error:'Ticket đã đổi trạng thái; xem lại trong AutoTax.'};
+    }
+    const link=ticketLink(detail);
+    if(!link)
+      return {ok:false,waiting:true,ticketId:job.ticketId,error:'Ticket đang chờ đối soát trên Tendoo.'};
+    const current=await recordTicketLink(key,job.ticketId,link,{auth:bearer,live});
+    const eligible=aiState.canOpenTicket(current);
+    const requiresManualClick=!!current.manualLinkRequired;
+    return {ok:true,...link,ticketId:job.ticketId,requiresManualClick,
+      autoEligible:eligible&&link.allLinked&&!requiresManualClick,allowAutoCreate:eligible};
   }
   async function aiHeadlessStart(msg){
     requireServerMutation();
@@ -1095,19 +1120,21 @@
        globalThis.AutoTaxTendooAiUploadContract.makeTicketBody(proof));
       const ticketId=aiVoucherId(created.voucherId||created.data?.voucherId);
       if(!ticketId)throw Error('Tendoo đã nhận lệnh trích xuất nhưng chưa trả ID ticket. Không tự gửi lại.');
-      await aiModify(key,()=>({state:'EXTRACTING',ticketId,storeId:live.storeId,businessId:live.businessId}));
+      await aiModify(key,()=>({state:'TICKET_CREATED',ticketId,storeId:live.storeId,businessId:live.businessId}));
       // A successfully issued ticket is journaled BEFORE polling, so network
       // loss or service worker suspension can never cause a second ticket.
       for(let step=0;step<48;step++){
        const result=await aiFetch(auth,live,'GET',AI_VOUCHERS+'/'+ticketId);
-       const status=String(result.extractStatus||result.data?.extractStatus||'');
+       const detail=voucherDetail(result);
+       const status=String(detail.extractStatus||'');
        if(status==='SUCCESS'){
-        await aiModify(key,()=>({state:'TICKET_READY',ticketId,
-         totalProducts:Number(result.totalProducts||result.data?.totalProducts||0),
-         linkedProducts:Number(result.linkedProducts||result.data?.linkedProducts||0)}));
-        return {ok:true,ticketId,
-          totalProducts:Number(result.totalProducts??result.data?.totalProducts),
-          linkedProducts:Number(result.linkedProducts??result.data?.linkedProducts)};
+        if(String(detail.voucherId||'')!==ticketId)
+          throw Error('Tendoo chưa trả đúng ticket đã tạo.');
+        const link=ticketLink(detail);
+        if(!link)return {ok:true,ticketId};
+        const current=await recordTicketLink(key,ticketId,link,{auth,live});
+        return {ok:true,ticketId,totalProducts:link.total,linkedProducts:link.linked,
+          requiresManualClick:!!current.manualLinkRequired};
        }
        if(['ERROR','FAILED','FAILURE'].includes(status))
         throw Error('Tendoo báo lỗi trích xuất ticket #'+ticketId+'.');
@@ -1115,10 +1142,13 @@
       }
       throw Error('Tendoo chưa trích xuất xong ticket #'+ticketId+'. Có thể mở lại ticket, không upload lại.');
     }catch(error){
-      await aiModify(key,x=>({
-        state:submitted?'EXTRACTION_UNCERTAIN':(startedUpload&&!definitelyRejected)?'UPLOAD_UNCERTAIN':'PNG_REJECTED',
+      const saved=await aiModify(key,x=>x.poId||x.createNhAttempt||
+       ['CANCEL_PENDING','CANCEL_UNVERIFIED','TICKET_CANCELLED','DELETE_PENDING','DELETE_UNVERIFIED','CANCELLED'].includes(x.state)?null:{
+        state:x.ticketId?x.state:submitted?'EXTRACTION_UNCERTAIN':
+          (startedUpload&&!definitelyRejected)?'UPLOAD_UNCERTAIN':'PNG_REJECTED',
         diagnostic:redactError(error).slice(0,170)
-      })).catch(()=>{});
+      }).catch(()=>null);
+      if(saved?.ticketId&&aiState.canOpenTicket(saved))return {ok:true,ticketId:saved.ticketId};
       throw error;
     }finally{aiRunning.delete(key)}
   }
@@ -1136,62 +1166,72 @@
       .autotax_license_session_v1?.user?.id;
     if(!key||signed!==uid||!/^[0-9a-f-]{36}$/i.test(uid))
       throw Error('Phiên AutoTax không khớp.');
-    if(aiCreatingNh.has(key))throw Error('Phiếu NH đang tạo, không gửi lại.');
+    if(aiCreatingNh.has(key)||aiTicketCancelRunning.has(key))throw Error('Ticket đang được xử lý.');
     aiCreatingNh.add(key);
-    let posted=false;
+    let posted=false,scope=null,attemptedAt;
     try{
       const job=(await chrome.storage.local.get(AI_JOB_STORE))[AI_JOB_STORE]?.[key];
       if(!job||job.userId!==uid||job.mst!==mst||!aiVoucherId(job.ticketId)||
-         job.poId||!['TICKET_READY','TICKET_ALL_LINKED','LINKING_REQUIRED'].includes(job.state)||
+         job.poId||!ticketProgressStates.includes(job.state)||
          job.createNhAttempt)
         throw Error('Ticket đã có phiếu hoặc lượt tạo NH chưa xác minh. Không tạo lại.');
       await globalThis.AutoTaxTendooFeatureGate.requirePermission(uid,mst);
       const auth=await requireFreshAuth();
       const live=await assertVerifiedIdentity({userId:uid,mst},auth);
+      scope={auth,live};
       assertBatchStore(msg,live);
       if(job.storeId&&job.storeId!==live.storeId||
          job.businessId&&job.businessId!==live.businessId&&job.businessId!==live.activeBusinessId)
         throw Error('Ticket thuộc cửa hàng Tendoo khác.');
       const voucher=await aiFetch(auth,live,'GET',AI_VOUCHERS+'/'+job.ticketId);
-      const detail=voucher.data?.voucherId?voucher.data:voucher;
-      const total=Number(detail.totalProducts),linked=Number(detail.linkedProducts);
-      if(String(detail.voucherId)!==job.ticketId||
-         detail.extractStatus!=='SUCCESS'||!Number.isInteger(total)||total<1||
-         !Number.isInteger(linked)||linked<0||linked>total||
-         (linked!==total&&msg.manualTicketClick!==true))
-        return {ok:false,incomplete:linked<total&&total>0,
+      const detail=voucherDetail(voucher);
+      if(String(detail.voucherId)!==String(job.ticketId))throw Error('Tendoo không trả đúng ticket.');
+      if(ticketHasOrder(detail)||['CANCELED','CANCELLED','DELETED'].includes(ticketStatus(detail))){
+        const result=await aiReconcileJob({...job,key},scope,voucher);
+        return {...result,finalState:result.state,error:result.poId?undefined:'Đã đọc lại ticket. Kiểm tra trạng thái trên AutoTax.'};
+      }
+      const link=ticketLink(detail);
+      if(!link||!link.allLinked){
+        if(link)await recordTicketLink(key,job.ticketId,link,scope);
+        return {ok:false,incomplete:!!link,
           error:'Ticket chưa liên kết đủ SKU; không tự tạo phiếu NH.'};
+      }
+      if((job.manualLinkRequired||job.state==='LINKING_REQUIRED')&&msg.manualTicketClick!==true)
+        return {ok:false,error:'Cần bấm Tạo phiếu nhập trên ticket đã liên kết đủ SKU.'};
       await assertVerifiedIdentity({userId:uid,mst},auth,live);
-      const stamp=Date.now();
+      const stamp=attemptedAt=Date.now();
       const locked=await aiModify(key,x=>{
         if(x.poId||x.createNhAttempt||x.ticketId!==job.ticketId||
-           !['TICKET_READY','TICKET_ALL_LINKED','LINKING_REQUIRED'].includes(x.state))return null;
-        return {state:'CREATING_ORDER',totalProducts:total,linkedProducts:linked,
+           !ticketProgressStates.includes(x.state)||
+           (x.manualLinkRequired||x.state==='LINKING_REQUIRED')&&msg.manualTicketClick!==true)return null;
+        return {state:'CREATING_ORDER',totalProducts:link.total,linkedProducts:link.linked,
           createNhAttempt:{ticketId:job.ticketId,stamp,status:'PENDING'}};
       });
       if(locked.createNhAttempt?.stamp!==stamp||locked.poId)
         throw Error('Đã có lệnh tạo phiếu NH, không gọi trùng.');
+      assertAuthUnchanged(auth,live);
       posted=true;
-      // Explicit click is the ONLY permitted stale-count override. The
-      // first-party API must confirm creation; no guessed product linkage.
       const created=await aiFetch(auth,live,'POST',AI_CREATE_NH,{voucherId:Number(job.ticketId)});
       const po=created.data?.id?created.data:created;
       const id=String(po.id||''),code=String(po.purchase_order_code||po.po_code||'');
       if(!tokenOK(id)||!code||code.length>64||
          (po.business_id&&po.business_id!==live.businessId&&po.business_id!==live.activeBusinessId))
         throw Error('Tendoo đã nhận tạo NH nhưng chưa trả đủ ID và mã phiếu. KHÔNG tạo lại.');
-      const saved=await aiModify(key,x=>x.createNhAttempt?.stamp===stamp&&x.ticketId===job.ticketId?
+      const saved=await aiModify(key,x=>x.createNhAttempt?.stamp===stamp&&x.ticketId===job.ticketId&&
+        x.state==='CREATING_ORDER'&&!x.poId?
         {state:'ORDER_READY',poId:id,poCode:code,
          createNhAttempt:{ticketId:job.ticketId,stamp,status:'CONFIRMED'}}:null);
       if(saved.poId!==id||saved.poCode!==code)
         throw Error('NH đã tạo nhưng phiên AutoTax đổi khi lưu ID. Không gửi lại.');
+      if(['DRAFT_SAVED','IMPORTED'].includes(saved.state))
+        return {ok:true,poId:id,poCode:code,ticketId:job.ticketId,finalState:saved.state,finalized:true};
       // Fully background: use only data in THIS create-stock-in response.
       // Never show a blank NH to obtain the page's pricing request.
       let finalState=null,finalError='';
       try{
         const pricingInput=globalThis.AutoTaxTendooHeadlessPricing.fromCreatedOrder(po,id);
         const finalized=await aiApiFinalize({headless:true,jobKey:key,userId:uid,mst,
-          poId:id,poCode:code,pricingInput});
+          poId:id,poCode:code,pricingInput},scope);
         if(finalized?.ok)finalState=finalized.state;
         else finalError=String(finalized?.error||'API nền không xác nhận NH.').slice(0,180);
       }catch(error){finalError=redactError(error).slice(0,180)}
@@ -1203,14 +1243,22 @@
         finalState,finalized:!!finalState,
         ...(finalError?{finalError}:{})};
     }catch(error){
-      if(posted){
+      if(!posted&&attemptedAt){
+        await aiModify(key,x=>x.state==='CREATING_ORDER'&&x.createNhAttempt?.stamp===attemptedAt?
+          {state:'TICKET_ALL_LINKED',createNhAttempt:null}:null).catch(()=>{});
+      }else if(posted){
         // Explicit HTTP 400/422 means Tendoo rejected the create request;
         // unlike a timeout it is safe to let the user finish SKU linking and
         // click the same button again. Never unlock 409/5xx/unknown replies.
         const definite=error?.apiRejected===true&&[400,422].includes(error.httpStatus);
-        await aiModify(key,x=>x.state==='CREATING_ORDER'?
-          definite?{state:'LINKING_REQUIRED',createNhAttempt:null}:
+        const pending=await aiModify(key,x=>x.state==='CREATING_ORDER'&&x.createNhAttempt?.stamp===attemptedAt?
+          definite?{state:'LINKING_REQUIRED',manualLinkRequired:true,createNhAttempt:null}:
             {createNhAttempt:{...(x.createNhAttempt||{}),status:'UNCONFIRMED'}}:null).catch(()=>{});
+        if(!definite&&pending&&scope){
+          const recovered=await aiReconcileJob({...pending,key},scope).catch(()=>null);
+          if(recovered?.ok&&['DRAFT_SAVED','IMPORTED'].includes(recovered.state))
+            return {...recovered,finalState:recovered.state,finalized:true,ticketId:pending.ticketId};
+        }
       }
       throw error;
     }finally{aiCreatingNh.delete(key)}
@@ -1248,16 +1296,16 @@
       if(String(order.id)!==job.poId||String(order.purchase_order_code)!==job.poCode||
          order.business_id&&order.business_id!==live.businessId&&order.business_id!==live.activeBusinessId)
         throw Error('Không xác minh được chính xác NH đã tạo.');
-      if(String(order.purchase_order_status).toLowerCase()!=='processing'||
-         !['un_paid','unpaid'].includes(String(order.payment_status).toLowerCase())){
-        const verify=await onAction({type:'autotax-ai-order-verify',jobKey:key,userId:uid,mst},
-          {url:chrome.runtime.getURL('index.html')});
+      if(!uninitializedAiOrder(order)){
+        const verify=await aiOrderVerify({jobKey:key,userId:uid,mst,quiet:true},{auth,live},order);
+        if(verify?.ok&&['DRAFT_SAVED','IMPORTED'].includes(verify.state))
+          return {...verify,finalState:verify.state,finalized:true};
         return {ok:false,alreadyChanged:true,error:'NH đã đổi trạng thái; chỉ đối soát, không ghi mới.',
           finalState:verify?.state||''};
       }
       const pricingInput=globalThis.AutoTaxTendooHeadlessPricing.fromCreatedOrder(order,job.poId);
       const outcome=await aiApiFinalize({headless:true,jobKey:key,userId:uid,mst,
-        poId:job.poId,poCode:job.poCode,pricingInput});
+        poId:job.poId,poCode:job.poCode,pricingInput},{auth,live},order);
       return outcome?.ok?{ok:true,poId:job.poId,poCode:job.poCode,
          finalState:outcome.state,finalized:true}:
         {ok:false,poId:job.poId,poCode:job.poCode,error:String(outcome?.error||'Không xác minh được NH.'),
@@ -1318,14 +1366,15 @@
     if(!key||logged!==uid||!/^[0-9a-f-]{36}$/i.test(uid)||
        !/^(?:\d{10}|\d{12}|\d{13})$/.test(mst))
       throw Error('Phiên AutoTax không hợp lệ.');
-    if(aiTicketCancelRunning.has(key))throw Error('Đang xác minh hủy ticket.');
+    if(msg.confirmCancel!==true)throw Error('Cần xác nhận hủy Ticket.');
+    if(aiTicketCancelRunning.has(key)||aiCreatingNh.has(key))throw Error('Ticket đang được xử lý.');
     aiTicketCancelRunning.add(key);
     let sent=false;
     try{
       const jobs=(await chrome.storage.local.get(AI_JOB_STORE))[AI_JOB_STORE]||{};
       const job=jobs[key],id=String(job?.ticketId||'');
       if(!job||job.userId!==uid||job.mst!==mst||!aiVoucherId(id)||
-         String(msg.confirmTicketId||'')!==id||job.poId)
+         String(msg.confirmTicketId||'')!==id||job.poId||job.createNhAttempt||!aiState.canCancel(job))
         throw Error('Ticket không thuộc đúng hóa đơn hoặc đã tạo phiếu nhập.');
       await globalThis.AutoTaxTendooFeatureGate.requirePermission(uid,mst);
       const auth=await requireFreshAuth();
@@ -1334,12 +1383,12 @@
          job.businessId&&job.businessId!==live.businessId&&job.businessId!==live.activeBusinessId)
         throw Error('Ticket thuộc cửa hàng Tendoo khác.');
       const read=()=>aiFetch(auth,live,'GET',AI_VOUCHERS+'/'+id);
-      const current=await read(),data=current.data||current;
+      const data=voucherDetail(await read());
       if(String(data.voucherId||'')!==id)
         throw Error('Tendoo trả ticket không đúng ID.');
-      if(data.appVoucherCode||data.purchaseOrderId||data.poId)
+      if(ticketHasOrder(data))
         throw Error('Ticket đã có phiếu nhập liên kết; cần hủy phiếu, không hủy ticket.');
-      const status=String(data.status||data.voucherStatus||'').toUpperCase();
+      const status=ticketStatus(data);
       if(status==='DELETED'){
         await aiModify(key,j=>j?.ticketId===id&&!j.poId?{state:'CANCELLED',cancelledAt:Date.now(),ticketDeleted:true}:null);
         return {ok:true,cancelled:true,deleted:true,ticketId:id,alreadyDeleted:true};
@@ -1348,16 +1397,16 @@
         return {ok:false,uncertain:true,error:'Lệnh hủy/xóa trước chưa rõ kết quả. Không gửi lại để tránh xóa nhầm.'};
       if(!['CANCELLED','CANCELED'].includes(status)){
         await aiModify(key,j=>{
-          if(!j||j.ticketId!==id||j.poId||['CANCEL_PENDING','CANCEL_UNVERIFIED'].includes(j.state))
+          if(!j||j.ticketId!==id||!aiState.canOpenTicket(j))
             throw Error('Ticket đã đổi trạng thái, không gửi yêu cầu.');
           return {state:'CANCEL_PENDING',cancelAttemptedAt:Date.now()};
         });
         sent=true;
         const answer=await aiFetch(auth,live,'POST',AI_VOUCHERS+'/canceled',{voucherId:Number(id)});
-        const result=answer.data||answer;
+        const result=voucherDetail(answer);
         if(String(result.voucherId||'')!==id||
           !['CANCELLED','CANCELED'].includes(String(result.status||result.voucherStatus||'').toUpperCase())){
-          const checked=await read();const verified=checked.data||checked;
+          const verified=voucherDetail(await read());
           if(String(verified.voucherId||'')!==id||
              !['CANCELLED','CANCELED'].includes(String(verified.status||verified.voucherStatus||'').toUpperCase()))
             throw Error('Tendoo chưa xác nhận hủy ticket.');
@@ -1369,20 +1418,21 @@
       // This is still the user's explicit Xóa request for the SAME ticket; no order exists.
       await assertVerifiedIdentity({userId:uid,mst},auth,live);
       await aiModify(key,j=>{
-        if(!j||j.ticketId!==id||j.poId||['DELETE_PENDING','DELETE_UNVERIFIED'].includes(j.state))
+        if(!j||j.ticketId!==id||!aiState.canCancel(j)||j.poId)
           throw Error('Ticket đã đổi trước khi xóa.');
         return {state:'DELETE_PENDING',deleteAttemptedAt:Date.now()};
       });
       sent=true;
       const deleted=await aiFetch(auth,live,'POST',AI_VOUCHERS+'/deleted',{voucherId:Number(id)});
-      const result=deleted.data||deleted;
+      const result=voucherDetail(deleted);
       if(String(result.voucherId||'')!==id||String(result.status||'').toUpperCase()!=='DELETED')
         throw Error('Tendoo chưa xác nhận trạng thái DELETED của ticket.');
       await assertVerifiedIdentity({userId:uid,mst},auth,live);
       await aiModify(key,j=>j?.ticketId===id&&!j.poId?{state:'CANCELLED',cancelledAt:Date.now(),ticketDeleted:true}:null);
       return {ok:true,cancelled:true,deleted:true,ticketId:id};
     }catch(error){
-      if(sent)await aiModify(key,j=>({state:j.state==='DELETE_PENDING'?'DELETE_UNVERIFIED':'CANCEL_UNVERIFIED',cancelErrorAt:Date.now()})).catch(()=>{});
+      if(sent)await aiModify(key,j=>['DELETE_PENDING','CANCEL_PENDING'].includes(j.state)?
+        {state:j.state==='DELETE_PENDING'?'DELETE_UNVERIFIED':'CANCEL_UNVERIFIED',cancelErrorAt:Date.now()}:null).catch(()=>{});
       throw error;
     }finally{aiTicketCancelRunning.delete(key)}
   }
@@ -1397,6 +1447,7 @@
       .autotax_license_session_v1?.user?.id;
     if(!jobKey||uid!==logged||!/^[0-9a-f-]{36}$/i.test(uid)||
        !/^(?:\d{10}|\d{12}|\d{13})$/.test(mst))throw Error('Sai phiên AutoTax.');
+    if(msg.confirmCancel!==true||msg.confirmAction!=='cancel-unpaid')throw Error('Cần xác nhận hủy phiếu nháp.');
     if(aiCancelRunning.has(jobKey))throw Error('Đang kiểm tra/hủy phiếu, không gửi lần hai.');
     aiCancelRunning.add(jobKey);
     let requested=false;
@@ -1404,7 +1455,7 @@
       const all=(await chrome.storage.local.get(AI_JOB_STORE))[AI_JOB_STORE]||{};
       const job=all[jobKey];
       if(!job||job.userId!==uid||job.mst!==mst||!tokenOK(String(job.poId||''))||
-         !String(job.poCode||'')||String(msg.confirmPoCode||'')!==String(job.poCode))
+         !String(job.poCode||'')||String(msg.confirmPoCode||'')!==String(job.poCode)||job.state!=='DRAFT_SAVED')
         throw Error('Không khớp đúng phiếu nhập cần hủy.');
       if(job.state==='CANCEL_UNVERIFIED'||job.state==='CANCEL_PENDING')
         throw Error('Lệnh hủy trước chưa được xác minh. Không gửi lại.');
@@ -1425,13 +1476,13 @@
       const state=String(data.purchase_order_status||data.state||'').toLowerCase();
       const payment=String(data.payment_status||data.payment_state||'').toLowerCase();
       if(['canceled','cancelled'].includes(state)){
-        if(['un_paid','unpaid'].includes(payment)&&Number(data.refund_amount||0)===0){
+        if(aiState.cancellationVerified(job,data,false)){
           await aiModify(jobKey,j=>j.poId===job.poId?{state:'CANCELLED',cancelledAt:Date.now()}:null);
           return {ok:true,cancelled:true,state:'CANCELLED'};
         }
         return {ok:false,requiresManualPaidCancel:true,error:'Đã hủy nhưng chưa xác minh chứng từ chi tiền gốc.'};
       }
-      if(!['un_paid','unpaid'].includes(payment))
+      if(!['un_paid','unpaid'].includes(payment)||state!=='processing')
         return {ok:false,requiresManualPaidCancel:true,
           error:'Phiếu đã thanh toán hoặc không rõ thanh toán; chỉ hủy bằng thao tác thủ công kiểm tra phiếu chi.'};
       const preview=requireData((await getJson(auth,'GET',
@@ -1442,14 +1493,15 @@
       const cash=await activeCashSource(auth,live.activeBusinessId||live.businessId);
       await assertVerifiedIdentity({userId:uid,mst},auth,live);
       const fresh=(await getDetails()).data;
-      if(String(fresh?.id)!==job.poId||
+      if(String(fresh?.id)!==job.poId||String(fresh.purchase_order_code||'')!==job.poCode||
+         fresh.business_id&&![live.businessId,live.activeBusinessId].includes(fresh.business_id)||
          !['un_paid','unpaid'].includes(String(fresh.payment_status||fresh.payment_state||'').toLowerCase())||
-         ['canceled','cancelled'].includes(String(fresh.purchase_order_status||'').toLowerCase()))
+         String(fresh.purchase_order_status||'').toLowerCase()!=='processing')
         throw Error('Phiếu/thanh toán thay đổi trước lúc hủy.');
       await aiModify(jobKey,j=>{
-        if(!j||j.poId!==job.poId||['CANCEL_PENDING','CANCEL_UNVERIFIED','CANCELLED'].includes(j.state))
+        if(!j||j.poId!==job.poId||j.state!=='DRAFT_SAVED')
           throw Error('Phiếu thay đổi khi đặt khóa hủy. Không gửi PATCH.');
-        return {state:'CANCEL_PENDING',cancelAttemptedAt:Date.now()};
+        return {state:'CANCEL_PENDING',cancelOriginState:'DRAFT_SAVED',cancelAttemptedAt:Date.now()};
       });
       requested=true;
       await getJson(auth,'PATCH','/warehouse/v2/purchase-orders/'+job.poId+'/cancel',{
@@ -1459,14 +1511,14 @@
       await assertVerifiedIdentity({userId:uid,mst},auth,live);
       const check=(await getDetails()).data;
       if(String(check?.id)!==job.poId||String(check.purchase_order_code||'')!==job.poCode||
-         !['canceled','cancelled'].includes(String(check.purchase_order_status||check.state||'').toLowerCase())||
-         !['un_paid','unpaid'].includes(String(check.payment_status||check.payment_state||'').toLowerCase())||
-         Number(check.refund_amount||0)!==0)
+         check.business_id&&![live.businessId,live.activeBusinessId].includes(check.business_id)||
+         !aiState.cancellationVerified(job,check,false))
         throw Error('Tendoo chưa xác nhận phiếu đã hủy; giữ khóa để đối soát.');
       await aiModify(jobKey,j=>j.poId===job.poId?{state:'CANCELLED',cancelledAt:Date.now()}:null);
       return {ok:true,cancelled:true,state:'CANCELLED'};
     }catch(error){
-      if(requested)await aiModify(jobKey,j=>({state:'CANCEL_UNVERIFIED',cancelErrorAt:Date.now()})).catch(()=>{});
+      if(requested)await aiModify(jobKey,j=>j.state==='CANCEL_PENDING'?
+        {state:'CANCEL_UNVERIFIED',cancelErrorAt:Date.now()}:null).catch(()=>{});
       throw error;
     }finally{aiCancelRunning.delete(jobKey)}
   }
@@ -1488,7 +1540,7 @@
       const job=(await chrome.storage.local.get(AI_JOB_STORE))[AI_JOB_STORE]?.[jobKey];
       if(!job||job.userId!==uid||job.mst!==mst||!tokenOK(job.poId)||
          !String(job.poCode||'')||String(msg.confirmPoCode)!==job.poCode||
-         job.intent!=='IMPORT'||job.state!=='IMPORTED')
+         job.state!=='IMPORTED')
         throw Error('Phiếu chưa có bằng chứng đã nhập hàng/đã thanh toán đúng mã.');
       await globalThis.AutoTaxTendooFeatureGate.requirePermission(uid,mst);
       const auth=await requireFreshAuth();
@@ -1523,10 +1575,11 @@
         throw Error('Phiếu hoặc chứng từ chi đã thay đổi; không hủy.');
       const attemptedAt=Date.now();
       await aiModify(jobKey,j=>{
-        if(j.poId!==job.poId||j.poCode!==job.poCode||j.state!=='IMPORTED'||j.intent!=='IMPORT')
+        if(j.poId!==job.poId||j.poCode!==job.poCode||j.state!=='IMPORTED')
           throw Error('Trạng thái đã đổi; không gửi hủy.');
         return {state:'CANCEL_PENDING',cancelOriginState:'IMPORTED',
-          cancelMode:'cancel_original_payment',cancelAttemptedAt:attemptedAt};
+          cancelMode:'cancel_original_payment',cancelAttemptedAt:attemptedAt,
+          cancelPaymentId:choice.transactionId,cancelSourceId:choice.sourceId,cancelPaymentAmount:choice.amount};
       });
       requested=true;
       // Source-backed TEST8 body, never create a refund voucher.
@@ -1565,7 +1618,11 @@
   // after NH exists, run the NATIVE inbound API with live pricing request lines
   // emitted by Tendoo itself (captured only in memory by our bridge).
   const apiFinalizing=new Set();
-  async function aiApiFinalize(msg){
+  const uninitializedAiOrder=order=>
+    String(order?.purchase_order_status||'').toLowerCase()==='processing'&&
+    ['un_paid','unpaid'].includes(String(order?.payment_status||'').toLowerCase())&&
+    (!order?.supplier_id||order.supplier_id==='00000000-0000-0000-0000-000000000000');
+  async function aiApiFinalize(msg,verified=null,verifiedOrder=null){
     requireServerMutation();
     const key=String(msg.jobKey||''),uid=String(msg.userId||'');
     const mst=String(msg.mst||'').replace(/\D/g,'');
@@ -1597,12 +1654,13 @@
     apiFinalizing.add(key);
     let putSent=false,lockAt=0;
     try{
-      await globalThis.AutoTaxTendooFeatureGate.requirePermission(uid,mst);
+      if(!verified)await globalThis.AutoTaxTendooFeatureGate.requirePermission(uid,mst);
       const sessionUser=(await chrome.storage.local.get('autotax_license_session_v1'))
        .autotax_license_session_v1?.user?.id;
       if(sessionUser!==uid)throw Error('Tài khoản AutoTax đã đổi.');
-      const auth=await requireFreshAuth();
-      const live=await assertVerifiedIdentity({userId:uid,mst},auth);
+      const auth=verified?.auth||await requireFreshAuth();
+      const live=verified?.live||await assertVerifiedIdentity({userId:uid,mst},auth);
+      assertAuthUnchanged(auth,live);
       if(initial.businessId&&initial.businessId!==live.businessId&&
           initial.businessId!==live.activeBusinessId||
          initial.storeId&&initial.storeId!==live.storeId)
@@ -1611,15 +1669,12 @@
        purchase_order_code:initial.poCode,id:poId,is_staff:'true',is_updated_price:'false'});
       const readDetail=async()=>requireData((await getJson(auth,'GET',
         PATHS.cancelOrderDetail+'?'+detailParams)).data,'Tendoo NH detail');
-      const before=await readDetail();
+      const before=verifiedOrder||await readDetail();
       if(String(before.id)!==poId||String(before.purchase_order_code)!==initial.poCode||
          before.business_id&&before.business_id!==live.businessId&&
          before.business_id!==live.activeBusinessId)
         throw Error('Tendoo không trả đúng mã NH hoặc cửa hàng.');
-      const oldStatus=String(before.purchase_order_status||'').toLowerCase();
-      if(oldStatus!=='processing'||!['un_paid','unpaid'].includes(String(before.payment_status||'').toLowerCase())||
-        (tokenOK(String(before.supplier_id||''))&&
-         String(before.supplier_id)!=='00000000-0000-0000-0000-000000000000'))
+      if(!uninitializedAiOrder(before))
         throw Error('NH đã được lưu/chốt hoặc thay đổi từ trước. Chỉ đọc trạng thái, không ghi đè.');
       await progress(tabId,initial.invoiceKey,'API nền: đang tìm NCC theo tên/MST…');
       const supplier=await resolveSupplier(auth,live.businessId||live.activeBusinessId,
@@ -1646,8 +1701,8 @@
         throw Error('Tendoo chưa xác nhận an toàn tồn kho qua precheck.');
       const fresh=await readDetail();
       if(String(fresh.id)!==poId||String(fresh.purchase_order_code)!==initial.poCode||
-         String(fresh.purchase_order_status).toLowerCase()!=='processing'||
-         !['un_paid','unpaid'].includes(String(fresh.payment_status).toLowerCase()))
+         !uninitializedAiOrder(fresh)||
+         fresh.business_id&&![live.businessId,live.activeBusinessId].includes(fresh.business_id))
         throw Error('Phiếu NH đã thay đổi trước lệnh API. Không ghi đè.');
       const stamp=Date.now();
       const locked=await aiModify(key,j=>j.poId===poId&&j.poCode===initial.poCode&&
@@ -1660,14 +1715,14 @@
       await progress(tabId,initial.invoiceKey,'API nền: gửi '+
         (prepared.complete?'NHẬP HÀNG':'LƯU NHÁP')+' cho phiếu '+initial.poCode+'…');
       // This is the only non-idempotent native PUT. Journal BEFORE sending.
+      assertAuthUnchanged(auth,live);
       putSent=true;
       const out=await getJson(auth,'PUT',PATHS.aiNativeInbound+'/'+poId,prepared.body);
       if(out?.success!==true||String(out.data?.id||poId)!==poId)
         throw Error('Tendoo không xác nhận PUT đúng phiếu NH.');
       await aiModify(key,j=>j.apiAttempt?.stamp===stamp?{
        apiAttempt:{stamp,state:'SENT',poId}}:null);
-      const observed=await onAction({type:'autotax-ai-order-verify',jobKey:key,userId:uid,mst},
-       {url:chrome.runtime.getURL('index.html')});
+      const observed=await aiOrderVerify({jobKey:key,userId:uid,mst,quiet:headless},{auth,live});
       if(!observed?.ok||!['DRAFT_SAVED','IMPORTED'].includes(observed.state))
         throw Error('Tendoo nhận PUT nhưng chưa xác minh trạng thái sau khi lưu. KHÔNG gửi lại.');
       return {ok:true,state:observed.state,poId,poCode:initial.poCode,
@@ -1675,9 +1730,18 @@
     }catch(error){
       const diagnostic=redactError(error).slice(0,190);
       if(lockAt){
-       await aiModify(key,j=>j.apiAttempt?.stamp===lockAt?{
-        state:'COMPLETE_UNVERIFIED',diagnostic,
-        apiAttempt:{...j.apiAttempt,state:putSent?'UNCERTAIN':'NOT_SENT'}}:null).catch(()=>{});
+       const pending=await aiModify(key,j=>j.apiAttempt?.stamp===lockAt&&
+        ['AWAITING_CONFIRMATION','COMPLETE_UNVERIFIED'].includes(j.state)?{
+        state:putSent?'COMPLETE_UNVERIFIED':'ORDER_READY',diagnostic,
+        intent:putSent?j.intent:null,
+        apiAttempt:putSent?{...j.apiAttempt,state:'UNCERTAIN'}:null}:null).catch(()=>{});
+       if(['IMPORTED','DRAFT_SAVED'].includes(pending?.state))
+        return {ok:true,state:pending.state,poId,poCode:initial.poCode};
+       if(putSent){
+        const reported=await aiOrderVerify({jobKey:key,userId:uid,mst,quiet:headless}).catch(()=>null);
+        if(reported?.ok&&['IMPORTED','DRAFT_SAVED'].includes(reported.state))
+         return {ok:true,state:reported.state,poId,poCode:initial.poCode};
+       }
       }else{
        await aiModify(key,j=>j.poId===poId&&j.state==='ORDER_READY'?{
         diagnostic:'API nền: '+diagnostic}:null).catch(()=>{});
@@ -1686,7 +1750,244 @@
     }finally{apiFinalizing.delete(key)}
   }
 
-  async function onAction(msg,sender){
+  async function readAiOrder(auth,live,job){
+    const params=new URLSearchParams({business_id:live.businessId||live.activeBusinessId,
+      purchase_order_code:job.poCode,is_staff:'true',is_updated_price:'false'});
+    if(job.poId)params.set('id',job.poId);
+    const detail=(await getJson(auth,'GET',PATHS.cancelOrderDetail+'?'+params)).data;
+    if(!detail||String(detail.purchase_order_code||'')!==job.poCode)return null;
+    const sameBusiness=!!detail.business_id&&[live.businessId,live.activeBusinessId].includes(detail.business_id);
+    if(job.poId)return String(detail.id||'')===job.poId&&(!detail.business_id||sameBusiness)?detail:null;
+    // Code-only lookup is used only for the exact code from the voucher.
+    // Require the server to return both the real UUID and its business.
+    return sameBusiness&&/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(String(detail.id||''))&&
+      detail.id!=='00000000-0000-0000-0000-000000000000'?detail:null;
+  }
+
+  async function aiReconcileJob(job,verified,knownVoucher=null){
+    const {auth,live}=verified;
+    const key=job.key;
+    const message={jobKey:key,userId:job.userId,mst:job.mst,quiet:true};
+    if(!aiStoreMatches(job,live))return {ok:false};
+    if(job.poId)return aiOrderVerify(message,verified);
+    const ticketId=aiVoucherId(job.ticketId);
+    if(!ticketId)return {ok:false};
+    const reply=knownVoucher||await aiFetch(auth,live,'GET',AI_VOUCHERS+'/'+ticketId);
+    const detail=voucherDetail(reply);
+    if(String(detail.voucherId||'')!==ticketId)return {ok:false};
+    const reference=aiState.ticketOrder(detail);
+    if(reference){
+      const order=await readAiOrder(auth,live,reference);
+      if(!order)return {ok:false};
+      const id=String(order.id);
+      const recovered=await aiModify(key,x=>{
+        assertAuthUnchanged(auth,live);
+        if(String(x.ticketId)!==ticketId||x.poId||x.state==='CANCELLED')return null;
+        return {state:'ORDER_READY',poId:id,poCode:reference.poCode,
+          createNhAttempt:{...x.createNhAttempt,ticketId,status:'CONFIRMED'}};
+      });
+      if(recovered.poId!==id||recovered.poCode!==reference.poCode)return {ok:false};
+      return aiOrderVerify(message,verified,order);
+    }
+    // A voucher referencing an order but lacking exact searchable identity
+    // must remain locked, even if the link or cancellation status changed.
+    if(ticketHasOrder(detail))return {ok:false};
+    const state=ticketStatus(detail);
+    if(!job.createNhAttempt&&['CANCELED','CANCELLED','DELETED'].includes(state)){
+      const record=await aiModify(key,x=>{
+        assertAuthUnchanged(auth,live);
+        if(String(x.ticketId)!==ticketId||x.poId||x.createNhAttempt||x.state==='CANCELLED')return null;
+        if(state==='DELETED')return {state:'CANCELLED',cancelledAt:Date.now(),ticketDeleted:true};
+        if(['DELETE_PENDING','DELETE_UNVERIFIED'].includes(x.state))return null;
+        return {state:'TICKET_CANCELLED'};
+      });
+      return {ok:true,state:record.state};
+    }
+    const link=ticketLink(detail);
+    if(link&&!job.createNhAttempt){
+      const record=await recordTicketLink(key,job.ticketId,link,verified);
+      return {ok:true,state:record.state};
+    }
+    return {ok:true,state:job.state};
+  }
+
+  const aiReadbacks=new Map();
+  async function aiReconcileJobs(msg){
+    const uid=String(msg.userId||''),mst=String(msg.mst||'');
+    const active=async()=>(await chrome.storage.local.get('autotax_license_session_v1')).autotax_license_session_v1?.user?.id;
+    if(!uid||uid!==await active())return {ok:false,error:'Tài khoản AutoTax đã đổi.'};
+    globalThis.AutoTaxTendooIdentity.scope(uid,mst);
+    const legacyKeys=msg.legacyKeys??[];
+    if(!Array.isArray(msg.jobKeys)||msg.jobKeys.length>100||!Array.isArray(legacyKeys)||legacyKeys.length>100)
+      return {ok:false,error:'Danh sách phiếu đối soát không hợp lệ.'};
+    const journal=await globalThis.AutoTaxAiJournal.read();
+    const keys=[...new Set(msg.jobKeys)].filter(key=>typeof key==='string'&&key.length<=1000&&
+      journal[key]?.userId===uid&&journal[key].mst===mst&&journal[key].state!=='CANCELLED'&&
+      (journal[key].poId||journal[key].ticketId));
+    const work=keys.map(key=>({key}));
+    for(const key of new Set(legacyKeys)){
+      if(typeof key==='string'&&key&&key.length<=320)work.push({key,legacy:true});
+    }
+    if(!work.length)return {ok:true,checked:0,failed:0};
+    const auth=await requireFreshAuth(),live=await assertVerifiedIdentity({userId:uid,mst},auth);
+    let index=0,checked=0,failed=0;
+    await Promise.all(Array.from({length:Math.min(3,work.length)},async()=>{
+      while(index<work.length){
+        const {key,legacy}=work[index++];
+        try{
+          if(uid!==await active())throw Error('Tài khoản AutoTax đã đổi.');
+          assertAuthUnchanged(auth,live);
+          const readKey=legacy?[uid,mst,key].join('::'):key;
+          let task=aiReadbacks.get(readKey);
+          if(!task){
+            const request=legacy?onAction({type:'autotax-tendoo-order-status',userId:uid,mst,invoiceKey:key},
+              {url:chrome.runtime.getURL('index.html')},{auth,live}):
+              aiReconcileJob({...journal[key],key},{auth,live});
+            task=request.finally(()=>aiReadbacks.delete(readKey));
+            aiReadbacks.set(readKey,task);
+          }
+          if((await task)?.ok)checked++;else failed++;
+        }catch{failed++;}
+      }
+    }));
+    return {ok:true,checked,failed};
+  }
+
+  async function aiOrderVerify(msg,verified=null,provenDetail=null){
+    // Read-only audit of the SAME authenticated Tendoo store; no invoice
+    // state is inferred from a mere click or a browser URL.
+    const uid=String((await chrome.storage.local.get('autotax_license_session_v1'))
+      .autotax_license_session_v1?.user?.id||'');
+    const mst=String(msg.mst||'').replace(/\D/g,'');
+    if(!uid||uid!==String(msg.userId||''))
+      return {ok:false,error:'Phiên AutoTax đã đổi; không kiểm tra phiếu khác tài khoản.'};
+    globalThis.AutoTaxTendooIdentity.scope(uid,mst);
+    const jobsKey='autotax_ai_ticket_jobs_v1';
+    const jobs=(await chrome.storage.local.get(jobsKey))[jobsKey]||{};
+    const requested=String(msg.jobKey||'');
+    const job=jobs[requested];
+    if(!job||job.userId!==uid||job.mst!==mst||job.state==='CANCELLED'||!tokenOK(String(job.poId||''))||
+       !String(job.poCode||''))return {ok:false,error:'Chưa có phiếu AI phù hợp cần xác minh.'};
+    const auth=verified?.auth||await requireFreshAuth();
+    const live=verified?.live||await assertVerifiedIdentity({userId:uid,mst},auth);
+    if(!aiStoreMatches(job,live))return {ok:false,error:'Phiếu thuộc cửa hàng Tendoo khác.'};
+    const detail=provenDetail||await readAiOrder(auth,live,job);
+    if(!detail)return {ok:false,error:'Tendoo không trả đúng phiếu/cửa hàng; chưa cập nhật trạng thái.'};
+    const status=String(detail.purchase_order_status||detail.state||'').trim().toLowerCase();
+    const payment=String(detail.payment_status||detail.payment_state||'').trim().toLowerCase();
+    const canceled=['canceled','cancelled'].includes(status);
+    let cancellationDetail=detail;
+    if(canceled&&payment==='payment_cancelled'&&!originalCashPaymentAcknowledged(detail)){
+      const params=new URLSearchParams({id:job.poId,is_staff:'false',is_updated_price:'false'});
+      const full=(await getJson(auth,'GET',PATHS.orderDetail+'?'+params).catch(()=>null))?.data;
+      if(full&&String(full.id||'')===job.poId&&String(full.purchase_order_code||'')===job.poCode&&
+         (!full.business_id||[live.businessId,live.activeBusinessId].includes(full.business_id)))
+        cancellationDetail=full;
+    }
+    // TEST28-R2: Nov 21 recording shows AI create-stock-in already returns
+    // processing/un_paid but supplier_id=0000; that is NOT a saved draft.
+    // Native inbound PUT is a separate first-party action and may persist
+    // is_debit=true even after the user saves a draft. Supplier evidence
+    // distinguishes the server-persisted draft from a newly created order.
+    const observedDraft=globalThis.AutoTaxTendooOrderState.classify(detail,'DRAFT');
+    const observedImport=globalThis.AutoTaxTendooOrderState.classify(detail,'IMPORT');
+    // GET purchase-orders/detail after the native NH save is the only
+    // authoritative persistence evidence. A nonzero VAT source cannot be
+    // classified as success with a blank/zero VAT total. Same for a wrong
+    // supplier name, even if Tendoo returned a successful HTTP status.
+    // Tendoo calculates line VAT automatically. The addon must not reject
+    // an otherwise persisted NH on a separate inferred VAT heuristic.
+    // Financial safety remains: verify exact NH, supplier, state and total.
+    const vatPersisted=true;
+    const sellerMatches=normalName(detail.supplier_info?.contact_name||'')===
+      normalName(job.sellerName||'')&&!!String(job.sellerName||'').trim();
+    const observedSupplier=String(detail.supplier_id||detail.contact_id||'');
+    const supplierIdMatches=tokenOK(observedSupplier)&&
+      String(detail.supplier_info?.id||observedSupplier)===observedSupplier;
+    // A user may select a different valid contact manually. The verified
+    // Tendoo supplier name and MST take precedence over a stale cached ID.
+    const recordedTax=onlyDigits(detail.supplier_info?.billing_info?.tax_code||
+      detail.supplier_info?.tax_code||'');
+    const taxMatches=!recordedTax||recordedTax===onlyDigits(job.sellerMst||'');
+    const supplierPersisted=sellerMatches&&supplierIdMatches&&taxMatches;
+    const draftVerified=observedDraft.state==='DRAFT_SAVED'&&vatPersisted&&supplierPersisted;
+    const importVerified=observedImport.state==='IMPORTED'&&vatPersisted&&supplierPersisted;
+    const money=globalThis.AutoTaxTendooMoneyR8;
+    const amount=money?.decide(job.invoiceTotal,detail.price_snapshot?.total_amount_final??detail.total_amount);
+    const amountDifference=amount?.ok?amount.difference:null;
+    let state=job.state;
+    const cancellationPending=['CANCEL_PENDING','CANCEL_UNVERIFIED'].includes(state);
+    if(canceled){
+      const original=cancellationDetail.payments?.[0];
+      const proof=originalCashPaymentAcknowledged(cancellationDetail)&&
+        (!job.cancelPaymentId||String(original?.transaction_id)===job.cancelPaymentId&&
+          String(original?.payment_method_id||original?.payment_source_id)===job.cancelSourceId&&
+          Number(original?.amount)===job.cancelPaymentAmount);
+      state=aiState.cancellationVerified(job,detail,proof)?
+        'CANCELLED':'CANCEL_UNVERIFIED';
+    }else if(!cancellationPending){
+      if(importVerified)state='IMPORTED';
+      else if(draftVerified)state='DRAFT_SAVED';
+      else if(['DRAFT','IMPORT'].includes(job.intent)&&
+              ['ORDER_READY','AWAITING_CONFIRMATION','COMPLETE_UNVERIFIED'].includes(state))
+        state='COMPLETE_UNVERIFIED';
+    }
+    // Unknown statuses are never promoted to green, even after HTTP 200.
+    // Save diagnostic fields only; never persist raw Tendoo JSON or secrets.
+    if(!verified)await assertVerifiedIdentity({userId:uid,mst},auth,live);
+    const active=(await chrome.storage.local.get('autotax_license_session_v1')).autotax_license_session_v1?.user?.id;
+    if(active!==uid)return {ok:false,error:'Tài khoản AutoTax đã đổi.'};
+    assertAuthUnchanged(auth,live);
+    const {applied}=await globalThis.AutoTaxAiJournal.update(requested,current=>
+     current?.userId===uid&&current.poId===job.poId&&current.state===job.state&&
+     current.updatedAt===job.updatedAt&&current.checkedAt===job.checkedAt&&
+     current.apiAttempt?.stamp===job.apiAttempt?.stamp&&current.cancelAttemptedAt===job.cancelAttemptedAt?{
+      ...current,state,checkedAt:Date.now(),storeId:live.storeId,businessId:live.businessId,
+      ...(state==='IMPORTED'?{intent:'IMPORT'}:state==='DRAFT_SAVED'?{intent:'DRAFT'}:{}),
+      ...(['DRAFT_SAVED','IMPORTED','CANCELLED'].includes(state)?{diagnostic:''}:{}),
+      ...(state==='CANCELLED'?{cancelledAt:current.cancelledAt||Date.now()}:{}),
+      checkedStatus:status.slice(0,60),checkedPayment:payment.slice(0,60),
+      vatReviewNeeded:false,supplierReviewNeeded:!supplierPersisted,
+      ...(supplierPersisted?{supplierId:observedSupplier,supplierName:String(detail.supplier_info?.contact_name||'')}:{}),
+      amountDifference,invoiceTotal:Number.isSafeInteger(job.invoiceTotal)?job.invoiceTotal:null,
+      tendooTotal:amount?.ok?amount.tendoo:null}:null);
+    if(!applied)return {ok:false,error:'Phiếu thay đổi khi kiểm tra; không ghi đè trạng thái.'};
+    // A confirmed draft is reopened as the exact NH detail, with a one-time
+    // comparison popup sourced from the verified server snapshot. Never
+    // redirect on a click alone; require persisted supplier + VAT proof.
+    if(!msg.quiet&&state==='DRAFT_SAVED'&&job.state!=='DRAFT_SAVED'&&Number.isInteger(job.tabId)){
+     const tab=await chrome.tabs.get(job.tabId).catch(()=>null);
+     if(tab&&new URL(tab.url||'https://invalid.invalid').origin==='https://seller-v3.tendoo.vn'){
+      const url=new URL('https://seller-v3.tendoo.vn/goods/inventory/import-book');
+      url.search=new URLSearchParams({dialog:'ImportBookDetails',size:'full',placement:'top',
+       id:job.poId,po_code:job.poCode}).toString();
+      if(amount?.ok&&amount.difference!==0){
+       await chrome.storage.session.set({['autotax_ai_notice_tab_'+tab.id]:{
+        code:'DRAFT_MISMATCH',poId:job.poId,poCode:job.poCode,
+        invoiceTotal:amount.invoice,tendooTotal:amount.tendoo,
+        at:Date.now()}}).catch(()=>{});
+      }
+      const current=new URL(tab.url);
+      if(current.pathname!==url.pathname||current.searchParams.get('id')!==job.poId||
+         current.searchParams.get('po_code')!==job.poCode)
+        void chrome.tabs.update(tab.id,{url:url.href,active:true}).catch(()=>{});
+      else void chrome.tabs.update(tab.id,{active:true}).catch(()=>{});
+     }
+    }
+    if(!msg.quiet&&state==='IMPORTED'&&job.state!=='IMPORTED'&&Number.isInteger(job.tabId)&&
+       (await chrome.storage.local.get('autotax_tendoo_open_completed_v1')).autotax_tendoo_open_completed_v1!==false){
+     const tab=await chrome.tabs.get(job.tabId).catch(()=>null);
+     if(tab&&new URL(tab.url||'https://invalid.invalid').origin==='https://seller-v3.tendoo.vn')
+      void chrome.tabs.update(tab.id,{url:(()=>{const u=new URL('https://seller-v3.tendoo.vn/goods/inventory/import-book');
+       u.search=new URLSearchParams({dialog:'ImportBookDetails',size:'full',placement:'top',
+        id:job.poId,po_code:job.poCode}).toString();return u.href})(),active:true}).catch(()=>{});
+    }
+    return {ok:true,state,status,payment,poId:job.poId,poCode:job.poCode,
+     invoiceTotal:Number.isSafeInteger(job.invoiceTotal)?job.invoiceTotal:null,
+     tendooTotal:amount?.ok?amount.tendoo:null,amountDifference};
+  }
+
+  async function onAction(msg,sender,readback=null){
     if(msg.type==='autotax-demo-tendoo-watch-bootstrap'){
       const tabId=sender?.tab?.id;
       if(!Number.isInteger(tabId)||
@@ -1751,127 +2052,8 @@
     if(msg.type==='autotax-ai-order-cancel-paid-original')return aiCancelPaidOriginal(msg);
     if(msg.type==='autotax-ai-ticket-check')return aiTicketCheck(msg);
     if(msg.type==='autotax-ai-ticket-recheck')return aiTicketCheck(msg);
-    if(msg.type==='autotax-ai-order-verify'){
-      // Read-only audit of the SAME authenticated Tendoo store; no invoice
-      // state is inferred from a mere click or a browser URL.
-      const uid=String((await chrome.storage.local.get('autotax_license_session_v1'))
-        .autotax_license_session_v1?.user?.id||'');
-      const mst=String(msg.mst||'').replace(/\D/g,'');
-      if(!uid||uid!==String(msg.userId||''))
-        return {ok:false,error:'Phiên AutoTax đã đổi; không kiểm tra phiếu khác tài khoản.'};
-      globalThis.AutoTaxTendooIdentity.scope(uid,mst);
-      const jobsKey='autotax_ai_ticket_jobs_v1';
-      const jobs=(await chrome.storage.local.get(jobsKey))[jobsKey]||{};
-      const requested=String(msg.jobKey||'');
-      const job=jobs[requested];
-      if(!job||job.userId!==uid||job.mst!==mst||!tokenOK(String(job.poId||''))||
-         !String(job.poCode||''))return {ok:false,error:'Chưa có phiếu AI phù hợp cần xác minh.'};
-      const auth=await requireFreshAuth();
-      const live=await assertVerifiedIdentity({userId:uid,mst},auth);
-      const params=new URLSearchParams({business_id:live.businessId||live.activeBusinessId,
-        purchase_order_code:job.poCode,id:job.poId,is_staff:'true',is_updated_price:'false'});
-      const detail=(await getJson(auth,'GET',PATHS.cancelOrderDetail+'?'+params)).data;
-      if(!detail||String(detail.id||'')!==job.poId||
-         String(detail.purchase_order_code||'')!==job.poCode||
-         detail.business_id&&live.businessId&&detail.business_id!==live.businessId)
-        return {ok:false,error:'Tendoo không trả đúng phiếu/cửa hàng; chưa cập nhật trạng thái.'};
-      const status=String(detail.purchase_order_status||detail.state||'').trim().toLowerCase();
-      const payment=String(detail.payment_status||detail.payment_state||'').trim().toLowerCase();
-      const canceled=['canceled','cancelled'].includes(status);
-      // TEST28-R2: Nov 21 recording shows AI create-stock-in already returns
-      // processing/un_paid but supplier_id=0000; that is NOT a saved draft.
-      // Native inbound PUT is a separate first-party action and may persist
-      // is_debit=true even after the user saves a draft. Supplier evidence
-      // distinguishes the server-persisted draft from a newly created order.
-      const observedDraft=globalThis.AutoTaxTendooOrderState.classify(detail,'DRAFT');
-      const observedImport=globalThis.AutoTaxTendooOrderState.classify(detail,'IMPORT');
-      // GET purchase-orders/detail after the native NH save is the only
-      // authoritative persistence evidence. A nonzero VAT source cannot be
-      // classified as success with a blank/zero VAT total. Same for a wrong
-      // supplier name, even if Tendoo returned a successful HTTP status.
-      // Tendoo calculates line VAT automatically. The addon must not reject
-      // an otherwise persisted NH on a separate inferred VAT heuristic.
-      // Financial safety remains: verify exact NH, supplier, state and total.
-      const vatPersisted=true;
-      const sellerMatches=normalName(detail.supplier_info?.contact_name||'')===
-        normalName(job.sellerName||'')&&!!String(job.sellerName||'').trim();
-      const observedSupplier=String(detail.supplier_id||detail.contact_id||'');
-      const supplierIdMatches=tokenOK(observedSupplier)&&
-        String(detail.supplier_info?.id||observedSupplier)===observedSupplier;
-      // A user may select a different valid contact manually. The verified
-      // Tendoo supplier name and MST take precedence over a stale cached ID.
-      const recordedTax=onlyDigits(detail.supplier_info?.billing_info?.tax_code||
-        detail.supplier_info?.tax_code||'');
-      const taxMatches=!recordedTax||recordedTax===onlyDigits(job.sellerMst||'');
-      const supplierPersisted=sellerMatches&&supplierIdMatches&&taxMatches;
-      const draftVerified=observedDraft.state==='DRAFT_SAVED'&&vatPersisted&&supplierPersisted;
-      const importVerified=observedImport.state==='IMPORTED'&&vatPersisted&&supplierPersisted;
-      const money=globalThis.AutoTaxTendooMoneyR8;
-      const amount=money?.decide(job.invoiceTotal,detail.price_snapshot?.total_amount_final??detail.total_amount);
-      const amountDifference=amount?.ok?amount.difference:null;
-      let state=job.state;
-      if(canceled){
-        // Paid cancellation must also prove the original cash payment reversed,
-        // not merely that a refund voucher was generated.
-        const isUnpaid=['un_paid','unpaid'].includes(payment);
-        const noRefund=Number(detail.refund_amount||0)===0&&
-          !['refund','refunded'].includes(String(detail.refund_state||'').toLowerCase());
-        if((isUnpaid&&noRefund)||originalCashPaymentAcknowledged(detail))state='CANCELLED';
-        else state='CANCEL_UNVERIFIED';
-      }else if(importVerified)state='IMPORTED';
-      else if(draftVerified)state='DRAFT_SAVED';
-      else if((job.intent==='DRAFT'||job.intent==='IMPORT')&&
-              (['ORDER_READY','AWAITING_CONFIRMATION','COMPLETE_UNVERIFIED'].includes(state)||
-               ['processing','completed'].includes(status)))
-        state='COMPLETE_UNVERIFIED';
-      // Unknown statuses are never promoted to green, even after HTTP 200.
-      // Save diagnostic fields only; never persist raw Tendoo JSON or secrets.
-      await assertVerifiedIdentity({userId:uid,mst},auth,live);
-      const {applied}=await globalThis.AutoTaxAiJournal.update(requested,current=>
-       current?.userId===uid&&current.poId===job.poId&&current.state===job.state&&
-       current.updatedAt===job.updatedAt&&current.checkedAt===job.checkedAt&&
-       current.apiAttempt?.stamp===job.apiAttempt?.stamp?{
-        ...current,state,checkedAt:Date.now(),storeId:live.storeId,businessId:live.businessId,
-        checkedStatus:status.slice(0,60),checkedPayment:payment.slice(0,60),
-        vatReviewNeeded:false,supplierReviewNeeded:!supplierPersisted,
-        ...(supplierPersisted?{supplierId:observedSupplier,supplierName:String(detail.supplier_info?.contact_name||'')}:{}),
-        amountDifference,invoiceTotal:Number.isSafeInteger(job.invoiceTotal)?job.invoiceTotal:null,
-        tendooTotal:amount?.ok?amount.tendoo:null}:null);
-      if(!applied)return {ok:false,error:'Phiếu thay đổi khi kiểm tra; không ghi đè trạng thái.'};
-      // A confirmed draft is reopened as the exact NH detail, with a one-time
-      // comparison popup sourced from the verified server snapshot. Never
-      // redirect on a click alone; require persisted supplier + VAT proof.
-      if(state==='DRAFT_SAVED'&&job.state!=='DRAFT_SAVED'&&Number.isInteger(job.tabId)){
-       const tab=await chrome.tabs.get(job.tabId).catch(()=>null);
-       if(tab&&new URL(tab.url||'https://invalid.invalid').origin==='https://seller-v3.tendoo.vn'){
-        const url=new URL('https://seller-v3.tendoo.vn/goods/inventory/import-book');
-        url.search=new URLSearchParams({dialog:'ImportBookDetails',size:'full',placement:'top',
-         id:job.poId,po_code:job.poCode}).toString();
-        if(amount?.ok&&amount.difference!==0){
-         await chrome.storage.session.set({['autotax_ai_notice_tab_'+tab.id]:{
-          code:'DRAFT_MISMATCH',poId:job.poId,poCode:job.poCode,
-          invoiceTotal:amount.invoice,tendooTotal:amount.tendoo,
-          at:Date.now()}}).catch(()=>{});
-        }
-        const current=new URL(tab.url);
-        if(current.pathname!==url.pathname||current.searchParams.get('id')!==job.poId||
-           current.searchParams.get('po_code')!==job.poCode)
-          void chrome.tabs.update(tab.id,{url:url.href,active:true}).catch(()=>{});
-        else void chrome.tabs.update(tab.id,{active:true}).catch(()=>{});
-       }
-      }
-      if(state==='IMPORTED'&&job.state!=='IMPORTED'&&Number.isInteger(job.tabId)&&
-         (await chrome.storage.local.get('autotax_tendoo_open_completed_v1')).autotax_tendoo_open_completed_v1!==false){
-       const tab=await chrome.tabs.get(job.tabId).catch(()=>null);
-       if(tab&&new URL(tab.url||'https://invalid.invalid').origin==='https://seller-v3.tendoo.vn')
-        void chrome.tabs.update(tab.id,{url:(()=>{const u=new URL('https://seller-v3.tendoo.vn/goods/inventory/import-book');
-         u.search=new URLSearchParams({dialog:'ImportBookDetails',size:'full',placement:'top',
-          id:job.poId,po_code:job.poCode}).toString();return u.href})(),active:true}).catch(()=>{});
-      }
-      return {ok:true,state,status,payment,poId:job.poId,poCode:job.poCode,
-       invoiceTotal:Number.isSafeInteger(job.invoiceTotal)?job.invoiceTotal:null,
-       tendooTotal:amount?.ok?amount.tendoo:null,amountDifference};
-    }
+    if(msg.type==='autotax-ai-order-verify')return aiOrderVerify(msg);
+    if(msg.type==='autotax-ai-reconcile-jobs')return aiReconcileJobs(msg);
     if(msg.type==='autotax-tendoo-order-status'||msg.type==='autotax-tendoo-cancel-preview'||
        msg.type==='autotax-tendoo-cancel-unpaid'||
        msg.type==='autotax-tendoo-cancel-paid-original'){
@@ -1901,8 +2083,8 @@
          !tokenOK(receipt.poId)||!String(receipt.poCode||'').trim())
         return {ok:false,error:'Không có phiếu nhập đã xác minh cần hủy.'};
       if(inProgressInvoice.has(rowKey)&&!mutating)return {ok:false,error:'Phiếu đang xử lý; đợi kết quả trước khi kiểm tra hủy.'};
-      const auth=await requireFreshAuth();
-      const live=await assertVerifiedIdentity({userId:uid,mst},auth);
+      const auth=readback?.auth||await requireFreshAuth();
+      const live=readback?.live||await assertVerifiedIdentity({userId:uid,mst},auth);
       // Legacy v1.2.4.24 receipts have no store identity. Cannot safely
       // attribute them to the currently selected Tendoo store automatically.
       if(!receipt.accountId||!receipt.storeId||
@@ -2099,6 +2281,17 @@
             {...current,state:'CANCEL_UNCONFIRMED',cancelErrorAt:Date.now()}:current).catch(()=>{});
           throw Error('Chưa xác nhận kết quả hủy trên Tendoo. Không gửi lại lệnh: '+redactError(error));
         }
+      }
+      if(msg.type==='autotax-tendoo-order-status'&&
+         ['DRAFT_SAVED','COMMIT_UNCONFIRMED','COMMIT_PENDING'].includes(receipt.state)){
+        const complete=aiState.classify(detail,'IMPORT').state==='IMPORTED';
+        const draft=aiState.classify(detail,'DRAFT').state==='DRAFT_SAVED';
+        const state=complete?'IMPORT_COMPLETED':draft?'DRAFT_SAVED':receipt.state;
+        if(state!==receipt.state)await updateReceipt(rowKey,current=>{
+          assertAuthUnchanged(auth,live);
+          return current?.poId===receipt.poId&&current.poCode===receipt.poCode&&current.state===receipt.state?
+            {...current,state,verifiedAt:Date.now()}:current;
+        });
       }
       if(msg.type==='autotax-tendoo-cancel-preview'){
         if(cancelled)return {ok:true,cancelled:true,status:status.slice(0,30),

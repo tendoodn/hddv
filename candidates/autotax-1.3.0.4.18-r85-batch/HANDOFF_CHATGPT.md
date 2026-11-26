@@ -4,6 +4,12 @@
 
 > Tiếp tục phát triển ứng viên AutoTax trong `candidates/autotax-1.3.0.4.18-r85-batch/extension` trên nhánh `feat/autotax-4-18-r85-batch` của `tendoodn/tax`. Bản bàn giao cũng có ở `tendoodn/hddv`. Dùng `.18` làm nền cho giao diện và các chức năng ngoài nhập hàng. Đối chiếu luồng nhập hàng với `AutoTax_1.3.0.4_ShareMST_R85_TEST.zip`. Đọc phần nguyên nhân, các quy tắc cần giữ và cách kiểm thử ở dưới trước khi sửa. Với yêu cầu mới, hãy tái hiện lỗi bằng dữ liệu thử, xác định điểm chuyển trạng thái trong service worker, thêm ca kiểm thử hồi quy và chạy lại cả nhập đơn lẫn nhập hàng loạt. Cuối cùng nêu tệp đã đổi, kết quả kiểm thử và bước cần nghiệm thu trên Tendoo thật.
 
+## Cập nhật đối soát vòng đời Tendoo
+
+Bản này đưa **Hồ sơ MST** lên trước **Chế độ sử dụng**. Trạng thái Ticket, phiếu nháp và phiếu đã nhập có nút thao tác riêng. Khi tra cứu lại kỳ cũ, Add-on đọc lại API theo ID đã ghi, kể cả khi danh sách hóa đơn lấy từ bộ nhớ cục bộ. Nếu mất phản hồi khi tạo phiếu, Add-on thử ghép từ đúng Ticket và đúng phiếu Tendoo. Nếu API chưa trả đủ chứng cứ, giữ trạng thái chờ đối soát và khóa tạo lại. Nếu mất phản hồi sau PUT, đọc lại đúng mã phiếu để nhận trạng thái Tendoo đã lưu.
+
+Phần đồng bộ liên máy dùng tài liệu [PROMPT_CODEX_CLOUD.md](PROMPT_CODEX_CLOUD.md) để bàn giao cho phiên phụ trách cloud. Bản này đã có luồng đọc lại API cùng nhật ký cục bộ.
+
 ## Nguồn và vị trí triển khai
 
 - Nền ứng viên là `AutoTax_1.3.0.4.18_R85_API_NEW_UI.zip`. Phần xử lý nhập đơn dùng R85 từ `AutoTax_1.3.0.4_ShareMST_R85_TEST.zip`. Các mô-đun R85 đã trùng byte ở hai bản và vẫn dùng chung, gồm dựng PNG, phân tích tiền và thuế, xác minh SKU, nhà cung cấp, cùng bộ kiểm tra kết quả của phiếu NH.

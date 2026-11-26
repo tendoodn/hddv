@@ -285,6 +285,7 @@ async function runJob({ tuNgay, denNgay, kinds, forms, filters, formats, adjOnly
   // Read history is shared across modes. MST reads cost zero but must be remembered.
   rows=await claimInvoiceQuota(rows,profile.mst,send);
   await updateInvoiceHistory(rows, profile.mst, 'searched');
+  void window.AutoTaxAiCore?.reconcileRows(detailScope,rows,()=>!shouldStop()).catch(()=>{});
   send({type:'log',level:'ok',text:'Thời gian lên danh sách: '+Math.round(perfClock()-listStarted)+
     ' ms ('+(res.cached?'bộ nhớ cục bộ':'Cổng Thuế')+'; '+rows.length+' hóa đơn đã xác minh quyền).'});
   if(usedFreshCache)send({type:'status',text:'Đang dùng dữ liệu hóa đơn cục bộ đã xác minh quyền; chi tiết/XML sẽ lấy từ cache nếu đã có.'});

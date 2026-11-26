@@ -1657,8 +1657,8 @@ async function markSavedDraft(q,row,summary){
  if(receipt?.poId!==String(summary.poId)||receipt?.state!==summary.state)
    throw Error('Lịch sử phiếu vừa thay đổi. Kiểm tra Tendoo trước khi thao tác tiếp.');
 }
-function markDraftCard(rowKey,summary){
- const card=[...document.querySelectorAll('.tendoo-import-card')]
+function markDraftCard(rowKey,summary,card,refresh=true){
+ card||=[...document.querySelectorAll('.tendoo-import-card')]
    .find(el=>el.dataset.invoiceKey===String(rowKey||''));
  if(!card||!['UPLOAD_PENDING','UPLOAD_PROCESSING','UPLOAD_UNCONFIRMED',
    'DRAFT_SAVED','IMPORT_COMPLETED','IMPORT_CANCELED','COMMIT_PENDING','COMMIT_UNCONFIRMED',
@@ -1673,18 +1673,28 @@ function markDraftCard(rowKey,summary){
  card.classList.toggle('is-completed',completed);
  card.dataset.importGroup=completed?'done':'pending';
  card.classList.toggle('is-draft',draft);
- updateTendooImportTabs();
  for(const action of ['draft','complete']){
    const button=card.querySelector('.tendoo-import-actions button[data-stock-action="'+action+'"]');
    if(!button)continue;
    button.textContent=uncertain?'Cần đối chiếu':draft?(action==='draft'?'Đã lưu nháp':'Đã lưu nháp'):
-     completed?(action==='draft'?'Đã nhập kho':'Đã Nhập Kho'):
+     completed?'Đã nhập hàng':
      action==='draft'?'Lưu Nháp':'Nhập Hàng';
-   button.disabled=locked;
-   button.dataset.importPending=String(locked);
+   button.disabled=locked||card.dataset.invoiceReady==='false';
+   button.dataset.importPending=String(button.disabled);
    button.classList.toggle('is-imported',completed);
    button.title=locked?'Phiếu Tendoo chưa hủy. Chỉ mở khóa khi Tendoo xác nhận hủy đúng phiếu.':
      'Có thể tạo phiếu mới sau khi xác nhận phiếu trước đã hủy.';
+ }
+ const remove=card.querySelector('.autotax-ai-delete-action');
+ if(remove){
+  remove.textContent=completed?'Hủy phiếu nhập':draft?'Hủy phiếu nháp':'Xóa';
+  remove.disabled=!(completed||draft);
+  remove.dataset.importPending=String(remove.disabled);
+ }
+ const follow=card.querySelector('.autotax-ai-followup-action');
+ if(follow){
+  follow.hidden=!(uncertain&&summary.poId);
+  follow.textContent='Kiểm tra Tendoo';
  }
  const state=card.querySelector('.stock-state');
  if(state){state.hidden=true;state.replaceChildren()}
@@ -1718,6 +1728,7 @@ function markDraftCard(rowKey,summary){
       ' Đ). KIỂM TRA LẠI PHIẾU TENDOO TRƯỚC KHI HOÀN THÀNH THỦ CÔNG.';
    priceLine.after(warning);
  }
+ if(refresh)updateTendooImportTabs();
 }
 
 
@@ -1996,11 +2007,12 @@ async function importStockInvoice(invoice,queue,{mode='draft'}={}){
    ]).catch(()=>{});
  }
 }
-async function openCancelOrdersDialog(queue){
+async function openCancelOrdersDialog(queue,invoiceKey=null){
  const dialog=$('tendooCancelDialog'),list=$('tendooCancelOrders');
  const all=await readSavedDrafts(queue);
  const prefix=[queue.userId,queue.mst].join('::')+'::';
  const found=Object.entries(all).filter(([key,r])=>key.startsWith(prefix)&&
+    (!invoiceKey||key===prefix+invoiceKey)&&
     ['DRAFT_SAVED','IMPORT_COMPLETED','COMMIT_PENDING','COMMIT_UNCONFIRMED',
      'CANCEL_PENDING','CANCEL_UNCONFIRMED'].includes(r?.state)&&
     PO_ID_RE.test(String(r.poId||''))&&String(r.poCode||'').trim());
@@ -2163,7 +2175,7 @@ $('autotaxAiPdfDownload')?.addEventListener('click',()=>{
 });
 function importDateKey(value){const text=String(value||'');const a=/^(\d{4})-(\d{2})-(\d{2})/.exec(text),b=/^(\d{2})\/(\d{2})\/(\d{4})/.exec(text);return a?a[1]+a[2]+a[3]:b?b[3]+b[2]+b[1]:'99999999';}
 function oldestInvoices(invoices){return [...invoices].sort((a,b)=>importDateKey(a.row?.tdlap).localeCompare(importDateKey(b.row?.tdlap)));}
-async function showStockQueueScreen(){
+async function showStockQueueScreen({recheck=true}={}){
  if(batchRunning)return;
  const q=await getStockQueue();
  const list=$('tendooImportList'),selected=new Map();
@@ -2176,12 +2188,12 @@ async function showStockQueueScreen(){
  stockUiQueue=q;
  list.replaceChildren();
   activeTendooImportTab='pending';
-  const aiJobs=(await chrome.storage.local.get('autotax_ai_ticket_jobs_v1')).autotax_ai_ticket_jobs_v1||{};
+  const [aiJobs,prior]=await Promise.all([window.AutoTaxAiJournal.read(),readSavedDrafts(q)]);
   $('tendooImportSummary').textContent=q.invoices.length+' hóa đơn mua vào · MST '+q.mst;
- const prior=await readSavedDrafts(q);
  for(const invoice of oldestInvoices(q.invoices)){
   const row=invoice.row,ready=!!row.key&&Array.isArray(invoice.lines)&&invoice.lines.length>0,priorDraft=prior[stockRef(row,q)];
   const card=document.createElement('article');card.className='tendoo-import-card';card.dataset.invoiceKey=row.key;
+  card.dataset.invoiceReady=String(ready);
   const cachedJob=aiJobs[window.AutoTaxAiCore.identity(row,q)];
   card.dataset.importGroup=cachedJob?.state==='IMPORTED'?'done':'pending';
   const name=document.createElement('strong');name.className='tendoo-invoice-heading';name.textContent=[row.khhdon,row.shdon].filter(Boolean).join(' / ')||'Hóa đơn chưa có số';
@@ -2207,6 +2219,13 @@ async function showStockQueueScreen(){
   const state=document.createElement('span');state.className='stock-state';
   state.textContent=ready?'':'Chưa đủ chi tiết hóa đơn để xem/nhập hàng';state.hidden=ready;
   const actions=document.createElement('div');actions.className='tendoo-import-actions';
+  const refreshCard=async()=>{
+   if(!card.isConnected||card.dataset.legacyImportLocked==='true')return;
+   const core=window.AutoTaxAiCore,job=await core.get(row,q);
+   const group=card.dataset.importGroup;
+   core.decorate(invoice,card,job);
+   if(group!==card.dataset.importGroup)updateTendooImportTabs();
+  };
   const importBtn=document.createElement('button');importBtn.type='button';
   importBtn.dataset.stockAction='complete';importBtn.textContent='Nhập hàng';importBtn.disabled=!ready;
   importBtn.dataset.importPending=String(!ready);
@@ -2219,27 +2238,34 @@ async function showStockQueueScreen(){
     const core=window.AutoTaxAiCore;
     $('tendooImportStatus').dataset.aiJobKey=core.identity(row,q);
     try{await core.start(invoice,q,{status:stockStatus,dialog:$('autotaxAiProgress')});}
-    finally{await core.decorate(invoice,q,card,{verifyOrder:false});}
+    finally{await refreshCard();}
    });
   });
   const cancelBtn=document.createElement('button');cancelBtn.type='button';cancelBtn.textContent='Xóa';
   cancelBtn.className='autotax-ai-delete-action';
   cancelBtn.addEventListener('click',()=>void withAiStockAction(cancelBtn,async()=>{
    await assertCurrentStockQueue(q);
-   await window.AutoTaxAiCore.remove(invoice,q,{status:stockStatus,legacyCancel:()=>openCancelOrdersDialog(q)});
-   await showStockQueueScreen();
+   if(legacyImportLocked((await readSavedDrafts(q))[stockRef(row,q)])){
+    await openCancelOrdersDialog(q,row.key);return;
+   }
+   try{await window.AutoTaxAiCore.remove(invoice,q,{status:stockStatus});}
+   finally{await refreshCard();}
   }));
-  actions.append(importBtn,cancelBtn);
+  const follow=document.createElement('button');follow.type='button';follow.className='autotax-ai-followup-action';
+  follow.addEventListener('click',()=>void withAiStockAction(follow,async()=>{
+   await assertCurrentStockQueue(q);
+   if(card.dataset.legacyImportLocked==='true'){await openCancelOrdersDialog(q,row.key);return;}
+   try{await window.AutoTaxAiCore.followup(invoice,q,{status:stockStatus});}
+   finally{await refreshCard();}
+  }));
+  actions.append(importBtn,follow,cancelBtn);
   card.append(meta,seller,priceLine,state,actions);list.append(card);
   if(legacyImportLocked(priorDraft)){
-   markDraftCard(row.key,priorDraft);
+   markDraftCard(row.key,priorDraft,card,false);
    card.dataset.legacyImportLocked='true';
    importBtn.disabled=true;importBtn.dataset.importPending='true';
   }else{
-   const group=card.dataset.importGroup;
-   void window.AutoTaxAiCore.decorate(invoice,q,card).then(()=>{
-    if(card.isConnected&&card.dataset.importGroup!==group)updateTendooImportTabs();
-   });
+   window.AutoTaxAiCore.decorate(invoice,card,cachedJob);
   }
  }
  if(!q.invoices.length)list.textContent='Không có hóa đơn mua vào đủ điều kiện nhập.';
@@ -2252,7 +2278,14 @@ async function showStockQueueScreen(){
  document.body.classList.add('autotax-stock-list-view');
  $('openTendooDemoQueue').hidden=false;
  stockStatus('');
+ if(recheck)refreshKnownStockOrders(q);
 }
+function refreshKnownStockOrders(q){
+ if(!q||$('tendooImportScreen').hidden)return;
+ void window.AutoTaxAiCore.reconcileRows(q,q.invoices.map(invoice=>invoice.row),
+  ()=>stockUiQueue===q&&!$('tendooImportScreen').hidden).catch(()=>{});
+}
+window.addEventListener('online',()=>refreshKnownStockOrders(stockUiQueue));
 const batchButton=$('tendooImportBatch');
 const batchSelectAll=$('tendooBatchSelectAll');
 function pendingBatchChoices(){
@@ -2267,6 +2300,8 @@ function updateBatchControls(){
   input.hidden=done;
   input.disabled=locked||done;
  }
+ for(const button of $('tendooImportList').querySelectorAll('.autotax-ai-import-action,.autotax-ai-delete-action,.autotax-ai-followup-action'))
+  button.disabled=locked||button.dataset.importPending==='true';
  $('tendooBatchSelection').hidden=!choices.length||activeTendooImportTab==='done';
  $('tendooBatchSelectedCount').textContent='('+selected+'/'+choices.length+')';
  batchSelectAll.checked=!!choices.length&&selected===choices.length;
@@ -2300,7 +2335,7 @@ async function startImportBatch(){
   batchRunning=true;batchStarting=false;batchStop=false;
   chooseTendooImportTab('pending');
   stockStatus('Đang xác minh cửa hàng Tendoo cho '+invoices.length+' hóa đơn…');
-  const totals={imported:0,draft:0,link:0,review:0,error:0};
+  const totals={imported:0,draft:0,link:0,ticket:0,review:0,error:0};
   let finished=0,failure='';
   const contextError=error=>new TendooImportContextError(String(error?.message||error));
   const checkQueue=()=>assertCurrentStockQueue(q).catch(error=>{throw contextError(error);});
@@ -2333,6 +2368,7 @@ async function startImportBatch(){
    const counts=[totals.imported+' đã nhập'];
    if(totals.draft)counts.push(totals.draft+' lưu nháp');
    if(totals.link)counts.push(totals.link+' cần liên kết SKU');
+   if(totals.ticket)counts.push(totals.ticket+' đã tạo Ticket');
    if(totals.review)counts.push(totals.review+' cần đối soát');
    if(totals.error)counts.push(totals.error+' lỗi');
    if(finished<invoices.length)counts.push((invoices.length-finished)+' chưa xử lý');
@@ -2429,7 +2465,7 @@ function onJobMessage(m) {
    return;
   }
   if(m.type==='stock-queue-ready'){
-    void showStockQueueScreen().catch(error=>{
+    void showStockQueueScreen({recheck:false}).catch(error=>{
       log('Không mở được danh sách nhập hàng: '+error.message,'error');
       // Release buffered outputs instead of leaving the scan hung indefinitely.
       ensureJobPort().postMessage({type:'stock-queue-close'});
@@ -2913,7 +2949,7 @@ $('autotaxAiPdfDialog')?.addEventListener('close',()=>{const frame=$('autotaxAiP
 const AI_STEP_TITLES=['Dựng ảnh PNG','Kiểm tra ảnh','Tải lên Tendoo','Tạo ticket','Liên kết sản phẩm','Phiếu nhập'];
 const AI_STEP_ORDER={
  NOT_STARTED:-1,UPLOADING:0,VALIDATING_PDF:1,PNG_REJECTED:1,UPLOADING_AI:2,
- CREATING_TICKET:3,PENDING_TICKET:3,EXTRACTING:3,EXTRACTION_UNCERTAIN:3,
+ CREATING_TICKET:3,PENDING_TICKET:3,EXTRACTING:3,EXTRACTION_UNCERTAIN:3,TICKET_CREATED:4,
  TICKET_READY:4,LINKING_REQUIRED:4,TICKET_ALL_LINKED:5,
  CREATING_ORDER:5,ORDER_READY:5,AWAITING_CONFIRMATION:5,
  DRAFT_SAVED:6,IMPORTED:6,UPLOAD_UNCERTAIN:2,COMPLETE_UNVERIFIED:5,
@@ -2944,26 +2980,40 @@ const autotaxAiPromptedTickets=new Set();
 // Real-time AI ticket/order progress from storage written by the verified
 // Tendoo content script and background worker. No synthetic success status.
 chrome.storage.onChanged.addListener((changes,area)=>{
- if(area!=='local'||!changes.autotax_ai_ticket_jobs_v1)return;
+ if(area!=='local'||(!changes.autotax_ai_ticket_jobs_v1&&!changes[DRAFT_STATE_KEY]))return;
  const q=stockUiQueue;
  if(!q||$('tendooImportScreen')?.hidden)return;
- const jobs=changes.autotax_ai_ticket_jobs_v1.newValue||{};
- const previous=changes.autotax_ai_ticket_jobs_v1.oldValue||{};
+ const jobs=changes.autotax_ai_ticket_jobs_v1?.newValue||{};
+ const previous=changes.autotax_ai_ticket_jobs_v1?.oldValue||{};
+ const drafts=changes[DRAFT_STATE_KEY];
  const cards=new Map([...$('tendooImportList').querySelectorAll('.tendoo-import-card')].map(card=>[card.dataset.invoiceKey,card]));
  let groupsChanged=false;
  for(const invoice of q.invoices){
+  const card=cards.get(String(invoice.row.key));
+  const rowRef=stockRef(invoice.row,q),receipt=drafts?.newValue?.[rowRef],oldReceipt=drafts?.oldValue?.[rowRef];
+  if(card&&receipt&&(receipt.state!==oldReceipt?.state||receipt.poId!==oldReceipt?.poId)){
+   const group=card.dataset.importGroup;
+   markDraftCard(invoice.row.key,receipt,card,false);
+   groupsChanged=groupsChanged||group!==card.dataset.importGroup;
+   if(receipt.state==='IMPORT_CANCELED'){
+    const core=window.AutoTaxAiCore;
+    void core.get(invoice.row,q).then(job=>{
+     if(stockUiQueue!==q||!card.isConnected||card.dataset.legacyImportLocked==='true')return;
+     core.decorate(invoice,card,job);updateTendooImportTabs();
+    });
+   }
+  }
   const jobKey=window.AutoTaxAiCore.identity(invoice.row,q);
   const record=jobs[jobKey],before=previous[jobKey];
   if(!record||(before&&before.state===record.state&&before.updatedAt===record.updatedAt&&
      before.checkedAt===record.checkedAt&&before.ticketId===record.ticketId&&
      before.poId===record.poId&&before.manualLinkRequired===record.manualLinkRequired))continue;
-  const card=cards.get(String(invoice.row.key));
   if(card&&card.dataset.legacyImportLocked!=='true'){
    const group=record.state==='IMPORTED'?'done':'pending';
    groupsChanged=groupsChanged||card.dataset.importGroup!==group;
-   card.dataset.importGroup=group;
-   void window.AutoTaxAiCore.decorate(invoice,q,card,{verifyOrder:false});
-   if(!batchRunning&&record.state==='IMPORTED'&&before?.state!=='IMPORTED'&&activeTendooImportTab==='pending')
+   window.AutoTaxAiCore.decorate(invoice,card,record);
+   if(!batchRunning&&$('tendooImportStatus').dataset.aiJobKey===jobKey&&
+      record.state==='IMPORTED'&&before?.state!=='IMPORTED'&&activeTendooImportTab==='pending')
     chooseTendooImportTab('done');
   }
   const popup=$('autotaxAiProgress');
@@ -2978,6 +3028,7 @@ chrome.storage.onChanged.addListener((changes,area)=>{
      (record.linkedProducts||0)+'/'+(record.totalProducts||'?')+'. '+(record.manualLinkRequired?'Chờ xác nhận trên ticket.':'Đang tạo NH qua API nền.'):
     stage==='LINKING_REQUIRED'?ticket+': Đã liên kết '+
      (record.linkedProducts||0)+'/'+(record.totalProducts||'?')+'. Hãy liên kết sản phẩm còn thiếu.':
+    stage==='TICKET_CREATED'?'Đã tạo Ticket #'+(record.ticketId||'')+'.':
     stage==='ORDER_READY'?'Đã tạo NH '+(record.poCode||'')+'. Bấm Tiếp tục xử lý NH để hoàn tất API nền.':
     stage==='DRAFT_SAVED'?'Đã lưu nháp '+(record.poCode||'')+'.':
     stage==='IMPORTED'?'Đã nhập hàng '+(record.poCode||'')+'.':
@@ -2994,6 +3045,7 @@ chrome.storage.onChanged.addListener((changes,area)=>{
    UPLOADING_AI:'Đang tải ảnh PNG lên Tendoo bằng API chính thức…',
    CREATING_TICKET:'Tendoo đang tạo ticket và trích xuất thông tin…',
    EXTRACTING:'Tendoo đang trích xuất từng sản phẩm từ PDF…',
+   TICKET_CREATED:'Đã tạo Ticket #'+(record.ticketId||'')+'. Đang chờ trích xuất.',
    PENDING_TICKET:'Đang chờ Tendoo tạo ticket…',
    TICKET_READY:'Ticket #'+(record.ticketId||'')+' đã trích xuất. Đang kiểm tra trạng thái liên kết từng sản phẩm…',
    LINKING_REQUIRED:'Ticket #'+(record.ticketId||'')+': Đã liên kết '+(record.linkedProducts||0)+'/'+(record.totalProducts||'?')+' sản phẩm. Hãy liên kết phần còn lại hoặc tạo sản phẩm trên Tendoo.',

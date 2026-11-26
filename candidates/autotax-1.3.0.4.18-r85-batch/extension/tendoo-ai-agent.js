@@ -21,9 +21,9 @@ const visible=node=>!!node&&!node.disabled&&node.isConnected&&node.getClientRect
 const normalized=node=>String(node?.textContent||'').trim().replace(/\s+/g,' ');
 let lastUrl='',supplierFilled=false,fetchingSupplier=false;
 let lastCollapseAttempt=0,listCollapseDone=false,checkRunning=false,lastCheckAt=0;
-let automaticCreated=false,manualClickAt=0,createButtonMissing=0,managedTicket=false;
+let automaticCreated=false,manualClickAt=0,managedTicket='';
 let pendingPayment=null,confirmingPayment=false,confirmedPaymentPo='';
-let lastLinkStage='',checkingOrder=false,lastVatNotice=0;
+let checkingOrder=false,lastVatNotice=0;
 // TEST16: reconcile price on the *exact* previously authenticated ticket.
 // A source row is matched by unique name AND unchanged quantity; duplicate,
 // inconsistent or absent rows are flagged, never silently overwritten.
@@ -116,36 +116,26 @@ const collapse=()=>{
  if(!expanded){listCollapseDone=true;return}
  if(expanded&&trigger){lastCollapseAttempt=Date.now();listCollapseDone=true;trigger.click()}
 };
-// Authoritative linkage comes from GET of the EXACT Tendoo AI voucher.
-// The first-party table may render icon-only unlink controls or virtual rows,
-// so DOM row counts must NOT veto a verified all-linked ticket.
-function createButton(){
- const candidates=[...document.querySelectorAll('main button,main [role="button"],button[data-action="create-stock-in"]')]
-  .filter(button=>visible(button)&&!button.closest?.('[aria-hidden="true"]')&&createButtonText(button));
- // Require a unique, enabled native create button; never click an ambiguous choice.
- return candidates.length===1?candidates[0]:null;
-}
-function stageOnce(name,extra={}){
- if(lastLinkStage!==name){lastLinkStage=name;void send({type:'autotax-ai-stage',stage:name,...extra})}
-}
 async function inspectTicket(){
  const id=ticketId();if(!id||checkRunning||automaticCreated||Date.now()-manualClickAt<4500)return;
  if(Date.now()-lastCheckAt<1800)return;
  checkRunning=true;lastCheckAt=Date.now();
  try{
+  if(managedTicket!==id){
+   const scope=await send({type:'autotax-ai-ticket-context'});
+   if(!scope?.ok||String(scope.ticketId)!==id||ticketId()!==id)return;
+   managedTicket=id;
+  }
   const server=await send({type:'autotax-ai-ticket-check'});
-  if(!server?.ok||String(server.ticketId)!==id||
+  if(!server?.ok||String(server.ticketId)!==id||ticketId()!==id||
     !Number.isInteger(server.total)||server.total<1||
     !Number.isInteger(server.linked)||server.linked<0||server.linked>server.total)return;
-  managedTicket=true; // exact voucher matched a registered AutoTax invoice
   if(!server.allLinked||server.linked!==server.total){
    // This is a resumable pause. Do not accept Tendoo's incomplete-SKU warning.
    if(linkNoticeTicket!==id){linkNoticeTicket=id;detailNotice(LINK_NEEDED_TEXT,'linking');}
-   stageOnce('LINKING_REQUIRED',{total:server.total,linked:server.linked});
    return;
   }
   if(linkNoticeTicket===id){document.querySelector('#autotax-ai-nh-notice[data-kind="linking"]')?.remove();linkNoticeTicket='';}
-  stageOnce('TICKET_ALL_LINKED',{total:server.total,linked:server.linked});
   // Tickets which NEVER required manual SKU linking can advance automatically.
   // Any ticket recorded as missing remains paused until the native click.
   if(server.autoEligible===true&&!server.requiresManualClick&&!manualTicketCreateBusy){
@@ -170,7 +160,7 @@ async function inspectTicket(){
 let manualTicketCreateBusy=false;
 window.addEventListener?.('click',event=>{
  const button=event.target?.closest?.('button,[role="button"]');
- if(!ticketId()||!managedTicket||!event.isTrusted||!button||!createButtonText(button))return;
+ if(!managedTicket||ticketId()!==managedTicket||!event.isTrusted||!button||!createButtonText(button))return;
  event.preventDefault();event.stopImmediatePropagation();
  if(manualTicketCreateBusy)return;
  manualTicketCreateBusy=true;manualClickAt=Date.now();
@@ -1095,8 +1085,8 @@ function track(){
   if(ticketId())priceReviewNeeded=false;
   // R18API: never downgrade persisted NH/Ticket states on navigation.
   document.querySelector('#autotax-ai-nh-notice[data-kind="linking"]')?.remove();
-  if(ticketId()){automaticCreated=false;createButtonMissing=0;lastLinkStage='';linkNoticeTicket=''}
-  else managedTicket=false;
+  if(ticketId()){automaticCreated=false;linkNoticeTicket=''}
+  if(ticketId()!==managedTicket)managedTicket='';
  }
  collapse();
  if(ticketId()){

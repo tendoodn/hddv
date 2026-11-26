@@ -1218,6 +1218,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
      msg?.type==='autotax-ai-resume-existing-nh'||
      msg?.type==='autotax-ai-ticket-recheck'||
      msg?.type==='autotax-ai-order-verify'||
+     msg?.type==='autotax-ai-reconcile-jobs'||
      msg?.type==='autotax-ai-ticket-cancel'||
      msg?.type==='autotax-ai-order-cancel'||
      msg?.type==='autotax-ai-order-cancel-paid-original'||
@@ -1268,40 +1269,24 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
       String(j.ticketId)===m[1]&&j.state!=='CANCELLED');
     if(entries.length!==1)return {ok:false,error:'Không xác định duy nhất ticket của hóa đơn.'};
     const [jobKey,job]=entries[0];
-    // If Tendoo already accepted create-stock-in, re-use the original PO.
-    // The old R19 guard stranded such jobs after its pricing parser failed.
-    if(job.poId){
-     if(msg.manualTicketClick!==true||job.apiAttempt||
-       !['ORDER_READY','AWAITING_CONFIRMATION'].includes(job.state))
-      return {ok:false,error:'NH đã có hoặc đang được xác minh; không tạo thêm.'};
-     const result=await globalThis.AutoTaxTendooDirect.onAction({
-      type:'autotax-ai-resume-existing-nh',jobKey,userId:job.userId,mst:job.mst},
-      {url:chrome.runtime.getURL('index.html')});
-     if(result?.ok&&['DRAFT_SAVED','IMPORTED'].includes(result.finalState)&&
-      (result.finalState!=='IMPORTED'||(await chrome.storage.local.get('autotax_tendoo_open_completed_v1')).autotax_tendoo_open_completed_v1!==false)){
-      const u=new URL('https://seller-v3.tendoo.vn/goods/inventory/import-book');
-      u.search=new URLSearchParams({dialog:'ImportBookDetails',size:'full',placement:'top',
-       id:result.poId,po_code:result.poCode}).toString();
-      await chrome.tabs.update(tab.id,{url:u.href,active:true}).catch(()=>{});
-     }
-     return result;
-    }
-    const check=await globalThis.AutoTaxTendooDirect.onAction({type:'autotax-ai-ticket-recheck',
-     jobKey,userId:job.userId,mst:job.mst},{url:chrome.runtime.getURL('index.html')});
-    if(!check?.ok)return {ok:false,error:'Không xác minh được ticket Tendoo.'};
-    // The displayed linked count can lag behind a successful last link. The
-    // USER click authorizes a single create-stock-in POST; Tendoo itself
-    // decides whether every SKU is linked, without the addon guessing IDs.
-    const automatic=msg.autoAllLinked===true&&msg.manualTicketClick!==true;
-    if(automatic){
-     const fresh=(await chrome.storage.local.get('autotax_ai_ticket_jobs_v1')).autotax_ai_ticket_jobs_v1?.[jobKey];
-     if(!check.allLinked||!fresh||fresh.manualLinkRequired===true||
-        fresh.poId||fresh.createNhAttempt||!['TICKET_READY','TICKET_ALL_LINKED'].includes(fresh.state))
-      return {ok:false,error:'Chưa đủ điều kiện tự tạo NH; ticket thiếu liên kết phải chờ người dùng.'};
-    }else if(msg.manualTicketClick!==true)
+    const manual=msg.manualTicketClick===true;
+    if(!manual&&msg.autoAllLinked!==true)
      return {ok:false,error:'Chưa có thao tác Tạo phiếu nhập của người dùng.'};
-    const result=await globalThis.AutoTaxTendooDirect.onAction({type:'autotax-ai-create-nh',
-     jobKey,userId:job.userId,mst:job.mst,manualTicketClick:msg.manualTicketClick===true},{url:chrome.runtime.getURL('index.html')});
+    const direct=globalThis.AutoTaxTendooDirect;
+    const args={jobKey,userId:job.userId,mst:job.mst};
+    const panel={url:chrome.runtime.getURL('index.html')};
+    let result;
+    if(job.poId&&manual&&globalThis.AutoTaxTendooOrderState.canResume(job)){
+     result=await direct.onAction({type:'autotax-ai-resume-existing-nh',...args},panel);
+    }else if(job.poId||job.createNhAttempt){
+     await direct.onAction({type:'autotax-ai-reconcile-jobs',jobKeys:[jobKey],...args},panel);
+     const current=(await globalThis.AutoTaxAiJournal.read())[jobKey];
+     result=['DRAFT_SAVED','IMPORTED'].includes(current?.state)?
+      {ok:true,finalState:current.state,poId:current.poId,poCode:current.poCode}:
+      {ok:false,error:'Đang đối soát lượt tạo phiếu đã gửi.'};
+    }else{
+     result=await direct.onAction({type:'autotax-ai-create-nh',...args,manualTicketClick:manual},panel);
+    }
     if(result?.ok&&['DRAFT_SAVED','IMPORTED'].includes(result.finalState)&&
      (result.finalState!=='IMPORTED'||(await chrome.storage.local.get('autotax_tendoo_open_completed_v1')).autotax_tendoo_open_completed_v1!==false)){
      const u=new URL('https://seller-v3.tendoo.vn/goods/inventory/import-book');
@@ -1313,15 +1298,17 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
    })().then(reply,error=>reply({ok:false,error:String(error?.message||error).slice(0,240)}));
    return true;
   }
-  if(msg?.type==='autotax-ai-ticket-check'){
+  if(['autotax-ai-ticket-check','autotax-ai-ticket-context'].includes(msg?.type)){
    (async()=>{
     const tab=sender?.tab,location=String(sender?.url||'');
     const m=/^https:\/\/seller-v3\.tendoo\.vn\/ai-import-stock\/ticket\/(\d{1,14})(?:[?#]|$)/.exec(location);
     if(!Number.isInteger(tab?.id)||!m)return {ok:false};
     const jobs=(await chrome.storage.local.get('autotax_ai_ticket_jobs_v1')).autotax_ai_ticket_jobs_v1||{};
     const entry=Object.entries(jobs).find(([,job])=>job.tabId===tab.id&&String(job.ticketId)===m[1]);
-    if(!entry)return {ok:false,error:'Tab ticket không thuộc tác vụ AutoTax đang theo dõi.'};
+    if(!entry||entry[1].userId!==await currentAutoTaxAccountId()||entry[1].state==='CANCELLED')
+     return {ok:false,error:'Tab ticket không thuộc tác vụ AutoTax đang theo dõi.'};
     const [jobKey,job]=entry;
+    if(msg.type==='autotax-ai-ticket-context')return {ok:true,ticketId:job.ticketId};
     return globalThis.AutoTaxTendooDirect.onAction({type:'autotax-ai-ticket-check',
      jobKey,userId:job.userId,mst:job.mst},{url:chrome.runtime.getURL('index.html')});
    })().then(reply,error=>reply({ok:false,error:String(error?.message||error).slice(0,180)}));

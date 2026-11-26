@@ -104,8 +104,11 @@ async function trimStore(store,maxItems){
 }
 async function getXml(scope,row){
  if(!validScope(scope)||!row)return null;
+ const backend=globalThis.AutoTaxLocalXml;
+ if(backend){try{const b=await backend.preferredRead(scope,row);if(b){const parsed=backend.parse(scope,row,b);if(parsed)return parsed;}}catch{}}
+
  const key=xmlKey(scope,row),stable=memory.get(key)||await getRecord(DETAIL_STORE,key);
- if(alive(stable)&&hasXml(stable.detail)){remember(key,stable);return stable.detail;}
+ if(alive(stable)&&hasXml(stable.detail)){if(backend?.parse(scope,row,stable.detail.xml))try{await backend.preferredWrite(scope,row,stable.detail.xml);}catch{}remember(key,stable);return stable.detail;}
  const previous=detailKey(scope,row),old=memory.get(previous)||await getRecord(DETAIL_STORE,previous);
  if(alive(old)&&hasXml(old.detail)){await put(scope,row,old.detail);return old.detail;}
  // Previous versions included mutable list status in the key. Find any valid
@@ -135,6 +138,10 @@ async function get(scope,row){
 }
 async function put(scope,row,detail){
  if(!validScope(scope)||!row||!detail||detail.error||!['xml','detail'].includes(detail.source))return false;
+ const backend=globalThis.AutoTaxLocalXml;
+ if(hasXml(detail)&&backend?.parse(scope,row,detail.xml)){
+  try{const saved=await backend.preferredWrite(scope,row,detail.xml);if(saved.ok)return true;if(saved.conflict)return false;}catch{}
+ }
  const size=measure(detail);if(!Number.isFinite(size)||size>MAX_ITEM_BYTES)return false;
  const durableXml=hasXml(detail),key=durableXml?xmlKey(scope,row):detailKey(scope,row),now=Date.now();
  const record={key,savedAt:now,expiresAt:durableXml?0:now+TTL_MS,durableXml,detail};
@@ -192,6 +199,7 @@ async function getLatestSearch(scope){
 }
 async function clearForAccount(userId,mst=''){
  if(!userId||typeof userId!=='string')throw Error('Thiếu tài khoản để xóa XML cục bộ.');
+ if(globalThis.AutoTaxLocalXml&&navigator.storage?.getDirectory)await globalThis.AutoTaxLocalXml.preferredClear(userId,mst);
  const detailPrefix='xmlmeta4|'+userId+'|'+(mst?mst+'|':'');
  const searchPrefix='search4|'+userId+'|'+(mst?mst+'|':'');
  const db=await open();

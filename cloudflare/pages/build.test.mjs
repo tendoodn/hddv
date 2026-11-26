@@ -777,3 +777,25 @@ test('R136 one selected MST native scroll controller, with no CSS animation depe
  for(const html of [root,lite,sw,liteSw])for(const asset of ['query-controls-v1.js','query-controls-v1.css'])assert.ok(html.includes(releaseAsset(asset)));
  new Function(js);
 });
+
+test('R137 quick MST creation is full Web only, with a bounded template and insert-only credential handling',()=>{
+ const js=read('web/query-controls-v1.js'),excel=read('web/mst-quick-excel-v1.js');
+ assert.match(root,/id="atMstQuickOpen"[^>]*>Tạo nhanh hồ sơ/);
+ assert.match(root,/id="atMstQuickFile" type="file" accept=".xlsx"/);
+ assert.doesNotMatch(lite,/id="atMstQuickOpen"|mst-quick-excel-v1\.js/);
+ assert.ok(root.includes(releaseAsset('mst-quick-excel-v1.js')));
+ assert.ok(sw.includes(releaseAsset('mst-quick-excel-v1.js')));
+ const zip={writeZip:parts=>parts},w={};new Function('window','Zip',excel)(w,zip);
+ const parts=w.AutoTaxMstQuickExcel.template();
+ const sheet=parts.find(p=>p.name==='xl/worksheets/sheet1.xml').data;
+ const style=parts.find(p=>p.name==='xl/styles.xml').data;
+ assert.match(sheet,/Tên MST/);assert.match(sheet,/Mật khẩu/);
+ assert.match(sheet,/sqref="D2:D501"/);
+ assert.match(sheet,/Kích hoạt MST,Không kích hoạt/);
+ assert.match(style,/numFmtId="49"/);
+ assert.ok(js.includes('known.has(r.mst)||seen.has(r.mst)'));
+ assert.ok(js.includes('result?.already_linked===true'));
+ assert.ok(js.includes('vault.importLocal(r.mst,r.password,requestedOwner)'));
+ assert.ok(js.includes("for(const r of rows)r.password=''"));
+ new Function(js);new Function(excel);
+});

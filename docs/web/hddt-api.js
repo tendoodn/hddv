@@ -969,5 +969,5 @@
     return Object.fromEntries(msts.filter((m) => store.msts[m]).map((m) => [m, store.msts[m]]));
   }
 
-  window.HDDT = { KINDS, FORMS, TTHAI, TTXLY, DELAY, originalLookup, getSessionInfo, splitMonths, splitDays, splitFor, search, fetchInvoice, fetchOriginal, invoiceFromXml, sourcePdfFromInvoiceFiles, illegalCheck, sleep, ensureCaptchaSolver };
+  window.HDDT = { KINDS, FORMS, TTHAI, TTXLY, DELAY, originalLookup, getSessionInfo, splitMonths, splitDays, splitFor, search, fetchInvoice, fetchOriginal, decodeXmlBytes, invoiceFromXml, sourcePdfFromInvoiceFiles, illegalCheck, sleep, ensureCaptchaSolver };
 })();

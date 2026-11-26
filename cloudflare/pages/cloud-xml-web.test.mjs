@@ -102,7 +102,7 @@ for (const flow of ['primeInvoiceXml', 'loadDetails']) {
   test(`${flow} leaves conflicting local originals for verification without a Tax request`, async () => {
     const f = fixture({respond:missing,source:'cloud'});
     f.context.window.AutoTaxInvoiceCache.lookupXml = async (_scope,_item,options) => {
-      assert.equal(options.matchPaddedSerial,true);
+      assert.equal(options.matchLegacyIdentity,true);
       return {state:'ambiguous'};
     };
     await run(f);
@@ -629,7 +629,7 @@ test('the scoped XML cache confirms absence only after the read transaction comp
   assert.equal((await cache.lookupXml(scope,row)).state,'missing');
 });
 
-test('XML serial alternatives require the same complete identity and byte content', async () => {
+function cacheLookupFixture(HDDT){
   const records = new Map();
   const lookupDb = {transaction(_store,mode){
     assert.equal(mode,'readonly');
@@ -651,22 +651,27 @@ test('XML serial alternatives require the same complete identity and byte conten
     setImmediate(() => tx.oncomplete());
     return tx;
   }};
-  const context={window:{},Uint8Array,IDBKeyRange:{bound:prefix=>({prefix})},indexedDB:{open(){
+  const context={window:{HDDT},Uint8Array,IDBKeyRange:{bound:prefix=>({prefix})},indexedDB:{open(){
     const request={result:lookupDb};
     queueMicrotask(() => request.onsuccess());
     return request;
   }}};
   runInNewContext(read('invoice-cache-v120.js'),context);
   const cache=context.window.AutoTaxInvoiceCache;
-  const seed=(activeScope,item,xml,legacy=false)=>{
+  const seed=(activeScope,item,xml,{legacy=false,head=item,source='xml'}={})=>{
     const prefix='xmlmeta4|'+activeScope.userId+'|'+activeScope.mst+'|'+cache.identity(item)+'|';
     const key=prefix+(legacy?cache.fingerprint(item):'original-xml');
-    const detail={source:'xml',xml,head:{...item}};
+    const detail={source,xml,head:{...head}};
     records.set(key,{key,detail,durableXml:!legacy,savedAt:1,expiresAt:Date.now()+60000});
     return detail;
   };
+  return {cache,seed};
+}
+
+test('XML serial alternatives require the same complete identity and byte content', async () => {
+  const {cache,seed}=cacheLookupFixture();
   const padded = {...row,shdon:'00000123',tthai:'legacy'};
-  const variants={matchPaddedSerial:true};
+  const variants={matchLegacyIdentity:true};
   const conflict = Uint8Array.of(1,2,3);
   seed({...scope,userId:'other-user'},padded,conflict);
   seed({...scope,mst:'5555555555'},padded,conflict);
@@ -674,7 +679,7 @@ test('XML serial alternatives require the same complete identity and byte conten
   seed(scope,{...padded,nbmst:'5555555555'},conflict);
   seed(scope,{...padded,khhdon:'C26TBB'},conflict);
   assert.equal((await cache.lookupXml(scope,row,variants)).state,'missing');
-  const legacy=seed(scope,padded,original,true);
+  const legacy=seed(scope,padded,original,{legacy:true});
   assert.equal((await cache.lookupXml(scope,row)).state,'missing');
   assert.equal(await cache.getXml(scope,row,variants),legacy);
   seed(scope,{...row,shdon:'0123'},original);
@@ -683,4 +688,56 @@ test('XML serial alternatives require the same complete identity and byte conten
   assert.equal((await cache.lookupXml(scope,row,variants)).state,'ambiguous');
   const exact=seed(scope,row,original);
   assert.equal(await cache.getXml(scope,row,variants),exact);
+});
+
+test('XML cache reconciles only equivalent branch MST spellings inside the same scope', async () => {
+  const {cache,seed}=cacheLookupFixture();
+  const branchScope={...scope,mst:'0123456789001'};
+  const current={...row,nbmst:'0987654321002',nmmst:branchScope.mst};
+  const legacy={...current,shdon:'00000123',nbmst:'0987654321-002',nmmst:'0123456789-001'};
+  const options={matchLegacyIdentity:true};
+  seed({...branchScope,userId:'another-user'},legacy,Uint8Array.of(1));
+  seed({...branchScope,mst:'0123456789002'},legacy,Uint8Array.of(2));
+  seed(branchScope,{...legacy,nbmst:'0987654321-003'},Uint8Array.of(3));
+  assert.equal((await cache.lookupXml(branchScope,current,options)).state,'missing');
+  const detail=seed(branchScope,legacy,original,{legacy:true});
+  assert.equal(await cache.getXml(branchScope,current,options),detail);
+  assert.equal(await cache.getXml(branchScope,current),null);
+});
+
+test('a sold invoice with a missing buyer uses only unambiguous local bytes', async () => {
+  const {cache,seed}=cacheLookupFixture();
+  const options={matchLegacyIdentity:true};
+  const sold={...row,kind:'sold',nbmst:scope.mst,nmmst:''};
+  const first={...sold,nmmst:'1234567890001'},second={...sold,nmmst:'1234567890002'};
+  seed({...scope,userId:'another-user'},first,Uint8Array.of(1));
+  seed(scope,{...first,nbmst:'1234567890'},Uint8Array.of(2));
+  assert.equal((await cache.lookupXml(scope,sold,options)).state,'missing');
+  const legacy=seed(scope,sold,original,{head:{...first,nmmst:'1234567890-001'}});
+  assert.equal(await cache.getXml(scope,first,options),legacy);
+  assert.equal((await cache.lookupXml(scope,second,options)).state,'missing');
+  assert.equal(await cache.getXml(scope,sold,options),legacy);
+  seed(scope,{...first,shdon:'00000123'},original);
+  assert.deepEqual((await cache.getXml(scope,first,options)).xml,original);
+  assert.equal((await cache.lookupXml(scope,sold,options)).state,'found');
+  seed(scope,{...second,shdon:'0123'},Uint8Array.of(3));
+  assert.equal((await cache.lookupXml(scope,sold,options)).state,'ambiguous');
+  assert.deepEqual((await cache.getXml(scope,first,options)).xml,original);
+});
+
+test('a buyer populated by Tax JSON cannot identify an older XML stored without a buyer', async () => {
+  let xmlBuyer='1234567890002';
+  const {cache,seed}=cacheLookupFixture({decodeXmlBytes:bytes=>new TextDecoder().decode(bytes),invoiceFromXml:()=>{
+    if(xmlBuyer===null)throw Error('Malformed original');
+    return {head:{shdon:'123',nmmst:xmlBuyer}};
+  }});
+  const sold={...row,kind:'sold',nbmst:scope.mst,nmmst:''};
+  const known={...sold,nmmst:'1234567890001'};
+  const options={matchLegacyIdentity:true};
+  const stored=seed(scope,sold,original,{source:'detail',head:known});
+  assert.equal((await cache.lookupXml(scope,known,options)).state,'missing');
+  xmlBuyer=null;
+  assert.equal((await cache.lookupXml(scope,known,options)).state,'ambiguous');
+  xmlBuyer='1234567890-001';
+  assert.equal(await cache.getXml(scope,known,options),stored);
 });

@@ -113,32 +113,88 @@ async function trimStore(store,maxItems){
   });
  }catch{}
 }
-function paddedSerials(row){
+function serialSpellings(row){
  const raw=String(row.shdon??'');
  if(!/^\d{1,8}$/.test(raw)||identity(row).split('|').length!==7)return [];
  const serial=raw.replace(/^0+(?=\d)/,'');
- return Array.from({length:9-serial.length},(_,i)=>serial.padStart(serial.length+i,'0')).filter(value=>value!==raw);
+ return Array.from({length:9-serial.length},(_,i)=>serial.padStart(serial.length+i,'0'));
 }
-function bestXmlRecord(store,prefix,preferred,done){
+const canonicalMst=value=>String(value??'').trim().replace(/^(\d{10})-(\d{3})$/,'$1$2');
+function mstSpellings(value){
+ const mst=canonicalMst(value);
+ return /^\d{13}$/.test(mst)?[mst,mst.slice(0,10)+'-'+mst.slice(10)]:[mst];
+}
+function scanXmlRecords(store,prefix,visit,done){
  const request=store.openCursor(IDBKeyRange.bound(prefix,prefix+'\uffff'));
- let best=null;
  request.onsuccess=()=>{
   const cursor=request.result;
-  if(!cursor){done(best);return;}
+  if(!cursor){done();return;}
   const record=cursor.value;
-  if(alive(record)&&hasXml(record.detail)){
-   if(cursor.primaryKey===prefix+'original-xml'){done(record);return;}
-   if(cursor.primaryKey===preferred||(!best||best.key!==preferred&&record.savedAt>best.savedAt))best=record;
-  }
+  if(alive(record)&&hasXml(record.detail)&&visit(record)===false){done();return;}
   cursor.continue();
  };
 }
+function bestXmlRecord(store,prefix,preferred,done,accept=()=>true){
+ let best=null;
+ scanXmlRecords(store,prefix,record=>{
+  if(!accept(record.detail))return;
+  if(record.key===prefix+'original-xml'){best=record;return false;}
+  if(record.key===preferred||(!best||(best.key!==preferred&&record.savedAt>best.savedAt)))best=record;
+ },()=>done(best));
+}
+function scanSoldBuyerKeys(store,prefix,consider){
+ const buyers=new Map();
+ scanXmlRecords(store,prefix,record=>{
+  const [buyer,suffix]=record.key.slice(prefix.length).split('|',2);
+  const mst=canonicalMst(buyer);
+  if(suffix===undefined||(mst&&!/^(?:\d{10}|\d{12}|\d{13})$/.test(mst)))return;
+  const best=buyers.get(buyer),current=suffix==='original-xml';
+  if(!best||current||(!best.current&&record.savedAt>best.record.savedAt))buyers.set(buyer,{record,current});
+ },()=>{for(const {record} of buyers.values())consider(record);});
+}
+function storedXmlBuyer(detail){
+ if(detail.source==='xml')return canonicalMst(detail.head?.nmmst);
+ // A detail response can fill missing XML fields from the Tax JSON response.
+ try{
+  const {decodeXmlBytes,invoiceFromXml}=window.HDDT;
+  const xml=decodeXmlBytes(detail.xml);
+  if(/<!\s*(?:DOCTYPE|ENTITY)/i.test(xml))return null;
+  const head=invoiceFromXml(xml).head;
+  return head.shdon?canonicalMst(head.nmmst):null;
+ }catch{return null;}
+}
+function scanEquivalentXml(store,scope,row,partialBuyer,consider,markAmbiguous){
+ const exactPrefix=detailPrefix(scope,row),buyer=canonicalMst(row.nmmst);
+ const buyers=mstSpellings(row.nmmst);
+ if(row.kind==='sold'&&/^(?:\d{10}|\d{12}|\d{13})$/.test(buyer))buyers.push('');
+ for(const shdon of serialSpellings(row))for(const nbmst of mstSpellings(row.nbmst)){
+  if(partialBuyer){
+   // Scan buyers only inside the verified seller's exact invoice prefix.
+   const prefix=detailPrefix(scope,{...row,shdon,nbmst,nmmst:''}).slice(0,-1);
+   scanSoldBuyerKeys(store,prefix,consider);
+   continue;
+  }
+  for(const nmmst of buyers){
+   const candidate={...row,shdon,nbmst,nmmst},prefix=detailPrefix(scope,candidate);
+   if(prefix===exactPrefix)continue;
+   const accept=!nmmst&&buyer?detail=>{
+    const verified=storedXmlBuyer(detail);
+    if(verified===null)markAmbiguous();
+    return verified===buyer;
+   }:undefined;
+   bestXmlRecord(store,prefix,detailKey(scope,candidate),consider,accept);
+  }
+ }
+}
 const sameXml=(a,b)=>a.length===b.length&&a.every((byte,index)=>byte===b[index]);
-async function lookupXml(scope,row,{matchPaddedSerial=false}={}){
+async function lookupXml(scope,row,{matchLegacyIdentity=false}={}){
  const unavailable={state:'unavailable'};
  if(!validScope(scope)||!row)return unavailable;
+ const ownerMst=row.kind==='sold'?row.nbmst:row.kind==='purchase'?row.nmmst:'';
+ const matchLegacy=matchLegacyIdentity&&canonicalMst(ownerMst)===scope.mst;
+ const partialBuyer=matchLegacy&&row.kind==='sold'&&!canonicalMst(row.nmmst)&&serialSpellings(row).length>0;
  const key=xmlKey(scope,row),cached=memory.get(key);
- if(alive(cached)&&hasXml(cached.detail)){
+ if(!partialBuyer&&alive(cached)&&hasXml(cached.detail)){
   remember(key,cached);return {state:'found',detail:cached.detail};
  }
  const db=await open();if(!db)return unavailable;
@@ -150,6 +206,13 @@ async function lookupXml(scope,row,{matchPaddedSerial=false}={}){
    // An aborted read cannot prove absence, even after a request returned no row.
    tx.oncomplete=()=>resolve({record:best,ambiguous,exactMatch});
    tx.onabort=()=>resolve(null);
+   const consider=match=>{
+    if(!match||ambiguous)return;
+    if(best&&!sameXml(best.detail.xml,match.detail.xml)){ambiguous=true;return;}
+    if(!best||match.savedAt>best.savedAt)best=match;
+   };
+   const markAmbiguous=()=>{ambiguous=true;};
+   if(partialBuyer){scanEquivalentXml(store,scope,row,true,consider,markAmbiguous);return;}
    const exact=store.get(key);
    exact.onsuccess=()=>{
     const record=exact.result;
@@ -158,18 +221,7 @@ async function lookupXml(scope,row,{matchPaddedSerial=false}={}){
     try{
      bestXmlRecord(store,prefix,legacyKey,previous=>{
       if(previous){best=previous;exactMatch=true;return;}
-      if(!matchPaddedSerial)return;
-      // Limit the fallback to the at most seven alternate serial spellings in this scope.
-      try{
-       for(const shdon of paddedSerials(row)){
-        const candidate={...row,shdon};
-        bestXmlRecord(store,detailPrefix(scope,candidate),detailKey(scope,candidate),match=>{
-         if(!match||ambiguous)return;
-         if(best&&!sameXml(best.detail.xml,match.detail.xml)){ambiguous=true;return;}
-         if(!best||match.savedAt>best.savedAt)best=match;
-        });
-       }
-      }catch{tx.abort();}
+      if(matchLegacy)try{scanEquivalentXml(store,scope,row,false,consider,markAmbiguous);}catch{tx.abort();}
      });
     }catch{tx.abort();}
    };

@@ -1,0 +1,19 @@
+{
+  "name": "autotax-tendoo-journal-staging",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-11-26",
+  "workers_dev": false,
+  "preview_urls": false,
+  "vars": {
+    "CLOUD_TENDOO_JOURNAL_ENABLED": "disabled"
+  },
+  "d1_databases": [{
+    "binding": "INDEX",
+    "database_name": "autotax-tendoo-journal-staging",
+    "database_id": "REPLACE_WITH_STAGING_D1_ID"
+  }],
+  "r2_buckets": [{
+    "binding": "JOURNAL",
+    "bucket_name": "autotax-mst-ai-operations"
+  }]
+}

@@ -772,6 +772,13 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
   <div class="web-dialog-actions"><button id="webForgotSubmit" type="submit">Gửi email reset</button><button type="button" data-web-close="webForgotDialog" class="outline">Đóng</button></div>
  </form>
 </dialog>
+<dialog id="autotaxCloudUsageDialog" class="at-query-dialog at-query-small" aria-labelledby="autotaxCloudUsageTitle">
+ <h2 id="autotaxCloudUsageTitle">Dung lượng lưu trữ đám mây</h2>
+ <p id="autotaxCloudUsageMst"></p>
+ <progress id="autotaxCloudUsageMeter" aria-label="Dung lượng XML đã dùng" hidden></progress>
+ <p id="autotaxCloudUsageStatus" role="status"></p>
+ <form method="dialog"><button type="submit">Đóng</button></form>
+</dialog>
 <dialog id="webResetSentDialog" class="web-account-dialog" aria-label="Kiểm tra email">
  <h2>Kiểm tra email của bạn</h2><p>AutoTax đã tiếp nhận yêu cầu. Nếu email có tài khoản, liên kết đặt lại mật khẩu sẽ được gửi tới hộp thư (hãy kiểm tra cả thư mục Spam).</p>
  <p>Thông báo tự đóng sau 10 giây.</p><button id="webResetSentClose" type="button">Đóng</button>
@@ -835,11 +842,11 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 <script src="/profile-credential.js?v=20261108password12454"></script>
 <script src="/web/query-controls-v1.js?v=20261126-cloud-lifecycle1"></script>
 <script src="./issuer-reference-v1.js?v=20261106footer134"></script>
-<script src="./web/web.js?v=20261126-cloud-xml-v2"></script>
+<script src="./web/web.js?v=20261126-cloud-xml-v3"></script>
 
 <script src="./extension-link-v118.js?v=20261116folder12302"></script>
 
-<script src="/web/invoice-ledger-v1.js?v=20261125-r129"></script>
+<script src="/web/invoice-ledger-v1.js?v=20261126-cloud-xml-v3"></script>
 <script src="./web/web-results.js?v=20261125-r127"></script>
 <script src="./web/pdf-preview-v120a.js?v=20261124-r118d"></script>
 <script src="./web/pdf-source.js?v=20261120-web-standalone"></script>

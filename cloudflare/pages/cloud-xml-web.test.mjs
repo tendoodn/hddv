@@ -153,6 +153,38 @@ test('Pages bridge enforces the staging origin and forwards an immutable upload'
     headers: {authorization: 'Bearer fixture-token', 'content-type': 'application/xml', 'x-expected-revision': '0'}}]);
 });
 
+test('Cloud usage uses the active MST and rejects denied or invalid quota data', async () => {
+  const result = {allocatedBytes: 900, limitBytes: 1000, warning: true};
+  const ok = fixture({respond(url) {
+    assert.equal(url, '/api/cloud-xml?mst=' + scope.mst + '&view=usage');
+    return Response.json(result);
+  }});
+  const getSession = async () => ({user: {id: scope.userId}, access_token: 'fixture-token'});
+  assert.deepEqual(await ok.context.window.AutoTaxCloudXml.usage(scope, () => true, getSession), result);
+  const denied = fixture({respond: () => new Response(null, {status: 403})});
+  await assert.rejects(denied.context.window.AutoTaxCloudXml.usage(scope, () => true, getSession), {xmlState: 'cloud_denied'});
+  const invalid = fixture({respond: () => Response.json({...result, allocatedBytes: 1001})});
+  await assert.rejects(invalid.context.window.AutoTaxCloudXml.usage(scope, () => true, getSession), {xmlState: 'cloud_integrity'});
+});
+
+test('Pages forwards a scoped usage read without R2 or XML parameters', async () => {
+  const origin = 'https://preview.invalid', calls = [];
+  const env = {CLOUD_XML_WEB_ENABLED: 'staging-approved', CLOUD_XML_WEB_ORIGIN: origin,
+    CLOUD_XML_STORAGE: {async fetch(url, options) {
+      calls.push({url, method: options.method, authorization: options.headers.get('Authorization')});
+      return Response.json({allocatedBytes: 0, limitBytes: 1000, warning: false});
+    }}};
+  const url = origin + '/api/cloud-xml?mst=' + scope.mst + '&view=usage';
+  const headers = {Authorization: 'Bearer fixture-token'};
+  const valid = await onRequest({request: new Request(url, {headers}), env});
+  assert.equal(valid.status, 200);
+  assert.equal(valid.headers.get('Cache-Control'), 'no-store');
+  assert.equal((await onRequest({request: new Request(url + '&identity=unexpected', {headers}), env})).status, 400);
+  assert.equal((await onRequest({request: new Request(url, {headers, method: 'PUT'}), env})).status, 400);
+  assert.deepEqual(calls, [{url: 'https://internal/v1/usage?mst=' + scope.mst, method: 'GET',
+    authorization: 'Bearer fixture-token'}]);
+});
+
 test('Cloud upload requires a matching receipt and leaves original cached on unverified success', async () => {
   const valid = {state: 'ready', sha256: digest, revision: 1};
   const scenarios = [

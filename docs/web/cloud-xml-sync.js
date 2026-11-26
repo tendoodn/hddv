@@ -116,6 +116,60 @@
     return !!receipt && receipt.sha256 === sha && Number.isSafeInteger(receipt.revision) && receipt.revision > 0 &&
       ((response.status === 201 && receipt.state === 'ready') || (response.status === 200 && receipt.state === 'unchanged'));
   }
+  async function usage(scope, current, getSession) {
+    if (!mstPattern.test(scope.mst)) throw error('Chọn mã số thuế để xem dung lượng.', 'cloud_identity_unavailable');
+    const params = new URLSearchParams({mst: scope.mst, view: 'usage'});
+    const response = await request(scope, current, getSession, params, {method: 'GET'});
+    if ([401, 403].includes(response.status))
+      throw error('Tài khoản chưa có quyền Cloud cho mã số thuế này.', 'cloud_denied', response.status);
+    if (response.status !== 200 || !/^application\/json(?:;|$)/i.test(response.headers.get('Content-Type') || ''))
+      throw error('Chưa đọc được dung lượng Cloud. Vui lòng thử lại.', 'cloud_unavailable', response.status);
+    const data = await response.json().catch(() => null);
+    checkScope(current);
+    if (!data || !Number.isSafeInteger(data.allocatedBytes) || !Number.isSafeInteger(data.limitBytes) ||
+        data.allocatedBytes < 0 || data.limitBytes < data.allocatedBytes || typeof data.warning !== 'boolean')
+      throw error('Cloud trả thông tin dung lượng không hợp lệ.', 'cloud_integrity');
+    return data;
+  }
+  const amount = new Intl.NumberFormat('vi-VN', {maximumFractionDigits: 2});
+  const formatBytes = bytes => bytes >= 1e9 ? amount.format(bytes / 1e9) + ' GB' :
+    bytes >= 1e6 ? amount.format(bytes / 1e6) + ' MB' :
+    bytes >= 1e3 ? amount.format(bytes / 1e3) + ' KB' : amount.format(bytes) + ' B';
+  let usageRequest = 0;
+  function openUsage() {
+    const app = window.WebInvoiceApp;
+    const dialog = document.getElementById('autotaxCloudUsageDialog');
+    if (!app?.getCloudScope || !dialog?.showModal) return false;
+    const scope = app.getCloudScope();
+    const mstLabel = document.getElementById('autotaxCloudUsageMst');
+    const meter = document.getElementById('autotaxCloudUsageMeter');
+    const status = document.getElementById('autotaxCloudUsageStatus');
+    const requestId = ++usageRequest;
+    meter.hidden = true;
+    mstLabel.textContent = scope.mst ? 'MST ' + scope.mst : '';
+    status.textContent = scope.userId ? 'Đang kiểm tra dung lượng…' : 'Đăng nhập để xem dung lượng Cloud.';
+    if (!dialog.open) dialog.showModal();
+    if (!scope.userId) return true;
+    const current = () => {
+      const active = app.getCloudScope();
+      return dialog.open && requestId === usageRequest &&
+        active.userId === scope.userId && active.mst === scope.mst;
+    };
+    const getSession = async () => (await app.getClient().auth.getSession()).data?.session;
+    void usage(scope, current, getSession).then(({allocatedBytes, limitBytes, warning}) => {
+      if (!current()) return;
+      if (limitBytes > 0) {
+        meter.max = limitBytes;
+        meter.value = allocatedBytes;
+        meter.hidden = false;
+      }
+      status.textContent = 'Đã dùng ' + formatBytes(allocatedBytes) + ' / ' + formatBytes(limitBytes) +
+        (warning ? ' · Dung lượng gần đầy.' : '');
+    }, cause => {
+      if (current()) status.textContent = cause.xmlState ? cause.message : 'Chưa đọc được dung lượng Cloud. Vui lòng thử lại.';
+    });
+    return true;
+  }
   const identity = (scope, row) => JSON.stringify(invoiceKey(row, scope.mst));
-  window.AutoTaxCloudXml = Object.freeze({identity, restore, upload});
+  window.AutoTaxCloudXml = Object.freeze({identity, restore, upload, usage, openUsage});
 })();

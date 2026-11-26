@@ -882,7 +882,7 @@ if(mode==='staging'){
   }
   const index=join(OUTPUT,'index.html'),html=readFileSync(index,'utf8');
   writeFileSync(index,html.replace(/<\/head>/i,'<meta name="autotax-cloud-xml" content="staging">\n'+
-   '<script src="/web/cloud-xml-sync.js?v=20261126-cloud-xml-v2"></script>\n</head>'),'utf8');
+   '<script src="/web/cloud-xml-sync.js?v=20261126-cloud-xml-v3"></script>\n</head>'),'utf8');
  }
  write('robots.txt','User-agent: *\nDisallow: /\n');
  headers.push('  X-Robots-Tag: noindex, nofollow, noarchive');

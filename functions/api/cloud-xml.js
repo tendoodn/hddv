@@ -18,15 +18,19 @@ export async function onRequest({request, env}) {
   if (!/^Bearer [A-Za-z0-9_.-]{1,8192}$/.test(authorization)) return reply('unauthorized', 401);
   const mst = url.searchParams.get('mst') || '';
   const identity = url.searchParams.get('identity') || '';
-  if (!/^(?:\d{10}|\d{12}|\d{13})$/.test(mst) || (method === 'GET' && (!identity || identity.length > 2048))) {
+  const view = url.searchParams.get('view');
+  const usage = view === 'usage';
+  if (!/^(?:\d{10}|\d{12}|\d{13})$/.test(mst) ||
+      (view !== null && (!usage || method !== 'GET' || url.searchParams.has('identity'))) ||
+      (method === 'GET' && !usage && (!identity || identity.length > 2048))) {
     return reply('invalid_lookup', 400);
   }
-  const target = new URL('https://internal/v1/xml');
+  const target = new URL(usage ? 'https://internal/v1/usage' : 'https://internal/v1/xml');
   target.searchParams.set('mst', mst);
   const headers = new Headers({Authorization: authorization});
   const options = {method, headers, redirect: 'manual'};
   if (method === 'GET') {
-    target.searchParams.set('identity', identity);
+    if (!usage) target.searchParams.set('identity', identity);
   } else {
     const type = request.headers.get('Content-Type') || '';
     if (!/^application\/xml(?:;|$)/i.test(type) || request.headers.has('Content-Encoding')) {

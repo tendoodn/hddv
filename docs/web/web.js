@@ -1331,6 +1331,7 @@ async function exportInvoicePairs(items){
 window.WebInvoiceApp={
  getRows:()=>rows,
  getMst:()=>govtMst||currentSearchMst(),
+ getCloudScope:()=>localSearchScope(currentSearchMst()||govtMst),
  getPeriod:()=>({from:readVnDate('fromDate'),to:readVnDate('toDate')}),
  getIssueDay:invoiceIssueDay,getSignedDay:invoiceSignedDay,
  getAccount:()=>account,

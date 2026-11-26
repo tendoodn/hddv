@@ -1,5 +1,13 @@
 # AutoTax Cloud XML Sync checkpoint
 
+## 2026-11-26 08:32+ · R132 production and lifecycle staging
+
+- AutoTax Pages production is now R132 commit `26081571ddf65a5768bef18d1fa1ddff4f631ef2`, deployment `7e00e2dc-6da7-4905-9414-dbed920173f7` success and canonical. Preview had passed. Removed only obsolete Pages production R2 binding TP_DOCUMENTS after verifying independent /tp Worker routes and correct TP origin R2 binding in Studioken66. TP Worker, routes, bucket and data unchanged.
+- Cogio34 has separate private `autotax-mst-vault` and `autotax-xml-production` buckets; production Cloud services remain disabled. Keep staging R2/D1 isolated.
+- Staging D1 `autotax-xml-staging` already had migrations 001–006, zero cap and zero vaults. Applied `007-vault-lifecycle.sql` from commit `a80600bcd4d61484fd560f36289f945f1b342dfd`: four statements succeeded. Readback verified table, due index and two access-disable triggers. Real remote D1 synthetic test: active enabled=1, grace enabled=0 with seven-day deadline, delete_pending enabled=0; removed only synthetic metadata afterwards and verified vaults, lifecycle and objects all zero. No R2 object deletion or customer data.
+- Persisted lifecycle policy suite `a3f5b0e35c2f18155e25aa22610bd8bdeb19d89e`; 7 tests executed via isolated JS harness, not full Node suite. Next: authoritative owner grant event ingestion, atomic version/generation transitions, bounded purge Worker and live staging tests; no schedule/physical deletion/billing until accepted. Auto activation should derive Cloud eligibility from the user's valid paid MST grant; no second user activation. Pricing remains proposed; no payment catalog change.
+- Keep R131 vault recovery and R132 UI when reconciling divergent Cloud branch with main. Do not merge whole branch blindly.
+
 ## 2026-11-26 06:50 · Staging foundation · Asia/Ho_Chi_Minh
 
 - The owner resumed Web development after moving `/tp`, so the Automation was re-enabled on its existing schedule. The Cloudflare connector named `XML` was verified against the original account hosting Pages project `tracuuhoadon`. That account still lists the old `tp-office-preview` bucket and `tp-office-gateway` Worker. Leave both untouched.

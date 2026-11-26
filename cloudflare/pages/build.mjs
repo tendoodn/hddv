@@ -20,8 +20,10 @@ const mode=flag?.slice(7)||'staging';
 assert(['staging','production'].includes(mode),'Mode must be staging or production');
 const cloudXmlStaging=process.argv.includes('--cloud-xml-staging');
 const cloudCheckoutStaging=process.env.AUTOTAX_CLOUD_XML_CHECKOUT_STAGING==='1';
+const tendooJournalStaging=process.env.AUTOTAX_TENDOO_JOURNAL_STAGING==='1';
 const stagingKey=process.env.AUTOTAX_CLOUD_XML_STAGING_PUBLISHABLE_KEY||'';
 assert(!cloudCheckoutStaging||(cloudXmlStaging&&mode==='staging'),'Cloud XML checkout requires a staging pilot build');
+assert(!tendooJournalStaging||(cloudXmlStaging&&mode==='staging'),'Tendoo journal requires a staging pilot build');
 if(cloudXmlStaging){
  assert(mode==='staging','Cloud XML pilot requires a staging build');
  assert(/^sb_publishable_[A-Za-z0-9_-]+$/.test(stagingKey),'A staging Supabase publishable key is required');
@@ -913,6 +915,11 @@ if(mode==='staging'){
    const account=join(OUTPUT,'web/account-embedded.html');
    const markup=readFileSync(account,'utf8');
    writeFileSync(account,markup.replace(/<\/head>/i,'<meta name="autotax-cloud-xml-checkout" content="staging">\n</head>'),'utf8');
+  }
+  if(tendooJournalStaging){
+   const markup=readFileSync(index,'utf8');
+   writeFileSync(index,markup.replace(/<\/head>/i,'<meta name="autotax-tendoo-journal" content="staging">\n'+
+    '<script src="/web/tendoo-pending.js?v=20261126-tendoo-pending" defer></script>\n</head>'),'utf8');
   }
  }
  write('robots.txt','User-agent: *\nDisallow: /\n');

@@ -633,6 +633,11 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
       <button type="button" class="outline" id="resultPageNext">Trang tiếp ›</button>
       <button type="button" class="outline" id="clearLocalInvoiceHistory" title="Xóa lịch sử và các tệp XML hóa đơn lưu cục bộ của MST hiện tại; không xóa quyền hoặc lượt sử dụng">Xóa lịch sử hóa đơn</button>
     </nav>
+    <div class="stock-actions" id="tendooPendingActions" hidden>
+      <button id="tendooPendingOpen" type="button" class="outline">Nhập hàng đang chờ</button>
+      <button id="tendooLinkOpen" type="button" class="outline">Liên kết SĐT Tendoo</button>
+      <span id="tendooPendingNotice" role="status"></span>
+    </div>
     <details id="stockExport" class="stock-export">
       <summary>Xuất phiếu nhập kho (Tendoo / MISA)</summary>
       <p>Chỉ áp dụng hóa đơn mua vào thuộc phạm vi xuất bên trên. Dữ liệu danh mục tải trên máy; biểu mẫu nhập kho dùng chung với AutoTax Extension.</p>
@@ -654,6 +659,27 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
         <button id="stockCreateProductsBtn" type="button" class="outline" hidden>Tải File Tạo Thêm Sản Phẩm</button>
       </div>
     </details>
+    <dialog id="tendooPendingDialog" class="at-query-dialog" aria-labelledby="tendooPendingTitle">
+      <div class="at-query-dialog-head">
+        <h2 id="tendooPendingTitle">Nhập hàng đang chờ</h2>
+        <button id="tendooPendingClose" type="button" class="outline">Đóng</button>
+      </div>
+      <p id="tendooPendingStatus" role="status"></p>
+      <ul id="tendooPendingList"></ul>
+    </dialog>
+    <dialog id="tendooLinkDialog" class="at-query-dialog at-query-small" aria-labelledby="tendooLinkTitle">
+      <div class="at-query-dialog-head">
+        <h2 id="tendooLinkTitle">Liên kết SĐT Tendoo</h2>
+        <button id="tendooLinkClose" type="button" class="outline">Đóng</button>
+      </div>
+      <form id="tendooLinkForm">
+        <p>Nhập thông tin đang hiển thị trong Cài đặt cửa hàng Tendoo.</p>
+        <p><label for="tendooStoreName">Tên cửa hàng</label><br><input id="tendooStoreName" required maxlength="160"></p>
+        <p><label for="tendooStorePhone">Số điện thoại cửa hàng</label><br><input id="tendooStorePhone" type="tel" required maxlength="30"></p>
+        <p id="tendooLinkStatus" role="status"></p>
+        <div class="at-query-actions"><button id="tendooLinkSave" type="submit">Xác minh và liên kết</button></div>
+      </form>
+    </dialog>
   </section>
   <dialog id="gdtLoginErrorDialog" class="invoice-detail-dialog" aria-labelledby="gdtLoginErrorTitle">
     <div class="dialog-heading"><h2 id="gdtLoginErrorTitle">Mật khẩu cổng Thuế chưa chính xác</h2><button id="closeGdtLoginError" type="button" class="outline">Đóng</button></div>

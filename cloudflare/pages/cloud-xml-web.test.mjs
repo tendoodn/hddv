@@ -99,6 +99,17 @@ for (const flow of ['primeInvoiceXml', 'loadDetails']) {
     assert.deepEqual(changed.calls, ['GET']);
     assert.equal(changed.saved.length, 0);
   });
+  test(`${flow} leaves conflicting local originals for verification without a Tax request`, async () => {
+    const f = fixture({respond:missing,source:'cloud'});
+    f.context.window.AutoTaxInvoiceCache.lookupXml = async (_scope,_item,options) => {
+      assert.equal(options.matchPaddedSerial,true);
+      return {state:'ambiguous'};
+    };
+    await run(f);
+    assert.deepEqual(f.calls,['GET']);
+    assert.equal(f.saved.length,0);
+    assert.equal(f.context.details.get(row.key).diagnostics.xml,'local_ambiguous');
+  });
   test(`${flow} keeps Tax idle on denial, errors, bad hashes and wrong invoice identity`, async () => {
     const scenarios = [
       {respond: () => new Response(null, {status: 403})},
@@ -616,4 +627,60 @@ test('the scoped XML cache confirms absence only after the read transaction comp
   assert.equal((await cache.lookupXml(scope,row)).state,'unavailable');
   abort=false;
   assert.equal((await cache.lookupXml(scope,row)).state,'missing');
+});
+
+test('XML serial alternatives require the same complete identity and byte content', async () => {
+  const records = new Map();
+  const lookupDb = {transaction(_store,mode){
+    assert.equal(mode,'readonly');
+    const tx={objectStore:() => ({get(key){
+      const request={result:records.get(key)};
+      queueMicrotask(() => request.onsuccess());
+      return request;
+    }, openCursor({prefix}){
+      const values=[...records.values()].filter(record=>record.key.startsWith(prefix));
+      const request={};
+      const advance=()=>queueMicrotask(() => {
+        const value=values.shift();
+        request.result=value?{primaryKey:value.key,value,continue:advance}:null;
+        request.onsuccess();
+      });
+      advance();
+      return request;
+    }})};
+    setImmediate(() => tx.oncomplete());
+    return tx;
+  }};
+  const context={window:{},Uint8Array,IDBKeyRange:{bound:prefix=>({prefix})},indexedDB:{open(){
+    const request={result:lookupDb};
+    queueMicrotask(() => request.onsuccess());
+    return request;
+  }}};
+  runInNewContext(read('invoice-cache-v120.js'),context);
+  const cache=context.window.AutoTaxInvoiceCache;
+  const seed=(activeScope,item,xml,legacy=false)=>{
+    const prefix='xmlmeta4|'+activeScope.userId+'|'+activeScope.mst+'|'+cache.identity(item)+'|';
+    const key=prefix+(legacy?cache.fingerprint(item):'original-xml');
+    const detail={source:'xml',xml,head:{...item}};
+    records.set(key,{key,detail,durableXml:!legacy,savedAt:1,expiresAt:Date.now()+60000});
+    return detail;
+  };
+  const padded = {...row,shdon:'00000123',tthai:'legacy'};
+  const variants={matchPaddedSerial:true};
+  const conflict = Uint8Array.of(1,2,3);
+  seed({...scope,userId:'other-user'},padded,conflict);
+  seed({...scope,mst:'5555555555'},padded,conflict);
+  seed(scope,{...padded,nmmst:'5555555555'},conflict);
+  seed(scope,{...padded,nbmst:'5555555555'},conflict);
+  seed(scope,{...padded,khhdon:'C26TBB'},conflict);
+  assert.equal((await cache.lookupXml(scope,row,variants)).state,'missing');
+  const legacy=seed(scope,padded,original,true);
+  assert.equal((await cache.lookupXml(scope,row)).state,'missing');
+  assert.equal(await cache.getXml(scope,row,variants),legacy);
+  seed(scope,{...row,shdon:'0123'},original);
+  assert.equal((await cache.lookupXml(scope,row,variants)).state,'found');
+  seed(scope,{...row,shdon:'0123'},conflict);
+  assert.equal((await cache.lookupXml(scope,row,variants)).state,'ambiguous');
+  const exact=seed(scope,row,original);
+  assert.equal(await cache.getXml(scope,row,variants),exact);
 });

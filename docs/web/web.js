@@ -1029,6 +1029,7 @@ async function search(e,{forceXml=false}={}){
 }
 const pendingDetails=new Map();
 const pendingCloudXml=new Map();
+const paddedXmlLookup={matchPaddedSerial:true};
 let detailEpoch=0;
 let cloudRestoreRun=null,cloudRestorePaused=null;
 function cloudXml(){
@@ -1100,25 +1101,26 @@ function syncCloudXml(cloud,scope,row,epoch,current){
     if(!current())return null;
     // A transient Cloud outage can use a verified local original. It cannot authorize a Tax request.
     if(error.xmlState!=='cloud_unavailable'||(error.status&&error.status<500))throw error;
-    const local=await cache?.getXml?.(scope,row);
+    const local=await cache?.getXml?.(scope,row,paddedXmlLookup);
     if(!current())return null;
     if(!validOriginalXml(local))throw error;
     return {detail:local,saved:true,fromLocalFallback:true};
    }
    if(!current())return null;
-   let detail=restored;
+   let detail=restored,localOriginal=false;
    if(restored===null){
-    const local=await cache?.lookupXml?.(scope,row);
+    const local=await cache?.lookupXml?.(scope,row,paddedXmlLookup);
     if(!current())return null;
-    if(local?.state==='found'&&validOriginalXml(local.detail))detail=local.detail;
+    if(local?.state==='found'&&validOriginalXml(local.detail)){detail=local.detail;localOriginal=true;}
     else if(local?.state==='missing'){
      if(!taxCurrent())throw Error('Phiên cổng Thuế chưa sẵn sàng cho MST này.');
      detail=await HDDT.fetchInvoice(row,()=>!taxCurrent());
      if(!taxCurrent())return null;
-    }else throw Object.assign(Error('Chưa kiểm tra được XML trong bộ nhớ thiết bị. Vui lòng thử lại.'),{xmlState:'local_unavailable'});
+    }else if(local?.state==='ambiguous')throw Object.assign(Error('Có nhiều bản XML cục bộ dùng cùng số hóa đơn. Cần xác minh bản gốc.'),{xmlState:'local_ambiguous'});
+    else throw Object.assign(Error('Chưa kiểm tra được XML trong bộ nhớ thiết bị. Vui lòng thử lại.'),{xmlState:'local_unavailable'});
    }
    if(!current())return null;
-   const saved=await cache?.put(scope,row,detail);
+   const saved=localOriginal||await cache?.put(scope,row,detail);
    if(!current())return null;
    const cloudUnsynced=!restored&&validOriginalXml(detail)&&!await uploadCloudXml(cloud,scope,detail,current);
    return current()?{detail,saved,cloudUnsynced}:null;
@@ -1184,7 +1186,7 @@ async function primeInvoiceXml(items,scope,{force=false,query=null}={}){
   try{
    if(Number(row.ttxly)===6){summary.notApplicable++;summarize(row,{diagnostics:{xml:'not_applicable'}});continue;}
    const match=matches&&matches.get(row);
-   const cached=force||(cloudFirst&&!match)?null:await cache?.getXml?.(scope,row);
+   const cached=force||(cloudFirst&&!match)?null:await cache?.getXml?.(scope,row,cloud?paddedXmlLookup:undefined);
    if(!current())return;
    // A listed digest can only confirm a previously verified local original. The
    // catalog cannot confirm a miss or stand in for downloading a new revision.
@@ -1223,7 +1225,7 @@ async function loadDetails(scopeRows=rows,{quiet=false,retryIncomplete=false,inc
   for(const row of scopeRows){
    if(!current())break;
    const memory=details.get(idOf(row));
-   const d=memory&&!memory.cachedOnly&&!memory.error?memory:await window.AutoTaxInvoiceCache?.get(scope,row);
+   const d=memory&&!memory.cachedOnly&&!memory.error?memory:await window.AutoTaxInvoiceCache?.get(scope,row,cloud?paddedXmlLookup:undefined);
    if(d&&!d.error&&!d.cachedOnly&&current())result.set(row.key,d);
   }
   return result;
@@ -1245,7 +1247,7 @@ async function loadDetails(scopeRows=rows,{quiet=false,retryIncomplete=false,inc
      const request=(async()=>{
       const canUseCloud=cloud&&Number(row.ttxly)!==6;
       if(canUseCloud&&cloudFirst)return (await syncCloudXml(cloud,scope,row,epoch,current))?.detail;
-      const cached=await cache?.get(scope,row);
+      const cached=canUseCloud?await cache?.getXml?.(scope,row,paddedXmlLookup):await cache?.get(scope,row);
       if(!current())return null;
       if(cached&&(validOriginalXml(cached)||(!canUseCloud&&!(retryIncomplete&&Number(row.tgtcthue||0)>0&&!cached.lines?.length))))return cached;
       if(canUseCloud)return (await syncCloudXml(cloud,scope,row,epoch,current))?.detail;

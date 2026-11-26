@@ -198,7 +198,7 @@
     if (after && page.source !== checkpoint.source) page = await manifest(scope, 0, current, getSession);
     let restored = 0;
     for (const {row, sha256, seq} of page.entries) {
-      const cached = await cache.getXml(scope, row);
+      const cached = await cache.getXml(scope, row, {matchPaddedSerial: true});
       checkScope(current);
       if (cached?.diagnostics?.cloudSha256 === sha256) continue;
       const detail = await restore(scope, row, current, getSession, parse, sha256);

@@ -113,7 +113,28 @@ async function trimStore(store,maxItems){
   });
  }catch{}
 }
-async function lookupXml(scope,row){
+function paddedSerials(row){
+ const raw=String(row.shdon??'');
+ if(!/^\d{1,8}$/.test(raw)||identity(row).split('|').length!==7)return [];
+ const serial=raw.replace(/^0+(?=\d)/,'');
+ return Array.from({length:9-serial.length},(_,i)=>serial.padStart(serial.length+i,'0')).filter(value=>value!==raw);
+}
+function bestXmlRecord(store,prefix,preferred,done){
+ const request=store.openCursor(IDBKeyRange.bound(prefix,prefix+'\uffff'));
+ let best=null;
+ request.onsuccess=()=>{
+  const cursor=request.result;
+  if(!cursor){done(best);return;}
+  const record=cursor.value;
+  if(alive(record)&&hasXml(record.detail)){
+   if(cursor.primaryKey===prefix+'original-xml'){done(record);return;}
+   if(cursor.primaryKey===preferred||(!best||best.key!==preferred&&record.savedAt>best.savedAt))best=record;
+  }
+  cursor.continue();
+ };
+}
+const sameXml=(a,b)=>a.length===b.length&&a.every((byte,index)=>byte===b[index]);
+async function lookupXml(scope,row,{matchPaddedSerial=false}={}){
  const unavailable={state:'unavailable'};
  if(!validScope(scope)||!row)return unavailable;
  const key=xmlKey(scope,row),cached=memory.get(key);
@@ -125,41 +146,47 @@ async function lookupXml(scope,row){
  const found=await new Promise(resolve=>{
   try{
    const tx=db.transaction(DETAIL_STORE,'readonly'),store=tx.objectStore(DETAIL_STORE);
-   let best=null;
+   let best=null,ambiguous=false,exactMatch=false;
    // An aborted read cannot prove absence, even after a request returned no row.
-   tx.oncomplete=()=>resolve({record:best});
+   tx.oncomplete=()=>resolve({record:best,ambiguous,exactMatch});
    tx.onabort=()=>resolve(null);
    const exact=store.get(key);
    exact.onsuccess=()=>{
     const record=exact.result;
-    if(alive(record)&&hasXml(record.detail)){best=record;return;}
+    if(alive(record)&&hasXml(record.detail)){best=record;exactMatch=true;return;}
     // Older keys include mutable list status. Search all versions of the same invoice.
     try{
-     const req=store.openCursor(IDBKeyRange.bound(prefix,prefix+'\uffff'));
-     req.onsuccess=()=>{
-      const cursor=req.result;if(!cursor)return;
-      const previous=cursor.value;
-      if(alive(previous)&&hasXml(previous.detail)){
-       if(cursor.primaryKey===legacyKey){best=previous;return;}
-       if(!best||previous.savedAt>best.savedAt)best=previous;
-      }
-      cursor.continue();
-     };
+     bestXmlRecord(store,prefix,legacyKey,previous=>{
+      if(previous){best=previous;exactMatch=true;return;}
+      if(!matchPaddedSerial)return;
+      // Limit the fallback to the at most seven alternate serial spellings in this scope.
+      try{
+       for(const shdon of paddedSerials(row)){
+        const candidate={...row,shdon};
+        bestXmlRecord(store,detailPrefix(scope,candidate),detailKey(scope,candidate),match=>{
+         if(!match||ambiguous)return;
+         if(best&&!sameXml(best.detail.xml,match.detail.xml)){ambiguous=true;return;}
+         if(!best||match.savedAt>best.savedAt)best=match;
+        });
+       }
+      }catch{tx.abort();}
+     });
     }catch{tx.abort();}
    };
   }catch{resolve(null);}
  });
  if(!found)return unavailable;
+ if(found.ambiguous)return {state:'ambiguous'};
  const record=found.record;
  if(!record)return {state:'missing'};
  if(record.key===key)remember(key,record);
- else await put(scope,row,record.detail);
+ else if(found.exactMatch)await put(scope,row,record.detail);
  return {state:'found',detail:record.detail};
 }
-async function getXml(scope,row){return (await lookupXml(scope,row)).detail??null;}
-async function get(scope,row){
+async function getXml(scope,row,options){return (await lookupXml(scope,row,options)).detail??null;}
+async function get(scope,row,options){
  if(!validScope(scope)||!row)return null;
- const original=await getXml(scope,row);if(original){hits++;return original;}
+ const original=await getXml(scope,row,options);if(original){hits++;return original;}
  const key=detailKey(scope,row),now=Date.now();
  let record=memory.get(key);if(!record)record=await getRecord(DETAIL_STORE,key);
  if(record?.expiresAt>now&&record.detail){hits++;remember(key,record);return record.detail}

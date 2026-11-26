@@ -524,7 +524,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
         <div class="at-edit-field"><label for="atEditMst">Mã số thuế</label><input id="atEditMst" type="text" inputmode="numeric" maxlength="13" required></div>
         <div class="at-edit-field"><label for="atEditPassword">Mật khẩu cổng hóa đơn điện tử</label><div class="at-edit-secret"><input id="atEditPassword" type="password" autocomplete="new-password" maxlength="256" data-lpignore="true" data-1p-ignore="true" placeholder="Để trống nếu không đổi mật khẩu"><button type="button" id="atEditPasswordToggle" aria-label="Hiện mật khẩu" aria-pressed="false">Hiện</button></div></div>
         <div class="at-edit-field"><label for="atEditPasswordDate">Ngày nhập / sửa mật khẩu</label><input id="atEditPasswordDate" type="text" readonly aria-describedby="atEditPasswordHelp" placeholder="Tự cập nhật khi lưu mật khẩu"><small id="atEditPasswordHelp">Nhắc đổi mật khẩu sau 80 ngày. Không thay đổi ngày khi chỉ sửa tên NNT. Nếu cổng Thuế không cung cấp ngày đổi gần nhất, hệ thống tính từ ngày bạn lưu mật khẩu.</small></div>
-        <label class="at-query-grant"><input type="checkbox" id="atEditGrant">Cấp quyền sử dụng gói MST</label>
+        <label class="at-query-grant"><input type="checkbox" id="atEditGrant">Cấp quyền sử dụng gói MST và đồng bộ Cloud</label>
         <p id="atMstEditStatus" role="status" aria-live="polite"></p><div class="at-query-actions"><button type="submit" id="atMstSave" class="at-query-red">Lưu hồ sơ</button><button type="button" data-at-close="atMstEdit">Hủy</button></div>
       </form>
     </dialog>

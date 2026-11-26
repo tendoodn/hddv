@@ -108,7 +108,14 @@ function paint(p,im,x,y,w,h,mono=false){
  ctx.save();if(mono)ctx.filter='grayscale(1)';ctx.drawImage(im,(x+(w-dw)/2)*mm,(y+(h-dh)/2)*mm,dw*mm,dh*mm);ctx.restore()
 }
 function label(p,y){p.ctx.fillStyle='#333';p.ctx.font='22px sans-serif';p.ctx.textAlign='center';p.ctx.fillText('Bản đối chiếu - chưa xác nhận',p.c.width/2,y*p.mm)}
-const finish=p=>({jpeg:p.c.toDataURL('image/jpeg',.95),w:p.c.width,h:p.c.height});
+async function finish(p){
+ const w=p.c.width,h=p.c.height;
+ if(typeof CompressionStream!=='function')throw Error('Trình duyệt chưa hỗ trợ xuất PDF không mất dữ liệu; vui lòng cập nhật Chrome.');
+ const rgba=p.ctx.getImageData(0,0,w,h).data,rgb=new Uint8Array(w*h*3);
+ for(let i=0,j=0;i<rgba.length;i+=4){rgb[j++]=rgba[i];rgb[j++]=rgba[i+1];rgb[j++]=rgba[i+2]}
+ const compressed=new Blob([rgb]).stream().pipeThrough(new CompressionStream('deflate'));
+ return {bytes:new Uint8Array(await new Response(compressed).arrayBuffer()),filter:'/FlateDecode',w,h}
+}
 async function gpkdPages(blob){
  const head=new Uint8Array(await blob.slice(0,5).arrayBuffer());
  if(String.fromCharCode(...head)!=='%PDF-')return [await loadImage(blob)];
@@ -125,11 +132,11 @@ export async function buildComparison(kind,files){
   if(files.length!==2)throw Error('Cần đủ hai mặt CCCD.');
   const front=await scanCard(files[0],'mặt trước'),back=await scanCard(files[1],'mặt sau'),p=paper(),h=64,w=h*1.586,x=(210-2*w)/2;
   [front,back].forEach((im,i)=>{paint(p,im,x+i*w,11,w,h);paint(p,im,x+i*w,122,w,h,true)});
-  label(p,98);return encodePdf([finish(p)])
+  label(p,98);return encodePdf([await finish(p)])
  }
  if(kind!=='gpkd'||files.length!==1)throw Error('Thiếu GPKD.');
  const imgs=await gpkdPages(files[0]),pages=[];
- for(const mono of [false,true])for(const im of imgs){const p=paper();paint(p,im,15,10,180,239,mono);if(mono)label(p,273);pages.push(finish(p))}
+ for(const mono of [false,true])for(const im of imgs){const p=paper();paint(p,im,15,10,180,239,mono);if(mono)label(p,273);pages.push(await finish(p))}
  return encodePdf(pages)
 }
 export function downloadComparison(blob,mst,kind){

@@ -2,6 +2,7 @@
 import { SaxesParser } from './vendor/saxes/saxes.ts';
 import { MAX_XML_BYTES,invoiceIdentity } from './policy.mjs';
 import { cloudDeployment } from './deployment.mjs';
+import { isCalendarDay } from './catalog.mjs';
 const MST=/^(?:[0-9]{10}|[0-9]{12}|[0-9]{13})$/;
 const SERIES=/^[CK][0-9]{2}[TDLMNBGHX][A-Z]{2}$/;
 const MAX_DEPTH=64, MAX_ELEMENTS=100000, MAX_ATTRIBUTES=64;
@@ -10,7 +11,6 @@ const containers=new Set(['HDon','HDon/DLHDon',base+'TTChung',base+'NDHDon',nd+'
 const leaves=new Map([[tt+'KHMSHDon','khmshdon'],[tt+'KHHDon','khhdon'],[tt+'SHDon','shdon'],[tt+'NLap','nlap'],[nd+'NBan/MST','nbmst'],[nd+'NMua/MST','nmmst']]);
 const invalid=()=>{throw Error('invalid_xml')};
 function normalizeMst(s){s=s.trim();return /^[0-9]{10}-[0-9]{3}$/.test(s)?s.replace('-',''):s}
-function validDate(s){if(!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;const d=new Date(s+'T00:00:00Z');return Number.isFinite(+d)&&d.toISOString().slice(0,10)===s}
 export function deriveInvoice(bytes,mst){
  if(!(bytes instanceof Uint8Array)||bytes.byteLength<1||bytes.byteLength>MAX_XML_BYTES||typeof mst!=='string'||!MST.test(mst))invalid();
  const input=new TextDecoder('utf-8',{fatal:true}).decode(bytes);
@@ -39,12 +39,12 @@ export function deriveInvoice(bytes,mst){
  parser.on('closetag',()=>{const top=stack.pop();if(top?.leaf)values[top.leaf]=top.text.trim()});
  parser.write(input).close();
  for(const p of ['HDon','HDon/DLHDon',base+'TTChung',base+'NDHDon',nd+'NBan',nd+'TToan'])if(!seen.has(p))invalid();
- if(!/^[1-9]$/.test(values.khmshdon||'')||!SERIES.test(values.khhdon||'')||!/^[0-9]{1,8}$/.test(values.shdon||'')||!validDate(values.nlap||''))invalid();
+ if(!/^[1-9]$/.test(values.khmshdon||'')||!SERIES.test(values.khhdon||'')||!/^[0-9]{1,8}$/.test(values.shdon||'')||!isCalendarDay(values.nlap))invalid();
  const nbmst=normalizeMst(values.nbmst||''), nmmst=normalizeMst(values.nmmst||'');
  if(!MST.test(nbmst)||(nmmst&&!MST.test(nmmst)))invalid();
  // Do not guess direction for a self-invoice or when neither party matches.
  if((nbmst===mst)===(nmmst===mst))invalid();
- const row={kind:nbmst===mst?'sold':'purchase',form:values.khhdon[3]==='M'?'mtt':'hddt',khmshdon:values.khmshdon,khhdon:values.khhdon,shdon:values.shdon,nbmst,nmmst};
+ const row={kind:nbmst===mst?'sold':'purchase',form:values.khhdon[3]==='M'?'mtt':'hddt',khmshdon:values.khmshdon,khhdon:values.khhdon,shdon:values.shdon,nbmst,nmmst,issueDay:values.nlap};
  invoiceIdentity(row);return row;
 }
 const json=(v,status=200)=>Response.json(v,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});

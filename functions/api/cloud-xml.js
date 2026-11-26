@@ -1,3 +1,5 @@
+import {parseCatalogQuery} from '../../cloudflare/xml-sync/catalog.mjs';
+
 const reply = (error, status) => Response.json({error}, {
   status,
   headers: {'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff'},
@@ -24,20 +26,30 @@ export async function onRequest({request, env}) {
   const view = url.searchParams.get('view');
   const usage = view === 'usage';
   const manifest = view === 'manifest';
+  const catalog = view === 'catalog';
+  if (catalog && (production || env.CLOUD_XML_CATALOG_WEB_ENABLED !== 'staging-approved')) {
+    return reply('cloud_catalog_disabled', 503);
+  }
+  const period = catalog ? parseCatalogQuery(url.searchParams) : null;
   if (!/^(?:\d{10}|\d{12}|\d{13})$/.test(mst) ||
-      (view !== null && ((!usage && !manifest) || method !== 'GET' || url.searchParams.has('identity') || sha256 !== null)) ||
-      (after !== null && (!manifest || !/^\d{1,16}$/.test(after) || !Number.isSafeInteger(Number(after)))) ||
+      (view !== null && ((!usage && !manifest && !catalog) || method !== 'GET' || url.searchParams.has('identity') || sha256 !== null)) ||
+      (catalog ? !period : url.searchParams.has('from') || url.searchParams.has('to')) ||
+      (after !== null && !catalog && (!manifest || !/^\d{1,16}$/.test(after) || !Number.isSafeInteger(Number(after)))) ||
       (sha256 !== null && (method !== 'GET' || url.searchParams.has('identity') || !/^[a-f0-9]{64}$/.test(sha256))) ||
       (method === 'GET' && view === null && sha256 === null && (!identity || identity.length > 2048))) {
     return reply('invalid_lookup', 400);
   }
-  const operation = usage ? 'usage' : manifest ? 'manifest' : 'xml';
+  const operation = view || 'xml';
   const target = new URL('https://internal' + (production ? '/production' : '') + '/v1/' + operation);
   target.searchParams.set('mst', mst);
   const headers = new Headers({Authorization: authorization});
   const options = {method, headers, redirect: 'manual'};
   if (method === 'GET') {
-    if (manifest) {
+    if (catalog) {
+      target.searchParams.set('from', period.from);
+      target.searchParams.set('to', period.to);
+      if (after !== null) target.searchParams.set('after', after);
+    } else if (manifest) {
       target.searchParams.set('latest', '1');
       if (after !== null) target.searchParams.set('after', after);
     } else if (sha256 !== null) target.searchParams.set('sha256', sha256);

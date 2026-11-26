@@ -378,3 +378,79 @@ test('Cloud checkout only renders a QR from a verified order for the selected MS
     {...valid,payment:{...valid.payment,expires_at:'2020-01-01T00:00:00Z'}}])
     assert.throws(()=>response(rejected,'CLOUDXML30',scope.mst),/chưa xác nhận/);
 });
+
+test('Web Cloud catalog keeps period coverage unknown while paging sparse or historical results', async () => {
+  const identity = JSON.stringify(['purchase','hddt','1','C26TAA','00000123','0987654321',scope.mst]);
+  const entry = {seq:7,identity,revision:1,sha256:digest,issueDay:'2026-11-25'};
+  const cursor = '2026-11-25.10.'+'a'.repeat(64);
+  const next = '2026-11-26.18.'+'a'.repeat(64);
+  const f = fixture({respond(url) {
+    const params = new URL(url,'https://preview.invalid').searchParams;
+    assert.equal(params.get('view'),'catalog');
+    assert.equal(params.get('from'),'2026-11-01');
+    assert.equal(params.get('to'),'2026-11-30');
+    if (params.get('after') === cursor) return Response.json({items:[],coverage:'unknown',more:true,next});
+    if (params.get('after') === next) return Response.json({items:[],coverage:'unknown',more:false,next:null});
+    assert.equal(params.has('after'),false);
+    return Response.json({items:[entry],coverage:'unknown',more:true,next:cursor});
+  }});
+  const api = f.context.window.AutoTaxCloudXml;
+  const session = async () => ({user:{id:scope.userId},access_token:'fixture-token'});
+  const query = {from:'2026-11-01',to:'2026-11-30'};
+  const first = await api.catalog(scope,query,()=>true,session);
+  assert.equal(first.entries[0].row.issueDay,'2026-11-25');
+  assert.equal(first.entries[0].row.shdon,'00000123');
+  assert.equal(first.coverage,'unknown');
+  const second = await api.catalog(scope,{...query,after:first.next},()=>true,session);
+  assert.equal(second.entries.length,0);
+  assert.equal(second.more,true);
+  assert.equal(second.next,next);
+  const last = await api.catalog(scope,{...query,after:second.next},()=>true,session);
+  assert.equal(last.more,false);
+  assert.equal(last.coverage,'unknown');
+  assert.deepEqual(f.calls,['GET','GET','GET']);
+  assert.equal(f.saved.length,0);
+});
+
+test('Web Cloud catalog rejects asserted coverage, another MST, stale cursor and access loss without Tax fallback', async () => {
+  const query = {from:'2026-11-01',to:'2026-11-30'};
+  const session = async () => ({user:{id:scope.userId},access_token:'fixture-token'});
+  const scenarios = [
+    {coverage:'complete',items:[],next:null,more:false},
+    {coverage:'unknown',items:[],next:'2026-11-01.1.'+'b'.repeat(64),more:true},
+    {coverage:'unknown',items:[{seq:5,revision:1,issueDay:'2026-11-15',sha256:digest,
+      identity:JSON.stringify(['purchase','hddt','1','C26TAA','123','0987654321','1111111111'])}],
+      next:null,more:false},
+  ];
+  for (const page of scenarios) {
+    const f=fixture({respond:()=>Response.json(page)});
+    const start = page.more ? {...query,after:page.next} : query;
+    await assert.rejects(f.context.window.AutoTaxCloudXml.catalog(scope,start,()=>true,session));
+    assert.deepEqual(f.calls,['GET']);
+  }
+  const denied=fixture({respond:()=>new Response(null,{status:403})});
+  await assert.rejects(denied.context.window.AutoTaxCloudXml.catalog(scope,query,()=>true,session),{xmlState:'cloud_denied'});
+  assert.deepEqual(denied.calls,['GET']);
+});
+
+test('Pages forwards the bounded catalog on explicit staging only', async () => {
+  const origin='https://preview.invalid';
+  const calls=[];
+  const env={CLOUD_XML_WEB_ENABLED:'staging-approved',CLOUD_XML_WEB_ORIGIN:origin,
+    CLOUD_XML_CATALOG_WEB_ENABLED:'staging-approved',
+    CLOUD_XML_STORAGE:{fetch:async(url,options)=>{
+      calls.push([url,options.method]);
+      return Response.json({items:[],more:false,next:null,coverage:'unknown'});
+    }},
+  };
+  const request=(base,suffix='&from=2026-11-01&to=2026-11-30')=>
+    new Request(base+'/api/cloud-xml?view=catalog&mst='+scope.mst+suffix,{headers:{Authorization:'Bearer fixture-token'}});
+  const run=(req,params=env)=>onRequest({request:req,env:params});
+  assert.equal((await run(request(origin),{...env,CLOUD_XML_CATALOG_WEB_ENABLED:'disabled'})).status,503);
+  const prod='https://tracuuhoadon.top';
+  assert.equal((await run(request(prod),{...env,CLOUD_XML_WEB_ENABLED:'production-approved',CLOUD_XML_WEB_ORIGIN:prod})).status,503);
+  assert.equal((await run(request(origin,'&from=2026-11-01&to=2027-12-31'))).status,400);
+  assert.equal((await run(request(origin,'&from=2026-11-01&to=2026-11-30&identity=other'))).status,400);
+  assert.deepEqual(await (await run(request(origin))).json(),{items:[],more:false,next:null,coverage:'unknown'});
+  assert.deepEqual(calls,[['https://internal/v1/catalog?mst='+scope.mst+'&from=2026-11-01&to=2026-11-30','GET']]);
+});

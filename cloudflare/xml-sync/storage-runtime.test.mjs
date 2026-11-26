@@ -29,10 +29,12 @@ const xml = Buffer.from(
 const sha = createHash('sha256').update(xml).digest('hex');
 
 // sqlite3.complete_statement keeps trigger bodies intact while splitting D1 migrations.
-const migrationStatements = JSON.parse(execFileSync('python3', ['-c', `
+const migrations = JSON.parse(execFileSync('python3', ['-c', `
 import json, pathlib, sqlite3
-statements = []
-for path in sorted(pathlib.Path.cwd().glob("00[1-9]-*.sql")):
+files = pathlib.Path.cwd()
+migrations = {}
+for path in sorted([*files.glob("00[1-9]-*.sql"), *files.glob("010-*.sql")]):
+    statements = []
     buffer = ""
     for line in path.read_text().splitlines(keepends=True):
         if line.lstrip().startswith("--"):
@@ -43,8 +45,11 @@ for path in sorted(pathlib.Path.cwd().glob("00[1-9]-*.sql")):
             buffer = ""
     if buffer.strip():
         raise ValueError(f"Incomplete migration: {path}")
-print(json.dumps(statements))
+    migrations[path.name] = statements
+print(json.dumps(migrations))
 `], { cwd: root, encoding: 'utf8' }));
+const migrationStatements = Object.entries(migrations).filter(([name]) => !name.startsWith('010-'))
+  .flatMap(([, statements]) => statements);
 
 test('production Workerd uses its own paid MST and bindings', async (t) => {
   const runtime = {
@@ -60,7 +65,7 @@ test('production Workerd uses its own paid MST and bindings', async (t) => {
   const mf = new Miniflare({workers: [
     {...runtime, name: 'production-storage',
       scriptPath: fileURLToPath(new URL('./worker.mjs', import.meta.url)),
-      bindings: {...production, CLOUD_ENABLED: approved},
+      bindings: {...production, CLOUD_ENABLED: approved, CLOUD_XML_CATALOG_ENABLED: 'staging-approved'},
       r2Buckets: ['XML_BUCKET'],
       serviceBindings: {
         CLOUD_GRANTS: 'production-grants',
@@ -92,6 +97,7 @@ test('production Workerd uses its own paid MST and bindings', async (t) => {
   const usage = '/production/v1/usage?mst=' + mst;
   const xmlLookup = '/production/v1/xml?mst=' + mst;
   assert.equal((await request('/v1/usage?mst=' + mst)).status, 503);
+  assert.equal((await request('/production/v1/catalog?mst=' + mst + '&from=2026-11-01&to=2026-11-30')).status, 503);
   assert.equal((await request(usage)).status, 429);
   assert.deepEqual(authPaths, []);
   await db.prepare('UPDATE cloud_budget SET cap_bytes=1000000000').run();
@@ -383,4 +389,97 @@ test('workerd storage and grants round trip with local D1/R2', async (t) => {
   await expectJson(await paidRequest(),403);
   await expectJson(await paidRequest(operatorGrantWorker),403);
   assert.equal(await allocatedVaults(),2);
+});
+
+test('staging catalog limits the date scan, isolates the cursor and keeps period coverage unknown', async t => {
+  let readsBeforeRevocation;
+  const mf = new Miniflare({
+    modulesRoot: root,
+    modules: true,
+    compatibilityDate: '2026-08-06',
+    scriptPath: fileURLToPath(new URL('./worker.mjs', import.meta.url)),
+    d1Databases: {INDEX:'catalog-fixture-index'},
+    r2Buckets: ['XML_BUCKET'],
+    bindings: {CLOUD_ENABLED:'staging-approved',CLOUD_XML_CATALOG_ENABLED:'staging-approved'},
+    serviceBindings: {
+      CLOUD_GRANTS: async request => {
+        const subject = request.headers.get('Authorization')?.slice(7);
+        const {mst:requestedMst,operation} = await request.json();
+        if (!['owner','unrelated'].includes(subject) || requestedMst !== mst ||
+            (operation === 'read' && readsBeforeRevocation !== undefined && readsBeforeRevocation-- <= 0))
+          return new Response(null,{status:403});
+        return Response.json({subject,mst,vaultId:subject,active:true,
+          expiresAt:Date.now()+60_000,operations:['read','write']});
+      },
+      XML_VALIDATOR: request => validator.fetch(request,{XML_VALIDATOR_ENABLED:'staging-approved'}),
+    },
+  });
+  t.after(() => mf.dispose());
+  const db = await mf.getD1Database('INDEX');
+  for (const statements of Object.values(migrations)) {
+    for (const sql of statements) await db.prepare(sql).run();
+  }
+  await db.prepare('UPDATE cloud_budget SET cap_bytes=1000000000').run();
+  await db.prepare('UPDATE cloud_operation_limits SET max_reads=150,max_writes=150,max_r2_reads=300,max_r2_writes=150').run();
+  await db.prepare('UPDATE cloud_resource_limits SET max_requests=200,max_auth_calls=800,max_r2_reads=300,max_r2_writes=150,max_work_bytes=2000000000,max_d1_calls=20000').run();
+  for (const subject of ['owner','unrelated']) {
+    await db.prepare('INSERT INTO vaults(vault_id,mst,enabled,cap_bytes) VALUES (?,?,1,1000000)').bind(subject,mst).run();
+  }
+  const put = (body, revision = 0) => mf.dispatchFetch('https://internal/v1/xml?mst='+mst,{
+    method:'PUT',body,headers:{Authorization:'Bearer owner','Content-Type':'application/xml',
+      'X-Expected-Revision':String(revision)},
+  });
+  const period = 'from=2026-11-01&to=2026-11-30';
+  const catalog = (query = period, subject = 'owner', activeMst = mst) => mf.dispatchFetch(
+    'https://internal/v1/catalog?mst='+activeMst+'&'+query,{headers:{Authorization:'Bearer '+subject}},
+  );
+  const emptyPage = {items:[],next:null,more:false,coverage:'unknown'};
+  const json = async (response,status=200) => {
+    const result = await response.json();
+    assert.equal(response.status,status,JSON.stringify(result));
+    return result;
+  };
+
+  assert.deepEqual(await json(await catalog()),emptyPage);
+  await json(await put(xml),201);
+  assert.equal((await json(await catalog())).items[0].issueDay,'2026-11-25');
+  // Reproduce a published revision from before the date index migration.
+  await db.prepare('UPDATE revisions SET issue_day=NULL WHERE sha256=?').bind(sha).run();
+  assert.deepEqual(await json(await catalog()),emptyPage);
+  assert.equal((await json(await put(xml))).state,'unchanged');
+  assert.equal((await json(await catalog())).items[0].issueDay,'2026-11-25');
+
+  const corrected = Buffer.from(xml.toString().replace('2026-11-25','2026-11-26'));
+  await json(await put(corrected,1),201);
+  assert.deepEqual(await json(await catalog('from=2026-11-25&to=2026-11-25')),emptyPage);
+  const latest = await json(await catalog());
+  assert.equal(latest.items[0].revision,2);
+  assert.equal(latest.items[0].issueDay,'2026-11-26');
+
+  for (let i=0;i<34;i+=4) {
+    await Promise.all(Array.from({length:Math.min(4,34-i)},async (_,offset)=>{
+      const serial=String(1000+i+offset).padStart(8,'0');
+      await json(await put(Buffer.from(xml.toString().replace('00000123',serial))),201);
+    }));
+  }
+  const r2Reads = () => db.prepare('SELECT SUM(r2_reads) AS reads FROM cloud_operation_usage').first('reads');
+  const before = await r2Reads();
+  const first = await json(await catalog());
+  assert.equal(first.more,true);
+  assert.equal(first.coverage,'unknown');
+  assert.equal(first.items.length,31); // The bounded scan includes one superseded revision.
+  const cursor = encodeURIComponent(first.next);
+  const second = await json(await catalog(period+'&after='+cursor));
+  assert.equal(second.more,false);
+  assert.equal(second.items.length,4);
+  assert.equal(new Set([...first.items,...second.items].map(item=>item.identity)).size,35);
+  assert.deepEqual(await json(await catalog(period,'unrelated')),emptyPage);
+  await json(await catalog(period+'&after='+cursor,'unrelated'),400);
+  await json(await catalog('from=2026-11-01&to=2026-11-29&after='+cursor),400);
+  await json(await catalog('from=2026-02-30&to=2026-03-01'),400);
+  await json(await catalog('from=2026-01-01&to=2026-11-30'),400);
+  await json(await catalog(period,'owner','1111111111'),403);
+  readsBeforeRevocation = 1;
+  await json(await catalog(),403);
+  assert.equal(await r2Reads(),before);
 });

@@ -2,6 +2,7 @@ import {assertGrant,invoiceLookupRanges,invoiceIdentity,MAX_XML_BYTES} from './p
 import {admitOperation} from './budget.mjs';
 import {admitResource} from './resource-budget.mjs';
 import {cloudDeployment} from './deployment.mjs';
+import {isCalendarDay,parseCatalogQuery,readCatalogPage} from './catalog.mjs';
 const json=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 const failure=(code,status)=>Object.assign(Error(code),{status});
 const hex=bytes=>Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');
@@ -26,6 +27,8 @@ async function grant(env,req,mst,operation){
  return g;
 }
 const stmt=(env,sql,...args)=>env.INDEX.prepare(sql).bind(...args);
+const catalogEnabled=env=>cloudDeployment(env.CLOUD_ENVIRONMENT)?.approval==='staging-approved'&&
+ env.CLOUD_XML_CATALOG_ENABLED==='staging-approved';
 async function vault(env,g,mst){
  const v=await stmt(env,'SELECT cap_bytes,allocated_bytes FROM vaults WHERE vault_id=? AND mst=? AND enabled=1',g.vaultId,mst).first();
  if(!v)throw failure('cloud_access_denied',403);
@@ -43,7 +46,7 @@ async function validate(env,bytes,mst){
  if(!r.ok)throw failure('validator_unavailable',503);
  const row=await r.json();
  if(!row||!((row.kind==='purchase'&&String(row.nmmst)===mst)||(row.kind==='sold'&&String(row.nbmst)===mst)))throw failure('invoice_mst_mismatch',403);
- try{return invoiceIdentity(row)}catch{throw failure('invalid_invoice_identity',400)}
+ try{return {identity:invoiceIdentity(row),issueDay:row.issueDay}}catch{throw failure('invalid_invoice_identity',400)}
 }
 async function upload(req,env,g,mst){
  const rev=req.headers.get('X-Expected-Revision');
@@ -52,10 +55,16 @@ async function upload(req,env,g,mst){
  if(!/^application\/(?:xml|octet-stream)(?:;|$)/i.test(req.headers.get('Content-Type')||''))throw failure('xml_content_type_required',415);
  const bytes=await bounded(req.body,MAX_XML_BYTES);
  if(!bytes.length)throw failure('invalid_xml',400);
- const identity=await validate(env,bytes,mst),sha=await digest(bytes);
+ const {identity,issueDay}=await validate(env,bytes,mst),sha=await digest(bytes);
+ const indexDate=catalogEnabled(env);
+ if(indexDate&&!isCalendarDay(issueDay))throw failure('validator_issue_day_unavailable',503);
  const lookupLatest=()=>stmt(env,'SELECT revision,sha256 FROM revisions WHERE vault_id=? AND mst=? AND identity=? ORDER BY revision DESC LIMIT 1',g.vaultId,mst,identity).first();
+ const recordDay=revision=>stmt(env,`UPDATE revisions SET issue_day=?
+  WHERE vault_id=? AND mst=? AND identity=? AND revision=? AND sha256=? AND issue_day IS NULL`,
+  issueDay,g.vaultId,mst,identity,revision,sha);
  const unchanged=async revision=>{
   const again=await grant(env,req,mst,'write');if(again.subject!==g.subject||again.vaultId!==g.vaultId)throw failure('cloud_access_denied',403);
+  if(indexDate)await recordDay(revision).run();
   return json({state:'unchanged',identity,sha256:sha,revision});
  };
  const latest=await lookupLatest();
@@ -106,7 +115,9 @@ async function upload(req,env,g,mst){
  const verified=await grant(env,req,mst,'write');
  if(verified.vaultId!==g.vaultId||verified.subject!==g.subject)throw failure('cloud_access_denied',403);
  // Concurrent identical retries may finalize once; require an exact published revision on readback.
- await stmt(env,"UPDATE uploads SET state='ready' WHERE id=? AND state='pending'",id).run();
+ const finalize=stmt(env,"UPDATE uploads SET state='ready' WHERE id=? AND state='pending'",id);
+ if(indexDate)await env.INDEX.batch([finalize,recordDay(Number(rev)+1)]);
+ else await finalize.run();
  const published=await stmt(env,'SELECT sha256 FROM revisions WHERE vault_id=? AND mst=? AND identity=? AND revision=?',g.vaultId,mst,identity,Number(rev)+1).first();
  if(published?.sha256!==sha)throw failure('finalization_unverified',503);
  const usage=await vault(env,g,mst);
@@ -115,15 +126,30 @@ async function upload(req,env,g,mst){
 async function handle(req,env,url,path){
  try{
   const mst=url.searchParams.get('mst')||'';
-  const operation=req.method==='PUT'&&path==='/v1/xml'?'write':req.method==='GET'&&['/v1/manifest','/v1/xml','/v1/usage'].includes(path)?'read':null;
+  const catalog=path==='/v1/catalog';
+  if(catalog&&!catalogEnabled(env))throw failure('cloud_catalog_disabled',503);
+  const operation=req.method==='PUT'&&path==='/v1/xml'?'write':req.method==='GET'&&['/v1/manifest','/v1/xml','/v1/usage','/v1/catalog'].includes(path)?'read':null;
   const validMst=/^(?:[0-9]{10}|[0-9]{12}|[0-9]{13})$/.test(mst);
   const resourceKind=!operation||!validMst?'invalid':operation==='write'?'write':path==='/v1/xml'?'xml':'read';
   if(!await admitResource(env,resourceKind))throw failure('cloud_resource_budget',429);
   if(!validMst)throw failure('invalid_mst',400);
   if(!operation)throw failure('not_found',404);
+  const period=catalog?parseCatalogQuery(url.searchParams):null;
+  if(catalog&&!period)throw failure('invalid_catalog_query',400);
   const g=await grant(env,req,mst,operation),v=await vault(env,g,mst);
   if(!await admitOperation(env,path,operation))throw failure('cloud_operation_budget',429);
   if(operation==='write')return await upload(req,env,g,mst);
+  const verifyReadGrant=async()=>{
+   const verified=await grant(env,req,mst,'read');
+   if(verified.subject!==g.subject||verified.vaultId!==g.vaultId)throw failure('cloud_access_denied',403);
+  };
+  if(catalog){
+   const scope=await digest(new TextEncoder().encode(JSON.stringify([g.subject,g.vaultId,mst,period.from,period.to])));
+   if(period.scope!==null&&period.scope!==scope)throw failure('catalog_cursor_scope_mismatch',400);
+   const page=await readCatalogPage(env.INDEX,g.vaultId,mst,period,scope);
+   await verifyReadGrant();
+   return json(page);
+  }
   if(path==='/v1/usage'){const verified=await grant(env,req,mst,'read');if(verified.subject!==g.subject||verified.vaultId!==g.vaultId)throw failure('cloud_access_denied',403);return json({allocatedBytes:v.allocated_bytes,limitBytes:v.cap_bytes,warning:v.allocated_bytes>=v.cap_bytes*.9});}
   if(path==='/v1/manifest'){
    const after=url.searchParams.get('after')||'0';if(!/^\d+$/.test(after)||!Number.isSafeInteger(Number(after)))throw failure('invalid_cursor',400);
@@ -137,10 +163,6 @@ async function handle(req,env,url,path){
    return json({items,next:items.at(-1)?.seq??Number(after),more:result.results.length>limit,...source});
   }
   const hash=url.searchParams.get('sha256'),requestedIdentity=url.searchParams.get('identity');
-  const verifyReadGrant=async()=>{
-   const verified=await grant(env,req,mst,'read');
-   if(verified.subject!==g.subject||verified.vaultId!==g.vaultId)throw failure('cloud_access_denied',403);
-  };
   let o;
   if(requestedIdentity!==null){
    if(hash!==null)throw failure('ambiguous_xml_lookup',400);

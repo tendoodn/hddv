@@ -31,6 +31,14 @@ The verified-payment path uses `cloud-checkout.staging.sql` on the isolated Supa
 
 Use `AUTOTAX_CLOUD_XML_CHECKOUT_STAGING=1` only for the protected Cloud XML pilot build to test the Web checkout controls. The build guard rejects a production build with this flag. For a paid-grant Worker pilot also set `CLOUD_PAID_XML_ORDERS=staging-approved` and `CLOUD_PERSONAL_PROVISIONING=staging-approved` after D1 migration 009. The Worker accepts only current, MST-scoped paid snapshots, keeps newer versions on retries, and extends the same paid vault. Keep billing and all pilot switches closed outside the fixture. Confirm prices and do interactive device acceptance before release.
 
+### Saved XML by issue date
+
+Apply `010-issue-date-index.sql` to the isolated staging D1 after migrations 001–009. Deploy the updated structural validator before enabling the catalog. It returns the calendar day from `TTChung/NLap`. The storage Worker records that day atomically with publication of a new revision when `CLOUD_XML_CATALOG_ENABLED=staging-approved`. Existing revisions remain undated until an authorized exact replay of the same XML fills the date. This migration does not scan R2.
+
+On the same Access-protected Pages preview, `CLOUD_XML_CATALOG_WEB_ENABLED=staging-approved` enables `GET /api/cloud-xml?view=catalog&mst=...&from=YYYY-MM-DD&to=YYYY-MM-DD` for an authorized Cloud MST. Keep it separate from the existing Pages XML runtime flag and storage Worker flag. The response reports at most 32 indexed results per page, with a maximum inclusive date window of 92 days. Pass `next` as `after` only for the same account, vault, MST and period. An empty page can still have a continuation where historical revisions were skipped. Start over from page one for a fresh listing after concurrent updates.
+
+The response reports `coverage: "unknown"`. It lists current saved revisions with verified issue-date metadata and a ready object entry in D1. It does not read R2, establish XML availability after storage faults, or establish whether the period contains other invoices. Continue to verify exact identity, checksum and live permission when downloading a listed original. Never use an empty or failed catalog to infer a Cloud miss, skip a required Tax refresh, or fetch XML from Tax. The Web API helper is available for later list integration. Both catalog flags default off, and the catalog endpoint rejects production requests even if a staging flag is supplied.
+
 Use a dedicated private staging bucket for AutoTax. If the existing `/tp` workload uses the same Cloudflare account, read combined Standard storage and operations usage before setting any nonzero AutoTax limits. The account's 10 GB-month and free operation allowance are shared by its buckets. Size the pilot for the verified remaining allocation and the approved budget.
 
 ## Local storage round trip

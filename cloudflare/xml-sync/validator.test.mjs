@@ -4,7 +4,7 @@ import validator,{deriveInvoice} from './validator.mjs';
 const mst='0123456789',seller='0987654321';
 const xml=(series='C26TAA',buyer=mst,s=seller,number='00000123')=>'<HDon><DLHDon Id="fixture"><TTChung><KHMSHDon>1</KHMSHDon><KHHDon>'+series+'</KHHDon><SHDon>'+number+'</SHDon><NLap>2026-11-25</NLap></TTChung><NDHDon><NBan><MST>'+s+'</MST><Ten>Hàng &amp; hóa</Ten></NBan><NMua><MST>'+buyer+'</MST></NMua><DSHHDVu/><TToan/></NDHDon></DLHDon></HDon>';
 const parse=(s,m=mst)=>deriveInvoice(new TextEncoder().encode(s),m);
-test('purchase identity exact paths, preserves invoice number and MST leading zeros',()=>assert.deepEqual(parse(xml()),{kind:'purchase',form:'hddt',khmshdon:'1',khhdon:'C26TAA',shdon:'00000123',nbmst:seller,nmmst:mst}));
+test('purchase identity and issue date come from exact paths, preserving invoice number and MST leading zeros',()=>assert.deepEqual(parse(xml()),{kind:'purchase',form:'hddt',khmshdon:'1',khhdon:'C26TAA',shdon:'00000123',nbmst:seller,nmmst:mst,issueDay:'2026-11-25'}));
 test('machine receipt derives form from actual series',()=>assert.equal(parse(xml('C26MAA')).form,'mtt'));
 test('sold invoice may have no buyer MST; branch MST normalized',()=>{assert.equal(parse(xml('C26TAA','',mst)).kind,'sold');assert.equal(parse(xml('C26TAA','0123456789-001'),'0123456789001').nmmst,'0123456789001')});
 test('wrong party and ambiguous self invoice rejected',()=>{assert.throws(()=>parse(xml('C26TAA','1111111111')));assert.throws(()=>parse(xml('C26TAA',mst,mst)))});

@@ -6,6 +6,7 @@
   const mstPattern = /^(?:\d{10}|\d{12}|\d{13})$/;
   const shaPattern = /^[a-f0-9]{64}$/;
   const manifestSize = 8;
+  const catalogSize = 32;
   const identityFields = ['kind', 'form', 'khmshdon', 'khhdon', 'shdon', 'nbmst', 'nmmst'];
   const text = value => String(value ?? '').trim();
   const normalizedMst = value => text(value).replace(/^(\d{10})-(\d{3})$/, '$1$2');
@@ -110,6 +111,17 @@
       throw error('XML Cloud không vượt qua kiểm tra dữ liệu hóa đơn.', 'cloud_integrity');
     }
   }
+  function rowFromStoredIdentity(identity, mst) {
+    const invalid = () => error('Định danh XML Cloud không hợp lệ.', 'cloud_integrity');
+    if (typeof identity !== 'string' || identity.length > 2048) throw invalid();
+    let key;
+    try { key = JSON.parse(identity); } catch { throw invalid(); }
+    if (!Array.isArray(key) || key.length !== identityFields.length || key.some(part => typeof part !== 'string'))
+      throw invalid();
+    const row = Object.fromEntries(identityFields.map((field, index) => [field, key[index]]));
+    invoiceKey(row, mst);
+    return row;
+  }
   async function manifest(scope, after, current, getSession) {
     const params = new URLSearchParams({mst: scope.mst, view: 'manifest', after: String(after)});
     const response = await request(scope, current, getSession, params, {method: 'GET'});
@@ -124,19 +136,60 @@
         (page.more && page.items.length !== manifestSize))
       throw error('Danh sách XML Cloud không hợp lệ.', 'cloud_integrity');
     const entries = page.items.map(item => {
-      if (!Number.isSafeInteger(item?.seq) || item.seq <= cursor || !shaPattern.test(item?.sha256 || '') ||
-          typeof item.identity !== 'string' || item.identity.length > 2048)
+      if (!Number.isSafeInteger(item?.seq) || item.seq <= cursor || !shaPattern.test(item?.sha256 || ''))
         throw error('Danh sách XML Cloud không hợp lệ.', 'cloud_integrity');
       cursor = item.seq;
-      const key = JSON.parse(item.identity);
-      if (!Array.isArray(key) || key.length !== identityFields.length || key.some(part => typeof part !== 'string'))
-        throw error('Định danh XML Cloud không hợp lệ.', 'cloud_integrity');
-      const row = Object.fromEntries(identityFields.map((field, index) => [field, key[index]]));
-      invoiceKey(row, scope.mst);
+      const row = rowFromStoredIdentity(item.identity, scope.mst);
       return {row, sha256: item.sha256, seq: item.seq};
     });
     if (page.next !== cursor) throw error('Vị trí tải tiếp XML Cloud không hợp lệ.', 'cloud_integrity');
     return {entries, next: cursor, more: page.more, source: page.source};
+  }
+  function catalogCursor(value) {
+    const match = typeof value === 'string' && /^(\d{4}-\d{2}-\d{2})\.([1-9]\d{0,15})\.([a-f0-9]{64})$/.exec(value);
+    if (!match || !Number.isSafeInteger(Number(match[2]))) return null;
+    return {day: match[1], seq: Number(match[2]), scope: match[3]};
+  }
+  const catalogDay = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+    Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0,10) === value;
+  const compareCatalogPosition = (left, right) =>
+    left.day === right.day ? left.seq - right.seq : left.day < right.day ? -1 : 1;
+  async function catalog(scope, {from, to, after = null}, current, getSession) {
+    const invalid = () => error('Danh sách XML Cloud theo kỳ không hợp lệ.', 'cloud_integrity');
+    const start = after === null ? {day: from, seq: 0} : catalogCursor(after);
+    if (!catalogDay(from) || !catalogDay(to) || from > to || !start || !catalogDay(start.day) ||
+        start.day < from || start.day > to)
+      throw invalid();
+    const params = new URLSearchParams({mst: scope.mst, view: 'catalog', from, to});
+    if (after !== null) params.set('after', after);
+    const response = await request(scope, current, getSession, params, {method: 'GET'});
+    if ([401, 403].includes(response.status)) throw error('MST chưa có quyền Cloud.', 'cloud_denied', response.status);
+    if (!response.ok || !/^application\/json(?:;|$)/i.test(response.headers.get('Content-Type') || ''))
+      throw error('Chưa đọc được danh sách XML Cloud theo kỳ.', 'cloud_unavailable', response.status);
+    const page = await response.json().catch(() => null);
+    checkScope(current);
+    if (!page || page.coverage !== 'unknown' || typeof page.more !== 'boolean' ||
+        (!page.more && page.next !== null) || !Array.isArray(page.items) || page.items.length > catalogSize)
+      throw invalid();
+    let position = start;
+    const entries = page.items.map(item => {
+      if (!catalogDay(item?.issueDay) || item.issueDay < from || item.issueDay > to ||
+          !Number.isSafeInteger(item.seq) || item.seq < 1 ||
+          !Number.isSafeInteger(item.revision) || item.revision < 1 || !shaPattern.test(item.sha256 || ''))
+        throw invalid();
+      const next = {day: item.issueDay, seq: item.seq};
+      if (compareCatalogPosition(next, position) <= 0) throw invalid();
+      position = next;
+      const {identity, sha256, seq, revision, issueDay} = item;
+      return {identity, sha256, seq, revision, row: {...rowFromStoredIdentity(identity, scope.mst), issueDay}};
+    });
+    if (page.more) {
+      const next = catalogCursor(page.next);
+      if (!next || !catalogDay(next.day) || next.day < from || next.day > to ||
+          compareCatalogPosition(next, start) <= 0 || compareCatalogPosition(next, position) < 0 ||
+          (start.scope && next.scope !== start.scope)) throw invalid();
+    }
+    return {entries, next: page.next, more: page.more, coverage: page.coverage};
   }
   async function recover(scope, current, getSession, cache, parse) {
     const checkpoint = await cache.getCloudCursor(scope);
@@ -229,5 +282,5 @@
     return true;
   }
   const identity = (scope, row) => JSON.stringify(invoiceKey(row, scope.mst));
-  window.AutoTaxCloudXml = Object.freeze({identity, restore, upload, recover, usage, openUsage});
+  window.AutoTaxCloudXml = Object.freeze({identity, restore, upload, recover, catalog, usage, openUsage});
 })();

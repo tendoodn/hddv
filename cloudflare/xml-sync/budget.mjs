@@ -5,7 +5,7 @@ export async function admitOperation(env,path,operation,now=Date.now()){
  if(!Number.isFinite(now)||!env.INDEX)throw Error('budget_unavailable');
  let cost;
  if(operation==='write'&&path==='/v1/xml')cost=[0,1,2,1];
- else if(operation==='read'&&['/v1/usage','/v1/manifest','/v1/xml'].includes(path))cost=[1,0,path==='/v1/xml'?1:0,0];
+ else if(operation==='read'&&['/v1/usage','/v1/manifest','/v1/catalog','/v1/xml'].includes(path))cost=[1,0,path==='/v1/xml'?1:0,0];
  else throw Error('budget_invalid_operation');
  const day=new Date(now).toISOString().slice(0,10);
  const row=await env.INDEX.prepare(SQL).bind(day,...cost,now,...cost).first();

@@ -5,7 +5,8 @@
   "workers_dev": false,
   "preview_urls": false,
   "vars": {
-    "CLOUD_ENABLED": "disabled"
+    "CLOUD_ENABLED": "disabled",
+    "CLOUD_XML_CATALOG_ENABLED": "disabled"
   },
   "d1_databases": [
     {

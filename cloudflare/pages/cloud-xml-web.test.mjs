@@ -245,7 +245,7 @@ test('Pages forwards a scoped usage read without R2 or XML parameters', async ()
     }}};
   const url = origin + '/api/cloud-xml?mst=' + scope.mst + '&view=usage';
   const headers = {Authorization: 'Bearer fixture-token'};
-  const valid = await onRequest({request: new Request(url, {headers}), env});
+  const valid = await onRequest({request: new Request(url + '&from=ignored', {headers}), env});
   assert.equal(valid.status, 200);
   assert.equal(valid.headers.get('Cache-Control'), 'no-store');
   assert.equal((await onRequest({request: new Request(url + '&identity=unexpected', {headers}), env})).status, 400);

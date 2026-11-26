@@ -33,7 +33,7 @@ export async function onRequest({request, env}) {
   const period = catalog ? parseCatalogQuery(url.searchParams) : null;
   if (!/^(?:\d{10}|\d{12}|\d{13})$/.test(mst) ||
       (view !== null && ((!usage && !manifest && !catalog) || method !== 'GET' || url.searchParams.has('identity') || sha256 !== null)) ||
-      (catalog ? !period : url.searchParams.has('from') || url.searchParams.has('to')) ||
+      (catalog && !period) ||
       (after !== null && !catalog && (!manifest || !/^\d{1,16}$/.test(after) || !Number.isSafeInteger(Number(after)))) ||
       (sha256 !== null && (method !== 'GET' || url.searchParams.has('identity') || !/^[a-f0-9]{64}$/.test(sha256))) ||
       (method === 'GET' && view === null && sha256 === null && (!identity || identity.length > 2048))) {

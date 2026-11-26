@@ -91,6 +91,45 @@
    label.textContent=theme.textContent||'Chế độ tối';
    theme.replaceChildren(label);
  };
+ // Device-only visibility: an installed extension is independent of its login.
+ const extension=$('extensionHeaderDownloadBtn'),shortcut=$('appsHeaderDownloadBtn');
+ const mobileDevice=()=>navigator.userAgentData?.mobile===true||
+  /Android|iPhone|iPad|iPod|Windows Phone|Mobile/i.test(navigator.userAgent)||
+  (navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ const pwa=()=>navigator.standalone===true||/AutoTaxApp\//i.test(navigator.userAgent)||
+  ['standalone','fullscreen','minimal-ui','window-controls-overlay'].some(mode=>matchMedia('(display-mode: '+mode+')').matches);
+ let extensionInstalled=false;
+ function syncDeviceTools(){
+  if(extension){
+   extension.hidden=mobileDevice()||extensionInstalled;
+   if(extension.hidden)extension.style.setProperty('display','none','important');
+   else extension.style.removeProperty('display');
+   if(!extension.querySelector('.at-side-copy')){
+    const span=document.createElement('span');span.className='at-side-copy';span.textContent=extension.textContent.trim()||'Tải Extension Chrome';extension.replaceChildren(span);
+   }
+  }
+  if(shortcut&&pwa()){shortcut.hidden=true;shortcut.style.setProperty('display','none','important');}
+  scheduleTools();
+ }
+ function detectInstalled(){
+  if(mobileDevice()){syncDeviceTools();return;}
+  try{
+   const runtime=window.chrome?.runtime;
+   if(runtime?.sendMessage)runtime.sendMessage('mkiaplokedmdchiblhfgjgopbfnibhij',{type:'autotax-issuer-external-ping'},result=>{
+    if(runtime.lastError)return;
+    if(result?.installed===true&&result?.ok===true){extensionInstalled=true;syncDeviceTools();}
+   });
+  }catch{}
+  // Passive existing bridge state is enough to detect installation, even signed out.
+  window.postMessage({source:'autotax-web-auth-v1',type:'hello'},location.origin);
+ }
+ window.addEventListener('message',event=>{
+  if(event.source!==window||event.origin!==location.origin||event.data?.source!=='autotax-extension-auth-v1'||event.data?.type!=='state')return;
+  extensionInstalled=true;syncDeviceTools();
+ });
+ for(const mode of ['standalone','fullscreen','minimal-ui','window-controls-overlay'])matchMedia('(display-mode: '+mode+')').addEventListener?.('change',syncDeviceTools);
+ window.addEventListener('pageshow',detectInstalled);
+ window.addEventListener('appinstalled',syncDeviceTools);
  const measureTools=()=>{
    toolMeasureScheduled=false;
    ensureThemeLabel();
@@ -126,7 +165,7 @@
  settings?.addEventListener('toggle',scheduleTools);
  document.addEventListener('autotax-shortcut-installed',scheduleTools);
  document.fonts?.ready?.then(scheduleTools).catch(()=>{});
- scheduleTools();
+ syncDeviceTools();detectInstalled();
 
    // Only accounts owning an active MST package see the sidebar sharing entry.
  // Invitation membership alone never grants access to this menu.

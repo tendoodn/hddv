@@ -178,7 +178,7 @@ test('Sidebar geometry and 2x2 controls have one definition, no icon glyphs',()=
  for(const page of ['index.html','lite/index.html']){
   const html=read(page);
   assert.equal((html.match(/id="atSideDownloadBundle"/g)||[]).length,1);
-  assert.ok(html.includes('sidebar-avatar-v24.css?v=20261124-mobile-r107'));
+  assert.ok(html.includes('sidebar-avatar-v24.css?v=20261126-r133'));
   assert.ok(html.includes(releaseAsset('sidebar-avatar-v24.js')));
   assert.ok(html.includes('title="Mua gói sử dụng"'));
   assert.ok(html.includes('>Tạo Shortcut</span>'));
@@ -207,7 +207,7 @@ test('Greeting retains original size with no appended override',()=>{
  assert.ok(!css.includes('margin:10px 0 4px!important'));
  assert.equal(css.split('html.at-workspace-route:not(.autotax-auth-gated) #atSidebar .at-side-greeting{').length-1,0);
  for(const page of ['index.html','lite/index.html'])
-  assert.ok(read(page).includes('sidebar-avatar-v24.css?v=20261124-mobile-r107'));
+  assert.ok(read(page).includes('sidebar-avatar-v24.css?v=20261126-r133'));
 });
 
 test('R85a one chevron only, no retired inner hamburger',()=>{
@@ -749,4 +749,14 @@ test('R131 shared vault uses AutoTax account password and isolates tax inputs',(
  assert.ok(js.includes('unlockCurrentAccount'));assert.ok(css.includes('-webkit-text-security:disc'));assert.ok(css.includes('width:min(1140px,calc(100vw - 24px))'));
  const status=new Function(js.slice(js.indexOf('function cloudLabel('),js.indexOf('function measureCloudListNames('))+';return cloudLabel')();
  assert.equal(status({})[1],'unknown');assert.equal(status({cloud_status:{code:'synced'}})[1],'synced');assert.equal(status({cloud_status:{code:'grace'}})[1],'grace');assert.equal(status({cloud_status:{code:'unsynced'}})[1],'unsynced');new Function(js);
+ });
+
+ test('R133 device controls and explicit bulk selection',()=>{
+ const js=read('web/sidebar-avatar-v24.js'),css=read('web/sidebar-avatar-v24.css'),ledger=read('web/invoice-ledger-v1.js');
+ assert.ok(js.includes('extension.hidden=mobileDevice()||extensionInstalled'));
+ assert.ok(js.includes('autotax-issuer-external-ping'));
+ assert.ok(js.includes('shortcut&&pwa()'));
+ assert.ok(css.includes('#extensionHeaderDownloadBtn)[hidden]'));
+ assert.equal(ledger.split('Vui lòng chọn ít nhất 1 hóa đơn trước.').length-1,2);
+ new Function(js);new Function(ledger);
  });

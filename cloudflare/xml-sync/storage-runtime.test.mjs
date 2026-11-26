@@ -13,7 +13,8 @@ const owner = '12345678-1234-1234-1234-123456789abc';
 const unrelated = '12345678-1234-1234-1234-123456789abd';
 const member = '12345678-1234-1234-1234-123456789abe';
 const group = '12345678-1234-1234-1234-123456789abf';
-const subjects = new Map([['owner', owner], ['unrelated', unrelated], ['member', member]]);
+const subscriber = '12345678-1234-1234-1234-123456789ac0';
+const subjects = new Map([['owner', owner], ['unrelated', unrelated], ['member', member], ['subscriber', subscriber]]);
 const index = { INDEX: 'fixture-index' };
 const xml = Buffer.from(
   '<?xml version="1.0" encoding="UTF-8"?>\r\n' +
@@ -28,7 +29,7 @@ const sha = createHash('sha256').update(xml).digest('hex');
 const migrationStatements = JSON.parse(execFileSync('python3', ['-c', `
 import json, pathlib, sqlite3
 statements = []
-for path in sorted(pathlib.Path.cwd().glob("00[1-6]-*.sql")):
+for path in sorted(pathlib.Path.cwd().glob("00[1-8]-*.sql")):
     buffer = ""
     for line in path.read_text().splitlines(keepends=True):
         if line.lstrip().startswith("--"):
@@ -44,6 +45,7 @@ print(json.dumps(statements))
 
 test('workerd storage and grants round trip with local D1/R2', async (t) => {
   let ownerRightsBeforeRevocation;
+  let subscriberAllowed = true;
   let redirectService;
   const redirect = () => Response.redirect('https://redirect.invalid/', 307);
   const authOrigin = 'https://vzunqerkttcctnxzmfot.supabase.co';
@@ -69,6 +71,7 @@ test('workerd storage and grants round trip with local D1/R2', async (t) => {
     }
     assert.equal(url.pathname, '/rest/v1/rpc/autotax_cloud_personal_allowed_v1');
     assert.deepEqual(await request.json(), { p_mst: mst });
+    if (account === 'subscriber') return Response.json(subscriberAllowed);
     const revoked = account === 'owner' && ownerRightsBeforeRevocation !== undefined &&
       ownerRightsBeforeRevocation-- <= 0;
     return Response.json(!revoked);
@@ -100,6 +103,7 @@ test('workerd storage and grants round trip with local D1/R2', async (t) => {
         d1Databases: index,
         bindings: {
           CLOUD_GRANTS_ENABLED: 'staging-approved',
+          CLOUD_PERSONAL_PROVISIONING: 'staging-approved',
           CLOUD_SHARED_ENABLED: 'staging-approved',
           SUPABASE_PUBLISHABLE_KEY: 'fixture-publishable-key',
         },
@@ -233,4 +237,31 @@ test('workerd storage and grants round trip with local D1/R2', async (t) => {
   const paddedDifferently = Buffer.from(xml.toString().replace('00000123', '00123'));
   await expectJson(await request('xml', { body: paddedDifferently }), 201);
   assert.equal((await expectJson(await request('xml', { query: byIdentity }), 409)).error, 'ambiguous_invoice_identity');
+
+  const subscriberGrant = () => db.prepare('SELECT * FROM cloud_grants WHERE subject=? AND mst=?').bind(subscriber,mst).first();
+  const allocatedVaults = () => db.prepare("SELECT COUNT(*) AS count FROM vaults WHERE vault_id GLOB 'auto-xml-*'").first('count');
+  const subscriberUsage = () => request('usage', {account:'subscriber'});
+  await expectJson(await subscriberUsage(), 403);
+  const now=Date.now();
+  await db.prepare('INSERT INTO cloud_personal_entitlements VALUES (?,?,1,?,?,131072)').bind(subscriber,mst,now+30000,now+60000).run();
+  await expectJson(await subscriberUsage(), 403);
+  await db.prepare('UPDATE cloud_personal_entitlements SET starts_at=?,expires_at=? WHERE subject=?').bind(now-1000,now-10,subscriber).run();
+  await expectJson(await subscriberUsage(), 403);
+  await db.prepare('UPDATE cloud_personal_entitlements SET expires_at=? WHERE subject=?').bind(now+60000,subscriber).run();
+  subscriberAllowed=false;
+  await expectJson(await subscriberUsage(), 403);
+  assert.equal(await allocatedVaults(),0);
+  subscriberAllowed=true;
+  const firstAccess=await Promise.all([subscriberUsage(),subscriberUsage()]);
+  for(const res of firstAccess)assert.deepEqual(await expectJson(res,200),{allocatedBytes:0,limitBytes:131072,warning:false});
+  const created=await subscriberGrant();
+  assert.match(created.vault_id,/^auto-xml-/);
+  assert.equal(await allocatedVaults(),1);
+  await db.prepare('UPDATE cloud_personal_entitlements SET active=0 WHERE subject=?').bind(subscriber).run();
+  await expectJson(await subscriberUsage(),403);
+  await db.prepare('UPDATE cloud_personal_entitlements SET active=1 WHERE subject=?').bind(subscriber).run();
+  await db.prepare('UPDATE cloud_grants SET active=0 WHERE subject=?').bind(subscriber).run();
+  await expectJson(await subscriberUsage(),403);
+  assert.equal((await subscriberGrant()).vault_id,created.vault_id);
+  assert.equal(await allocatedVaults(),1);
 });

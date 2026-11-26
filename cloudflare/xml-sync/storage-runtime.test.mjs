@@ -14,7 +14,10 @@ const unrelated = '12345678-1234-1234-1234-123456789abd';
 const member = '12345678-1234-1234-1234-123456789abe';
 const group = '12345678-1234-1234-1234-123456789abf';
 const subscriber = '12345678-1234-1234-1234-123456789ac0';
-const subjects = new Map([['owner', owner], ['unrelated', unrelated], ['member', member], ['subscriber', subscriber]]);
+const customer = '12345678-1234-1234-1234-123456789ac1';
+const subjects = new Map([
+  ['owner', owner], ['unrelated', unrelated], ['member', member], ['subscriber', subscriber], ['customer', customer],
+]);
 const index = { INDEX: 'fixture-index' };
 const xml = Buffer.from(
   '<?xml version="1.0" encoding="UTF-8"?>\r\n' +
@@ -29,7 +32,7 @@ const sha = createHash('sha256').update(xml).digest('hex');
 const migrationStatements = JSON.parse(execFileSync('python3', ['-c', `
 import json, pathlib, sqlite3
 statements = []
-for path in sorted(pathlib.Path.cwd().glob("00[1-8]-*.sql")):
+for path in sorted(pathlib.Path.cwd().glob("00[1-9]-*.sql")):
     buffer = ""
     for line in path.read_text().splitlines(keepends=True):
         if line.lstrip().startswith("--"):
@@ -46,6 +49,7 @@ print(json.dumps(statements))
 test('workerd storage and grants round trip with local D1/R2', async (t) => {
   let ownerRightsBeforeRevocation;
   let subscriberAllowed = true;
+  let paidSnapshot = null;
   let redirectService;
   const redirect = () => Response.redirect('https://redirect.invalid/', 307);
   const authOrigin = 'https://vzunqerkttcctnxzmfot.supabase.co';
@@ -64,6 +68,11 @@ test('workerd storage and grants round trip with local D1/R2', async (t) => {
       return Response.json({ id: subject, email_confirmed_at: '2026-11-25T00:00:00Z' });
     }
     assert.equal(request.method, 'POST');
+    if (url.pathname === '/rest/v1/rpc/autotax_cloud_paid_snapshot_v1') {
+      assert.equal(account, 'customer');
+      assert.deepEqual(await request.json(), { p_mst: mst });
+      return Response.json(paidSnapshot);
+    }
     if (url.pathname === '/rest/v1/rpc/autotax_cloud_share_allowed_v1') {
       assert.equal(account, 'member');
       assert.deepEqual(await request.json(), { p_mst: mst, p_owner: owner, p_group: group });
@@ -105,6 +114,21 @@ test('workerd storage and grants round trip with local D1/R2', async (t) => {
           CLOUD_GRANTS_ENABLED: 'staging-approved',
           CLOUD_PERSONAL_PROVISIONING: 'staging-approved',
           CLOUD_SHARED_ENABLED: 'staging-approved',
+          SUPABASE_PUBLISHABLE_KEY: 'fixture-publishable-key',
+        },
+        outboundService: upstream,
+      },
+      {
+        name: 'grants-paid',
+        modulesRoot: root,
+        scriptPath: fileURLToPath(new URL('./grant.mjs', import.meta.url)),
+        modules: true,
+        compatibilityDate: '2026-08-06',
+        d1Databases: index,
+        bindings: {
+          CLOUD_GRANTS_ENABLED: 'staging-approved',
+          CLOUD_PERSONAL_PROVISIONING: 'staging-approved',
+          CLOUD_PAID_XML_ORDERS: 'staging-approved',
           SUPABASE_PUBLISHABLE_KEY: 'fixture-publishable-key',
         },
         outboundService: upstream,
@@ -243,7 +267,7 @@ test('workerd storage and grants round trip with local D1/R2', async (t) => {
   const subscriberUsage = () => request('usage', {account:'subscriber'});
   await expectJson(await subscriberUsage(), 403);
   const now=Date.now();
-  await db.prepare('INSERT INTO cloud_personal_entitlements VALUES (?,?,1,?,?,131072)').bind(subscriber,mst,now+30000,now+60000).run();
+  await db.prepare('INSERT INTO cloud_personal_entitlements(subject,mst,active,starts_at,expires_at,cap_bytes) VALUES (?,?,1,?,?,131072)').bind(subscriber,mst,now+30000,now+60000).run();
   await expectJson(await subscriberUsage(), 403);
   await db.prepare('UPDATE cloud_personal_entitlements SET starts_at=?,expires_at=? WHERE subject=?').bind(now-1000,now-10,subscriber).run();
   await expectJson(await subscriberUsage(), 403);
@@ -264,4 +288,31 @@ test('workerd storage and grants round trip with local D1/R2', async (t) => {
   await expectJson(await subscriberUsage(),403);
   assert.equal((await subscriberGrant()).vault_id,created.vault_id);
   assert.equal(await allocatedVaults(),1);
+
+  const paidGrantWorker = await mf.getWorker('grants-paid');
+  const operatorGrantWorker = await mf.getWorker('grants');
+  const paidRequest = (service = paidGrantWorker) => service.fetch('https://internal/authorize', {
+    method: 'POST',
+    headers: {Authorization: 'Bearer customer'},
+    body: JSON.stringify({mst, operation:'read'}),
+  });
+  await expectJson(await paidRequest(),403);
+  paidSnapshot={mst:'9999999999',version:1,expiresAt:now+60000,capBytes:131072};
+  await expectJson(await paidRequest(),403);
+  paidSnapshot={...paidSnapshot,mst};
+  const paidGrant=await expectJson(await paidRequest(),200);
+  assert.match(paidGrant.vaultId,/^auto-xml-paid-/);
+  assert.equal(paidGrant.expiresAt,paidSnapshot.expiresAt);
+  await expectJson(await paidRequest(operatorGrantWorker),403);
+  const originalSnapshot=paidSnapshot;
+  paidSnapshot={...paidSnapshot,version:2,expiresAt:now+120000};
+  const renewed=await expectJson(await paidRequest(),200);
+  assert.equal(renewed.vaultId,paidGrant.vaultId);
+  assert.equal(renewed.expiresAt,paidSnapshot.expiresAt);
+  paidSnapshot=originalSnapshot;
+  assert.equal((await expectJson(await paidRequest(),200)).expiresAt,renewed.expiresAt);
+  paidSnapshot=null;
+  await expectJson(await paidRequest(),403);
+  await expectJson(await paidRequest(operatorGrantWorker),403);
+  assert.equal(await allocatedVaults(),2);
 });

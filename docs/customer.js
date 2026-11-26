@@ -433,19 +433,26 @@ async function finishPaidOrder(order){
  if(paymentChannel){void client.removeChannel(paymentChannel);paymentChannel=null}
  let balancesText="Thông tin gói đã ghi nhận trên máy chủ.";
  try{
-  clearPackageCatalogUiCache();
-  await refresh();
-  const licenses=await rpc("autotax_my_entitlements_v118");
-  state=licenses;
-  const inv=licenses.packages?.invoice||{},mst=licenses.packages?.mst||{};
-  const remaining=Number(inv.remaining||0),purchased=Number(inv.purchased||0);
-  const capacity=Number(mst.active_quantity||0);
-  $("invoiceBalance").textContent=remaining.toLocaleString("vi-VN")+" / "+purchased.toLocaleString("vi-VN");
-  $("mstCapacity").textContent=displayMstCapacity(licenses).label;
-  $("mstExpiry").textContent=mstExpiryText(mst);
-  balancesText="Hóa đơn: "+remaining.toLocaleString("vi-VN")+" / "+purchased.toLocaleString("vi-VN")+
-   " lượt\nMST hiện có: "+capacity.toLocaleString("vi-VN")+
-   (mst.nearest_expiry?"\nHạn gần nhất: "+vnDate(mst.nearest_expiry):"");
+  if(order.cloudMst){
+   const cloud=await rpc('autotax_cloud_paid_snapshot_v1',{p_mst:order.cloudMst});
+   balancesText=cloud?.mst===order.cloudMst&&Number.isSafeInteger(cloud.expiresAt)?
+    'Cloud XML cho MST '+order.cloudMst+' · Hạn đến '+vnDate(new Date(cloud.expiresAt).toISOString()):
+    'Đã ghi nhận thanh toán Cloud XML cho MST '+order.cloudMst+'. Quyền lưu trữ đang chờ xác minh.';
+  }else{
+   clearPackageCatalogUiCache();
+   await refresh();
+   const licenses=await rpc("autotax_my_entitlements_v118");
+   state=licenses;
+   const inv=licenses.packages?.invoice||{},mst=licenses.packages?.mst||{};
+   const remaining=Number(inv.remaining||0),purchased=Number(inv.purchased||0);
+   const capacity=Number(mst.active_quantity||0);
+   $("invoiceBalance").textContent=remaining.toLocaleString("vi-VN")+" / "+purchased.toLocaleString("vi-VN");
+   $("mstCapacity").textContent=displayMstCapacity(licenses).label;
+   $("mstExpiry").textContent=mstExpiryText(mst);
+   balancesText="Hóa đơn: "+remaining.toLocaleString("vi-VN")+" / "+purchased.toLocaleString("vi-VN")+
+    " lượt\nMST hiện có: "+capacity.toLocaleString("vi-VN")+
+    (mst.nearest_expiry?"\nHạn gần nhất: "+vnDate(mst.nearest_expiry):"");
+  }
  }catch(error){
   balancesText="Thanh toán đã xác nhận. Không tải được số dư mới: "+prettyError(error)+". Bấm Làm mới để kiểm tra lại.";
  }
@@ -453,7 +460,8 @@ async function finishPaidOrder(order){
  $("paymentSuccessInfo").textContent="Đã nhận thanh toán cho gói "+order.packageCode+
    (order.purchaseMode==='duration'?" · Đã cộng thời gian cho các MST đang có và cấp thêm suất MST còn dư.":order.purchaseMode==='capacity'?" · Đã tăng số lượng MST.":".");
  $("paymentSuccessBalance").textContent=balancesText;
- $("paymentInfo").textContent="✓ Thanh toán thành công! Gói "+order.packageCode+" đã được kích hoạt. "+balancesText.replace(/\n/g," · ");
+ $("paymentInfo").textContent=order.cloudMst?"✓ Thanh toán Cloud XML đã được xác nhận. "+balancesText:
+  "✓ Thanh toán thành công! Gói "+order.packageCode+" đã được kích hoạt. "+balancesText.replace(/\n/g," · ");
  $("paymentQr").hidden=true;hideQrFallback($("paymentQr"));
  $("downloadPaymentQr").disabled=true;
  showPaymentActionStatus();
@@ -484,8 +492,57 @@ async function checkPaymentStatus(manual=false){
  })();
  try{return await paymentStatusPromise}finally{paymentStatusPromise=null}
 }
+const cloudCheckoutPreview=()=>!!document.querySelector('meta[name="autotax-cloud-xml-checkout"][content="staging"]');
+function activeCloudCheckoutScope(){
+ try{
+  if(window.parent!==window&&window.parent.location.origin===location.origin&&window.parent.AutoTaxCloudXml)
+   return window.parent.WebInvoiceApp?.getCloudScope?.();
+ }catch{}
+ return null;
+}
+function cloudCheckoutResponse(value,packageCode,mst){
+ const p=value?.payment||{};
+ if(value?.success!==true||value.package_code!==packageCode||value.mst!==mst||
+    !/^[0-9a-f-]{36}$/i.test(value.order_id||'')||!/^ADDON[0-9A-F]{10}$/.test(p.transfer_content||'')||
+    !/^[A-Z0-9]{2,16}$/.test(p.bank_code||'')||!/^\d{6,25}$/.test(p.bank_account||'')||
+    !Number.isSafeInteger(p.amount_vnd)||p.amount_vnd<1000||p.amount_vnd>100000000||
+    !Number.isFinite(Date.parse(p.expires_at))||Date.parse(p.expires_at)<=Date.now())
+  throw Error('Máy chủ chưa xác nhận đơn Cloud XML.');
+ const qr=new URL('https://img.vietqr.io/image/'+p.bank_code+'-'+p.bank_account+'-compact2.png');
+ qr.searchParams.set('amount',String(p.amount_vnd));
+ qr.searchParams.set('addInfo',p.transfer_content);
+ qr.searchParams.set('accountName',String(p.account_name||'').slice(0,100));
+ return {success:true,order:{order_id:value.order_id,amount_vnd:p.amount_vnd},payment:{...p,bank_name:p.bank_code,qr_url:qr.href}};
+}
+let cloudOfferRequest=0;
+document.addEventListener('autotax:cloud-packages-opened',async()=>{
+ if(!cloudCheckoutPreview())return;
+ const scope=activeCloudCheckoutScope(),offers=$('cloudPackageOffers'),status=$('cloudPackageSaleStatus');
+ const request=++cloudOfferRequest;
+ const sameScope=()=>{const active=activeCloudCheckoutScope();
+  return request===cloudOfferRequest&&!!scope?.userId&&active?.userId===scope.userId&&active.mst===scope.mst};
+ offers.replaceChildren();offers.hidden=true;
+ if(!scope?.mst){status.textContent='Chọn MST trên trang tra cứu để xem gói Cloud.';return;}
+ status.textContent='Đang tải gói Cloud…';
+ try{
+  const packages=await rpc('autotax_cloud_checkout_catalog_v1',{p_mst:scope.mst});
+  if(!sameScope())return;
+  for(const plan of Array.isArray(packages)?packages:[]){
+   if(!['CLOUDXML30','CLOUDXML365'].includes(plan?.code)||plan.days!==(plan.code==='CLOUDXML30'?30:365)||
+      !Number.isSafeInteger(plan.priceVnd)||plan.priceVnd<1000||plan.priceVnd>100000000)continue;
+   const button=addText(offers,'button',vnMoney(plan.priceVnd)+' / '+plan.days+' ngày');
+   button.type='button';
+   button.addEventListener('click',()=>{if(sameScope())void buy(plan.code,button,{cloudMst:scope.mst});});
+  }
+  offers.hidden=!offers.children.length;
+  status.textContent=offers.hidden?'Chưa mở bán cho MST '+scope.mst+'.':'1 GB lưu XML cho MST '+scope.mst;
+ }catch{if(sameScope())status.textContent='Chưa tải được gói Cloud.'}
+});
 async function buy(packageCode,button,options={}){
  if(paymentCreating||button.disabled)return;
+ const cloudMst=options.cloudMst;
+ const cloudScope=cloudMst?activeCloudCheckoutScope():null;
+ if(cloudMst&&(!cloudCheckoutPreview()||cloudScope?.mst!==cloudMst||!cloudScope.userId))return;
  // Never silently reinterpret a duration purchase as additional seats.
  // The option must be saved on the pending server order before showing its QR.
  if(mstPackageMeta.has(packageCode)&&!options.purchaseMode){
@@ -527,8 +584,17 @@ async function buy(packageCode,button,options={}){
    });
    return {response,result:await response.json().catch(()=>({}))};
   };
-  let checkout=await requestCheckout();
-  if(checkout.response.status===401)checkout=await requestCheckout(true);
+  let checkout;
+  if(cloudMst){
+   const data=await rpc('autotax_create_cloud_order_v1',{p_package_code:packageCode,p_mst:cloudMst});
+   const currentScope=activeCloudCheckoutScope();
+   if(currentScope?.mst!==cloudMst||currentScope.userId!==cloudScope.userId)
+    throw Error('Tài khoản hoặc MST đã thay đổi. Hãy chọn lại gói Cloud.');
+   checkout={response:{ok:true,status:200},result:cloudCheckoutResponse(data,packageCode,cloudMst)};
+  }else{
+   checkout=await requestCheckout();
+   if(checkout.response.status===401)checkout=await requestCheckout(true);
+  }
   const {response,result}=checkout;
   if(response.status===401)throw Error("Phiên AutoTax bị máy chủ từ chối (401). Vui lòng đăng nhập lại.");
   if(requestEpoch!==paymentRequestEpoch)return;
@@ -560,12 +626,13 @@ async function buy(packageCode,button,options={}){
   // a user request; only replace the placeholder with confirmed payment data.
   const serverTime=Date.parse(result.server_time);
   const order={
-   id:result.order.order_id,packageCode,purchaseMode:options.purchaseMode||null,
+   id:result.order.order_id,packageCode,purchaseMode:options.purchaseMode||null,cloudMst,
    expiresAt,serverOffset:Number.isFinite(serverTime)?serverTime-Date.now():0,
    completed:false,expired:false
   };
   paymentOrder=order;
   $("paymentCouponCode").value=options.coupon||"";
+  $("paymentCouponCode").disabled=!!cloudMst;
   $("paymentCouponStatus").textContent=options.coupon?
    ("Đã áp dụng mã "+options.coupon+": giảm "+vnMoney(result.order?.discount_amount_vnd||0)+
    " · giá gốc "+vnMoney(result.order?.original_amount_vnd||result.payment.amount_vnd)+
@@ -573,7 +640,7 @@ async function buy(packageCode,button,options={}){
    (options.replaceId?"Đã bỏ mã giảm giá.":"");
   $("paymentInfo").textContent=vnMoney(result.payment.amount_vnd)+" · "+
    result.payment.bank_name+" · "+result.payment.account_name+
-   " · Nội dung: "+result.payment.transfer_content;
+   (cloudMst?" · MST "+cloudMst:"")+" · Nội dung: "+result.payment.transfer_content;
   const qr=$('paymentQr'),loading=$('paymentQrLoading');
   qr.onload=()=>{
    if(paymentOrder!==order||requestEpoch!==paymentRequestEpoch||order.completed||order.expired)return;
@@ -589,7 +656,7 @@ async function buy(packageCode,button,options={}){
   qr.src=result.payment.qr_url;
   $('paymentCountdown').closest('[role="timer"]').hidden=false;
   $('checkPaymentBtn').disabled=false;
-  $('applyPaymentCoupon').disabled=false;
+  $('applyPaymentCoupon').disabled=!!cloudMst;
   $('paymentArea').hidden=false;
   const reducedMotion=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   $("paymentArea").scrollIntoView({behavior:reducedMotion?"instant":"smooth",block:"center"});
@@ -629,11 +696,12 @@ async function buy(packageCode,button,options={}){
    showMessage('Không tạo được đơn: '+prettyError(error),true);
   }
  }finally{paymentCreating=false;button.disabled=false;
-  if(requestEpoch===paymentRequestEpoch)$('applyPaymentCoupon').disabled=false;
+  if(requestEpoch===paymentRequestEpoch)$('applyPaymentCoupon').disabled=!!cloudMst;
  }
 }
 $("applyPaymentCoupon").addEventListener("click",()=>{
  if($("paymentArea").dataset.atCheckoutOwner==='tendoo365')return;
+ if(paymentOrder?.cloudMst)return;
  if(!paymentOrder)return showMessage("Chưa có QR để áp dụng mã.",true);
  const coupon=$("paymentCouponCode").value.trim().toUpperCase();
  void buy(paymentOrder.packageCode,$("applyPaymentCoupon"),{coupon,replaceId:paymentOrder.id,

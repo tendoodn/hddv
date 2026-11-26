@@ -7,6 +7,7 @@
   "vars": {
     "CLOUD_GRANTS_ENABLED": "disabled",
     "CLOUD_PERSONAL_PROVISIONING": "disabled",
+    "CLOUD_PAID_XML_ORDERS": "disabled",
     "CLOUD_SHARED_ENABLED": "disabled",
     "CLOUD_SHARED_WRITE_ENABLED": "disabled"
   },

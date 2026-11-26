@@ -4,6 +4,7 @@
 #searchForm .at-query-bar{display:grid!important;grid-template-columns:minmax(0,1.45fr) minmax(0,1.5fr) minmax(0,1.1fr) minmax(0,1.5fr) minmax(0,.8fr);gap:12px;align-items:end;width:100%;padding:0;margin:0}
 #searchForm .at-query-group{display:flex;flex-direction:column;gap:6px;min-width:0}
 #searchForm .at-query-group>label{display:block;margin:0;font-weight:650;font-size:13px;color:var(--at-query-ink)}
+#searchForm #cloudXmlSourceField{max-width:16rem;margin:8px 0}
 #searchForm .at-query-control,#searchForm .at-query-submit>button{box-sizing:border-box;width:100%!important;min-width:0!important;height:42px!important;min-height:42px!important;margin:0!important;padding:0 9px!important;border-radius:9px;font:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:relative!important;inset:auto!important}
 #searchForm .at-query-control{background:var(--at-query-input);color:var(--at-query-ink);border:1px solid var(--at-query-line)}
 #searchForm .at-query-pair{display:grid;grid-template-columns:1fr 1fr;gap:6px;min-width:0}

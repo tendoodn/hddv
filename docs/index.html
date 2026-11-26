@@ -273,7 +273,7 @@ body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-
 <link rel="stylesheet" href="/web/autotax-splash-r41.css?v=20261123-r41">
 <script defer src="/web/autotax-splash-r41.js?v=20261123-r41"></script>
 <link rel="stylesheet" href="/web/pdf-viewer-center-r45.css?v=20261124-filters-r104">
-<link rel="stylesheet" href="/web/query-controls-v1.css?v=20261126-controls-v1">
+<link rel="stylesheet" href="/web/query-controls-v1.css?v=20261126-cloud-source-v1">
 <link rel="stylesheet" href="/web/invoice-ledger-v1.css?v=20261126-controls-v1">
 <link rel="stylesheet" href="/action-feedback.css?v=20261126-actions-v1">
 </head>
@@ -464,6 +464,13 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
         <div class="at-query-group"><label for="atQueryKind">Loại hóa đơn</label><select id="atQueryKind" class="at-query-control"><option value="purchase">Mua vào</option><option value="sold">Bán ra</option><option value="both">Mua vào + Bán ra</option></select></div>
         <div class="at-query-group"><label for="atQueryRange">Khoảng thời gian</label><button type="button" id="atQueryRange" class="at-query-control">Chọn khoảng ngày</button></div>
         <div class="at-query-group at-query-submit"><button type="button" id="searchBtn" class="search-btn">Tìm kiếm</button></div>
+      </div>
+      <div id="cloudXmlSourceField" class="at-query-group" hidden>
+        <label for="cloudXmlSource">Nguồn XML ưu tiên</label>
+        <select id="cloudXmlSource" class="at-query-control">
+          <option value="local">Bộ nhớ máy</option>
+          <option value="cloud">Cloud AutoTax</option>
+        </select>
       </div>
       <div hidden id="atQueryState">
         <select id="mst" name="mst" tabindex="-1"><option value="">MST đã lưu</option></select>
@@ -849,7 +856,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 <script src="/web/mst-quick-excel-v1.js?v=20261126-r137"></script>
 <script src="/web/query-controls-v1.js?v=20261126-controls-v1"></script>
 <script src="./issuer-reference-v1.js?v=20261106footer134"></script>
-<script src="./web/web.js?v=20261126-r137-cloud-xml"></script>
+<script src="./web/web.js?v=20261126-cloud-source-v1"></script>
 
 <script src="./extension-link-v118.js?v=20261116folder12302"></script>
 

@@ -1019,6 +1019,29 @@ function cloudXml(){
  if(!window.AutoTaxCloudXml)throw Error('Chưa tải được bộ đồng bộ XML Cloud.');
  return window.AutoTaxCloudXml;
 }
+const cloudXmlSourceKey=userId=>'autotax-cloud-xml-source-v1:'+userId;
+function prioritizesCloudXml(scope){
+ try{return !!scope.userId&&localStorage.getItem(cloudXmlSourceKey(scope.userId))==='cloud';}
+ catch{return false;}
+}
+function initCloudXmlSource(){
+ const field=$('cloudXmlSourceField'),select=$('cloudXmlSource');
+ if(!field||!select||!window.AutoTaxCloudXml||!cloudXml())return;
+ const refresh=()=>{
+  const scope=localSearchScope(currentSearchMst());
+  field.hidden=!scope.userId||selectedMode!=='mst'||!profileAllowedMsts.includes(scope.mst)||sharedAllowedMsts.includes(scope.mst);
+  select.disabled=busy;
+  select.value=prioritizesCloudXml(scope)?'cloud':'local';
+ };
+ select.addEventListener('change',()=>{
+  if(field.hidden||busy||!account?.id)return;
+  try{localStorage.setItem(cloudXmlSourceKey(account.id),select.value==='cloud'?'cloud':'local');}
+  catch{refresh();}
+ });
+ for(const event of ['autotax-web-user-ready','autotax-plan-status','autotax-lite-busy'])document.addEventListener(event,refresh);
+ for(const input of [$('mstFree'),$('mst')].filter(Boolean))input.addEventListener('change',refresh);
+ refresh();
+}
 const cloudSession=async()=> (await client.auth.getSession()).data?.session;
 function warmCloudXml(){
  const scope=localSearchScope(currentSearchMst()),{mst,userId}=scope,epoch=detailEpoch;
@@ -1051,9 +1074,19 @@ function syncCloudXml(cloud,scope,row,epoch,current){
  let pending=pendingCloudXml.get(key);
  if(!pending){
   pending=(async()=>{
-   const restored=await cloud.restore(scope,row,current,cloudSession,HDDT.invoiceFromXml);
-   if(!current())return null;
    const cache=window.AutoTaxInvoiceCache;
+   let restored;
+   try{restored=await cloud.restore(scope,row,current,cloudSession,HDDT.invoiceFromXml);}
+   catch(error){
+    if(!current())return null;
+    // A transient Cloud outage can use a verified local original. It cannot authorize a Tax request.
+    if(error.xmlState!=='cloud_unavailable'||(error.status&&error.status<500))throw error;
+    const local=await cache?.getXml?.(scope,row);
+    if(!current())return null;
+    if(!validOriginalXml(local))throw error;
+    return {detail:local,saved:true,fromLocalFallback:true};
+   }
+   if(!current())return null;
    let detail=restored||await cache?.getXml?.(scope,row);
    if(!current())return null;
    if(!validOriginalXml(detail)){
@@ -1072,6 +1105,7 @@ function syncCloudXml(cloud,scope,row,epoch,current){
 }
 async function primeInvoiceXml(items,scope,{force=false}={}){
  const epoch=detailEpoch,cache=window.AutoTaxInvoiceCache,cloud=cloudXml();
+ const cloudFirst=!!cloud&&prioritizesCloudXml(scope);
  const current=()=>!stopped&&epoch===detailEpoch&&account?.id===scope.userId&&normalizedMst(currentSearchMst())===scope.mst&&govtMst===scope.mst;
  const summary={cached:0,saved:0,failed:0,unsaved:0,notApplicable:0,cloudUnsynced:0};let next=0,done=0;
  const summarize=(row,d)=>{const day=invoiceCalendarDay(d?.head?.nlap);if(day)row.issueDay=day;const signed=invoiceCalendarDay(d?.head?.seller?.time)||invoiceCalendarDay(d?.head?.signatureTime);if(signed)row.signedDay=signed;
@@ -1082,13 +1116,17 @@ async function primeInvoiceXml(items,scope,{force=false}={}){
   const i=next++;if(i>=items.length)return;const row=items[i];
   try{
    if(Number(row.ttxly)===6){summary.notApplicable++;summarize(row,{diagnostics:{xml:'not_applicable'}});continue;}
-   const cached=force?null:await cache?.getXml?.(scope,row);
+   const cached=force||cloudFirst?null:await cache?.getXml?.(scope,row);
    if(!current())return;
    if(validOriginalXml(cached)){summary.cached++;summarize(row,cached);continue;}
    const synced=cloud?await syncCloudXml(cloud,scope,row,epoch,current):null;
    if(!current()||(cloud&&!synced))return;
    const fresh=synced?synced.detail:await HDDT.fetchInvoice(row,()=>!current());
    if(!current())return;
+   if(synced?.fromLocalFallback){
+    if(force)throw Object.assign(Error('Chưa kết nối được Cloud để đồng bộ lại XML.'),{xmlState:'cloud_unavailable'});
+    summary.cached++;summarize(row,fresh);continue;
+   }
    if(!validOriginalXml(fresh)){summary.failed++;summarize(row,{...fresh,error:'Cổng Thuế chưa trả XML gốc hợp lệ.'});continue;}
    const saved=synced?synced.saved:await cache?.put(scope,row,fresh);
    if(!current())return;
@@ -1105,6 +1143,7 @@ async function primeInvoiceXml(items,scope,{force=false}={}){
 async function loadDetails(scopeRows=rows,{quiet=false,retryIncomplete=false,includeErrors=false,cacheOnly=false}={}){
  const epoch=detailEpoch;
  const scope=localSearchScope(currentSearchMst()||govtMst),cloud=cloudXml();
+ const cloudFirst=!!cloud&&prioritizesCloudXml(scope);
  const current=()=>!stopped&&epoch===detailEpoch&&account?.id===scope.userId&&normalizedMst(currentSearchMst()||govtMst)===scope.mst;
  if(!scopeRows.length)throw Error('Chưa có hóa đơn để xuất.');
  if(cacheOnly){
@@ -1132,9 +1171,10 @@ async function loadDetails(scopeRows=rows,{quiet=false,retryIncomplete=false,inc
     if(!pendingDetails.has(pendingKey)){
      const cache=window.AutoTaxInvoiceCache;
      const request=(async()=>{
+      const canUseCloud=cloud&&Number(row.ttxly)!==6;
+      if(canUseCloud&&cloudFirst)return (await syncCloudXml(cloud,scope,row,epoch,current))?.detail;
       const cached=await cache?.get(scope,row);
       if(!current())return null;
-      const canUseCloud=cloud&&Number(row.ttxly)!==6;
       if(cached&&(validOriginalXml(cached)||(!canUseCloud&&!(retryIncomplete&&Number(row.tgtcthue||0)>0&&!cached.lines?.length))))return cached;
       if(canUseCloud)return (await syncCloudXml(cloud,scope,row,epoch,current))?.detail;
       const fresh=await HDDT.fetchInvoice(row,()=>!current());
@@ -1398,7 +1438,8 @@ window.WebInvoiceApp={
   const cachedDetail=await window.AutoTaxInvoiceCache?.get?.(scope,row);
   if(epoch!==detailEpoch||account?.id!==scope.userId||normalizedMst(currentSearchMst()||govtMst)!==scope.mst)
    throw Error('Phiên đọc chi tiết đã thay đổi.');
-  if(cachedDetail&&!cachedDetail.error&&(!cloudXml()||validOriginalXml(cachedDetail)||Number(row.ttxly)===6)){
+  if(cachedDetail&&!cachedDetail.error&&(!cloudXml()||
+    (validOriginalXml(cachedDetail)&&!prioritizesCloudXml(scope))||Number(row.ttxly)===6)){
    details.set(idOf(row),cachedDetail);return cachedDetail
   }
   const existing=details.get(idOf(row));
@@ -1441,6 +1482,7 @@ async function changeUsageMode(){
 }
 function init(){
  $('usageMode')?.addEventListener('change',changeUsageMode);
+ initCloudXmlSource();
  // Both HDDT/MTT are permanently enabled; selection UI removed.
  const today=new Date();configureVnDates();setVnDate('toDate',dateOnly(today));
  setVnDate('fromDate',dateOnly(new Date(today.getFullYear(),today.getMonth(),1)));

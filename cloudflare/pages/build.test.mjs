@@ -544,7 +544,8 @@ test('R103 invoice range uses calendar dates and resync bypasses XML cache',()=>
  assert.deepEqual(helpers.invoiceRange(['2026-11-24','2026-11-02','2026-11-10'],x=>x),{from:'2026-11-02',to:'2026-11-24'});
  assert.deepEqual(helpers.invoiceRange(['2026-11-24'],x=>x),{from:'2026-11-24',to:'2026-11-24'});
  assert.equal(helpers.invoiceRange(['2026-11-24',''],x=>x),null);
- assert.match(web,/force\?null:await cache\?\.getXml/);assert.match(web,/primeInvoiceXml\(rows,cacheScope,\{force:forceXml\}\)/);
+ assert.match(web,/force\|\|cloudFirst\?null:await cache\?\.getXml/);
+ assert.match(web,/primeInvoiceXml\(rows,cacheScope,\{force:forceXml\}\)/);
  assert.match(cache,/durableXml\?xmlKey/);assert.match(cache,/tx.oncomplete=\(\)=>resolve\(true\)/);
  assert.match(results,/return selected.length\?selected:dataset.slice\(\)/);
  assert.doesNotMatch(root,/<label>Phạm vi/);assert.doesNotMatch(root,/id="visibleKind"/);

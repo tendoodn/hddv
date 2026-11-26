@@ -19,7 +19,8 @@ const cloudHit = (sha = digest) => new Response(original, {
 });
 const missing = () => Response.json({error: 'not_found'}, {status: 404});
 
-function fixture({enabled = true, respond = () => cloudHit(), cached = null, wrongHead = false} = {}) {
+function fixture({enabled = true, respond = () => cloudHit(), cached = null, wrongHead = false,
+  source = 'local', preferenceOwner = scope.userId} = {}) {
   const calls = [], saved = [], window = {};
   const cache = {get: async () => cached, getXml: async () => cached,
     put: async (activeScope, _row, detail) => {saved.push({scope: activeScope, detail}); return true;}};
@@ -31,6 +32,7 @@ function fixture({enabled = true, respond = () => cloudHit(), cached = null, wro
     profileAllowedMsts: [scope.mst], sharedAllowedMsts: [],
     client: {auth: {getSession: async () => ({data: {session: {user: {id: scope.userId}, access_token: 'fixture-token'}}})}},
     document: {querySelector: () => enabled ? {} : null, dispatchEvent: () => {}},
+    localStorage: {getItem: key => key === 'autotax-cloud-xml-source-v1:' + preferenceOwner ? source : null},
     CustomEvent: class {},
     idOf: r => r.key, currentSearchMst: () => scope.mst, localSearchScope: () => scope,
     normalizedMst: v => v, isLiteSurface: () => false, isTracuuOnly: () => false,
@@ -97,6 +99,32 @@ for (const flow of ['primeInvoiceXml', 'loadDetails']) {
     await run(disabled);
     assert.deepEqual(disabled.calls, ['Tax']);
   });
+  test(`${flow} honors Cloud priority only for the account that selected it`, async () => {
+    const originalLocal = {source: 'xml', xml: original};
+    const first = fixture({cached: originalLocal, source: 'cloud'});
+    await run(first);
+    assert.deepEqual(first.calls, ['GET']);
+    assert.equal(first.saved[0].detail.diagnostics.xml, 'cloud_restored');
+    const other = fixture({cached: originalLocal, source: 'cloud', preferenceOwner: 'different-account'});
+    await run(other);
+    assert.deepEqual(other.calls, []);
+  });
+  test(`${flow} falls back to local XML for unavailable Cloud while preserving denial and integrity checks`, async () => {
+    const originalLocal = {source: 'xml', xml: original};
+    const offline = fixture({cached: originalLocal, source: 'cloud', respond: () => new Response(null,{status:503})});
+    const result = await run(offline);
+    if(flow === 'primeInvoiceXml')assert.equal(result.cached,1);
+    else assert.equal(result.get(row.key), originalLocal);
+    assert.deepEqual(offline.calls,['GET']);
+    assert.equal(offline.saved.length,0);
+    for (const respond of [() => new Response(null,{status:403}),() => new Response(null,{status:409}),() => cloudHit('a'.repeat(64))]) {
+      const denied = fixture({cached: originalLocal, source:'cloud', respond});
+      const out = await run(denied);
+      if(flow === 'primeInvoiceXml')assert.equal(out.failed,1);
+      else assert.equal(out.size,0);
+      assert.deepEqual(denied.calls,['GET']);
+    }
+  });
 }
 
 test('forced Web sync uploads an already cached original on a confirmed miss', async () => {
@@ -105,6 +133,14 @@ test('forced Web sync uploads an already cached original on a confirmed miss', a
   }});
   await f.api.primeInvoiceXml([row], scope, {force: true});
   assert.deepEqual(f.calls, ['GET', 'PUT']);
+});
+
+test('forced Web sync reports a Cloud outage even when the scoped local original is readable', async () => {
+  const f = fixture({cached:{source:'xml',xml:original},respond:() => new Response(null,{status:503})});
+  const summary = await f.api.primeInvoiceXml([row],scope,{force:true});
+  assert.equal(summary.failed,1);
+  assert.equal(summary.cached,0);
+  assert.deepEqual(f.calls,['GET']);
 });
 
 test('background XML sync and detail view share one Cloud miss, Tax fetch and upload', async () => {

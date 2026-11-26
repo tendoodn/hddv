@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="vi" class="at-user-embed">
+<html lang="vi" data-autotax-actions="account" class="at-user-embed">
 <head>
 <script id="at-user-embedded-marker">
 (()=>{
@@ -73,7 +73,6 @@ h1{font-size:26px;margin:10px 0}h2{font-size:18px;margin:0 0 14px}h3{font-size:1
 label{font-size:13px;font-weight:650;display:block;margin:12px 0 6px}
 input,select{font:inherit;padding:10px 12px;border-radius:9px;border:1px solid #cbd5e1;max-width:100%;min-width:0}
 input{width:100%}button{border:0;padding:11px 15px;border-radius:9px;background:var(--tendoo);color:#fff;font:inherit;font-weight:700;cursor:pointer}
-@media(hover:hover){button:not(:disabled):not([aria-disabled=true]):hover{filter:brightness(.9)}}
 button.secondary{background:var(--at-account-modal-secondary);color:var(--at-account-modal-ink);border:1px solid var(--at-account-modal-border)}button:disabled{opacity:.55;cursor:not-allowed}
 .actions{display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin:12px 0}
 .notice{margin:12px 0;padding:12px;border-radius:9px;background:var(--tendoo-soft);color:#9f1239;white-space:pre-wrap}
@@ -90,7 +89,6 @@ footer{padding:16px 0 28px;color:#64748b;font-size:12px}
  
 /* Đồng nhất với sidepanel Tendoo đỏ, không thay đổi API/nhật ký thanh toán */
 body{background:#fff8f8}
-button:hover:not(:disabled){filter:brightness(.97)}
 .panel,.plan{box-shadow:0 3px 15px #8000120b}
 .portal-account-head{padding-bottom:8px;border-bottom:1px solid var(--tendoo-line)}
 .portal-account-head strong{color:#930013;overflow-wrap:anywhere}
@@ -382,6 +380,7 @@ html.at-user-embed .portal-account-head {margin-top:0!important}
 <script defer src="/assets/content-protection-v1.js?v=20261123-r25"></script>
 <link rel="stylesheet" href="/web/account-contrast-r31.css?v=20261124-chat-r97">
 <link rel="stylesheet" href="/web/account-theme-v11.css?v=20261124-mobile-r107">
+<link rel="stylesheet" href="/action-feedback.css?v=20261126-actions-v1">
 </head>
 <body>
 <main class="wrap"><h1 class="autotax-page-title" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">Thông tin tài khoản AutoTax</h1>

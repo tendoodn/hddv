@@ -1,0 +1,45 @@
+/* AutoTax Web and Add-on action controls. Keep the packaged copies in sync. */
+:where([data-autotax-actions]) :is(
+  button, summary, input:is([type="button"], [type="submit"], [type="reset"], [type="image"]),
+  [role="button"], [role="menuitem"], [role="tab"], [data-autotax-action],
+  a[href]:is([download], .btn, .button, .outline, .web-dialog-button, .at-side-link, .at-side-footer-link,
+    .account-link-btn, .extension-download-link, .portal-admin-link, .portal-header-download,
+    .portal-return-search, .notice-cta, .quick-link, .lic-contact, .autotax-logo-home, .at-mini-logo),
+  .exports a[href]
+):not(:where(:disabled, [aria-disabled="true"], [aria-disabled="true"] *, [inert], [inert] *, label:has(:disabled))) {
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover:not(:active, :focus-visible) {
+      outline: 2px solid color-mix(in srgb, currentColor 55%, transparent);
+      outline-offset: -2px;
+    }
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  :where([data-autotax-actions="workspace"], [data-autotax-actions="panel"]) :is(
+    button:not(#atSidebarEdgeToggle, #atSidebarToggle), a.web-dialog-button, a.outline, .exports a[href]
+  ):not(:where(:disabled, [aria-disabled="true"], [aria-disabled="true"] *, [inert], [inert] *)) {
+    transition: transform .16s ease, box-shadow .16s ease, background-color .16s ease, border-color .16s ease;
+
+    &:hover:not(:active) {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px rgb(0 0 0 / 20%);
+    }
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :where([data-autotax-actions="workspace"]) #searchBtn:hover:not(:disabled, [aria-disabled="true"]) {
+    background: #16a34a !important;
+    border-color: #22c55e !important;
+    color: #fff !important;
+    box-shadow: 0 8px 20px rgb(22 163 74 / 28%) !important;
+  }
+}

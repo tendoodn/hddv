@@ -726,11 +726,15 @@ assert(r40Payment.includes('--at-pay-surface:#202127') &&
  'Checkout dark theme stale/duplicated');
 // R39: single geometry source for the edge chevron, reusable avatar popup,
 // readable invoice pagination and permission/checkout in both color modes.
+const actionsCss=readFileSync(join(OUTPUT,'action-feedback.css'),'utf8');
+assert(actionsCss.includes('button:not(#atSidebarEdgeToggle, #atSidebarToggle)'),
+ 'Global hover translation must exclude both sidebar toggles');
 for(const page of ['index.html','lite/index.html']){
  const code=readFileSync(join(OUTPUT,page),'utf8');
  assert(code.includes('data-at-go="settings-profile"'),'Missing profile entry on '+page);
- assert(code.includes('not(#atSidebarEdgeToggle):not(#atSidebarToggle)'),
-  'Old global hover translation still controls the sidebar: '+page);
+ assert(code.includes('/'+releaseAsset('action-feedback.css')) &&
+  !code.includes('autotax-global-button-hover-v121'),
+  'Stale or duplicated action feedback on '+page);
  for(const uri of ['/web/'+releaseAsset('web.css'),
    '/web/'+releaseAsset('sidebar-avatar-v24.css'),
    '/web/'+releaseAsset('premium-shell-v2.js')])

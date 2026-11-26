@@ -25,7 +25,7 @@ test('Web/Lite/PWA share exact current CSS and JavaScript revisions',()=>{
   'account-contrast-r31.css','pdf-viewer-center-r45.css',
   'sidebar-avatar-v24.css','sidebar-avatar-v24.js',
   'premium-shell-v2.js','mobile-sidebar-start-v19.js','web-results.js',
-  'web.js','vault.js','query-controls-v1.js'
+  'web.js','vault.js','query-controls-v1.js','action-feedback.css'
  ]){
   const versioned=releaseAsset(asset);
   for(const [page,html] of [
@@ -34,6 +34,11 @@ test('Web/Lite/PWA share exact current CSS and JavaScript revisions',()=>{
  }
  assert.ok(account.includes(releaseAsset('account-contrast-r31.css')),
   'Embedded account has stale light/dark CSS');
+ for(const page of ['web/account-embedded.html','admin/index.html','signin/index.html','login/index.html',
+  'mst.html','hddt/index.html','pdf/index.html']){
+  assert.ok(read(page).includes(releaseAsset('action-feedback.css')),page+' has stale action feedback CSS');
+  assert.match(read(page),/<html[^>]*data-autotax-actions=/,page+' is outside the action feedback scope');
+ }
 });
 test('single QR popup and mobile edge chevron are the only active controls',()=>{
  assert.equal((account.match(/id="paymentArea"/g)||[]).length,1);

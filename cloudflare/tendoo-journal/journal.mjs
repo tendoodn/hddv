@@ -12,7 +12,7 @@ const settled = {
 const actionable = {
   upload_ticket: [undefined, 'CANCELLED'],
   create_order: ['TICKET_ALL_LINKED'],
-  save_order: ['ORDER_READY', 'DRAFT_SAVED'],
+  save_order: ['ORDER_READY'],
   cancel_order: ['DRAFT_SAVED', 'ORDER_READY'],
   cancel_paid_order: ['IMPORTED'],
   cancel_ticket: ['TICKET_CREATED', 'LINKING_REQUIRED', 'TICKET_ALL_LINKED'],
@@ -61,7 +61,7 @@ function evidenceRecord(evidence) {
     manualLinkRequired: state === 'LINKING_REQUIRED' || manualLinkRequired === true};
 }
 
-export function createJournal(index, bucket, clock = Date.now) {
+export function createJournal(index, bucket, clock = Date.now, prefix = 'tendoo-journal/v1') {
   const sql = (query, ...params) => index.prepare(query).bind(...params);
   const readRow = key => sql('SELECT * FROM tendoo_journal WHERE scope_hash=? AND invoice_hash=?', ...key).first();
   const object = async row => {
@@ -74,6 +74,25 @@ export function createJournal(index, bucket, clock = Date.now) {
   async function read(key) {
     const row = await readRow(key);
     return {version: row?.version ?? 0, pending: row?.phase === 'sent' ? row.operation : null, record: await object(row)};
+  }
+
+  async function proofContext(key) {
+    const row = await readRow(key);
+    if (!row || row.phase === 'claimed') throw conflict();
+    return {version:row.version,pending:row.phase==='sent'?row.operation:null,
+      sourceHash:row.source_hash,record:await object(row)};
+  }
+
+  async function bindUpload(key, version, attempt, sourceHash) {
+    if (typeof sourceHash!=='string' || !/^[a-f0-9]{64}$/.test(sourceHash)) throw conflict();
+    // An acknowledgment authorizes exactly one create-voucher request. A
+    // lost acknowledgment leaves the operation pending rather than reissuing.
+    const result = await sql(`UPDATE tendoo_journal SET version=version+1,source_hash=?
+      WHERE scope_hash=? AND invoice_hash=? AND version=? AND attempt_id=?
+      AND phase='sent' AND operation='upload_ticket' AND source_hash IS NULL
+      RETURNING version`, sourceHash, ...key, version, attempt).first();
+    if (!result) throw conflict();
+    return result;
   }
 
   async function claim(key, version, operation, explicitIntent = false) {
@@ -127,19 +146,21 @@ export function createJournal(index, bucket, clock = Date.now) {
     if (next.state === 'CANCELLED' && before?.state === 'IMPORTED' &&
         (!before.originalPaymentId || next.originalPaymentId !== before.originalPaymentId || evidence.originalPaymentCancelled !== true)) throw conflict();
     next.manualLinkRequired ||= before?.ticketId === next.ticketId && before.manualLinkRequired === true;
+    if (before && row.phase==='idle' && ['state','ticketId','poId','poCode','originalPaymentId','manualLinkRequired']
+        .every(field=>before[field]===next[field])) return {version:row.version,pending:null,record:before};
     const record = {...next, ...(row.operation && {operation:row.operation}), verifiedAt:clock()};
-    const objectKey = 'tendoo-journal/v1/' + key.join('/') + '/' + crypto.randomUUID() + '.json';
+    const objectKey = prefix + '/' + key.join('/') + '/' + crypto.randomUUID() + '.json';
     const stored = await bucket.put(objectKey, JSON.stringify(record), {
       onlyIf:new Headers({'If-None-Match':'*'}),httpMetadata:{contentType:'application/json'},
     });
     if (!stored) throw Object.assign(new Error('journal_unavailable'), {status: 503});
     const result = await sql(`UPDATE tendoo_journal SET version=version+1,phase='idle',operation=NULL,
-      attempt_id=NULL,lease_until=0,object_key=? WHERE scope_hash=? AND invoice_hash=? AND version=?
+      attempt_id=NULL,lease_until=0,source_hash=NULL,object_key=? WHERE scope_hash=? AND invoice_hash=? AND version=?
       RETURNING version`, objectKey, ...key, version).first();
     if (!result) throw conflict();
     return {version:result.version, pending:null, record};
   }
 
-  return {read, claim, markSent:(key,version,attempt)=>changeClaim(key,version,attempt,true),
-    release:(key,version,attempt)=>changeClaim(key,version,attempt,false), publish};
+  return {read, proofContext, claim, markSent:(key,version,attempt)=>changeClaim(key,version,attempt,true),
+    release:(key,version,attempt)=>changeClaim(key,version,attempt,false), bindUpload, publish};
 }

@@ -8,12 +8,11 @@ if(!client||!root)return;
 const elem=(tag,content)=>{const e=document.createElement(tag);if(content!==undefined)e.textContent=content;return e};
 const allowedMst=s=>/^(?:\d{10}|\d{12}|\d{13})$/.test(String(s||''));
 const money=n=>Number(n).toLocaleString('vi-VN')+'đ';
-const card=elem('div');card.className='plan';
-const title=elem('h3','TENDOO365 · Đồng bộ nhập kho Tendoo');
-const price=elem('strong','Đang đọc giá…');price.className='price';
-const note=elem('p','Đang kiểm tra điều kiện mở bán…');note.className='muted';
-const button=elem('button','Chưa mở thanh toán');button.type='button';button.disabled=true;
-card.append(title,elem('p','Gói theo MST, thời hạn 365 ngày. Chỉ được cấp quyền sau khi máy chủ xác minh thanh toán.'),price,note,button);
+const cards=window.AutoTaxCheckoutCards;
+if(!cards)return;
+const {card,price,note,button}=cards.card({code:'TENDOO365',title:'TENDOO365 · Đồng bộ nhập kho Tendoo',
+ description:'Gói theo MST, thời hạn 365 ngày. Chỉ được cấp quyền sau khi máy chủ xác minh thanh toán.',
+ price:'Đang đọc giá…',note:'Đang kiểm tra điều kiện mở bán…',label:'Chưa mở thanh toán',disabled:true,onClick:()=>void open()});
 root.append(card);
 const chooseDialog=document.getElementById('tendoo365MstDialog');
 const select=document.getElementById('tendoo365CheckoutMst');
@@ -259,7 +258,7 @@ async function checkout(mst,coupon){
   }
  }finally{busy=false;button.disabled=!active}
 }
-button.addEventListener('click',()=>void open());
+
 select.addEventListener('change',()=>{buy.disabled=!allowedMst(select.value)});
 buy.addEventListener('click',()=>{
  if(buy.disabled||!allowedMst(select.value))return;

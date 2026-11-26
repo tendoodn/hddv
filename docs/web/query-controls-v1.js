@@ -108,7 +108,10 @@ function refresh(){
  const title=p?label(p)+' · '+m:m||'Chọn hồ sơ MST';
  const e=$('atSelectedMstText');if(e.textContent!==title)e.textContent=title;$('atSelectedMst').title=title;
  measureMstMarquee();
- $('atDeleteMst').disabled=!owner()||!p||borrowed(p)||working;
+ const cannotChange=!owner()||!p||borrowed(p)||working;
+ const editSelected=$('atEditSelectedMst');
+ if(editSelected)editSelected.disabled=cannotChange;
+ $('atDeleteMst').disabled=cannotChange;
  $('atManageMst').disabled=!owner()||working;
  $('atSelectedMst').disabled=!owner()||working;
  const k=[...document.querySelectorAll('input[name="kind"]:checked')].map(x=>x.value);
@@ -407,6 +410,10 @@ function init(){
  }
  for(const b of document.querySelectorAll('[data-at-close]'))b.addEventListener('click',()=>{const d=$(b.dataset.atClose);if(!working)d.close()});
  $('atSelectedMst').addEventListener('click',manage);$('atManageMst').addEventListener('click',manage);
+ $('atEditSelectedMst')?.addEventListener('click',()=>{
+  const profile=profiles().find(p=>p.mst===active());
+  if(profile)openEdit(profile);
+ });
  $('atDeleteMst').addEventListener('click',()=>openDelete(profiles().find(p=>p.mst===active())));
  $('atMstFilter').addEventListener('input',()=>{page=1;renderList()});
  $('atMstPrev').addEventListener('click',()=>{page--;renderList()});$('atMstNext').addEventListener('click',()=>{page++;renderList()});

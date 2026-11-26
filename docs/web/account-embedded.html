@@ -64,14 +64,16 @@ h1{font-size:26px;margin:10px 0}h2{font-size:18px;margin:0 0 14px}h3{font-size:1
 @media(max-width:360px){.package-grid{grid-template-columns:1fr}} .muted,small{color:#64748b}.price{font-size:21px;display:block;margin:12px 0}
 .package-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:16px}
 .package-tabs button{min-width:0;text-align:center}
-.additional-package-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-.additional-package-grid>.package-slot{display:contents}
+#lookupPackagePanel .additional-package-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.additional-package-grid>.package-slot:not([hidden]){display:contents}
 .additional-package-grid .plan{overflow-wrap:anywhere}
+.additional-package-grid .checkout-buy{margin-top:auto}
 .additional-packages-title{margin:16px 0 10px}
 .cloud-package-grid{grid-template-columns:minmax(0,360px)}
 label{font-size:13px;font-weight:650;display:block;margin:12px 0 6px}
 input,select{font:inherit;padding:10px 12px;border-radius:9px;border:1px solid #cbd5e1;max-width:100%;min-width:0}
 input{width:100%}button{border:0;padding:11px 15px;border-radius:9px;background:var(--tendoo);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+@media(hover:hover){button:not(:disabled):not([aria-disabled=true]):hover{filter:brightness(.9)}}
 button.secondary{background:var(--at-account-modal-secondary);color:var(--at-account-modal-ink);border:1px solid var(--at-account-modal-border)}button:disabled{opacity:.55;cursor:not-allowed}
 .actions{display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin:12px 0}
 .notice{margin:12px 0;padding:12px;border-radius:9px;background:var(--tendoo-soft);color:#9f1239;white-space:pre-wrap}
@@ -480,6 +482,13 @@ html.at-user-embed .portal-account-head {margin-top:0!important}
 
 
 
+ <template id="checkoutBuyButton"><button type="button" class="checkout-buy"></button></template>
+ <template id="checkoutCardLayout">
+  <article class="plan">
+   <h3></h3><p class="muted checkout-description"></p><strong class="price"></strong>
+   <p class="muted checkout-note" hidden></p>
+  </article>
+ </template>
  <template id="paymentCheckoutLayout">
   <h2 id="paymentHeading" tabindex="-1" autofocus>Thanh toán chuyển khoản</h2>
   <p id="paymentInfo" class="notice payment-info" role="status"></p>
@@ -609,8 +618,8 @@ html.at-user-embed .portal-account-head {margin-top:0!important}
 <script src="./profile-credential.js?v=20261108password12454"></script>
 
 <script src="./account-flow.js?v=20261125-r125"></script>
-<script src="./customer.js?v=20261126-cloud-checkout&amp;payment=20261124-session-r69&amp;success=20261116autoclose1&amp;gift=off&amp;ui=manualv15&amp;auth=forcechange-r62"></script>
- <script src="/tendoo365-checkout-v126.js?v=20261126-package-tabs" defer></script>
+<script src="./customer.js?v=20261126-shared-checkout&amp;payment=20261124-session-r69&amp;success=20261116autoclose1&amp;gift=off&amp;ui=manualv15&amp;auth=forcechange-r62"></script>
+ <script src="/tendoo365-checkout-v126.js?v=20261126-shared-checkout" defer></script>
 <script src="./account-settings-v120.js?v=20261123-avatar-r28"></script>
 <script src="./combo-portal-v118.js?v=20261126-package-tabs"></script>
 <script id="at-package-tabs">

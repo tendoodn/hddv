@@ -114,6 +114,27 @@ function addText(node,tag,value,className=""){
  node.append(element);
  return element;
 }
+function checkoutButton(label,onClick){
+ const button=$('checkoutBuyButton').content.firstElementChild.cloneNode(true);
+ button.textContent=label;
+ button.addEventListener('click',()=>onClick(button));
+ return button;
+}
+function checkoutCard({code,title,description,price,note,label,disabled,onClick}){
+ const card=$('checkoutCardLayout').content.firstElementChild.cloneNode(true);
+ card.dataset.packageCode=code;
+ card.querySelector('h3').textContent=title;
+ card.querySelector('.checkout-description').textContent=description;
+ const priceNode=card.querySelector('.price'),noteNode=card.querySelector('.checkout-note');
+ priceNode.textContent=price;
+ noteNode.hidden=!note;
+ noteNode.textContent=note||'';
+ const button=checkoutButton(label,onClick);
+ button.disabled=!!disabled;
+ card.append(button);
+ return {card,price:priceNode,note:noteNode,button};
+}
+window.AutoTaxCheckoutCards=Object.freeze({card:checkoutCard,button:checkoutButton});
 function setBusy(id,flag){$(id).disabled=!!flag}
 function qrFallbackLink(image,url){
  let link=image.nextElementSibling;
@@ -371,21 +392,18 @@ async function loadPackages(userId){
  list.replaceChildren();additional.replaceChildren();
  const defaults=['MST1','MST5','MST10','MST20','MST50','T100','T200','T500','T1000','T5000'];
  const soldHere=rows.filter(p=>!['TRACUU','TENDOO365'].includes(p.code)&&p.family!=='storage');
+ const additionalPlans=soldHere.filter(p=>!defaults.includes(p.code));
+ const longTerm=additionalPlans.find(p=>p.code==='KNDL'||String(p.name||'').trim().toLowerCase()==='kết nối dài lâu');
  const sorted=[...defaults.map(code=>soldHere.find(p=>p.code===code)).filter(Boolean),
-   ...soldHere.filter(p=>!defaults.includes(p.code))];
+   ...(longTerm?[longTerm]:[]),...additionalPlans.filter(p=>p!==longTerm)];
  for(const item of sorted){
   if(item.family==='mst')mstPackageMeta.set(item.code,{quantity:item.quantity,validity_days:item.validity_days,
    is_combo:!!item.is_combo});
-  const card=document.createElement("div");card.className="plan";
-  card.dataset.packageCode=item.code;
-  addText(card,"h3",item.name);
-  addText(card,"p",item.family==="invoice"
+  const description=item.family==="invoice"
    ? item.quantity+" lượt hóa đơn (cộng dồn khi mua thêm)"+(item.validity_days?" · hiệu lực "+item.validity_days+" ngày.": " · không hết hạn.")+" Không giới hạn MST tra cứu theo số lượt đã mua; tối đa 100 hồ sơ MST lưu cùng lúc."
-   : item.quantity+" MST · "+(item.validity_days?item.validity_days+" ngày":"Chưa mở thời hạn")+". Không giới hạn số hóa đơn tra cứu trong phạm vi MST được quản lý.","muted");
-  addText(card,"strong",vnMoney(item.price_vnd),"price");
-  const b=addText(card,"button","Chọn mua");
-  b.type="button";b.disabled=item.family==="mst"&&!item.validity_days;
-  b.addEventListener("click",()=>buy(item.code,b));
+   : item.quantity+" MST · "+(item.validity_days?item.validity_days+" ngày":"Chưa mở thời hạn")+". Không giới hạn số hóa đơn tra cứu trong phạm vi MST được quản lý.";
+  const {card}=checkoutCard({code:item.code,title:item.name,description,price:vnMoney(item.price_vnd),
+   label:"Chọn mua",disabled:item.family==="mst"&&!item.validity_days,onClick:button=>buy(item.code,button)});
   (defaults.includes(item.code)?list:additional).append(card);
  }
  if(!list.children.length&&!additional.children.length)addText(list,"p","Hiện chưa mở bán gói tra cứu nào.","muted");
@@ -530,9 +548,9 @@ document.addEventListener('autotax:cloud-packages-opened',async()=>{
   for(const plan of Array.isArray(packages)?packages:[]){
    if(!['CLOUDXML30','CLOUDXML365'].includes(plan?.code)||plan.days!==(plan.code==='CLOUDXML30'?30:365)||
       !Number.isSafeInteger(plan.priceVnd)||plan.priceVnd<1000||plan.priceVnd>100000000)continue;
-   const button=addText(offers,'button',vnMoney(plan.priceVnd)+' / '+plan.days+' ngày');
-   button.type='button';
-   button.addEventListener('click',()=>{if(sameScope())void buy(plan.code,button,{cloudMst:scope.mst});});
+   offers.append(checkoutButton(vnMoney(plan.priceVnd)+' / '+plan.days+' ngày',button=>{
+    if(sameScope())void buy(plan.code,button,{cloudMst:scope.mst});
+   }));
   }
   offers.hidden=!offers.children.length;
   status.textContent=offers.hidden?'Chưa mở bán cho MST '+scope.mst+'.':'1 GB lưu XML cho MST '+scope.mst;

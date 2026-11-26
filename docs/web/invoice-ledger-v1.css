@@ -9,6 +9,13 @@ html[data-at-theme="dark"] #results:has(#atLedgerTable){--ledger-bg:#1f2229;--le
 #results .at-ledger-toolbar button:disabled{opacity:.55;cursor:not-allowed}
 #atLedgerExcelMenu,#atLedgerActions,#atLedgerSettings{position:relative}
 #atLedgerActions>summary::after{content:"⌄";margin-left:12px}
+#results .at-ledger-toolbar details>summary{cursor:pointer}
+#results #atLedgerTable #selectAllInvoices{appearance:none;display:inline-grid;place-content:center;width:17px;height:17px;padding:0;border:1px solid var(--ledger-muted);border-radius:5px;background:var(--ledger-bg);cursor:pointer}
+#results #atLedgerTable #selectAllInvoices:is(:checked,:indeterminate){border-color:var(--ledger-action);background:var(--ledger-action)}
+#results #atLedgerTable #selectAllInvoices:checked::before{content:"";width:8px;height:4px;border:solid var(--ledger-action-ink);border-width:0 0 2px 2px;transform:translateY(-1px) rotate(-45deg)}
+#results #atLedgerTable #selectAllInvoices:indeterminate::before{content:"";width:8px;border-top:2px solid var(--ledger-action-ink)}
+#results #atLedgerTable #selectAllInvoices:focus-visible{outline:2px solid var(--ledger-action);outline-offset:2px}
+@media(hover:hover){#results #atLedgerTable #selectAllInvoices:hover{filter:brightness(.9)}}
 #atLedgerSettings>summary{font-size:21px!important;line-height:1;min-width:36px;list-style:none}
 #atLedgerSettings>summary::-webkit-details-marker{display:none}
 #results .at-ledger-menu{width:min(246px,85vw);background:var(--ledger-bg);border:1px solid var(--ledger-line);box-shadow:0 10px 30px #0003;border-radius:9px;padding:4px;display:grid;gap:1px}

@@ -233,3 +233,9 @@ html.at-workspace-route[data-at-sidebar="collapsed"]:not(.autotax-auth-gated) bo
   border-radius:9px!important
  }
 }
+
+@media (hover:hover){
+ body:is(.autotax-web-main,.at-lite-page) :is(
+  button:not(:disabled),summary,input:is([type=button],[type=submit]):not(:disabled)
+ ):not([aria-disabled=true]):hover{filter:brightness(.9);cursor:pointer}
+}

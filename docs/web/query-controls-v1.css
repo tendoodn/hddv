@@ -41,6 +41,9 @@ dialog.at-query-small{width:min(564px,calc(100vw - 24px))}
 .at-query-pages{justify-content:center;margin:12px 0 0}
 #atMstEdit{padding:28px}
 #atMstEditForm{display:grid;gap:13px;margin:0}
+#atMstEditForm [hidden]{display:none!important}
+#atMstEditForm input[data-at-tax-secret="true"]{-webkit-text-security:disc}
+#atMstEditForm input[data-at-tax-secret="true"].at-tax-secret-reveal{-webkit-text-security:none}
 #atMstEditForm .at-edit-field{display:grid;gap:6px;min-width:0}
 #atMstEditForm .at-edit-field>label{display:block;margin:0;font-size:14px;font-weight:750;color:var(--at-query-ink)}
 #atMstEditForm input:not([type=checkbox]){width:100%;min-width:0;min-height:47px;font-size:16px;padding:10px 12px}

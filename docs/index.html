@@ -305,7 +305,7 @@ body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-
 <link rel="stylesheet" href="/web/autotax-splash-r41.css?v=20261123-r41">
 <script defer src="/web/autotax-splash-r41.js?v=20261123-r41"></script>
 <link rel="stylesheet" href="/web/pdf-viewer-center-r45.css?v=20261124-filters-r104">
-<link rel="stylesheet" href="/web/query-controls-v1.css?v=20261124-r117a">
+<link rel="stylesheet" href="/web/query-controls-v1.css?v=20261126-r131">
 <link rel="stylesheet" href="/web/invoice-ledger-v1.css?v=20261125-r128">
 </head>
 <body class="autotax-web-main">
@@ -522,9 +522,10 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
       <form id="atMstEditForm" autocomplete="off">
         <div class="at-edit-field"><label for="atEditName">Tên người nộp thuế</label><input id="atEditName" type="text" maxlength="120" autocomplete="organization" placeholder="Tự cập nhật khi đăng nhập cổng Thuế"></div>
         <div class="at-edit-field"><label for="atEditMst">Mã số thuế</label><input id="atEditMst" type="text" inputmode="numeric" maxlength="13" required></div>
-        <div class="at-edit-field"><label for="atEditPassword">Mật khẩu cổng hóa đơn điện tử</label><div class="at-edit-secret"><input id="atEditPassword" type="password" autocomplete="new-password" maxlength="256" data-lpignore="true" data-1p-ignore="true" placeholder="Để trống nếu không đổi mật khẩu"><button type="button" id="atEditPasswordToggle" aria-label="Hiện mật khẩu" aria-pressed="false">Hiện</button></div></div>
+        <div class="at-edit-field"><label for="atEditPassword">Mật khẩu cổng hóa đơn điện tử</label><div class="at-edit-secret"><input id="atEditPassword" type="text" form="autotaxTaxCredentialSilo" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="256" data-at-tax-secret="true" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-protonpass-ignore="true" data-form-type="other" placeholder="Để trống nếu không đổi mật khẩu"><button type="button" id="atEditPasswordToggle" aria-label="Hiện mật khẩu" aria-pressed="false">Hiện</button></div></div>
         <div class="at-edit-field"><label for="atEditPasswordDate">Ngày nhập / sửa mật khẩu</label><input id="atEditPasswordDate" type="text" readonly aria-describedby="atEditPasswordHelp" placeholder="Tự cập nhật khi lưu mật khẩu"><small id="atEditPasswordHelp">Nhắc đổi mật khẩu sau 80 ngày. Không thay đổi ngày khi chỉ sửa tên NNT. Nếu cổng Thuế không cung cấp ngày đổi gần nhất, hệ thống tính từ ngày bạn lưu mật khẩu.</small></div>
         <label class="at-query-grant"><input type="checkbox" id="atEditGrant">Cấp quyền sử dụng gói MST</label>
+        <div id="atMstVaultUnlock" class="at-edit-field" hidden><label for="atMstAccountSecret">Xác thực mật khẩu tài khoản AutoTax</label><input id="atMstAccountSecret" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-at-tax-secret="true" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" maxlength="128" placeholder="Mật khẩu AutoTax, không phải mật khẩu MST"><small>Chỉ cần xác thực một lần trên thiết bị để mở kho mã hóa. Không đăng xuất.</small></div>
         <p id="atMstEditStatus" role="status" aria-live="polite"></p><div class="at-query-actions"><button type="submit" id="atMstSave" class="at-query-red">Lưu hồ sơ</button><button type="button" data-at-close="atMstEdit">Hủy</button></div>
       </form>
     </dialog>
@@ -822,7 +823,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 <script src="./web/download-folder.js?v=1230release"></script>
 <script src="./web/pdf-name-v121.js?v=20261120-test23-pngname"></script>
 <script src="./web/lazy-modules-v130.js?v=20261125-r126"></script>
-<script src="./mst-sync.js?v=20261126-r130"></script>
+<script src="./mst-sync.js?v=20261126-r131"></script>
 
 <script src="./web/vault.js?v=20261126-r130"></script>
 <script src="./web/pdf.js?v=20261120-test19-green-tick-always"></script>
@@ -832,10 +833,10 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 
 <script src="./web/invoice-cache-v120.js?v=20261124-xmlsync-r103"></script>
 <script src="./member-cache-reset-v122.js?v=1127cache"></script>
-<script src="/profile-credential.js?v=20261126-r130"></script>
-<script src="/web/query-controls-v1.js?v=20261125-r123"></script>
+<script src="/profile-credential.js?v=20261126-r131"></script>
+<script src="/web/query-controls-v1.js?v=20261126-r131"></script>
 <script src="./issuer-reference-v1.js?v=20261106footer134"></script>
-<script src="./web/web.js?v=20261126-r130"></script>
+<script src="./web/web.js?v=20261126-r131"></script>
 
 <script src="./extension-link-v118.js?v=20261116folder12302"></script>
 

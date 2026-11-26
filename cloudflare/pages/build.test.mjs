@@ -626,7 +626,7 @@ test('R120b monthly Free quota filters server results and revalidates cached row
 
 test('OTP signup/recovery use the existing Auth provider and versioned asset',()=>{
  const auth=read('signin/r28/signin-auth-v1.js'), page=read('xac-nhan/index.html');
- assert.match(read('signin/index.html'),/signin-auth-v1\.js\?v=20261125-r126/);
+ assert.match(read('signin/index.html'),/signin-auth-v1\.js\?v=20261126-r130/);
  assert.match(auth,/openOtp\(email,'email'\)/);
  assert.match(auth,/openOtp\(email,'recovery'\)/);
  assert.match(page,/auth\.verifyOtp\(/);
@@ -724,3 +724,21 @@ test('R128 retains Excel sheet checkboxes and direct expense/full actions',()=>{
 });
 
 test('R129 invoice kind is opt-in and remains before symbol',()=>{const l=read('web/invoice-ledger-v1.js');assert.match(root,/id="atLedgerInvoiceTypeToggle" type="checkbox">/);assert.match(l,/showInvoiceType=false,dialogTarget/);assert.match(l,/\['invoiceType','Loại hóa đơn',158\],\['symbol'/);assert.match(l,/showInvoiceType=e.target.checked;optionalCol\('invoiceType',showInvoiceType\)/);new Function(l);});
+
+
+test('R131 shared vault uses AutoTax account password and isolates tax inputs',()=>{
+ const vault=read('mst-sync.js'),query=read('web/query-controls-v1.js'),css=read('web/query-controls-v1.css');
+ for(const html of [root,lite]){
+  assert.match(html,/id="atEditPassword" type="text" form="autotaxTaxCredentialSilo" autocomplete="off"/);
+  assert.match(html,/id="webLoginPassword" type="password" autocomplete="current-password"/);
+  assert.equal((html.match(/id="atMstVaultUnlock"/g)||[]).length,1);
+ }
+ for(const html of [root,lite,sw,liteSw])for(const asset of ['mst-sync.js','query-controls-v1.js','query-controls-v1.css','profile-credential.js'])assert.ok(html.includes(releaseAsset(asset)),asset+' revision mismatch');
+ assert.ok(css.includes('-webkit-text-security:disc'));
+ assert.ok(query.includes('unlockCurrentAccount(window.AutoTaxSharedClient,currentOwner,accountPassword)'));
+ assert.ok(vault.includes('verified?.user?.id!==expectedUser'));
+ assert.ok(vault.includes('resolution=ignore-duplicates'));
+ for(const path of ['signin/index.html','login/index.html'])assert.ok(read(path).includes(releaseAsset('mst-sync.js')));
+ for(const path of ['signin/r28/signin-auth-v1.js','signin/signin-auth-v1.js'])assert.ok(read(path).includes('unlockForLogin(client,session,pass)'));
+ new Function(vault);new Function(query);
+});

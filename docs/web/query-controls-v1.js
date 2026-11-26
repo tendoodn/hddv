@@ -37,7 +37,27 @@ function createMstDialogFlow(list,children,getOwner,render){
 let page=1,editing=null,deleting=null,editingOwner='',deletingOwner='',working=false,mstDialogs=null;
 const borrowed=p=>p?.shared_readonly===true||p?.source==='share'||p?.source==='team';
 const passwordDate=value=>{if(!value)return '';const d=new Date(value);return Number.isFinite(d.getTime())?new Intl.DateTimeFormat('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',day:'2-digit',month:'2-digit',year:'numeric'}).format(d):''};
-function resetSecret(){const field=$('atEditPassword'),toggle=$('atEditPasswordToggle');field.type='password';field.value='';toggle.textContent='Hiện';toggle.setAttribute('aria-pressed','false');toggle.setAttribute('aria-label','Hiện mật khẩu')}
+function maskSecret(field,show=false){
+ if(window.CSS?.supports?.('-webkit-text-security','disc')){
+  field.classList.toggle('at-tax-secret-reveal',show);
+  field.type='text';
+  if(!show&&getComputedStyle(field).getPropertyValue('-webkit-text-security')!=='disc')field.type='password';
+ }else field.type=show?'text':'password';
+}
+function resetSecret(){
+ const field=$('atEditPassword'),toggle=$('atEditPasswordToggle');
+ field.value='';maskSecret(field);toggle.textContent='Hiện';toggle.setAttribute('aria-pressed','false');toggle.setAttribute('aria-label','Hiện mật khẩu');
+ const unlock=$('atMstAccountSecret');if(unlock){unlock.value='';maskSecret(unlock);}
+ $('atMstVaultUnlock').hidden=true;
+}
+async function showUnlockIfNeeded(requestedOwner){
+ const vault=window.AutoTaxSharedMstVault;
+ if(!vault?.unlocked)return;
+ const unlocked=await vault.unlocked();
+ if(!$('atMstEdit').open||editingOwner!==requestedOwner||owner()!==requestedOwner)return;
+ $('atMstVaultUnlock').hidden=unlocked;
+ if(!unlocked&&!$('atMstEditStatus').textContent)status('atMstEditStatus','Đã đăng nhập AutoTax. Cần xác thực một lần để mở kho mật khẩu MST trên thiết bị này.');
+}
 const button=(text,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.addEventListener('click',fn);return b};
 let marqueeFrame=0;
 function measureMstMarquee(){
@@ -115,6 +135,7 @@ function openEdit(p=null){
  $('atEditPasswordDate').value=passwordDate(p?.password_updated_at)|| (p?'Chưa nhập mật khẩu':'');
  $('atEditPassword').required=!p;$('atEditGrant').checked=!!p?.mst_allowed;
  status('atMstEditStatus','');mstDialogs.open($('atMstEdit'));
+ void showUnlockIfNeeded(editingOwner).catch(()=>{});
  // Leave passwords blank; users enter a replacement only when needed.
 }
 async function saveEdit(e){
@@ -129,6 +150,22 @@ async function saveEdit(e){
  const same=()=>{if(currentOwner!==owner())throw Error('Tài khoản đã thay đổi. Đăng nhập lại.')};
  working=true;$('atMstSave').disabled=true;status('atMstEditStatus','Đang lưu…');
  try{
+  const vault=window.AutoTaxSharedMstVault;
+  const accountPassword=$('atMstAccountSecret').value;
+  if(password||accountPassword){
+   if(!vault?.unlocked||!vault?.unlockCurrentAccount)throw Error('Kho đồng bộ mật khẩu chưa sẵn sàng.');
+   if(!await vault.unlocked()||accountPassword){
+    $('atMstVaultUnlock').hidden=false;
+    if(!accountPassword){
+     $('atMstAccountSecret').focus();
+     throw Error('Anh/chị đã đăng nhập. Nhập mật khẩu AutoTax ở ô xác thực để mở kho MST, không cần đăng xuất.');
+    }
+    status('atMstEditStatus','Đang xác thực kho MST…');
+    try{await vault.unlockCurrentAccount(window.AutoTaxSharedClient,currentOwner,accountPassword);same();}
+    finally{$('atMstAccountSecret').value='';}
+    $('atMstVaultUnlock').hidden=true;
+   }
+  }
   if(!old){await rpc('addon_add_mst_profile_v33',{p_mst:mst});same()}
   if(name!==(old?.display_name||'')){await rpc('addon_set_mst_profile_name',{p_mst:mst,p_display_name:name});same()}
   if(password){
@@ -223,7 +260,10 @@ function init(){
  $('atMstFilter').addEventListener('input',()=>{page=1;renderList()});
  $('atMstPrev').addEventListener('click',()=>{page--;renderList()});$('atMstNext').addEventListener('click',()=>{page++;renderList()});
  $('atMstAdd').addEventListener('click',()=>openEdit());$('atMstEditForm').addEventListener('submit',saveEdit);
- $('atEditPasswordToggle').addEventListener('click',()=>{const field=$('atEditPassword'),toggle=$('atEditPasswordToggle');const show=field.type==='password';field.type=show?'text':'password';toggle.textContent=show?'Ẩn':'Hiện';toggle.setAttribute('aria-pressed',String(show));toggle.setAttribute('aria-label',show?'Ẩn mật khẩu':'Hiện mật khẩu')});
+ $('autotaxTaxCredentialSilo')?.addEventListener('submit',e=>e.preventDefault());
+ $('atEditPassword').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();if(!working)$('atMstEditForm').requestSubmit();}});
+ resetSecret();
+ $('atEditPasswordToggle').addEventListener('click',()=>{const field=$('atEditPassword'),toggle=$('atEditPasswordToggle');const show=toggle.getAttribute('aria-pressed')!=='true';maskSecret(field,show);toggle.textContent=show?'Ẩn':'Hiện';toggle.setAttribute('aria-pressed',String(show));toggle.setAttribute('aria-label',show?'Ẩn mật khẩu':'Hiện mật khẩu')});
  $('atMstEdit').addEventListener('close',()=>{resetSecret();editing=null;editingOwner=''});
  $('atMstEdit').addEventListener('cancel',e=>{if(working)e.preventDefault()});
  $('atMstDelete').addEventListener('close',()=>{deleting=null;deletingOwner=''});

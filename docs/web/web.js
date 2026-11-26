@@ -655,7 +655,7 @@ async function signIntoTax(mst){
   const profile=window.GdtVault?.getProfiles().find(p=>p.mst===mst);
   if(profile?.source==='share')throw Error('MST chia sẻ chưa có mật khẩu khả dụng. Vui lòng kiểm tra quyền chia sẻ.');
   if(!await window.AutoTaxSharedMstVault?.unlocked())
-   throw Error('Kho đồng bộ mật khẩu MST chưa mở khóa. Đăng xuất và đăng nhập lại AutoTax bằng mật khẩu tài khoản.');
+   throw Error('Kho MST chưa mở khóa trên thiết bị này. Vào Quản lý MST → Sửa và xác thực bằng mật khẩu AutoTax hiện tại; không cần đăng xuất.');
   throw Error('Chưa tìm thấy mật khẩu MST khả dụng. Kiểm tra máy đã lưu mật khẩu hoặc mở Quản lý MST → Sửa để cập nhật.');
  }
  if(!captchaKey||Date.now()-captchaIssuedAt>120000)await getCaptcha();

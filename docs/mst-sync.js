@@ -154,11 +154,13 @@
   try{return await uncrypt(key,rows[0]);}
   catch{throw Error('Mật khẩu MST đã mã hóa bằng khóa khác. Vui lòng kiểm tra mật khẩu tài khoản AutoTax.')}
  }
- async function save(mst,password){
+ async function save(mst,password,expectedUser){
   const m=mstOf(mst);
   if(!VALID.test(m)||typeof password!=='string'||!password||password.length>256)
    throw Error('MST hoặc mật khẩu Thuế không hợp lệ.');
-  const ctx=await context(),key=await requireKey(ctx.userId);
+  const ctx=await context();
+  if(expectedUser&&ctx.userId!==expectedUser)throw Error('Tài khoản MST đã thay đổi.');
+  const key=await requireKey(ctx.userId);
   const payload={user_id:ctx.userId,mst:m,...await crypt(key,password),updated_at:new Date().toISOString()};
   await cloud(ctx,'POST','',payload,{Prefer:'resolution=merge-duplicates,return=minimal'});
   invalidateRowCache();
@@ -194,6 +196,38 @@
   document.dispatchEvent(new CustomEvent('autotax-vault-unlocked',{detail:{userId:session.user.id}}));
   return true;
  }
+ // Reauthenticate only to prove the current account password; do not replace
+ // the active browser session or store the returned verification tokens.
+ async function unlockCurrentAccount(client,expectedUser,password){
+  if(typeof password!=='string'||!password)throw Error('Nhập mật khẩu tài khoản AutoTax để mở kho MST.');
+  const {data:sessionData,error:sessionError}=await client.auth.getSession();
+  const session=sessionData?.session;
+  if(sessionError||session?.user?.id!==expectedUser)throw Error('Phiên AutoTax đã thay đổi hoặc hết hạn.');
+  const {data:userData,error:userError}=await client.auth.getUser();
+  const user=userData?.user;
+  if(userError||user?.id!==expectedUser||!user.email)throw Error('Không xác thực được tài khoản AutoTax hiện tại.');
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
+  let verified;
+  try{
+   const response=await fetch(new URL('/auth/v1/token?grant_type=password',BASE),{
+    method:'POST',cache:'no-store',credentials:'omit',signal:controller.signal,
+    headers:{apikey:APIKEY,'Content-Type':'application/json'},
+    body:JSON.stringify({email:user.email,password})
+   });
+   if(!response.ok){
+    if(response.status===400||response.status===401)throw Error('Mật khẩu tài khoản AutoTax không đúng hoặc không xác thực được.');
+    if(response.status===429)throw Error('Quá nhiều lần xác thực. Vui lòng thử lại sau.');
+    throw Error('Máy chủ xác thực AutoTax chưa sẵn sàng.');
+   }
+   verified=await response.json();
+   if(verified?.user?.id!==expectedUser)throw Error('Tài khoản xác thực không khớp.');
+   if(verified.user.app_metadata?.autotax_force_password_change===true)
+    throw Error('Cần đổi mật khẩu AutoTax tạm thời trong tài khoản trước.');
+  }finally{clearTimeout(timer);verified=null;}
+  const current=await context();
+  if(current.userId!==expectedUser)throw Error('Tài khoản MST đã thay đổi.');
+  return unlockForLogin(client,session,password);
+ }
  async function rekey(newPassword){
   const ctx=await context(),old=await requireKey(ctx.userId);
   const rows=await getRows(ctx);
@@ -210,5 +244,5 @@
  }
  async function unlocked(){try{const ctx=await context();return !!await keyOp(ctx.userId,'get')}catch{return false}}
  function lock(){invalidateRowCache()}
- window.AutoTaxSharedMstVault=Object.freeze({setAuthProvider,unlock,lock,get,save,remove,importLocal,rekey,unlocked,unlockForLogin});
+ window.AutoTaxSharedMstVault=Object.freeze({setAuthProvider,unlock,lock,get,save,remove,importLocal,rekey,unlocked,unlockForLogin,unlockCurrentAccount});
 })();

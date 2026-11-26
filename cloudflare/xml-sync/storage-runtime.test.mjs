@@ -328,6 +328,8 @@ test('workerd storage and grants round trip with local D1/R2', async (t) => {
   const latest = await request('xml', { query: byIdentity });
   assert.equal(latest.status, 200);
   assert.equal(latest.headers.get('X-XML-SHA256'), updated.sha256);
+  assert.equal(latest.headers.get('X-XML-Sequence'), String(currentManifest.items[0].seq));
+  assert.equal(latest.headers.get('X-XML-Source'), currentManifest.source);
   assert.deepEqual(Buffer.from(await latest.arrayBuffer()), stale);
   const latestObject = await db.prepare('SELECT object_key FROM objects WHERE sha256=?').bind(updated.sha256).first();
   await bucket.delete(latestObject.object_key);

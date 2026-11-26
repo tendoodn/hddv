@@ -1120,10 +1120,14 @@ function syncCloudXml(cloud,scope,row,epoch,current){
     else throw Object.assign(Error('Chưa kiểm tra được XML trong bộ nhớ thiết bị. Vui lòng thử lại.'),{xmlState:'local_unavailable'});
    }
    if(!current())return null;
-   const saved=localOriginal||await cache?.put(scope,row,detail);
+   let persisted=localOriginal?detail:null;
+   if(!localOriginal){
+    if(validOriginalXml(detail))persisted=await cache?.saveXml?.(scope,row,detail);
+    else if(await cache?.put(scope,row,detail))persisted=detail;
+   }
    if(!current())return null;
-   const cloudUnsynced=!restored&&validOriginalXml(detail)&&!await uploadCloudXml(cloud,scope,detail,current);
-   return current()?{detail,saved,cloudUnsynced}:null;
+   const cloudUnsynced=!restored&&(!persisted||persisted===detail)&&validOriginalXml(detail)&&!await uploadCloudXml(cloud,scope,detail,current);
+   return current()?{detail:persisted||detail,saved:!!persisted,cloudUnsynced}:null;
   })().finally(()=>pendingCloudXml.delete(key));
   pendingCloudXml.set(key,pending);
  }

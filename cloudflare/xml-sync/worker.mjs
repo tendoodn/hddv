@@ -143,6 +143,7 @@ async function handle(req,env,url,path){
    const verified=await grant(env,req,mst,'read');
    if(verified.subject!==g.subject||verified.vaultId!==g.vaultId)throw failure('cloud_access_denied',403);
   };
+  const source=()=>digest(new TextEncoder().encode(g.vaultId));
   if(catalog){
    const scope=await digest(new TextEncoder().encode(JSON.stringify([g.subject,g.vaultId,mst,period.from,period.to])));
    if(period.scope!==null&&period.scope!==scope)throw failure('catalog_cursor_scope_mismatch',400);
@@ -162,8 +163,7 @@ async function handle(req,env,url,path){
    const result=await stmt(env,`SELECT r.seq,r.identity,r.revision,r.sha256,r.created_at FROM revisions r JOIN objects o ON o.vault_id=r.vault_id AND o.mst=r.mst AND o.sha256=r.sha256 WHERE r.vault_id=? AND r.mst=? AND r.seq>? AND o.state='ready'${revision} ORDER BY r.seq LIMIT ?`,g.vaultId,mst,Number(after),limit+1).all();
    await verifyReadGrant();
    const items=result.results.slice(0,limit);
-   const source=latest?{source:await digest(new TextEncoder().encode(g.vaultId))}:{};
-   return json({items,next:items.at(-1)?.seq??Number(after),more:result.results.length>limit,...source});
+   return json({items,next:items.at(-1)?.seq??Number(after),more:result.results.length>limit,...(latest?{source:await source()}:{})});
   }
   const hash=url.searchParams.get('sha256'),requestedIdentity=url.searchParams.get('identity');
   let o;
@@ -171,7 +171,7 @@ async function handle(req,env,url,path){
    if(hash!==null)throw failure('ambiguous_xml_lookup',400);
    let ranges;try{ranges=invoiceLookupRanges(requestedIdentity,mst)}catch{throw failure('invalid_invoice_identity',400)}
    const scope=ranges.map(()=>'(r.vault_id=? AND r.mst=? AND r.identity BETWEEN ? AND ?)').join(' OR ');
-   const {results}=await stmt(env,`SELECT r.sha256,o.object_key,o.raw_bytes,o.state FROM revisions r LEFT JOIN objects o ON o.vault_id=r.vault_id AND o.mst=r.mst AND o.sha256=r.sha256 WHERE (${scope}) AND r.revision=(SELECT MAX(v.revision) FROM revisions v WHERE v.vault_id=r.vault_id AND v.mst=r.mst AND v.identity=r.identity) LIMIT 2`,...ranges.flatMap(([start,end])=>[g.vaultId,mst,start,end])).all();
+   const {results}=await stmt(env,`SELECT r.seq,r.sha256,o.object_key,o.raw_bytes,o.state FROM revisions r LEFT JOIN objects o ON o.vault_id=r.vault_id AND o.mst=r.mst AND o.sha256=r.sha256 WHERE (${scope}) AND r.revision=(SELECT MAX(v.revision) FROM revisions v WHERE v.vault_id=r.vault_id AND v.mst=r.mst AND v.identity=r.identity) LIMIT 2`,...ranges.flatMap(([start,end])=>[g.vaultId,mst,start,end])).all();
    if(results.length!==1){
     await verifyReadGrant();
     throw results.length?failure('ambiguous_invoice_identity',409):failure('not_found',404);
@@ -187,7 +187,13 @@ async function handle(req,env,url,path){
   const bytes=await bounded(stored.body.pipeThrough(new DecompressionStream('gzip')),MAX_XML_BYTES);
   if(bytes.byteLength!==o.raw_bytes||await digest(bytes)!==o.sha256)throw failure('integrity_failure',503);
   await verifyReadGrant();
-  return new Response(bytes,{headers:{'Content-Type':'application/xml','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-XML-SHA256':o.sha256}});
+  const headers={'Content-Type':'application/xml','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-XML-SHA256':o.sha256};
+  if(requestedIdentity!==null){
+   if(!Number.isSafeInteger(o.seq)||o.seq<1)throw failure('integrity_failure',503);
+   headers['X-XML-Sequence']=String(o.seq);
+   headers['X-XML-Source']=await source();
+  }
+  return new Response(bytes,{headers});
  }catch(e){return json({error:e.status?e.message:'cloud_unavailable'},e.status||503)}
 }
 

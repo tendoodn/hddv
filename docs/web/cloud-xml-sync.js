@@ -84,7 +84,11 @@
         'Chưa xác minh được XML trên Cloud.', denied ? 'cloud_denied' : 'cloud_unavailable', response.status);
     }
     const sha = response.headers.get('X-XML-SHA256') || '';
+    const sequence = response.headers.get('X-XML-Sequence'), source = response.headers.get('X-XML-Source');
+    const versioned = sequence !== null || source !== null;
     if (!shaPattern.test(sha) || (expectedSha && sha !== expectedSha) ||
+        (versioned && (!/^[1-9]\d{0,15}$/.test(sequence || '') || !Number.isSafeInteger(Number(sequence)) ||
+          !shaPattern.test(source || '') || expectedSha)) ||
         !/^application\/xml(?:;|$)/i.test(response.headers.get('Content-Type') || '')) {
       throw error('Cloud trả thông tin kiểm tra XML không hợp lệ.', 'cloud_integrity');
     }
@@ -104,7 +108,8 @@
       }
       checkScope(current);
       return {...invoice, source: 'xml', xml: bytes, files: {'invoice.xml': bytes},
-        diagnostics: {xml: 'cloud_restored', cloudSha256: sha}};
+        diagnostics: {xml: 'cloud_restored', cloudSha256: sha,
+          ...(versioned ? {cloudSeq:Number(sequence), cloudSource:source} : {})}};
     } catch (cause) {
       checkScope(current);
       if (cause.xmlState) throw cause;
@@ -200,7 +205,8 @@
     for (const {row, sha256, seq} of page.entries) {
       const cached = await cache.getXml(scope, row, {matchLegacyIdentity: true});
       checkScope(current);
-      if (cached?.diagnostics?.cloudSha256 === sha256) continue;
+      const version=cached?.diagnostics;
+      if (version?.cloudSource===page.source && version.cloudSeq===seq && version.cloudSha256===sha256) continue;
       const detail = await restore(scope, row, current, getSession, parse, sha256);
       checkScope(current);
       if (detail) Object.assign(detail.diagnostics, {cloudSeq: seq, cloudSource: page.source});

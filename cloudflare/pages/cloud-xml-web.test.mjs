@@ -27,6 +27,7 @@ function fixture({enabled = true, respond = () => cloudHit(), cached = null, wro
       const detail = await cache.getXml(activeScope, item);
       return detail ? {state:'found', detail} : {state:'missing'};
     },
+    saveXml: async (activeScope,item,detail) => await cache.put(activeScope,item,detail)?detail:null,
     put: async (activeScope, _row, detail) => {saved.push({scope: activeScope, detail}); return true;}};
   window.AutoTaxInvoiceCache = cache;
   const context = {
@@ -317,6 +318,37 @@ const manifestPage = (entry = manifestEntry) => Response.json({
   items: [entry], next: entry.seq, more: false, source: manifestSource,
 });
 const stagingSession = async () => ({user: {id: scope.userId}, access_token: 'fixture-token'});
+
+test('foreground Cloud read passes server ordering to the cache and uses the kept XML', async () => {
+  const fresh = {source:'xml',xml:Uint8Array.of(1),diagnostics:{cloudSeq:11,cloudSource:manifestSource}};
+  const versionedResponse = (sequence, source=manifestSource) => {
+    const response=cloudHit();
+    response.headers.set('X-XML-Sequence',sequence);
+    if(source)response.headers.set('X-XML-Source',source);
+    return response;
+  };
+  const f=fixture({source:'cloud',respond:()=>versionedResponse('10')});
+  f.context.window.AutoTaxInvoiceCache.saveXml=async (_scope,_row,detail)=>{
+    assert.equal(detail.diagnostics.cloudSeq,10);
+    assert.equal(detail.diagnostics.cloudSource,manifestSource);
+    return fresh;
+  };
+  assert.equal((await f.api.loadDetails([row])).get(row.key),fresh);
+  assert.deepEqual(f.calls,['GET']);
+  for(const [sequence,source] of [['0',manifestSource],['11',null],['9007199254740992',manifestSource]]){
+    const invalid=fixture({respond:()=>versionedResponse(sequence,source)});
+    await invalid.api.primeInvoiceXml([row],scope);
+    assert.equal(invalid.context.details.get(row.key).diagnostics.xml,'cloud_integrity');
+    assert.deepEqual(invalid.calls,['GET']);
+  }
+  const origin='https://preview.invalid';
+  const params=new URLSearchParams({mst:scope.mst,identity:manifestEntry.identity});
+  const response=await onRequest({request:new Request(origin+'/api/cloud-xml?'+params,{headers:{Authorization:'Bearer fixture-token'}}),
+    env:{CLOUD_XML_WEB_ENABLED:'staging-approved',CLOUD_XML_WEB_ORIGIN:origin,
+      CLOUD_XML_STORAGE:{fetch:async()=>versionedResponse('10')}}});
+  assert.equal(response.headers.get('X-XML-Sequence'),'10');
+  assert.equal(response.headers.get('X-XML-Source'),manifestSource);
+});
 
 test('login readiness restores originals without a Tax session and preserves exact invoice identity', async () => {
   const urls = [], cursors = [];
@@ -632,11 +664,13 @@ test('the scoped XML cache confirms absence only after the read transaction comp
 function cacheLookupFixture(HDDT){
   const records = new Map();
   const lookupDb = {transaction(_store,mode){
-    assert.equal(mode,'readonly');
     const tx={objectStore:() => ({get(key){
       const request={result:records.get(key)};
       queueMicrotask(() => request.onsuccess());
       return request;
+    }, put(record){
+      assert.equal(mode,'readwrite');
+      records.set(record.key,record);
     }, openCursor({prefix}){
       const values=[...records.values()].filter(record=>record.key.startsWith(prefix));
       const request={};
@@ -667,6 +701,21 @@ function cacheLookupFixture(HDDT){
   };
   return {cache,seed};
 }
+
+test('late and unversioned writes keep newer XML at the same account and MST key', async () => {
+  const {cache}=cacheLookupFixture();
+  const bytes=Uint8Array.of(1,2,3);
+  const updated={source:'xml',xml:bytes,diagnostics:{cloudSeq:12,cloudSource:manifestSource,cloudSha256:'a'.repeat(64)}};
+  const older={source:'xml',xml:original,diagnostics:{...updated.diagnostics,cloudSeq:10}};
+  assert.equal(await cache.saveXml(scope,row,updated),updated);
+  assert.equal(await cache.saveXml(scope,row,older),updated);
+  assert.equal(await cache.put(scope,row,{source:'xml',xml:original}),true);
+  assert.equal(await cache.getXml(scope,row),updated);
+  const otherAccount={...scope,userId:'another-user'};
+  assert.equal(await cache.saveXml(otherAccount,row,older),older);
+  const differentVault={...older,diagnostics:{...older.diagnostics,cloudSource:'b'.repeat(64)}};
+  assert.equal(await cache.saveXml(scope,row,differentVault),differentVault);
+});
 
 test('XML serial alternatives require the same complete identity and byte content', async () => {
   const {cache,seed}=cacheLookupFixture();

@@ -244,31 +244,38 @@ async function get(scope,row,options){
  if(record?.expiresAt>now&&record.detail){hits++;remember(key,record);return record.detail}
  misses++;if(record)void removeRecord(DETAIL_STORE,key);return null;
 }
-async function put(scope,row,detail){
- if(!validScope(scope)||!row||!detail||detail.error||!['xml','detail'].includes(detail.source))return false;
- const size=measure(detail);if(!Number.isFinite(size)||size>MAX_ITEM_BYTES)return false;
+function cloudVersion(detail){
+ const version=detail?.diagnostics;
+ return Number.isSafeInteger(version?.cloudSeq)&&version.cloudSeq>0&&/^[a-f0-9]{64}$/.test(version.cloudSource||'')&&
+  /^[a-f0-9]{64}$/.test(version.cloudSha256||'')?version:null;
+}
+async function writeDetail(scope,row,detail){
+ if(!validScope(scope)||!row||!detail||detail.error||!['xml','detail'].includes(detail.source))return null;
+ const size=measure(detail);if(!Number.isFinite(size)||size>MAX_ITEM_BYTES)return null;
  const durableXml=hasXml(detail),key=durableXml?xmlKey(scope,row):detailKey(scope,row),now=Date.now();
  let record={key,savedAt:now,expiresAt:durableXml?0:now+TTL_MS,durableXml,detail};
- const db=await open();if(!db)return false;
+ const db=await open();if(!db)return null;
  try{
   const saved=await new Promise(resolve=>{
    const tx=db.transaction(DETAIL_STORE,'readwrite'),store=tx.objectStore(DETAIL_STORE);
-   if(durableXml&&Number.isSafeInteger(detail.diagnostics?.cloudSeq)){
+   if(durableXml){
     const current=store.get(key);
     current.onsuccess=()=>{
-     const prior=current.result,meta=prior?.detail?.diagnostics;
-     if(meta?.cloudSource===detail.diagnostics.cloudSource&&meta.cloudSeq>detail.diagnostics.cloudSeq)record=prior;
+     const prior=current.result,previous=cloudVersion(prior?.detail),next=cloudVersion(detail);
+     if(previous&&(!next||(previous.cloudSource===next.cloudSource&&previous.cloudSeq>=next.cloudSeq)))record=prior;
      else store.put(record);
     };
    }else store.put(record);
    tx.oncomplete=()=>resolve(true);tx.onerror=()=>resolve(false);tx.onabort=()=>resolve(false);
   });
-  if(!saved)return false;
+  if(!saved)return null;
   remember(key,record);
   if(++writes%32===0)void trimStore(DETAIL_STORE,MAX_DETAIL_ITEMS);
-  return true;
- }catch{return false}
+  return record.detail;
+ }catch{return null}
 }
+async function put(scope,row,detail){return !!await writeDetail(scope,row,detail);}
+async function saveXml(scope,row,detail){return hasXml(detail)?writeDetail(scope,row,detail):null;}
 function verifiedTaxListAt(record){
  const proof=record?.meta?.taxList,rows=record?.rows;
  return proof?.version===1&&Number.isSafeInteger(proof.verifiedAt)&&proof.verifiedAt>0&&proof.verifiedAt<=Date.now()&&
@@ -380,6 +387,6 @@ async function clearForAccount(userId,mst=''){
 function stats(){return {hits,misses,searchHits,searchMisses,memoryItems:memory.size,
  persistent:!!('indexedDB' in globalThis),retentionDays:RETENTION_DAYS}}
 window.AutoTaxInvoiceCache=Object.freeze({
- get,getXml,lookupXml,put,putSearch,getSearch,getLatestSearch,verifiedTaxListAt,getCloudCursor,putCloudCursor,stats,identity,fingerprint,clearForAccount
+ get,getXml,lookupXml,put,saveXml,putSearch,getSearch,getLatestSearch,verifiedTaxListAt,getCloudCursor,putCloudCursor,stats,identity,fingerprint,clearForAccount
 });
 })();

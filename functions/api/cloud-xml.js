@@ -70,7 +70,7 @@ export async function onRequest({request, env}) {
       return reply('cloud_unavailable', 503);
     }
     const output = new Headers({'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff'});
-    for (const name of ['Content-Type', 'X-XML-SHA256']) {
+    for (const name of ['Content-Type', 'X-XML-SHA256', 'X-XML-Sequence', 'X-XML-Source']) {
       const value = response.headers.get(name);
       if (value) output.set(name, value);
     }

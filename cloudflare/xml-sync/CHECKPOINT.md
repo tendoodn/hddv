@@ -1,5 +1,12 @@
 # AutoTax Cloud XML Sync checkpoint
 
+## 2026-11-26 22:25 · Tendoo Web, staging preview và lịch tiếp tục · Asia/Ho_Chi_Minh
+
+- Web đã kiểm thử ở `b9690fb2345e9676f15b910decb4712d9adef305`. Màn hình Nhập hàng đang chờ và Liên kết SĐT Tendoo dưới bảng ở `b3aada0de6ed31be7b70e30d9192fc32ae711692`. MST/cửa hàng đã xác minh mở thẳng. Nếu thiếu liên kết, xác minh và tiếp tục. Stage dùng Add-on cùng trình duyệt cho đường đọc nhật ký. 110 bài Web qua, Chromium chạy DOM với API giả lập qua. Giao diện Tendoo tắt mặc định.
+- Staging Tendoo có D1 riêng, Worker riêng tắt cờ và bucket MST/R2 riêng tư cùng prefix staging. Pages `autotax-xml-staging` có Access, binding Tendoo tắt và tiếp tục dùng binding XML sẵn có. Preview `66d80f10-62c2-4026-8b8c-6d2d6ade11a4` deploy thành công đúng SHA Web. Web production vẫn ở SHA R137 `4bb811f5e53d4d9f4b66babd78521539962d1a6b`; chưa mở pilot Tendoo hoặc dùng dữ liệu khách hàng.
+- Add-on `tendoodn/tax:feat/autotax-r85-tendoo-cloud` ở `d30a2ba5ca6d4f69ed7b1cc0197ee4b589e9cd47`, 25 bài cục bộ qua. Viewer PDF dựng đã kiểm chứng đủ cạnh phải, cuộn hai trục, 2× trên fixture Chromium. Điều kiện còn thiếu gồm Add-on cài thật trên hai thiết bị, chuỗi Tendoo đầy đủ và hủy phiếu chi gốc độc lập.
+- Bước Web tiếp theo là thêm tùy chọn ưu tiên Cloud/cục bộ, kiểm tra độ phủ theo kỳ và chỉ gọi cổng Thuế cho XML thiếu đã xác minh. Ưu tiên Web trước, sau đó kiểm chứng dùng chung dữ liệu 1–1 với Add-on. [Prompt bàn giao đầy đủ](https://github.com/tendoodn/hddv/blob/feat/autotax-r85-tendoo-cloud/cloudflare/tendoo-journal/HANDOFF.md) [Preview staging](https://66d80f10.autotax-xml-staging.pages.dev)
+
 ## 2026-11-26 21:08 · Web controls and Tendoo R85 handoff · Asia/Ho_Chi_Minh
 
 - Web UI code `c10ae810806e820eff3c545df75d4a6c5a56040b` adds Edit next to Manage and Delete for the selected personal MST, uses one shared purchase-button template and handler factory, and puts TENDOO365 followed by Kết nối dài lâu in the same row. Hover feedback is applied to the Web controls, account purchase buttons and ledger summary. The corresponding Add-on update adds hover and rounds the multi-select control on the Tax portal, makes the Excel action export a single comprehensive XLSX workbook, and handles missing tax-rate arrays.

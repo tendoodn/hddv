@@ -761,8 +761,19 @@ test('R131 shared vault uses AutoTax account password and isolates tax inputs',(
  new Function(js);new Function(ledger);
  });
 
-test('R135 whole MST name scrolls in a separate clipped viewport',()=>{
+test('R136 one selected MST native scroll controller, with no CSS animation dependency',()=>{
  const js=read('web/query-controls-v1.js'),css=read('web/query-controls-v1.css');
- for(const html of [root,lite])assert.match(html,/id="atSelectedMstClip"><span id="atSelectedMstText"/);
- assert.ok(js.includes('mstMotionKey'));assert.ok(js.includes('range.selectNodeContents(e)'));assert.ok(js.includes('mstMotion=e.animate'));assert.ok(css.includes('#atSelectedMstClip{display:block!important'));new Function(js);
+ for(const html of [root,lite]){
+  assert.match(html,/id="atSelectedMstClip"><span id="atSelectedMstText"/);
+  assert.equal((html.match(/id="atSelectedMstText"/g)||[]).length,1);
+  assert.equal((html.match(/<script[^>]*query-controls-v1\.js/g)||[]).length,1);
+ }
+ assert.ok(js.includes('clip.scrollWidth-available'));
+ assert.ok(js.includes('clip.scrollLeft=Math.round(mstPosition)'));
+ assert.ok(js.includes('if(key!==mstScrollKey)'));
+ assert.ok(!js.includes('mstMotion=e.animate'));
+ assert.ok(!css.includes('#atSelectedMstText.at-query-scroll'));
+ assert.ok(css.includes('scroll-behavior:auto!important'));
+ for(const html of [root,lite,sw,liteSw])for(const asset of ['query-controls-v1.js','query-controls-v1.css'])assert.ok(html.includes(releaseAsset(asset)));
+ new Function(js);
 });

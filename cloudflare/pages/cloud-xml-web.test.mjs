@@ -26,7 +26,8 @@ function fixture({enabled = true, respond = () => cloudHit(), cached = null, wro
   const context = {
     window, Uint8Array, TextDecoder, URLSearchParams, AbortSignal, crypto,
     account: {id: scope.userId}, govtMst: scope.mst, govtToken: 'fixture-tax-session',
-    stopped: false, details: new Map(),
+    stopped: false, busy: false, details: new Map(), selectedMode: 'mst',
+    profileAllowedMsts: [scope.mst], sharedAllowedMsts: [],
     client: {auth: {getSession: async () => ({data: {session: {user: {id: scope.userId}, access_token: 'fixture-token'}}})}},
     document: {querySelector: () => enabled ? {} : null, dispatchEvent: () => {}},
     CustomEvent: class {},
@@ -43,7 +44,7 @@ function fixture({enabled = true, respond = () => cloudHit(), cached = null, wro
     },
   };
   runInNewContext(read('cloud-xml-sync.js'), context);
-  const api = runInNewContext(detailCode + '\n({primeInvoiceXml,loadDetails})', context);
+  const api = runInNewContext(detailCode + '\n({primeInvoiceXml,loadDetails,warmCloudXml,get restoreFlight(){return cloudRestoreRun?.flight}})', context);
   return {api, saved, calls, context};
 }
 
@@ -204,4 +205,90 @@ test('Cloud upload requires a matching receipt and leaves original cached on unv
     assert.equal(f.saved.length, 1);
     assert.equal(summary.cloudUnsynced, unsynced);
   }
+});
+
+const manifestSource = '1'.repeat(64);
+const manifestEntry = {seq: 10, sha256: digest,
+  identity: JSON.stringify(['purchase', 'hddt', '1', row.khhdon, '00000123', row.nbmst, scope.mst])};
+const manifestPage = (entry = manifestEntry) => Response.json({
+  items: [entry], next: entry.seq, more: false, source: manifestSource,
+});
+const stagingSession = async () => ({user: {id: scope.userId}, access_token: 'fixture-token'});
+
+test('login readiness restores originals without a Tax session and preserves exact invoice identity', async () => {
+  const urls = [], cursors = [];
+  const f = fixture({respond(url) {
+    const params = new URL(url, 'https://preview.invalid').searchParams;
+    urls.push(Object.fromEntries(params));
+    return params.get('view') === 'manifest' ? manifestPage() : cloudHit();
+  }});
+  f.context.govtToken = '';
+  const cache = f.context.window.AutoTaxInvoiceCache;
+  cache.getCloudCursor = async () => null;
+  cache.putCloudCursor = async (active, cursor) => cursors.push([active, {...cursor}]);
+  const put = cache.put;
+  cache.put = async (active, originalRow, d) => {
+    assert.equal(originalRow.shdon, '00000123');
+    return put(active, originalRow, d);
+  };
+  f.api.warmCloudXml();
+  f.api.warmCloudXml();
+  await f.api.restoreFlight;
+  assert.deepEqual(urls, [{mst: scope.mst, view: 'manifest', after: '0'}, {mst: scope.mst, sha256: digest}]);
+  assert.deepEqual(f.calls, ['GET', 'GET']);
+  assert.deepEqual(cursors, [[scope, {after: 10, source: manifestSource}]]);
+  assert.equal(f.saved.length, 1);
+  assert.equal(f.saved[0].detail.diagnostics.cloudSha256, digest);
+  assert.equal(f.saved[0].detail.diagnostics.cloudSeq, 10);
+  assert.deepEqual(f.saved[0].detail.xml, original);
+});
+
+test('active MST changes cancel recovery before XML and cursor writes', async () => {
+  let cursors = 0;
+  const f = fixture({respond(url, _opts, app) {
+    if (url.includes('view=manifest')) return manifestPage();
+    app.currentSearchMst = () => '9999999999';
+    return cloudHit();
+  }});
+  const cache = f.context.window.AutoTaxInvoiceCache;
+  cache.getCloudCursor = async () => null;
+  cache.putCloudCursor = async () => cursors++;
+  f.api.warmCloudXml();
+  await f.api.restoreFlight;
+  assert.equal(f.saved.length, 0);
+  assert.equal(cursors, 0);
+});
+
+test('a changed vault restarts its manifest and a mismatched XML hash cannot advance it', async () => {
+  const f = fixture({respond(url) {
+    const p = new URL(url, 'https://preview.invalid').searchParams;
+    if (p.get('after') === '50') return Response.json({items: [], next: 50, more: false, source: manifestSource});
+    if (p.has('after')) return manifestPage({...manifestEntry, sha256: '2'.repeat(64)});
+    return cloudHit();
+  }});
+  const cache = f.context.window.AutoTaxInvoiceCache;
+  cache.getCloudCursor = async () => ({after: 50, source: '3'.repeat(64)});
+  cache.putCloudCursor = async () => assert.fail('failed page advanced its cursor');
+  const cloud = f.context.window.AutoTaxCloudXml;
+  await assert.rejects(cloud.recover(scope, () => true, stagingSession, cache, f.context.HDDT.invoiceFromXml),
+    {xmlState: 'cloud_integrity'});
+  assert.deepEqual(f.calls, ['GET', 'GET', 'GET']);
+  assert.equal(f.saved.length, 0);
+});
+
+test('Pages forwards only bounded latest manifest and scoped SHA reads', async () => {
+  const origin = 'https://preview.invalid', calls = [];
+  const env = {CLOUD_XML_WEB_ENABLED: 'staging-approved', CLOUD_XML_WEB_ORIGIN: origin,
+    CLOUD_XML_STORAGE: {async fetch(url) { calls.push(url); return cloudHit(); }}};
+  const request = rest => new Request(origin + '/api/cloud-xml?mst=' + scope.mst + '&' + rest,
+    {headers: {Authorization: 'Bearer fixture-token'}});
+  assert.equal((await onRequest({request: request('view=manifest&after=9'), env})).status, 200);
+  assert.equal((await onRequest({request: request('sha256=' + digest), env})).status, 200);
+  for (const invalid of ['view=manifest&after=-1', 'view=manifest&after=9007199254740992',
+    'view=usage&after=0', 'view=manifest&sha256=' + digest, 'sha256=' + digest + '&identity=both'])
+    assert.equal((await onRequest({request: request(invalid), env})).status, 400);
+  assert.deepEqual(calls, [
+    'https://internal/v1/manifest?mst=' + scope.mst + '&latest=1&after=9',
+    'https://internal/v1/xml?mst=' + scope.mst + '&sha256=' + digest,
+  ]);
 });

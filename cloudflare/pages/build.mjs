@@ -881,8 +881,10 @@ if(mode==='staging'){
    if(after!==before)writeFileSync(p,after,'utf8');
   }
   const index=join(OUTPUT,'index.html'),html=readFileSync(index,'utf8');
-  writeFileSync(index,html.replace(/<\/head>/i,'<meta name="autotax-cloud-xml" content="staging">\n'+
-   '<script src="/web/cloud-xml-sync.js?v=20261126-cloud-xml-v3"></script>\n</head>'),'utf8');
+  const revision='20261126-cloud-xml-v4';
+  const pilot=html.replace(/(src="\.\/web\/(?:web|invoice-cache-v120)\.js\?v=)[^"]+/g,(_match,prefix)=>prefix+revision);
+  writeFileSync(index,pilot.replace(/<\/head>/i,'<meta name="autotax-cloud-xml" content="staging">\n'+
+   '<script src="/web/cloud-xml-sync.js?v='+revision+'"></script>\n</head>'),'utf8');
  }
  write('robots.txt','User-agent: *\nDisallow: /\n');
  headers.push('  X-Robots-Tag: noindex, nofollow, noarchive');

@@ -137,11 +137,19 @@ async function put(scope,row,detail){
  if(!validScope(scope)||!row||!detail||detail.error||!['xml','detail'].includes(detail.source))return false;
  const size=measure(detail);if(!Number.isFinite(size)||size>MAX_ITEM_BYTES)return false;
  const durableXml=hasXml(detail),key=durableXml?xmlKey(scope,row):detailKey(scope,row),now=Date.now();
- const record={key,savedAt:now,expiresAt:durableXml?0:now+TTL_MS,durableXml,detail};
+ let record={key,savedAt:now,expiresAt:durableXml?0:now+TTL_MS,durableXml,detail};
  const db=await open();if(!db)return false;
  try{
   const saved=await new Promise(resolve=>{
-   const tx=db.transaction(DETAIL_STORE,'readwrite');tx.objectStore(DETAIL_STORE).put(record);
+   const tx=db.transaction(DETAIL_STORE,'readwrite'),store=tx.objectStore(DETAIL_STORE);
+   if(durableXml&&Number.isSafeInteger(detail.diagnostics?.cloudSeq)){
+    const current=store.get(key);
+    current.onsuccess=()=>{
+     const prior=current.result,meta=prior?.detail?.diagnostics;
+     if(meta?.cloudSource===detail.diagnostics.cloudSource&&meta.cloudSeq>detail.diagnostics.cloudSeq)record=prior;
+     else store.put(record);
+    };
+   }else store.put(record);
    tx.oncomplete=()=>resolve(true);tx.onerror=()=>resolve(false);tx.onabort=()=>resolve(false);
   });
   if(!saved)return false;
@@ -190,6 +198,29 @@ async function getLatestSearch(scope){
   }catch{resolve(null)}
  });
 }
+const cloudCursorKey=scope=>'xmlmeta4|'+scopeKey(scope)+'|cloud-restore-cursor';
+async function getCloudCursor(scope){
+ if(!validScope(scope))return null;
+ const record=await getRecord(DETAIL_STORE,cloudCursorKey(scope));
+ return record?.expiresAt>Date.now()?record.cursor:null;
+}
+async function putCloudCursor(scope,cursor){
+ if(!validScope(scope)||!Number.isSafeInteger(cursor?.after)||cursor.after<0||!/^[a-f0-9]{64}$/.test(cursor.source))return false;
+ const db=await open();if(!db)return false;
+ return new Promise(resolve=>{
+  try{
+   const tx=db.transaction(DETAIL_STORE,'readwrite'),store=tx.objectStore(DETAIL_STORE),key=cloudCursorKey(scope);
+   const current=store.get(key);
+   current.onsuccess=()=>{
+    const prior=current.result?.cursor;
+    if(prior?.source===cursor.source&&prior.after>cursor.after)return;
+    const now=Date.now();
+    store.put({key,cursor,savedAt:now,expiresAt:now+TTL_MS});
+   };
+   tx.oncomplete=()=>resolve(true);tx.onerror=()=>resolve(false);tx.onabort=()=>resolve(false);
+  }catch{resolve(false)}
+ });
+}
 async function clearForAccount(userId,mst=''){
  if(!userId||typeof userId!=='string')throw Error('Thiếu tài khoản để xóa XML cục bộ.');
  const detailPrefix='xmlmeta4|'+userId+'|'+(mst?mst+'|':'');
@@ -223,6 +254,6 @@ async function clearForAccount(userId,mst=''){
 function stats(){return {hits,misses,searchHits,searchMisses,memoryItems:memory.size,
  persistent:!!('indexedDB' in globalThis),retentionDays:RETENTION_DAYS}}
 window.AutoTaxInvoiceCache=Object.freeze({
- get,getXml,put,putSearch,getSearch,getLatestSearch,stats,identity,fingerprint,clearForAccount
+ get,getXml,put,putSearch,getSearch,getLatestSearch,getCloudCursor,putCloudCursor,stats,identity,fingerprint,clearForAccount
 });
 })();

@@ -216,6 +216,13 @@ test('workerd storage and grants round trip with local D1/R2', async (t) => {
   ownerRightsBeforeRevocation = undefined;
 
   const updated = await expectJson(await request('xml', { body: stale, revision: 1 }), 201);
+  const currentManifest = await expectJson(await request('manifest', {query: '&latest=1'}), 200);
+  assert.deepEqual(currentManifest.items.map(({revision, sha256}) => [revision, sha256]), [[2, updated.sha256]]);
+  const currentDelta = await expectJson(await request('manifest', {query: '&latest=1&after=' + currentManifest.next}), 200);
+  assert.deepEqual(currentDelta, {items: [], next: currentManifest.next, more: false, source: currentManifest.source});
+  const isolatedManifest = await expectJson(await request('manifest', {account: 'unrelated', query: '&latest=1'}), 200);
+  assert.deepEqual(isolatedManifest.items, []);
+  assert.notEqual(isolatedManifest.source, currentManifest.source);
   const latest = await request('xml', { query: byIdentity });
   assert.equal(latest.status, 200);
   assert.equal(latest.headers.get('X-XML-SHA256'), updated.sha256);

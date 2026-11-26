@@ -126,9 +126,14 @@ export default {async fetch(req,env){
   if(url.pathname==='/v1/usage'){const verified=await grant(env,req,mst,'read');if(verified.subject!==g.subject||verified.vaultId!==g.vaultId)throw failure('cloud_access_denied',403);return json({allocatedBytes:v.allocated_bytes,limitBytes:v.cap_bytes,warning:v.allocated_bytes>=v.cap_bytes*.9});}
   if(url.pathname==='/v1/manifest'){
    const after=url.searchParams.get('after')||'0';if(!/^\d+$/.test(after)||!Number.isSafeInteger(Number(after)))throw failure('invalid_cursor',400);
-   const result=await stmt(env,'SELECT r.seq,r.identity,r.revision,r.sha256,r.created_at FROM revisions r JOIN objects o ON o.vault_id=r.vault_id AND o.mst=r.mst AND o.sha256=r.sha256 WHERE r.vault_id=? AND r.mst=? AND r.seq>? AND o.state=\'ready\' ORDER BY r.seq LIMIT 101',g.vaultId,mst,Number(after)).all();
+   const latest=url.searchParams.get('latest')==='1';
+   const limit=latest?8:100;
+   const revision=latest?' AND r.revision=(SELECT MAX(v.revision) FROM revisions v WHERE v.vault_id=r.vault_id AND v.mst=r.mst AND v.identity=r.identity)':'';
+   const result=await stmt(env,`SELECT r.seq,r.identity,r.revision,r.sha256,r.created_at FROM revisions r JOIN objects o ON o.vault_id=r.vault_id AND o.mst=r.mst AND o.sha256=r.sha256 WHERE r.vault_id=? AND r.mst=? AND r.seq>? AND o.state='ready'${revision} ORDER BY r.seq LIMIT ?`,g.vaultId,mst,Number(after),limit+1).all();
    const verified=await grant(env,req,mst,'read');if(verified.subject!==g.subject||verified.vaultId!==g.vaultId)throw failure('cloud_access_denied',403);
-   const items=result.results.slice(0,100);return json({items,next:items.at(-1)?.seq??Number(after),more:result.results.length>100});
+   const items=result.results.slice(0,limit);
+   const source=latest?{source:await digest(new TextEncoder().encode(g.vaultId))}:{};
+   return json({items,next:items.at(-1)?.seq??Number(after),more:result.results.length>limit,...source});
   }
   const hash=url.searchParams.get('sha256'),requestedIdentity=url.searchParams.get('identity');
   const verifyReadGrant=async()=>{

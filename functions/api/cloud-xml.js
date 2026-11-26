@@ -18,19 +18,29 @@ export async function onRequest({request, env}) {
   if (!/^Bearer [A-Za-z0-9_.-]{1,8192}$/.test(authorization)) return reply('unauthorized', 401);
   const mst = url.searchParams.get('mst') || '';
   const identity = url.searchParams.get('identity') || '';
+  const sha256 = url.searchParams.get('sha256');
+  const after = url.searchParams.get('after');
   const view = url.searchParams.get('view');
   const usage = view === 'usage';
+  const manifest = view === 'manifest';
   if (!/^(?:\d{10}|\d{12}|\d{13})$/.test(mst) ||
-      (view !== null && (!usage || method !== 'GET' || url.searchParams.has('identity'))) ||
-      (method === 'GET' && !usage && (!identity || identity.length > 2048))) {
+      (view !== null && ((!usage && !manifest) || method !== 'GET' || url.searchParams.has('identity') || sha256 !== null)) ||
+      (after !== null && (!manifest || !/^\d{1,16}$/.test(after) || !Number.isSafeInteger(Number(after)))) ||
+      (sha256 !== null && (method !== 'GET' || url.searchParams.has('identity') || !/^[a-f0-9]{64}$/.test(sha256))) ||
+      (method === 'GET' && view === null && sha256 === null && (!identity || identity.length > 2048))) {
     return reply('invalid_lookup', 400);
   }
-  const target = new URL(usage ? 'https://internal/v1/usage' : 'https://internal/v1/xml');
+  const operation = usage ? 'usage' : manifest ? 'manifest' : 'xml';
+  const target = new URL('https://internal/v1/' + operation);
   target.searchParams.set('mst', mst);
   const headers = new Headers({Authorization: authorization});
   const options = {method, headers, redirect: 'manual'};
   if (method === 'GET') {
-    if (!usage) target.searchParams.set('identity', identity);
+    if (manifest) {
+      target.searchParams.set('latest', '1');
+      if (after !== null) target.searchParams.set('after', after);
+    } else if (sha256 !== null) target.searchParams.set('sha256', sha256);
+    else if (!usage) target.searchParams.set('identity', identity);
   } else {
     const type = request.headers.get('Content-Type') || '';
     if (!/^application\/xml(?:;|$)/i.test(type) || request.headers.has('Content-Encoding')) {

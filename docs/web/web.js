@@ -129,10 +129,15 @@ const localSearchQuery=(start,end)=>({
 });
 async function restoreLatestLocalResults(force=false){
  if(busy||(!force&&rows.length)||!account?.id||!window.AutoTaxInvoiceCache?.getLatestSearch)return false;
- const mst=normalizedMst(currentSearchMst?.()||'');
+ const scope=localSearchScope(currentSearchMst()),{mst}=scope,epoch=detailEpoch;
  if(!/^(?:\d{10}|\d{12}|\d{13})$/.test(mst))return false;
- const record=await window.AutoTaxInvoiceCache.getLatestSearch(localSearchScope(mst));
- if(!record?.rows?.length||busy||(!force&&rows.length)||mst!==normalizedMst(currentSearchMst()))return false;
+ const current=()=>!busy&&(force||!rows.length)&&account?.id===scope.userId&&currentSearchMst()===mst&&detailEpoch===epoch;
+ const record=await window.AutoTaxInvoiceCache.getLatestSearch(scope);
+ if(!record?.rows?.length||!current())return false;
+ const free=isTracuuOnly();
+ if(!paidReady()&&!free)return false;
+ const authorizedRows=free?await claimRows(record.rows,mst):record.rows;
+ if(!authorizedRows.length||!current())return false;
  const query=record.query||{};
  if(/^\d{4}-\d{2}-\d{2}$/.test(query.from||''))setVnDate('fromDate',query.from);
  if(/^\d{4}-\d{2}-\d{2}$/.test(query.to||''))setVnDate('toDate',query.to);
@@ -141,9 +146,6 @@ async function restoreLatestLocalResults(force=false){
   for(const el of document.querySelectorAll('input[name="kind"]'))el.checked=wanted.has(el.value);
   window.AutoTaxQueryControls?.refresh();
  }
- if(!paidReady()&&!isTracuuOnly())return false;
- const authorizedRows=isTracuuOnly()?await claimRows(record.rows,mst):record.rows;
- if(!authorizedRows.length)return false;
  rows=authorizedRows.map(r=>({...r}));details.clear();
  searchedBothKinds=Array.isArray(query.kinds)&&query.kinds.includes('purchase')&&query.kinds.includes('sold');
  if(window.WebResults?.finish)window.WebResults.finish(rows,record.meta?.skipped||[]);
@@ -493,7 +495,10 @@ async function refreshAccountCore(epoch){
   if(epoch!==accountRefreshEpoch)return;
   const previousAccount=account;
   account=session?.user||null;
-  if(previousAccount?.id!==account?.id){verifiedTierOwner='';syncTierUi({free_only:false,free_active:false});}
+  if(previousAccount?.id!==account?.id){
+   cloudRestoreRun=null;cloudRestorePaused=null;
+   verifiedTierOwner='';syncTierUi({free_only:false,free_active:false});
+  }
   document.documentElement.dataset.autotaxSignedIn=account?.id?'true':'false';
   accountRefreshOwner=account?.id||null;
   // Focus refreshes must not collapse a user's open account menu or dialog.
@@ -614,6 +619,7 @@ async function refreshAccountCore(epoch){
   document.dispatchEvent(new CustomEvent('autotax-web-user-ready',{detail:{userId:account.id}}));
   if(!rows.length)void restoreLatestLocalResults().catch(error=>
    console.warn('Chưa khôi phục được lịch sử hóa đơn cục bộ:',error.message));
+  warmCloudXml();
   if(isTracuuOnly()){
    syncTierUi(window.AutoTaxTier);
    const locked=boundTracuuMst();
@@ -987,12 +993,35 @@ async function search(e,{forceXml=false}={}){
 const pendingDetails=new Map();
 const pendingCloudXml=new Map();
 let detailEpoch=0;
+let cloudRestoreRun=null,cloudRestorePaused=null;
 function cloudXml(){
  if(isLiteSurface()||isTracuuOnly()||!document.querySelector('meta[name="autotax-cloud-xml"][content="staging"]'))return null;
  if(!window.AutoTaxCloudXml)throw Error('Chưa tải được bộ đồng bộ XML Cloud.');
  return window.AutoTaxCloudXml;
 }
 const cloudSession=async()=> (await client.auth.getSession()).data?.session;
+function warmCloudXml(){
+ const scope=localSearchScope(currentSearchMst()),{mst,userId}=scope,epoch=detailEpoch;
+ const key=JSON.stringify([userId,mst]);
+ if(!userId||selectedMode!=='mst'||!profileAllowedMsts.includes(mst)||sharedAllowedMsts.includes(mst)){
+  cloudRestoreRun=null;return;
+ }
+ const cache=window.AutoTaxInvoiceCache;
+ if(!window.AutoTaxCloudXml?.recover||!cache?.getCloudCursor)return;
+ const cloud=cloudXml();
+ if(!cloud||busy||document.hidden||cloudRestorePaused===key)return;
+ const previous=cloudRestoreRun,now=Date.now();
+ if(previous?.key===key&&(previous.flight||now<previous.retryAt))return;
+ const run={key,retryAt:now+45000,flight:null};
+ cloudRestoreRun=run;
+ const current=()=>cloudRestoreRun===run&&account?.id===userId&&currentSearchMst()===mst&&
+  detailEpoch===epoch&&!busy&&!document.hidden&&selectedMode==='mst'&&profileAllowedMsts.includes(mst)&&!sharedAllowedMsts.includes(mst);
+ run.flight=cloud.recover(scope,current,cloudSession,cache,HDDT.invoiceFromXml).then(({more})=>{
+  if(current()&&!more)run.retryAt=Date.now()+5*60000;
+ },error=>{
+  if(current()&&error.xmlState==='cloud_denied')run.retryAt=Date.now()+5*60000;
+ }).finally(()=>{run.flight=null});
+}
 async function uploadCloudXml(cloud,scope,detail,current){
  if(!cloud||!current()||!validOriginalXml(detail))return false;
  try{return await cloud.upload(scope,detail.xml,current,cloudSession)}catch{return false}
@@ -1401,10 +1430,11 @@ function init(){
  for(const input of [$('mstFree'),$('mst')].filter(Boolean)){
   input.addEventListener('change',async()=>{
    if(busy||!account?.id)return;
-   const wanted=currentSearchMst(),seq=++mstChangeSeq;
+   const wanted=currentSearchMst(),userId=account.id,epoch=detailEpoch,seq=++mstChangeSeq;
+   warmCloudXml();
    if(!/^(?:\d{10}|\d{12}|\d{13})$/.test(wanted))return;
    const restored=await restoreLatestLocalResults(true);
-   if(seq!==mstChangeSeq||currentSearchMst()!==wanted)return;
+   if(seq!==mstChangeSeq||currentSearchMst()!==wanted||account?.id!==userId||detailEpoch!==epoch||busy)return;
    if(!restored){
     rows=[];details.clear();
     window.WebResults?.resetForSearch?.();
@@ -1419,8 +1449,13 @@ function init(){
    return show('Đăng nhập và chọn MST hợp lệ trước khi xóa lịch sử.');
   if(!confirm('Xóa toàn bộ lịch sử và XML hóa đơn đã lưu cục bộ cho MST '+mst+' trên thiết bị này?\nThao tác không thể hoàn tác. Quyền sử dụng và lượt trên Supabase vẫn giữ nguyên.'))return;
   const button=$('clearLocalInvoiceHistory');button.disabled=true;
+  const userId=account.id;
+  const cloudFlight=cloudRestoreRun?.flight;
+  cloudRestoreRun=null;cloudRestorePaused=JSON.stringify([userId,mst]);
   try{
-   const count=await window.AutoTaxInvoiceCache?.clearForAccount(account.id,mst);
+   await cloudFlight;
+   const count=await window.AutoTaxInvoiceCache?.clearForAccount(userId,mst);
+   if(account?.id!==userId||currentSearchMst()!==mst)return;
    details.clear();pendingDetails.clear();rows=[];window.WebResults?.resetForSearch?.();
    show('Đã xóa lịch sử hóa đơn, XML cục bộ và '+(count||0)+' bản dữ liệu đệm cho MST '+mst+'.',true);
   }catch(error){show('Không xóa được bộ nhớ đệm: '+(error.message||error))}

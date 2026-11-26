@@ -34,7 +34,16 @@ BEGIN
   AND rights->>'source' IS DISTINCT FROM 'mst_share'
   AND rights->>'reason' = 'ok',
   false
- );
+ ) AND CASE
+  WHEN rights->>'assigned_rank' ~ '^[1-9][0-9]{0,18}$' THEN
+   (rights->>'assigned_rank')::numeric <= (
+    SELECT coalesce(sum(l.quantity),0)
+    FROM public.addon_package_lots l
+    WHERE l.user_id=subject AND l.family='mst' AND l.grant_kind='paid'
+      AND l.starts_at<=now() AND (l.expires_at IS NULL OR l.expires_at>now())
+   )
+  ELSE false
+ END;
 END;
 $$;
 REVOKE ALL ON FUNCTION autotax_cloud_private.personal_allowed(text) FROM PUBLIC, anon, authenticated;

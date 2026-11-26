@@ -4,6 +4,9 @@
   const maxBytes = 5 * 1024 * 1024;
   const endpoint = '/api/cloud-xml';
   const mstPattern = /^(?:\d{10}|\d{12}|\d{13})$/;
+  const shaPattern = /^[a-f0-9]{64}$/;
+  const manifestSize = 8;
+  const identityFields = ['kind', 'form', 'khmshdon', 'khhdon', 'shdon', 'nbmst', 'nmmst'];
   const text = value => String(value ?? '').trim();
   const normalizedMst = value => text(value).replace(/^(\d{10})-(\d{3})$/, '$1$2');
   const number = value => text(value).replace(/^0+(?=\d)/, '');
@@ -65,9 +68,10 @@
       throw error('Chưa kiểm tra được trạng thái XML Cloud.', 'cloud_unavailable');
     }
   }
-  async function restore(scope, row, current, getSession, parse) {
+  async function restore(scope, row, current, getSession, parse, expectedSha) {
     const key = invoiceKey(row, scope.mst);
-    const params = new URLSearchParams({mst: scope.mst, identity: JSON.stringify(key)});
+    const params = new URLSearchParams(expectedSha ?
+      {mst: scope.mst, sha256: expectedSha} : {mst: scope.mst, identity: JSON.stringify(key)});
     const response = await request(scope, current, getSession, params, {method: 'GET'});
     if (response.status === 404 && (await response.json().catch(() => null))?.error === 'not_found') {
       checkScope(current);
@@ -79,7 +83,8 @@
         'Chưa xác minh được XML trên Cloud.', denied ? 'cloud_denied' : 'cloud_unavailable', response.status);
     }
     const sha = response.headers.get('X-XML-SHA256') || '';
-    if (!/^[a-f0-9]{64}$/.test(sha) || !/^application\/xml(?:;|$)/i.test(response.headers.get('Content-Type') || '')) {
+    if (!shaPattern.test(sha) || (expectedSha && sha !== expectedSha) ||
+        !/^application\/xml(?:;|$)/i.test(response.headers.get('Content-Type') || '')) {
       throw error('Cloud trả thông tin kiểm tra XML không hợp lệ.', 'cloud_integrity');
     }
     try {
@@ -91,16 +96,69 @@
       if (/<!\s*(?:DOCTYPE|ENTITY)/i.test(xml)) throw Error('declaration');
       const invoice = parse(xml);
       const actual = invoiceKey({...invoice.head, kind: row.kind, form: row.form}, scope.mst);
-      if (actual.some((value, index) => value !== key[index] && !(index === 6 && key[0] === 'sold' && !key[6]))) {
+      if ((expectedSha && text(invoice.head.shdon) !== text(row.shdon)) ||
+          actual.some((value, index) => value !== key[index] &&
+          !(!expectedSha && index === 6 && key[0] === 'sold' && !key[6]))) {
         throw Error('identity');
       }
       checkScope(current);
-      return {...invoice, source: 'xml', xml: bytes, files: {'invoice.xml': bytes}, diagnostics: {xml: 'cloud_restored'}};
+      return {...invoice, source: 'xml', xml: bytes, files: {'invoice.xml': bytes},
+        diagnostics: {xml: 'cloud_restored', cloudSha256: sha}};
     } catch (cause) {
       checkScope(current);
       if (cause.xmlState) throw cause;
       throw error('XML Cloud không vượt qua kiểm tra dữ liệu hóa đơn.', 'cloud_integrity');
     }
+  }
+  async function manifest(scope, after, current, getSession) {
+    const params = new URLSearchParams({mst: scope.mst, view: 'manifest', after: String(after)});
+    const response = await request(scope, current, getSession, params, {method: 'GET'});
+    if ([401, 403].includes(response.status)) throw error('MST chưa có quyền Cloud.', 'cloud_denied', response.status);
+    if (!response.ok || !/^application\/json(?:;|$)/i.test(response.headers.get('Content-Type') || ''))
+      throw error('Chưa đọc được danh sách XML Cloud.', 'cloud_unavailable', response.status);
+    const page = await response.json().catch(() => null);
+    checkScope(current);
+    let cursor = after;
+    if (!page || !shaPattern.test(page.source || '') || typeof page.more !== 'boolean' ||
+        !Array.isArray(page.items) || page.items.length > manifestSize ||
+        (page.more && page.items.length !== manifestSize))
+      throw error('Danh sách XML Cloud không hợp lệ.', 'cloud_integrity');
+    const entries = page.items.map(item => {
+      if (!Number.isSafeInteger(item?.seq) || item.seq <= cursor || !shaPattern.test(item?.sha256 || '') ||
+          typeof item.identity !== 'string' || item.identity.length > 2048)
+        throw error('Danh sách XML Cloud không hợp lệ.', 'cloud_integrity');
+      cursor = item.seq;
+      const key = JSON.parse(item.identity);
+      if (!Array.isArray(key) || key.length !== identityFields.length || key.some(part => typeof part !== 'string'))
+        throw error('Định danh XML Cloud không hợp lệ.', 'cloud_integrity');
+      const row = Object.fromEntries(identityFields.map((field, index) => [field, key[index]]));
+      invoiceKey(row, scope.mst);
+      return {row, sha256: item.sha256, seq: item.seq};
+    });
+    if (page.next !== cursor) throw error('Vị trí tải tiếp XML Cloud không hợp lệ.', 'cloud_integrity');
+    return {entries, next: cursor, more: page.more, source: page.source};
+  }
+  async function recover(scope, current, getSession, cache, parse) {
+    const checkpoint = await cache.getCloudCursor(scope);
+    const after = Number.isSafeInteger(checkpoint?.after) && checkpoint.after >= 0 ? checkpoint.after : 0;
+    let page = await manifest(scope, after, current, getSession);
+    if (after && page.source !== checkpoint.source) page = await manifest(scope, 0, current, getSession);
+    let restored = 0;
+    for (const {row, sha256, seq} of page.entries) {
+      const cached = await cache.getXml(scope, row);
+      checkScope(current);
+      if (cached?.diagnostics?.cloudSha256 === sha256) continue;
+      const detail = await restore(scope, row, current, getSession, parse, sha256);
+      checkScope(current);
+      if (detail) Object.assign(detail.diagnostics, {cloudSeq: seq, cloudSource: page.source});
+      if (!detail || !await cache.put(scope, row, detail))
+        throw error('Chưa lưu được XML Cloud trên thiết bị.', 'cloud_unavailable');
+      restored++;
+    }
+    checkScope(current);
+    if (page.entries.length || page.source !== checkpoint?.source)
+      await cache.putCloudCursor(scope, {after: page.next, source: page.source});
+    return {restored, more: page.more};
   }
   async function upload(scope, bytes, current, getSession) {
     if (!(bytes instanceof Uint8Array) || !bytes.length || bytes.length > maxBytes) return false;
@@ -171,5 +229,5 @@
     return true;
   }
   const identity = (scope, row) => JSON.stringify(invoiceKey(row, scope.mst));
-  window.AutoTaxCloudXml = Object.freeze({identity, restore, upload, usage, openUsage});
+  window.AutoTaxCloudXml = Object.freeze({identity, restore, upload, recover, usage, openUsage});
 })();

@@ -9,7 +9,8 @@
 #searchForm .at-query-pair{display:grid;grid-template-columns:1fr 1fr;gap:6px;min-width:0}
 #searchForm #searchBtn,.at-query-red{background:var(--at-query-red)!important;color:#fff!important;border:1px solid var(--at-query-red)!important;font-weight:750!important}
 #atSelectedMst{display:flex!important;align-items:center!important;justify-content:flex-start!important;text-align:left!important;overflow:hidden!important;text-overflow:clip!important}
-#atSelectedMstText{display:inline-block!important;width:max-content!important;max-width:none!important;white-space:nowrap!important;flex:none!important;overflow:visible!important}
+#atSelectedMstClip{display:block!important;min-width:0!important;max-width:100%!important;width:100%!important;flex:1 1 0!important;overflow:hidden!important;text-align:left!important;white-space:nowrap!important}
+#atSelectedMstText{display:inline-block!important;min-width:max-content!important;width:max-content!important;max-width:none!important;white-space:nowrap!important;flex:none!important;overflow:visible!important;text-overflow:clip!important;line-height:inherit;will-change:translate}
 #atSelectedMstText.at-query-scroll{animation:atQueryMarquee var(--at-mst-duration,10s) ease-in-out infinite alternate!important;animation-play-state:running!important}
 @keyframes atQueryMarquee{0%,10%{transform:translate3d(0,0,0)}90%,100%{transform:translate3d(var(--at-mst-travel,0px),0,0)}}
 @media(prefers-reduced-motion:reduce){#atSelectedMstText.at-query-scroll{animation:none!important}}

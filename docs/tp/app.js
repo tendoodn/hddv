@@ -1,6 +1,6 @@
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.57.4?bundle';
 import {initialize as initializeEngine,expiry as calculateExpiry,debt as calculateDebt,daysBetween} from '/tp/engine.js';
-import {createDocumentManager} from '/tp/documents.js';
+import {createDocumentManager} from '/tp/documents.js?v=scan1';
 import {createMySign} from '/tp/mysign.js';
 import {bindPasswords,temporaryPasswordRequest} from '/tp/passwords.js';
 const $=id=>document.getElementById(id);
@@ -73,10 +73,11 @@ function totalStats(){
 function isEditable(r){return isLeader()||(r.created_by===state.user.id&&r.status==='pending')}
 function row(r){
  const paperCells=Object.entries({cccd_front:'CCCD mặt trước',cccd_back:'CCCD mặt sau',gpkd:'GPKD'}).map(([kind,label])=>'<td class="document-cell"><button class="link-btn" data-action="view-file" data-kind="'+kind+'" data-id="'+E(r.id)+'" aria-label="Xem '+E(label)+'">Xem</button></td>').join('');
+ const pdfCell='<td class="document-cell"><div class="action-bar"><button type="button" class="link-btn" data-action="comparison" data-kind="cccd" data-id="'+E(r.id)+'">CCCD</button><button type="button" class="link-btn" data-action="comparison" data-kind="gpkd" data-id="'+E(r.id)+'">GPKD</button></div></td>';
  const action='<div class="action-bar"><button class="link-btn" data-action="documents" data-id="'+E(r.id)+'">Giấy tờ</button>'+(isEditable(r)?'<button class="link-btn" data-action="edit" data-id="'+E(r.id)+'">Sửa</button>':'')+(isLeader()&&r.status==='pending'?'<button class="link-btn" data-action="connect" data-id="'+E(r.id)+'">Đã đấu nối</button>':'')+(isEditable(r)?'<button class="link-btn red" data-action="delete" data-id="'+E(r.id)+'">Xóa</button>':'')+'</div>';
- return '<tr><td>'+service(r)+'</td><td><strong>'+E(r.mst||'Chưa có')+'</strong></td><td><strong>'+E(r.buyer_name)+'</strong><br><span class="muted-cell">'+E(r.phone)+' · CCCD ••••'+E(String(r.cccd).slice(-4))+'</span></td><td>'+E(packageName(r))+'</td><td class="money">'+money(r.amount)+'</td><td class="money '+(debt(r)?'positive':'')+'">'+money(debt(r))+'</td><td>'+pill(r)+'</td><td>'+D(r.connected_at)+'</td>'+paperCells+'<td>'+action+'</td></tr>'
+ return '<tr><td>'+service(r)+'</td><td><strong>'+E(r.mst||'Chưa có')+'</strong></td><td><strong>'+E(r.buyer_name)+'</strong><br><span class="muted-cell">'+E(r.phone)+' · CCCD ••••'+E(String(r.cccd).slice(-4))+'</span></td><td>'+E(packageName(r))+'</td><td class="money">'+money(r.amount)+'</td><td class="money '+(debt(r)?'positive':'')+'">'+money(debt(r))+'</td><td>'+pill(r)+'</td><td>'+D(r.connected_at)+'</td>'+paperCells+pdfCell+'<td>'+action+'</td></tr>'
 }
-const table=(items)=>'<div class="table-scroll"><table class="data-table"><thead><tr><th>Dịch vụ</th><th>MST</th><th>Người mua</th><th>Gói</th><th>Giá trị</th><th>Công nợ</th><th>Trạng thái</th><th>Đấu nối</th><th scope="col">CC MT</th><th scope="col">CC MS</th><th scope="col">GPKD</th><th>Thao tác</th></tr></thead><tbody>'+items.map(row).join('')+'</tbody></table></div>'+(items.length?'':'<div class="empty"><b>Chưa có hồ sơ phù hợp</b>Hãy tạo hồ sơ đầu tiên hoặc thay đổi bộ lọc.</div>');
+const table=(items)=>'<div class="table-scroll"><table class="data-table"><thead><tr><th>Dịch vụ</th><th>MST</th><th>Người mua</th><th>Gói</th><th>Giá trị</th><th>Công nợ</th><th>Trạng thái</th><th>Đấu nối</th><th scope="col">CC MT</th><th scope="col">CC MS</th><th scope="col">GPKD</th><th scope="col">PDF</th><th>Thao tác</th></tr></thead><tbody>'+items.map(row).join('')+'</tbody></table></div>'+(items.length?'':'<div class="empty"><b>Chưa có hồ sơ phù hợp</b>Hãy tạo hồ sơ đầu tiên hoặc thay đổi bộ lọc.</div>');
 function overview(){
  head('Tổng quan hoạt động','Theo dõi hồ sơ và các số liệu mới nhất.',newButton());
  const recent=state.records.slice(0,6),soon=state.records.map(r=>({...r,expiry:expiryOf(r)})).filter(r=>r.expiry&&daysUntil(r.expiry)<=30).sort((a,b)=>a.expiry.localeCompare(b.expiry)).slice(0,5);
@@ -248,6 +249,7 @@ async function actionRecord(action,id,kind){
  const r=state.records.find(x=>x.id===id);if(!r)return;
  if(action==='edit')return openRecord(id);
  if(action==='view-file')return documents.view(r,kind);
+ if(action==='comparison')return documents.exportComparison(r,kind);
  if(action==='documents')return documents.open(r);
  if(action==='connect'){
    if(!isLeader()||r.status!=='pending')return;

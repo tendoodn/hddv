@@ -59,21 +59,33 @@ async function showUnlockIfNeeded(requestedOwner){
  if(!unlocked&&!$('atMstEditStatus').textContent)status('atMstEditStatus','Đã đăng nhập AutoTax. Cần xác thực một lần để mở kho mật khẩu MST trên thiết bị này.');
 }
 const button=(text,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.addEventListener('click',fn);return b};
-let marqueeFrame=0;
+let marqueeFrame=0,mstMotion=null,mstMotionKey='';
+const reduceMstMotion=matchMedia('(prefers-reduced-motion: reduce)');
 function measureMstMarquee(){
  if(marqueeFrame)return;
  marqueeFrame=requestAnimationFrame(()=>{
   marqueeFrame=0;
-  const e=$('atSelectedMstText'),p=e.parentElement;
-  const style=getComputedStyle(p),available=p.clientWidth-parseFloat(style.paddingLeft||0)-parseFloat(style.paddingRight||0);
-  const travel=Math.max(0,Math.ceil(Math.max(e.scrollWidth,e.offsetWidth,e.getBoundingClientRect().width/(p.getBoundingClientRect().width/p.offsetWidth||1))-available));
+  const e=$('atSelectedMstText'),clip=$('atSelectedMstClip');
+  if(!e||!clip)return;
+  // Measure the entire unbroken name + MST, not the clipped button or transformed rectangle.
+  const available=clip.clientWidth;
   if(available<=0)return;
-  e.classList.toggle('at-query-scroll',travel>1);
-  if(travel>1&&getComputedStyle(e).animationName==='none'&&!matchMedia('(prefers-reduced-motion: reduce)').matches)e.style.setProperty('animation','atQueryMarquee var(--at-mst-duration,10s) ease-in-out infinite alternate','important');
-  else if(travel<=1)e.style.removeProperty('animation');
-  if(e.dataset.travel===String(travel))return;e.dataset.travel=String(travel);
+  const range=document.createRange();range.selectNodeContents(e);
+  const full=Math.max(e.scrollWidth,e.offsetWidth,Math.ceil(range.getBoundingClientRect().width));
+  const travel=Math.max(0,Math.ceil(full-available));
+  const key=JSON.stringify([e.textContent,available,travel,reduceMstMotion.matches]);
+  if(key===mstMotionKey)return;
+  mstMotionKey=key;
+  mstMotion?.cancel();mstMotion=null;e.classList.remove('at-query-scroll');
+  e.style.removeProperty('animation');
   e.style.setProperty('--at-mst-travel',(-travel)+'px');
   e.style.setProperty('--at-mst-duration',Math.max(5,travel/24+2)+'s');
+  if(travel<=1||reduceMstMotion.matches)return;
+  // Animate an independent CSS translate property, avoiding global button
+  // animation and transform overrides. Polling/profile refresh does not restart it.
+  if(typeof e.animate==='function'&&CSS.supports('translate','1px 0px')){
+   mstMotion=e.animate([{translate:'0px 0px',offset:0},{translate:'0px 0px',offset:.1},{translate:(-travel)+'px 0px',offset:.9},{translate:(-travel)+'px 0px',offset:1}],{duration:Math.max(5000,travel/24*1000+2000),iterations:Infinity,direction:'alternate',easing:'ease-in-out'});
+  }else e.classList.add('at-query-scroll');
  });
 }
 function refresh(){
@@ -82,7 +94,7 @@ function refresh(){
  if(!owner()&&$('atMstList').open)$('atMstList').close();
  const m=active(),p=profiles().find(x=>x.mst===m);
  const title=p?label(p)+' · '+m:m||'Chọn hồ sơ MST';
- const e=$('atSelectedMstText');if(e.textContent!==title)e.textContent=title;e.parentElement.title=title;
+ const e=$('atSelectedMstText');if(e.textContent!==title)e.textContent=title;$('atSelectedMst').title=title;
  measureMstMarquee();
  $('atDeleteMst').disabled=!owner()||!p||borrowed(p)||working;
  $('atManageMst').disabled=!owner()||working;
@@ -305,7 +317,8 @@ function init(){
  document.addEventListener('autotax-query-profiles',refresh);
  document.addEventListener('autotax-tier-change',refresh);
  window.addEventListener('resize',()=>{measureMstMarquee();measureCloudListNames()},{passive:true});
- if(window.ResizeObserver){const observer=new ResizeObserver(measureMstMarquee);observer.observe($('atSelectedMst'));observer.observe($('atSelectedMstText'));}
+ if(window.ResizeObserver){const observer=new ResizeObserver(measureMstMarquee);observer.observe($('atSelectedMstClip'));observer.observe($('atSelectedMstText'));}
+ reduceMstMotion.addEventListener?.('change',measureMstMarquee);
  document.fonts?.ready?.then(()=>{measureMstMarquee();measureCloudListNames()});
  refresh();
 }

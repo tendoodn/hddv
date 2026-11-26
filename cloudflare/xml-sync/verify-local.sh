@@ -7,5 +7,5 @@ for file in worker.mjs grant.mjs budget.mjs validator.mjs reconcile.mjs resource
 done
 # Run in one process so the test reporter records each case even when the
 # execution environment does not preserve Node's child-process test reporting.
-node --experimental-transform-types --test --test-isolation=none policy.test.mjs grant.test.mjs worker.test.mjs validator.test.mjs budget.test.mjs resource-budget.test.mjs shared-grants.test.mjs
+node --experimental-transform-types --test --test-isolation=none policy.test.mjs grant.test.mjs worker.test.mjs validator.test.mjs budget.test.mjs resource-budget.test.mjs shared-grants.test.mjs lifecycle-policy.test.mjs
 python3 schema_test.py

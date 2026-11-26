@@ -1,6 +1,7 @@
 import {assertGrant,invoiceLookupRanges,invoiceIdentity,MAX_XML_BYTES} from './policy.mjs';
 import {admitOperation} from './budget.mjs';
 import {admitResource} from './resource-budget.mjs';
+import {cloudDeployment} from './deployment.mjs';
 const json=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 const failure=(code,status)=>Object.assign(Error(code),{status});
 const hex=bytes=>Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');
@@ -15,9 +16,10 @@ async function grant(env,req,mst,operation){
  const authorization=req.headers.get('Authorization');
  if(!authorization||!/^Bearer [^\s]+$/.test(authorization))throw failure('unauthorized',401);
  if(!env.CLOUD_GRANTS)throw failure('grant_service_unavailable',503);
- const response=await env.CLOUD_GRANTS.fetch('https://internal/authorize',{method:'POST',headers:{Authorization:authorization,'Content-Type':'application/json'},body:JSON.stringify({mst,operation}),redirect:'manual'});
- if(response.status>=500||(response.status>=300&&response.status<400))throw failure('grant_service_unavailable',503);
- if(!response.ok)throw failure('cloud_access_denied',403);
+ const path=cloudDeployment(env.CLOUD_ENVIRONMENT).pathPrefix+'/authorize';
+ const response=await env.CLOUD_GRANTS.fetch('https://internal'+path,{method:'POST',headers:{Authorization:authorization,'Content-Type':'application/json'},body:JSON.stringify({mst,operation}),redirect:'manual'});
+ if(response.status===401||response.status===403)throw failure('cloud_access_denied',403);
+ if(!response.ok)throw failure('grant_service_unavailable',503);
  const g=await response.json();
  try{assertGrant(g,{subject:g.subject,mst,operation});}catch{throw failure('cloud_access_denied',403)}
  if(typeof g.vaultId!=='string'||! /^[a-zA-Z0-9_-]{1,128}$/.test(g.vaultId))throw failure('cloud_access_denied',403);
@@ -35,9 +37,10 @@ async function validate(env,bytes,mst){
  if(!env.XML_VALIDATOR)throw failure('validator_unavailable',503);
  let s;try{s=new TextDecoder('utf-8',{fatal:true}).decode(bytes)}catch{throw failure('invalid_xml',400)}
  if(!s.trimStart().startsWith('<')||/<!\s*(?:DOCTYPE|ENTITY)/i.test(s))throw failure('invalid_xml',400);
- const r=await env.XML_VALIDATOR.fetch('https://internal/validate',{method:'POST',headers:{'Content-Type':'application/xml','X-AutoTax-MST':mst},body:bytes,redirect:'manual'});
- if(r.status>=500||(r.status>=300&&r.status<400))throw failure('validator_unavailable',503);
- if(!r.ok)throw failure('invalid_xml',400);
+ const path=cloudDeployment(env.CLOUD_ENVIRONMENT).pathPrefix+'/validate';
+ const r=await env.XML_VALIDATOR.fetch('https://internal'+path,{method:'POST',headers:{'Content-Type':'application/xml','X-AutoTax-MST':mst},body:bytes,redirect:'manual'});
+ if(r.status===400||r.status===415)throw failure('invalid_xml',400);
+ if(!r.ok)throw failure('validator_unavailable',503);
  const row=await r.json();
  if(!row||!((row.kind==='purchase'&&String(row.nmmst)===mst)||(row.kind==='sold'&&String(row.nbmst)===mst)))throw failure('invoice_mst_mismatch',403);
  try{return invoiceIdentity(row)}catch{throw failure('invalid_invoice_identity',400)}
@@ -109,22 +112,20 @@ async function upload(req,env,g,mst){
  const usage=await vault(env,g,mst);
  return json({state:'ready',identity,sha256:sha,revision:Number(rev)+1,usedBytes:usage.allocated_bytes,limitBytes:usage.cap_bytes,warning:usage.allocated_bytes>=usage.cap_bytes*.9},201);
 }
-export default {async fetch(req,env){
+async function handle(req,env,url,path){
  try{
-  // Example configs ship disabled. Enabling requires explicit staging gate and budget.
-  if(env.CLOUD_ENABLED!=='staging-approved'||!env.INDEX||!env.XML_BUCKET||!env.CLOUD_GRANTS||!env.XML_VALIDATOR)return json({error:'cloud_disabled'},503);
-  const url=new URL(req.url),mst=url.searchParams.get('mst')||'';
-  const operation=req.method==='PUT'&&url.pathname==='/v1/xml'?'write':req.method==='GET'&&['/v1/manifest','/v1/xml','/v1/usage'].includes(url.pathname)?'read':null;
+  const mst=url.searchParams.get('mst')||'';
+  const operation=req.method==='PUT'&&path==='/v1/xml'?'write':req.method==='GET'&&['/v1/manifest','/v1/xml','/v1/usage'].includes(path)?'read':null;
   const validMst=/^(?:[0-9]{10}|[0-9]{12}|[0-9]{13})$/.test(mst);
-  const resourceKind=!operation||!validMst?'invalid':operation==='write'?'write':url.pathname==='/v1/xml'?'xml':'read';
+  const resourceKind=!operation||!validMst?'invalid':operation==='write'?'write':path==='/v1/xml'?'xml':'read';
   if(!await admitResource(env,resourceKind))throw failure('cloud_resource_budget',429);
   if(!validMst)throw failure('invalid_mst',400);
   if(!operation)throw failure('not_found',404);
   const g=await grant(env,req,mst,operation),v=await vault(env,g,mst);
-  if(!await admitOperation(env,url.pathname,operation))throw failure('cloud_operation_budget',429);
+  if(!await admitOperation(env,path,operation))throw failure('cloud_operation_budget',429);
   if(operation==='write')return await upload(req,env,g,mst);
-  if(url.pathname==='/v1/usage'){const verified=await grant(env,req,mst,'read');if(verified.subject!==g.subject||verified.vaultId!==g.vaultId)throw failure('cloud_access_denied',403);return json({allocatedBytes:v.allocated_bytes,limitBytes:v.cap_bytes,warning:v.allocated_bytes>=v.cap_bytes*.9});}
-  if(url.pathname==='/v1/manifest'){
+  if(path==='/v1/usage'){const verified=await grant(env,req,mst,'read');if(verified.subject!==g.subject||verified.vaultId!==g.vaultId)throw failure('cloud_access_denied',403);return json({allocatedBytes:v.allocated_bytes,limitBytes:v.cap_bytes,warning:v.allocated_bytes>=v.cap_bytes*.9});}
+  if(path==='/v1/manifest'){
    const after=url.searchParams.get('after')||'0';if(!/^\d+$/.test(after)||!Number.isSafeInteger(Number(after)))throw failure('invalid_cursor',400);
    const latest=url.searchParams.get('latest')==='1';
    const limit=latest?8:100;
@@ -163,4 +164,16 @@ export default {async fetch(req,env){
   await verifyReadGrant();
   return new Response(bytes,{headers:{'Content-Type':'application/xml','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-XML-SHA256':o.sha256}});
  }catch(e){return json({error:e.status?e.message:'cloud_unavailable'},e.status||503)}
+}
+
+export default {async fetch(req,env){
+ const deployment=cloudDeployment(env.CLOUD_ENVIRONMENT);
+ if(!deployment||env.CLOUD_ENABLED!==deployment.approval||!env.INDEX||!env.XML_BUCKET||!env.CLOUD_GRANTS||!env.XML_VALIDATOR)return json({error:'cloud_disabled'},503);
+ const url=new URL(req.url);
+ const prefix=deployment.pathPrefix;
+ if(prefix&&!url.pathname.startsWith(prefix+'/'))return json({error:'cloud_route_mismatch'},503);
+ const response=await handle(req,env,url,url.pathname.slice(prefix.length));
+ // Pages must verify this service marker before it permits fallback on a 404.
+ if(prefix)response.headers.set('X-AutoTax-Cloud-Environment','production');
+ return response;
 }};

@@ -2,7 +2,8 @@ import {admitResource} from './resource-budget.mjs';
 // Private maintenance binding only. No scheduled cleanup, no public route, no deletion of XML.
 const stmt=(env,sql,...args)=>env.INDEX.prepare(sql).bind(...args);
 export async function reconcileReservation(env,id,now=Date.now()){
- if(env.CLOUD_MAINTENANCE_ENABLED!=='staging-approved'||!env.INDEX||!env.XML_BUCKET)throw Error('maintenance_disabled');
+ const {CLOUD_ENVIRONMENT='staging'}=env;
+ if(CLOUD_ENVIRONMENT!=='staging'||env.CLOUD_MAINTENANCE_ENABLED!=='staging-approved'||!env.INDEX||!env.XML_BUCKET)throw Error('maintenance_disabled');
  if(typeof id!=='string'||!/^[a-zA-Z0-9_-]{1,128}$/.test(id)||!Number.isSafeInteger(now))throw Error('invalid_reservation');
  if(!await admitResource(env,'maintenance',now))return {state:'budget_blocked'};
  const prior=await stmt(env,'SELECT released_bytes FROM abandoned_uploads WHERE id=?',id).first();

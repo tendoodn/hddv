@@ -46,6 +46,74 @@ for path in sorted(pathlib.Path.cwd().glob("00[1-9]-*.sql")):
 print(json.dumps(statements))
 `], { cwd: root, encoding: 'utf8' }));
 
+test('production Workerd uses its own paid MST and bindings', async (t) => {
+  const runtime = {
+    modulesRoot: root,
+    modules: true,
+    compatibilityDate: '2026-08-06',
+    d1Databases: {INDEX: 'production-fixture-index'},
+  };
+  const production = {CLOUD_ENVIRONMENT: 'production'};
+  const approved = 'production-approved';
+  let snapshot = null;
+  const authPaths = [];
+  const mf = new Miniflare({workers: [
+    {...runtime, name: 'production-storage',
+      scriptPath: fileURLToPath(new URL('./worker.mjs', import.meta.url)),
+      bindings: {...production, CLOUD_ENABLED: approved},
+      r2Buckets: ['XML_BUCKET'],
+      serviceBindings: {
+        CLOUD_GRANTS: 'production-grants',
+        XML_VALIDATOR: (request) => validator.fetch(request, {...production, XML_VALIDATOR_ENABLED: approved}),
+      }},
+    {...runtime, name: 'production-grants',
+      scriptPath: fileURLToPath(new URL('./grant.mjs', import.meta.url)),
+      bindings: {...production, CLOUD_GRANTS_ENABLED: approved, CLOUD_PERSONAL_PROVISIONING: approved,
+        CLOUD_PAID_XML_ORDERS: approved, SUPABASE_PUBLISHABLE_KEY: 'fixture-production-key'},
+      outboundService: async (request) => {
+        const url = new URL(request.url);
+        authPaths.push(url.pathname);
+        assert.equal(url.origin, 'https://lggtdlxztweyyzdcjkbg.supabase.co');
+        assert.equal(request.headers.get('apikey'), 'fixture-production-key');
+        if (url.pathname === '/auth/v1/user') {
+          return Response.json({id: owner, email_confirmed_at: '2026-11-25T00:00:00Z'});
+        }
+        assert.equal(url.pathname, '/rest/v1/rpc/autotax_cloud_paid_snapshot_v1');
+        assert.deepEqual(await request.json(), {p_mst: mst});
+        return Response.json(snapshot);
+      }},
+  ]});
+  t.after(() => mf.dispose());
+  const db = await mf.getD1Database('INDEX', 'production-storage');
+  for (const sql of migrationStatements) await db.prepare(sql).run();
+  const request = (path, options = {}) => mf.dispatchFetch('https://internal' + path, {
+    ...options, headers: {Authorization: 'Bearer fixture', ...options.headers},
+  });
+  const usage = '/production/v1/usage?mst=' + mst;
+  const xmlLookup = '/production/v1/xml?mst=' + mst;
+  assert.equal((await request('/v1/usage?mst=' + mst)).status, 503);
+  assert.equal((await request(usage)).status, 429);
+  assert.deepEqual(authPaths, []);
+  await db.prepare('UPDATE cloud_budget SET cap_bytes=1000000000').run();
+  await db.prepare('UPDATE cloud_operation_limits SET max_reads=100,max_writes=100,max_r2_reads=100,max_r2_writes=100').run();
+  await db.prepare('UPDATE cloud_resource_limits SET max_requests=100,max_auth_calls=400,max_r2_reads=100,max_r2_writes=100,max_work_bytes=1000000000,max_d1_calls=10000').run();
+  assert.equal((await request(usage)).status, 403);
+  snapshot = {mst, version: 1, expiresAt: Date.now() + 60_000, capBytes: 1_000_000_000};
+  const storage = await request(usage);
+  assert.equal(storage.status, 200);
+  assert.equal(storage.headers.get('X-AutoTax-Cloud-Environment'), 'production');
+  assert.deepEqual(await storage.json(), {allocatedBytes: 0, limitBytes: 1_000_000_000, warning: false});
+  const saved = await request(xmlLookup, {method: 'PUT', body: xml, headers: {'Content-Type': 'application/xml', 'X-Expected-Revision': '0'}});
+  assert.equal(saved.status, 201);
+  assert.equal((await saved.json()).sha256, sha);
+  const found = await request(xmlLookup + '&sha256=' + sha);
+  assert.equal(found.status, 200);
+  assert.deepEqual(Buffer.from(await found.arrayBuffer()), xml);
+  snapshot = null;
+  assert.equal((await request(xmlLookup + '&sha256=' + sha)).status, 403);
+  assert.deepEqual([...new Set(authPaths)], ['/auth/v1/user', '/rest/v1/rpc/autotax_cloud_paid_snapshot_v1']);
+});
+
 test('workerd storage and grants round trip with local D1/R2', async (t) => {
   let ownerRightsBeforeRevocation;
   let subscriberAllowed = true;

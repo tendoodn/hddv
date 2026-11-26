@@ -1,6 +1,7 @@
-// Strict structural validator, staging-only. Does not verify digital signatures or tax status.
+// Strict structural validator. Does not verify digital signatures or tax status.
 import { SaxesParser } from './vendor/saxes/saxes.ts';
 import { MAX_XML_BYTES,invoiceIdentity } from './policy.mjs';
+import { cloudDeployment } from './deployment.mjs';
 const MST=/^(?:[0-9]{10}|[0-9]{12}|[0-9]{13})$/;
 const SERIES=/^[CK][0-9]{2}[TDLMNBGHX][A-Z]{2}$/;
 const MAX_DEPTH=64, MAX_ELEMENTS=100000, MAX_ATTRIBUTES=64;
@@ -53,8 +54,9 @@ async function readBounded(stream){
  const out=new Uint8Array(n);let i=0;for(const chunk of chunks){out.set(chunk,i);i+=chunk.byteLength}return out;
 }
 export default {async fetch(req,env){
- if(env.XML_VALIDATOR_ENABLED!=='staging-approved')return json({error:'validator_disabled'},503);
- if(req.method!=='POST'||new URL(req.url).pathname!=='/validate')return json({error:'not_found'},404);
+ const deployment=cloudDeployment(env.CLOUD_ENVIRONMENT);
+ if(!deployment||env.XML_VALIDATOR_ENABLED!==deployment.approval)return json({error:'validator_disabled'},503);
+ if(req.method!=='POST'||new URL(req.url).pathname!==deployment.pathPrefix+'/validate')return json({error:'not_found'},404);
  if(!/^application\/xml(?:;|$)/i.test(req.headers.get('Content-Type')||'')||req.headers.get('Content-Encoding'))return json({error:'invalid_content_type'},415);
  try{return json(deriveInvoice(await readBounded(req.body),req.headers.get('X-AutoTax-MST')||''))}catch{return json({error:'invalid_xml'},400)}
 }};

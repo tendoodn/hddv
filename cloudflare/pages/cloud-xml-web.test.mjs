@@ -155,6 +155,37 @@ test('Pages bridge enforces the staging origin and forwards an immutable upload'
     headers: {authorization: 'Bearer fixture-token', 'content-type': 'application/xml', 'x-expected-revision': '0'}}]);
 });
 
+test('production Pages bridge rejects unverified misses from a misbound Worker', async () => {
+  const origin = 'https://tracuuhoadon.top';
+  const calls = [];
+  let workerEnvironment;
+  const env = {CLOUD_XML_WEB_ENABLED: 'production-approved', CLOUD_XML_WEB_ORIGIN: origin,
+    CLOUD_XML_STORAGE: {async fetch(url) {
+      calls.push(url);
+      const headers = workerEnvironment ? {'X-AutoTax-Cloud-Environment': workerEnvironment} : {};
+      return Response.json({error: 'not_found'}, {status: 404, headers});
+    }}};
+  const request = (base = origin) => new Request(base + '/api/cloud-xml?mst=' + scope.mst + '&identity=fixture', {
+    headers: {Authorization: 'Bearer fixture-token', 'X-AutoTax-Cloud-Environment': 'production'},
+  });
+  for (const base of ['https://preview.invalid', 'https://www.tracuuhoadon.top', 'http://tracuuhoadon.top']) {
+    assert.equal((await onRequest({request: request(base), env})).status, 503);
+  }
+  assert.equal(calls.length, 0);
+  for (const name of [undefined, 'staging']) {
+    workerEnvironment = name;
+    const response = await onRequest({request: request(), env});
+    assert.equal(response.status, 503);
+    assert.deepEqual(await response.json(), {error: 'cloud_unavailable'});
+  }
+  workerEnvironment = 'production';
+  const response = await onRequest({request: request(), env});
+  assert.equal(response.status, 404);
+  assert.deepEqual(await response.json(), {error: 'not_found'});
+  assert.equal(response.headers.has('X-AutoTax-Cloud-Environment'), false);
+  assert.deepEqual(calls, Array(3).fill('https://internal/production/v1/xml?mst=' + scope.mst + '&identity=fixture'));
+});
+
 test('Cloud usage uses the active MST and rejects denied or invalid quota data', async () => {
   const result = {allocatedBytes: 900, limitBytes: 1000, warning: true};
   const ok = fixture({respond(url) {

@@ -20,6 +20,19 @@ test('revocation during live rights check denied',async()=>assert.equal((await a
 test('missing personal rights RPC fails closed',async()=>assert.equal((await authorize(request(),env(),async(url,options)=>url.endsWith('/auth/v1/user')?fetcher()(url,options):new Response(null,{status:404}))).status,503));
 test('unverified email denied',async()=>assert.equal((await authorize(request(),env(),fetcher(undefined,{id:subject}))).status,403));
 test('disabled gate and upstream error fail closed',async()=>{assert.equal((await authorize(request(),{},fetcher())).status,503);assert.equal((await authorize(request(),env(),async()=>{throw Error('timeout')})).status,503)});
+
+test('grant bindings cannot send credentials to Auth on a cross-environment route or an incomplete production config',async()=>{
+ const requestOn=path=>new Request('https://internal'+path,request());
+ const production={...env(),CLOUD_ENVIRONMENT:'production',CLOUD_GRANTS_ENABLED:'production-approved',CLOUD_PERSONAL_PROVISIONING:'production-approved',CLOUD_PAID_XML_ORDERS:'production-approved'};
+ let calls=0;
+ const upstream=async()=>{calls++;return Response.json(null)};
+ assert.equal((await authorize(requestOn('/production/authorize'),env(),upstream)).status,404);
+ assert.equal((await authorize(request(),production,upstream)).status,404);
+ assert.equal((await authorize(requestOn('/production/authorize'),{...production,CLOUD_PAID_XML_ORDERS:'disabled'},upstream)).status,503);
+ assert.equal((await authorize(requestOn('/production/authorize'),{...production,CLOUD_GRANTS_ENABLED:'staging-approved'},upstream)).status,503);
+ assert.equal(calls,0);
+});
+
 test('Auth and rights redirects are refused without forwarding credentials',async()=>{
  const destination='https://redirect.invalid/';
  const paths=['/auth/v1/user','/rest/v1/rpc/autotax_cloud_personal_allowed_v1'];

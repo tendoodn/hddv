@@ -1,0 +1,34 @@
+{
+  "name": "autotax-xml-sync-production",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-11-26",
+  "workers_dev": false,
+  "preview_urls": false,
+  "vars": {
+    "CLOUD_ENVIRONMENT": "production",
+    "CLOUD_ENABLED": "disabled"
+  },
+  "d1_databases": [
+    {
+      "binding": "INDEX",
+      "database_name": "autotax-xml-production",
+      "database_id": "REPLACE_WITH_PRODUCTION_D1_ID"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "XML_BUCKET",
+      "bucket_name": "autotax-xml-production"
+    }
+  ],
+  "services": [
+    {
+      "binding": "CLOUD_GRANTS",
+      "service": "autotax-xml-grants-production"
+    },
+    {
+      "binding": "XML_VALIDATOR",
+      "service": "autotax-xml-validator-production"
+    }
+  ]
+}

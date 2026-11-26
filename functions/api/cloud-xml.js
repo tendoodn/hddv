@@ -5,9 +5,10 @@ const reply = (error, status) => Response.json({error}, {
 
 export async function onRequest({request, env}) {
   const url = new URL(request.url);
-  if (env.CLOUD_XML_WEB_ENABLED !== 'staging-approved' || !env.CLOUD_XML_STORAGE ||
-      !env.CLOUD_XML_WEB_ORIGIN || url.origin !== env.CLOUD_XML_WEB_ORIGIN ||
-      ['tracuuhoadon.top', 'www.tracuuhoadon.top'].includes(url.hostname)) {
+  const production = ['tracuuhoadon.top', 'www.tracuuhoadon.top'].includes(url.hostname);
+  const approval = production ? 'production-approved' : 'staging-approved';
+  if (env.CLOUD_XML_WEB_ENABLED !== approval || !env.CLOUD_XML_STORAGE ||
+      url.origin !== env.CLOUD_XML_WEB_ORIGIN || (production && url.origin !== 'https://' + url.hostname)) {
     return reply('cloud_web_disabled', 503);
   }
   const origin = request.headers.get('Origin');
@@ -31,7 +32,7 @@ export async function onRequest({request, env}) {
     return reply('invalid_lookup', 400);
   }
   const operation = usage ? 'usage' : manifest ? 'manifest' : 'xml';
-  const target = new URL('https://internal/v1/' + operation);
+  const target = new URL('https://internal' + (production ? '/production' : '') + '/v1/' + operation);
   target.searchParams.set('mst', mst);
   const headers = new Headers({Authorization: authorization});
   const options = {method, headers, redirect: 'manual'};
@@ -53,6 +54,9 @@ export async function onRequest({request, env}) {
   try {
     const response = await env.CLOUD_XML_STORAGE.fetch(target.href, options);
     if (response.status >= 300 && response.status < 400) return reply('cloud_unavailable', 503);
+    if (production && response.headers.get('X-AutoTax-Cloud-Environment') !== 'production') {
+      return reply('cloud_unavailable', 503);
+    }
     const output = new Headers({'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff'});
     for (const name of ['Content-Type', 'X-XML-SHA256']) {
       const value = response.headers.get(name);

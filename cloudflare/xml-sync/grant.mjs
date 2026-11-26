@@ -1,22 +1,26 @@
-// Staging-only dedicated Cloud entitlement resolver; personal or explicit shared vaults.
 import {provisionPersonal,syncPaidEntitlement} from './personal-provisioning.mjs';
+import {cloudDeployment} from './deployment.mjs';
 const MST=/^(?:[0-9]{10}|[0-9]{12}|[0-9]{13})$/;
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const VAULT=/^[a-zA-Z0-9_-]{1,128}$/;
-const STAGING='https://vzunqerkttcctnxzmfot.supabase.co';
 const response=(value,status=200)=>Response.json(value,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 const deny=()=>response({error:'cloud_access_denied'},403);
 const unavailable=()=>response({error:'grant_service_unavailable'},503);
-async function upstream(fetcher,path,headers,body){
- const r=await fetcher(STAGING+path,{method:body?'POST':'GET',headers,body:body?JSON.stringify(body):undefined,redirect:'manual',signal:AbortSignal.timeout(5000)});
+async function upstream(fetcher,url,headers,body){
+ const r=await fetcher(url,{method:body?'POST':'GET',headers,body:body?JSON.stringify(body):undefined,redirect:'manual',signal:AbortSignal.timeout(5000)});
  if(r.status===401||r.status===403)return null;
  if(!r.ok)throw Error('upstream_unavailable');
  return r.json();
 }
 export async function authorize(req,env,fetcher=fetch,now=Date.now()){
  try{
-  if(env.CLOUD_GRANTS_ENABLED!=='staging-approved'||!env.INDEX||!env.SUPABASE_PUBLISHABLE_KEY)return unavailable();
-  if(req.method!=='POST'||new URL(req.url).pathname!=='/authorize')return response({error:'not_found'},404);
+  const deployment=cloudDeployment(env.CLOUD_ENVIRONMENT);
+  if(!deployment||env.CLOUD_GRANTS_ENABLED!==deployment.approval||!env.INDEX||!env.SUPABASE_PUBLISHABLE_KEY)return unavailable();
+  if(req.method!=='POST'||new URL(req.url).pathname!==deployment.pathPrefix+'/authorize')return response({error:'not_found'},404);
+  const production=env.CLOUD_ENVIRONMENT==='production';
+  const provisioning=env.CLOUD_PERSONAL_PROVISIONING===deployment.approval;
+  const paidOrders=provisioning&&env.CLOUD_PAID_XML_ORDERS===deployment.approval;
+  if(production&&!paidOrders)return unavailable();
   const auth=req.headers.get('Authorization')||'';
   if(!/^Bearer [^\s]{1,8192}$/.test(auth))return deny();
   // Internal binding only. Limit the request envelope independently.
@@ -27,12 +31,11 @@ export async function authorize(req,env,fetcher=fetch,now=Date.now()){
   const {mst,operation}=body??{};
   if(typeof mst!=='string'||!MST.test(mst)||!['read','write'].includes(operation))return deny();
   const headers={Authorization:auth,apikey:env.SUPABASE_PUBLISHABLE_KEY,'Content-Type':'application/json'};
-  const user=await upstream(fetcher,'/auth/v1/user',headers);
+  const supabase=(path,body)=>upstream(fetcher,deployment.authOrigin+path,headers,body);
+  const user=await supabase('/auth/v1/user');
   if(!user||!UUID.test(user.id)||!user.email_confirmed_at||user.is_anonymous===true)return deny();
-  const provisioning=env.CLOUD_PERSONAL_PROVISIONING==='staging-approved';
-  const paidOrders=provisioning&&env.CLOUD_PAID_XML_ORDERS==='staging-approved';
   const managed="g.vault_id GLOB 'auto-xml-*'";
-  const paidFilter=paidOrders?'':" AND g.vault_id NOT GLOB 'auto-xml-paid-*'";
+  const paidFilter=production?" AND g.vault_id GLOB 'auto-xml-paid-*'":paidOrders?'':" AND g.vault_id NOT GLOB 'auto-xml-paid-*'";
   // The flag also closes managed vaults. Old deployments with manual grants
   // do not need the new staging table until the flag is enabled.
   const join=provisioning?' LEFT JOIN cloud_personal_entitlements e ON e.subject=g.subject AND e.mst=g.mst':'';
@@ -46,13 +49,13 @@ export async function authorize(req,env,fetcher=fetch,now=Date.now()){
     AND (NOT (${managed})${entitlement})${paidFilter}`).bind(user.id,mst,at,...(provisioning?[at,at]:[])).first();
   };
   const shared=()=>env.INDEX.prepare("SELECT g.vault_id,MIN(g.expires_at,o.expires_at) AS expires_at,MIN(g.can_read,o.can_read) AS can_read,MIN(g.can_write,o.can_write) AS can_write,g.owner_subject,g.group_id FROM cloud_shared_grants g JOIN cloud_grants o ON o.vault_id=g.vault_id AND o.mst=g.mst AND o.subject=g.owner_subject JOIN vaults v ON v.vault_id=g.vault_id AND v.mst=g.mst WHERE g.subject=? AND g.mst=? AND g.active=1 AND o.active=1 AND g.expires_at>? AND o.expires_at>? AND v.enabled=1 AND o.vault_id NOT GLOB 'auto-xml-*'").bind(user.id,mst,Date.now(),Date.now()).first();
-  const verifyPersonal=async()=>await upstream(fetcher,'/rest/v1/rpc/autotax_cloud_personal_allowed_v1',headers,{p_mst:mst})===true;
+  const verifyPersonal=async()=>await supabase('/rest/v1/rpc/autotax_cloud_personal_allowed_v1',{p_mst:mst})===true;
   let g=await own(),isShared=false;
-  if(!g&&env.CLOUD_SHARED_ENABLED==='staging-approved'){g=await shared();isShared=Boolean(g);}
+  if(!g&&!production&&env.CLOUD_SHARED_ENABLED==='staging-approved'){g=await shared();isShared=Boolean(g);}
   const checkPaid=paidOrders&&(!g||g.vault_id?.startsWith('auto-xml-paid-'));
   if(checkPaid){
    // This single live snapshot includes the paid MST and Auth session checks.
-   const snapshot=await upstream(fetcher,'/rest/v1/rpc/autotax_cloud_paid_snapshot_v1',headers,{p_mst:mst});
+   const snapshot=await supabase('/rest/v1/rpc/autotax_cloud_paid_snapshot_v1',{p_mst:mst});
    if(!await syncPaidEntitlement(env.INDEX,user.id,mst,snapshot,Date.now()))return deny();
    g=await own();
   }
@@ -63,7 +66,7 @@ export async function authorize(req,env,fetcher=fetch,now=Date.now()){
   if(!permits(g,now))return deny();
   if(isShared){
    // Exact owner/group/member relationship, owner rank and current capacity are verified by a separate reviewed RPC.
-   const allowed=await upstream(fetcher,'/rest/v1/rpc/autotax_cloud_share_allowed_v1',headers,{p_mst:mst,p_owner:g.owner_subject,p_group:g.group_id});
+   const allowed=await supabase('/rest/v1/rpc/autotax_cloud_share_allowed_v1',{p_mst:mst,p_owner:g.owner_subject,p_group:g.group_id});
    if(allowed!==true)return deny();
   }else if(!checkPaid&&!provisioned&&!await verifyPersonal())return deny();
   const current=await (isShared?shared():own());

@@ -280,6 +280,7 @@ async function refresh(){
   // Background/transient failures should not blank the existing dashboard.
   if(!state){
    $("packageList").replaceChildren();
+   $("additionalPackageList").replaceChildren();
   }
   if(isPendingV32Backend(error)){
    if(!state)$("licenseTitle").textContent="Đang chuyển đổi sang AutoTax V3.2";
@@ -366,21 +367,17 @@ async function packageCatalogForUi(){
 const mstPackageMeta=new Map();
 async function loadPackages(userId){
  const rows=await packageCatalogForUi();
- const list=$("packageList");list.replaceChildren();
+ const list=$("packageList"),additional=$("additionalPackageList");
+ list.replaceChildren();additional.replaceChildren();
  const defaults=['MST1','MST5','MST10','MST20','MST50','T100','T200','T500','T1000','T5000'];
- const sorted=[...defaults.map(code=>(rows||[]).find(p=>p.code===code)).filter(Boolean),
-   ...(rows||[]).filter(p=>p.code!=='TRACUU'&&!defaults.includes(p.code)&&p.family!=='storage')];
- let customHeadingAdded=false;
+ const soldHere=rows.filter(p=>!['TRACUU','TENDOO365'].includes(p.code)&&p.family!=='storage');
+ const sorted=[...defaults.map(code=>soldHere.find(p=>p.code===code)).filter(Boolean),
+   ...soldHere.filter(p=>!defaults.includes(p.code))];
  for(const item of sorted){
-  if(!defaults.includes(item.code)&&!customHeadingAdded){
-   const heading=document.createElement('h3');
-   heading.textContent='Các gói mới · danh sách bổ sung';
-   heading.style.cssText='grid-column:1/-1;margin:12px 0 0;color:#9f1239';
-   list.append(heading);customHeadingAdded=true;
-  }
   if(item.family==='mst')mstPackageMeta.set(item.code,{quantity:item.quantity,validity_days:item.validity_days,
    is_combo:!!item.is_combo});
   const card=document.createElement("div");card.className="plan";
+  card.dataset.packageCode=item.code;
   addText(card,"h3",item.name);
   addText(card,"p",item.family==="invoice"
    ? item.quantity+" lượt hóa đơn (cộng dồn khi mua thêm)"+(item.validity_days?" · hiệu lực "+item.validity_days+" ngày.": " · không hết hạn.")+" Không giới hạn MST tra cứu theo số lượt đã mua; tối đa 100 hồ sơ MST lưu cùng lúc."
@@ -389,9 +386,9 @@ async function loadPackages(userId){
   const b=addText(card,"button","Chọn mua");
   b.type="button";b.disabled=item.family==="mst"&&!item.validity_days;
   b.addEventListener("click",()=>buy(item.code,b));
-  list.append(card);
+  (defaults.includes(item.code)?list:additional).append(card);
  }
- if(!list.children.length)addText(list,"p","Hiện chưa mở bán gói nào.","muted");
+ if(!list.children.length&&!additional.children.length)addText(list,"p","Hiện chưa mở bán gói tra cứu nào.","muted");
 }
 // Bank QR is valid for ten minutes, based on the server-issued deadline.
 // A transfer cannot be technically revoked at the bank; late confirmation

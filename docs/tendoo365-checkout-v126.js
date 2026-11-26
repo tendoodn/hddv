@@ -5,8 +5,6 @@ if(window.__AutoTaxTendooCheckoutV126)return;
 window.__AutoTaxTendooCheckoutV126=true;
 const client=window.AutoTaxSharedClient,root=document.getElementById('tendoo365SaleContainer');
 if(!client||!root)return;
-// The .grid author CSS must not override the HTML hidden attribute.
-root.style.display='none';
 const elem=(tag,content)=>{const e=document.createElement(tag);if(content!==undefined)e.textContent=content;return e};
 const allowedMst=s=>/^(?:\d{10}|\d{12}|\d{13})$/.test(String(s||''));
 const money=n=>Number(n).toLocaleString('vi-VN')+'đ';
@@ -67,7 +65,6 @@ async function refresh(){
   const {data:{session}}=await client.auth.getSession();
   if(i!==generation)return;
   root.hidden=!session;
-  root.style.display=session?'grid':'none';
   if(!session){active=false;chooseDialog.close();if(ownsDialog()&&dialog.open)close();return}
   const data=await catalog();if(i!==generation)return;
   price.textContent=money(data.price_vnd)+' / 365 ngày';

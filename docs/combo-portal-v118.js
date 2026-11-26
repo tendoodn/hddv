@@ -1,10 +1,9 @@
 /* AutoTax V1.1.18: display both entitlements for combo products on the existing portal. */
 (()=>{
 'use strict';
-const list=document.getElementById('packageList');
-if(!list||!window.supabase)return;
+const lists=['packageList','additionalPackageList'].map(id=>document.getElementById(id)).filter(Boolean);
+if(!lists.length||!window.supabase)return;
 const db=window.AutoTaxSharedClient||window.supabase.createClient('https://lggtdlxztweyyzdcjkbg.supabase.co','sb_publishable_AQwqzKthtToSqBVIVUy7Kw_dzNJMkIn');
-const defaults=['T100','T200','T500','T1000','T5000','MST1','MST5','MST10','MST20','MST50'];
 let pending=false,lastAt=0,cache=null;
 async function getCatalog(){
  if(cache&&Date.now()-lastAt<60000)return cache;
@@ -13,22 +12,18 @@ async function getCatalog(){
   db.from('autotax_combo_catalog_v118').select('package_code,invoice_quantity,invoice_validity_days')
  ]);
  if(r.error)throw r.error;if(c.error)throw c.error;
- const rows=Array.isArray(r.data)?r.data:[];
+ const packages=new Map((Array.isArray(r.data)?r.data:[]).map(x=>[x.code,x]));
  const combos=new Map((c.data||[]).map(x=>[x.package_code,x]));
- const sorted=[...defaults.map(code=>rows.find(p=>p.code===code)).filter(Boolean),
-  ...rows.filter(p=>!defaults.includes(p.code)).sort((a,b)=>(a.code==='DATA365'?-1:b.code==='DATA365'?1:0))];
- cache={sorted,combos};lastAt=Date.now();return cache;
+ cache={packages,combos};lastAt=Date.now();return cache;
 }
 async function decorate(){
- if(pending||!list.querySelector(':scope > .plan'))return;
+ if(pending||!lists.some(list=>list.querySelector(':scope > [data-package-code]')))return;
  pending=true;
  try{
-  const {sorted,combos}=await getCatalog();
-  const cards=[...list.querySelectorAll(':scope > .plan')];
-  for(let i=0;i<sorted.length;i++){
-   const item=sorted[i],combo=combos.get(item.code);
-   if(!combo)continue;
-   const card=cards[i];if(!card||card.querySelector('h3')?.textContent!==item.name)continue;
+  const {packages,combos}=await getCatalog();
+  for(const card of lists.flatMap(list=>[...list.querySelectorAll(':scope > [data-package-code]')])){
+   const code=card.dataset.packageCode,item=packages.get(code),combo=combos.get(code);
+   if(!item||!combo)continue;
    const p=card.querySelector('p');if(!p)continue;
    const msg=item.quantity+' MST · '+item.validity_days+' ngày, kèm '+
     Number(combo.invoice_quantity).toLocaleString('vi-VN')+' lượt hóa đơn'+
@@ -63,7 +58,7 @@ async function decorateTeamBalance(){
  }catch(e){console.warn('AutoTax: chưa đồng bộ được lượt nhóm',e)}
 }
 const observer=new MutationObserver(()=>{void decorate()});
-observer.observe(list,{childList:true});
+for(const list of lists)observer.observe(list,{childList:true});
 void decorate();void decorateTeamBalance();
 window.addEventListener('focus',()=>{cache=null;void decorate();void decorateTeamBalance()});
 })();

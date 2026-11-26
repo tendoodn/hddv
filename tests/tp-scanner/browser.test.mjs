@@ -145,6 +145,7 @@ try{
    await press('Cắt và xem trước');
    await p.waitForFunction(()=>{const d=document.querySelector('dialog[open]');return d&&!d.hasAttribute('aria-busy')&&/Vùng ngày/.test(d.querySelector('ul')?.textContent||'')},null,{timeout:60000});
    const figs=await dlg.locator('figure canvas').evaluateAll(cs=>cs.map(c=>c.width>1&&c.height>1));
+   check('Status line tells the next step after processing ('+side+')',/Dùng ảnh này/.test(await dlg.locator('[role=status]').innerText()));
    notes.push({side,text:await dlg.locator('ul').innerText(),beforeAfter:figs.every(Boolean)&&figs.length===2});
    await press('Dùng ảnh này');
   }

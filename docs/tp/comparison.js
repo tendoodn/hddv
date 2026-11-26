@@ -114,7 +114,12 @@ function scanDialog(source,{title,kind='card',scanner}){
   const btn=(text,fn,cls='btn sm')=>{const b=el('button',{type:'button',class:cls},text);b.onclick=async()=>{if(busy)return;try{await fn()}catch(e){status.textContent=e.message||String(e)}};bar.append(b);return b};
   const dlg=el('dialog',{'aria-label':title,style:'width:min(980px,calc(100% - 16px));padding:16px'},
    el('h3',{style:'margin:0 0 4px'},title),status,cornerPane,reviewPane,notes,bar);
-  const setBusy=(v,msg)=>{busy=v;dlg.toggleAttribute('aria-busy',v);if(msg)status.textContent=msg;for(const b of bar.querySelectorAll('button'))b.disabled=v&&b!==cancelBtn};
+  const setBusy=(v,msg)=>{
+   busy=v;dlg.toggleAttribute('aria-busy',v);
+   if(msg)status.textContent=msg;
+   else if(!v&&stage==='review')status.textContent='Kiểm tra ảnh “Sau xử lý”, rồi bấm “Dùng ảnh này”.';
+   for(const b of bar.querySelectorAll('button'))b.disabled=v&&b!==cancelBtn;
+  };
 
   // Corner stage ---------------------------------------------------------
   let viewScale=1,drag=-1;

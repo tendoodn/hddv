@@ -760,3 +760,9 @@ test('R131 shared vault uses AutoTax account password and isolates tax inputs',(
  assert.equal(ledger.split('Vui lòng chọn ít nhất 1 hóa đơn trước.').length-1,2);
  new Function(js);new Function(ledger);
  });
+
+test('R135 whole MST name scrolls in a separate clipped viewport',()=>{
+ const js=read('web/query-controls-v1.js'),css=read('web/query-controls-v1.css');
+ for(const html of [root,lite])assert.match(html,/id="atSelectedMstClip"><span id="atSelectedMstText"/);
+ assert.ok(js.includes('mstMotionKey'));assert.ok(js.includes('range.selectNodeContents(e)'));assert.ok(js.includes('mstMotion=e.animate'));assert.ok(css.includes('#atSelectedMstClip{display:block!important'));new Function(js);
+});

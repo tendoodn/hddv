@@ -1,4 +1,4 @@
-import {buildComparison,downloadComparison} from '/tp/comparison.js?v=scan2';
+import {buildComparison,downloadComparison} from '/tp/comparison.js?v=scan3';
 // Isolated TP Office private document manager.
 // No public URLs, no localStorage, no document content in PostgreSQL.
 const TYPES=[
@@ -138,21 +138,25 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox}){
    try{
      const kinds=kind==='cccd'?['cccd_front','cccd_back']:['gpkd'],files=[];
      for(const key of kinds){
-       const response=usesR2()?await r2(r,'GET',key):null;
+       // Same authorised route as "Xem": the backend checks leader/CTV access per record.
+       const missing=()=>Error('Hồ sơ thiếu '+TYPES.find(t=>t.kind===key).label+'.');
        let file;
-       if(response?.ok)file=await response.blob();
-       else{
+       if(usesR2()){
+         const response=await r2(r,'GET',key);
+         if(!response.ok)throw missing();
+         file=await response.blob();
+       }else{
          const {data,error}=await storage().download(path(r,key));
-         if(error||!data)throw Error('Hồ sơ thiếu '+TYPES.find(t=>t.kind===key).label+'.');
+         if(error||!data)throw missing();
          file=data;
        }
        const type=await detectMime(file,key);
        files.push(new Blob([file],{type}));
      }
-     const blob=await buildComparison(kind,files);
+     const blob=await buildComparison(kind,files,{onProgress:toast});
      downloadComparison(blob,r.mst,kind);
      toast('Đã tạo PDF đối chiếu.');
-   }catch(e){fail(e)}finally{comparisonBusy=false}
+   }catch(e){if(e?.message==='Đã hủy xuất PDF.')toast(e.message);else fail(e)}finally{comparisonBusy=false}
  }
  async function view(r,kind){
    const doc=(r.entity?MYSIGN_FILES[r.entity]:TYPES).find(x=>x.kind===kind);

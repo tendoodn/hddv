@@ -1,0 +1,30 @@
+{
+ "note": "TP Office self-hosted libraries. Verified by cloudflare/pages/build.mjs; never load these from a CDN.",
+ "files": {
+  "opencv-4.12.0-csp1.js": {
+   "bytes": 10871328,
+   "sha256": "6a37ca6f50fb169971d54d96a8f6d966aeb7f6fbeb989dbf13432a648e8fb62d",
+   "source": "@techstark/opencv-js 4.12.0-release.1 dist/opencv.js (git tag v4.12.0-release.1, upstream sha256 bd0c3e6448043de04f6a64a12cb7b759f78c3ab8f7c35c9f2e0f71c88bb17103), patched by scripts/patch-tp-opencv.mjs"
+  },
+  "opencv-LICENSE.txt": {
+   "bytes": 11357,
+   "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+   "source": "OpenCV.js Apache-2.0 license (TechStark/opencv-js)"
+  },
+  "pdfjs-4.6.82/pdf.mjs": {
+   "bytes": 613747,
+   "sha256": "4d8c987895b06e8a3f7857adc997398bdfa3e197a5f5a6e277e335d6645639c4",
+   "source": "Mozilla PDF.js v4.6.82 release pdfjs-4.6.82-dist.zip (sha256 19d061ca742362ce3c1553a0841ec1be9c1f0d86d6a39799569bff38da1764be) build/pdf.mjs"
+  },
+  "pdfjs-4.6.82/pdf.worker.mjs": {
+   "bytes": 2190363,
+   "sha256": "63b9cfcee859f36ebed5866b69e9cc3f04eb2b2f5190035e1a53123ded13f199",
+   "source": "Mozilla PDF.js v4.6.82 release build/pdf.worker.mjs"
+  },
+  "pdfjs-4.6.82/LICENSE.txt": {
+   "bytes": 10174,
+   "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+   "source": "PDF.js Apache-2.0 license"
+  }
+ }
+}

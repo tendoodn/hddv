@@ -1,3 +1,4 @@
+import {loadCv,detectCard,warpCard,sharpenDate} from '/tp/opencv-scanner.js?v=1';
 // TP comparison export: original files stay unchanged; no OCR or generative reconstruction.
 // All pixel operations run on the user's browser. No image data is sent to an external API.
 const RATIO=85.60/53.98;
@@ -59,9 +60,10 @@ function warp(source,p){
  }
  ctx.putImageData(out,0,0);return c
 }
-function sharpenRegion(c,a,b){
+function sharpenRegion(c,a,b,cv){
  const x=clamp(Math.floor(Math.min(a[0],b[0])),0,c.width-1),y=clamp(Math.floor(Math.min(a[1],b[1])),0,c.height-1),w=clamp(Math.ceil(Math.abs(a[0]-b[0])),1,c.width-x),h=clamp(Math.ceil(Math.abs(a[1]-b[1])),1,c.height-y);
  if(w<8||h<8||w*h>c.width*c.height*.18)throw Error('Chỉ khoanh vùng nhỏ chứa ngày, không chọn QR hoặc toàn bộ thẻ.');
+ if(cv){sharpenDate(cv,c,x,y,w,h);return}
  const ctx=c.getContext('2d'),im=ctx.getImageData(x,y,w,h),src=new Uint8ClampedArray(im.data);
  for(let j=1;j<h-1;j++)for(let i=1;i<w-1;i++){
   const k=(j*w+i)*4;
@@ -72,14 +74,18 @@ function sharpenRegion(c,a,b){
 function rotate180(c){const out=canvas(c.width,c.height),ctx=out.getContext('2d');ctx.translate(c.width,c.height);ctx.rotate(Math.PI);ctx.drawImage(c,0,0);return out}
 async function scanCard(blob,side){
  const source=await loadImage(blob);
+ const cv=await loadCv().catch(()=>null);
+ let suggested=[];
+ if(cv){try{suggested=detectCard(cv,source)}catch{suggested=[]}}
+ if(!validQuad(suggested))suggested=propose(source);
  return new Promise((resolve,reject)=>{
   const dlg=document.createElement('dialog');dlg.style.cssText='max-width:94vw;width:760px;max-height:94vh;overflow:auto;padding:16px;border-radius:10px';
-  const title=document.createElement('h3');title.textContent='Scan CCCD '+side;
+  const title=document.createElement('h3');title.textContent='Scan CCCD '+side+(cv?' · OpenCV.js':' · CV dự phòng');
   const hint=document.createElement('p'),view=canvas(1,1),bar=document.createElement('div');
   view.style.cssText='display:block;max-width:100%;max-height:57vh;width:auto;height:auto;touch-action:manipulation;margin:auto;cursor:crosshair';
   bar.style.cssText='display:flex;flex-wrap:wrap;gap:8px;margin-top:12px';
   const btn=(s,fn)=>{const b=document.createElement('button');b.type='button';b.className='btn sm';b.textContent=s;b.onclick=fn;bar.append(b);return b};
-  let stage='corners',points=propose(source),current=null,region=[],done=false,processed=[];
+  let stage='corners',points=suggested,current=null,region=[],done=false,processed=[];
   function finish(value){done=true;dlg.close();dlg.remove();resolve(value)}
   function abort(){if(done)return;done=true;dlg.close();dlg.remove();reject(Error('Đã hủy xuất PDF.'))}
   function draw(){
@@ -92,12 +98,12 @@ async function scanCard(blob,side){
   }
   view.onclick=e=>{const c=stage==='corners'?source:current,r=view.getBoundingClientRect(),p=[clamp((e.clientX-r.left)*c.width/r.width,0,c.width-1),clamp((e.clientY-r.top)*c.height/r.height,0,c.height-1)];
    if(stage==='corners'){if(points.length===4)points=[];points.push(p)}else{
-    region.push(p);if(region.length===2){try{sharpenRegion(current,...region);processed.push(region)}catch(err){alert(err.message)}region=[]}
+    region.push(p);if(region.length===2){try{sharpenRegion(current,...region,cv);processed.push(region)}catch(err){alert(err.message)}region=[]}
    }draw()
   };
   const reset=btn('Chọn lại 4 góc',()=>{stage='corners';points=[];current=null;region=[];processed=[];rotate.hidden=true;next.textContent='Cắt và xem trước';draw()});
   const rotate=btn('Xoay 180°',()=>{current=rotate180(current);region=[];draw()});rotate.hidden=true;
-  const next=btn('Cắt và xem trước',()=>{try{if(stage==='corners'){current=warp(source,points);stage='dates';region=[];rotate.hidden=false;next.textContent='Dùng ảnh này';draw()}else finish(current)}catch(e){alert(e.message)}});
+  const next=btn('Cắt và xem trước',()=>{try{if(stage==='corners'){current=cv?warpCard(cv,source,points):warp(source,points);stage='dates';region=[];rotate.hidden=false;next.textContent='Dùng ảnh này';draw()}else finish(current)}catch(e){alert(e.message)}});
   btn('Dùng ảnh nguyên bản',()=>finish(source));btn('Hủy',abort);
   dlg.addEventListener('cancel',e=>{e.preventDefault();abort()});dlg.append(title,hint,view,bar);document.body.append(dlg);dlg.showModal();draw()
  })

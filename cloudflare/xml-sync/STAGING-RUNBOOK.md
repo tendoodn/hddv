@@ -13,7 +13,7 @@ Before enabling the grants Worker, confirm the staging Supabase project has the 
 
 ## Web staging pilot
 
-Reuse the initialized D1 database and private R2 bucket named `autotax-xml-staging` when their account, privacy settings and schema match the checkpoint. The D1 database already has migrations 001–006. Recheck the zero limits before binding private Workers.
+Reuse the initialized D1 database and private R2 bucket named `autotax-xml-staging` when their account, privacy settings and schema match the checkpoint. The D1 database already has migrations 001–007. The four private Workers are deployed with their staging bindings and disabled gates. Recheck the current versions, route settings and zero limits before pilot activation.
 
 Use an Access-protected Pages preview for `feature/cloud-xml-sync`. On that preview, set the service binding `CLOUD_XML_STORAGE` to the private staging storage Worker and set `CLOUD_XML_WEB_ORIGIN` to the exact HTTPS preview origin. Enable the route with `CLOUD_XML_WEB_ENABLED=staging-approved` only after verifying those bindings and the staging Auth project.
 

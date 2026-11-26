@@ -23,6 +23,10 @@ function fixture({enabled = true, respond = () => cloudHit(), cached = null, wro
   source = 'local', preferenceOwner = scope.userId} = {}) {
   const calls = [], saved = [], window = {};
   const cache = {get: async () => cached, getXml: async () => cached,
+    lookupXml: async (activeScope, item) => {
+      const detail = await cache.getXml(activeScope, item);
+      return detail ? {state:'found', detail} : {state:'missing'};
+    },
     put: async (activeScope, _row, detail) => {saved.push({scope: activeScope, detail}); return true;}};
   window.AutoTaxInvoiceCache = cache;
   const context = {
@@ -74,6 +78,26 @@ for (const flow of ['primeInvoiceXml', 'loadDetails']) {
     await run(f);
     assert.deepEqual(f.calls, ['GET', 'Tax', 'PUT']);
     assert.equal(f.saved.length, 1);
+  });
+  test(`${flow} keeps Tax idle when the local check cannot confirm a miss`, async () => {
+    for (const check of [undefined, async () => ({state:'unavailable'}), async () => ({state:'found',detail:null})]) {
+      const f = fixture({respond:missing});
+      f.context.window.AutoTaxInvoiceCache.lookupXml = check;
+      const result = await run(f);
+      assert.deepEqual(f.calls, ['GET']);
+      assert.equal(f.saved.length, 0);
+      if (flow === 'primeInvoiceXml') assert.equal(result.failed, 1);
+      else assert.equal(result.size, 0);
+      assert.equal(f.context.details.get(row.key).diagnostics.xml, 'local_unavailable');
+    }
+    const changed = fixture({respond:missing});
+    changed.context.window.AutoTaxInvoiceCache.lookupXml = async () => {
+      changed.context.govtToken = 'replacement-fixture-session';
+      return {state:'missing'};
+    };
+    await run(changed);
+    assert.deepEqual(changed.calls, ['GET']);
+    assert.equal(changed.saved.length, 0);
   });
   test(`${flow} keeps Tax idle on denial, errors, bad hashes and wrong invoice identity`, async () => {
     const scenarios = [
@@ -563,4 +587,33 @@ test('cached Tax list proof requires a dated MST snapshot with the exact saved r
   assert.equal(check({...fixture,query:{mode:'invoice'}}),null);
   assert.equal(check({...fixture,meta:{...fixture.meta,skipped:['unavailable source']}}),null);
   assert.equal(check({...fixture,meta:{skipped:[]}}),null);
+});
+
+test('the scoped XML cache confirms absence only after the read transaction completes', async () => {
+  const open = {};
+  let openCount = 0, abort = true;
+  const context = {window:{}, indexedDB:{open(){
+    openCount++;
+    queueMicrotask(() => open.onblocked());
+    return open;
+  }}, IDBKeyRange:{bound:() => ({})}};
+  runInNewContext(read('invoice-cache-v120.js'),context);
+  const cache = context.window.AutoTaxInvoiceCache;
+  assert.equal((await cache.lookupXml(scope,row)).state,'unavailable');
+  assert.equal((await cache.lookupXml(scope,row)).state,'unavailable');
+  assert.equal(openCount,1);
+  open.result={transaction(){
+    const exact={result:undefined}, cursor={result:null};
+    const tx={objectStore:() => ({get:() => exact, openCursor:() => cursor})};
+    queueMicrotask(() => {
+      exact.onsuccess();
+      cursor.onsuccess();
+      if(abort)tx.onabort();else tx.oncomplete();
+    });
+    return tx;
+  }};
+  open.onsuccess();
+  assert.equal((await cache.lookupXml(scope,row)).state,'unavailable');
+  abort=false;
+  assert.equal((await cache.lookupXml(scope,row)).state,'missing');
 });

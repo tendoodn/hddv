@@ -44,8 +44,8 @@ function remember(key,record){
 function open(){
  if(!('indexedDB' in globalThis))return Promise.resolve(null);
  if(opening)return opening;
- opening=new Promise(resolve=>{
-  let req;try{req=indexedDB.open(DB,VERSION)}catch{return resolve(null)}
+ let req;try{req=indexedDB.open(DB,VERSION)}catch{return Promise.resolve(null);}
+ const attempt=new Promise(resolve=>{
   req.onupgradeneeded=()=>{
    const db=req.result;
    if(!db.objectStoreNames.contains(DETAIL_STORE)){
@@ -57,9 +57,20 @@ function open(){
     st.createIndex('scopeSaved',['scopeKey','savedAt']);
    }
   };
-  req.onsuccess=()=>resolve(req.result);req.onerror=()=>resolve(null);req.onblocked=()=>resolve(null);
+  req.onsuccess=()=>{
+   const db=req.result,ready=Promise.resolve(db);
+   opening=ready;
+   const forget=()=>{if(opening===ready)opening=null;};
+   db.onclose=forget;
+   db.onversionchange=()=>{db.close();forget();};
+   resolve(db);
+  };
+  req.onerror=()=>{if(opening===attempt)opening=null;resolve(null);};
+  // Keep the original open request while another tab holds an old version.
+  req.onblocked=()=>resolve(null);
  });
- return opening;
+ opening=attempt;
+ return attempt;
 }
 async function getRecord(store,key){
  const db=await open();if(!db)return null;
@@ -102,29 +113,50 @@ async function trimStore(store,maxItems){
   });
  }catch{}
 }
-async function getXml(scope,row){
- if(!validScope(scope)||!row)return null;
- const key=xmlKey(scope,row),stable=memory.get(key)||await getRecord(DETAIL_STORE,key);
- if(alive(stable)&&hasXml(stable.detail)){remember(key,stable);return stable.detail;}
- const previous=detailKey(scope,row),old=memory.get(previous)||await getRecord(DETAIL_STORE,previous);
- if(alive(old)&&hasXml(old.detail)){await put(scope,row,old.detail);return old.detail;}
- // Previous versions included mutable list status in the key. Find any valid
- // original for the same complete invoice identity, without another tax GET.
- const db=await open();if(!db)return null;
- const prefix=detailPrefix(scope,row);
+async function lookupXml(scope,row){
+ const unavailable={state:'unavailable'};
+ if(!validScope(scope)||!row)return unavailable;
+ const key=xmlKey(scope,row),cached=memory.get(key);
+ if(alive(cached)&&hasXml(cached.detail)){
+  remember(key,cached);return {state:'found',detail:cached.detail};
+ }
+ const db=await open();if(!db)return unavailable;
+ const prefix=detailPrefix(scope,row),legacyKey=detailKey(scope,row);
  const found=await new Promise(resolve=>{
   try{
-   const st=db.transaction(DETAIL_STORE,'readonly').objectStore(DETAIL_STORE);
-   const req=st.openCursor(IDBKeyRange.bound(prefix,prefix+'\uffff'));
+   const tx=db.transaction(DETAIL_STORE,'readonly'),store=tx.objectStore(DETAIL_STORE);
    let best=null;
-   req.onsuccess=()=>{const c=req.result;if(!c){resolve(best);return;}
-    const r=c.value;if(alive(r)&&hasXml(r.detail)&&(!best||r.savedAt>best.savedAt))best=r;
-    c.continue();};
-   req.onerror=()=>resolve(null);
-  }catch{resolve(null)}
+   // An aborted read cannot prove absence, even after a request returned no row.
+   tx.oncomplete=()=>resolve({record:best});
+   tx.onabort=()=>resolve(null);
+   const exact=store.get(key);
+   exact.onsuccess=()=>{
+    const record=exact.result;
+    if(alive(record)&&hasXml(record.detail)){best=record;return;}
+    // Older keys include mutable list status. Search all versions of the same invoice.
+    try{
+     const req=store.openCursor(IDBKeyRange.bound(prefix,prefix+'\uffff'));
+     req.onsuccess=()=>{
+      const cursor=req.result;if(!cursor)return;
+      const previous=cursor.value;
+      if(alive(previous)&&hasXml(previous.detail)){
+       if(cursor.primaryKey===legacyKey){best=previous;return;}
+       if(!best||previous.savedAt>best.savedAt)best=previous;
+      }
+      cursor.continue();
+     };
+    }catch{tx.abort();}
+   };
+  }catch{resolve(null);}
  });
- if(found){await put(scope,row,found.detail);return found.detail;}return null;
+ if(!found)return unavailable;
+ const record=found.record;
+ if(!record)return {state:'missing'};
+ if(record.key===key)remember(key,record);
+ else await put(scope,row,record.detail);
+ return {state:'found',detail:record.detail};
 }
+async function getXml(scope,row){return (await lookupXml(scope,row)).detail??null;}
 async function get(scope,row){
  if(!validScope(scope)||!row)return null;
  const original=await getXml(scope,row);if(original){hits++;return original;}
@@ -269,6 +301,6 @@ async function clearForAccount(userId,mst=''){
 function stats(){return {hits,misses,searchHits,searchMisses,memoryItems:memory.size,
  persistent:!!('indexedDB' in globalThis),retentionDays:RETENTION_DAYS}}
 window.AutoTaxInvoiceCache=Object.freeze({
- get,getXml,put,putSearch,getSearch,getLatestSearch,verifiedTaxListAt,getCloudCursor,putCloudCursor,stats,identity,fingerprint,clearForAccount
+ get,getXml,lookupXml,put,putSearch,getSearch,getLatestSearch,verifiedTaxListAt,getCloudCursor,putCloudCursor,stats,identity,fingerprint,clearForAccount
 });
 })();

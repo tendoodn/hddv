@@ -990,7 +990,7 @@ async function search(e,{forceXml=false}={}){
   if(quotaExceededDuringSearch)show(QUOTA_MESSAGE);
   else show('Đã tra cứu '+rows.length+' hóa đơn được phép sử dụng.'+
    (result.skipped?.length?' CHƯA ĐỦ DỮ LIỆU: '+result.skipped.join('; '):'')+
-   (xmlSummary?' · XML đã có: '+xmlSummary.cached+' · tải mới: '+xmlSummary.saved+' · chưa có XML: '+xmlSummary.failed+' · không lưu được: '+xmlSummary.unsaved:''),
+   (xmlSummary?' · XML đã có: '+xmlSummary.cached+' · tải mới: '+xmlSummary.saved+' · chưa lấy được XML: '+xmlSummary.failed+' · không lưu được: '+xmlSummary.unsaved:''),
    !result.skipped?.length&&(!xmlSummary||!xmlSummary.failed&&!xmlSummary.unsaved));
   scanCompleted=true;
   // After a fully completed search (not a partial batch/cache restore), show
@@ -1090,6 +1090,8 @@ function syncCloudXml(cloud,scope,row,epoch,current){
  const key=JSON.stringify([scope.userId,scope.mst,epoch,cloud.identity(scope,row)]);
  let pending=pendingCloudXml.get(key);
  if(!pending){
+  const taxToken=govtToken,mode=selectedMode;
+  const taxCurrent=()=>current()&&!!taxToken&&govtToken===taxToken&&govtMst===scope.mst&&selectedMode===mode;
   pending=(async()=>{
    const cache=window.AutoTaxInvoiceCache;
    let restored;
@@ -1104,11 +1106,16 @@ function syncCloudXml(cloud,scope,row,epoch,current){
     return {detail:local,saved:true,fromLocalFallback:true};
    }
    if(!current())return null;
-   let detail=restored||await cache?.getXml?.(scope,row);
-   if(!current())return null;
-   if(!validOriginalXml(detail)){
-    if(!govtToken||govtMst!==scope.mst)throw Error('Phiên cổng Thuế chưa sẵn sàng cho MST này.');
-    detail=await HDDT.fetchInvoice(row,()=>!current());
+   let detail=restored;
+   if(restored===null){
+    const local=await cache?.lookupXml?.(scope,row);
+    if(!current())return null;
+    if(local?.state==='found'&&validOriginalXml(local.detail))detail=local.detail;
+    else if(local?.state==='missing'){
+     if(!taxCurrent())throw Error('Phiên cổng Thuế chưa sẵn sàng cho MST này.');
+     detail=await HDDT.fetchInvoice(row,()=>!taxCurrent());
+     if(!taxCurrent())return null;
+    }else throw Object.assign(Error('Chưa kiểm tra được XML trong bộ nhớ thiết bị. Vui lòng thử lại.'),{xmlState:'local_unavailable'});
    }
    if(!current())return null;
    const saved=await cache?.put(scope,row,detail);

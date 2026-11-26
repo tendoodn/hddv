@@ -58,7 +58,18 @@ h1{font-size:26px;margin:10px 0}h2{font-size:18px;margin:0 0 14px}h3{font-size:1
 .package-grid .plan h3{font-size:15px;margin:0 0 8px}
 .package-grid .plan p{font-size:12px;line-height:1.5;flex:1}
 .package-grid .plan .price{font-size:19px;margin:10px 0}
-.package-grid .plan button{width:100%;padding:9px 7px}
+.package-grid .plan button{width:100%;padding:9px 7px;transition:transform .2s ease,background-color .2s ease}
+@media(hover:hover) and (pointer:fine){
+ html body #packageList .plan button:not(:disabled):hover,
+ html body #tendoo365SaleContainer .plan button:not(:disabled):hover{
+  background:#c20025!important;border-color:#c20025!important;filter:none;transform:scale(1.05)
+ }
+}
+html body #packageList .plan button:not(:disabled):active,
+html body #tendoo365SaleContainer .plan button:not(:disabled):active{transform:scale(.95)}
+@media(prefers-reduced-motion:reduce){
+ html body :is(#packageList,#tendoo365SaleContainer) .plan button:not(:disabled){transition:none!important;transform:none!important}
+}
 @media(max-width:900px){.package-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:600px){.package-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:360px){.package-grid{grid-template-columns:1fr}} .muted,small{color:#64748b}.price{font-size:21px;display:block;margin:12px 0}

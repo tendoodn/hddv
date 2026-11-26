@@ -31,6 +31,13 @@ dialog.at-query-small{width:min(564px,calc(100vw - 24px))}
 #atMstRows{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
 #atMstList .at-query-dialog-head,#atMstList .at-query-list-tools,#atMstList .at-query-pages{flex:none}
 #atMstListStatus:empty{display:none}
+.at-query-head-actions{display:flex;align-items:center;gap:6px;flex-wrap:nowrap}
+#atMstQuick[open]{display:grid;gap:10px}
+#atMstQuick [hidden]{display:none!important}
+#atMstQuick input{box-sizing:border-box;max-width:100%;width:100%}
+#atMstQuickReport{max-height:180px;overflow:auto;overflow-wrap:anywhere;font-size:13px}
+#atMstQuickReport p{margin:4px 0}
+@media(max-width:440px){#atMstList .at-query-dialog-head h2{font-size:15px}#atMstList .at-query-head-actions button{font-size:11px;padding:6px}}
 #atMstList .at-mst-actions button{min-height:32px;padding:4px 8px}
 .at-mst-row{display:grid;grid-template-columns:minmax(100px,.8fr) minmax(0,1.6fr) minmax(0,1.15fr) minmax(0,1.15fr) auto;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid var(--at-query-line);font-size:13px;overflow-wrap:anywhere}
 .at-mst-name{display:block;min-width:0;overflow:hidden;text-align:left;white-space:nowrap}

@@ -305,7 +305,7 @@ body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-
 <link rel="stylesheet" href="/web/autotax-splash-r41.css?v=20261123-r41">
 <script defer src="/web/autotax-splash-r41.js?v=20261123-r41"></script>
 <link rel="stylesheet" href="/web/pdf-viewer-center-r45.css?v=20261124-filters-r104">
-<link rel="stylesheet" href="/web/query-controls-v1.css?v=20261126-r136">
+<link rel="stylesheet" href="/web/query-controls-v1.css?v=20261126-r137">
 <link rel="stylesheet" href="/web/invoice-ledger-v1.css?v=20261125-r128">
 </head>
 <body class="autotax-web-main">
@@ -512,11 +512,21 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
       <div class="progress autotax-terminal" id="progress" aria-live="polite" hidden><div class="autotax-terminal-bar"><span class="autotax-terminal-dots" aria-hidden="true">● ● ●</span><strong>autotax://scan/live</strong><span id="progressConsoleCount" class="autotax-terminal-count">0 / 20</span><span class="spinner" id="downloadConsoleSpinner" aria-hidden="true"></span><span id="downloadConsoleActive" hidden>Đang tải…</span><span id="downloadConsoleDone" class="autotax-console-done" hidden>✓ Đã xong</span><button type="button" id="stopBtn">Dừng</button></div><div id="progressLog" class="autotax-terminal-log" role="log" aria-live="polite" aria-relevant="additions"><div id="progressText" class="autotax-terminal-line">Đang xử lý…</div></div></div>
       </form>
     <dialog id="atMstList" class="at-query-dialog" aria-labelledby="atMstListTitle">
-      <div class="at-query-dialog-head"><h2 id="atMstListTitle">Danh sách MST</h2><button type="button" data-at-close="atMstList">Đóng</button></div>
+      <div class="at-query-dialog-head"><h2 id="atMstListTitle">Danh sách MST</h2><div class="at-query-head-actions"><button id="atMstQuickOpen" type="button">Tạo nhanh hồ sơ</button><button type="button" data-at-close="atMstList">Đóng</button></div></div>
       <div class="at-query-list-tools"><input type="search" id="atMstFilter" placeholder="Tìm nhanh MST hoặc tên" aria-label="Tìm nhanh MST hoặc tên" autocomplete="off"><button id="atMstAdd" type="button">Thêm MST</button></div>
       <div id="atMstRows"></div><div class="at-query-pages"><button type="button" id="atMstPrev">Trước</button><span id="atMstPage"></span><button type="button" id="atMstNext">Sau</button></div>
       <p id="atMstListStatus" role="status" aria-live="polite"></p>
     </dialog>
+    <dialog id="atMstQuick" class="at-query-dialog at-query-small" aria-labelledby="atMstQuickTitle">
+ <div class="at-query-dialog-head"><h2 id="atMstQuickTitle">Tạo nhanh hồ sơ</h2><button id="atMstQuickClose" type="button">Đóng</button></div>
+ <p>Tải file mẫu, nhập MST, mật khẩu và chọn kích hoạt. Tên MST có thể để trống. Hồ sơ trùng sẽ được bỏ qua, không cập nhật.</p>
+ <div class="at-query-actions"><button id="atMstQuickTemplate" type="button">Tải file mẫu Excel</button></div>
+ <label for="atMstQuickFile">Tải file Excel lên</label><input id="atMstQuickFile" type="file" accept=".xlsx">
+ <div id="atMstQuickUnlock" hidden><label for="atMstQuickSecret">Mật khẩu AutoTax hiện tại</label><input id="atMstQuickSecret" type="password" autocomplete="off" data-lpignore="true" data-1p-ignore="true" maxlength="128"></div>
+ <p class="muted">File chứa mật khẩu Thuế. Chỉ nhập file của anh/chị; xóa file khỏi thư mục tải xuống sau khi hoàn tất. Không tải file lên máy chủ.</p>
+ <div class="at-query-actions"><button id="atMstQuickImport" class="at-query-red" type="button">Tạo hồ sơ</button></div>
+ <p id="atMstQuickStatus" role="status" aria-live="polite"></p><div id="atMstQuickReport" aria-live="polite"></div>
+ </dialog>
     <dialog id="atMstEdit" class="at-query-dialog at-query-small" aria-labelledby="atMstEditTitle">
       <h2 id="atMstEditTitle">Sửa hồ sơ MST</h2>
       <form id="atMstEditForm" autocomplete="off">
@@ -834,7 +844,8 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 <script src="./web/invoice-cache-v120.js?v=20261124-xmlsync-r103"></script>
 <script src="./member-cache-reset-v122.js?v=1127cache"></script>
 <script src="/profile-credential.js?v=20261126-r131"></script>
-<script src="/web/query-controls-v1.js?v=20261126-r136"></script>
+<script src="/web/mst-quick-excel-v1.js?v=20261126-r137"></script>
+<script src="/web/query-controls-v1.js?v=20261126-r137"></script>
 <script src="./issuer-reference-v1.js?v=20261106footer134"></script>
 <script src="./web/web.js?v=20261126-r131"></script>
 

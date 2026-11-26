@@ -73,6 +73,26 @@ function refresh(){
  $('atQueryRange').textContent=a&&b?a+' - '+b:'Chọn khoảng ngày';
  if($('atMstList').open)renderList();
 }
+// Display only a status returned by the future authenticated Cloud status
+// resolver. Unknown/unavailable is not a verified empty vault.
+function cloudLabel(profile){
+ const cloud=profile?.cloud_status;
+ if(cloud?.code==='synced')return ['Đã đồng bộ Cloud','synced'];
+ if(cloud?.code==='unsynced')return ['Chưa đồng bộ Cloud','unsynced'];
+ if(cloud?.code==='grace')return ['Tự xoá Cloud sau 7 ngày','grace'];
+ if(cloud?.code==='deleting')return ['Đang xoá Cloud','grace'];
+ return ['Chưa xác minh Cloud','unknown'];
+}
+function measureCloudListNames(){
+ if(!$('atMstList').open)return;
+ for(const inner of $('atMstRows').querySelectorAll('.at-mst-name-text')){
+  const clip=inner.parentElement;
+  const travel=Math.max(0,Math.ceil(inner.scrollWidth-clip.clientWidth));
+  inner.style.setProperty('--at-mst-travel',(-travel)+'px');
+  inner.style.setProperty('--at-mst-duration',Math.max(5,travel/24+2)+'s');
+  inner.classList.toggle('at-query-scroll',travel>1&&clip.clientWidth>0);
+ }
+}
 function renderList(){
  const q=$('atMstFilter').value.trim().toLocaleLowerCase('vi-VN');
  const filtered=profiles().filter(p=>!q||(p.mst+' '+label(p)).toLocaleLowerCase('vi-VN').includes(q));
@@ -81,7 +101,10 @@ function renderList(){
  for(const p of filtered.slice((page-1)*10,page*10)){
   const row=document.createElement('div');row.className='at-mst-row';
   const id=document.createElement('span');id.textContent=p.mst;
-  const name=document.createElement('span');name.textContent=label(p);
+  const name=document.createElement('span');name.className='at-mst-name';name.title=label(p);
+  const nameText=document.createElement('span');nameText.className='at-mst-name-text';nameText.textContent=label(p);name.append(nameText);
+  const cloud=document.createElement('span'),[cloudText,cloudCode]=cloudLabel(p);
+  cloud.className='at-mst-cloud at-mst-cloud-'+cloudCode;cloud.textContent=cloudText;cloud.title=cloudText;
   const grant=document.createElement('span');grant.textContent=p.mst_allowed?'Đã cấp quyền gói MST':'Chưa cấp quyền gói MST';
   grant.className=p.mst_allowed?'at-mst-granted':'at-mst-ungranted';
   const actions=document.createElement('div');actions.className='at-mst-actions';
@@ -90,9 +113,10 @@ function renderList(){
   use.disabled=working||!!(locked()&&active()!==p.mst);
   actions.append(use,edit,del);
   const strip=document.createElement('div');strip.className='at-mst-action-strip';
-  strip.append(grant,actions);row.append(id,name,strip);target.append(row);
+  strip.append(grant,cloud,actions);row.append(id,name,strip);target.append(row);
  }
  if(!filtered.length){const t=document.createElement('p');t.textContent='Không có hồ sơ MST.';target.append(t)}
+ requestAnimationFrame(measureCloudListNames);
  $('atMstPage').textContent=page+' / '+pages;$('atMstPrev').disabled=page===1;$('atMstNext').disabled=page===pages;
 }
 function manage(){
@@ -240,9 +264,9 @@ function init(){
  $('atRangeApply').addEventListener('click',()=>setRange($('atRangeFrom').value,$('atRangeTo').value,true));
  document.addEventListener('autotax-query-profiles',refresh);
  document.addEventListener('autotax-tier-change',refresh);
- window.addEventListener('resize',measureMstMarquee,{passive:true});
+ window.addEventListener('resize',()=>{measureMstMarquee();measureCloudListNames()},{passive:true});
  if(window.ResizeObserver){const observer=new ResizeObserver(measureMstMarquee);observer.observe($('atSelectedMst'));observer.observe($('atSelectedMstText'));}
- document.fonts?.ready?.then(measureMstMarquee);
+ document.fonts?.ready?.then(()=>{measureMstMarquee();measureCloudListNames()});
  refresh();
 }
 function openMst(mst=''){

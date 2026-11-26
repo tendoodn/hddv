@@ -409,7 +409,7 @@ test('Mobile date header and MST action strip preserve the requested layout',()=
  assert.ok(css.includes('.at-mst-action-strip{display:contents}'));
  assert.ok(css.includes('.at-mst-row .at-mst-action-strip{grid-column:1/-1;display:grid;'));
  assert.ok(js.includes('actions.append(use,edit,del)'));
- assert.ok(js.includes('strip.append(grant,actions)'));
+ assert.ok(js.includes('strip.append(grant,cloud,actions)'));
 });
 
 test('Full ledger replaces old table while preserving pagination and Lite',()=>{
@@ -742,3 +742,11 @@ test('R131 shared vault uses AutoTax account password and isolates tax inputs',(
  for(const path of ['signin/r28/signin-auth-v1.js','signin/signin-auth-v1.js'])assert.ok(read(path).includes('unlockForLogin(client,session,pass)'));
  new Function(vault);new Function(query);
 });
+
+ test('R132 Cloud status never claims unverified data; R131 vault recovery remains intact',()=>{
+ const js=read('web/query-controls-v1.js'),css=read('web/query-controls-v1.css');
+ for(const html of [root,lite]){assert.ok(html.includes('Cấp quyền sử dụng gói MST và đồng bộ Cloud'));assert.ok(html.includes('Cloud đang chuẩn bị triển khai'));assert.ok(html.includes('id="atMstVaultUnlock"'));}
+ assert.ok(js.includes('unlockCurrentAccount'));assert.ok(css.includes('-webkit-text-security:disc'));assert.ok(css.includes('width:min(1140px,calc(100vw - 24px))'));
+ const status=new Function(js.slice(js.indexOf('function cloudLabel('),js.indexOf('function measureCloudListNames('))+';return cloudLabel')();
+ assert.equal(status({})[1],'unknown');assert.equal(status({cloud_status:{code:'synced'}})[1],'synced');assert.equal(status({cloud_status:{code:'grace'}})[1],'grace');assert.equal(status({cloud_status:{code:'unsynced'}})[1],'unsynced');new Function(js);
+ });

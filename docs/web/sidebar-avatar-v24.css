@@ -397,7 +397,10 @@ html.at-workspace-route:not(.autotax-auth-gated) #atSidebar #atSettingsSection
   white-space:nowrap!important;text-align:center!important;
 }
 html.at-workspace-route:not(.autotax-auth-gated) #atSidebar
- #appsHeaderDownloadBtn[hidden]{display:none!important}
+ :is(#appsHeaderDownloadBtn,#extensionHeaderDownloadBtn)[hidden]{display:none!important}
+html.at-workspace-route:not(.autotax-auth-gated) #atSidebar
+ #atSettingsSection .at-side-settings-tools:has(#extensionHeaderDownloadBtn[hidden])
+ #appsHeaderDownloadBtn{grid-column:1 / -1!important}
 html.at-workspace-route:not(.autotax-auth-gated) #atSidebar #atSettingsSection #webLiteHeader{grid-column:1/-1!important}
 /* Marquee runs only when JS measures that the visible label overflows. */
 html.at-workspace-route:not(.autotax-auth-gated) #atSidebar

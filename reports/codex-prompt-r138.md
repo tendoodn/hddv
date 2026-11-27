@@ -24,6 +24,7 @@ Sửa lỗi giao diện chèn lấp và làm nhanh rõ rệt `/` (Web), `/lite/`
 3. Mỗi thay đổi CSS/JS phải bump `?v=` (hoặc tên file hash) ở **mọi** nơi tham chiếu, gồm `sw.js` và `lite/sw.js`.
 4. Không báo GO/"hoàn thành" cho thay đổi giao diện khi chưa có kiểm thử thật; ghi rõ "chờ xác nhận thiết bị".
 5. Làm trên nhánh mới từ `main` mới nhất (27/11 tối là `976ff2f`, các commit mới chỉ thuộc TP), mỗi gói việc một commit, mở PR (draft). Không push thẳng `main`.
+6. Báo cáo, prompt và công cụ kiểm thử `tools/qa/` đang nằm ở nhánh `audit/r138-web-perf-ui` (PR #163, chỉ tài liệu). Bước đầu tiên: `git fetch origin audit/r138-web-perf-ui && git merge --no-ff origin/audit/r138-web-perf-ui` vào nhánh làm việc của bạn.
 
 ## Gói việc (làm theo thứ tự 0 → 9, mỗi gói tự kiểm thử xong mới sang gói sau)
 
@@ -84,7 +85,6 @@ Quy tắc:
 - Tách data-URI lặp (logo SVG base64) và CSS/JS nội tuyến lớn ra file có hash dùng chung cho cả hai trang (không đổi hình ảnh `/signin`; cập nhật assert khóa SHA trong `build.mjs` tương ứng và ghi lý do).
 - `content-visibility:auto` + `contain-intrinsic-size` cho các cảnh ngoài màn hình; giảm `backdrop-filter`/blur (39 phần tử) khi `prefers-reduced-transparency` hoặc máy yếu — áp dụng cho cả hai trang, hình hiển thị bình thường không đổi.
 - Sửa chèn lấp đã nêu ở gói 2 cho `/gioi-thieu` trên chính bộ cảnh dùng chung.
-- `content-visibility:auto` + `contain-intrinsic-size` cho các cảnh ngoài màn hình; giảm `backdrop-filter`/blur (39 phần tử) trên máy không có GPU hoặc `prefers-reduced-transparency`.
 - Nghiệm thu: HTML `/gioi-thieu/` < 60 KB; desktop render phần mềm ≥ 30 FPS; điện thoại không đổi hình.
 
 ### Gói 8 — Mã dùng chung Web ↔ Add-on (P5, repo `tendoodn/tax`)

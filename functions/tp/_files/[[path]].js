@@ -114,6 +114,9 @@ export async function onRequest({request, env, params}) {
   const {method} = request;
   if (!['GET', 'PUT', 'DELETE'].includes(method) || (method === 'PUT' && !slot) ||
       (method === 'DELETE' && !slot && entity !== 'record')) return reply(405);
+  if (env.TP_R2_READ_ONLY === 'true' && method !== 'GET') {
+    return reply(503, {code: 'storage_migration'});
+  }
   const bucket = env.TP_DOCUMENTS;
   const key = env.TP_SUPABASE_PUBLISHABLE_KEY;
   if (!bucket || !key) return reply(503);

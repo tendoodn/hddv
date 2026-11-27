@@ -1,5 +1,19 @@
 # AutoTax Cloud XML Sync checkpoint
 
+## 2026-11-27 15:52 · Tiếp tục khôi phục XML khi thiết bị có mạng lại · Asia/Ho_Chi_Minh
+
+- Mã `65b82486bbc88ebc556b976f2d9a3f71c7df633a` tại `tendoodn/hddv:feature/cloud-xml-sync` đã được kiểm thử và xác nhận trên remote trước commit tài liệu. Web pilot hoãn lượt khôi phục nền khi trình duyệt báo mất mạng và tiếp tục theo tài khoản, MST và con trỏ IndexedDB đang dùng khi có mạng. Lỗi kết nối cho phép một lần thử lại sớm trong thời gian chờ. Lượt đang chạy, HTTP 403/503 và lần thử lại sớm đã thất bại vẫn tuân thủ thời gian chờ. [Commit mã](https://github.com/tendoodn/hddv/commit/65b82486bbc88ebc556b976f2d9a3f71c7df633a)
+- Cục bộ đạt 142/142 Web, đăng nhập và PDF, 76/76 JavaScript Worker và 9/9 SQLite. Hai hồ sơ Chromium trên một máy thử, ở 1240 px và 390 px, giữ nguyên IndexedDB khi offline. Sau khi có mạng, mỗi hồ sơ dùng một manifest và một GET XML, xác minh đúng SHA-256 và lưu cursor 1, 0 yêu cầu Thuế. Thời gian cục bộ từ lúc bật lại mạng đến khi xác minh là 217 và 311 ms. [Kết quả thử](TEST-RESULTS.md) · [Changelog](CHANGELOG.md)
+- Cloudflare Pages preview `162a441c-e888-4510-b223-858eba2f521f` thành công đúng SHA mã. HEAD chưa qua Access trả 302. Đọc lại cờ XML trên Pages và hai Worker đều tắt, D1 có hạn mức và số byte cấp phát bằng 0. GitHub Actions có 0 lượt chạy ở SHA mã. Nghiệm thu hai thiết bị thật đang chờ cấu hình email/URL Supabase Auth staging và thử một email mới. [Preview staging](https://162a441c.autotax-xml-staging.pages.dev/) · [Check Pages](https://github.com/tendoodn/hddv/runs/140404714828)
+
+### Prompt bàn giao
+
+Tiếp tục Web/XML trên Codex Cloud từ `tendoodn/hddv:feature/cloud-xml-sync`, mã đã thử `65b82486bbc88ebc556b976f2d9a3f71c7df633a`. Đọc AGENTS.md nếu có, trạng thái Git, HEAD remote, `cloudflare/xml-sync/{README,PHASE2C,STAGING-RUNBOOK,CHECKPOINT,CHANGELOG,TEST-RESULTS}.md` và receipt `SESSION-20261127T084731Z-XML-RECONNECT` ở `tendoodn/backup:ai-memory-sync`. Nhánh tham khảo Tendoo `tendoodn/hddv:feat/autotax-r85-tendoo-cloud` ở `358f6ad17dfa79b6edea7e8b4c5246ee6e299522`. Add-on `tendoodn/tax:feat/autotax-r85-tendoo-cloud` ở `a3931381b923ed6eff18e6bcec24e226bd3251e0`, ứng viên `candidates/autotax-1.3.0.4.18-r85-batch`.
+
+Tài nguyên staging gồm Pages `autotax-xml-staging` qua Access, Worker `autotax-xml-sync-staging`, `autotax-xml-grants-staging`, validator `autotax-xml-validator-staging`, R2 riêng tư `autotax-xml-staging`, D1 migration `010` và Supabase `vzunqerkttcctnxzmfot`. Lệnh và kết quả thật ở tài liệu test. Khi có quyền cấu hình Auth, đối chiếu mẫu Reset password OTP và URL callback chính xác trong runbook. Xác minh email mới và đăng nhập trên máy tính lẫn điện thoại trước khi mở lượt thử có hạn. Kiểm tra khôi phục từ IndexedDB trống, tải lại, mất mạng, thu hồi và hết hạn, số lượt Thuế/R2 và PDF. Đóng lượt thử khi xong.
+
+Chỉ dùng staging bảo vệ và dữ liệu giả lập trong ngân sách đã duyệt. Giữ cờ mặc định tắt, XML gốc ở R2, chỉ mục ở D1 và IndexedDB theo tài khoản/MST. Chỉ gọi Thuế khi có quyền và hai nguồn xác nhận thiếu. Giữ luồng PDF hiện có. Bảo vệ bí mật và dữ liệu khách hàng. Không mở bán, hợp nhất hay đổi production. Kiểm tra remote trước push thường, xem CI đúng SHA và cập nhật checkpoint, changelog, test, preview cùng receipt. Nghiệm thu Web trước Web ↔ Add-on, Tendoo, PDF Add-on và tối ưu nền tảng.
+
 ## 2026-11-27 14:51 · Lượt thử hai thiết bị dừng ở email đặt lại mật khẩu · Asia/Ho_Chi_Minh
 
 - Đã mở lượt thử chỉ đọc với một XML giả lập, quyền đúng một MST và hạn đến 12:34:33 giờ Việt Nam. D1 có revision 1 và đọc lại từ R2 khớp 176 byte gzip. Người thử nhận email đặt lại chứa liên kết trong khi màn hình yêu cầu OTP, và liên kết về `localhost:3000`. Chưa xác nhận lưu XML trên máy tính hoặc điện thoại.

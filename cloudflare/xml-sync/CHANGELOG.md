@@ -1,5 +1,9 @@
 # Nhật ký AutoTax Cloud XML
 
+## 2026-11-27 · Tiếp tục khôi phục XML khi có mạng lại
+
+- Web pilot chờ khi offline và dùng lại con trỏ đã lưu khi kết nối trở lại. Giới hạn một lần thử sớm sau lỗi kết nối, giữ thời gian chờ với lỗi máy chủ và từ chối quyền. Đã xác minh 0 lượt Thuế trong phép thử Chromium có ngắt/nối mạng. [Commit mã](https://github.com/tendoodn/hddv/commit/65b82486bbc88ebc556b976f2d9a3f71c7df633a) · [Kết quả thử](TEST-RESULTS.md)
+
 ## 2026-11-27 · Kiểm tra đăng nhập trước lượt thử hai thiết bị
 
 - Bổ sung bước xác minh email đặt lại và đăng nhập trên hai thiết bị trước khi mở lượt thử. Lượt thử staging lần này kết thúc ở callback `localhost:3000`. Đã thu hồi quyền tạm, trả hạn mức về 0 và xác minh lại preview đóng lượt thử. Phiên cập nhật tài liệu và staging. [Checkpoint](CHECKPOINT.md) · [Kết quả thử](TEST-RESULTS.md) · [Runbook](STAGING-RUNBOOK.md)

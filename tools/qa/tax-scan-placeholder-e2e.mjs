@@ -40,6 +40,6 @@ await page.waitForTimeout(2500);
 const out=await page.evaluate(()=>({rows:(window.WebResults?.allRows?.()||[]).map(r=>[r.shdon,!!r.cloudPlaceholder,r.signedDay||'']),
  cells:[...document.querySelectorAll('tr[data-key]')].map(tr=>[...tr.children].slice(2,8).map(td=>td.textContent.replace(/\s+/g,' ').trim().slice(0,70))),
  note:(document.getElementById('localCacheRecoveryLine')||{}).textContent,scans:window.__taxScans,status:(document.getElementById('cloudXmlRestoreStatus')||{}).textContent,timing:window.AutoTaxSavedPeriodTiming,
- red:[...document.querySelectorAll('tr[data-key]')].filter(tr=>/HĐ lỗi, tải lại/.test(tr.textContent)).length,secret:document.body.innerText.includes('SECRET SELLER')}));
+ red:[...document.querySelectorAll('tr[data-key]')].filter(tr=>/HĐ lỗi, tải lại/.test(tr.textContent)).length,seller:[...document.querySelectorAll('tr[data-key]')].filter(tr=>/SECRET SELLER/.test(tr.textContent)).length}));
 console.log(JSON.stringify({...out,tax:tax.length},null,1));
 await page.screenshot({path:'/tmp/tax-scan-rows.png'});await b.close();

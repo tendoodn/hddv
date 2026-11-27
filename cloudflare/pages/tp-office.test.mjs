@@ -324,5 +324,14 @@ test('PDF nhanh is generated from /pdf with local libraries and the TP add-on', 
  assert.match(files['app.js'],/blob\.size<=TP_PDF_BUDGET/);
  assert.ok(html.indexOf('prelude.js')<html.indexOf('jszip.js')&&html.indexOf('app.js')<html.indexOf('opencv-addon.js'));
  // The /pdf code itself is otherwise unchanged.
- assert.ok(files['app.js'].includes('async function buildPdfNative(r){')&&files['app.js'].includes('function openCropEditor(rec,side){'));
+ assert.match(files['app.js'],/async function buildPdfNative\(r\)/);
+ assert.doesNotMatch(files['app.js'],/openCropEditor|function cropOne|Chọn vùng cắt/);
+ assert.match(addon['opencv-addon.js'],/function manual\(/);
+});
+
+test('TP record table merges status/date and CCCD sides; mobile uses compact record cards',()=>{
+ const app=read('docs/tp/app.js'),css=read('docs/tp/style.css'),comparison=read('docs/tp/comparison.js');
+ assert.match(app,/record-table/);assert.match(app,/record-cccd/);assert.match(app,/view\('cccd_front','CCCD mặt trước','MT'\)\+view\('cccd_back','CCCD mặt sau','MS'\)/);
+ assert.match(app,/record-status[\s\S]*r\.connected_at/);assert.match(css,/\.record-table tr\{display:grid/);
+ assert.doesNotMatch(comparison,/Trước xử lý \(ảnh gốc\)/);assert.match(comparison,/Sau xử lý/);
 });

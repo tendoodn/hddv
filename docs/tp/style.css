@@ -46,3 +46,45 @@
 /* PDF nhanh: /tp/pdf-nhanh/ in a same-origin frame that stays alive between tabs */
 .pdf-nhanh-frame{display:block;width:100%;height:calc(100vh - 190px);min-height:640px;border:1px solid var(--line,#dbe4ef);border-radius:14px;background:#f3f6fc}
 .pdf-nhanh-frame[hidden]{display:none}
+
+/* Compact record lists and mobile header; scoped to the shared registration table. */
+.record-stack{display:flex;flex-direction:column;align-items:flex-start;gap:3px}
+.record-table .document-cell .record-stack{align-items:center}
+.record-table .record-status .pill{white-space:nowrap}
+.record-table td{padding:8px 9px}
+.record-table th{padding:9px}
+.record-table .link-btn{min-height:30px}
+@media(max-width:780px){
+ .topbar{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 12px;padding:10px 14px;align-items:center}
+ .topbar .top-location{min-width:0}
+ .topbar .breadcrumb,.topbar #welcome{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .topbar .breadcrumb{margin:0 0 3px;letter-spacing:.06em}
+ .topbar .top-actions{grid-column:1/-1;justify-content:flex-end;gap:6px;flex-wrap:wrap}
+ .topbar .role-tag{margin-right:auto}
+ .content{padding:16px 12px 40px}
+ .page-head h1{font-size:clamp(24px,6vw,34px)}
+ .panel{padding:12px;margin-bottom:12px}
+ .panel-head{gap:8px;margin-bottom:12px}
+ .filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
+ .filters input,.filters select,.filters label{width:100%;min-width:0;max-width:none}
+ .filters input[type=search]{grid-column:1/-1}
+ .filters input,.filters select{padding:8px 9px;font-size:13px}
+ .filters label{gap:3px}
+ .record-scroll{overflow:visible}
+ .record-table{display:block;min-width:0;width:100%}
+ .record-table thead{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ .record-table tbody{display:grid;gap:10px}
+ .record-table tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid #dce2ee;border-radius:11px;padding:9px;gap:0 10px;align-items:start}
+ .record-table td{display:block;padding:5px 0;border:0;min-width:0;white-space:normal;text-align:left;overflow-wrap:anywhere;font-size:12px}
+ .record-table td::before{content:attr(data-label);display:block;font-size:10px;font-weight:750;color:#8490a3;margin-bottom:3px}
+ .record-table .record-buyer,.record-table .record-status,.record-table .record-actions{grid-column:1/-1}
+ .record-table .record-buyer{grid-row:1}
+ .record-table .record-status .record-stack{flex-direction:row;align-items:center;flex-wrap:wrap;gap:6px}
+ .record-table .record-cccd,.record-table .record-pdf{grid-row:auto}
+ .record-table .document-cell .record-stack{align-items:flex-start}
+ .record-table .record-actions{border-top:1px solid #dce2ee;padding-top:7px;margin-top:4px}
+ .record-table .action-bar{gap:6px 12px}
+ .record-table .link-btn{min-height:34px;padding:5px 4px}
+ .record-table tr:hover td{background:transparent}
+}
+@media(max-width:360px){.topbar{padding:8px 10px}.topbar .top-actions{justify-content:flex-start}.topbar .role-tag{margin-right:0}.record-table tr{gap:0 6px;padding:7px}}

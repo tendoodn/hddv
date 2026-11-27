@@ -103,20 +103,19 @@ export function scanDialog(source,{title,kind='card',scanner,signer=null}){
   const card=kind!=='document';
   let stage='corners',corners=[],engine='',detected=false,done=false;
   let base=null,result=null,final=null,rotation=null,boxes=[],adding=null,marking=false,warnings=[],qrAfter=null,busy=false,engineInfo=null;
-  const view=canvas(1,1),before=canvas(1,1),after=canvas(1,1);
+  const view=canvas(1,1),after=canvas(1,1);
   const status=el('p',{class:'small-note',role:'status','aria-live':'polite',style:'margin:6px 0 10px'});
   const notes=el('ul',{class:'small-note',style:'margin:8px 0 0;padding-left:18px'});
   const panelStyle='display:block;max-width:100%;max-height:52vh;width:auto;height:auto;margin:auto;touch-action:none;border-radius:8px;background:#f2f4f8';
-  view.style.cssText=panelStyle+';cursor:grab';before.style.cssText=panelStyle;after.style.cssText=panelStyle+';cursor:pointer';
+  view.style.cssText=panelStyle+';cursor:grab';after.style.cssText=panelStyle+';cursor:pointer';
   const cornerPane=el('div',{},view);
-  const reviewPane=el('div',{style:'display:none;gap:12px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))'},
-   el('figure',{style:'margin:0'},el('figcaption',{class:'small-note'},'Trước xử lý (ảnh gốc)'),before),
-   el('figure',{style:'margin:0'},el('figcaption',{class:'small-note'},'Sau xử lý'),after));
+  const reviewPane=el('div',{style:'display:none;grid-template-columns:minmax(0,1fr)'},
+   el('figure',{style:'margin:0;min-width:0'},el('figcaption',{class:'small-note'},'Sau xử lý'),after));
   const bar=el('div',{class:'dialog-actions',style:'flex-wrap:wrap;justify-content:flex-start;margin-top:12px'});
   let signRow='';
   if(signer?.has){
-   const box=el('input',{type:'checkbox'});box.checked=!!signer.on;box.onchange=()=>{signer.on=box.checked};
-   signRow=el('label',{class:'small-note sign-confirm',style:'display:flex;gap:8px;align-items:center;margin:10px 0 0;font-weight:600'},box,'Gắn chữ ký đối chiếu của tôi vào PDF (Cài đặt hồ sơ)');
+   const box=el('input',{type:'checkbox',style:'width:18px;height:18px;flex:0 0 18px;margin:0;padding:0'});box.checked=!!signer.on;box.onchange=()=>{signer.on=box.checked};
+   signRow=el('label',{class:'small-note sign-confirm',style:'display:flex;flex-direction:row;gap:8px;align-items:center;margin:10px 0 0;font-weight:600'},box,'Gắn chữ ký đối chiếu của tôi vào PDF (Cài đặt hồ sơ)');
   }else if(signer)signRow=el('p',{class:'small-note',style:'margin:10px 0 0'},'Chưa có chữ ký đối chiếu: PDF chỉ ghi “'+LABEL+'”. Tải chữ ký trong Cài đặt hồ sơ.');
   const btn=(text,fn,cls='btn sm')=>{const b=el('button',{type:'button',class:cls},text);b.onclick=async()=>{if(busy)return;try{await fn()}catch(e){status.textContent=e.message||String(e)}};bar.append(b);return b};
   const dlg=el('dialog',{'aria-label':title,style:'width:min(980px,calc(100% - 16px));padding:16px'},
@@ -207,10 +206,6 @@ export function scanDialog(source,{title,kind='card',scanner,signer=null}){
 
   // Review stage ---------------------------------------------------------
   function drawReview(){
-   const s1=Math.min(1,900/Math.max(source.width,source.height));
-   before.width=Math.round(source.width*s1);before.height=Math.round(source.height*s1);
-   const b=before.getContext('2d');b.drawImage(source,0,0,before.width,before.height);
-   if(corners.length===4){b.strokeStyle='#ff3b30';b.lineWidth=2;b.beginPath();corners.forEach(([x,y],i)=>i?b.lineTo(x*s1,y*s1):b.moveTo(x*s1,y*s1));b.closePath();b.stroke()}
    const img=final||base;if(!img)return;
    const s2=Math.min(1,900/img.width);after.width=Math.round(img.width*s2);after.height=Math.round(img.height*s2);
    const a=after.getContext('2d'),tmp=toCanvas(img);a.imageSmoothingQuality='high';a.drawImage(tmp,0,0,after.width,after.height);release(tmp);
@@ -289,8 +284,8 @@ export function scanDialog(source,{title,kind='card',scanner,signer=null}){
    markBtn.hidden=plainBtn.hidden=next!=='review'||!card;
    rotateBtn.textContent=card?'Xoay 180°':'Xoay 90°';
   }
-  function finish(value){if(done)return;done=true;dlg.close();dlg.remove();release(view,before,after);resolve(value)}
-  function abort(){if(done)return;done=true;dlg.close();dlg.remove();release(view,before,after);reject(Error('Đã hủy xuất PDF.'))}
+  function finish(value){if(done)return;done=true;dlg.close();dlg.remove();release(view,after);resolve(value)}
+  function abort(){if(done)return;done=true;dlg.close();dlg.remove();release(view,after);reject(Error('Đã hủy xuất PDF.'))}
 
   const detectBtn=btn('Tự nhận diện lại',autoDetect);
   const frameBtn=btn('Đặt khung theo mép ảnh',()=>{corners=frameCorners();drawCorners()});

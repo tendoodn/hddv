@@ -2,6 +2,12 @@
 
 Cập nhật cuối mỗi phiên phát triển: đã làm gì, đang vướng gì, bước tiếp theo, kết quả kiểm thử và commit đã xác nhận trên remote.
 
+## 2026-11-27 — TP mobile compact, bỏ cắt cũ và chỉ xem ảnh đã scan
+
+- Bỏ trình cắt thủ công cũ ở /pdf, giữ OpenCV popup và 2 nút xoay. Sau Cắt và xem trước chỉ hiện ảnh đã xử lý; vẫn có nút Chỉnh lại góc để trở về ảnh gốc. Gọn checkbox chữ ký.
+- Gộp trạng thái/ngày đấu nối và hành động xác nhận vào một cột; gộp CCCD MT/MS thành một cột. Desktop giữ bảng; mobile trình bày mỗi hồ sơ thành khối 2 cột có đủ dữ liệu, bộ lọc 2 cột, topbar không còn ép tên thành từng chữ. Không đổi quyền, dữ liệu hoặc API.
+- Candidate PR #169; chưa chạy browser thực tế. Cập nhật kiểm thử cho giao diện mới.
+
 ## 2026-11-27 — TP Office: khôi phục bản #167, chỉ đổi URL PDF nhanh và kéo cạnh
 
 - Theo yêu cầu chủ dự án, lấy đúng tree sau merge PR #167 (`4976ec197296dd81e45f164f45707410d8e212b7`) làm nền; không giữ các thay đổi ngoài phạm vi của PR #168. Khôi phục `docs/pdf/index.html` nguyên bản, nút chọn vùng cắt, xoay, OpenCV, hoàn tác, giao diện và chức năng cũ.

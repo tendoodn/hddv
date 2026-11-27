@@ -1,5 +1,9 @@
 # Nhật ký AutoTax Cloud XML
 
+## 2026-11-27 · Trạng thái khôi phục XML trên Web pilot
+
+- Hiển thị kết quả của lượt khôi phục XML dưới **Nguồn XML ưu tiên**, theo tài khoản và MST hiện tại. Hai khung máy tính/điện thoại Chromium đã kiểm tra các trạng thái khôi phục, tải lại và thu hồi. [Commit mã](https://github.com/tendoodn/hddv/commit/ebf6ed2d02c5a5bf266a2f365bba745c77f153ef) · [Kết quả thử](TEST-RESULTS.md)
+
 ## 2026-11-27 · Gắn lượt đọc SHA với nguồn kho từ manifest
 
 - Pages chuyển tiếp `source` cho lượt đọc XML theo SHA. Worker kiểm tra grant và nguồn trước khi truy cập đối tượng. Trình duyệt yêu cầu header xác nhận để ghi IndexedDB và cursor. Đã kiểm thử kho đổi nhưng giữ cùng SHA, kể cả hóa đơn bán ra thiếu người mua. [Commit mã](https://github.com/tendoodn/hddv/commit/c315beca530d59c5d5ef4747baf858e404923d2a) · [Kết quả thử](TEST-RESULTS.md)

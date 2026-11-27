@@ -1,5 +1,11 @@
 # Kết quả thử AutoTax Cloud XML
 
+## 2026-11-27 18:43 · Điều kiện Cloud theo MST production · Asia/Ho_Chi_Minh
+
+- `node --test --test-isolation=none supabase/functions/autotax-username-login/index.test.mjs cloudflare/pages/{build,cloud-xml-web,payment-polling,pdf-source,sold-xml-hkd-regression}.test.mjs` đạt 146/146. `bash cloudflare/xml-sync/verify-local.sh` đạt 76/76 JavaScript và 9/9 SQLite. `NODE_PATH=/workspace/autotax-runtime-validation/node_modules node --experimental-transform-types --test --test-isolation=none cloudflare/xml-sync/storage-runtime.test.mjs` đạt 3/3 với D1/R2 cục bộ.
+- Chạy `cloud-web-enrollment.sql` trong PGlite với Auth và bảng quyền giả lập. 9/9 kiểm tra gồm tài khoản mới, sai phiên, sai MST, quyền còn hạn, thu hồi/hết hạn và quyền execute. Kiểm thử Workerd xác nhận quyền chưa từng có Cloud chỉ trả tín hiệu ở GET theo định danh, và lịch sử D1 vẫn chặn khi snapshot về trạng thái chưa từng có Cloud.
+- Build mặc định bằng `node cloudflare/pages/build.mjs --mode=production`, build có cờ bằng `CF_PAGES_BRANCH=main AUTOTAX_CLOUD_XML_PRODUCTION=1 node cloudflare/pages/build-by-branch.mjs` và build staging có khóa giả lập đều qua. Preview đúng mã `e321a16389b1a7ad6ee3bcb450d243640f57748f` qua Pages, runtime tắt, HTTP 302 trước Access. GitHub Actions có 0 lượt chạy đúng SHA. SQL và Worker mới chưa chạy trên staging thật. [Check Pages](https://github.com/tendoodn/hddv/runs/140484361988)
+
 ## 2026-11-27 18:34 · Kiểm tra bản phát hành Web XML · Asia/Ho_Chi_Minh
 
 - Cục bộ Node 24.22.3 tại HEAD `d9d3ed67c3c21f4ad50359651a4caddcbcbffb18`. `node cloudflare/pages/build.mjs --mode=production` qua. Kiểm tra HTML thấy không có meta bật Cloud và không nạp JS Cloud. `node --test --test-isolation=none supabase/functions/autotax-username-login/index.test.mjs cloudflare/pages/build.test.mjs cloudflare/pages/cloud-xml-web.test.mjs cloudflare/pages/payment-polling.test.mjs cloudflare/pages/pdf-source.test.mjs cloudflare/pages/sold-xml-hkd-regression.test.mjs` đạt 144/144. `bash cloudflare/xml-sync/verify-local.sh` đạt 76/76 JavaScript Worker và 9/9 SQLite.

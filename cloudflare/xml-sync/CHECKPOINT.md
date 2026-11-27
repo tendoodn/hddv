@@ -1,5 +1,14 @@
 # AutoTax Cloud XML Sync checkpoint
 
+## 2026-11-27 18:43 · Phân tuyến tra cứu theo lịch sử Cloud của MST · Asia/Ho_Chi_Minh
+
+- Mã đã thử `e321a16389b1a7ad6ee3bcb450d243640f57748f` tại `tendoodn/hddv:feature/cloud-xml-sync`. Thêm cờ build production riêng, mặc định tắt. Supabase xác minh phiên trước khi trả trạng thái chưa từng có Cloud; Worker kiểm tra thêm lịch sử D1 cùng tài khoản/MST. Với tra cứu XML theo định danh, Web giữ luồng Thuế khi nhận đúng trạng thái này, IndexedDB đã xác nhận thiếu và phiên Thuế vẫn đúng phạm vi. XML nhận được từ luồng này giữ cục bộ. Thu hồi, hết hạn, lỗi Cloud và chuyển tài khoản không đủ điều kiện đi sang Thuế. [Commit mã](https://github.com/tendoodn/hddv/commit/e321a16389b1a7ad6ee3bcb450d243640f57748f)
+- 146/146 Web/đăng nhập/PDF, 76/76 JavaScript Worker, 9/9 SQLite, 3/3 Workerd D1/R2 và 9/9 kiểm tra Postgres giả lập. Build mặc định, build production theo cờ và build staging đều qua. Preview staging `69783dbf-c331-4e1b-9ff4-e677f6c22403` thành công đúng SHA, runtime XML tắt, HEAD trả 302 qua Access. [Kết quả thử](TEST-RESULTS.md) · [Preview](https://69783dbf.autotax-xml-staging.pages.dev/) · [Check Pages](https://github.com/tendoodn/hddv/runs/140484361988)
+
+### Prompt bàn giao
+
+Tiếp tục Web/XML từ `tendoodn/hddv:feature/cloud-xml-sync` và SHA mã `e321a16389b1a7ad6ee3bcb450d243640f57748f`. Đọc checkpoint, test, changelog, remote và receipt `SESSION-20261127T113844Z-XML-ELIGIBILITY` trong `tendoodn/backup:ai-memory-sync`. Worker và schema mới đã chạy cục bộ; preview chỉ xác minh build. Bước tiếp theo kiểm thử phân tuyến theo MST trước khi tra cứu hàng loạt. Hiện kiểm lịch sử qua lượt tra định danh, chung ngân sách admission với API XML; cạn quota có thể chặn tra cứu thường và cần xử lý trước rollout. Đối chiếu bản production riêng, quyền Auth/SQL và binding/giới hạn production, rồi kiểm tra live với dữ liệu giả lập trong staging bảo vệ. Giữ runtime mặc định tắt, bảo vệ dữ liệu khách hàng và luồng PDF, giữ checkout riêng. Các tài nguyên, ca thiết bị thật và lộ trình phát hành nằm ở checkpoint bên dưới.
+
 ## 2026-11-27 18:34 · Kiểm tra khả năng phát hành Cloud XML Web · Asia/Ho_Chi_Minh
 
 - Chủ dự án yêu cầu phát hành Cloud XML trên Web. Lượt thử staging trên máy tính và điện thoại đã xác nhận khôi phục, tải lại và thu hồi quyền. Nghiệm thu mất mạng giữa luồng, hết hạn tự nhiên, SHA IndexedDB và PDF trên thiết bị người dùng vẫn chờ. [Bằng chứng hai thiết bị](TEST-RESULTS.md)

@@ -1,5 +1,9 @@
 # Nhật ký AutoTax Cloud XML
 
+## 2026-11-27 · Xác minh MST chưa từng có Cloud trong ứng viên production
+
+- Thêm cờ build production mặc định tắt và kiểm lịch sử Cloud ở Supabase/D1 để Web giữ tra cứu thường đúng phạm vi. [Kết quả thử](TEST-RESULTS.md)
+
 ## 2026-11-27 · Kiểm tra ứng viên phát hành Web với main đang chạy
 
 - Diễn tập tích hợp và build cục bộ trên main production hiện hành. Ghi các phần còn thiếu để kích hoạt Web XML, gồm cấu hình build, RPC quyền Cloud theo MST và binding Pages/Worker production. [Checkpoint](CHECKPOINT.md) · [Kết quả thử](TEST-RESULTS.md)

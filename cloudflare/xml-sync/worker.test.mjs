@@ -10,16 +10,18 @@ const xml='<HDon><DLHDon><TTChung><SHDon>001</SHDon></TTChung></DLHDon></HDon>';
 const sql=p=>readFileSync(new URL(p,import.meta.url),'utf8');
 function harness(t){
  const db=new DatabaseSync(':memory:');t.after(()=>db.close());
- db.exec(sql('./001-schema.sql'));db.exec(sql('./002-grants.sql'));db.exec(sql('./003-operation-budget.sql'));db.exec(sql('./004-reconciliation.sql'));db.exec(sql('./005-shared-grants.sql'));db.exec(sql('./006-resource-budget.sql'));
+ db.exec(sql('./001-schema.sql'));db.exec(sql('./002-grants.sql'));db.exec(sql('./003-operation-budget.sql'));db.exec(sql('./004-reconciliation.sql'));db.exec(sql('./005-shared-grants.sql'));db.exec(sql('./006-resource-budget.sql'));db.exec(sql('./007-vault-lifecycle.sql'));db.exec(sql('./010-issue-date-index.sql'));db.exec(sql('./012-revision-meta.sql'));
  db.exec('UPDATE cloud_resource_limits SET max_requests=1000,max_auth_calls=10000,max_r2_reads=10000,max_r2_writes=10000,max_work_bytes=100000000000,max_d1_calls=100000');
  db.exec('UPDATE cloud_operation_limits SET max_reads=100,max_writes=100,max_r2_reads=200,max_r2_writes=100');
  db.exec("UPDATE cloud_budget SET cap_bytes=100000; INSERT INTO vaults(vault_id,mst,enabled,cap_bytes) VALUES('vault-a','0123456789',1,100000)");
  const state={writeFailures:0,grantCalls:0,denyOnCall:Infinity,puts:0,validatorCalls:0};
  const map=new Map(),metadata=new Map();
- const INDEX={prepare(query){return {bind(...args){return {first:async()=>db.prepare(query).get(...args),all:async()=>({results:db.prepare(query).all(...args)}),run:async()=>db.prepare(query).run(...args)}}}}};
+ const INDEX={prepare(query){return {bind(...args){return {first:async()=>db.prepare(query).get(...args),all:async()=>({results:db.prepare(query).all(...args)}),run:async()=>db.prepare(query).run(...args),runSync:()=>db.prepare(query).run(...args)}}}},
+  async batch(list){db.exec('BEGIN');try{const out=list.map(x=>({meta:x.runSync()}));db.exec('COMMIT');return out}catch(e){db.exec('ROLLBACK');throw e}}};
  const XML_BUCKET={
   async head(k){return map.has(k)?{size:map.get(k).length,customMetadata:metadata.get(k)}:null},
   async put(k,bytes,options){assert.equal(options.onlyIf.get('If-None-Match'),'*');state.puts++;if(map.has(k))return null;if(state.writeFailures>0){state.writeFailures--;throw Error('fixture failure')}map.set(k,new Uint8Array(bytes));metadata.set(k,options.customMetadata);return {size:bytes.length}},
+  async delete(keys){for(const k of [].concat(keys)){map.delete(k);metadata.delete(k)}},
   async get(k){const b=map.get(k);return b?{size:b.length,body:new Blob([b]).stream()}:null}
  };
  const env={CLOUD_MAINTENANCE_ENABLED:'staging-approved',CLOUD_ENABLED:'staging-approved',INDEX,XML_BUCKET,CLOUD_GRANTS:{async fetch(){state.grantCalls++;if(state.grantCalls>=state.denyOnCall)return new Response(null,{status:403});return Response.json({subject,mst,vaultId,active:true,expiresAt:Date.now()+60000,operations:['read','write']})}},XML_VALIDATOR:{async fetch(){state.validatorCalls++;return Response.json(invoice)}}};
@@ -198,4 +200,48 @@ test('resource budget blocks before external auth, validation or R2',async t=>{
 });
 test('revoked grant before manifest return suppresses metadata',async t=>{
  const h=harness(t);h.state.denyOnCall=2;assert.equal((await h.send('GET','manifest')).status,403);
+});
+
+test('invoice metadata: write needs a stored revision, merges, and is returned by manifest',async t=>{
+ const h=harness(t);h.env.CLOUD_XML_META_ENABLED='staging-approved';
+ const meta=items=>h.env&&worker.fetch(new Request('https://fixture/v1/meta?mst='+mst,{method:'POST',headers:{Authorization:'Bearer fixture','Content-Type':'application/json'},body:JSON.stringify({items})}),h.env);
+ const created=await (await h.send('PUT','xml',xml,0)).json();
+ assert.equal((await (await meta([{identity:'["purchase","x"]',taxStatus:1}])).json()).stored,0);
+ assert.equal((await meta([{identity:created.identity,taxStatus:1,signedDay:'2026-11-05'}])).status,200);
+ assert.equal((await meta([{identity:created.identity,taxStatus:3}])).status,200);
+ assert.equal((await meta([{identity:created.identity,taxStatus:500}])).status,400);
+ assert.equal((await meta([{identity:created.identity,signedDay:'2026-13-40'}])).status,400);
+ const list=await (await h.send('GET','manifest')).json();
+ assert.deepEqual([list.items[0].taxStatus,list.items[0].signedDay],[3,'2026-11-05']);
+ delete h.env.CLOUD_XML_META_ENABLED;
+ assert.equal((await meta([{identity:created.identity,taxStatus:1}])).status,503);
+ assert.equal((await (await h.send('GET','manifest')).json()).items[0].taxStatus,undefined);
+});
+test('catalog gate accepts production only with production approval',async t=>{
+ const h=harness(t);
+ const catalog=()=>worker.fetch(new Request('https://fixture/v1/catalog?mst='+mst+'&from=2026-11-01&to=2026-11-30',{headers:{Authorization:'Bearer fixture'}}),h.env);
+ assert.equal((await catalog()).status,503);
+ h.env.CLOUD_XML_CATALOG_ENABLED='staging-approved';
+ assert.equal((await catalog()).status,200);
+ h.env.CLOUD_XML_CATALOG_ENABLED='production-approved';
+ assert.equal((await catalog()).status,503);
+});
+test('purge removes R2 objects, index rows and the vault, and stays off without approval',async t=>{
+ const {runPurge,purgeVaultMst}=await import('./purge.mjs');
+ const h=harness(t);
+ h.db.exec("INSERT INTO cloud_grants(subject,mst,vault_id,active,can_read,can_write,expires_at) VALUES('00000000-0000-0000-0000-000000000001','"+mst+"','vault-a',1,1,1,9999999999999)");
+ await h.send('PUT','xml',xml,0);
+ assert.equal(h.map.size,1);
+ assert.deepEqual(await runPurge(h.env),{skipped:'disabled'});
+ const calls=[];
+ h.env.CLOUD_PURGE_ENABLED='staging-approved';h.env.SUPABASE_SERVICE_ROLE_KEY='k';
+ h.env.fetch=async(url,init)=>{calls.push([url.split('/').pop(),JSON.parse(init.body)]);
+  return Response.json(url.endsWith('due_purges_v1')?[{user_id:'00000000-0000-0000-0000-000000000001',mst}]:true)};
+ assert.deepEqual(await runPurge(h.env),{purged:1});
+ assert.equal(h.map.size,0);
+ for(const table of ['objects','revisions','uploads','cloud_grants','vaults'])
+  assert.equal(h.db.prepare('SELECT COUNT(*) AS n FROM '+table).get().n,0,table);
+ assert.equal(h.db.prepare('SELECT allocated_bytes FROM cloud_budget').get().allocated_bytes,0);
+ assert.deepEqual(calls.map(c=>c[0]),['autotax_cloud_due_purges_v1','autotax_cloud_mark_purged_v1']);
+ assert.equal(await purgeVaultMst(h.env,'vault-a',mst),true);
 });

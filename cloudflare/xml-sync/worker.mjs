@@ -3,6 +3,7 @@ import {admitOperation} from './budget.mjs';
 import {admitEligibility,admitResource} from './resource-budget.mjs';
 import {cloudDeployment,cloudEligibilityEnabled} from './deployment.mjs';
 import {isCalendarDay,parseCatalogQuery,readCatalogPage} from './catalog.mjs';
+import {runPurge,backfillIssueDays} from './purge.mjs';
 const json=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 const failure=(code,status)=>Object.assign(Error(code),{status});
 const hex=bytes=>Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');
@@ -30,8 +31,40 @@ async function grant(env,req,mst,operation,allowNeverEnrolled=false){
  return g;
 }
 const stmt=(env,sql,...args)=>env.INDEX.prepare(sql).bind(...args);
-const catalogEnabled=env=>cloudDeployment(env.CLOUD_ENVIRONMENT)?.approval==='staging-approved'&&
- env.CLOUD_XML_CATALOG_ENABLED==='staging-approved';
+// Date catalog: staging, or production once D1 010 is applied and the owner approves.
+const catalogEnabled=env=>{const approval=cloudDeployment(env.CLOUD_ENVIRONMENT)?.approval;
+ return !!approval&&env.CLOUD_XML_CATALOG_ENABLED===approval;};
+const metaEnabled=env=>{const approval=cloudDeployment(env.CLOUD_ENVIRONMENT)?.approval;
+ return !!approval&&env.CLOUD_XML_META_ENABLED===approval;};
+// Tax status / signed day per invoice identity (not inside the XML).
+async function readMeta(env,vaultId,mst,identities){
+ if(!metaEnabled(env)||!identities.length)return new Map();
+ const marks=identities.map(()=>'?').join(',');
+ const {results}=await stmt(env,`SELECT identity,tax_status,signed_day FROM revision_meta WHERE vault_id=? AND mst=? AND identity IN (${marks})`,vaultId,mst,...identities).all();
+ return new Map(results.map(r=>[r.identity,{taxStatus:r.tax_status,signedDay:r.signed_day}]));
+}
+const withMeta=(items,meta)=>items.map(item=>{const m=meta.get(item.identity);return m?{...item,...(m.taxStatus!==null?{taxStatus:m.taxStatus}:{}),...(m.signedDay?{signedDay:m.signedDay}:{})}:item;});
+async function writeMeta(req,env,g,mst){
+ if(!metaEnabled(env))throw failure('cloud_meta_disabled',503);
+ if(!/^application\/json(?:;|$)/i.test(req.headers.get('Content-Type')||''))throw failure('json_required',415);
+ const body=JSON.parse(new TextDecoder().decode(await bounded(req.body,128*1024)));
+ const items=Array.isArray(body?.items)?body.items:null;
+ if(!items||!items.length||items.length>100)throw failure('invalid_meta',400);
+ const now=Date.now(),rows=[];
+ for(const item of items){
+  if(typeof item?.identity!=='string'||item.identity.length>2048)throw failure('invalid_meta',400);
+  const status=item.taxStatus===null||item.taxStatus===undefined?null:Number(item.taxStatus);
+  if(status!==null&&(!Number.isInteger(status)||status<0||status>99))throw failure('invalid_meta',400);
+  const day=item.signedDay||null;if(day!==null&&!isCalendarDay(day))throw failure('invalid_meta',400);
+  rows.push([item.identity,status,day]);
+ }
+ const statements=rows.map(([identity,status,day])=>stmt(env,`INSERT INTO revision_meta(vault_id,mst,identity,tax_status,signed_day,updated_at)
+  SELECT ?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM revisions WHERE vault_id=? AND mst=? AND identity=?)
+  ON CONFLICT(vault_id,mst,identity) DO UPDATE SET tax_status=COALESCE(excluded.tax_status,tax_status),
+   signed_day=COALESCE(excluded.signed_day,signed_day),updated_at=excluded.updated_at`,g.vaultId,mst,identity,status,day,now,g.vaultId,mst,identity));
+ const results=await env.INDEX.batch(statements);
+ return json({stored:results.reduce((n,r)=>n+(r?.meta?.changes||0),0)});
+}
 async function vault(env,g,mst){
  const v=await stmt(env,'SELECT cap_bytes,allocated_bytes FROM vaults WHERE vault_id=? AND mst=? AND enabled=1',g.vaultId,mst).first();
  if(!v)throw failure('cloud_access_denied',403);
@@ -131,7 +164,7 @@ async function handle(req,env,url,path){
   const mst=url.searchParams.get('mst')||'';
   const catalog=path==='/v1/catalog';
   if(catalog&&!catalogEnabled(env))throw failure('cloud_catalog_disabled',503);
-  const operation=req.method==='PUT'&&path==='/v1/xml'?'write':req.method==='GET'&&['/v1/manifest','/v1/xml','/v1/usage','/v1/catalog'].includes(path)?'read':null;
+  const operation=(req.method==='PUT'&&path==='/v1/xml')||(req.method==='POST'&&path==='/v1/meta')?'write':req.method==='GET'&&['/v1/manifest','/v1/xml','/v1/usage','/v1/catalog'].includes(path)?'read':null;
   const validMst=/^(?:[0-9]{10}|[0-9]{12}|[0-9]{13})$/.test(mst);
   if(path==='/v1/eligibility'){
    if(!cloudEligibilityEnabled(env)||req.method!=='GET'||!validMst||
@@ -142,7 +175,7 @@ async function handle(req,env,url,path){
    await grant(env,req,mst,'eligibility',true);
    throw failure('cloud_access_denied',403);
   }
-  const resourceKind=!operation||!validMst?'invalid':operation==='write'?'write':path==='/v1/xml'?'xml':'read';
+  const resourceKind=!operation||!validMst?'invalid':path==='/v1/meta'?'meta':operation==='write'?'write':path==='/v1/xml'?'xml':'read';
   if(!await admitResource(env,resourceKind))throw failure('cloud_resource_budget',429);
   if(!validMst)throw failure('invalid_mst',400);
   if(!operation)throw failure('not_found',404);
@@ -156,6 +189,7 @@ async function handle(req,env,url,path){
   const g=await grant(env,req,mst,operation,path==='/v1/xml'&&operation==='read'&&requestedIdentity!==null&&hash===null),
    v=await vault(env,g,mst);
   if(!await admitOperation(env,path,operation))throw failure('cloud_operation_budget',429);
+  if(path==='/v1/meta')return await writeMeta(req,env,g,mst);
   if(operation==='write')return await upload(req,env,g,mst);
   const verifyReadGrant=async()=>{
    const verified=await grant(env,req,mst,'read');
@@ -167,7 +201,7 @@ async function handle(req,env,url,path){
    if(period.scope!==null&&period.scope!==scope)throw failure('catalog_cursor_scope_mismatch',400);
    const page=await readCatalogPage(env.INDEX,g.vaultId,mst,period,scope);
    await verifyReadGrant();
-   return json(page);
+   return json({...page,items:withMeta(page.items,await readMeta(env,g.vaultId,mst,page.items.map(i=>i.identity)))});
   }
   if(path==='/v1/usage'){
    await verifyReadGrant();
@@ -180,8 +214,9 @@ async function handle(req,env,url,path){
    const revision=latest?' AND r.revision=(SELECT MAX(v.revision) FROM revisions v WHERE v.vault_id=r.vault_id AND v.mst=r.mst AND v.identity=r.identity)':'';
    const result=await stmt(env,`SELECT r.seq,r.identity,r.revision,r.sha256,r.created_at FROM revisions r JOIN objects o ON o.vault_id=r.vault_id AND o.mst=r.mst AND o.sha256=r.sha256 WHERE r.vault_id=? AND r.mst=? AND r.seq>? AND o.state='ready'${revision} ORDER BY r.seq LIMIT ?`,g.vaultId,mst,Number(after),limit+1).all();
    await verifyReadGrant();
-   const items=result.results.slice(0,limit);
-   return json({items,next:items.at(-1)?.seq??Number(after),more:result.results.length>limit,...(latest?{source:await source()}:{})});
+   const plain=result.results.slice(0,limit);
+   const items=withMeta(plain,await readMeta(env,g.vaultId,mst,plain.map(i=>i.identity)));
+   return json({items,next:plain.at(-1)?.seq??Number(after),more:result.results.length>limit,...(latest?{source:await source()}:{})});
   }
   const boundSource=expectedSource===null?null:await source();
   if(boundSource!==expectedSource)throw failure('cloud_source_changed',409);
@@ -219,7 +254,14 @@ async function handle(req,env,url,path){
  }catch(e){return json({error:e.status?e.message:'cloud_unavailable'},e.status||503)}
 }
 
-export default {async fetch(req,env){
+// Cron: backfill catalog dates, then the owner-approved 7-day purge (both env-gated).
+async function scheduled(_event,env){
+ const deployment=cloudDeployment(env.CLOUD_ENVIRONMENT);
+ if(!deployment||env.CLOUD_ENABLED!==deployment.approval||!env.INDEX||!env.XML_BUCKET)return;
+ try{await backfillIssueDays(env)}catch(error){console.error('backfill',error?.message)}
+ try{await runPurge(env)}catch(error){console.error('purge',error?.message)}
+}
+export default {scheduled,async fetch(req,env){
  const deployment=cloudDeployment(env.CLOUD_ENVIRONMENT);
  if(!deployment||env.CLOUD_ENABLED!==deployment.approval||!env.INDEX||!env.XML_BUCKET||!env.CLOUD_GRANTS||!env.XML_VALIDATOR)return json({error:'cloud_disabled'},503);
  const url=new URL(req.url);

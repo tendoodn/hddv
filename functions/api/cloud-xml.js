@@ -20,7 +20,7 @@ export async function onRequest({request, env}) {
   const origin = request.headers.get('Origin');
   if (origin && origin !== url.origin) return reply('origin_not_allowed', 403);
   const method = request.method;
-  if (method !== 'GET' && method !== 'PUT') return reply('method_not_allowed', 405);
+  if (method !== 'GET' && method !== 'PUT' && method !== 'POST') return reply('method_not_allowed', 405);
   const authorization = request.headers.get('Authorization') || '';
   if (!validCloudAuthorization(authorization)) return reply('unauthorized', 401);
   const mst = url.searchParams.get('mst') || '';
@@ -32,15 +32,21 @@ export async function onRequest({request, env}) {
   const usage = view === 'usage';
   const manifest = view === 'manifest';
   const catalog = view === 'catalog';
+  // Tax status / signed day per invoice (POST only). The storage Worker owns the gate.
+  const meta = view === 'meta';
+  if ((method === 'POST') !== meta) return reply('method_not_allowed', 405);
   const eligibility = view === 'eligibility' && (production ||
     (url.origin === 'https://feature-cloud-xml-sync.autotax-xml-staging.pages.dev' &&
      env.CLOUD_XML_ELIGIBILITY_STAGING === approval));
-  if (catalog && (production || env.CLOUD_XML_CATALOG_WEB_ENABLED !== 'staging-approved')) {
+  // Production: the storage Worker decides (CLOUD_XML_CATALOG_ENABLED); it answers
+  // cloud_catalog_disabled until the owner approves, which the client tolerates.
+  if (catalog && !production && env.CLOUD_XML_CATALOG_WEB_ENABLED !== 'staging-approved') {
     return reply('cloud_catalog_disabled', 503);
   }
   const period = catalog ? parseCatalogQuery(url.searchParams) : null;
   if (!/^(?:\d{10}|\d{12}|\d{13})$/.test(mst) ||
-      (view !== null && ((!usage && !manifest && !catalog && !eligibility) || method !== 'GET' || url.searchParams.has('identity') || sha256 !== null)) ||
+      (view !== null && !meta && ((!usage && !manifest && !catalog && !eligibility) || method !== 'GET' || url.searchParams.has('identity') || sha256 !== null)) ||
+      (meta && (url.searchParams.has('identity') || sha256 !== null || after !== null || source !== null)) ||
       (catalog && !period) ||
       (after !== null && !catalog && (!manifest || !/^\d{1,16}$/.test(after) || !Number.isSafeInteger(Number(after)))) ||
       (sha256 !== null && (method !== 'GET' || url.searchParams.has('identity') || !/^[a-f0-9]{64}$/.test(sha256))) ||
@@ -67,6 +73,15 @@ export async function onRequest({request, env}) {
       if (source !== null) target.searchParams.set('source', source);
     }
     else if (!usage && !eligibility) target.searchParams.set('identity', identity);
+  } else if (meta) {
+    const type = request.headers.get('Content-Type') || '';
+    if (!/^application\/json(?:;|$)/i.test(type) || request.headers.has('Content-Encoding')) {
+      return reply('invalid_content_type', 415);
+    }
+    const length = Number(request.headers.get('Content-Length') || 0);
+    if (length > 131072) return reply('payload_too_large', 413);
+    headers.set('Content-Type', 'application/json');
+    options.body = request.body;
   } else {
     const type = request.headers.get('Content-Type') || '';
     if (!/^application\/xml(?:;|$)/i.test(type) || request.headers.has('Content-Encoding')) {

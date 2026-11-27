@@ -6,7 +6,9 @@
   "preview_urls": false,
   "vars": {
     "CLOUD_ENABLED": "disabled",
-    "CLOUD_XML_CATALOG_ENABLED": "disabled"
+    "CLOUD_XML_CATALOG_ENABLED": "disabled",
+    "CLOUD_XML_META_ENABLED": "disabled",
+    "CLOUD_PURGE_ENABLED": "disabled"
   },
   "d1_databases": [
     {
@@ -30,5 +32,11 @@
       "binding": "XML_VALIDATOR",
       "service": "REPLACE_WITH_REVIEWED_VALIDATOR_SERVICE"
     }
-  ]
+  ],
+  "triggers": {
+    "crons": [
+      "17 3 * * *"
+    ]
+  },
+  "//": "Owner approvals: set CLOUD_XML_CATALOG_ENABLED / CLOUD_XML_META_ENABLED / CLOUD_PURGE_ENABLED to 'staging-approved'. Purge also needs secret SUPABASE_SERVICE_ROLE_KEY (wrangler secret put)."
 }

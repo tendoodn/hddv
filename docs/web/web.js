@@ -1136,10 +1136,11 @@ async function addCloudPlaceholders(scope,{from,to,kinds},current){
  for(let page=0;page<20;page++){
   const result=await cloud.catalog(scope,{from,to,after},current,cloudSession);
   for(const entry of result.entries){
-   const {issueDay,...identity}=entry.row;
+   const {issueDay,taxStatus,signedDay,...identity}=entry.row;
    if(!kinds.includes(identity.kind))continue;
    const key=cache.savedRowKey(identity);if(have.has(key))continue;
-   have.add(key);added.push({...identity,cloudPlaceholder:true,nbten:CLOUD_UNSYNCED,nbmst:identity.nbmst,catalogDay:issueDay});
+   have.add(key);added.push({...identity,cloudPlaceholder:true,nbten:CLOUD_UNSYNCED,nbmst:identity.nbmst,catalogDay:issueDay,
+    ...(Number.isInteger(taxStatus)?{tthai:taxStatus}:{}),...(signedDay?{signedDay}:{})});
   }
   if(!result.more)break;after=result.next;
  }
@@ -1254,6 +1255,27 @@ async function refreshCloudOriginal(cloud,scope,row,stored,current){
  await window.AutoTaxInvoiceCache?.put?.(scope,row,restored).catch?.(()=>false);
  return restored;
 }
+// Cloud keeps Tax status + signed day per invoice so another device can show them.
+const pendingCloudMeta=new Map();
+function queueCloudMeta(cloud,scope,row,detail,current){
+ if(!cloud?.putMeta||!scope?.userId||!scope.mst)return;
+ const status=Number(row?.tthai);
+ const taxStatus=Number.isInteger(status)&&status>=0&&status<=99?status:undefined;
+ const signedDay=invoiceCalendarDay(detail?.head?.seller?.time)||invoiceCalendarDay(detail?.head?.signatureTime)||undefined;
+ if(taxStatus===undefined&&!signedDay)return;
+ if(detail?.cloudMeta&&detail.cloudMeta.taxStatus===taxStatus&&(!signedDay||detail.cloudMeta.signedDay===signedDay))return;
+ const key=scope.userId+'|'+scope.mst;
+ let batch=pendingCloudMeta.get(key);
+ if(!batch){
+  batch={items:new Map(),timer:0};pendingCloudMeta.set(key,batch);
+  batch.timer=setTimeout(()=>{
+   pendingCloudMeta.delete(key);
+   if(!current())return;
+   void cloud.putMeta(scope,[...batch.items.values()],current,cloudSession).catch(()=>0);
+  },1500);
+ }
+ batch.items.set(cloud.identity(scope,row),{row,taxStatus,signedDay});
+}
 async function uploadCloudXml(cloud,scope,detail,current){
  if(!cloud||!current()||!validOriginalXml(detail))return false;
  try{return await cloud.upload(scope,detail.xml,current,cloudSession)}catch{return false}
@@ -1315,6 +1337,7 @@ function syncCloudXml(cloud,scope,row,epoch,current,checkEnrollment){
    }
    if(!current())return null;
    const cloudUnsynced=!neverEnrolled&&!restored&&(!persisted||persisted===detail)&&validOriginalXml(detail)&&!await uploadCloudXml(cloud,scope,detail,current);
+   if(!neverEnrolled&&!cloudUnsynced&&validOriginalXml(detail))try{queueCloudMeta(cloud,scope,row,restored||detail,current)}catch{}
    return current()?{detail:persisted||detail,saved:!!persisted,cloudUnsynced}:null;
   })().finally(()=>pendingCloudXml.delete(key));
   pendingCloudXml.set(key,pending);

@@ -121,3 +121,24 @@ test('Cloud replace tries the exact revision only on conflict', async () => {
   assert.equal(ok, true);
   assert.deepEqual(calls, [['0', null], ['1', '1'], ['2', '1']]);
 });
+
+test('Cloud metadata is sent in batches and read back from manifest/catalog items', async () => {
+  const src = await readFile(new URL('../docs/web/cloud-xml-sync.js', import.meta.url), 'utf8');
+  const calls = [];
+  const window = {};
+  const ctx = {window, crypto, URLSearchParams, AbortSignal, TextDecoder, Intl, Uint8Array, Response,
+    fetch: async (url, options) => {
+      const params = new URL(url, 'https://x.invalid').searchParams;
+      calls.push([options.method, params.get('view'), JSON.parse(options.body).items]);
+      return Response.json({stored: JSON.parse(options.body).items.length});
+    }};
+  new Function(...Object.keys(ctx), src)(...Object.values(ctx));
+  const scope = {userId: 'u', mst: '0312345678'};
+  const row = n => ({kind: 'purchase', form: 'hddt', khmshdon: '1', khhdon: 'C26TAA', shdon: String(n), nbmst: '0109876543', nmmst: scope.mst});
+  const items = Array.from({length: 150}, (_, n) => ({row: row(n + 1), taxStatus: 1, signedDay: '2026-11-05'}));
+  items.push({row: row(999), taxStatus: 500}, {row: {kind: 'bad'}, taxStatus: 1});
+  const stored = await window.AutoTaxCloudXml.putMeta(scope, items, () => true, async () => ({user: {id: 'u'}, access_token: 't'}));
+  assert.equal(stored, 150);
+  assert.deepEqual(calls.map(c => [c[0], c[1], c[2].length]), [['POST', 'meta', 100], ['POST', 'meta', 50]]);
+  assert.deepEqual(Object.keys(calls[0][2][0]).sort(), ['identity', 'signedDay', 'taxStatus']);
+});

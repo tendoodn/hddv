@@ -140,6 +140,13 @@
     invoiceKey(row, mst);
     return row;
   }
+  // Tax status / signed day kept by Cloud for each invoice (not inside the XML).
+  function cloudMeta(item) {
+    const meta = {};
+    if (Number.isInteger(item?.taxStatus) && item.taxStatus >= 0 && item.taxStatus <= 99) meta.taxStatus = item.taxStatus;
+    if (catalogDay(item?.signedDay)) meta.signedDay = item.signedDay;
+    return meta;
+  }
   async function manifest(scope, after, current, getSession) {
     const params = new URLSearchParams({mst: scope.mst, view: 'manifest', after: String(after)});
     const response = await request(scope, current, getSession, params, {method: 'GET'});
@@ -160,7 +167,7 @@
         throw error('Danh sách XML Cloud không hợp lệ.', 'cloud_integrity');
       cursor = item.seq;
       const row = rowFromStoredIdentity(item.identity, scope.mst);
-      return {row, sha256: item.sha256, seq: item.seq};
+      return {row, sha256: item.sha256, seq: item.seq, meta: cloudMeta(item)};
     });
     if (page.next !== cursor) throw error('Vị trí tải tiếp XML Cloud không hợp lệ.', 'cloud_integrity');
     return {entries, next: cursor, more: page.more, source: page.source};
@@ -201,7 +208,8 @@
       if (compareCatalogPosition(next, position) <= 0) throw invalid();
       position = next;
       const {identity, sha256, seq, revision, issueDay} = item;
-      return {identity, sha256, seq, revision, row: {...rowFromStoredIdentity(identity, scope.mst), issueDay}};
+      return {identity, sha256, seq, revision, meta: cloudMeta(item),
+        row: {...rowFromStoredIdentity(identity, scope.mst), issueDay, ...cloudMeta(item)}};
     });
     if (page.more) {
       const next = catalogCursor(page.next);
@@ -217,7 +225,7 @@
     let page = await manifest(scope, after, current, getSession);
     if (after && page.source !== checkpoint.source) page = await manifest(scope, 0, current, getSession);
     let restored = 0;
-    for (const {row, sha256, seq} of page.entries) {
+    for (const {row, sha256, seq, meta} of page.entries) {
       const cached = await cache.getXml(scope, row, {matchLegacyIdentity: true});
       checkScope(current);
       const version=cached?.diagnostics;
@@ -225,6 +233,7 @@
       const detail = await restore(scope, row, current, getSession, parse, {sha256, source: page.source});
       checkScope(current);
       if (detail) Object.assign(detail.diagnostics, {cloudSeq: seq, cloudSource: page.source});
+      if (detail && Object.keys(meta).length) detail.cloudMeta = meta;
       if (!detail || !await cache.put(scope, row, detail, checkpoint))
         throw error('Chưa lưu được XML Cloud trên thiết bị.', 'cloud_unavailable');
       restored++;
@@ -278,6 +287,29 @@
       return !!receipt && receipt.sha256 === sha && Number.isSafeInteger(receipt.revision) && receipt.revision > 0;
     }
     return false;
+  }
+  // Send Tax status + signed day for invoices already stored on Cloud (best effort,
+  // batches of 100). The Worker ignores identities it does not hold.
+  async function putMeta(scope, items, current, getSession) {
+    const clean = [];
+    for (const item of Array.isArray(items) ? items : []) {
+      let identity;
+      try { identity = JSON.stringify(invoiceKey(item.row, scope.mst)); } catch { continue; }
+      const meta = cloudMeta(item);
+      if (Object.keys(meta).length) clean.push({identity, ...meta});
+    }
+    let stored = 0;
+    for (let index = 0; index < clean.length; index += 100) {
+      const params = new URLSearchParams({mst: scope.mst, view: 'meta'});
+      const response = await request(scope, current, getSession, params, {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({items: clean.slice(index, index + 100)}),
+      });
+      if (response.status !== 200) return stored;
+      stored += Number((await response.json().catch(() => null))?.stored) || 0;
+      checkScope(current);
+    }
+    return stored;
   }
   async function usage(scope, current, getSession) {
     if (!mstPattern.test(scope.mst)) throw error('Chọn mã số thuế để xem dung lượng.', 'cloud_identity_unavailable');
@@ -335,5 +367,5 @@
     return true;
   }
   const identity = (scope, row) => JSON.stringify(invoiceKey(row, scope.mst));
-  window.AutoTaxCloudXml = Object.freeze({identity, restore, upload, replace, recover, catalog, usage, openUsage, neverEnrolled});
+  window.AutoTaxCloudXml = Object.freeze({identity, restore, upload, replace, recover, catalog, putMeta, usage, openUsage, neverEnrolled});
 })();

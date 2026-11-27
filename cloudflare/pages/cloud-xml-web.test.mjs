@@ -459,6 +459,82 @@ test('reconnect bypasses recovery cooldown only after a transport error',async()
   }
 });
 
+function interruptedResponse(bytes,headers){
+  let started=false;
+  return new Response(new ReadableStream({pull(controller){
+    if(started){controller.error(new TypeError('Connection interrupted'));return;}
+    started=true;
+    controller.enqueue(bytes.subarray(0,5));
+  }}),{headers});
+}
+
+test('reconnect retries an interrupted manifest body but keeps invalid JSON in cooldown',async()=>{
+  const headers={'Content-Type':'application/json'};
+  for(const interrupted of [true,false]){
+    const broken=interrupted?interruptedResponse(new TextEncoder().encode('{"items":[]}'),headers):
+      new Response('{"items":', {headers});
+    let first=true;
+    const f=fixture({respond(){
+      if(first){first=false;return broken;}
+      return Response.json({items:[],next:0,more:false,source:manifestSource});
+    }});
+    const cache=f.context.window.AutoTaxInvoiceCache;
+    cache.getCloudCursor=async()=>null;
+    let cursor=null;
+    cache.putCloudCursor=async (_scope,next)=>{cursor=next;return true;};
+    f.api.initCloudXmlSource();
+    f.api.warmCloudXml();
+    await f.api.restoreFlight;
+    assert.equal(cursor,null);
+    f.events.get('online')();
+    await f.api.restoreFlight;
+    assert.deepEqual(f.calls,interrupted?['GET','GET']:['GET']);
+    assert.equal(cursor?.after,interrupted?0:undefined);
+  }
+});
+
+test('reconnect downloads only the XML left by an interrupted response body',async()=>{
+  const otherSerial='00000124',otherOriginal=new TextEncoder().encode('<HDon>Hóa đơn thử thứ hai</HDon>');
+  const otherDigest=createHash('sha256').update(otherOriginal).digest('hex');
+  const otherEntry={...manifestEntry,seq:11,sha256:otherDigest,
+    identity:manifestEntry.identity.replace('00000123',otherSerial)};
+  const requestKeys=[], originals=new Map();
+  let breakSecond=true,cursor=null;
+  const f=fixture({respond(url){
+    const params=new URL(url,'https://preview.invalid').searchParams;
+    const sha=params.get('sha256');
+    if(!sha){
+      requestKeys.push('manifest:'+params.get('after'));
+      return Response.json({items:[manifestEntry,otherEntry],next:11,more:false,source:manifestSource});
+    }
+    requestKeys.push(sha);
+    const headers={'Content-Type':'application/xml','X-XML-SHA256':sha,'X-XML-Source':manifestSource};
+    if(sha===otherDigest&&breakSecond){breakSecond=false;return interruptedResponse(otherOriginal,headers);}
+    return new Response(sha===digest?original:otherOriginal,{headers});
+  }});
+  f.context.HDDT.invoiceFromXml=xml=>({head:{...row,shdon:xml.includes('thứ hai')?otherSerial:'00000123'}});
+  const cache=f.context.window.AutoTaxInvoiceCache, put=cache.put;
+  cache.getCloudCursor=async()=>cursor;
+  cache.getXml=async (_scope,invoice)=>originals.get(invoice.shdon);
+  cache.put=async (active,invoice,detail)=>{
+    originals.set(invoice.shdon,detail);
+    return put(active,invoice,detail);
+  };
+  cache.putCloudCursor=async (_scope,next)=>{cursor=next;return true;};
+  f.api.initCloudXmlSource();
+  f.api.warmCloudXml();
+  await f.api.restoreFlight;
+  assert.equal(cursor,null);
+  assert.equal(originals.size,1);
+  f.events.get('online')();
+  await f.api.restoreFlight;
+  assert.deepEqual(requestKeys,['manifest:0',digest,otherDigest,'manifest:0',otherDigest]);
+  assert.equal(cursor.after,11);
+  assert.deepEqual(originals.get(otherSerial).xml,otherOriginal);
+  assert.equal(f.saved.length,2);
+  assert.equal(f.calls.includes('Tax'),false);
+});
+
 test('active MST changes cancel recovery before XML and cursor writes', async () => {
   let cursors = 0;
   const f = fixture({respond(url, _opts, app) {

@@ -911,7 +911,7 @@ if(mode==='staging'){
    if(after!==before)writeFileSync(p,after,'utf8');
   }
   const index=join(OUTPUT,'index.html'),html=readFileSync(index,'utf8');
-  const revision='20261127-cloud-xml-v13';
+  const revision='20261127-cloud-xml-v14';
   const pilot=html.replace(/(src="\.\/web\/(?:web|hddt-api|invoice-cache-v120)\.js\?v=)[^"]+/g,(_match,prefix)=>prefix+revision);
   writeFileSync(index,pilot.replace(/<\/head>/i,'<meta name="autotax-cloud-xml" content="staging">\n'+
    '<script src="/web/cloud-xml-sync.js?v='+revision+'"></script>\n</head>'),'utf8');

@@ -12,6 +12,8 @@
   const normalizedMst = value => text(value).replace(/^(\d{10})-(\d{3})$/, '$1$2');
   const number = value => text(value).replace(/^0+(?=\d)/, '');
   const error = (message, xmlState, status) => Object.assign(Error(message), {xmlState, status});
+  const connectionError = () => Object.assign(
+    error('Chưa kiểm tra được trạng thái XML Cloud.', 'cloud_unavailable'), {retryOnReconnect: true});
   function invoiceKey(row, mst) {
     const kind = text(row.kind), form = text(row.form), series = text(row.khhdon).toUpperCase();
     const seller = normalizedMst(row.nbmst), buyer = normalizedMst(row.nmmst);
@@ -34,7 +36,7 @@
     let length = 0;
     try {
       for (;;) {
-        const {done, value} = await reader.read();
+        const {done, value} = await reader.read().catch(() => { throw connectionError(); });
         if (done) break;
         length += value.byteLength;
         if (length > maxBytes) {
@@ -66,8 +68,7 @@
     } catch (cause) {
       checkScope(current);
       if (cause.xmlState) throw cause;
-      throw Object.assign(error('Chưa kiểm tra được trạng thái XML Cloud.', 'cloud_unavailable'),
-        {retryOnReconnect:true});
+      throw connectionError();
     }
   }
   async function restore(scope, row, current, getSession, parse, {sha256: expectedSha, source: expectedSource} = {}) {
@@ -141,8 +142,10 @@
     if ([401, 403].includes(response.status)) throw error('MST chưa có quyền Cloud.', 'cloud_denied', response.status);
     if (!response.ok || !/^application\/json(?:;|$)/i.test(response.headers.get('Content-Type') || ''))
       throw error('Chưa đọc được danh sách XML Cloud.', 'cloud_unavailable', response.status);
-    const page = await response.json().catch(() => null);
+    const body = await response.text().catch(() => { throw connectionError(); });
     checkScope(current);
+    let page;
+    try { page = JSON.parse(body); } catch { page = null; }
     let cursor = after;
     if (!page || !shaPattern.test(page.source || '') || typeof page.more !== 'boolean' ||
         !Array.isArray(page.items) || page.items.length > manifestSize ||

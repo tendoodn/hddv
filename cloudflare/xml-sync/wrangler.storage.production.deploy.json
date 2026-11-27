@@ -1,0 +1,45 @@
+{
+  "name": "autotax-xml-sync-production",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-11-26",
+  "workers_dev": false,
+  "preview_urls": false,
+  "vars": {
+    "CLOUD_ENVIRONMENT": "production",
+    "CLOUD_ENABLED": "production-approved",
+    "CLOUD_XML_CATALOG_ENABLED": "production-approved",
+    "CLOUD_XML_META_ENABLED": "production-approved",
+    "CLOUD_PURGE_ENABLED": "disabled"
+  },
+  "d1_databases": [
+    {
+      "binding": "INDEX",
+      "database_name": "autotax-xml-production",
+      "database_id": "7db035a8-c628-4219-b7b5-0602c2ee448a"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "XML_BUCKET",
+      "bucket_name": "autotax-xml-production"
+    }
+  ],
+  "services": [
+    {
+      "binding": "CLOUD_GRANTS",
+      "service": "autotax-xml-grants-production"
+    },
+    {
+      "binding": "XML_VALIDATOR",
+      "service": "autotax-xml-validator-production"
+    }
+  ],
+  "triggers": {
+    "crons": [
+      "17 * * * *"
+    ]
+  },
+  "//": "Deploy-ready production config (28/11/2026). Purge stays disabled until owner approval; then set CLOUD_PURGE_ENABLED=production-approved and secret SUPABASE_SERVICE_ROLE_KEY.",
+  "account_id": "a7f32d083f6d79e12e48bad0c74fb66f",
+  "keep_vars": true
+}

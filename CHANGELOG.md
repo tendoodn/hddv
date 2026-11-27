@@ -2,6 +2,24 @@
 
 Ghi theo phiên phát triển, mới nhất ở trên. Mỗi mục ghi commit đã kiểm thử trên remote.
 
+## 2026-11-27 (2) — TP Office: triển khai qua Worker TP chính thức (PR #162)
+
+Merge `603c88cb819eadc7f0cc2dce44424e87f219ddf8`. Commit mã đã kiểm thử `5f0cc3ac2512d57fae239984194f7b0e2ca76054`.
+
+### Sửa lỗi
+- Merge #161 không làm đổi `/tp`: `/tp` được phục vụ bởi Worker `tp-office-origin` sau gateway, còn bộ build của Worker chỉ có trên `feature/tp-cloudflare-isolation`. Nay bộ build nằm trong `main` (`cloudflare/tp-standalone`).
+- `docs/tp/app.js`: khách chưa có phiên (`AuthSessionMissingError`) được coi là đã đăng xuất (từ nhánh isolation, bản production đã dùng).
+
+### Thêm
+- `functions/tp/_files`: `TP_R2_READ_ONLY=true` trả 503 cho ghi/xóa khi chuyển kho.
+- Origin và gateway giữ `Cache-Control: public, max-age=31536000, immutable` cho thư viện `/tp/vendor/*`; mọi phản hồi TP khác vẫn `no-store`.
+- `keep_vars` trong `wrangler.origin.jsonc` / `wrangler.gateway.jsonc` để triển khai không xóa biến trên dashboard.
+- `tp-standalone/build.mjs` kiểm SHA-256 thư viện và bản OpenCV không dùng eval.
+- `tests/tp-scanner/origin-server.mjs`: chạy kiểm thử trình duyệt qua `origin.mjs` (`TP_TARGET=origin`).
+
+### Kiểm thử
+- Qua `origin.mjs` 81/81; chế độ Pages 81/81; `tp-office.test.mjs` 11/11; `build.test.mjs` 68/68; `standalone.test.mjs` 2/2.
+
 ## 2026-11-27 — TP Office: scan CCCD/GPKD và PDF đối chiếu (PR #161)
 
 Nhánh `feat/tp-scan-comparison-pdf`. Commit mã đã kiểm thử: `c94cbce15f87f4d33cbd2056f823c8fb2f3917fe`.

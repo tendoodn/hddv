@@ -1,5 +1,9 @@
 # Nhật ký AutoTax Cloud XML
 
+## 2026-11-27 · Phát hành Web Cloud XML theo từng MST
+
+- Đã triển khai Web và ba Worker riêng, giữ kiểm quyền trực tiếp và dung lượng 1 GB theo MST. Kích hoạt cho MST đầu tiên do chủ dự án chỉ định. Cờ build mặc định tắt và production bật qua cấu hình Pages. Gói tra cứu hiện hành và luồng PDF tiếp tục hoạt động, checkout XML chưa mở. [Checkpoint](CHECKPOINT.md) · [Kết quả thử](TEST-RESULTS.md)
+
 ## 2026-11-27 · Kiểm quyền Cloud theo MST trên staging thật
 
 - Nghiệm thu cờ eligibility staging riêng và phiên Auth thật với tài khoản giả lập. Hạn mức kiểm quyền tách khỏi hạn mức XML. Đã đóng lượt thử và ghi bằng chứng HTTP, SQL, hồi quy PDF cùng kết quả hai thiết bị. [Checkpoint](CHECKPOINT.md) · [Kết quả thử](TEST-RESULTS.md) · [Commit mã](https://github.com/tendoodn/hddv/commit/19f308caf5883d6f343d1e2e2f96f9fcfecaf1bf)

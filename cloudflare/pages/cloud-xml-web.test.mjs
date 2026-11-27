@@ -21,8 +21,10 @@ const missing = () => Response.json({error: 'not_found'}, {status: 404});
 
 function fixture({enabled = true, respond = () => cloudHit(), cached = null, wrongHead = false,
   source = 'local', preferenceOwner = scope.userId} = {}) {
-  const calls = [], saved = [], window = {};
+  const calls = [], saved = [], events = new Map();
+  const window = {navigator:{onLine:true},addEventListener:(name,handler)=>events.set(name,handler)};
   const restoreStatus={hidden:true,textContent:''};
+  const sourceControls = {cloudXmlSourceField:{hidden:true},cloudXmlSource:{addEventListener(){}}};
   const cache = {get: async () => cached, getXml: async () => cached,
     lookupXml: async (activeScope, item) => {
       const detail = await cache.getXml(activeScope, item);
@@ -37,7 +39,8 @@ function fixture({enabled = true, respond = () => cloudHit(), cached = null, wro
     stopped: false, busy: false, details: new Map(), selectedMode: 'mst',
     profileAllowedMsts: [scope.mst], sharedAllowedMsts: [],
     client: {auth: {getSession: async () => ({data: {session: {user: {id: scope.userId}, access_token: 'fixture-token'}}})}},
-    document: {querySelector: () => enabled ? {} : null, dispatchEvent: () => {},
+    $: id => sourceControls[id],
+    document: {querySelector: () => enabled ? {} : null, dispatchEvent: () => {}, addEventListener: () => {},
       getElementById: id => id==='cloudXmlRestoreStatus'?restoreStatus:null},
     localStorage: {getItem: key => key === 'autotax-cloud-xml-source-v1:' + preferenceOwner ? source : null},
     CustomEvent: class {},
@@ -54,8 +57,8 @@ function fixture({enabled = true, respond = () => cloudHit(), cached = null, wro
     },
   };
   runInNewContext(read('cloud-xml-sync.js'), context);
-  const api = runInNewContext(detailCode + '\n({primeInvoiceXml,loadDetails,warmCloudXml,get restoreFlight(){return cloudRestoreRun?.flight}})', context);
-  return {api, saved, calls, context, restoreStatus};
+  const api = runInNewContext(detailCode + '\n({primeInvoiceXml,loadDetails,initCloudXmlSource,warmCloudXml,get restoreFlight(){return cloudRestoreRun?.flight}})', context);
+  return {api, saved, calls, context, restoreStatus, events};
 }
 
 for (const flow of ['primeInvoiceXml', 'loadDetails']) {
@@ -402,6 +405,58 @@ test('the Web pilot labels a warm, denied or disabled XML recovery without anoth
   off.api.warmCloudXml();
   assert.equal(off.restoreStatus.hidden,true);
   assert.deepEqual(off.calls,[]);
+});
+
+test('the Web pilot starts one recovery when an offline device reconnects',async()=>{
+  const f=fixture({respond(url){
+    if(url.includes('view=manifest'))return manifestPage();
+    const response=cloudHit();
+    response.headers.set('X-XML-Source',manifestSource);
+    return response;
+  }});
+  const cache=f.context.window.AutoTaxInvoiceCache;
+  let cursor=null;
+  cache.getCloudCursor=async()=>cursor;
+  cache.putCloudCursor=async (_scope,next)=>{cursor=next;return true;};
+  const {navigator}=f.context.window;
+  f.api.initCloudXmlSource();
+  navigator.onLine=false;
+  f.api.warmCloudXml();
+  assert.equal(f.api.restoreFlight,undefined);
+  assert.deepEqual(f.calls,[]);
+  navigator.onLine=true;
+  f.events.get('online')();
+  f.events.get('online')();
+  await f.api.restoreFlight;
+  f.events.get('online')();
+  assert.deepEqual(f.calls,['GET','GET']);
+  assert.equal(f.saved.length,1);
+  assert.equal(cursor.after,10);
+  assert.equal(f.restoreStatus.textContent,'Đã xác nhận 1 XML trên thiết bị.');
+});
+
+test('reconnect bypasses recovery cooldown only after a transport error',async()=>{
+  for(const outcome of ['transport','transport-repeated',403,503]){
+    let attempts=0;
+    const f=fixture({respond(){
+      if(outcome==='transport-repeated')throw new TypeError('Still disconnected');
+      if(attempts++>0)return Response.json({items:[],next:10,more:false,source:manifestSource});
+      if(outcome==='transport')throw new TypeError('Network disconnected');
+      return new Response(null,{status:outcome});
+    }});
+    const cache=f.context.window.AutoTaxInvoiceCache;
+    cache.getCloudCursor=async()=>({after:10,source:manifestSource});
+    cache.putCloudCursor=async()=>true;
+    f.api.initCloudXmlSource();
+    f.api.warmCloudXml();
+    await f.api.restoreFlight;
+    f.events.get('online')();
+    f.events.get('online')();
+    await f.api.restoreFlight;
+    f.events.get('online')();
+    assert.deepEqual(f.calls,typeof outcome==='string'?['GET','GET']:['GET']);
+    assert.equal(f.saved.length,0);
+  }
 });
 
 test('active MST changes cancel recovery before XML and cursor writes', async () => {

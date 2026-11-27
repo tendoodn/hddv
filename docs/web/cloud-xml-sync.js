@@ -66,7 +66,8 @@
     } catch (cause) {
       checkScope(current);
       if (cause.xmlState) throw cause;
-      throw error('Chưa kiểm tra được trạng thái XML Cloud.', 'cloud_unavailable');
+      throw Object.assign(error('Chưa kiểm tra được trạng thái XML Cloud.', 'cloud_unavailable'),
+        {retryOnReconnect:true});
     }
   }
   async function restore(scope, row, current, getSession, parse, {sha256: expectedSha, source: expectedSource} = {}) {

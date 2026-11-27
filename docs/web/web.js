@@ -1060,6 +1060,7 @@ function initCloudXmlSource(){
  });
  for(const event of ['autotax-web-user-ready','autotax-plan-status','autotax-lite-busy'])document.addEventListener(event,refresh);
  for(const input of [$('mstFree'),$('mst')].filter(Boolean))input.addEventListener('change',refresh);
+ window.addEventListener('online',()=>warmCloudXml(true));
  refresh();
 }
 function renderCloudRestoreStatus(scope){
@@ -1071,7 +1072,7 @@ function renderCloudRestoreStatus(scope){
  label.hidden=!message;
 }
 const cloudSession=async()=> (await client.auth.getSession()).data?.session;
-function warmCloudXml(){
+function warmCloudXml(reconnected=false){
  const scope=localSearchScope(currentSearchMst()),{mst,userId}=scope,epoch=detailEpoch;
  const key=cloudRestoreKey(scope);
  if(!userId||selectedMode!=='mst'||!profileAllowedMsts.includes(mst)||sharedAllowedMsts.includes(mst)){
@@ -1082,9 +1083,11 @@ function warmCloudXml(){
  const cache=window.AutoTaxInvoiceCache;
  if(!window.AutoTaxCloudXml?.recover||!cache?.getCloudCursor)return;
  const cloud=cloudXml();
- if(!cloud||busy||document.hidden||cloudRestorePaused===key)return;
+ if(!cloud||busy||document.hidden||window.navigator.onLine===false||cloudRestorePaused===key)return;
  const previous=cloudRestoreRun,now=Date.now();
- if(previous?.key===key&&(previous.flight||now<previous.retryAt))return;
+ const earlyRetry=previous?.key===key&&now<previous.retryAt;
+ if(previous?.key===key&&(previous.flight||
+    (earlyRetry&&!(reconnected&&previous.retryOnReconnect))))return;
  const run={key,retryAt:now+45000,flight:null,status:'Đang kiểm tra XML Cloud…'};
  cloudRestoreRun=run;
  renderCloudRestoreStatus(scope);
@@ -1100,6 +1103,7 @@ function warmCloudXml(){
   if(!current()){run.status='';return;}
   const denied=error.xmlState==='cloud_denied';
   if(denied)run.retryAt=Date.now()+5*60000;
+  run.retryOnReconnect=!earlyRetry&&error.retryOnReconnect===true;
   run.status=denied?'MST này chưa có quyền khôi phục XML Cloud.':'Chưa kiểm tra xong XML Cloud.';
  }).finally(()=>{
   run.flight=null;

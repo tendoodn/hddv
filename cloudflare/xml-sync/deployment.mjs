@@ -20,3 +20,8 @@ export function cloudEligibilityEnabled(env) {
   return approval==='production-approved' ||
     (approval==='staging-approved' && env.CLOUD_XML_ELIGIBILITY_STAGING===approval);
 }
+
+// Supabase sessions can carry account profile metadata in JWT claims.
+export function validCloudAuthorization(value) {
+  return /^Bearer [A-Za-z0-9_.-]{1,16384}$/.test(value ?? '');
+}

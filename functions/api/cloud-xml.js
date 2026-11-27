@@ -1,4 +1,5 @@
 import {parseCatalogQuery} from '../../cloudflare/xml-sync/catalog.mjs';
+import {validCloudAuthorization} from '../../cloudflare/xml-sync/deployment.mjs';
 
 const reply = (error, status) => Response.json({error}, {
   status,
@@ -21,7 +22,7 @@ export async function onRequest({request, env}) {
   const method = request.method;
   if (method !== 'GET' && method !== 'PUT') return reply('method_not_allowed', 405);
   const authorization = request.headers.get('Authorization') || '';
-  if (!/^Bearer [A-Za-z0-9_.-]{1,8192}$/.test(authorization)) return reply('unauthorized', 401);
+  if (!validCloudAuthorization(authorization)) return reply('unauthorized', 401);
   const mst = url.searchParams.get('mst') || '';
   const identity = url.searchParams.get('identity') || '';
   const sha256 = url.searchParams.get('sha256');

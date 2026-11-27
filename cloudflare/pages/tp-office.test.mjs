@@ -331,7 +331,7 @@ test('PDF nhanh is generated from /pdf with local libraries and the TP add-on', 
 
 test('TP record table merges status/date and CCCD sides; mobile uses compact record cards',()=>{
  const app=read('docs/tp/app.js'),css=read('docs/tp/style.css'),comparison=read('docs/tp/comparison.js');
- assert.match(app,/record-table/);assert.match(app,/record-cccd/);assert.match(app,/view\('cccd_front','CCCD mặt trước','Xem MT'\)\+view\('cccd_back','CCCD mặt sau','Xem MS'\)/);
+ assert.match(app,/record-table/);assert.match(app,/record-cccd/);assert.match(app,/view\('cccd_front','CCCD mặt trước','CCCD MT'\)\+view\('cccd_back','CCCD mặt sau','CCCD MS'\)/);
  assert.match(app,/record-status[\s\S]*r\.connected_at/);assert.match(css,/\.record-table tr\{display:grid/);
  assert.match(comparison,/Trước xử lý \(ảnh gốc\)/);assert.match(comparison,/Sau xử lý/);assert.match(comparison,/beforeFigure\.hidden=!wideReview\.matches/);
 });
@@ -516,7 +516,7 @@ test('TP account controls are in the sidebar without legacy header or toggle',()
 test('TP document cells use compact clickable labels on both screen sizes',()=>{
  const app=read('docs/tp/app.js'),css=read('docs/tp/style.css');
  const row=app.slice(app.indexOf('function row(r)'),app.indexOf('const table='));
- assert.match(row,/view\('cccd_front','CCCD mặt trước','Xem MT'\)\+view\('cccd_back','CCCD mặt sau','Xem MS'\)/);
+ assert.match(row,/view\('cccd_front','CCCD mặt trước','CCCD MT'\)\+view\('cccd_back','CCCD mặt sau','CCCD MS'\)/);
  assert.match(row,/view\('gpkd','GPKD','Xem<br>GPKD'\)/);
  assert.match(row,/>PDF CCCD<\/button>/);assert.match(row,/>PDF GPKD<\/button>/);
  assert.match(css,/\.record-table \.document-cell::before\{display:none\}/);
@@ -543,4 +543,14 @@ test('TP silent restore has no intermediate session screen and keeps authenticat
  assert.match(app,/auth.getSession\(\)/);assert.match(app,/auth.getUser\(\)/);
  assert.match(app,/authRetryTimer=setTimeout\(\(\)=>\{void reload\(\)\},5000\)/);
  assert.match(app,/persistSession:true,autoRefreshToken:true/);
+});
+
+test('TP sidebar keeps scroll access without a visible scrollbar and attaches edge control',()=>{
+ const css=read('docs/tp/style.css'),app=read('docs/tp/app.js');
+ assert.match(css,/\.sidebar\{position:sticky;top:0;width:100%;min-width:0;[^}]*overflow-y:auto;[^}]*scrollbar-width:none;scrollbar-gutter:auto/);
+ assert.match(css,/\.sidebar::-webkit-scrollbar\{display:none;width:0;height:0\}/);
+ assert.match(css,/left:calc\(var\(--tp-side-edge\) - 4px\)/);
+ assert.match(css,/left:calc\(var\(--tp-drawer-width\) - 4px\)/);
+ assert.match(app,/view\('cccd_front','CCCD mặt trước','CCCD MT'\)/);
+ assert.match(app,/view\('cccd_back','CCCD mặt sau','CCCD MS'\)/);
 });

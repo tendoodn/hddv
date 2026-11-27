@@ -1,0 +1,18 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {LIMIT_BYTES,MAX_XML_BYTES,invoiceIdentity,assertGrant,planUpload} from './policy.mjs';
+const mst='0123456789',subject='fixture-user',hash='a'.repeat(64);
+const grant={subject,mst,vaultId:'fixture-vault',active:true,expiresAt:200,operations:['read','write']};
+const identity=invoiceIdentity({kind:'purchase',form:'hddt',khmshdon:1,khhdon:'C26TAA',shdon:'001',nbmst:'0987654321',nmmst:mst});
+const input={grant,subject,mst,now:100,identity,sha256:hash,compressedBytes:100,rawBytes:300,usedBytes:0,reservedBytes:0,currentRevision:0,currentHash:null,expectedRevision:0,globalUsedBytes:0,globalReservedBytes:0,globalLimitBytes:LIMIT_BYTES};
+test('valid upload reserves compressed size',()=>assert.equal(planUpload(input).reserve,100));
+test('wrong account, MST, expired or revoked grant denied',()=>{for(const x of [{subject:'other'},{mst:'1234567890'},{now:200},{grant:{...grant,active:false}}])assert.throws(()=>planUpload({...input,...x}),/cloud_access_denied/)});
+test('read-only share cannot upload',()=>assert.throws(()=>planUpload({...input,grant:{...grant,operations:['read']}}),/cloud_access_denied/));
+test('same hash is idempotent',()=>assert.equal(planUpload({...input,currentRevision:1,currentHash:hash}).action,'unchanged'));
+test('stale revision conflicts without overwrite',()=>assert.equal(planUpload({...input,currentRevision:1,currentHash:'b'.repeat(64)}).action,'conflict'));
+test('same vault existing object needs no additional bytes',()=>assert.equal(planUpload({...input,existingObject:true}).reserve,0));
+test('per MST reservations included in quota',()=>assert.equal(planUpload({...input,usedBytes:LIMIT_BYTES-100,reservedBytes:1}).action,'quota'));
+test('global cap blocks upload',()=>assert.equal(planUpload({...input,globalLimitBytes:99}).action,'quota'));
+test('near-full warning',()=>assert.equal(planUpload({...input,usedBytes:900_000_000}).warning,true));
+test('oversize invalid hash and empty payload rejected',()=>{for(const x of [{rawBytes:MAX_XML_BYTES+1},{sha256:'bad'},{compressedBytes:0}])assert.throws(()=>planUpload({...input,...x}),/invalid_xml/)});
+test('identities distinguish form, parties and invoice number',()=>{const r={kind:'purchase',form:'hddt',khmshdon:1,khhdon:'C26TAA',shdon:'001',nbmst:'0987654321',nmmst:mst};assert.notEqual(invoiceIdentity(r),invoiceIdentity({...r,form:'mtt'}));assert.notEqual(invoiceIdentity(r),invoiceIdentity({...r,nbmst:'1234567890'}));assert.notEqual(invoiceIdentity(r),invoiceIdentity({...r,shdon:'002'}))});

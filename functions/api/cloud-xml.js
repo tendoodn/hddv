@@ -1,0 +1,92 @@
+import {parseCatalogQuery} from '../../cloudflare/xml-sync/catalog.mjs';
+
+const reply = (error, status) => Response.json({error}, {
+  status,
+  headers: {'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff'},
+});
+
+export async function onRequest({request, env}) {
+  const url = new URL(request.url);
+  const production = ['tracuuhoadon.top', 'www.tracuuhoadon.top'].includes(url.hostname);
+  const approval = production ? 'production-approved' : 'staging-approved';
+  const approvedOrigin = production
+    ? [url.origin, 'https://tracuuhoadon.top'].includes(env.CLOUD_XML_WEB_ORIGIN) && url.origin === 'https://' + url.hostname
+    : url.origin === env.CLOUD_XML_WEB_ORIGIN;
+  if (env.CLOUD_XML_WEB_ENABLED !== approval || !env.CLOUD_XML_STORAGE ||
+      !approvedOrigin) {
+    return reply('cloud_web_disabled', 503);
+  }
+  const origin = request.headers.get('Origin');
+  if (origin && origin !== url.origin) return reply('origin_not_allowed', 403);
+  const method = request.method;
+  if (method !== 'GET' && method !== 'PUT') return reply('method_not_allowed', 405);
+  const authorization = request.headers.get('Authorization') || '';
+  if (!/^Bearer [A-Za-z0-9_.-]{1,8192}$/.test(authorization)) return reply('unauthorized', 401);
+  const mst = url.searchParams.get('mst') || '';
+  const identity = url.searchParams.get('identity') || '';
+  const sha256 = url.searchParams.get('sha256');
+  const source = url.searchParams.get('source');
+  const after = url.searchParams.get('after');
+  const view = url.searchParams.get('view');
+  const usage = view === 'usage';
+  const manifest = view === 'manifest';
+  const catalog = view === 'catalog';
+  const eligibility = view === 'eligibility' && (production ||
+    (url.origin === 'https://feature-cloud-xml-sync.autotax-xml-staging.pages.dev' &&
+     env.CLOUD_XML_ELIGIBILITY_STAGING === approval));
+  if (catalog && (production || env.CLOUD_XML_CATALOG_WEB_ENABLED !== 'staging-approved')) {
+    return reply('cloud_catalog_disabled', 503);
+  }
+  const period = catalog ? parseCatalogQuery(url.searchParams) : null;
+  if (!/^(?:\d{10}|\d{12}|\d{13})$/.test(mst) ||
+      (view !== null && ((!usage && !manifest && !catalog && !eligibility) || method !== 'GET' || url.searchParams.has('identity') || sha256 !== null)) ||
+      (catalog && !period) ||
+      (after !== null && !catalog && (!manifest || !/^\d{1,16}$/.test(after) || !Number.isSafeInteger(Number(after)))) ||
+      (sha256 !== null && (method !== 'GET' || url.searchParams.has('identity') || !/^[a-f0-9]{64}$/.test(sha256))) ||
+      (source !== null && (sha256 === null || !/^[a-f0-9]{64}$/.test(source) || url.searchParams.getAll('source').length !== 1)) ||
+      (method === 'GET' && view === null && sha256 === null && (!identity || identity.length > 2048))) {
+    return reply('invalid_lookup', 400);
+  }
+  const operation = view || 'xml';
+  const target = new URL('https://internal' + (production ? '/production' : '') + '/v1/' + operation);
+  target.searchParams.set('mst', mst);
+  const headers = new Headers({Authorization: authorization});
+  const options = {method, headers, redirect: 'manual'};
+  if (method === 'GET') {
+    if (catalog) {
+      target.searchParams.set('from', period.from);
+      target.searchParams.set('to', period.to);
+      if (after !== null) target.searchParams.set('after', after);
+    } else if (manifest) {
+      target.searchParams.set('latest', '1');
+      if (after !== null) target.searchParams.set('after', after);
+    } else if (sha256 !== null) {
+      target.searchParams.set('sha256', sha256);
+      if (source !== null) target.searchParams.set('source', source);
+    }
+    else if (!usage && !eligibility) target.searchParams.set('identity', identity);
+  } else {
+    const type = request.headers.get('Content-Type') || '';
+    if (!/^application\/xml(?:;|$)/i.test(type) || request.headers.has('Content-Encoding')) {
+      return reply('invalid_content_type', 415);
+    }
+    headers.set('Content-Type', type);
+    headers.set('X-Expected-Revision', '0');
+    options.body = request.body;
+  }
+  try {
+    const response = await env.CLOUD_XML_STORAGE.fetch(target.href, options);
+    if (response.status >= 300 && response.status < 400) return reply('cloud_unavailable', 503);
+    if (production && response.headers.get('X-AutoTax-Cloud-Environment') !== 'production') {
+      return reply('cloud_unavailable', 503);
+    }
+    const output = new Headers({'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff'});
+    for (const name of ['Content-Type', 'X-XML-SHA256', 'X-XML-Sequence', 'X-XML-Source']) {
+      const value = response.headers.get(name);
+      if (value) output.set(name, value);
+    }
+    return new Response(response.body, {status: response.status, headers: output});
+  } catch {
+    return reply('cloud_unavailable', 503);
+  }
+}

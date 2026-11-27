@@ -1,0 +1,11 @@
+{
+  "name": "autotax-xml-validator-production",
+  "main": "validator.mjs",
+  "compatibility_date": "2026-11-26",
+  "workers_dev": false,
+  "preview_urls": false,
+  "vars": {
+    "CLOUD_ENVIRONMENT": "production",
+    "XML_VALIDATOR_ENABLED": "disabled"
+  }
+}

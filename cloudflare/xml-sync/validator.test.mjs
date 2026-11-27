@@ -1,0 +1,19 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import validator,{deriveInvoice} from './validator.mjs';
+const mst='0123456789',seller='0987654321';
+const xml=(series='C26TAA',buyer=mst,s=seller,number='00000123')=>'<HDon><DLHDon Id="fixture"><TTChung><KHMSHDon>1</KHMSHDon><KHHDon>'+series+'</KHHDon><SHDon>'+number+'</SHDon><NLap>2026-11-25</NLap></TTChung><NDHDon><NBan><MST>'+s+'</MST><Ten>Hàng &amp; hóa</Ten></NBan><NMua><MST>'+buyer+'</MST></NMua><DSHHDVu/><TToan/></NDHDon></DLHDon></HDon>';
+const parse=(s,m=mst)=>deriveInvoice(new TextEncoder().encode(s),m);
+test('purchase identity and issue date come from exact paths, preserving invoice number and MST leading zeros',()=>assert.deepEqual(parse(xml()),{kind:'purchase',form:'hddt',khmshdon:'1',khhdon:'C26TAA',shdon:'00000123',nbmst:seller,nmmst:mst,issueDay:'2026-11-25'}));
+test('machine receipt derives form from actual series',()=>assert.equal(parse(xml('C26MAA')).form,'mtt'));
+test('sold invoice may have no buyer MST; branch MST normalized',()=>{assert.equal(parse(xml('C26TAA','',mst)).kind,'sold');assert.equal(parse(xml('C26TAA','0123456789-001'),'0123456789001').nmmst,'0123456789001')});
+test('wrong party and ambiguous self invoice rejected',()=>{assert.throws(()=>parse(xml('C26TAA','1111111111')));assert.throws(()=>parse(xml('C26TAA',mst,mst)))});
+test('DTD, entity expansion, external entity and processing instruction blocked',()=>{for(const s of ['<!DOCTYPE HDon [<!ENTITY x SYSTEM "file:///fixture">]>'+xml(),'<!DOCTYPE HDon [<!ENTITY x "x">]>'+xml(),xml().replace('Hàng &amp; hóa','&unknown;'),'<?xml-stylesheet href="https://example.invalid/x"?>'+xml()])assert.throws(()=>parse(s))});
+test('malformed XML, duplicate attributes, invalid UTF8 and XML 1.1 rejected',()=>{for(const s of [xml().replace('</HDon>','</Bad>'),xml().replace('Id="fixture"','Id="fixture" Id="b"'),xml()+'<HDon/>','<?xml version="1.1"?>'+xml()])assert.throws(()=>parse(s));assert.throws(()=>deriveInvoice(new Uint8Array([255,254]),mst))});
+test('spoofed nested identity, duplicate fields, duplicate containers and namespace spoof denied',()=>{for(const s of [xml().replace('<MST>'+mst+'</MST>','<extra><MST>'+mst+'</MST></extra>'),xml().replace('<SHDon>00000123</SHDon>','<SHDon>00000123</SHDon><SHDon>1</SHDon>'),xml().replace('<TToan/>','<TToan/><TToan/>'),xml().replace('<NMua>','<NMua xmlns="urn:spoof">'),xml().replace('<HDon>','<HDon xmlns="urn:spoof">')])assert.throws(()=>parse(s))});
+test('unsupported series, impossible date, empty total container missing, HTML rejected',()=>{for(const s of [xml('C26ZAA'),xml().replace('2026-11-25','2026-02-30'),xml().replace('<TToan/>',''),'<html><body>invoice</body></html>'])assert.throws(()=>parse(s))});
+test('namespace-scoped signatures do not contribute identity',()=>assert.equal(parse(xml().replace('</HDon>','<DSCKS><ds:Signature xmlns:ds="http://www.w3.org/2000/09/xmldsig#"><ds:SignedInfo/></ds:Signature></DSCKS></HDon>')).nmmst,mst));
+test('depth and payload bounds',()=>{assert.throws(()=>parse(xml().replace('<DSHHDVu/>','<DSHHDVu>'+'<x>'.repeat(64)+'</x>'.repeat(64)+'</DSHHDVu>')));assert.throws(()=>deriveInvoice(new Uint8Array(5*1024*1024+1),mst))});
+test('HTTP service disabled by default and validates raw XML only',async()=>{const req=(body=xml(),type='application/xml')=>new Request('https://internal/validate',{method:'POST',headers:{'Content-Type':type,'X-AutoTax-MST':mst},body});assert.equal((await validator.fetch(req(),{})).status,503);const env={XML_VALIDATOR_ENABLED:'staging-approved'};assert.equal((await validator.fetch(req(),env)).status,200);assert.equal((await validator.fetch(req(xml(),'text/html'),env)).status,415);assert.equal((await validator.fetch(req('<HDon/>'),env)).status,400)});
+
+test('namespaced spoof alongside valid field rejected',()=>assert.throws(()=>parse(xml().replace('<SHDon>00000123</SHDon>','<x:SHDon xmlns:x="urn:spoof">1</x:SHDon><SHDon>00000123</SHDon>'))));

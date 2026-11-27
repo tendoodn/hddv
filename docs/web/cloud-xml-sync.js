@@ -1,0 +1,316 @@
+/* Web Cloud XML staging client. The Pages binding verifies rights on each request. */
+(() => {
+  'use strict';
+  const maxBytes = 5 * 1024 * 1024;
+  const endpoint = '/api/cloud-xml';
+  const mstPattern = /^(?:\d{10}|\d{12}|\d{13})$/;
+  const shaPattern = /^[a-f0-9]{64}$/;
+  const manifestSize = 8;
+  const catalogSize = 32;
+  const identityFields = ['kind', 'form', 'khmshdon', 'khhdon', 'shdon', 'nbmst', 'nmmst'];
+  const text = value => String(value ?? '').trim();
+  const normalizedMst = value => text(value).replace(/^(\d{10})-(\d{3})$/, '$1$2');
+  const number = value => text(value).replace(/^0+(?=\d)/, '');
+  const error = (message, xmlState, status) => Object.assign(Error(message), {xmlState, status});
+  const connectionError = () => Object.assign(
+    error('Chưa kiểm tra được trạng thái XML Cloud.', 'cloud_unavailable'), {retryOnReconnect: true});
+  function invoiceKey(row, mst) {
+    const kind = text(row.kind), form = text(row.form), series = text(row.khhdon).toUpperCase();
+    const seller = normalizedMst(row.nbmst), buyer = normalizedMst(row.nmmst);
+    const type = number(row.khmshdon), serial = number(row.shdon);
+    if (!['sold', 'purchase'].includes(kind) || !['hddt', 'mtt'].includes(form) ||
+        !/^[1-9]$/.test(type) || !/^[CK]\d{2}[TDLMNBGHX][A-Z]{2}$/.test(series) ||
+        (series[3] === 'M') !== (form === 'mtt') || !/^\d{1,8}$/.test(text(row.shdon)) ||
+        !mstPattern.test(seller) || (buyer && !mstPattern.test(buyer)) ||
+        (kind === 'sold' ? seller : buyer) !== mst) {
+      throw error('Chưa đủ định danh để kiểm tra XML Cloud.', 'cloud_identity_unavailable');
+    }
+    return [kind, form, type, series, serial, seller, buyer];
+  }
+  function checkScope(current) {
+    if (!current()) throw error('Phiên đọc XML đã thay đổi.', 'cloud_cancelled');
+  }
+  async function readBytes(response) {
+    if (!response.body) throw error('Cloud trả XML rỗng.', 'cloud_integrity');
+    const reader = response.body.getReader(), chunks = [];
+    let length = 0;
+    try {
+      for (;;) {
+        const {done, value} = await reader.read().catch(() => { throw connectionError(); });
+        if (done) break;
+        length += value.byteLength;
+        if (length > maxBytes) {
+          await reader.cancel();
+          throw error('XML Cloud vượt giới hạn 5 MB.', 'cloud_integrity');
+        }
+        chunks.push(value);
+      }
+    } finally { reader.releaseLock(); }
+    const bytes = new Uint8Array(length);
+    let offset = 0;
+    for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+    return bytes;
+  }
+  async function request(scope, current, getSession, params, options) {
+    checkScope(current);
+    const session = await getSession();
+    checkScope(current);
+    if (session?.user?.id !== scope.userId || !session.access_token) {
+      throw error('Phiên AutoTax Cloud không còn hợp lệ.', 'cloud_denied', 401);
+    }
+    try {
+      const response = await fetch(endpoint + '?' + params, {
+        ...options, headers: {...options.headers, Authorization: 'Bearer ' + session.access_token},
+        cache: 'no-store', credentials: 'same-origin', redirect: 'error', signal: AbortSignal.timeout(8000),
+      });
+      checkScope(current);
+      return response;
+    } catch (cause) {
+      checkScope(current);
+      if (cause.xmlState) throw cause;
+      throw connectionError();
+    }
+  }
+  async function restore(scope, row, current, getSession, parse, {sha256: expectedSha, source: expectedSource} = {}) {
+    const key = invoiceKey(row, scope.mst);
+    const params = new URLSearchParams(expectedSha ?
+      {mst: scope.mst, sha256: expectedSha, source: expectedSource} : {mst: scope.mst, identity: JSON.stringify(key)});
+    const response = await request(scope, current, getSession, params, {method: 'GET'});
+    if (!expectedSha && response.status === 403 && (await response.json().catch(() => null))?.error === 'cloud_never_enrolled') {
+      checkScope(current);
+      throw error('MST chưa từng có quyền XML Cloud.', 'cloud_never_enrolled', 403);
+    }
+    if (response.status === 404 && (await response.json().catch(() => null))?.error === 'not_found') {
+      checkScope(current);
+      return null;
+    }
+    if (response.status !== 200) {
+      if (expectedSha && response.status === 409 && (await response.json().catch(() => null))?.error === 'cloud_source_changed') {
+        checkScope(current);
+        throw error('Kho XML Cloud đã thay đổi. Vui lòng thử lại.', 'cloud_source_changed', 409);
+      }
+      const denied = [401, 403].includes(response.status);
+      throw error(denied ? 'Tài khoản chưa có quyền đọc XML Cloud cho MST này.' :
+        'Chưa xác minh được XML trên Cloud.', denied ? 'cloud_denied' : 'cloud_unavailable', response.status);
+    }
+    const sha = response.headers.get('X-XML-SHA256') || '';
+    const sequence = response.headers.get('X-XML-Sequence'), source = response.headers.get('X-XML-Source');
+    const versioned = !expectedSha && (sequence !== null || source !== null);
+    if (expectedSha && shaPattern.test(source || '') && source !== expectedSource)
+      throw error('Kho XML Cloud đã thay đổi. Vui lòng thử lại.', 'cloud_source_changed');
+    if (!shaPattern.test(sha) || (expectedSha && sha !== expectedSha) ||
+        (expectedSha && (!shaPattern.test(source || '') || sequence !== null)) ||
+        (versioned && (!/^[1-9]\d{0,15}$/.test(sequence || '') || !Number.isSafeInteger(Number(sequence)) ||
+          !shaPattern.test(source || ''))) ||
+        !/^application\/xml(?:;|$)/i.test(response.headers.get('Content-Type') || '')) {
+      throw error('Cloud trả thông tin kiểm tra XML không hợp lệ.', 'cloud_integrity');
+    }
+    try {
+      const bytes = await readBytes(response);
+      const digest = await crypto.subtle.digest('SHA-256', bytes);
+      const calculated = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+      if (!bytes.length || calculated !== sha) throw Error('digest');
+      const xml = new TextDecoder('utf-8', {fatal: true}).decode(bytes);
+      if (/<!\s*(?:DOCTYPE|ENTITY)/i.test(xml)) throw Error('declaration');
+      const invoice = parse(xml);
+      const actual = invoiceKey({...invoice.head, kind: row.kind, form: row.form}, scope.mst);
+      if ((expectedSha && text(invoice.head.shdon) !== text(row.shdon)) ||
+          actual.some((value, index) => value !== key[index] &&
+          !(!expectedSha && index === 6 && key[0] === 'sold' && !key[6]))) {
+        throw Error('identity');
+      }
+      checkScope(current);
+      return {...invoice, source: 'xml', xml: bytes, files: {'invoice.xml': bytes},
+        diagnostics: {xml: 'cloud_restored', cloudSha256: sha,
+          ...(versioned ? {cloudSeq:Number(sequence), cloudSource:source} : {})}};
+    } catch (cause) {
+      checkScope(current);
+      if (cause.xmlState) throw cause;
+      throw error('XML Cloud không vượt qua kiểm tra dữ liệu hóa đơn.', 'cloud_integrity');
+    }
+  }
+  function rowFromStoredIdentity(identity, mst) {
+    const invalid = () => error('Định danh XML Cloud không hợp lệ.', 'cloud_integrity');
+    if (typeof identity !== 'string' || identity.length > 2048) throw invalid();
+    let key;
+    try { key = JSON.parse(identity); } catch { throw invalid(); }
+    if (!Array.isArray(key) || key.length !== identityFields.length || key.some(part => typeof part !== 'string'))
+      throw invalid();
+    const row = Object.fromEntries(identityFields.map((field, index) => [field, key[index]]));
+    invoiceKey(row, mst);
+    return row;
+  }
+  async function manifest(scope, after, current, getSession) {
+    const params = new URLSearchParams({mst: scope.mst, view: 'manifest', after: String(after)});
+    const response = await request(scope, current, getSession, params, {method: 'GET'});
+    if ([401, 403].includes(response.status)) throw error('MST chưa có quyền Cloud.', 'cloud_denied', response.status);
+    if (!response.ok || !/^application\/json(?:;|$)/i.test(response.headers.get('Content-Type') || ''))
+      throw error('Chưa đọc được danh sách XML Cloud.', 'cloud_unavailable', response.status);
+    const body = await response.text().catch(() => { throw connectionError(); });
+    checkScope(current);
+    let page;
+    try { page = JSON.parse(body); } catch { page = null; }
+    let cursor = after;
+    if (!page || !shaPattern.test(page.source || '') || typeof page.more !== 'boolean' ||
+        !Array.isArray(page.items) || page.items.length > manifestSize ||
+        (page.more && page.items.length !== manifestSize))
+      throw error('Danh sách XML Cloud không hợp lệ.', 'cloud_integrity');
+    const entries = page.items.map(item => {
+      if (!Number.isSafeInteger(item?.seq) || item.seq <= cursor || !shaPattern.test(item?.sha256 || ''))
+        throw error('Danh sách XML Cloud không hợp lệ.', 'cloud_integrity');
+      cursor = item.seq;
+      const row = rowFromStoredIdentity(item.identity, scope.mst);
+      return {row, sha256: item.sha256, seq: item.seq};
+    });
+    if (page.next !== cursor) throw error('Vị trí tải tiếp XML Cloud không hợp lệ.', 'cloud_integrity');
+    return {entries, next: cursor, more: page.more, source: page.source};
+  }
+  function catalogCursor(value) {
+    const match = typeof value === 'string' && /^(\d{4}-\d{2}-\d{2})\.([1-9]\d{0,15})\.([a-f0-9]{64})$/.exec(value);
+    if (!match || !Number.isSafeInteger(Number(match[2]))) return null;
+    return {day: match[1], seq: Number(match[2]), scope: match[3]};
+  }
+  const catalogDay = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+    Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0,10) === value;
+  const compareCatalogPosition = (left, right) =>
+    left.day === right.day ? left.seq - right.seq : left.day < right.day ? -1 : 1;
+  async function catalog(scope, {from, to, after = null}, current, getSession) {
+    const invalid = () => error('Danh sách XML Cloud theo kỳ không hợp lệ.', 'cloud_integrity');
+    const start = after === null ? {day: from, seq: 0} : catalogCursor(after);
+    if (!catalogDay(from) || !catalogDay(to) || from > to || !start || !catalogDay(start.day) ||
+        start.day < from || start.day > to)
+      throw invalid();
+    const params = new URLSearchParams({mst: scope.mst, view: 'catalog', from, to});
+    if (after !== null) params.set('after', after);
+    const response = await request(scope, current, getSession, params, {method: 'GET'});
+    if ([401, 403].includes(response.status)) throw error('MST chưa có quyền Cloud.', 'cloud_denied', response.status);
+    if (!response.ok || !/^application\/json(?:;|$)/i.test(response.headers.get('Content-Type') || ''))
+      throw error('Chưa đọc được danh sách XML Cloud theo kỳ.', 'cloud_unavailable', response.status);
+    const page = await response.json().catch(() => null);
+    checkScope(current);
+    if (!page || page.coverage !== 'unknown' || typeof page.more !== 'boolean' ||
+        (!page.more && page.next !== null) || !Array.isArray(page.items) || page.items.length > catalogSize)
+      throw invalid();
+    let position = start;
+    const entries = page.items.map(item => {
+      if (!catalogDay(item?.issueDay) || item.issueDay < from || item.issueDay > to ||
+          !Number.isSafeInteger(item.seq) || item.seq < 1 ||
+          !Number.isSafeInteger(item.revision) || item.revision < 1 || !shaPattern.test(item.sha256 || ''))
+        throw invalid();
+      const next = {day: item.issueDay, seq: item.seq};
+      if (compareCatalogPosition(next, position) <= 0) throw invalid();
+      position = next;
+      const {identity, sha256, seq, revision, issueDay} = item;
+      return {identity, sha256, seq, revision, row: {...rowFromStoredIdentity(identity, scope.mst), issueDay}};
+    });
+    if (page.more) {
+      const next = catalogCursor(page.next);
+      if (!next || !catalogDay(next.day) || next.day < from || next.day > to ||
+          compareCatalogPosition(next, start) <= 0 || compareCatalogPosition(next, position) < 0 ||
+          (start.scope && next.scope !== start.scope)) throw invalid();
+    }
+    return {entries, next: page.next, more: page.more, coverage: page.coverage};
+  }
+  async function recover(scope, current, getSession, cache, parse) {
+    const checkpoint = await cache.getCloudCursor(scope);
+    const after = Number.isSafeInteger(checkpoint?.after) && checkpoint.after >= 0 ? checkpoint.after : 0;
+    let page = await manifest(scope, after, current, getSession);
+    if (after && page.source !== checkpoint.source) page = await manifest(scope, 0, current, getSession);
+    let restored = 0;
+    for (const {row, sha256, seq} of page.entries) {
+      const cached = await cache.getXml(scope, row, {matchLegacyIdentity: true});
+      checkScope(current);
+      const version=cached?.diagnostics;
+      if (version?.cloudSource===page.source && version.cloudSeq===seq && version.cloudSha256===sha256) continue;
+      const detail = await restore(scope, row, current, getSession, parse, {sha256, source: page.source});
+      checkScope(current);
+      if (detail) Object.assign(detail.diagnostics, {cloudSeq: seq, cloudSource: page.source});
+      if (!detail || !await cache.put(scope, row, detail, checkpoint))
+        throw error('Chưa lưu được XML Cloud trên thiết bị.', 'cloud_unavailable');
+      restored++;
+    }
+    checkScope(current);
+    if ((page.entries.length || page.source !== checkpoint?.source) &&
+        !await cache.putCloudCursor(scope, {after: page.next, source: page.source}, checkpoint))
+      throw error('Chưa lưu được vị trí tải tiếp XML Cloud.', 'cloud_unavailable');
+    return {restored, more: page.more};
+  }
+  async function neverEnrolled(scope, current, getSession) {
+    const params = new URLSearchParams({mst: scope.mst, view: 'eligibility'});
+    const response = await request(scope, current, getSession, params, {method:'GET'});
+    const result = response.status === 403 && (await response.json().catch(() => null))?.error === 'cloud_never_enrolled';
+    checkScope(current);
+    return result;
+  }
+  async function upload(scope, bytes, current, getSession) {
+    if (!(bytes instanceof Uint8Array) || !bytes.length || bytes.length > maxBytes) return false;
+    const params = new URLSearchParams({mst: scope.mst});
+    const sha = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), byte => byte.toString(16).padStart(2, '0')).join('');
+    checkScope(current);
+    const response = await request(scope, current, getSession, params, {
+      method: 'PUT', headers: {'Content-Type': 'application/xml'}, body: bytes,
+    });
+    if (![200, 201].includes(response.status) || !/^application\/json(?:;|$)/i.test(response.headers.get('Content-Type') || '')) return false;
+    const receipt = await response.json().catch(() => null);
+    checkScope(current);
+    return !!receipt && receipt.sha256 === sha && Number.isSafeInteger(receipt.revision) && receipt.revision > 0 &&
+      ((response.status === 201 && receipt.state === 'ready') || (response.status === 200 && receipt.state === 'unchanged'));
+  }
+  async function usage(scope, current, getSession) {
+    if (!mstPattern.test(scope.mst)) throw error('Chọn mã số thuế để xem dung lượng.', 'cloud_identity_unavailable');
+    const params = new URLSearchParams({mst: scope.mst, view: 'usage'});
+    const response = await request(scope, current, getSession, params, {method: 'GET'});
+    if ([401, 403].includes(response.status))
+      throw error('Tài khoản chưa có quyền Cloud cho mã số thuế này.', 'cloud_denied', response.status);
+    if (response.status !== 200 || !/^application\/json(?:;|$)/i.test(response.headers.get('Content-Type') || ''))
+      throw error('Chưa đọc được dung lượng Cloud. Vui lòng thử lại.', 'cloud_unavailable', response.status);
+    const data = await response.json().catch(() => null);
+    checkScope(current);
+    if (!data || !Number.isSafeInteger(data.allocatedBytes) || !Number.isSafeInteger(data.limitBytes) ||
+        data.allocatedBytes < 0 || data.limitBytes < data.allocatedBytes || typeof data.warning !== 'boolean')
+      throw error('Cloud trả thông tin dung lượng không hợp lệ.', 'cloud_integrity');
+    return data;
+  }
+  const amount = new Intl.NumberFormat('vi-VN', {maximumFractionDigits: 2});
+  const formatBytes = bytes => bytes >= 1e9 ? amount.format(bytes / 1e9) + ' GB' :
+    bytes >= 1e6 ? amount.format(bytes / 1e6) + ' MB' :
+    bytes >= 1e3 ? amount.format(bytes / 1e3) + ' KB' : amount.format(bytes) + ' B';
+  let usageRequest = 0;
+  function openUsage() {
+    const app = window.WebInvoiceApp;
+    const dialog = document.getElementById('autotaxCloudUsageDialog');
+    if (!app?.getCloudScope || !dialog?.showModal) return false;
+    const scope = app.getCloudScope();
+    if (!scope) return false;
+    const mstLabel = document.getElementById('autotaxCloudUsageMst');
+    const meter = document.getElementById('autotaxCloudUsageMeter');
+    const status = document.getElementById('autotaxCloudUsageStatus');
+    const requestId = ++usageRequest;
+    meter.hidden = true;
+    mstLabel.textContent = scope.mst ? 'MST ' + scope.mst : '';
+    status.textContent = scope.userId ? 'Đang kiểm tra dung lượng…' : 'Đăng nhập để xem dung lượng Cloud.';
+    if (!dialog.open) dialog.showModal();
+    if (!scope.userId) return true;
+    const current = () => {
+      const active = app.getCloudScope();
+      return dialog.open && requestId === usageRequest &&
+        active?.userId === scope.userId && active.mst === scope.mst;
+    };
+    const getSession = async () => (await app.getClient().auth.getSession()).data?.session;
+    void usage(scope, current, getSession).then(({allocatedBytes, limitBytes, warning}) => {
+      if (!current()) return;
+      if (limitBytes > 0) {
+        meter.max = limitBytes;
+        meter.value = allocatedBytes;
+        meter.hidden = false;
+      }
+      status.textContent = 'Đã dùng ' + formatBytes(allocatedBytes) + ' / ' + formatBytes(limitBytes) +
+        (warning ? ' · Dung lượng gần đầy.' : '');
+    }, cause => {
+      if (current()) status.textContent = cause.xmlState ? cause.message : 'Chưa đọc được dung lượng Cloud. Vui lòng thử lại.';
+    });
+    return true;
+  }
+  const identity = (scope, row) => JSON.stringify(invoiceKey(row, scope.mst));
+  window.AutoTaxCloudXml = Object.freeze({identity, restore, upload, recover, catalog, usage, openUsage, neverEnrolled});
+})();

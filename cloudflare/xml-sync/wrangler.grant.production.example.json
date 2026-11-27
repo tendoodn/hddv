@@ -1,0 +1,20 @@
+{
+  "name": "autotax-xml-grants-production",
+  "main": "grant.mjs",
+  "compatibility_date": "2026-11-26",
+  "workers_dev": false,
+  "preview_urls": false,
+  "vars": {
+    "CLOUD_ENVIRONMENT": "production",
+    "CLOUD_GRANTS_ENABLED": "disabled",
+    "CLOUD_PERSONAL_PROVISIONING": "disabled",
+    "CLOUD_PAID_XML_ORDERS": "disabled"
+  },
+  "d1_databases": [
+    {
+      "binding": "INDEX",
+      "database_name": "autotax-xml-production",
+      "database_id": "REPLACE_WITH_PRODUCTION_D1_ID"
+    }
+  ]
+}

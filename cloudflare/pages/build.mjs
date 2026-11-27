@@ -19,6 +19,15 @@ const OUTPUT=join(ROOT,'.cloudflare-pages-dist');
 const flag=process.argv.find(x=>x.startsWith('--mode='));
 const mode=flag?.slice(7)||'staging';
 assert(['staging','production'].includes(mode),'Mode must be staging or production');
+const cloudXmlStaging=process.argv.includes('--cloud-xml-staging');
+const cloudXmlProduction=process.argv.includes('--cloud-xml-production') ||
+ (mode==='production'&&process.env.AUTOTAX_CLOUD_XML_PRODUCTION==='1');
+assert(!cloudXmlProduction||mode==='production','Cloud XML production requires a production build');
+const stagingKey=process.env.AUTOTAX_CLOUD_XML_STAGING_PUBLISHABLE_KEY||'';
+if(cloudXmlStaging){
+ assert(mode==='staging','Cloud XML pilot requires a staging build');
+ assert(/^sb_publishable_[A-Za-z0-9_-]+$/.test(stagingKey),'A staging Supabase publishable key is required');
+}
 assert(existsSync(join(SOURCE,'index.html')),'Missing docs/index.html');
 const EXT=new Set(['.html','.htm','.js','.mjs','.css','.json','.webmanifest','.svg',
  '.png','.jpg','.jpeg','.gif','.webp','.avif','.ico','.woff','.woff2',
@@ -903,6 +912,13 @@ for(const icon of launcherIcons){
  assert(lstatSync(join(OUTPUT,icon.file)).size>1000,'Empty PWA icon: '+icon.file);
 }
 const write=(name,content)=>writeFileSync(join(OUTPUT,name),content,'utf8');
+if(cloudXmlStaging||cloudXmlProduction){
+ const index=join(OUTPUT,'index.html'),html=readFileSync(index,'utf8');
+ const revision='20261127-cloud-xml-v16',environment=cloudXmlProduction?'production':'staging';
+ const markup=html.replace(/(src="\.\/web\/(?:web|hddt-api|invoice-cache-v120|invoice-ledger-v1)\.js\?v=)[^"]+/g,(_match,prefix)=>prefix+revision);
+ writeFileSync(index,markup.replace(/<\/head>/i,'<meta name="autotax-cloud-xml" content="'+environment+'">\n'+
+  '<script src="/web/cloud-xml-sync.js?v='+revision+'"></script>\n</head>'),'utf8');
+}
 const headers=['/*','  X-Content-Type-Options: nosniff','  Referrer-Policy: no-referrer'];
 if(mode==='staging'){
  const banner="(function(){'use strict';const f=()=>{if(document.getElementById('autotax-cf-staging'))return;const e=document.createElement('div');e.id='autotax-cf-staging';e.setAttribute('role','status');e.style.cssText='position:fixed;top:0;left:0;right:0;z-index:2147483550;background:#9a3412;color:white;padding:5px;text-align:center;font:700 12px system-ui;pointer-events:none';e.textContent='AUTOTAX CLOUDFLARE STAGING — KHÔNG PHẢI WEBSITE CHÍNH THỨC / KHÔNG THANH TOÁN';document.body.appendChild(e)};document.readyState==='loading'?document.addEventListener('DOMContentLoaded',f,{once:true}):f()})();";
@@ -914,6 +930,17 @@ if(mode==='staging'){
   const html=readFileSync(path,'utf8');
   assert(/<\/head>/i.test(html),'HTML missing </head>: '+file);
   writeFileSync(path,html.replace(/<\/head>/i,tag+'\n</head>'));
+ }
+ if(cloudXmlStaging){
+  const productionProject='lggtdlxztweyyzdcjkbg';
+  const productionKey='sb_publishable_AQwqzKthtToSqBVIVUy7Kw_dzNJMkIn';
+  assert(stagingKey!==productionKey,'The Cloud XML pilot requires the staging Supabase key');
+  for(const {p} of staticText){
+   if(!existsSync(p))continue;
+   const before=readFileSync(p,'utf8');
+   const after=before.replaceAll(productionProject,'vzunqerkttcctnxzmfot').replaceAll(productionKey,stagingKey);
+   if(after!==before)writeFileSync(p,after,'utf8');
+  }
  }
  write('robots.txt','User-agent: *\nDisallow: /\n');
  headers.push('  X-Robots-Tag: noindex, nofollow, noarchive');

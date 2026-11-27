@@ -44,8 +44,8 @@ function remember(key,record){
 function open(){
  if(!('indexedDB' in globalThis))return Promise.resolve(null);
  if(opening)return opening;
- opening=new Promise(resolve=>{
-  let req;try{req=indexedDB.open(DB,VERSION)}catch{return resolve(null)}
+ let req;try{req=indexedDB.open(DB,VERSION)}catch{return Promise.resolve(null);}
+ const attempt=new Promise(resolve=>{
   req.onupgradeneeded=()=>{
    const db=req.result;
    if(!db.objectStoreNames.contains(DETAIL_STORE)){
@@ -57,9 +57,20 @@ function open(){
     st.createIndex('scopeSaved',['scopeKey','savedAt']);
    }
   };
-  req.onsuccess=()=>resolve(req.result);req.onerror=()=>resolve(null);req.onblocked=()=>resolve(null);
+  req.onsuccess=()=>{
+   const db=req.result,ready=Promise.resolve(db);
+   opening=ready;
+   const forget=()=>{if(opening===ready)opening=null;};
+   db.onclose=forget;
+   db.onversionchange=()=>{db.close();forget();};
+   resolve(db);
+  };
+  req.onerror=()=>{if(opening===attempt)opening=null;resolve(null);};
+  // Keep the original open request while another tab holds an old version.
+  req.onblocked=()=>resolve(null);
  });
- return opening;
+ opening=attempt;
+ return attempt;
 }
 async function getRecord(store,key){
  const db=await open();if(!db)return null;
@@ -102,53 +113,224 @@ async function trimStore(store,maxItems){
   });
  }catch{}
 }
-async function getXml(scope,row){
- if(!validScope(scope)||!row)return null;
- const key=xmlKey(scope,row),stable=memory.get(key)||await getRecord(DETAIL_STORE,key);
- if(alive(stable)&&hasXml(stable.detail)){remember(key,stable);return stable.detail;}
- const previous=detailKey(scope,row),old=memory.get(previous)||await getRecord(DETAIL_STORE,previous);
- if(alive(old)&&hasXml(old.detail)){await put(scope,row,old.detail);return old.detail;}
- // Previous versions included mutable list status in the key. Find any valid
- // original for the same complete invoice identity, without another tax GET.
- const db=await open();if(!db)return null;
- const prefix=detailPrefix(scope,row);
+function serialSpellings(row){
+ const raw=String(row.shdon??'');
+ if(!/^\d{1,8}$/.test(raw)||identity(row).split('|').length!==7)return [];
+ const serial=raw.replace(/^0+(?=\d)/,'');
+ return Array.from({length:9-serial.length},(_,i)=>serial.padStart(serial.length+i,'0'));
+}
+const canonicalMst=value=>String(value??'').trim().replace(/^(\d{10})-(\d{3})$/,'$1$2');
+function cloudXmlKey(scope,row){
+ const nbmst=canonicalMst(row.nbmst),nmmst=canonicalMst(row.nmmst),shdon=String(row.shdon??'');
+ const mst=/^(?:\d{10}|\d{12}|\d{13})$/;
+ if(!['sold','purchase'].includes(row.kind)||!mst.test(nbmst)||!mst.test(nmmst)||
+  (row.kind==='sold'?nbmst:nmmst)!==scope.mst||!/^\d{1,8}$/.test(shdon)||identity(row).split('|').length!==7)return null;
+ return xmlKey(scope,{...row,nbmst,nmmst,shdon:shdon.replace(/^0+(?=\d)/,'')});
+}
+function mstSpellings(value){
+ const mst=canonicalMst(value);
+ return /^\d{13}$/.test(mst)?[mst,mst.slice(0,10)+'-'+mst.slice(10)]:[mst];
+}
+function scanXmlRecords(store,prefix,visit,done){
+ const request=store.openCursor(IDBKeyRange.bound(prefix,prefix+'\uffff'));
+ request.onsuccess=()=>{
+  const cursor=request.result;
+  if(!cursor){done();return;}
+  const record=cursor.value;
+  if(alive(record)&&hasXml(record.detail)&&visit(record)===false){done();return;}
+  cursor.continue();
+ };
+}
+function bestXmlRecord(store,prefix,preferred,done,accept=()=>true){
+ let best=null;
+ scanXmlRecords(store,prefix,record=>{
+  if(!accept(record.detail))return;
+  if(record.key===prefix+'original-xml'){best=record;return false;}
+  if(record.key===preferred||(!best||(best.key!==preferred&&record.savedAt>best.savedAt)))best=record;
+ },()=>done(best));
+}
+function scanSoldBuyerKeys(store,prefix,consider){
+ const buyers=new Map();
+ scanXmlRecords(store,prefix,record=>{
+  const [buyer,suffix]=record.key.slice(prefix.length).split('|',2);
+  const mst=canonicalMst(buyer);
+  if(suffix===undefined||(mst&&!/^(?:\d{10}|\d{12}|\d{13})$/.test(mst)))return;
+  const best=buyers.get(buyer),current=suffix==='original-xml';
+  if(!best||current||(!best.current&&record.savedAt>best.record.savedAt))buyers.set(buyer,{record,current});
+ },()=>{for(const {record} of buyers.values())consider(record);});
+}
+function storedXmlBuyer(detail){
+ if(detail.source==='xml')return canonicalMst(detail.head?.nmmst);
+ // A detail response can fill missing XML fields from the Tax JSON response.
+ try{
+  const {decodeXmlBytes,invoiceFromXml}=window.HDDT;
+  const xml=decodeXmlBytes(detail.xml);
+  if(/<!\s*(?:DOCTYPE|ENTITY)/i.test(xml))return null;
+  const head=invoiceFromXml(xml).head;
+  return head.shdon?canonicalMst(head.nmmst):null;
+ }catch{return null;}
+}
+function scanEquivalentXml(store,scope,row,partialBuyer,consider,markAmbiguous){
+ const exactPrefix=detailPrefix(scope,row),buyer=canonicalMst(row.nmmst);
+ const buyers=mstSpellings(row.nmmst);
+ if(row.kind==='sold'&&/^(?:\d{10}|\d{12}|\d{13})$/.test(buyer))buyers.push('');
+ for(const shdon of serialSpellings(row))for(const nbmst of mstSpellings(row.nbmst)){
+  if(partialBuyer){
+   // Scan buyers only inside the verified seller's exact invoice prefix.
+   const prefix=detailPrefix(scope,{...row,shdon,nbmst,nmmst:''}).slice(0,-1);
+   scanSoldBuyerKeys(store,prefix,consider);
+   continue;
+  }
+  for(const nmmst of buyers){
+   const candidate={...row,shdon,nbmst,nmmst},prefix=detailPrefix(scope,candidate);
+   if(prefix===exactPrefix)continue;
+   const accept=!nmmst&&buyer?detail=>{
+    const verified=storedXmlBuyer(detail);
+    if(verified===null)markAmbiguous();
+    return verified===buyer;
+   }:undefined;
+   bestXmlRecord(store,prefix,detailKey(scope,candidate),consider,accept);
+  }
+ }
+}
+const sameXml=(a,b)=>a.length===b.length&&a.every((byte,index)=>byte===b[index]);
+async function lookupXml(scope,row,{matchLegacyIdentity=false}={}){
+ const unavailable={state:'unavailable'};
+ if(!validScope(scope)||!row)return unavailable;
+ const ownerMst=row.kind==='sold'?row.nbmst:row.kind==='purchase'?row.nmmst:'';
+ const matchLegacy=matchLegacyIdentity&&canonicalMst(ownerMst)===scope.mst;
+ const partialBuyer=matchLegacy&&row.kind==='sold'&&!canonicalMst(row.nmmst)&&serialSpellings(row).length>0;
+ const key=xmlKey(scope,row),canonical=cloudXmlKey(scope,row),cached=memory.get(key);
+ // A tab-local copy can predate a verified revision written by another tab.
+ if(!partialBuyer&&!(matchLegacy&&canonical)&&alive(cached)&&hasXml(cached.detail)){
+  remember(key,cached);return {state:'found',detail:cached.detail};
+ }
+ const db=await open();if(!db)return unavailable;
+ const prefix=detailPrefix(scope,row),legacyKey=detailKey(scope,row);
  const found=await new Promise(resolve=>{
   try{
-   const st=db.transaction(DETAIL_STORE,'readonly').objectStore(DETAIL_STORE);
-   const req=st.openCursor(IDBKeyRange.bound(prefix,prefix+'\uffff'));
-   let best=null;
-   req.onsuccess=()=>{const c=req.result;if(!c){resolve(best);return;}
-    const r=c.value;if(alive(r)&&hasXml(r.detail)&&(!best||r.savedAt>best.savedAt))best=r;
-    c.continue();};
-   req.onerror=()=>resolve(null);
-  }catch{resolve(null)}
+   const tx=db.transaction(DETAIL_STORE,'readonly'),store=tx.objectStore(DETAIL_STORE);
+   let best=null,ambiguous=false,exactMatch=false;
+   // An aborted read cannot prove absence, even after a request returned no row.
+   tx.oncomplete=()=>resolve({record:best,ambiguous,exactMatch});
+   tx.onabort=()=>resolve(null);
+   const consider=match=>{
+    if(!match||ambiguous)return;
+    if(best&&!sameXml(best.detail.xml,match.detail.xml)){ambiguous=true;return;}
+    if(!best||match.savedAt>best.savedAt)best=match;
+   };
+   const markAmbiguous=()=>{ambiguous=true;};
+   if(partialBuyer){scanEquivalentXml(store,scope,row,true,consider,markAmbiguous);return;}
+   const choose=record=>{
+    if(alive(record)&&hasXml(record.detail)){best=record;exactMatch=true;return;}
+    // Older keys include mutable list status. Search all versions of the same invoice.
+    try{
+     bestXmlRecord(store,prefix,legacyKey,previous=>{
+      if(previous){best=previous;exactMatch=true;return;}
+      if(matchLegacy)try{scanEquivalentXml(store,scope,row,false,consider,markAmbiguous);}catch{tx.abort();}
+     });
+    }catch{tx.abort();}
+   };
+   const exact=store.get(key);
+   exact.onsuccess=()=>{
+    const record=exact.result;
+    if(!canonical||canonical===key||(!matchLegacy&&alive(record)&&hasXml(record.detail))){choose(record);return;}
+    const shared=store.get(canonical);
+    shared.onsuccess=()=>{
+     choose(preferCloudRecord(shared.result,record)||record);
+    };
+   };
+  }catch{resolve(null);}
  });
- if(found){await put(scope,row,found.detail);return found.detail;}return null;
+ if(!found)return unavailable;
+ if(found.ambiguous)return {state:'ambiguous'};
+ const record=found.record;
+ if(!record)return {state:'missing'};
+ if(record.key===key)remember(key,record);
+ else if(found.exactMatch&&!cloudVersion(record.detail))await put(scope,row,record.detail);
+ return {state:'found',detail:record.detail};
 }
-async function get(scope,row){
+async function getXml(scope,row,options){return (await lookupXml(scope,row,options)).detail??null;}
+async function get(scope,row,options){
  if(!validScope(scope)||!row)return null;
- const original=await getXml(scope,row);if(original){hits++;return original;}
+ const original=await getXml(scope,row,options);if(original){hits++;return original;}
  const key=detailKey(scope,row),now=Date.now();
  let record=memory.get(key);if(!record)record=await getRecord(DETAIL_STORE,key);
  if(record?.expiresAt>now&&record.detail){hits++;remember(key,record);return record.detail}
  misses++;if(record)void removeRecord(DETAIL_STORE,key);return null;
 }
-async function put(scope,row,detail){
- if(!validScope(scope)||!row||!detail||detail.error||!['xml','detail'].includes(detail.source))return false;
- const size=measure(detail);if(!Number.isFinite(size)||size>MAX_ITEM_BYTES)return false;
- const durableXml=hasXml(detail),key=durableXml?xmlKey(scope,row):detailKey(scope,row),now=Date.now();
- const record={key,savedAt:now,expiresAt:durableXml?0:now+TTL_MS,durableXml,detail};
- const db=await open();if(!db)return false;
+function cloudVersion(detail){
+ const version=detail?.diagnostics;
+ return Number.isSafeInteger(version?.cloudSeq)&&version.cloudSeq>0&&/^[a-f0-9]{64}$/.test(version.cloudSource||'')&&
+  /^[a-f0-9]{64}$/.test(version.cloudSha256||'')?version:null;
+}
+function preferCloudRecord(preferred,other){
+ const version=alive(preferred)&&hasXml(preferred.detail)&&cloudVersion(preferred.detail);
+ const alternate=alive(other)&&hasXml(other.detail)&&cloudVersion(other.detail);
+ if(!version)return alternate?other:null;
+ return alternate&&alternate.cloudSource===version.cloudSource&&alternate.cloudSeq>version.cloudSeq?other:preferred;
+}
+async function writeDetail(scope,row,detail,checkpoint){
+ if(!validScope(scope)||!row||!detail||detail.error||!['xml','detail'].includes(detail.source))return null;
+ const size=measure(detail);if(!Number.isFinite(size)||size>MAX_ITEM_BYTES)return null;
+ const durableXml=hasXml(detail),exactKey=durableXml?xmlKey(scope,row):detailKey(scope,row),now=Date.now();
+ const version=durableXml?cloudVersion(detail):null,canonical=durableXml?cloudXmlKey(scope,row):null;
+ // Verified versions share one key so manifest and Tax list spellings can use one transaction fence.
+ const key=version&&canonical?canonical:exactKey;
+ let record={key,savedAt:now,expiresAt:durableXml?0:now+TTL_MS,durableXml,detail};
+ const db=await open();if(!db)return null;
+ let sourceChanged=false;
  try{
   const saved=await new Promise(resolve=>{
-   const tx=db.transaction(DETAIL_STORE,'readwrite');tx.objectStore(DETAIL_STORE).put(record);
+   const tx=db.transaction(DETAIL_STORE,'readwrite'),store=tx.objectStore(DETAIL_STORE);
+   const writeXml=()=>{
+    const current=store.get(canonical||exactKey);
+    current.onsuccess=()=>{
+     const retained=prior=>{
+      const previous=cloudVersion(prior?.detail);
+      return previous&&(!version||(previous.cloudSource===version.cloudSource&&previous.cloudSeq>=version.cloudSeq))?prior:null;
+     };
+     const finish=exact=>{
+      const prior=preferCloudRecord(retained(current.result),retained(exact));
+      if(!prior){store.put(record);return;}
+      record=prior;
+      if(version&&prior.key!==key){record={...prior,key};store.put(record);}
+     };
+     if(!canonical||canonical===exactKey){finish(null);return;}
+     const existing=store.get(exactKey);
+     existing.onsuccess=()=>finish(existing.result);
+    };
+   };
+   if(version){
+    const cursorKey=cloudCursorKey(scope),request=store.get(cursorKey);
+    request.onsuccess=()=>{
+     const prior=liveCloudCursor(request.result);
+     // A local migration can preserve an old record, but only a Cloud response can switch sources.
+     const active=checkpoint===undefined?prior:nextCloudSource(prior,checkpoint,version.cloudSource);
+     if((checkpoint!==undefined&&!active)||(active&&active.source!==version.cloudSource)){
+      sourceChanged=true;return;
+     }
+     if(active!==prior)storeCloudCursor(store,cursorKey,active);
+     writeXml();
+    };
+   }else if(durableXml)writeXml();
+   else store.put(record);
    tx.oncomplete=()=>resolve(true);tx.onerror=()=>resolve(false);tx.onabort=()=>resolve(false);
   });
-  if(!saved)return false;
-  remember(key,record);
-  if(++writes%32===0)void trimStore(DETAIL_STORE,MAX_DETAIL_ITEMS);
-  return true;
- }catch{return false}
+  if(!saved)return null;
+ }catch{return null}
+ if(sourceChanged)throw Object.assign(Error('Kho XML Cloud đã thay đổi. Vui lòng tải lại.'),{xmlState:'cloud_source_changed'});
+ remember(record.key,record);
+ if(++writes%32===0)void trimStore(DETAIL_STORE,MAX_DETAIL_ITEMS);
+ return record.detail;
+}
+async function put(scope,row,detail,checkpoint){return !!await writeDetail(scope,row,detail,checkpoint);}
+async function saveXml(scope,row,detail,checkpoint){return hasXml(detail)?writeDetail(scope,row,detail,checkpoint):null;}
+function verifiedTaxListAt(record){
+ const proof=record?.meta?.taxList,rows=record?.rows;
+ return proof?.version===1&&Number.isSafeInteger(proof.verifiedAt)&&proof.verifiedAt>0&&proof.verifiedAt<=Date.now()&&
+  record.query?.mode==='mst'&&Array.isArray(record.meta.skipped)&&record.meta.skipped.length===0&&
+  Array.isArray(rows)&&rows.length===proof.rowCount?proof.verifiedAt:null;
 }
 async function putSearch(scope,query,rows,meta={}){
  if(!validScope(scope)||!Array.isArray(rows))return false;
@@ -157,12 +339,21 @@ async function putSearch(scope,query,rows,meta={}){
   key:searchKey(scope,query),scopeKey:scopeKey(scope),query:normalizeQuery(query),
   savedAt:now,expiresAt:now+TTL_MS,rows:clean,meta:stable(meta||{})
  };
+ if(!verifiedTaxListAt(record))delete record.meta.taxList;
  const db=await open();if(!db)return false;
  try{
-  await new Promise(resolve=>{
-   const tx=db.transaction(SEARCH_STORE,'readwrite');tx.objectStore(SEARCH_STORE).put(record);
-   tx.oncomplete=()=>resolve();tx.onerror=()=>resolve();tx.onabort=()=>resolve();
+  const saved=await new Promise(resolve=>{
+   const tx=db.transaction(SEARCH_STORE,'readwrite'),store=tx.objectStore(SEARCH_STORE);
+   const prior=store.get(record.key);
+   let wrote=false;
+   prior.onsuccess=()=>{
+    const before=Date.parse(prior.result?.meta?.searchedAt),after=Date.parse(record.meta.searchedAt);
+    if(Number.isFinite(before)&&Number.isFinite(after)&&before>after)return;
+    store.put(record);wrote=true;
+   };
+   tx.oncomplete=()=>resolve(wrote);tx.onerror=()=>resolve(false);tx.onabort=()=>resolve(false);
   });
+  if(!saved)return false;
   if(++writes%16===0)void trimStore(SEARCH_STORE,MAX_SEARCH_ITEMS);
   return true;
  }catch{return false}
@@ -188,6 +379,42 @@ async function getLatestSearch(scope){
    req.onsuccess=()=>{const rec=req.result?.value;resolve(rec?.expiresAt>Date.now()?rec:null)};
    req.onerror=()=>resolve(null);
   }catch{resolve(null)}
+ });
+}
+const cloudCursorKey=scope=>'xmlmeta4|'+scopeKey(scope)+'|cloud-restore-cursor';
+const liveCloudCursor=record=>record?.expiresAt>Date.now()?record.cursor:null;
+function nextCloudSource(active,expected,source){
+ const generation=active?.generation??0,previous=expected?.generation??0;
+ const sameCheckpoint=active?.source===expected?.source&&generation===previous;
+ // Other reads from this checkpoint may already have confirmed the same transition.
+ if(!sameCheckpoint&&!(active?.source===source&&generation===previous+1))return null;
+ return active?.source===source?active:{source,after:0,generation:generation+1};
+}
+function storeCloudCursor(store,key,cursor){
+ const now=Date.now();
+ store.put({key,cursor,savedAt:now,expiresAt:now+TTL_MS});
+}
+async function getCloudCursor(scope){
+ if(!validScope(scope))return null;
+ return liveCloudCursor(await getRecord(DETAIL_STORE,cloudCursorKey(scope)));
+}
+async function putCloudCursor(scope,cursor,checkpoint=null){
+ if(!validScope(scope)||!Number.isSafeInteger(cursor?.after)||cursor.after<0||!/^[a-f0-9]{64}$/.test(cursor.source))return false;
+ const db=await open();if(!db)return false;
+ return new Promise(resolve=>{
+  try{
+   const tx=db.transaction(DETAIL_STORE,'readwrite'),store=tx.objectStore(DETAIL_STORE),key=cloudCursorKey(scope);
+   const current=store.get(key);
+   let accepted=false;
+   current.onsuccess=()=>{
+    const prior=liveCloudCursor(current.result),active=nextCloudSource(prior,checkpoint,cursor.source);
+    if(!active)return;
+    accepted=true;
+    if(active!==prior||cursor.after>active.after)
+     storeCloudCursor(store,key,{...active,after:cursor.after});
+   };
+   tx.oncomplete=()=>resolve(accepted);tx.onerror=()=>resolve(false);tx.onabort=()=>resolve(false);
+  }catch{resolve(false)}
  });
 }
 async function clearForAccount(userId,mst=''){
@@ -223,6 +450,6 @@ async function clearForAccount(userId,mst=''){
 function stats(){return {hits,misses,searchHits,searchMisses,memoryItems:memory.size,
  persistent:!!('indexedDB' in globalThis),retentionDays:RETENTION_DAYS}}
 window.AutoTaxInvoiceCache=Object.freeze({
- get,getXml,put,putSearch,getSearch,getLatestSearch,stats,identity,fingerprint,clearForAccount
+ get,getXml,lookupXml,put,saveXml,putSearch,getSearch,getLatestSearch,verifiedTaxListAt,getCloudCursor,putCloudCursor,stats,identity,fingerprint,clearForAccount
 });
 })();

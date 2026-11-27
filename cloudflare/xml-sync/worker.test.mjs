@@ -16,7 +16,7 @@ function harness(t){
  db.exec("UPDATE cloud_budget SET cap_bytes=100000; INSERT INTO vaults(vault_id,mst,enabled,cap_bytes) VALUES('vault-a','0123456789',1,100000)");
  const state={writeFailures:0,grantCalls:0,denyOnCall:Infinity,puts:0,validatorCalls:0};
  const map=new Map(),metadata=new Map();
- const INDEX={prepare(query){return {bind(...args){return {first:async()=>db.prepare(query).get(...args),all:async()=>({results:db.prepare(query).all(...args)}),run:async()=>db.prepare(query).run(...args),runSync:()=>db.prepare(query).run(...args)}}}},
+ const INDEX={prepare(query){return {bind(...args){assert.ok(args.length<=100,'D1 bind limit: '+args.length);return {first:async()=>db.prepare(query).get(...args),all:async()=>({results:db.prepare(query).all(...args)}),run:async()=>db.prepare(query).run(...args),runSync:()=>db.prepare(query).run(...args)}}}},
   async batch(list){db.exec('BEGIN');try{const out=list.map(x=>({meta:x.runSync()}));db.exec('COMMIT');return out}catch(e){db.exec('ROLLBACK');throw e}}};
  const XML_BUCKET={
   async head(k){return map.has(k)?{size:map.get(k).length,customMetadata:metadata.get(k)}:null},
@@ -244,4 +244,56 @@ test('purge removes R2 objects, index rows and the vault, and stays off without 
  assert.equal(h.db.prepare('SELECT allocated_bytes FROM cloud_budget').get().allocated_bytes,0);
  assert.deepEqual(calls.map(c=>c[0]),['autotax_cloud_due_purges_v1','autotax_cloud_mark_purged_v1']);
  assert.equal(await purgeVaultMst(h.env,'vault-a',mst),true);
+});
+
+test('full 100-item manifest retains metadata across D1 chunks and preserves cursor',async t=>{
+ const h=harness(t);
+ h.env.CLOUD_XML_META_ENABLED='staging-approved';
+ const uploaded=await h.send('PUT','xml',xml,0);assert.equal(uploaded.status,201);
+ const {sha256}=await uploaded.json();
+ // Reuse a ready object to seed 101 distinct invoice identities, no external writes.
+ const add=h.db.prepare('INSERT INTO revisions(vault_id,mst,identity,revision,sha256,created_at) VALUES(?,?,?,?,?,?)');
+ const meta=h.db.prepare('INSERT INTO revision_meta(vault_id,mst,identity,tax_status,signed_day,updated_at) VALUES(?,?,?,?,?,?)');
+ const initial=h.db.prepare('SELECT identity FROM revisions').get().identity;
+ meta.run(vaultId,mst,initial,1,'2026-11-05',1);
+ for(let i=1;i<=100;i++){
+  const id='fixture-identity-'+i;
+  add.run(vaultId,mst,id,1,sha256,i);
+  meta.run(vaultId,mst,id,i%10,'2026-11-06',i);
+ }
+ const response=await h.send('GET','manifest');assert.equal(response.status,200);
+ const page=await response.json();
+ assert.equal(page.items.length,100);assert.equal(page.more,true);
+ assert.equal(page.items[0].taxStatus,1);
+ for(let i=1;i<100;i++){
+  assert.equal(page.items[i].identity,'fixture-identity-'+i);
+  assert.equal(page.items[i].taxStatus,i%10);
+  assert.equal(page.items[i].signedDay,'2026-11-06');
+ }
+ const next=await worker.fetch(new Request('https://fixture/v1/manifest?mst='+mst+'&after='+page.next,{headers:{Authorization:'Bearer fixture'}}),h.env);
+ assert.equal(next.status,200);const tail=await next.json();
+ assert.equal(tail.items.length,1);assert.equal(tail.items[0].identity,'fixture-identity-100');assert.equal(tail.items[0].taxStatus,0);assert.equal(tail.more,false);
+});
+
+test('purge batches 193 distinct object keys without exceeding D1 bind limit',async t=>{
+ const {purgeVaultMst,R2_DELETE_BATCH}=await import('./purge.mjs');
+ const h=harness(t);const total=193;
+ const addObject=h.db.prepare("INSERT INTO objects(vault_id,mst,sha256,object_key,compressed_bytes,raw_bytes,state,reservation_id) VALUES(?,?,?,?,1,1,'ready',?)");
+ const addRevision=h.db.prepare('INSERT INTO revisions(vault_id,mst,identity,revision,sha256,created_at) VALUES(?,?,?,?,?,?)');
+ const addMeta=h.db.prepare('INSERT INTO revision_meta(vault_id,mst,identity,tax_status,signed_day,updated_at) VALUES(?,?,?,?,?,?)');
+ for(let i=0;i<total;i++){
+  const hash=i.toString(16).padStart(64,'0'),key=vaultId+'/'+mst+'/'+hash+'.xml.gz',identity='fixture-'+i;
+  addObject.run(vaultId,mst,hash,key,'reservation-'+i);
+  addRevision.run(vaultId,mst,identity,1,hash,i);
+  addMeta.run(vaultId,mst,identity,1,'2026-11-05',i);
+  h.map.set(key,new Uint8Array([1]));
+ }
+ const deleted=[];const original=h.env.XML_BUCKET.delete;
+ h.env.XML_BUCKET.delete=async keys=>{deleted.push(keys.length);return original(keys)};
+ assert.equal(R2_DELETE_BATCH,96);
+ assert.equal(await purgeVaultMst(h.env,vaultId,mst),true);
+ assert.deepEqual(deleted,[96,96,1]);assert.equal(h.map.size,0);
+ for(const table of ['objects','revisions','revision_meta','uploads','vaults'])
+  assert.equal(h.db.prepare('SELECT COUNT(*) AS n FROM '+table).get().n,0,table);
+ assert.equal(h.usage(),0);
 });

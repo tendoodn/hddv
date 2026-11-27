@@ -235,6 +235,13 @@
       throw error('Chưa lưu được vị trí tải tiếp XML Cloud.', 'cloud_unavailable');
     return {restored, more: page.more};
   }
+  async function neverEnrolled(scope, current, getSession) {
+    const params = new URLSearchParams({mst: scope.mst, view: 'eligibility'});
+    const response = await request(scope, current, getSession, params, {method:'GET'});
+    const result = response.status === 403 && (await response.json().catch(() => null))?.error === 'cloud_never_enrolled';
+    checkScope(current);
+    return result;
+  }
   async function upload(scope, bytes, current, getSession) {
     if (!(bytes instanceof Uint8Array) || !bytes.length || bytes.length > maxBytes) return false;
     const params = new URLSearchParams({mst: scope.mst});
@@ -304,5 +311,5 @@
     return true;
   }
   const identity = (scope, row) => JSON.stringify(invoiceKey(row, scope.mst));
-  window.AutoTaxCloudXml = Object.freeze({identity, restore, upload, recover, catalog, usage, openUsage});
+  window.AutoTaxCloudXml = Object.freeze({identity, restore, upload, recover, catalog, usage, openUsage, neverEnrolled});
 })();

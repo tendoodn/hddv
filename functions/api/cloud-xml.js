@@ -28,12 +28,13 @@ export async function onRequest({request, env}) {
   const usage = view === 'usage';
   const manifest = view === 'manifest';
   const catalog = view === 'catalog';
+  const eligibility = production && view === 'eligibility';
   if (catalog && (production || env.CLOUD_XML_CATALOG_WEB_ENABLED !== 'staging-approved')) {
     return reply('cloud_catalog_disabled', 503);
   }
   const period = catalog ? parseCatalogQuery(url.searchParams) : null;
   if (!/^(?:\d{10}|\d{12}|\d{13})$/.test(mst) ||
-      (view !== null && ((!usage && !manifest && !catalog) || method !== 'GET' || url.searchParams.has('identity') || sha256 !== null)) ||
+      (view !== null && ((!usage && !manifest && !catalog && !eligibility) || method !== 'GET' || url.searchParams.has('identity') || sha256 !== null)) ||
       (catalog && !period) ||
       (after !== null && !catalog && (!manifest || !/^\d{1,16}$/.test(after) || !Number.isSafeInteger(Number(after)))) ||
       (sha256 !== null && (method !== 'GET' || url.searchParams.has('identity') || !/^[a-f0-9]{64}$/.test(sha256))) ||
@@ -58,7 +59,7 @@ export async function onRequest({request, env}) {
       target.searchParams.set('sha256', sha256);
       if (source !== null) target.searchParams.set('source', source);
     }
-    else if (!usage) target.searchParams.set('identity', identity);
+    else if (!usage && !eligibility) target.searchParams.set('identity', identity);
   } else {
     const type = request.headers.get('Content-Type') || '';
     if (!/^application\/xml(?:;|$)/i.test(type) || request.headers.has('Content-Encoding')) {

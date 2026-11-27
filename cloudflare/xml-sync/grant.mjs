@@ -29,11 +29,23 @@ export async function authorize(req,env,fetcher=fetch,now=Date.now()){
   try{for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>1024){await reader.cancel();return deny()}chunks.push(value)}}finally{reader.releaseLock()}
   let body;try{body=JSON.parse(await new Response(new Blob(chunks)).text())}catch{return deny()}
   const {mst,operation}=body??{};
-  if(typeof mst!=='string'||!MST.test(mst)||!['read','write'].includes(operation))return deny();
+  const eligibility=production&&operation==='eligibility';
+  if(typeof mst!=='string'||!MST.test(mst)||(!eligibility&&!['read','write'].includes(operation)))return deny();
   const headers={Authorization:auth,apikey:env.SUPABASE_PUBLISHABLE_KEY,'Content-Type':'application/json'};
   const supabase=(path,body)=>upstream(fetcher,deployment.authOrigin+path,headers,body);
   const user=await supabase('/auth/v1/user');
   if(!user||!UUID.test(user.id)||!user.email_confirmed_at||user.is_anonymous===true)return deny();
+  const paidSnapshot=()=>supabase('/rest/v1/rpc/autotax_cloud_paid_snapshot_v1',{p_mst:mst});
+  const neverEnrolled=async snapshot=>{
+   if(snapshot?.state!=='never_enrolled'||snapshot.mst!==mst)return false;
+   const history=await env.INDEX.prepare(`SELECT
+     EXISTS(SELECT 1 FROM cloud_grants WHERE subject=? AND mst=?) OR
+     EXISTS(SELECT 1 FROM cloud_personal_entitlements WHERE subject=? AND mst=?) AS enrolled`)
+    .bind(user.id,mst,user.id,mst).first();
+   return history?.enrolled===0;
+  };
+  const notEnrolled=()=>response({error:'cloud_never_enrolled'},403);
+  if(eligibility)return await neverEnrolled(await paidSnapshot())?notEnrolled():deny();
   const managed="g.vault_id GLOB 'auto-xml-*'";
   const paidFilter=production?" AND g.vault_id GLOB 'auto-xml-paid-*'":paidOrders?'':" AND g.vault_id NOT GLOB 'auto-xml-paid-*'";
   // The flag also closes managed vaults. Old deployments with manual grants
@@ -55,14 +67,8 @@ export async function authorize(req,env,fetcher=fetch,now=Date.now()){
   const checkPaid=paidOrders&&(!g||g.vault_id?.startsWith('auto-xml-paid-'));
   if(checkPaid){
    // This single live snapshot includes the paid MST and Auth session checks.
-   const snapshot=await supabase('/rest/v1/rpc/autotax_cloud_paid_snapshot_v1',{p_mst:mst});
-   if(production&&operation==='read'&&snapshot?.state==='never_enrolled'&&snapshot.mst===mst){
-    const history=await env.INDEX.prepare(`SELECT
-      EXISTS(SELECT 1 FROM cloud_grants WHERE subject=? AND mst=?) OR
-      EXISTS(SELECT 1 FROM cloud_personal_entitlements WHERE subject=? AND mst=?) AS enrolled`)
-     .bind(user.id,mst,user.id,mst).first();
-    return history?.enrolled===0?response({error:'cloud_never_enrolled'},403):deny();
-   }
+   const snapshot=await paidSnapshot();
+   if(production&&operation==='read'&&await neverEnrolled(snapshot))return notEnrolled();
    if(!await syncPaidEntitlement(env.INDEX,user.id,mst,snapshot,Date.now()))return deny();
    g=await own();
   }

@@ -14,3 +14,12 @@ export async function admitResource(env,kind,now=Date.now()){
  const row=await env.INDEX.prepare(SQL).bind(month,...cost,...cost).first();
  return row?.utc_month===month;
 }
+
+export async function admitEligibility(index,now=Date.now()){
+ const day=new Date(now).toISOString().slice(0,10);
+ const row=await index.prepare(`UPDATE cloud_eligibility_budget
+  SET checks=CASE WHEN utc_day=? THEN checks+1 ELSE 1 END,utc_day=?
+  WHERE id=1 AND max_checks>0 AND (utc_day<? OR (utc_day=? AND checks<max_checks))
+  RETURNING id`).bind(day,day,day,day).first();
+ return row?.id===1;
+}

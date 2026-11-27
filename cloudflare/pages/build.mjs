@@ -892,7 +892,7 @@ for(const icon of launcherIcons){
 const write=(name,content)=>writeFileSync(join(OUTPUT,name),content,'utf8');
 if(cloudXmlStaging||cloudXmlProduction){
  const index=join(OUTPUT,'index.html'),html=readFileSync(index,'utf8');
- const revision='20261127-cloud-xml-v15',environment=cloudXmlProduction?'production':'staging';
+ const revision='20261127-cloud-xml-v16',environment=cloudXmlProduction?'production':'staging';
  const markup=html.replace(/(src="\.\/web\/(?:web|hddt-api|invoice-cache-v120)\.js\?v=)[^"]+/g,(_match,prefix)=>prefix+revision);
  writeFileSync(index,markup.replace(/<\/head>/i,'<meta name="autotax-cloud-xml" content="'+environment+'">\n'+
   '<script src="/web/cloud-xml-sync.js?v='+revision+'"></script>\n</head>'),'utf8');

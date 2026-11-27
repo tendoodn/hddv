@@ -95,7 +95,7 @@ for (const flow of ['primeInvoiceXml', 'loadDetails']) {
       }});
       if(scenario==='history')f.context.window.AutoTaxInvoiceCache.getCloudCursor=async()=>({source:'existing'});
       await run(f);
-      assert.deepEqual(f.calls,scenario==='never'?['GET','Tax']:['GET'],scenario);
+      assert.deepEqual(f.calls,scenario==='never'?['GET','Tax']:scenario==='denied'?['GET','GET']:['GET'],scenario);
     }
   });
   test(`${flow} keeps Tax idle when the local check cannot confirm a miss`, async () => {
@@ -336,6 +336,16 @@ const manifestPage = (entry = manifestEntry) => Response.json({
   items: [entry], next: entry.seq, more: false, source: manifestSource,
 });
 const stagingSession = async () => ({user: {id: scope.userId}, access_token: 'fixture-token'});
+
+test('production checks an unenrolled MST once before a batch without touching XML quota',async()=>{
+  const f=fixture({production:true,respond(url){
+    assert.equal(new URL(url,'https://tracuuhoadon.top').searchParams.get('view'),'eligibility');
+    return Response.json({error:'cloud_never_enrolled'},{status:403});
+  }});
+  const rows=[1,2,3].map(shdon=>({...row,shdon,key:String(shdon)}));
+  await f.api.primeInvoiceXml(rows,scope);
+  assert.deepEqual(f.calls,['GET','Tax','Tax','Tax']);
+});
 
 test('foreground Cloud read passes server ordering to the cache and uses the kept XML', async () => {
   const fresh = {source:'xml',xml:Uint8Array.of(1),diagnostics:{cloudSeq:11,cloudSource:manifestSource}};

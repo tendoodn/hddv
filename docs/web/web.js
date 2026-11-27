@@ -1117,7 +1117,12 @@ async function uploadCloudXml(cloud,scope,detail,current){
  if(!cloud||!current()||!validOriginalXml(detail))return false;
  try{return await cloud.upload(scope,detail.xml,current,cloudSession)}catch{return false}
 }
-function syncCloudXml(cloud,scope,row,epoch,current){
+function cloudEnrollmentCheck(cloud,scope,current){
+ let check;
+ return ()=>cloudXmlProduction()&&cloud?.neverEnrolled?
+  (check??=cloud.neverEnrolled(scope,current,cloudSession).catch(()=>false)):false;
+}
+function syncCloudXml(cloud,scope,row,epoch,current,checkEnrollment){
  const key=JSON.stringify([scope.userId,scope.mst,epoch,cloud.identity(scope,row)]);
  let pending=pendingCloudXml.get(key);
  if(!pending){
@@ -1126,8 +1131,11 @@ function syncCloudXml(cloud,scope,row,epoch,current){
   pending=(async()=>{
    const cache=window.AutoTaxInvoiceCache;
    const checkpoint=await cache?.getCloudCursor?.(scope);
-   let restored,neverEnrolled=false;
-   try{restored=await cloud.restore(scope,row,current,cloudSession,HDDT.invoiceFromXml);}
+   let restored=null,neverEnrolled=!checkpoint?.source&&await checkEnrollment();
+   if(!current())return null;
+   try{
+    if(!neverEnrolled)restored=await cloud.restore(scope,row,current,cloudSession,HDDT.invoiceFromXml);
+   }
    catch(error){
     if(!current())return null;
     if(error.xmlState==='cloud_never_enrolled'&&cloudXmlProduction()&&!checkpoint?.source){
@@ -1218,6 +1226,7 @@ async function primeInvoiceXml(items,scope,{force=false,query=null}={}){
  const token=govtToken,mode=selectedMode;
  const current=()=>!stopped&&epoch===detailEpoch&&account?.id===scope.userId&&normalizedMst(currentSearchMst())===scope.mst&&
   govtMst===scope.mst&&govtToken===token&&selectedMode===mode;
+ const checkEnrollment=cloudEnrollmentCheck(cloud,scope,current);
  const matches=!force&&cloudFirst&&cache?.getXml&&await catalogXmlMatches(cloud,scope,items,query,current);
  const summary={cached:0,saved:0,failed:0,unsaved:0,notApplicable:0,cloudUnsynced:0};let next=0,done=0;
  const summarize=(row,d)=>{const day=invoiceCalendarDay(d?.head?.nlap);if(day)row.issueDay=day;const signed=invoiceCalendarDay(d?.head?.seller?.time)||invoiceCalendarDay(d?.head?.signatureTime);if(signed)row.signedDay=signed;
@@ -1236,7 +1245,7 @@ async function primeInvoiceXml(items,scope,{force=false,query=null}={}){
    const useLocal=!cloudFirst||(match&&profileAllowedMsts.includes(scope.mst)&&!sharedAllowedMsts.includes(scope.mst)&&
     cached?.diagnostics?.cloudSha256===match.sha256&&String(cached.head?.shdon??'').trim()===match.row.shdon);
    if(validOriginalXml(cached)&&useLocal){summary.cached++;summarize(row,cached);continue;}
-   const synced=cloud?await syncCloudXml(cloud,scope,row,epoch,current):null;
+   const synced=cloud?await syncCloudXml(cloud,scope,row,epoch,current,checkEnrollment):null;
    if(!current()||(cloud&&!synced))return;
    const fresh=synced?synced.detail:await HDDT.fetchInvoice(row,()=>!current());
    if(!current())return;
@@ -1262,6 +1271,7 @@ async function loadDetails(scopeRows=rows,{quiet=false,retryIncomplete=false,inc
  const scope=localSearchScope(currentSearchMst()||govtMst),cloud=cloudXml();
  const cloudFirst=!!cloud&&prioritizesCloudXml(scope);
  const current=()=>!stopped&&epoch===detailEpoch&&account?.id===scope.userId&&normalizedMst(currentSearchMst()||govtMst)===scope.mst;
+ const checkEnrollment=cloudEnrollmentCheck(cloud,scope,current);
  if(!scopeRows.length)throw Error('Chưa có hóa đơn để xuất.');
  if(cacheOnly){
   const result=new Map();
@@ -1289,11 +1299,11 @@ async function loadDetails(scopeRows=rows,{quiet=false,retryIncomplete=false,inc
      const cache=window.AutoTaxInvoiceCache;
      const request=(async()=>{
       const canUseCloud=cloud&&Number(row.ttxly)!==6;
-      if(canUseCloud&&cloudFirst)return (await syncCloudXml(cloud,scope,row,epoch,current))?.detail;
+      if(canUseCloud&&cloudFirst)return (await syncCloudXml(cloud,scope,row,epoch,current,checkEnrollment))?.detail;
       const cached=canUseCloud?await cache?.getXml?.(scope,row,legacyXmlLookup):await cache?.get(scope,row);
       if(!current())return null;
       if(cached&&(validOriginalXml(cached)||(!canUseCloud&&!(retryIncomplete&&Number(row.tgtcthue||0)>0&&!cached.lines?.length))))return cached;
-      if(canUseCloud)return (await syncCloudXml(cloud,scope,row,epoch,current))?.detail;
+      if(canUseCloud)return (await syncCloudXml(cloud,scope,row,epoch,current,checkEnrollment))?.detail;
       const fresh=await HDDT.fetchInvoice(row,()=>!current());
       if(!current())return null;
       if(!isTracuuOnly())void cache?.put(scope,row,fresh).catch(()=>{});

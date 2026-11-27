@@ -33,7 +33,7 @@ const migrations = JSON.parse(execFileSync('python3', ['-c', `
 import json, pathlib, sqlite3
 files = pathlib.Path.cwd()
 migrations = {}
-for path in sorted([*files.glob("00[1-9]-*.sql"), *files.glob("010-*.sql")]):
+for path in sorted([*files.glob("00[1-9]-*.sql"), *files.glob("01[01]-*.sql")]):
     statements = []
     buffer = ""
     for line in path.read_text().splitlines(keepends=True):
@@ -96,10 +96,18 @@ test('production Workerd uses its own paid MST and bindings', async (t) => {
   });
   const usage = '/production/v1/usage?mst=' + mst;
   const xmlLookup = '/production/v1/xml?mst=' + mst;
+  const eligibility = '/production/v1/eligibility?mst=' + mst;
   assert.equal((await request('/v1/usage?mst=' + mst)).status, 503);
   assert.equal((await request('/production/v1/catalog?mst=' + mst + '&from=2026-11-01&to=2026-11-30')).status, 503);
   assert.equal((await request(usage)).status, 429);
+  assert.equal((await request(eligibility)).status,429);
   assert.deepEqual(authPaths, []);
+  await db.prepare('UPDATE cloud_eligibility_budget SET max_checks=2').run();
+  snapshot={mst,state:'never_enrolled'};
+  assert.deepEqual(await (await request(eligibility)).json(),{error:'cloud_never_enrolled'});
+  assert.equal((await request(usage)).status,429);
+  assert.equal((await db.prepare('SELECT count(*) AS n FROM cloud_resource_usage').first()).n,0);
+  snapshot=null;
   await db.prepare('UPDATE cloud_budget SET cap_bytes=1000000000').run();
   await db.prepare('UPDATE cloud_operation_limits SET max_reads=100,max_writes=100,max_r2_reads=100,max_r2_writes=100').run();
   await db.prepare('UPDATE cloud_resource_limits SET max_requests=100,max_auth_calls=400,max_r2_reads=100,max_r2_writes=100,max_work_bytes=1000000000,max_d1_calls=10000').run();
@@ -126,6 +134,8 @@ test('production Workerd uses its own paid MST and bindings', async (t) => {
   assert.equal((await request(xmlLookup + '&sha256=' + sha)).status, 403);
   snapshot = {mst,state:'never_enrolled'};
   assert.deepEqual(await (await request(lookup)).json(),{error:'cloud_access_denied'});
+  assert.deepEqual(await (await request(eligibility)).json(),{error:'cloud_access_denied'});
+  assert.equal((await request(eligibility)).status,429);
   assert.deepEqual([...new Set(authPaths)], ['/auth/v1/user', '/rest/v1/rpc/autotax_cloud_paid_snapshot_v1']);
 });
 

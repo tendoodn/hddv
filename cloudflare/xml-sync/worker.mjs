@@ -1,6 +1,6 @@
 import {assertGrant,invoiceLookupRanges,invoiceIdentity,MAX_XML_BYTES} from './policy.mjs';
 import {admitOperation} from './budget.mjs';
-import {admitResource} from './resource-budget.mjs';
+import {admitEligibility,admitResource} from './resource-budget.mjs';
 import {cloudDeployment} from './deployment.mjs';
 import {isCalendarDay,parseCatalogQuery,readCatalogPage} from './catalog.mjs';
 const json=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
@@ -133,6 +133,15 @@ async function handle(req,env,url,path){
   if(catalog&&!catalogEnabled(env))throw failure('cloud_catalog_disabled',503);
   const operation=req.method==='PUT'&&path==='/v1/xml'?'write':req.method==='GET'&&['/v1/manifest','/v1/xml','/v1/usage','/v1/catalog'].includes(path)?'read':null;
   const validMst=/^(?:[0-9]{10}|[0-9]{12}|[0-9]{13})$/.test(mst);
+  if(path==='/v1/eligibility'){
+   if(env.CLOUD_ENVIRONMENT!=='production'||req.method!=='GET'||!validMst||
+      [...url.searchParams.keys()].some(key=>key!=='mst')||url.searchParams.getAll('mst').length!==1)
+    throw failure('invalid_lookup',400);
+   if(!/^Bearer [^\s]+$/.test(req.headers.get('Authorization')||''))throw failure('unauthorized',401);
+   if(!await admitEligibility(env.INDEX))throw failure('cloud_eligibility_budget',429);
+   await grant(env,req,mst,'eligibility',true);
+   throw failure('cloud_access_denied',403);
+  }
   const resourceKind=!operation||!validMst?'invalid':operation==='write'?'write':path==='/v1/xml'?'xml':'read';
   if(!await admitResource(env,resourceKind))throw failure('cloud_resource_budget',429);
   if(!validMst)throw failure('invalid_mst',400);

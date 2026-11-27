@@ -1,0 +1,8 @@
+{
+  "name": "tp-office-gateway",
+  "main": "gateway.mjs",
+  "compatibility_date": "2026-11-25",
+  "workers_dev": false,
+  "preview_urls": false,
+  "vars": {"TP_PUBLIC_ORIGIN": "https://tracuuhoadon.top"}
+}

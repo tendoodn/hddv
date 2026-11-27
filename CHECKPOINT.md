@@ -2,6 +2,11 @@
 
 Cập nhật cuối mỗi phiên phát triển: đã làm gì, đang vướng gì, bước tiếp theo, kết quả kiểm thử và commit đã xác nhận trên remote.
 
+## 2026-11-27 — TP bố cục PC 5 cột
+
+- PR #171: máy tính từ 781px, một hồ sơ mỗi hàng, 5 cột Người mua/MST; Gói/Giá trị/Công nợ; CCCD/GPKD; Tải PDF; Trạng thái/Thao tác. Dịch vụ vẫn có ở tiêu đề hợp đồng, không lặp trong nội dung PC; bảng Tổng quan vẫn giữ dịch vụ. Mobile giữ bố cục cũ. Không đổi dữ liệu/quyền.
+- Cùng PR giữ sửa khôi phục phiên đăng nhập và accordion một hợp đồng. Chưa merge/GO.
+
 ## 2026-11-27 — TP hợp nhất danh sách và cấu hình chữ ký
 
 - Bỏ tab Hồ sơ đăng ký, renderer, handler, state phân trang riêng; chuyển bộ lọc tìm kiếm/tên/SĐT/CCCD/MST/dịch vụ/trạng thái/ngày vào Hồ sơ theo MST. Nhóm khách hàng chỉ có CCCD riêng biệt; giữ 10 hợp đồng/trang, mặc định thu gọn. Nút Thêm gói chọn hồ sơ gốc. Không xóa dữ liệu.

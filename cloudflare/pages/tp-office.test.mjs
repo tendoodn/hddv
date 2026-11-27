@@ -484,3 +484,17 @@ test('TP restores persisted session before revealing sign-in and only opens one 
  assert.match(app,/name="tp-contract"/);assert.match(app,/other.open=false/);
  assert.match(app,/sessionStorage.getItem\('tp-office-view:'/);
 });
+
+test('TP desktop record cards have five columns while mobile grid stays intact',()=>{
+ const css=read('docs/tp/style.css'),desktop=css.slice(css.indexOf('/* Desktop: five aligned columns'));
+ assert.match(desktop,/@media\(min-width:781px\)/);
+ for(const [selector,col,row] of [
+  ['.record-buyer','1','1'],['td[data-label="MST"]','1','2'],
+  ['td[data-label="Gói"]','2','1'],['td[data-label="Giá trị"]','2','2'],['td[data-label="Công nợ"]','2','3'],
+  ['.record-cccd','3','1/3'],['td[data-label="GPKD"]','3','3'],
+  ['.record-pdf','4','1/4'],['.record-status','5','1/3'],['.record-actions','5','3']
+ ])assert.ok(desktop.includes('.record-table '+selector+'{grid-column:'+col+';grid-row:'+row+'}'),selector);
+ assert.match(desktop,/\.contract-body \.record-table td\[data-label="Dịch vụ"\]\{display:none\}/);
+ assert.match(desktop,/\.record-pdf::before\{content:"Tải PDF"\}/);
+ assert.match(css,/\.record-table tr\{display:grid;grid-template-columns:repeat\(6,minmax\(0,1fr\)\)/);
+});

@@ -123,3 +123,25 @@
 .tax-contract{border:1px solid #8490a344;border-radius:10px;margin:7px 0;overflow:hidden}.tax-contract>summary{display:flex;align-items:center;gap:12px;cursor:pointer;list-style:none;padding:10px 12px}.tax-contract>summary::-webkit-details-marker{display:none}.tax-contract>summary:after{content:'⌄';margin-left:auto;color:inherit}.tax-contract[open]>summary:after{transform:rotate(180deg)}.contract-body{padding:0 8px 8px}.contract-body .record-table tbody{grid-template-columns:minmax(0,1fr)}
 
 .session-boot{min-height:100dvh;display:grid;place-items:center;padding:24px;text-align:center}.session-boot strong{font-size:22px}.session-boot p{margin:12px 0;color:inherit}
+
+/* Desktop: five aligned columns, mobile retains the existing six-track card. */
+@media(min-width:781px){
+ .record-table tbody{grid-template-columns:minmax(0,1fr)}
+ .record-table tr{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr) minmax(0,.9fr) minmax(0,.85fr) minmax(0,1.05fr);grid-template-rows:auto auto auto;column-gap:14px;row-gap:3px;padding:12px 14px}
+ .record-table .record-buyer{grid-column:1;grid-row:1}
+ .record-table td[data-label="MST"]{grid-column:1;grid-row:2}
+ .record-table td[data-label="Dịch vụ"]{grid-column:1;grid-row:3}
+ .contract-body .record-table td[data-label="Dịch vụ"]{display:none}
+ .record-table td[data-label="Gói"]{grid-column:2;grid-row:1}
+ .record-table td[data-label="Giá trị"]{grid-column:2;grid-row:2}
+ .record-table td[data-label="Công nợ"]{grid-column:2;grid-row:3}
+ .record-table .record-cccd{grid-column:3;grid-row:1/3}
+ .record-table td[data-label="GPKD"]{grid-column:3;grid-row:3}
+ .record-table .record-pdf{grid-column:4;grid-row:1/4}
+ .record-table .record-pdf::before{content:"Tải PDF"}
+ .record-table .record-status{grid-column:5;grid-row:1/3}
+ .record-table .record-actions{grid-column:5;grid-row:3}
+ .record-table .record-status,.record-table .record-actions{border-top:0;margin-top:0;padding-top:3px}
+ .record-table .record-buyer strong{font-size:16px}
+ .record-table .link-btn{min-height:26px}
+}

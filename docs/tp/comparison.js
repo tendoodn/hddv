@@ -96,7 +96,7 @@ function rotate90(c,clockwise=true){
 const BLUR_LIMIT=60;
 function el(tag,attrs={},...kids){const e=document.createElement(tag);for(const [k,v] of Object.entries(attrs)){if(k==='style')e.style.cssText=v;else if(k.startsWith('on'))e[k]=v;else e.setAttribute(k,v)}e.append(...kids);return e}
 
-// signer (optional): {has,on}. When the member has a signature in "Cài đặt hồ sơ",
+// signer (optional): {has,on}. When the member has a signature in "Cấu hình chữ ký",
 // the dialog shows an explicit checkbox; the PDF is signed only while it stays ticked.
 export function scanDialog(source,{title,kind='card',scanner,signer=null}){
  return new Promise((resolve,reject)=>{
@@ -136,8 +136,8 @@ export function scanDialog(source,{title,kind='card',scanner,signer=null}){
   let signRow='';
   if(signer?.has){
    const box=el('input',{type:'checkbox',style:'width:18px;height:18px;flex:0 0 18px;margin:0;padding:0'});box.checked=!!signer.on;box.onchange=()=>{signer.on=box.checked};
-   signRow=el('label',{class:'small-note sign-confirm',style:'display:flex;flex-direction:row;gap:8px;align-items:center;margin:10px 0 0;font-weight:600'},box,'Gắn chữ ký đối chiếu của tôi vào PDF (Cài đặt hồ sơ)');
-  }else if(signer)signRow=el('p',{class:'small-note',style:'margin:10px 0 0'},'Chưa có chữ ký đối chiếu: PDF chỉ ghi “'+LABEL+'”. Tải chữ ký trong Cài đặt hồ sơ.');
+   signRow=el('label',{class:'small-note sign-confirm',style:'display:flex;flex-direction:row;gap:8px;align-items:center;margin:10px 0 0;font-weight:600'},box,'Gắn chữ ký đối chiếu của tôi vào PDF (Cấu hình chữ ký)');
+  }else if(signer)signRow=el('p',{class:'small-note',style:'margin:10px 0 0'},'Chưa có chữ ký đối chiếu: PDF chỉ ghi “'+LABEL+'”. Tải chữ ký trong Cấu hình chữ ký.');
   const btn=(text,fn,cls='btn sm')=>{const b=el('button',{type:'button',class:cls},text);b.onclick=async()=>{if(busy)return;try{await fn()}catch(e){status.textContent=e.message||String(e)}};bar.append(b);return b};
   const dlg=el('dialog',{'aria-label':title,style:'width:min(980px,calc(100% - 16px));padding:16px'},
    el('h3',{style:'margin:0 0 4px'},title),status,cornerPane,reviewPane,notes,signRow,bar);
@@ -478,7 +478,7 @@ async function confirmSignature(){
   const yes=el('button',{type:'button',class:'btn sm primary'},'Gắn chữ ký'),no=el('button',{type:'button',class:'btn sm'},'Không gắn'),cancel=el('button',{type:'button',class:'btn sm ghost'},'Hủy');
   const dlg=el('dialog',{'aria-label':'Chữ ký đối chiếu',style:'width:min(460px,calc(100% - 16px));padding:16px'},
    el('h3',{style:'margin:0 0 8px'},'Gắn chữ ký đối chiếu?'),
-   el('p',{class:'small-note'},'PDF GPKD sẽ có chữ ký đối chiếu của bạn (Cài đặt hồ sơ) ở các trang đen trắng. Chọn “Không gắn” để chỉ ghi “'+LABEL+'”.'),
+   el('p',{class:'small-note'},'PDF GPKD sẽ có chữ ký đối chiếu của bạn (Cấu hình chữ ký) ở các trang đen trắng. Chọn “Không gắn” để chỉ ghi “'+LABEL+'”.'),
    el('div',{class:'dialog-actions',style:'margin-top:12px;flex-wrap:wrap'},yes,no,cancel));
   const end=v=>{dlg.close();dlg.remove();v===null?reject(Error('Đã hủy xuất PDF.')):resolve(v)};
   yes.onclick=()=>end(true);no.onclick=()=>end(false);cancel.onclick=()=>end(null);
@@ -521,7 +521,7 @@ export async function cropDocument(file,kind){
  }finally{scanner.close();if(output&&output!==src)release(output);release(src)}
 }
 export async function buildComparison(kind,files,{onProgress,signature=null,prepared=[],onScanned,silent=false}={}){
- const signer=signature&&!silent?{has:true,on:true}:{has:false,on:false};
+ const signer=signature?{has:true,on:true}:{has:false,on:false};
  const signAt=async(x,y,w,h)=>contain(await signatureImage(signature),x,y,w,h);
  const finish=(r,signed)=>{r.blob.tpInfo={size:r.blob.size,overBudget:r.overBudget,qrLost:r.qrLost,signed,note:sizeNote(r)};return r.blob};
  if(kind==='cccd'){
@@ -570,7 +570,7 @@ export async function buildComparison(kind,files,{onProgress,signature=null,prep
   masters.push({cache:new Map(),blob:await new Promise((ok,no)=>m.toBlob(b=>b?ok(b):no(Error('Không lưu được trang PDF.')),'image/png'))});if(m!==c)release(m)};
  let signed=false;
  if(await isPdf(files[0])){
-  if(signer.has)signed=await confirmSignature();
+  if(signer.has)signed=silent?true:await confirmSignature();
   await forEachPdfPage(files[0],async(c,i,n)=>{onProgress?.('Đang đọc trang '+i+'/'+n+'…');await keep(c)});
  }else{
   const src=await loadImage(files[0]),scanner=createScanner();

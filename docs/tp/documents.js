@@ -1,4 +1,4 @@
-import {buildComparison,downloadComparison,cropDocument} from '/tp/comparison.js?v=scan14';
+import {buildComparison,downloadComparison,cropDocument} from '/tp/comparison.js?v=scan15';
 // Isolated TP Office private document manager.
 // No public URLs, no localStorage, no document content in PostgreSQL.
 const TYPES=[
@@ -185,8 +185,9 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox,ge
      }
      const silent=prepared.every(Boolean);
      let signature=null;
-     // No popup or implicit signature consent in a background export.
-     if(!silent)try{signature=await getSignature()}catch{toast('Không tải được chữ ký đối chiếu; PDF sẽ không có chữ ký.',true)}
+     // Member configures their own signature for direct PDF exports.
+     try{signature=await getSignature()}catch{throw Error('Không tải được chữ ký đã cấu hình. Vui lòng thử lại.')}
+     if(!signature)toast('Chưa có chữ ký. Vào Cấu hình chữ ký để thiết lập.',true);
      const writable=usesR2()&&isEditable(r);
      if(!silent&&!writable)toast('Hồ sơ chỉ đọc: có thể xuất PDF nhưng không ghi đè giấy tờ.',true);
      const blob=await buildComparison(kind,files,{onProgress:toast,signature,prepared,silent,onScanned:writable?async(i,file)=>{
@@ -197,7 +198,7 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox,ge
      for(const {i,file} of pending)await writeFile(r,kinds[i],file,'image/png',{scanned:true,etag:etags[i]});
      downloadComparison(blob,r.mst||r.cccd,kind);
      const info=blob.tpInfo;
-     toast('Đã tạo PDF đối chiếu'+(info?' ('+info.note+(info.signed?', có chữ ký':'')+')':'')+'.',Boolean(info?.overBudget||info?.qrLost));
+     toast('Đã tạo PDF đối chiếu'+(info?' ('+info.note+(info.signed?', có chữ ký':'')+')':'')+'.'+(!signature?' Chưa có chữ ký — vào Cấu hình chữ ký để thiết lập.':''),Boolean(!signature||info?.overBudget||info?.qrLost));
    }catch(e){if(e?.message==='Đã hủy xuất PDF.')toast(e.message);else fail(e)}finally{comparisonBusy=false}
  }
  async function view(r,kind,{readOnly=false}={}){

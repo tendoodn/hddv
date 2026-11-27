@@ -125,7 +125,7 @@ try{
  //    signature: fixture name passed as the member's signature; sign: keep the box ticked or not.
  async function cccdFlow(p,{tap=false,front='front_rot180_tilt.jpg',back='back_rot90_tilt.jpg',signature=null,sign=true}={}){
   await p.evaluate(LIB);
-  await p.evaluate(({front,back,signature})=>{window.__job=(async()=>{const {buildComparison}=await import('/tp/comparison.js?v=scan12');
+  await p.evaluate(({front,back,signature})=>{window.__job=(async()=>{const {buildComparison}=await import('/tp/comparison.js?v=scan15');
    const get=async n=>(await fetch('/__fixtures__/'+n)).blob();
    const f=await get(front),b=await get(back),sig=signature?await (await import('/tp/signature.js?v=scan4')).cleanSignature(await get(signature)):null;
    const blob=await buildComparison('cccd',[f,b],{signature:sig});window.__info=blob.tpInfo;const bytes=new Uint8Array(await blob.arrayBuffer());let s='';for(let i=0;i<bytes.length;i+=32768)s+=String.fromCharCode(...bytes.subarray(i,i+32768));return btoa(s)})();return true},{front,back,signature});
@@ -165,7 +165,7 @@ try{
  check('Desktop review shows before and after',flow.notes.every(n=>n.reviewLayout));
  check('Dialog reports OpenCV engine, QR orientation, QR match after processing',/OpenCV\.js 4\.12\.0/.test(nf)&&/vị trí QR/.test(nf)&&/khớp sau xử lý ✓/.test(nf),nf.split('\n'));
  check('Back side orientation from MRZ, issue date located',/dải MRZ/.test(nb)&&/Vùng ngày: 1 vùng/.test(nb),nb.split('\n'));
- check('Without a signature: no checkbox, a hint to add one in Cài đặt hồ sơ',flow.notes.every(n=>!n.signUi.box&&n.signUi.hint===1),flow.notes.map(n=>n.signUi));
+ check('Without a signature: no checkbox, a hint to add one in Cấu hình chữ ký',flow.notes.every(n=>!n.signUi.box&&n.signUi.hint===1),flow.notes.map(n=>n.signUi));
  writeFileSync(join(fixtures,'out_cccd.pdf'),flow.pdf);
 
  // PDF structure. JPEG and Flate images are decoded in the page (grey check, ink, QR).
@@ -215,10 +215,10 @@ try{
  try{execFileSync('qpdf',['--check',join(fixtures,'out_cccd.pdf')],{stdio:'pipe'});check('qpdf --check CCCD PDF',true)}catch(e){if(e.code==='ENOENT')check('qpdf --check CCCD PDF (qpdf not installed: skipped)',true);else check('qpdf --check CCCD PDF',false,String(e.stdout||e).slice(0,300))}
 
  // 7. Download file name.
- const [dl]=await Promise.all([page.waitForEvent('download'),page.evaluate(async()=>{const {downloadComparison}=await import('/tp/comparison.js?v=scan12');downloadComparison(new Blob(['%PDF-1.4'],{type:'application/pdf'}),'0101234567','cccd')})]);
+ const [dl]=await Promise.all([page.waitForEvent('download'),page.evaluate(async()=>{const {downloadComparison}=await import('/tp/comparison.js?v=scan15');downloadComparison(new Blob(['%PDF-1.4'],{type:'application/pdf'}),'0101234567','cccd')})]);
  check('File name MST_doi_chieu_CCCD.pdf',dl.suggestedFilename()==='0101234567_doi_chieu_CCCD.pdf',dl.suggestedFilename());
 
- // 8. Signature cleaning (Cài đặt hồ sơ): margins trimmed, paper transparent, ink kept.
+ // 8. Signature cleaning (Cấu hình chữ ký): margins trimmed, paper transparent, ink kept.
  const sigInfo=await page.evaluate(async()=>{
   const {cleanSignature}=await import('/tp/signature.js?v=scan4');
   const blob=await cleanSignature(await (await fetch('/__fixtures__/signature.jpg')).blob());
@@ -233,7 +233,7 @@ try{
 
  // 9. GPKD multi-page PDF through self-hosted PDF.js; member signature confirmed explicitly.
  const before=cspViolations.length;
- await page.evaluate(()=>{window.__job=(async()=>{const {buildComparison}=await import('/tp/comparison.js?v=scan12');const {cleanSignature}=await import('/tp/signature.js?v=scan4');
+ await page.evaluate(()=>{window.__job=(async()=>{const {buildComparison}=await import('/tp/comparison.js?v=scan15');const {cleanSignature}=await import('/tp/signature.js?v=scan4');
   const get=async n=>(await fetch('/__fixtures__/'+n)).blob();
   const b=await buildComparison('gpkd',[await get('gpkd_3pages.pdf')],{signature:await cleanSignature(await get('signature.jpg'))});window.__info=b.tpInfo;
   const u=new Uint8Array(await b.arrayBuffer());let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s)})();return true});
@@ -251,7 +251,7 @@ try{
  check('No CSP violation while rendering PDF with PDF.js',cspViolations.length===before,cspViolations.slice(before));
 
  // 10. GPKD photo: document mode, perspective correction keeps A4 proportions.
- await page.evaluate(()=>{window.__job=(async()=>{const {buildComparison}=await import('/tp/comparison.js?v=scan12');const f=await (await fetch('/__fixtures__/gpkd_photo.jpg')).blob();const b=await buildComparison('gpkd',[f]);window.__info=b.tpInfo;const u=new Uint8Array(await b.arrayBuffer());let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s)})();return true});
+ await page.evaluate(()=>{window.__job=(async()=>{const {buildComparison}=await import('/tp/comparison.js?v=scan15');const f=await (await fetch('/__fixtures__/gpkd_photo.jpg')).blob();const b=await buildComparison('gpkd',[f]);window.__info=b.tpInfo;const u=new Uint8Array(await b.arrayBuffer());let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s)})();return true});
  const gd=page.locator('dialog[open][aria-label="Scan GPKD"]');await gd.waitFor();
  await page.waitForFunction(()=>/Đã nhận diện 4 góc/.test(document.querySelector('dialog[open] [role=status]')?.textContent||''),null,{timeout:60000});
  const gc=JSON.parse(await gd.locator('canvas').first().getAttribute('data-corners'));
@@ -364,20 +364,20 @@ try{
  await qctx.close();
 
  // 14. TP Office UI (origin mode: real /tp/_files API; Supabase client stubbed, no network):
- //     "Cài đặt hồ sơ" signature upload, "PDF nhanh" tab frame and its signature.
+ //     "Cấu hình chữ ký" signature upload, "PDF nhanh" tab frame and its signature.
  if(process.env.TP_TARGET==='origin'){
   const uctx=await browser.newContext({viewport:{width:1366,height:900}});
   await uctx.route('https://esm.sh/**',r=>r.fulfill({status:200,contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body:readFileSync(new URL('./supabase-stub.mjs',import.meta.url),'utf8')}));
   const u=await uctx.newPage();watch(u);
   await u.goto(url+'/tp/');
   await u.locator('#appPage').waitFor({state:'visible',timeout:30000});
-  check('TP Office: "PDF nhanh" and "Cài đặt hồ sơ" in the menu',await u.locator('#sideNav [data-view="pdfnhanh"]').isVisible()&&await u.locator('#sideNav [data-view="settings"]').isVisible());
+  check('TP Office: "PDF nhanh" and "Cấu hình chữ ký" in the menu',await u.locator('#sideNav [data-view="pdfnhanh"]').isVisible()&&await u.locator('#sideNav [data-view="settings"]').isVisible());
   await u.click('#sideNav [data-view="settings"]');
   await u.waitForFunction(()=>/Chưa có chữ ký/.test(document.getElementById('signaturePreview')?.textContent||''),null,{timeout:20000});
   await u.setInputFiles('#signatureFile',join(fixtures,'signature.jpg'));
   await u.locator('#signaturePreview img').waitFor({timeout:20000});
   const stored=await u.evaluate(async()=>{const r=await fetch('/tp/_files/profile/00000000-0000-4000-8000-0000000000aa/signature',{headers:{Authorization:'Bearer local-test-session'}});return {status:r.status,type:r.headers.get('content-type'),bytes:(await r.arrayBuffer()).byteLength}});
-  check('Cài đặt hồ sơ: signature cleaned on the device and stored privately (R2 profile/<user>/signature)',stored.status===200&&stored.type==='image/png'&&stored.bytes>1000&&await u.locator('#signatureRemove').isVisible(),stored);
+  check('Cấu hình chữ ký: signature cleaned on the device and stored privately (R2 profile/<user>/signature)',stored.status===200&&stored.type==='image/png'&&stored.bytes>1000&&await u.locator('#signatureRemove').isVisible(),stored);
   const other=await u.evaluate(async()=>(await fetch('/tp/_files/profile/00000000-0000-4000-8000-0000000000cc/signature',{headers:{Authorization:'Bearer local-test-session'}})).status);
   check('Another member\'s signature cannot be read',other===403,other);
   await u.click('#sideNav [data-view="pdfnhanh"]');
@@ -399,7 +399,7 @@ try{
   await u.click('#signatureRemove');
   await u.waitForFunction(()=>/Chưa có chữ ký/.test(document.getElementById('signaturePreview')?.textContent||''),null,{timeout:20000});
   await qf.waitForFunction(()=>SIGN===TP_NO_SIGN,null,{timeout:20000});
-  check('Deleting the signature in Cài đặt hồ sơ removes it from PDF nhanh too',await qf.evaluate(()=>SIGN===TP_NO_SIGN&&document.getElementById('tpSign').disabled));
+  check('Deleting the signature in Cấu hình chữ ký removes it from PDF nhanh too',await qf.evaluate(()=>SIGN===TP_NO_SIGN&&document.getElementById('tpSign').disabled));
   await uctx.close();
  }
 

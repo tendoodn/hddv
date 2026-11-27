@@ -402,7 +402,7 @@ test('TP registration cards share the same layout on desktop and phone',()=>{
  assert.match(common,/\.record-status\{grid-row:5;grid-column:1\/4\}/);
  assert.match(common,/\.record-actions\{grid-row:5;grid-column:4\/7\}/);
  assert.match(css,/@media\(max-width:780px\)\{\.record-table tbody\{grid-template-columns:minmax\(0,1fr\)\}/);
- assert.match(app,/class="filters record-filters"/);
+ assert.match(app,/class="filters tax-filters"/);
 });
 
 test('Scanner review displays both photos on desktop but hides original on mobile',()=>{
@@ -424,8 +424,8 @@ test('TP pagination caps all records at ten after filtering and clamps page',()=
  assert.deepEqual(pageSlice(rows,99).items,[21,22,23]);
  assert.equal(pageSlice(rows.filter(x=>x<=3),3).current,1);
  assert.equal(pageSlice([],4).items.length,0);
- assert.match(app,/paginate\(filtered\(\),'records'\)/);
- assert.match(app,/refreshRecordPage\(true\)/);
+ assert.match(app,/matched=new Set\(filtered\(\).map/);
+ assert.match(app,/refreshTaxPage\(true\)/);
  assert.match(app,/paginate\(ordered\.flatMap/);
  assert.match(app,/paginate\(rows,'debt'\)/);
 });
@@ -433,7 +433,7 @@ test('TP pagination caps all records at ten after filtering and clamps page',()=
 test('TP saved crop uses R2 metadata, ETag guard, silent export and collapsed contracts',()=>{
  const api=read('functions/tp/_files/[[path]].js'),doc=read('docs/tp/documents.js'),scan=read('docs/tp/comparison.js'),app=read('docs/tp/app.js');
  assert.match(api,/previous\.httpEtag!==expected/);assert.match(api,/customMetadata:scanned\?\{scan:'v1'\}:\{\}/);
- assert.match(doc,/const silent=prepared\.every\(Boolean\)/);assert.match(doc,/if\(!silent\)try\{signature=/);
+ assert.match(doc,/const silent=prepared\.every\(Boolean\)/);assert.match(doc,/try\{signature=await getSignature\(\)/);
  assert.match(doc,/await writeFile\(r,kinds\[i\],file,'image\/png',\{scanned:true,etag:etags\[i\]\}\)/);
  assert.match(scan,/if\(prepared\[i\]\)/);assert.match(scan,/onScanned\(i,await losslessBlob\(output\)\)/);
  assert.match(app,/<details class="tax-contract"><summary>/);assert.match(app,/shown\.map\(contractMarkup\)/);
@@ -461,4 +461,17 @@ test('R2 crop marker follows the actual object and stale crop is rejected',async
  assert.equal((await call('GET')).headers.get('X-TP-Scan-State'),'raw');
  editable=false;assert.equal((await call('PUT',{'X-TP-Scan-State':'v1','If-Match':(await call('GET')).headers.get('ETag')})).status,403);
  assert.equal(objects.has('_tp/quota-write-lock'),false);
+});
+
+test('TP only keeps customer-group view and direct export uses own configured signature',()=>{
+ const app=read('docs/tp/app.js'),html=read('docs/tp/index.html'),doc=read('docs/tp/documents.js'),cmp=read('docs/tp/comparison.js'),settings=read('docs/tp/settings.js');
+ assert.doesNotMatch(app,/function records\(|recordPage\(|refreshRecordPage|recordSearch|recordList|Hồ sơ đăng ký/);
+ assert.doesNotMatch(html,/data-view="records"/);
+ assert.match(app,/class="filters tax-filters"/);assert.match(app,/matched=new Set\(filtered\(\).map/);
+ assert.match(app,/getSignature:\(\)=>signature.get\(\{fresh:true\}\)/);
+ assert.match(doc,/try\{signature=await getSignature\(\)/);
+ assert.match(doc,/Chưa có chữ ký — vào Cấu hình chữ ký/);
+ assert.match(cmp,/const signer=signature\?\{has:true,on:true\}/);
+ assert.match(cmp,/signed=silent\?true:await confirmSignature\(\)/);
+ assert.match(settings,/Cấu hình chữ ký/);
 });

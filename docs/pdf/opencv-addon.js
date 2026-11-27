@@ -4,9 +4,9 @@
 //   perspective warp, CCCD ratio and orientation from the QR / MRZ. "↺ Ảnh gốc" undoes.
 // - "✨ OpenCV" opens the corner editor with a before/after preview.
 // - The CCCD holder name for the file name is read from the QR code (no OCR, no CDN).
-// - The comparison signature is the member's own one (TP › Cài đặt hồ sơ), only while ticked.
+// - The comparison signature is the member's own one (TP › Cấu hình chữ ký), only while ticked.
 import {createScanner} from '/tp/opencv-scanner.js?v=scan4';
-import {scanDialog} from '/tp/comparison.js?v=scan14';
+import {scanDialog} from '/tp/comparison.js?v=scan15';
 
 const $=id=>document.getElementById(id);
 const state={auto:true,sign:true,signURL:null,signText:'Đang tải chữ ký…'};
@@ -149,7 +149,7 @@ function decorate(){
  });
 }
 
-// Comparison signature: the member's own (TP › Cài đặt hồ sơ), never a shared default.
+// Comparison signature: the member's own (TP › Cấu hình chữ ký), never a shared default.
 function applySign(){
  SIGN=state.sign&&state.signURL?state.signURL:TP_NO_SIGN;
  const note=$('tpSignNote');if(note)note.textContent=state.signURL?(state.sign?'PDF sẽ có chữ ký đối chiếu của bạn.':'PDF sẽ không có chữ ký.'):state.signText;
@@ -174,7 +174,7 @@ async function loadSignature(){
  try{
   const blob=await ownSignature();
   if(blob){state.signURL=URL.createObjectURL(blob)}
-  else state.signText='Chưa có chữ ký đối chiếu — tải lên trong TP Office › Cài đặt hồ sơ. PDF sẽ không có chữ ký.';
+  else state.signText='Chưa có chữ ký đối chiếu — tải lên trong TP Office › Cấu hình chữ ký. PDF sẽ không có chữ ký.';
  }catch(e){state.signText=(e?.message||'Không tải được chữ ký.')+' PDF sẽ không có chữ ký.'}
  applySign();
 }
@@ -195,5 +195,5 @@ function banner(){
 banner();
 applySign();
 void loadSignature();
-// TP › Cài đặt hồ sơ calls this after the member saves or deletes the signature.
+// TP › Cấu hình chữ ký calls this after the member saves or deletes the signature.
 window.tpReloadSignature=()=>loadSignature();

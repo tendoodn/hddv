@@ -64,9 +64,17 @@ export function createSignatureStore({getDb}){
   return Error('Không '+what+' chữ ký (HTTP '+response.status+').');
  }
  // Blob of the signature, or null when the member has none yet.
- async function get(){
+ async function get({fresh=false}={}){
   if(!enabled())return null;
-  await session();
+  const s=await session();
+  if(fresh){
+   const response=await fetch('/tp/_files/profile/'+s.user.id+'/signature',{method:'GET',headers:{Authorization:'Bearer '+s.access_token}});
+   if(response.status===404)return null;
+   if(!response.ok)throw await failed(response,'tải được');
+   const blob=await response.blob();
+   const current=await session();if(current.user.id!==s.user.id)throw Error('Tài khoản đã thay đổi. Vui lòng xuất lại PDF.');
+   return blob;
+  }
   if(cache!==undefined)return cache;
   if(!loading)loading=(async()=>{
    const response=await call('GET');

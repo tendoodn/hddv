@@ -2,6 +2,11 @@
 
 Cập nhật cuối mỗi phiên phát triển: đã làm gì, đang vướng gì, bước tiếp theo, kết quả kiểm thử và commit đã xác nhận trên remote.
 
+## 2026-11-27 — TP hợp nhất danh sách và cấu hình chữ ký
+
+- Bỏ tab Hồ sơ đăng ký, renderer, handler, state phân trang riêng; chuyển bộ lọc tìm kiếm/tên/SĐT/CCCD/MST/dịch vụ/trạng thái/ngày vào Hồ sơ theo MST. Nhóm khách hàng chỉ có CCCD riêng biệt; giữ 10 hợp đồng/trang, mặc định thu gọn. Nút Thêm gói chọn hồ sơ gốc. Không xóa dữ liệu.
+- Cấu hình chữ ký thay Cài đặt hồ sơ. PDF tải trực tiếp lấy chữ ký của chính tài khoản hiện tại qua R2 mỗi lần; khi thiếu chữ ký, nhắc cấu hình trước/sau xuất, tải PDF chưa xác nhận. Nếu lỗi đọc chữ ký, báo lỗi thay vì âm thầm bỏ ký. Khi cắt thủ công vẫn có checkbox. Không tự thay đổi mẫu PDF. Chưa merge.
+
 ## 2026-11-27 — TP phân trang, hợp đồng thu gọn, lưu ảnh đã cắt
 
 - PR #170: mỗi trang tối đa 10 hồ sơ, MST nhóm theo trang, công nợ 10 khách hàng, thời hạn 10 gói; tổng và lọc tính trên toàn bộ dữ liệu đã tải. Hợp đồng bên trong MST mặc định thu gọn, chỉ hiện dịch vụ/gói, bấm mở toàn bộ chi tiết.

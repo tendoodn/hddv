@@ -1,5 +1,9 @@
 # Nhật ký AutoTax Cloud XML
 
+## 2026-11-27 · Kiểm tra đăng nhập trước lượt thử hai thiết bị
+
+- Bổ sung bước xác minh email đặt lại và đăng nhập trên hai thiết bị trước khi mở lượt thử. Lượt thử staging lần này kết thúc ở callback `localhost:3000`. Đã thu hồi quyền tạm, trả hạn mức về 0 và xác minh lại preview đóng lượt thử. Phiên cập nhật tài liệu và staging. [Checkpoint](CHECKPOINT.md) · [Kết quả thử](TEST-RESULTS.md) · [Runbook](STAGING-RUNBOOK.md)
+
 ## 2026-11-27 · Trạng thái khôi phục XML trên Web pilot
 
 - Hiển thị kết quả của lượt khôi phục XML dưới **Nguồn XML ưu tiên**, theo tài khoản và MST hiện tại. Hai khung máy tính/điện thoại Chromium đã kiểm tra các trạng thái khôi phục, tải lại và thu hồi. [Commit mã](https://github.com/tendoodn/hddv/commit/ebf6ed2d02c5a5bf266a2f365bba745c77f153ef) · [Kết quả thử](TEST-RESULTS.md)

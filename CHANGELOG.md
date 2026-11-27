@@ -2,6 +2,10 @@
 
 Ghi theo phiên phát triển, mới nhất ở trên. Mỗi mục ghi commit đã kiểm thử trên remote.
 
+## 2026-11-27 — TP sidebar kiểu AutoTax
+
+- PR #172: tham chiếu AutoTax mobile-sidebar-start-v19.js và sidebar-avatar-v24.css, dùng nút mép tròn PC thu gọn rail 60px giữ icon, nhớ trạng thái PC; mobile nút vuông mở drawer trái, nền phủ/mũi tên/ESC/chọn mục đóng, giữ hàng email và đăng xuất. Breakpoint TP 780px, không import mã AutoTax, không đổi auth/R2/DB. Giữ nhãn giấy tờ rút gọn. Chưa merge/GO.
+
 ## 2026-11-27 — TP rút gọn nhãn giấy tờ/PDF
 
 - Bỏ tiêu đề hiển thị CCCD, GPKD, PDF trong ô giấy tờ ở cả PC/mobile; giữ nhãn truy cập của bảng. CCCD chỉ Xem MT/Xem MS; GPKD một nút Xem xuống dòng GPKD; PDF hai nút PDF CCCD và PDF GPKD. Giữ hành động, phân quyền, bố cục 5 cột và logic tạo PDF. Chưa merge.

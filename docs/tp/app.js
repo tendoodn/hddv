@@ -33,8 +33,8 @@ function packageName(r){return r.product==='sinvoice'?V(r.invoice_quantity)+' t�
 function pill(r){return r.status==='connected'?'<span class="pill done">Đã đấu nối</span>':'<span class="pill wait">Chờ đấu nối</span>'}
 function service(r){return '<span class="service '+E(r.product)+'">'+E(services[r.product]||r.product)+'</span>'}
 async function request(fn){try{const result=await fn();if(result?.error)throw result.error;return result}catch(error){fail(error);return null}}
-function showAuth(){reloadGeneration++;$('sessionBoot').hidden=true;if($('recordDialog').open)$('recordDialog').close();resetCustomerLookup();profile.reset();state.user=null;state.member=null;state.group=null;$('authPage').hidden=false;$('appPage').hidden=true}
-function showApp(){ $('sessionBoot').hidden=true;$('authPage').hidden=true;$('appPage').hidden=false;$('userEmail').textContent=state.user?.email||'';$('roleTag').textContent=isLeader()?'Trưởng nhóm':state.member?'Cộng tác viên':'Chưa có nhóm'}
+function showAuth(){if(sidebarMedia.matches)setSidebarExpanded(false,{remember:false});reloadGeneration++;$('sessionBoot').hidden=true;if($('recordDialog').open)$('recordDialog').close();resetCustomerLookup();profile.reset();state.user=null;state.member=null;state.group=null;$('authPage').hidden=false;$('appPage').hidden=true}
+function showApp(){ $('sessionBoot').hidden=true;$('authPage').hidden=true;$('appPage').hidden=false;$('userEmail').textContent=state.user?.email||'';$('mobileUserEmail').textContent=state.user?.email||'';$('roleTag').textContent=isLeader()?'Trưởng nhóm':state.member?'Cộng tác viên':'Chưa có nhóm'}
 function bootError(){
  if(!$('appPage').hidden)return;
  $('sessionBoot').hidden=false;$('sessionStatus').textContent='Chưa kết nối được. Phiên đăng nhập chưa bị xóa.';$('sessionRetry').hidden=false;
@@ -449,8 +449,35 @@ const mySign=createMySign({
  getContext:()=>({db:state.db,user:state.user,group:state.group,active:state.view==='mysign'&&Boolean(state.group)}),
  documents,request,head,E,toast,fail,confirmBox
 });
+// One sidebar state controller; no auth or data requests.
+const sidebarMedia=matchMedia('(max-width:780px)');
+let desktopSidebarOpen=true;
+try{desktopSidebarOpen=localStorage.getItem('tp-office-sidebar')!=='collapsed'}catch{}
+function setSidebarExpanded(expanded,{remember=true,restoreFocus=false}={}){
+ const mobile=sidebarMedia.matches,open=Boolean(expanded),app=$('appPage'),side=$('appSidebar'),edge=$('tpSidebarEdge'),trigger=$('tpSidebarTrigger');
+ app.dataset.sidebar=open?'expanded':'collapsed';
+ for(const control of [edge,trigger]){
+  control.setAttribute('aria-expanded',String(open));
+  control.setAttribute('aria-label',open?'Thu gọn menu':'Mở menu');
+  control.title=open?'Thu gọn menu':'Mở menu';
+ }
+ $('tpSidebarBackdrop').hidden=!mobile||!open;
+ side.inert=mobile&&!open;
+ if(!mobile&&remember){desktopSidebarOpen=open;try{localStorage.setItem('tp-office-sidebar',open?'expanded':'collapsed')}catch{}}
+ if(restoreFocus&&mobile&&!open&&!app.hidden)trigger.focus();
+}
+function bindSidebar(){
+ const toggle=()=>setSidebarExpanded($('appPage').dataset.sidebar!=='expanded',{restoreFocus:true});
+ $('tpSidebarEdge').addEventListener('click',toggle);
+ $('tpSidebarTrigger').addEventListener('click',()=>{setSidebarExpanded(true);$('tpSidebarEdge').focus()});
+ $('tpSidebarBackdrop').addEventListener('click',()=>setSidebarExpanded(false,{restoreFocus:true}));
+ $('mobileLogout').addEventListener('click',()=>$('logoutBtn').click());
+ document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&sidebarMedia.matches&&$('appPage').dataset.sidebar==='expanded'&&!$('appPage').hidden&&!document.querySelector('dialog[open]'))setSidebarExpanded(false,{restoreFocus:true})});
+ sidebarMedia.addEventListener('change',()=>setSidebarExpanded(!sidebarMedia.matches&&desktopSidebarOpen,{remember:false}));
+ setSidebarExpanded(!sidebarMedia.matches&&desktopSidebarOpen,{remember:false});
+}
 function bind(){
- documents.bind();
+ documents.bind();bindSidebar();
  $('collectorField').addEventListener('change',updateHandedField);
  $('authMode').addEventListener('click',()=>{
   state.authMode=state.authMode==='login'?'register':'login';
@@ -474,7 +501,7 @@ function bind(){
  $('sessionRetry').addEventListener('click',()=>void reload());
  $('logoutBtn').addEventListener('click',async()=>{const result=await state.db.auth.signOut({scope:'local'});if(result.error)return fail(result.error);clearTimeout(authCheckTimer);showAuth()});
  $('pageBody').addEventListener('toggle',ev=>{const current=ev.target;if(!current.matches?.('details.tax-contract')||!current.open)return;for(const other of $('pageBody').querySelectorAll('details.tax-contract[open]'))if(other!==current)other.open=false},true);
- $('sideNav').addEventListener('click',ev=>{const item=ev.target.closest('[data-view]');if(item)switchView(item.dataset.view)});
+ $('sideNav').addEventListener('click',ev=>{const item=ev.target.closest('[data-view]');if(item&&!item.disabled){switchView(item.dataset.view);if(sidebarMedia.matches)setSidebarExpanded(false,{restoreFocus:true})}});
  $('pageBody').addEventListener('click',ev=>{
   const view=ev.target.closest('[data-view]');if(view)return switchView(view.dataset.view);
   const pg=ev.target.closest('[data-page-key]');if(pg){if(pg.disabled)return;const key=pg.dataset.pageKey;if(['tax','debt','expiry'].includes(key)){state.pages[key]=Number(pg.dataset.page);if(key==='tax')refreshTaxPage();else if(key==='debt')$('debtList').innerHTML=debtTable();else expiry()}return}

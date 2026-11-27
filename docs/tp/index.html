@@ -6,9 +6,9 @@
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="theme-color" content="#14213d">
 <title>TP Office — Quản lý hồ sơ nội bộ</title>
-<link rel="stylesheet" href="/tp/style.css?v=19">
+<link rel="stylesheet" href="/tp/style.css?v=20">
 <script defer src="/tp/config.js"></script>
-<script type="module" src="/tp/app.js?v=scan19"></script>
+<script type="module" src="/tp/app.js?v=scan20"></script>
 </head>
 <body>
 <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
@@ -39,25 +39,32 @@
     </div>
   </div>
 </section>
-<div id="appPage" class="app-page" hidden>
+<div id="appPage" class="app-page" data-sidebar="expanded" hidden>
+  <header class="tp-mobile-header">
+    <button type="button" id="tpSidebarTrigger" class="tp-menu-trigger" aria-controls="appSidebar" aria-expanded="false" aria-label="Mở menu" title="Mở menu">☰</button>
+    <span id="mobileUserEmail" class="tp-mobile-email"></span>
+    <button type="button" id="mobileLogout" class="tp-mobile-logout">Đăng xuất</button>
+  </header>
+  <div id="tpSidebarBackdrop" class="tp-sidebar-backdrop" hidden></div>
+  <button type="button" id="tpSidebarEdge" class="tp-sidebar-edge" aria-controls="appSidebar" aria-expanded="true" aria-label="Thu gọn menu" title="Thu gọn menu"><span aria-hidden="true"></span></button>
   <aside class="sidebar" id="appSidebar">
     <a href="/tp/" class="brand" aria-label="TP Office"><span class="mark">TP<span>.</span></span><span class="brand-caption"><b>TP Office</b><small>QUẢN LÝ NỘI BỘ</small></span></a>
     <span id="userEmail" class="sidebar-email"></span>
     <span id="roleTag" class="role-tag"></span>
     <div class="nav-caption">KHÔNG GIAN LÀM VIỆC</div>
     <nav id="sideNav" aria-label="Điều hướng">
-      <button class="nav-link active" data-view="overview"><span class="nav-icon">▦</span> Tổng quan</button>
-      <button class="nav-link" data-view="tax"><span class="nav-icon">⌗</span> Hồ sơ theo MST</button>
-      <button class="nav-link" data-view="debts"><span class="nav-icon">◴</span> Công nợ</button>
-      <button class="nav-link" data-view="handover"><span class="nav-icon" aria-hidden="true">↔</span> Bàn giao công nợ</button>
-      <button class="nav-link" data-view="mysign"><span class="nav-icon" aria-hidden="true">▣</span> MySign trường học</button>
-      <button class="nav-link" data-view="expiry"><span class="nav-icon">▣</span> Thời hạn gói</button>
-      <button class="nav-link" data-view="team"><span class="nav-icon">♧</span> Nhóm & thành viên</button>
-      <button class="nav-link" data-view="pdfnhanh"><span class="nav-icon" aria-hidden="true">⎙</span> PDF nhanh</button>
-      <button class="nav-link" data-view="settings"><span class="nav-icon" aria-hidden="true">✎</span> Cấu hình chữ ký</button>
+      <button class="nav-link active" data-view="overview" title="Tổng quan" aria-label="Tổng quan"><span class="nav-icon">▦</span><span class="nav-label">Tổng quan</span></button>
+      <button class="nav-link" data-view="tax" title="Hồ sơ theo MST" aria-label="Hồ sơ theo MST"><span class="nav-icon">⌗</span><span class="nav-label">Hồ sơ theo MST</span></button>
+      <button class="nav-link" data-view="debts" title="Công nợ" aria-label="Công nợ"><span class="nav-icon">◴</span><span class="nav-label">Công nợ</span></button>
+      <button class="nav-link" data-view="handover" title="Bàn giao công nợ" aria-label="Bàn giao công nợ"><span class="nav-icon" aria-hidden="true">↔</span><span class="nav-label">Bàn giao công nợ</span></button>
+      <button class="nav-link" data-view="mysign" title="MySign trường học" aria-label="MySign trường học"><span class="nav-icon" aria-hidden="true">▣</span><span class="nav-label">MySign trường học</span></button>
+      <button class="nav-link" data-view="expiry" title="Thời hạn gói" aria-label="Thời hạn gói"><span class="nav-icon">▣</span><span class="nav-label">Thời hạn gói</span></button>
+      <button class="nav-link" data-view="team" title="Nhóm & thành viên" aria-label="Nhóm & thành viên"><span class="nav-icon">♧</span><span class="nav-label">Nhóm & thành viên</span></button>
+      <button class="nav-link" data-view="pdfnhanh" title="PDF nhanh" aria-label="PDF nhanh"><span class="nav-icon" aria-hidden="true">⎙</span><span class="nav-label">PDF nhanh</span></button>
+      <button class="nav-link" data-view="settings" title="Cấu hình chữ ký" aria-label="Cấu hình chữ ký"><span class="nav-icon" aria-hidden="true">✎</span><span class="nav-label">Cấu hình chữ ký</span></button>
     </nav>
-    <button type="button" class="sidebar-account-button" id="changePassword">Đổi mật khẩu</button>
-    <button type="button" class="sidebar-account-button" id="logoutBtn">Đăng xuất</button>
+    <button type="button" class="sidebar-account-button" id="changePassword" title="Đổi mật khẩu" aria-label="Đổi mật khẩu"><span class="account-icon" aria-hidden="true">⚿</span><span class="account-label">Đổi mật khẩu</span></button>
+    <button type="button" class="sidebar-account-button" id="logoutBtn" title="Đăng xuất" aria-label="Đăng xuất"><span class="account-icon" aria-hidden="true">↪</span><span class="account-label">Đăng xuất</span></button>
     <div class="sidebar-footer"><div class="footer-dot"></div><span>Dữ liệu riêng • Chỉ người được cấp quyền</span></div>
   </aside>
   <div class="workspace">

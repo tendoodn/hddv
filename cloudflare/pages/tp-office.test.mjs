@@ -510,7 +510,7 @@ test('TP account controls are in the sidebar without legacy header or toggle',()
  assert.doesNotMatch(app,/toggleSidebar|sidebar-collapsed|currentLocation|\$\('welcome'\)/);
  assert.doesNotMatch(css,/\.topbar|\.sidebar-collapsed|\.top-actions|\.top-email/);
  assert.match(css,/grid-template-areas:"logo" "email" "role"/);
- assert.match(css,/grid-template-areas:"logo email logout" "role password password" "nav nav nav"/);
+ assert.match(css,/\.tp-mobile-header\{display:grid;grid-template-columns:38px minmax\(0,1fr\) auto/);
 });
 
 test('TP document cells use compact clickable labels on both screen sizes',()=>{
@@ -521,4 +521,14 @@ test('TP document cells use compact clickable labels on both screen sizes',()=>{
  assert.match(row,/>PDF CCCD<\/button>/);assert.match(row,/>PDF GPKD<\/button>/);
  assert.match(css,/\.record-table \.document-cell::before\{display:none\}/);
  assert.doesNotMatch(css,/\.record-pdf::before\{content:/);
+});
+
+test('TP AutoTax-style sidebar uses one controller, icon rail and mobile drawer',()=>{
+ const app=read('docs/tp/app.js'),html=read('docs/tp/index.html'),css=read('docs/tp/style.css');
+ for(const id of ['tpSidebarEdge','tpSidebarTrigger','tpSidebarBackdrop','mobileUserEmail','mobileLogout'])assert.ok(html.includes('id="'+id+'"'));
+ assert.match(app,/side\.inert=mobile&&!open/);assert.match(app,/localStorage\.setItem\('tp-office-sidebar'/);
+ assert.match(app,/sidebarMedia\.addEventListener\('change'/);assert.match(app,/if\(sidebarMedia\.matches\)setSidebarExpanded\(false,\{restoreFocus:true\}\)/);
+ assert.match(css,/--tp-rail-width:60px/);assert.match(css,/translateX\(-101%\)/);
+ assert.match(css,/\.app-page\[data-sidebar="expanded"\] \.sidebar\{transform:translateX\(0\)/);
+ assert.match(css,/prefers-reduced-motion:reduce/);
 });

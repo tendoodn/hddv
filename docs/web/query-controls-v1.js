@@ -305,7 +305,7 @@ function openRange(purpose='search'){
  rangePurpose=purpose==='display'?'display':'search';
  const display=rangePurpose==='display',range=display?window.AutoTaxInvoiceLedger?.getDisplayDate():null;
  $('atRangeDialog').querySelector('h2').textContent=display?'Lọc ngày hiển thị':'Khoảng thời gian';
- $('atRangeApply').textContent=display?'Áp dụng':'Tìm kiếm';
+ $('atRangeApply').textContent=display?'Áp dụng':'Chọn';
  $('atRangeFrom').value=range?.from||iso($('fromDate').value);$('atRangeTo').value=range?.to||iso($('toDate').value);
  status('atRangeStatus','');const target=$('atRangePresets');target.replaceChildren();
  for(const entries of rangeRows(new Date())){
@@ -443,7 +443,8 @@ function init(){
  });
  $('atQueryRange').addEventListener('click',()=>openRange('search'));
  $('atLedgerDateRange')?.addEventListener('click',()=>openRange('display'));
- $('atRangeApply').addEventListener('click',()=>setRange($('atRangeFrom').value,$('atRangeTo').value,true));
+ // "Chọn" opens saved invoices (device/Cloud) for the period at once; "Tra cứu" is the live Tax search.
+ $('atRangeApply').addEventListener('click',()=>setRange($('atRangeFrom').value,$('atRangeTo').value,false));
  document.addEventListener('autotax-query-profiles',refresh);
  document.addEventListener('autotax-cloud-status',()=>{if($('atMstList').open)renderList()});
  document.addEventListener('autotax-tier-change',refresh);

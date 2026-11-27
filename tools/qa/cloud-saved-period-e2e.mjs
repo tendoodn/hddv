@@ -98,6 +98,19 @@ await page.evaluate(MST2 => { const sel = document.getElementById('mst');
   sel.value = MST2; sel.dispatchEvent(new Event('change', {bubbles: true})); }, MST2);
 await page.waitForTimeout(900);
 result.mstSwitch = {rows: await shownRows(), period: await page.evaluate(() => [document.getElementById('fromDate').value, document.getElementById('toDate').value])};
+// "Chọn" in the period dialog opens saved invoices at once (no live search); main button says "Tra cứu".
+await page.evaluate(MST => { const sel=document.getElementById('mst'); sel.value=MST; sel.dispatchEvent(new Event('change',{bubbles:true})); }, MST);
+await page.waitForTimeout(700);
+await page.evaluate(() => document.getElementById('atQueryRange')?.click());
+await page.waitForTimeout(300);
+await page.evaluate(() => { document.getElementById('atRangeFrom').value='2026-10-01'; document.getElementById('atRangeTo').value='2026-10-31'; });
+result.labels = await page.evaluate(() => ({choose: document.getElementById('atRangeApply')?.textContent, search: document.getElementById('searchBtn')?.textContent,
+  sourceChooser: !!document.getElementById('cloudXmlSource')}));
+const t1 = Date.now();
+await page.evaluate(() => document.getElementById('atRangeApply').click());
+await page.waitForFunction(() => (window.WebResults?.allRows?.() || []).map(r => r.shdon).join() === '21', null, {timeout: 4000}).catch(() => {});
+result.choose = {rows: await shownRows(), ms: Date.now() - t1, dialogOpen: await page.evaluate(() => document.getElementById('atRangeDialog').open),
+  liveSearchStarted: await page.evaluate(() => !document.getElementById('progress')?.hidden)};
 // MST list labels.
 await page.evaluate(() => document.getElementById('atManageMst')?.click());
 await page.waitForTimeout(1200);
@@ -108,7 +121,7 @@ result.pageErrors = [...new Set(errors)];
 console.log(JSON.stringify(result, null, 1));
 await browser.close();
 const ok = result.november.rows.join() === '11,12,13,31' && result.fastSwitch.rows.join() === '21' &&
-  result.empty.rows.length === 0 && result.mstSwitch.rows.join() === '41' && result.mstSwitch.period.join() === '01/11/2026,30/11/2026' && result.taxPortalRequests === 0 &&
+  result.empty.rows.length === 0 && result.choose.rows.join() === '21' && !result.choose.dialogOpen && !result.choose.liveSearchStarted && result.labels.choose === 'Chọn' && result.labels.search === 'Tra cứu' && !result.labels.sourceChooser && result.mstSwitch.rows.join() === '41' && result.mstSwitch.period.join() === '01/11/2026,30/11/2026' && result.taxPortalRequests === 0 &&
   result.cloudLabels.some(t => t.startsWith('Có quyền Cloud')) && result.cloudLabels.some(t => /thu hồi/.test(t));
 console.log(ok ? 'E2E PASS' : 'E2E FAIL');
 process.exit(ok ? 0 : 1);

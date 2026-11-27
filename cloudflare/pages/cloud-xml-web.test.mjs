@@ -34,6 +34,9 @@ function fixture({enabled = true, respond = () => cloudHit(), cached = null, wro
     saveXml: async (activeScope,item,detail) => await cache.put(activeScope,item,detail)?detail:null,
     put: async (activeScope, _row, detail) => {saved.push({scope: activeScope, detail}); return true;}};
   window.AutoTaxInvoiceCache = cache;
+  // No chooser any more: "cloud" means the account's Cloud entitlement is active (account-level status).
+  window.AutoTaxCloudStatus = {peek: mst => source === 'cloud' && preferenceOwner === scope.userId && mst === scope.mst ?
+    {state: 'active'} : null, request() {}};
   const context = {
     window, Uint8Array, TextDecoder, URLSearchParams, AbortSignal, crypto,
     account: {id: scope.userId, app_metadata:{autotax_cloud_xml_msts:rollout}}, govtMst: scope.mst, govtToken: 'fixture-tax-session',
@@ -372,10 +375,21 @@ const manifestPage = (entry = manifestEntry) => Response.json({
 });
 const stagingSession = async () => ({user: {id: scope.userId}, access_token: 'fixture-token'});
 
-test('production rollout only affects the enrolled account and MST', async () => {
-  for (const rollout of [null, [], ['1111111111']]) {
-    const f=fixture({production:true,rollout,respond(){assert.fail('Cloud called outside rollout')}});
+test('production rollout: one Cloud package covers every personal MST granted for use', async () => {
+  for (const rollout of [null, []]) {
+    const f=fixture({production:true,rollout,respond(){assert.fail('Cloud called without a Cloud package')}});
     f.api.warmCloudXml();
+    await f.api.loadDetails([row]);
+    assert.deepEqual(f.calls,['Tax']);
+  }
+  // Bought from another MST: still applies to this granted personal MST.
+  const covered=fixture({production:true,rollout:['1111111111']});
+  await covered.api.loadDetails([row]);
+  assert.ok(covered.calls.length>0&&covered.calls.every(call=>call==='GET'),'Cloud read without a Tax call');
+  // Not granted for use (or shared): no Cloud.
+  for (const change of [ctx=>{ctx.profileAllowedMsts=[]}, ctx=>{ctx.sharedAllowedMsts=[scope.mst]}]) {
+    const f=fixture({production:true,rollout:['1111111111'],respond(){assert.fail('Cloud called for an MST outside the package')}});
+    change(f.context);
     await f.api.loadDetails([row]);
     assert.deepEqual(f.calls,['Tax']);
   }

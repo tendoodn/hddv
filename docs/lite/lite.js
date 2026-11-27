@@ -162,7 +162,7 @@ function build(){
  const liteHead=section.querySelector('.lite-head');
  if(cached&&liteHead)liteHead.insertAdjacentElement('afterend',cached);
  const btn=$('searchBtn');
- btn.textContent='Tìm kiếm';
+ btn.textContent='Tra cứu';
  const status=document.createElement('p');status.id='liteStatus';
  status.setAttribute('role','status');status.setAttribute('aria-live','polite');
  const statusBox=$('searchStatusBox');
@@ -211,7 +211,7 @@ function build(){
   }
  });
  document.addEventListener('autotax-lite-busy',e=>{
-  btn.textContent=e.detail?.busy?'Dừng':'Tìm kiếm';
+  btn.textContent=e.detail?.busy?'Dừng':'Tra cứu';
   if(e.detail?.busy){page=1;detailEpoch++;requestedDetails.clear();lastSummary='';$('liteStatus').textContent='Đang bắt đầu tra cứu…'}
   else queueRender();
  });

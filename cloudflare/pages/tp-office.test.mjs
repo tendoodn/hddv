@@ -545,10 +545,12 @@ test('TP silent restore has no intermediate session screen and keeps authenticat
  assert.match(app,/persistSession:true,autoRefreshToken:true/);
 });
 
-test('TP sidebar keeps scroll access without a visible scrollbar and attaches edge control',()=>{
+test('TP sidebar uses an ultra-thin scrollbar and attaches edge control',()=>{
  const css=read('docs/tp/style.css'),app=read('docs/tp/app.js');
- assert.match(css,/\.sidebar\{position:sticky;top:0;width:100%;min-width:0;[^}]*overflow-y:auto;[^}]*scrollbar-width:none;scrollbar-gutter:auto/);
- assert.match(css,/\.sidebar::-webkit-scrollbar\{display:none;width:0;height:0\}/);
+ assert.match(css,/\.sidebar\{position:sticky;top:0;width:100%;min-width:0;[^}]*overflow-y:auto;[^}]*scrollbar-width:auto;scrollbar-gutter:auto/);
+ assert.match(css,/\.sidebar::-webkit-scrollbar\{width:\.5px;height:\.5px\}/);
+ assert.match(css,/\.sidebar::-webkit-scrollbar-track\{background:transparent\}/);
+ assert.match(css,/scrollbar-width:thin;scrollbar-color:#8295b5 transparent/);
  assert.match(css,/left:calc\(var\(--tp-side-edge\) - 4px\)/);
  assert.match(css,/left:calc\(var\(--tp-drawer-width\) - 4px\)/);
  assert.match(app,/view\('cccd_front','CCCD mặt trước','CCCD MT'\)/);

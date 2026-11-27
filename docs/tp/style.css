@@ -139,8 +139,11 @@
 /* TP sidebar: AutoTax-style desktop icon rail and mobile left drawer. */
 .app-page{--tp-side-width:252px;--tp-rail-width:60px;--tp-side-edge:var(--tp-side-width);grid-template-columns:var(--tp-side-edge) minmax(0,1fr);transition:grid-template-columns .18s ease}
 .app-page[data-sidebar="collapsed"]{--tp-side-edge:var(--tp-rail-width)}
-.sidebar{position:sticky;top:0;width:100%;min-width:0;height:100dvh;min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;scrollbar-gutter:auto;-ms-overflow-style:none;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto auto 1fr auto auto auto;grid-template-areas:"logo" "email" "role" "caption" "nav" "password" "logout" "footer";align-items:start;gap:8px}
-.sidebar::-webkit-scrollbar{display:none;width:0;height:0}
+.sidebar{position:sticky;top:0;width:100%;min-width:0;height:100dvh;min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:auto;scrollbar-gutter:auto;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto auto 1fr auto auto auto;grid-template-areas:"logo" "email" "role" "caption" "nav" "password" "logout" "footer";align-items:start;gap:8px}
+.sidebar::-webkit-scrollbar{width:.5px;height:.5px}
+.sidebar::-webkit-scrollbar-track{background:transparent}
+.sidebar::-webkit-scrollbar-thumb{background:#8295b5;border-radius:2px}
+@supports not selector(::-webkit-scrollbar){.sidebar{scrollbar-width:thin;scrollbar-color:#8295b5 transparent}}
 .sidebar .brand{grid-area:logo}
 .sidebar-email{grid-area:email;min-width:0;max-width:100%;padding:2px 12px;color:#d1dbee;font-size:12px;overflow-wrap:anywhere}
 .sidebar .role-tag{grid-area:role;justify-self:start;margin:0 12px 5px;background:#2a416b;color:#d5e4ff}

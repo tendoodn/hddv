@@ -340,7 +340,7 @@ test('TP document preview shares replacement and close actions across record and
  const preview=html.match(/<dialog id="documentPreview"[\s\S]*?<\/dialog>/)[0];
  assert.match(preview,/id="replacePreview">Thay thế<\/button>/);
  assert.match(preview,/id="closePreview">Đóng<\/button>/);
- assert.equal((preview.match(/<button\b/g)||[]).length,2);
+ assert.equal((preview.match(/<button\b/g)||[]).length,3);assert.match(preview,/id="cropPreview"/);
  assert.match(doc,/documentTypes=r=>r\.entity\?MYSIGN_FILES/);
  assert.match(doc,/!canReplace\(r,kind\)/);assert.match(doc,/previewTarget\?\.request!==request/);
  assert.match(doc,/await writeFile\(r,kind,file,contentType\)/);
@@ -402,7 +402,7 @@ test('TP registration cards share the same layout on desktop and phone',()=>{
  assert.match(common,/\.record-status\{grid-row:5;grid-column:1\/4\}/);
  assert.match(common,/\.record-actions\{grid-row:5;grid-column:4\/7\}/);
  assert.match(css,/@media\(max-width:780px\)\{\.record-table tbody\{grid-template-columns:minmax\(0,1fr\)\}/);
- assert.match(app,/class="filters record-filters"/);
+ assert.match(app,/class="filters tax-filters"/);
 });
 
 test('Scanner review displays both photos on desktop but hides original on mobile',()=>{
@@ -412,4 +412,66 @@ test('Scanner review displays both photos on desktop but hides original on mobil
  assert.match(source,/wideReview\.matches\?'repeat\(2,minmax\(0,1fr\)\)':'minmax\(0,1fr\)'/);
  assert.match(source,/ctx\.drawImage\(source,0,0,before\.width,before\.height\)/);
  assert.match(source,/wideReview\.removeEventListener\('change',updateReviewLayout\)/);
+});
+
+test('TP pagination caps all records at ten after filtering and clamps page',()=>{
+ const app=read('docs/tp/app.js');
+ const code=app.slice(app.indexOf('const PAGE_SIZE=10;'),app.indexOf('function paginate('));
+ const pageSlice=new Function(code+';return pageSlice')();
+ const rows=Array.from({length:23},(_,i)=>i+1);
+ assert.deepEqual(pageSlice(rows,1).items,rows.slice(0,10));
+ assert.deepEqual(pageSlice(rows,2).items,rows.slice(10,20));
+ assert.deepEqual(pageSlice(rows,99).items,[21,22,23]);
+ assert.equal(pageSlice(rows.filter(x=>x<=3),3).current,1);
+ assert.equal(pageSlice([],4).items.length,0);
+ assert.match(app,/matched=new Set\(filtered\(\).map/);
+ assert.match(app,/refreshTaxPage\(true\)/);
+ assert.match(app,/paginate\(ordered\.flatMap/);
+ assert.match(app,/paginate\(rows,'debt'\)/);
+});
+
+test('TP saved crop uses R2 metadata, ETag guard, silent export and collapsed contracts',()=>{
+ const api=read('functions/tp/_files/[[path]].js'),doc=read('docs/tp/documents.js'),scan=read('docs/tp/comparison.js'),app=read('docs/tp/app.js');
+ assert.match(api,/previous\.httpEtag!==expected/);assert.match(api,/customMetadata:scanned\?\{scan:'v1'\}:\{\}/);
+ assert.match(doc,/const silent=prepared\.every\(Boolean\)/);assert.match(doc,/try\{signature=await getSignature\(\)/);
+ assert.match(doc,/await writeFile\(r,kinds\[i\],file,'image\/png',\{scanned:true,etag:etags\[i\]\}\)/);
+ assert.match(scan,/if\(prepared\[i\]\)/);assert.match(scan,/onScanned\(i,await losslessBlob\(output\)\)/);
+ assert.match(app,/<details class="tax-contract"><summary>/);assert.match(app,/shown\.map\(contractMarkup\)/);
+});
+
+test('R2 crop marker follows the actual object and stale crop is rejected',async t=>{
+ const source=read('functions/tp/_files/[[path]].js');
+ const {onRequest}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+ const id='10000000-0000-0000-0000-000000000001',user='10000000-0000-0000-0000-000000000002',group='10000000-0000-0000-0000-000000000003';
+ let editable=true,seq=0;
+ t.mock.method(globalThis,'fetch',async url=>url.includes('/auth/')?Response.json({id:user}):url.includes('tp_members')?Response.json([{role:editable?'leader':'collaborator'}]):Response.json([{group_id:group,status:'connected',created_by:user}]));
+ const objects=new Map(),bucket={
+  async put(key,body,options){if(options.onlyIf&&objects.has(key))return null;const object={key,size:body.length,body,httpMetadata:options.httpMetadata,customMetadata:options.customMetadata,httpEtag:'"'+(++seq)+'"'};objects.set(key,object);return object},
+  async get(key){return objects.get(key)},async head(key){return objects.get(key)},
+  async list(){return {objects:[...objects.values()],truncated:false}},async delete(key){objects.delete(key)}
+ };
+ const call=(method,headers={})=>onRequest({request:new Request('https://test.example/tp/_files/'+id+'/cccd_front',{method,headers:{Authorization:'Bearer fixture',...headers},body:method==='PUT'?Uint8Array.of(137,80,78,71,13,10,26,10,1,2):undefined}),params:{path:[id,'cccd_front']},env:{TP_DOCUMENTS:bucket,TP_SUPABASE_PUBLISHABLE_KEY:'fixture'}});
+ assert.equal((await call('PUT')).status,204);const raw=await call('GET'),etag=raw.headers.get('ETag');
+ assert.equal(raw.headers.get('X-TP-Scan-State'),'raw');
+ assert.equal((await call('PUT',{'X-TP-Scan-State':'v1','If-Match':etag})).status,204);
+ assert.equal((await call('GET')).headers.get('X-TP-Scan-State'),'v1');
+ assert.equal((await call('PUT',{'X-TP-Scan-State':'v1','If-Match':etag})).status,412);
+ assert.equal((await call('GET')).headers.get('X-TP-Scan-State'),'v1');
+ assert.equal((await call('PUT')).status,204);
+ assert.equal((await call('GET')).headers.get('X-TP-Scan-State'),'raw');
+ editable=false;assert.equal((await call('PUT',{'X-TP-Scan-State':'v1','If-Match':(await call('GET')).headers.get('ETag')})).status,403);
+ assert.equal(objects.has('_tp/quota-write-lock'),false);
+});
+
+test('TP only keeps customer-group view and direct export uses own configured signature',()=>{
+ const app=read('docs/tp/app.js'),html=read('docs/tp/index.html'),doc=read('docs/tp/documents.js'),cmp=read('docs/tp/comparison.js'),settings=read('docs/tp/settings.js');
+ assert.doesNotMatch(app,/function records\(|recordPage\(|refreshRecordPage|recordSearch|recordList|Hồ sơ đăng ký/);
+ assert.doesNotMatch(html,/data-view="records"/);
+ assert.match(app,/class="filters tax-filters"/);assert.match(app,/matched=new Set\(filtered\(\).map/);
+ assert.match(app,/getSignature:\(\)=>signature.get\(\{fresh:true\}\)/);
+ assert.match(doc,/try\{signature=await getSignature\(\)/);
+ assert.match(doc,/Chưa có chữ ký — vào Cấu hình chữ ký/);
+ assert.match(cmp,/const signer=signature\?\{has:true,on:true\}/);
+ assert.match(cmp,/signed=silent\?true:await confirmSignature\(\)/);
+ assert.match(settings,/Cấu hình chữ ký/);
 });

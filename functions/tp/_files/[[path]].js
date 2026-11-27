@@ -143,7 +143,7 @@ export async function onRequest({request, env, params}) {
     if (method === 'GET') {
       const object = await bucket.get(prefix + slot);
       if (!object) return reply(404);
-      return new Response(object.body, {headers: {...headers, 'Content-Type': object.httpMetadata?.contentType ?? 'application/octet-stream'}});
+      return new Response(object.body, {headers: {...headers, 'Content-Type': object.httpMetadata?.contentType ?? 'application/octet-stream', ...(object.httpEtag?{'ETag':object.httpEtag}:{}), 'X-TP-Scan-State':object.customMetadata?.scan==='v1'?'v1':'raw'}});
     }
     if (method === 'DELETE') return await withWriteLock(bucket, async () => {
       const current = await access(request, key, entity, id, true);
@@ -178,12 +178,20 @@ export async function onRequest({request, env, params}) {
     if (!type || (type === 'application/pdf' && (slot.startsWith('cccd_') || entity === 'profile'))) return reply(415);
     return await withWriteLock(bucket, async () => {
       const objectKey = prefix + slot;
+      const scanned=request.headers.get('X-TP-Scan-State')==='v1';
+      const expected=request.headers.get('If-Match');
+      // A crop can replace only the exact image reviewed, never a concurrent replacement.
+      if(scanned){
+        if(!['record','teacher'].includes(entity)||!['cccd_front','cccd_back','gpkd'].includes(slot)||type!=='image/png'||!expected)return reply(400);
+        const previous=await bucket.head(objectKey);
+        if(!previous||previous.httpEtag!==expected)return reply(412,{code:'document_changed'});
+      }
       if (!await withinQuota(bucket, objectKey, bytes.byteLength))
         return reply(507, {code: 'storage_quota_exceeded'});
 
       const beforeWrite = await access(request, key, entity, id, true);
       if (beforeWrite instanceof Response) return beforeWrite;
-      await bucket.put(objectKey, bytes, {httpMetadata: {contentType: type}});
+      await bucket.put(objectKey, bytes, {httpMetadata: {contentType: type},customMetadata:scanned?{scan:'v1'}:{}});
       return reply(204);
     });
   } catch {

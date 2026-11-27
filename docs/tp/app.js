@@ -1,18 +1,18 @@
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.57.4?bundle';
 import {initialize as initializeEngine,expiry as calculateExpiry,debt as calculateDebt,daysBetween} from '/tp/engine.js';
 import {customerGroups,customerMatches,customerIds} from '/tp/customers.js?v=1';
-import {createDocumentManager} from '/tp/documents.js?v=scan12';
-import {createSignatureStore} from '/tp/signature.js?v=scan4';
-import {createSettings} from '/tp/settings.js?v=scan6';
-import {createMySign} from '/tp/mysign.js?v=scan12';
+import {createDocumentManager} from '/tp/documents.js?v=scan15';
+import {createSignatureStore} from '/tp/signature.js?v=scan15';
+import {createSettings} from '/tp/settings.js?v=scan15';
+import {createMySign} from '/tp/mysign.js?v=scan15';
 import {bindPasswords,temporaryPasswordRequest} from '/tp/passwords.js';
 const $=id=>document.getElementById(id);
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const V=n=>new Intl.NumberFormat('vi-VN').format(Number(n)||0);
 const D=s=>s?new Date(String(s).slice(0,10)+'T12:00:00Z').toLocaleDateString('vi-VN',{timeZone:'UTC'}):'—';
 const services={tendoo:'Tendoo',sinvoice:'Sinvoice',cks:'CKS'};
-const pages={overview:['Tổng quan','Tổng quan'],records:['Hồ sơ đăng ký','Hồ sơ'],tax:['Hồ sơ theo MST','Theo MST'],debts:['Công nợ','Công nợ'],handover:['Bàn giao công nợ','Bàn giao công nợ'],mysign:['MySign trường học','MySign trường học'],expiry:['Thời hạn gói','Thời hạn'],team:['Nhóm & thành viên','Thành viên'],pdfnhanh:['PDF nhanh','PDF nhanh'],settings:['Cài đặt hồ sơ','Cài đặt hồ sơ']};
-const state={db:null,user:null,member:null,group:null,records:[],members:[],invites:[],handover:null,collectionsReady:false,view:'overview',filters:{search:'',product:'all',status:'all',mst:'all',before:'',taxSearch:'',debtSearch:'',debtCustomer:''},authMode:'login'};
+const pages={overview:['Tổng quan','Tổng quan'],tax:['Hồ sơ theo MST','Theo MST'],debts:['Công nợ','Công nợ'],handover:['Bàn giao công nợ','Bàn giao công nợ'],mysign:['MySign trường học','MySign trường học'],expiry:['Thời hạn gói','Thời hạn'],team:['Nhóm & thành viên','Thành viên'],pdfnhanh:['PDF nhanh','PDF nhanh'],settings:['Cấu hình chữ ký','Cấu hình chữ ký']};
+const state={db:null,user:null,member:null,group:null,records:[],members:[],invites:[],handover:null,collectionsReady:false,view:'overview',filters:{search:'',product:'all',status:'all',mst:'all',before:'',debtSearch:'',debtCustomer:''},authMode:'login',pages:{tax:1,debt:1,expiry:1}};
 let confirmAction=null,noticeTimer=null,passwords;
 let lookupGeneration=0,lookupRows=[],reuseCustomer=null,customerBusy=false,recordSaving=false;
 const validMst=v=>/^(?:[0-9]{10}|[0-9]{12}|[0-9]{13})$/.test(v);
@@ -95,37 +95,53 @@ const table=(items)=>'<div class="table-scroll record-scroll"><table class="data
 function overview(){
  head('Tổng quan hoạt động','Theo dõi hồ sơ và các số liệu mới nhất.',newButton());
  const recent=state.records.slice(0,6),soon=state.records.map(r=>({...r,expiry:expiryOf(r)})).filter(r=>r.expiry&&daysUntil(r.expiry)<=30).sort((a,b)=>a.expiry.localeCompare(b.expiry)).slice(0,5);
- $('pageBody').innerHTML=totalStats()+'<div class="panels-grid"><div class="panel"><div class="panel-head"><div><h3>Hồ sơ gần đây</h3><p>Tổng hợp các hồ sơ mới nhất</p></div><button class="link-btn" data-view="records">Xem tất cả</button></div>'+ (recent.length?recent.map(r=>'<div class="summary-line"><span>'+service(r)+' &nbsp;'+E(r.buyer_name)+'</span><strong>'+money(r.amount)+'</strong></div>').join(''):'<div class="empty">Chưa có hồ sơ</div>')+'</div><div class="panel"><div class="panel-head"><div><h3>Gói cần chú ý</h3><p>Sắp hết hạn hoặc quá hạn</p></div><button class="link-btn" data-view="expiry">Chi tiết</button></div>'+(soon.length?soon.map(r=>'<div class="summary-line"><span>'+E(r.buyer_name)+' · '+E(services[r.product])+'</span><strong>'+D(r.expiry)+'</strong></div>').join(''):'<div class="empty">Chưa có gói gần hết hạn</div>')+'</div></div><div class="panel"><div class="panel-head"><h3>Hồ sơ vừa cập nhật</h3></div>'+table(recent)+'</div>';
+ $('pageBody').innerHTML=totalStats()+'<div class="panels-grid"><div class="panel"><div class="panel-head"><div><h3>Hồ sơ gần đây</h3><p>Tổng hợp các hồ sơ mới nhất</p></div><button class="link-btn" data-view="tax">Xem tất cả</button></div>'+ (recent.length?recent.map(r=>'<div class="summary-line"><span>'+service(r)+' &nbsp;'+E(r.buyer_name)+'</span><strong>'+money(r.amount)+'</strong></div>').join(''):'<div class="empty">Chưa có hồ sơ</div>')+'</div><div class="panel"><div class="panel-head"><div><h3>Gói cần chú ý</h3><p>Sắp hết hạn hoặc quá hạn</p></div><button class="link-btn" data-view="expiry">Chi tiết</button></div>'+(soon.length?soon.map(r=>'<div class="summary-line"><span>'+E(r.buyer_name)+' · '+E(services[r.product])+'</span><strong>'+D(r.expiry)+'</strong></div>').join(''):'<div class="empty">Chưa có gói gần hết hạn</div>')+'</div></div><div class="panel"><div class="panel-head"><h3>Hồ sơ vừa cập nhật</h3></div>'+table(recent)+'</div>';
 }
 function filtered(){
  const s=state.filters.search.trim().toLocaleLowerCase('vi-VN');
  return state.records.filter(r=>(!s||[r.buyer_name,r.phone,r.cccd,r.mst].some(v=>String(v||'').toLocaleLowerCase('vi-VN').includes(s)))&&(state.filters.product==='all'||r.product===state.filters.product)&&(state.filters.status==='all'||r.status===state.filters.status)&&(state.filters.mst==='all'||r.mst===state.filters.mst)&&(!state.filters.before||new Date(r.created_at).getTime()<Date.parse(state.filters.before+'T00:00:00+07:00')))
 }
-function records(){
- head('Hồ sơ đăng ký','Quản lý Tendoo, Sinvoice và chữ ký số CKS.',newButton());
- $('pageBody').innerHTML='<div class="panel"><div class="panel-head"><div><h3>Danh sách hồ sơ</h3><p>CTV chỉ sửa hoặc xóa hồ sơ khi trưởng nhóm chưa xác nhận đấu nối.</p></div><span class="pill neutral">'+V(filtered().length)+' hồ sơ</span></div><div class="filters record-filters"><input id="recordSearch" type="search" value="'+E(state.filters.search)+'" placeholder="Tìm MST, tên, SĐT, CCCD" aria-label="Tìm hồ sơ"><select id="filterProduct"><option value="all">Mọi dịch vụ</option><option value="tendoo">Tendoo</option><option value="sinvoice">Sinvoice</option><option value="cks">CKS</option></select><select id="filterStatus"><option value="all">Mọi trạng thái</option><option value="pending">Chờ đấu nối</option><option value="connected">Đã đấu nối</option></select><select id="filterTax"><option value="all">Tất cả MST</option>'+[...new Set(state.records.map(r=>r.mst).filter(Boolean))].sort().map(v=>'<option value="'+E(v)+'">'+E(v)+'</option>').join('')+'</select><label>Tạo trước ngày <input id="filterBefore" type="date" value="'+E(state.filters.before)+'"></label></div><div id="recordList">'+table(filtered())+'</div></div>';
- $('filterProduct').value=state.filters.product;$('filterStatus').value=state.filters.status;$('filterTax').value=state.filters.mst;
+const PAGE_SIZE=10;
+function pageSlice(items,page){
+ const count=items.length,pages=Math.max(1,Math.ceil(count/PAGE_SIZE)),current=Math.max(1,Math.min(pages,Number.isInteger(page)?page:1)),start=(current-1)*PAGE_SIZE;
+ return {items:items.slice(start,start+PAGE_SIZE),count,pages,current,start};
 }
-
+function paginate(items,key){
+ const p=pageSlice(items,state.pages[key]);state.pages[key]=p.current;return p;
+}
+function pageControls(p,key){
+ if(!p.count)return '';
+ return '<nav class="record-pager" aria-label="Phân trang"><span>'+V(p.start+1)+'–'+V(p.start+p.items.length)+' / '+V(p.count)+'</span><div><button type="button" class="btn sm ghost" data-page-key="'+key+'" data-page="'+(p.current-1)+'"'+(p.current===1?' disabled':'')+'>Trước</button><b aria-live="polite">Trang '+V(p.current)+' / '+V(p.pages)+'</b><button type="button" class="btn sm ghost" data-page-key="'+key+'" data-page="'+(p.current+1)+'"'+(p.current===p.pages?' disabled':'')+'>Sau</button></div></nav>';
+}
+function contractMarkup(r){
+ const term=packageName(r);
+ return '<details class="tax-contract"><summary><span>'+service(r)+'</span><strong>'+E(term)+'</strong></summary><div class="contract-body">'+table([r])+'</div></details>';
+}
 function taxGroupsMarkup(){
- const query=state.filters.taxSearch.trim();
- const groups=new Map();
- for(const r of state.records){
-  const id=r.mst||'Chưa có MST';
-  if(query&&!id.includes(query))continue;
-  if(!groups.has(id))groups.set(id,[]);
-  groups.get(id).push(r);
+ const groups=new Map(),all=customerGroups(state.records),matched=new Set(filtered().map(r=>r.id));
+ for(const g of all){
+  const items=g.items.filter(r=>matched.has(r.id));if(!items.length)continue;
+  const mst=g.root.mst||g.items.find(r=>r.mst)?.mst||null,cccd=g.root.cccd||g.items.find(r=>r.cccd)?.cccd||null;
+  groups.set(g.root.id,{mst,cccd,items,root:g.root});
  }
- if(!groups.size)return '<div class="empty">Chưa có hồ sơ theo MST phù hợp.</div>';
- return [...groups.entries()].sort(([a],[b])=>a.localeCompare(b,'vi')).map(([mst,items])=>{
-  const total=items.reduce((n,r)=>n+Number(r.amount),0);
-  const owed=items.reduce((n,r)=>n+debt(r),0);
-  return '<details class="tax-block"><summary><div><span class="eyebrow">MÃ SỐ THUẾ</span><strong>'+E(mst)+'</strong></div><div class="tax-summary"><span>'+V(items.length)+' hồ sơ</span><span>'+money(total)+'</span><span class="'+(owed?'money positive':'money')+'">Nợ: '+money(owed)+'</span></div></summary><div class="tax-body">'+table(items)+(mst==='Chưa có MST'?'':'<button type="button" class="btn primary sm" data-action="new-for-mst" data-mst="'+E(mst)+'">+ Hồ sơ cho MST này</button>')+'</div></details>';
- }).join('');
+ if(!groups.size){state.pages.tax=1;return '<div class="empty">Chưa có hồ sơ phù hợp.</div>'}
+ const ordered=[...groups.values()].sort((a,b)=>String(a.mst||a.cccd||'').localeCompare(String(b.mst||b.cccd||''),'vi')||a.root.id.localeCompare(b.root.id));
+ const p=paginate(ordered.flatMap(g=>g.items.map(r=>({key:g.root.id,r}))),'tax'),visible=new Map();
+ for(const {key,r} of p.items){if(!visible.has(key))visible.set(key,[]);visible.get(key).push(r)}
+ return [...visible.entries()].map(([key,shown])=>{
+  const {mst,cccd,items,root}=groups.get(key);
+  const total=items.reduce((n,r)=>n+Number(r.amount),0),owed=items.reduce((n,r)=>n+debt(r),0);
+  return '<details class="tax-block"><summary><div><span class="eyebrow">'+(mst?'MÃ SỐ THUẾ':'CCCD')+'</span><strong>'+E(mst||cccd||'Chưa có mã')+'</strong><span>'+E(root.buyer_name)+'</span></div><div class="tax-summary"><span>'+V(items.length)+' hồ sơ</span><span>'+money(total)+'</span><span class="'+(owed?'money positive':'money')+'">Nợ: '+money(owed)+'</span></div></summary><div class="tax-body">'+shown.map(contractMarkup).join('')+'<button type="button" class="btn primary sm" data-action="new-for-customer" data-id="'+E(root.id)+'">+ Thêm gói</button></div></details>';
+ }).join('')+pageControls(p,'tax');
+}
+function refreshTaxPage(reset=false){
+ if(reset)state.pages.tax=1;
+ $('taxGroups').innerHTML=taxGroupsMarkup();$('taxCount').textContent=V(filtered().length)+' hồ sơ';
 }
 function taxMode(){
- head('Quản lý hồ sơ theo MST','Gom Tendoo, Sinvoice và CKS theo từng mã số thuế.',newButton());
- $('pageBody').innerHTML='<div class="panel"><div class="panel-head"><div><h3>Danh mục mã số thuế</h3><p>Xem số hồ sơ, giá trị đăng ký, công nợ và giấy tờ theo từng MST.</p></div><span class="pill neutral">'+V(new Set(state.records.map(r=>r.mst).filter(Boolean)).size)+' MST</span></div><div class="filters"><input id="taxSearch" type="search" placeholder="Tìm theo mã số thuế" value="'+E(state.filters.taxSearch)+'" aria-label="Tìm MST"></div><div id="taxGroups">'+taxGroupsMarkup()+'</div></div>';
+ head('Quản lý hồ sơ theo MST','Gom Tendoo, Sinvoice và CKS theo từng khách hàng.',newButton());
+ $('pageBody').innerHTML='<div class="panel"><div class="panel-head"><div><h3>Danh mục hồ sơ</h3><p>CTV chỉ sửa hoặc xóa hồ sơ khi trưởng nhóm chưa xác nhận đấu nối.</p></div><span id="taxCount" class="pill neutral">'+V(filtered().length)+' hồ sơ</span></div><div class="filters tax-filters"><input id="taxSearch" type="search" value="'+E(state.filters.search)+'" placeholder="Tìm MST, tên, SĐT, CCCD" aria-label="Tìm hồ sơ"><select id="filterProduct"><option value="all">Mọi dịch vụ</option><option value="tendoo">Tendoo</option><option value="sinvoice">Sinvoice</option><option value="cks">CKS</option></select><select id="filterStatus"><option value="all">Mọi trạng thái</option><option value="pending">Chờ đấu nối</option><option value="connected">Đã đấu nối</option></select><select id="filterTax"><option value="all">Tất cả MST</option>'+[...new Set(state.records.map(r=>r.mst).filter(Boolean))].sort().map(v=>'<option value="'+E(v)+'">'+E(v)+'</option>').join('')+'</select><label>Tạo trước ngày <input id="filterBefore" type="date" value="'+E(state.filters.before)+'"></label></div><div id="taxGroups">'+taxGroupsMarkup()+'</div></div>';
+ $('filterProduct').value=state.filters.product;$('filterStatus').value=state.filters.status;$('filterTax').value=state.filters.mst;
 }
 
 function debtRows(){
@@ -134,8 +150,8 @@ function debtRows(){
 function debtTable(){
  const q=state.filters.debtSearch.trim().toLocaleLowerCase('vi-VN'),selected=state.filters.debtCustomer;
  const rows=debtRows().filter(g=>(!selected||g.root.id===selected)&&(!q||g.items.some(r=>[r.buyer_name,r.phone,r.cccd,r.mst].some(v=>String(v||'').toLocaleLowerCase('vi-VN').includes(q)))));
- const total=rows.reduce((n,r)=>n+r.owed,0);
- return '<div class="summary-line"><b>'+V(rows.length)+' khách hàng</b><strong>Còn phải thu: '+money(total)+'</strong></div><div class="table-scroll"><table class="data-table"><thead><tr><th>Khách hàng</th><th>MST / CCCD</th><th>Tổng tiền</th><th>Đã thu</th><th>Còn phải thu</th></tr></thead><tbody>'+rows.map(g=>'<tr><td><strong>'+E(g.root.buyer_name)+'</strong><br><span class="muted-cell">'+E(g.root.phone)+' · '+V(g.items.length)+' gói</span></td><td>'+E(g.root.mst||g.root.cccd||'—')+'</td><td>'+money(g.amount)+'</td><td>'+money(g.paid)+'</td><td class="money positive">'+money(g.owed)+'</td></tr>').join('')+'</tbody></table></div>'+(rows.length?'':'<div class="empty">Không có khách hàng còn công nợ phù hợp</div>');
+ const total=rows.reduce((n,r)=>n+r.owed,0),p=paginate(rows,'debt');
+ return '<div class="summary-line"><b>'+V(rows.length)+' khách hàng</b><strong>Còn phải thu: '+money(total)+'</strong></div><div class="table-scroll"><table class="data-table"><thead><tr><th>Khách hàng</th><th>MST / CCCD</th><th>Tổng tiền</th><th>Đã thu</th><th>Còn phải thu</th></tr></thead><tbody>'+p.items.map(g=>'<tr><td><strong>'+E(g.root.buyer_name)+'</strong><br><span class="muted-cell">'+E(g.root.phone)+' · '+V(g.items.length)+' gói</span></td><td>'+E(g.root.mst||g.root.cccd||'—')+'</td><td>'+money(g.amount)+'</td><td>'+money(g.paid)+'</td><td class="money positive">'+money(g.owed)+'</td></tr>').join('')+'</tbody></table></div>'+(rows.length?'':'<div class="empty">Không có khách hàng còn công nợ phù hợp</div>')+pageControls(p,'debt');
 }
 function debts(){
  head('Báo cáo công nợ','Tổng tiền phải thu theo từng khách hàng và các gói dịch vụ.',newButton());
@@ -162,8 +178,9 @@ async function loadHandover(){
 function expiry(){
  head('Báo cáo thời hạn','Gia hạn kịp thời các gói Tendoo và CKS.');
  const list=state.records.map(r=>({...r,expiry:expiryOf(r)})).filter(r=>r.expiry).sort((a,b)=>a.expiry.localeCompare(b.expiry));
+ const p=paginate(list,'expiry');
  const soon=list.filter(r=>daysUntil(r.expiry)>=0&&daysUntil(r.expiry)<=30),expired=list.filter(r=>daysUntil(r.expiry)<0),active=list.filter(r=>daysUntil(r.expiry)>30);
- $('pageBody').innerHTML='<section class="stats">'+[['Đang còn hạn',V(active.length),'Trên 30 ngày'],['Sắp hết hạn',V(soon.length),'Trong 30 ngày'],['Đã hết hạn',V(expired.length),'Cần gia hạn'],['Gói đang theo dõi',V(list.length),'Tendoo và CKS đã đấu nối']].map(([a,b,c])=>'<article class="stat"><div class="stat-label">'+a+'</div><div class="stat-value">'+b+'</div><div class="stat-note">'+c+'</div></article>').join('')+'</section><div class="section-note">Sinvoice quản lý theo số tờ đã đăng ký, không tự áp dụng ngày hết hạn khi chưa có điều khoản thời hạn riêng.</div><div class="panel"><div class="panel-head"><h3>Danh sách thời hạn</h3></div><div class="table-scroll"><table class="data-table"><thead><tr><th>Dịch vụ</th><th>Người mua</th><th>Thời hạn</th><th>Ngày đấu nối</th><th>Ngày hết hạn</th><th>Còn lại</th><th>Trạng thái</th></tr></thead><tbody>'+list.map(r=>{const days=daysUntil(r.expiry);return '<tr><td>'+service(r)+'</td><td><strong>'+E(r.buyer_name)+'</strong><br><span class="muted-cell">'+E(r.phone)+'</span></td><td>'+E(packageName(r))+'</td><td>'+D(r.connected_at)+'</td><td><strong>'+D(r.expiry)+'</strong></td><td>'+ (days<0?'Quá '+Math.abs(days)+' ngày':days+' ngày')+'</td><td><span class="pill '+(days<0?'over':days<=30?'due':'done')+'">'+(days<0?'Hết hạn':days<=30?'Sắp hết hạn':'Còn hạn')+'</span></td></tr>'}).join('')+'</tbody></table></div>'+(list.length?'':'<div class="empty">Chưa có gói đã đấu nối có thời hạn</div>')+'</div>';
+ $('pageBody').innerHTML='<section class="stats">'+[['Đang còn hạn',V(active.length),'Trên 30 ngày'],['Sắp hết hạn',V(soon.length),'Trong 30 ngày'],['Đã hết hạn',V(expired.length),'Cần gia hạn'],['Gói đang theo dõi',V(list.length),'Tendoo và CKS đã đấu nối']].map(([a,b,c])=>'<article class="stat"><div class="stat-label">'+a+'</div><div class="stat-value">'+b+'</div><div class="stat-note">'+c+'</div></article>').join('')+'</section><div class="section-note">Sinvoice quản lý theo số tờ đã đăng ký, không tự áp dụng ngày hết hạn khi chưa có điều khoản thời hạn riêng.</div><div class="panel"><div class="panel-head"><h3>Danh sách thời hạn</h3></div><div class="table-scroll"><table class="data-table"><thead><tr><th>Dịch vụ</th><th>Người mua</th><th>Thời hạn</th><th>Ngày đấu nối</th><th>Ngày hết hạn</th><th>Còn lại</th><th>Trạng thái</th></tr></thead><tbody>'+p.items.map(r=>{const days=daysUntil(r.expiry);return '<tr><td>'+service(r)+'</td><td><strong>'+E(r.buyer_name)+'</strong><br><span class="muted-cell">'+E(r.phone)+'</span></td><td>'+E(packageName(r))+'</td><td>'+D(r.connected_at)+'</td><td><strong>'+D(r.expiry)+'</strong></td><td>'+ (days<0?'Quá '+Math.abs(days)+' ngày':days+' ngày')+'</td><td><span class="pill '+(days<0?'over':days<=30?'due':'done')+'">'+(days<0?'Hết hạn':days<=30?'Sắp hết hạn':'Còn hạn')+'</span></td></tr>'}).join('')+'</tbody></table></div>'+(list.length?'':'<div class="empty">Chưa có gói đã đấu nối có thời hạn</div>')+pageControls(p,'expiry')+'</div>';
 }
 function team(){
  head('Nhóm & thành viên','Quản lý quyền truy cập và cộng tác viên.');
@@ -178,7 +195,7 @@ function render(){
  const current=pages[state.view]||pages.overview;
  $('currentLocation').textContent=current[1].toLocaleUpperCase('vi-VN');
  document.querySelectorAll('.nav-link').forEach(el=>{el.classList.toggle('active',el.dataset.view===state.view);el.disabled=!state.member&&el.dataset.view!=='team'});
- ({overview,records,tax:taxMode,debts,handover,mysign:mySign.render,expiry,team,pdfnhanh:profile.pdfNhanh,settings:profile.settings}[state.view]||overview)();
+ ({overview,tax:taxMode,debts,handover,mysign:mySign.render,expiry,team,pdfnhanh:profile.pdfNhanh,settings:profile.settings}[state.view]||overview)();
  profile.onView(state.view);
  if(state.view==='handover'&&state.collectionsReady)void loadHandover();
 }
@@ -247,14 +264,14 @@ async function selectCustomer(i){
   if(generation===lookupGeneration){customerBusy=false;$('saveRecord').disabled=false;$('customerFind').disabled=false}
  }
 }
-function openRecord(id,prefilledMst=''){
+function openRecord(id){
  const record=id?state.records.find(r=>r.id===id):null;
  if(id&&!record)return;
  if(record&&!isEditable(record))return toast('Hồ sơ đã được đấu nối. CTV không được phép chỉnh sửa.',true);
  const f=$('recordForm');f.reset();resetCustomerLookup();$('customerLookup').hidden=Boolean(record);$('saveRecord').disabled=false;
  const fields=['record_id','product','mst','phone','cccd','buyer_name','duration_years','invoice_quantity','amount','paid_amount','connected_at','notes'];
  for(const k of fields){const node=f.elements.namedItem(k);if(!node)continue;node.value=record?(k==='record_id'?record.id:record[k]??''):(k==='record_id'?'':k==='paid_amount'?'0':k==='product'?'tendoo':k==='duration_years'?'1':'')}
- if(!record){f.elements.namedItem('invoice_quantity').value='300';f.elements.namedItem('mst').value=prefilledMst}
+ if(!record){f.elements.namedItem('invoice_quantity').value='300'}
  $('recordDialogTitle').textContent=record?'Chỉnh sửa hồ sơ':'Tạo hồ sơ mới';
  $('paidWrap').hidden=!isLeader();
  const collector=$('collectorField');
@@ -407,11 +424,11 @@ function removeMember(userId,email){
   if(result){toast('Đã gỡ cộng tác viên.');await reload()}
  });
 }
-// The member's own comparison signature (Cài đặt hồ sơ). PDF nhanh (same-origin frame) reads it here.
+// The member's own comparison signature (Cấu hình chữ ký). PDF nhanh (same-origin frame) reads it here.
 const signature=createSignatureStore({getDb:()=>state.db});
 window.TP_SIGNATURE=Object.freeze({get:()=>state.user?signature.get():Promise.resolve(null)});
 const profile=createSettings({signature,head,toast,fail});
-const documents=createDocumentManager({getDb:()=>state.db,isEditable,toast,fail,confirmBox,getSignature:()=>signature.get()});
+const documents=createDocumentManager({getDb:()=>state.db,isEditable,toast,fail,confirmBox,getSignature:()=>signature.get({fresh:true})});
 const mySign=createMySign({
  getContext:()=>({db:state.db,user:state.user,group:state.group,active:state.view==='mysign'&&Boolean(state.group)}),
  documents,request,head,E,toast,fail,confirmBox
@@ -448,9 +465,10 @@ function bind(){
  $('sideNav').addEventListener('click',ev=>{const item=ev.target.closest('[data-view]');if(item)switchView(item.dataset.view)});
  $('pageBody').addEventListener('click',ev=>{
   const view=ev.target.closest('[data-view]');if(view)return switchView(view.dataset.view);
+  const pg=ev.target.closest('[data-page-key]');if(pg){if(pg.disabled)return;const key=pg.dataset.pageKey;if(['tax','debt','expiry'].includes(key)){state.pages[key]=Number(pg.dataset.page);if(key==='tax')refreshTaxPage();else if(key==='debt')$('debtList').innerHTML=debtTable();else expiry()}return}
   const btn=ev.target.closest('[data-action]');if(!btn)return;
   if(btn.dataset.action==='new')return openRecord();
-  if(btn.dataset.action==='new-for-mst')return openRecord(undefined,btn.dataset.mst);
+  if(btn.dataset.action==='new-for-customer'){const r=state.records.find(x=>x.id===btn.dataset.id);if(!r)return;openRecord();lookupRows=[r];return void selectCustomer(0)}
   if(btn.dataset.action==='accept')return acceptInvite(btn.dataset.id);
   if(btn.dataset.action==='revoke-invite')return revokeInvite(btn.dataset.id,btn.dataset.label);
   if(btn.dataset.action==='issue-member-password')return issueMemberPassword(btn.dataset.id);
@@ -458,8 +476,8 @@ function bind(){
   actionRecord(btn.dataset.action,btn.dataset.id,btn.dataset.kind);
  });
  $('pageHead').addEventListener('click',ev=>{if(ev.target.closest('[data-action="new"]'))openRecord()});
- $('pageBody').addEventListener('input',ev=>{if(ev.target.id==='debtSearch'){state.filters.debtSearch=ev.target.value;$('debtList').innerHTML=debtTable();return}if(ev.target.id==='recordSearch'){state.filters.search=ev.target.value;$('recordList').innerHTML=table(filtered())}else if(ev.target.id==='taxSearch'){state.filters.taxSearch=ev.target.value;$('taxGroups').innerHTML=taxGroupsMarkup()}});
- $('pageBody').addEventListener('change',ev=>{if(ev.target.id==='debtCustomer'){state.filters.debtCustomer=ev.target.value;$('debtList').innerHTML=debtTable();return}if(ev.target.id==='filterProduct')state.filters.product=ev.target.value;else if(ev.target.id==='filterStatus')state.filters.status=ev.target.value;else if(ev.target.id==='filterTax')state.filters.mst=ev.target.value;else if(ev.target.id==='filterBefore')state.filters.before=ev.target.value;else return;$('recordList').innerHTML=table(filtered())});
+ $('pageBody').addEventListener('input',ev=>{if(ev.target.id==='debtSearch'){state.filters.debtSearch=ev.target.value;state.pages.debt=1;$('debtList').innerHTML=debtTable();return}if(ev.target.id==='taxSearch'){state.filters.search=ev.target.value;refreshTaxPage(true)}});
+ $('pageBody').addEventListener('change',ev=>{if(ev.target.id==='debtCustomer'){state.filters.debtCustomer=ev.target.value;state.pages.debt=1;$('debtList').innerHTML=debtTable();return}if(ev.target.id==='filterProduct')state.filters.product=ev.target.value;else if(ev.target.id==='filterStatus')state.filters.status=ev.target.value;else if(ev.target.id==='filterTax')state.filters.mst=ev.target.value;else if(ev.target.id==='filterBefore')state.filters.before=ev.target.value;else return;refreshTaxPage(true)});
  $('pageBody').addEventListener('submit',ev=>{if(ev.target.id==='createGroupForm')makeGroup(ev);if(ev.target.id==='inviteForm')makeInvite(ev)});
  $('recordForm').addEventListener('submit',saveRecord);
  $('customerFind').addEventListener('click',()=>{if(!recordSaving)void findCustomer()});

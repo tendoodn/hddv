@@ -1,4 +1,4 @@
-// "Cài đặt hồ sơ" (comparison signature) and the "PDF nhanh" tab.
+// "Cấu hình chữ ký" (comparison signature) and the "PDF nhanh" tab.
 // PDF nhanh is /pdf/ (built from /pdf); its frame stays alive while switching tabs.
 export function createSettings({signature,head,toast,fail}){
  const $=id=>document.getElementById(id);
@@ -39,9 +39,9 @@ export function createSettings({signature,head,toast,fail}){
   }catch(e){box.textContent=e.message||'Không tải được chữ ký.'}
  }
  function settings(){
-  head('Cài đặt hồ sơ','Chữ ký đối chiếu của riêng bạn, dùng khi xuất PDF đối chiếu CCCD / GPKD và trong PDF nhanh.');
+  head('Cấu hình chữ ký','Chữ ký đối chiếu của riêng bạn, dùng khi xuất PDF đối chiếu CCCD / GPKD và trong PDF nhanh.');
   $('pageBody').innerHTML='<div class="panel settings-card"><div class="panel-head"><div><h3>Chữ ký đối chiếu</h3>'+
-   '<p>Ảnh gồm dòng “Đã đối chiếu bản gốc”, chữ ký và họ tên. Chỉ bạn xem và thay được ảnh này. Khi xuất PDF, chữ ký chỉ được gắn khi ô “Gắn chữ ký đối chiếu” đang được tích.</p></div></div>'+
+   '<p>Ảnh gồm dòng “Đã đối chiếu bản gốc”, chữ ký và họ tên. Chỉ bạn xem và thay được ảnh này. Khi tải PDF trực tiếp từ hồ sơ đã cắt, chữ ký này tự động được gắn. Khi cắt và xem trước, bạn vẫn có thể bỏ tích “Gắn chữ ký đối chiếu”. Xóa chữ ký để ngừng gắn tự động.</p></div></div>'+
    '<div id="signaturePreview" class="signature-preview" aria-live="polite"></div>'+
    '<div class="form-actions settings-actions"><label class="btn primary" id="signaturePick">Tải ảnh chữ ký<input type="file" id="signatureFile" accept="image/png,image/jpeg,image/webp" hidden></label>'+
    '<button type="button" class="btn ghost" id="signatureRemove" hidden>Xóa chữ ký</button></div>'+

@@ -6,9 +6,9 @@
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="theme-color" content="#14213d">
 <title>TP Office — Quản lý hồ sơ nội bộ</title>
-<link rel="stylesheet" href="/tp/style.css?v=12">
+<link rel="stylesheet" href="/tp/style.css?v=15">
 <script defer src="/tp/config.js"></script>
-<script type="module" src="/tp/app.js?v=scan12"></script>
+<script type="module" src="/tp/app.js?v=scan15"></script>
 </head>
 <body>
 <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
@@ -44,7 +44,6 @@
     <div class="nav-caption">KHÔNG GIAN LÀM VIỆC</div>
     <nav id="sideNav" aria-label="Điều hướng">
       <button class="nav-link active" data-view="overview"><span class="nav-icon">▦</span> Tổng quan</button>
-      <button class="nav-link" data-view="records"><span class="nav-icon">▤</span> Hồ sơ đăng ký</button>
       <button class="nav-link" data-view="tax"><span class="nav-icon">⌗</span> Hồ sơ theo MST</button>
       <button class="nav-link" data-view="debts"><span class="nav-icon">◴</span> Công nợ</button>
       <button class="nav-link" data-view="handover"><span class="nav-icon" aria-hidden="true">↔</span> Bàn giao công nợ</button>
@@ -52,7 +51,7 @@
       <button class="nav-link" data-view="expiry"><span class="nav-icon">▣</span> Thời hạn gói</button>
       <button class="nav-link" data-view="team"><span class="nav-icon">♧</span> Nhóm & thành viên</button>
       <button class="nav-link" data-view="pdfnhanh"><span class="nav-icon" aria-hidden="true">⎙</span> PDF nhanh</button>
-      <button class="nav-link" data-view="settings"><span class="nav-icon" aria-hidden="true">✎</span> Cài đặt hồ sơ</button>
+      <button class="nav-link" data-view="settings"><span class="nav-icon" aria-hidden="true">✎</span> Cấu hình chữ ký</button>
     </nav>
     <div class="sidebar-footer"><div class="footer-dot"></div><span>Dữ liệu riêng • Chỉ người được cấp quyền</span></div>
   </aside>
@@ -144,7 +143,7 @@
   <div class="record-form">
     <header class="dialog-top"><h2 id="previewTitle">Giấy tờ</h2></header>
     <div id="previewBody" aria-live="polite"></div>
-    <footer class="dialog-actions preview-actions"><button type="button" class="btn primary" id="replacePreview">Thay thế</button><button type="button" class="btn ghost" id="closePreview">Đóng</button></footer>
+    <footer class="dialog-actions preview-actions"><button type="button" class="btn sm" id="cropPreview" disabled>Cắt / OpenCV</button><button type="button" class="btn primary" id="replacePreview">Thay thế</button><button type="button" class="btn ghost" id="closePreview">Đóng</button></footer>
   </div>
 </dialog>
 <dialog id="confirmDialog" class="confirm-dialog"><div class="confirm-inner"><h2 id="confirmTitle">Xác nhận</h2><p id="confirmText"></p><div class="dialog-actions"><button type="button" class="btn ghost" id="confirmNo">Hủy</button><button type="button" class="btn danger" id="confirmYes">Xác nhận</button></div></div></dialog>

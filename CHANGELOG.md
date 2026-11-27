@@ -2,6 +2,12 @@
 
 Ghi theo phiên phát triển, mới nhất ở trên. Mỗi mục ghi commit đã kiểm thử trên remote.
 
+## 2026-11-27 — TP phân trang, hợp đồng thu gọn, lưu ảnh đã cắt
+
+- PR #170: mỗi trang tối đa 10 hồ sơ, MST nhóm theo trang, công nợ 10 khách hàng, thời hạn 10 gói; tổng và lọc tính trên toàn bộ dữ liệu đã tải. Hợp đồng bên trong MST mặc định thu gọn, chỉ hiện dịch vụ/gói, bấm mở toàn bộ chi tiết.
+- Ảnh đã được người dùng xác nhận cắt lưu PNG lossless vào chính slot R2, metadata scan=v1; PUT thường xóa marker; PUT crop kiểm tra ETag và quyền cũ, 412 nếu ảnh đã đổi. PDF CCCD/GPKD đã chuẩn bị tạo và tải trực tiếp, không mở scan; PDF GPKD gốc đi thẳng. Không tự ký PDF ngầm; hồ sơ chỉ đọc không ghi đè, ảnh chưa cắt có thể cần scan lại khi không có quyền lưu. Không thay mẫu PDF. Popup xem có Cắt/OpenCV, Thay thế, Đóng; GPKD dạng PDF không cắt bằng nút này.
+- V8 kiểm tra luồng 13/13 và R2 mô phỏng 9/9; chưa nghiệm thu Chrome/R2 thật. Bucket tp-office-preview đã xóa theo yêu cầu, Pages preview không có R2 để kiểm thử tải/lưu; cần nghiệm thu trên TP origin. Chưa merge PR #170.
+
 ## 2026-11-27 — TP xem ảnh trước/sau theo kích thước màn hình
 
 - Theo yêu cầu mới, máy tính (từ 781px) giữ ảnh gốc có khung và ảnh sau xử lý cạnh nhau; điện thoại chỉ hiển thị ảnh sau xử lý. Dùng chung popup ở /tp và /pdf, không thay thuật toán OpenCV, nút chỉnh góc, chữ ký hay mẫu PDF. Xử lý đổi kích thước cửa sổ và dọn listener khi đóng.

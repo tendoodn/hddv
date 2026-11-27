@@ -438,3 +438,27 @@ test('TP saved crop uses R2 metadata, ETag guard, silent export and collapsed co
  assert.match(scan,/if\(prepared\[i\]\)/);assert.match(scan,/onScanned\(i,await losslessBlob\(output\)\)/);
  assert.match(app,/<details class="tax-contract"><summary>/);assert.match(app,/shown\.map\(contractMarkup\)/);
 });
+
+test('R2 crop marker follows the actual object and stale crop is rejected',async t=>{
+ const source=read('functions/tp/_files/[[path]].js');
+ const {onRequest}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+ const id='10000000-0000-0000-0000-000000000001',user='10000000-0000-0000-0000-000000000002',group='10000000-0000-0000-0000-000000000003';
+ let editable=true,seq=0;
+ t.mock.method(globalThis,'fetch',async url=>url.includes('/auth/')?Response.json({id:user}):url.includes('tp_members')?Response.json([{role:editable?'leader':'collaborator'}]):Response.json([{group_id:group,status:'connected',created_by:user}]));
+ const objects=new Map(),bucket={
+  async put(key,body,options){if(options.onlyIf&&objects.has(key))return null;const object={key,size:body.length,body,httpMetadata:options.httpMetadata,customMetadata:options.customMetadata,httpEtag:'"'+(++seq)+'"'};objects.set(key,object);return object},
+  async get(key){return objects.get(key)},async head(key){return objects.get(key)},
+  async list(){return {objects:[...objects.values()],truncated:false}},async delete(key){objects.delete(key)}
+ };
+ const call=(method,headers={})=>onRequest({request:new Request('https://test.example/tp/_files/'+id+'/cccd_front',{method,headers:{Authorization:'Bearer fixture',...headers},body:method==='PUT'?Uint8Array.of(137,80,78,71,13,10,26,10,1,2):undefined}),params:{path:[id,'cccd_front']},env:{TP_DOCUMENTS:bucket,TP_SUPABASE_PUBLISHABLE_KEY:'fixture'}});
+ assert.equal((await call('PUT')).status,204);const raw=await call('GET'),etag=raw.headers.get('ETag');
+ assert.equal(raw.headers.get('X-TP-Scan-State'),'raw');
+ assert.equal((await call('PUT',{'X-TP-Scan-State':'v1','If-Match':etag})).status,204);
+ assert.equal((await call('GET')).headers.get('X-TP-Scan-State'),'v1');
+ assert.equal((await call('PUT',{'X-TP-Scan-State':'v1','If-Match':etag})).status,412);
+ assert.equal((await call('GET')).headers.get('X-TP-Scan-State'),'v1');
+ assert.equal((await call('PUT')).status,204);
+ assert.equal((await call('GET')).headers.get('X-TP-Scan-State'),'raw');
+ editable=false;assert.equal((await call('PUT',{'X-TP-Scan-State':'v1','If-Match':(await call('GET')).headers.get('ETag')})).status,403);
+ assert.equal(objects.has('_tp/quota-write-lock'),false);
+});

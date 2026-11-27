@@ -127,7 +127,7 @@ function records(){
 }
 
 function contractMarkup(r){
- const term=r.product==='sinvoice'?packageName(r):packageName(r);
+ const term=packageName(r);
  return '<details class="tax-contract"><summary><span>'+service(r)+'</span><strong>'+E(term)+'</strong></summary><div class="contract-body">'+table([r])+'</div></details>';
 }
 function taxGroupsMarkup(){

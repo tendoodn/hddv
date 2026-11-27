@@ -1,5 +1,14 @@
 # AutoTax Cloud XML Sync checkpoint
 
+## 2026-11-27 · Mở bán Cloud XML Web trên production · Asia/Ho_Chi_Minh
+
+- Chủ dự án xác nhận mở bán cho người dùng, không đặt số suất. Production Pages `tracuuhoadon` chạy `2954ea3f813667c89fbef914cdc920fc8ebdc41e`, deployment `c0786cd3-d9ff-4ee2-803b-26e14e6207cd`. Mở gói 1 GB mỗi MST cá nhân đủ quyền, 10.000đ/30 ngày hoặc 79.000đ/365 ngày. Mục **Mua gói sử dụng → Gói Cloud XML** hiện diện trên Web. Hai giá và hợp đồng QR kiểm tra được bằng ngữ cảnh Auth thật trong SQL production. Thử QR rollback, không phát sinh giao dịch thử. [Mã](https://github.com/tendoodn/hddv/commit/2954ea3f813667c89fbef914cdc920fc8ebdc41e) · [Web](https://tracuuhoadon.top/) · [Kết quả](TEST-RESULTS.md)
+- Cloud đồng bộ quyền từ snapshot Supabase và thêm sức chứa theo đúng vault trả phí được cấp lần đầu trong một batch D1. Sale gate bật, không có danh sách tài khoản thử hay đơn vị số suất. Đã xác minh hai XML thật của kho đầu tiên bằng bộ đếm tổng hợp. Dòng khôi phục hiện ghi rõ không có XML mới cần khôi phục trên thiết bị này. Lượt trả tiền Cloud đầu tiên qua ngân hàng vẫn chờ quan sát. [CI Pages](https://github.com/tendoodn/hddv/runs/140560827185) · [Changelog](CHANGELOG.md)
+
+### Prompt tiếp tục vận hành
+
+Đọc HEAD và checkpoint, changelog, kết quả thử trong `cloudflare/xml-sync/`. Nhánh nguồn Web/XML `tendoodn/hddv:feature/cloud-xml-sync`, production `tendoodn/hddv:main` SHA triển khai `2954ea3f813667c89fbef914cdc920fc8ebdc41e`. Mã checkout tách ở `release/autotax-cloud-checkout` cùng SHA. Receipt `SESSION-20261127T-CLOUD-SALE` ở `tendoodn/backup:ai-memory-sync`. Đối chiếu đợt mua Cloud thật đầu tiên theo trạng thái đơn và receipt, chính xác MST, thời hạn, quyền tạo kho, bộ đếm D1/R2. Không thực hiện chuyển khoản bằng tiền người dùng. Web dùng shared SePay v203, Supabase production giữ quyền, Workers/D1/R2 `autotax-xml-production` riêng, Cloud lưu XML gốc. Giữ giám sát các giới hạn thao tác hiện hành. Lần nâng giới hạn bị bộ duyệt tự động chặn vì rủi ro chi phí, cần mức ngân sách riêng trước khi xin nâng. Khi sự cố thanh toán, tắt `autotax_cloud_private.checkout_config.enabled` để dừng báo giá và QR mới, giữ đường đối soát đơn đã phát hành. Giữ bí mật, dữ liệu XML và dữ liệu khách hàng khỏi repo, bảo toàn luồng PDF. [CI](https://github.com/tendoodn/hddv/runs/140560827185) · [Test](TEST-RESULTS.md)
+
 ## 2026-11-27 21:00 · Sửa từ chối phiên Web có hồ sơ dài · Asia/Ho_Chi_Minh
 
 - Mã chạy trên `tendoodn/hddv:main` `d14c90a6dc5a5ee416ed4247a9a1761e4d3120d9`. Pages và Grant Worker dùng cùng giới hạn 16.384 ký tự cho bearer. Phiên dài hơn 8.192 ký tự trước đây bị từ chối ở Pages dù MST đã được cấp. Bản mới giữ kiểm Auth và quyền MST hiện hành. [Mã](https://github.com/tendoodn/hddv/commit/d14c90a6dc5a5ee416ed4247a9a1761e4d3120d9) · [CI Pages](https://github.com/tendoodn/hddv/runs/140549230009)

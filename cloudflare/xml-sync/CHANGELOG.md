@@ -1,5 +1,9 @@
 # Nhật ký AutoTax Cloud XML
 
+## 2026-11-27 · Mở gói Cloud XML Web
+
+- Thêm checkout SePay 10.000đ/30 ngày và 79.000đ/365 ngày cho 1 GB XML theo MST. Sau thanh toán hợp lệ, quyền và dấu chọn luồng Web xuất hiện trong cùng giao dịch. Sức chứa tự cộng theo vault được xác minh. Thông báo khôi phục ghi rõ trạng thái trên thiết bị đang mở. [Checkpoint](CHECKPOINT.md) · [Test](TEST-RESULTS.md)
+
 ## 2026-11-27 · Cloud XML nhận phiên đăng nhập dài
 
 - Sửa Pages và Grant Worker dùng cùng giới hạn kích thước bearer, giữ kiểm Auth/MST. Đã triển khai production và đồng bộ mã về nhánh phát triển. [Checkpoint](CHECKPOINT.md) · [Kết quả](TEST-RESULTS.md)

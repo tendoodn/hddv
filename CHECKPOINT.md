@@ -2,6 +2,41 @@
 
 Cập nhật cuối mỗi phiên phát triển: đã làm gì, đang vướng gì, bước tiếp theo, kết quả kiểm thử và commit đã xác nhận trên remote.
 
+## Phiên 2026-11-27 (3) — Nghiệm thu trên production
+
+### Trạng thái: GO (chức năng), còn 1 việc hiệu năng
+Scanner CCCD/GPKD và PDF đối chiếu chạy thật trên `https://tracuuhoadon.top/tp` (tài khoản ptflorist68, hồ sơ QA dữ liệu giả "KHACH THU QA CLAUDE", MST giả `0100000099`).
+
+### Build / triển khai
+- `main` = `c642b1ade08869b8a7985a2a0db7a97717607264` (merge PR #164).
+- Workers Builds `tp-office-origin`: thành công — https://dash.cloudflare.com/44a97a7b4a03ed729b8b67888eb3bd5a/workers/services/view/tp-office-origin/production/builds/7ca14d04-bb43-4d00-98a8-1dc1aa161267
+- Production phục vụ `app.js?v=scan3`, `/tp/scan-worker.js` 200, `/tp/vendor/*` 200, CSP không có `unsafe-eval`, deployment `standalone`, R2 bật.
+
+### Kết quả nghiệm thu (Chrome, production)
+| Bước | Kết quả |
+|---|---|
+| Ảnh hồ sơ tải lên R2 qua form "Sửa" (3 PUT `/tp/_files/…`) | 204 ×3, "Đã cập nhật hồ sơ." |
+| CCCD mặt trước: thẻ nghiêng trên nền nhiều vật thể | Nhận 4 góc; chiều thẻ theo QR; "QR … khớp sau xử lý ✓"; 2 vùng ngày tăng nét |
+| CCCD mặt sau: thẻ lộn ngược | Nhận 4 góc; tự xoay theo dải MRZ; 1 vùng ngày |
+| PDF CCCD | 1 trang A4 (595.28×841.89), 2 ảnh màu + 2 ảnh đen trắng 1080×681, Flate không nén JPEG, nhãn "Bản đối chiếu - chưa xác nhận", 1,09 MB |
+| QR trong PDF | Đọc lại được ở cả bản màu và đen trắng, hash trùng QR gốc |
+| GPKD: trang A4 chụp nghiêng | Nhận 4 góc, nắn thẳng; PDF 2 trang (màu + đen trắng 1138×1473), đủ 40/40 dòng, 2,12 MB |
+| Tên tệp | `0100000099_doi_chieu_CCCD.pdf`, `0100000099_doi_chieu_GPKD.pdf` |
+| Console / CSP khi chạy lại từ trang mới | 0 lỗi, 0 vi phạm CSP, 0 dòng log |
+| Worker scan | Đóng sau khi xuất |
+
+### Đang vướng / giới hạn
+- Gateway mới (cache `/tp/vendor/*`) chưa triển khai vì phiên Cloudflare trong Chrome đã đăng xuất. Hiện thư viện (~14 MB) vẫn `no-store`, tải lại mỗi lượt mở scanner (lượt đầu sau khi tải trang có thể >45 giây trên mạng chậm).
+- Watch paths của `tp-office-origin` vẫn `*` (mọi commit vào `main` đều build lại TP; vô hại nhưng tốn lượt build).
+- Mới thử bằng ảnh giả do máy tạo; chưa thử ảnh CCCD chụp thật bằng điện thoại.
+- Góc bo của thẻ giữ màu nền ảnh gốc (đúng yêu cầu "giữ góc bo tự nhiên"); trang GPKD chụp nghiêng mạnh có thể còn vệt nền mảnh ở mép, không che nội dung.
+- Lỗi "không up/tạo hồ sơ được" của ptflorist68 chưa tái hiện: tạo hồ sơ + tải 3 ảnh đều thành công; chờ ảnh chụp lỗi.
+
+### Bước tiếp theo
+1. Đăng nhập Cloudflare tài khoản AutoTax (cogio34) → triển khai `cloudflare/tp-standalone/gateway.mjs` (SHA-256 `1b09fea7d2188d5996115381eb5e10c2e2391660fb8838fa3a53112096f17740`) cho `tp-office-gateway`; kiểm tra `/tp/vendor/opencv-4.12.0-csp1.js` trả `immutable`.
+2. Tài khoản TP (studioken66): đổi watch paths `tp-office-origin` thành `docs/tp/*`, `functions/tp/*`, `cloudflare/tp-standalone/*`, `cloudflare/pages/build.mjs`.
+3. Thử 1 lần với ảnh CCCD thật trên điện thoại.
+
 ## Phiên 2026-11-27 (2) — Đưa scanner lên TP chính thức (Worker `tp-office-origin`)
 
 ### Đường chạy thật của /tp

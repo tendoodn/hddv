@@ -2,6 +2,16 @@
 
 Ghi theo phiên phát triển, mới nhất ở trên. Mỗi mục ghi commit đã kiểm thử trên remote.
 
+## 2026-11-27 (3) — TP Office: nghiệm thu production
+
+Không đổi mã. Bản đang chạy: `main` `c642b1ade08869b8a7985a2a0db7a97717607264`, Workers Build `7ca14d04-bb43-4d00-98a8-1dc1aa161267` thành công.
+
+### Kiểm thử
+- Trên `tracuuhoadon.top/tp` với hồ sơ dữ liệu giả: CCCD 2 mặt (nhận góc, tự xoay theo QR/MRZ, QR khớp trước/sau), PDF CCCD 1 trang A4 màu + đen trắng, PDF GPKD 2 trang đủ nội dung, tên tệp `<MST>_doi_chieu_CCCD.pdf` / `<MST>_doi_chieu_GPKD.pdf`, 0 lỗi console, 0 vi phạm CSP.
+
+### Còn lại
+- Triển khai gateway mới cho cache `/tp/vendor/*`; thu hẹp watch paths của `tp-office-origin`.
+
 ## 2026-11-27 (2) — TP Office: triển khai qua Worker TP chính thức (PR #162)
 
 Merge `603c88cb819eadc7f0cc2dce44424e87f219ddf8`. Commit mã đã kiểm thử `5f0cc3ac2512d57fae239984194f7b0e2ca76054`.

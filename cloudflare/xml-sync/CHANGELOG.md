@@ -1,5 +1,9 @@
 # Nhật ký AutoTax Cloud XML
 
+## 2026-11-27 · Kiểm quyền Cloud theo MST trên staging thật
+
+- Nghiệm thu cờ eligibility staging riêng và phiên Auth thật với tài khoản giả lập. Hạn mức kiểm quyền tách khỏi hạn mức XML. Đã đóng lượt thử và ghi bằng chứng HTTP, SQL, hồi quy PDF cùng kết quả hai thiết bị. [Checkpoint](CHECKPOINT.md) · [Kết quả thử](TEST-RESULTS.md) · [Commit mã](https://github.com/tendoodn/hddv/commit/19f308caf5883d6f343d1e2e2f96f9fcfecaf1bf)
+
 ## 2026-11-27 · Ngân sách kiểm quyền MST riêng cho Web XML
 
 - Thêm một lượt kiểm lịch sử Cloud mỗi lô Web production. Kiểm quyền dùng giới hạn D1 riêng, giữ lượt tra cứu thường ngay cả khi hạn mức XML bằng 0. [Checkpoint](CHECKPOINT.md) · [Kết quả thử](TEST-RESULTS.md)

@@ -1,8 +1,8 @@
 /* AutoTax Lite PWA static accelerator v1.2.4.
    Cache only public static runtime assets. Never cache invoice/API responses,
    credentials, Supabase requests, GDT requests, or HTML navigation responses. */
-const STATIC_CACHE='autotax-lite-static-v256-cloud-meta';
-const STATIC_ASSETS=['/web/workspace-theme-v1.css?v=20261124-r117b','/web/query-controls-v1.css?v=20261126-r137','/profile-credential.js?v=20261126-r131','/web/cta-led-mobile-r25.css?v=20261123-clean-r33','/web/mobile-display-r25.js?v=20261123-r25','/assets/content-protection-v1.js?v=20261125-r119a','/web/web.js?v=20261127-cloud-meta','/web/pdf-preview-v120a.js?v=20261124-r118d','/web/ux-fixes-v132.css?v=20261124-query-clean-v2','/web/account-contrast-r31.css?v=20261124-chat-r97','/web/autotax-splash-r41.css?v=20261123-r41','/web/autotax-splash-r41.js?v=20261123-r41','/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4','/web/pdf-viewer-center-r45.css?v=20261124-filters-r104','/web/sidebar-avatar-v24.css?v=20261126-r133','/web/sidebar-avatar-v24.js?v=20261126-r133','/app-runtime-v123.js?v=20261123-clean-r33',
+const STATIC_CACHE='autotax-lite-static-v257-cloud-meta40';
+const STATIC_ASSETS=['/web/workspace-theme-v1.css?v=20261124-r117b','/web/query-controls-v1.css?v=20261126-r137','/profile-credential.js?v=20261126-r131','/web/cta-led-mobile-r25.css?v=20261123-clean-r33','/web/mobile-display-r25.js?v=20261123-r25','/assets/content-protection-v1.js?v=20261125-r119a','/web/web.js?v=20261128-cloud-meta40','/web/pdf-preview-v120a.js?v=20261124-r118d','/web/ux-fixes-v132.css?v=20261124-query-clean-v2','/web/account-contrast-r31.css?v=20261124-chat-r97','/web/autotax-splash-r41.css?v=20261123-r41','/web/autotax-splash-r41.js?v=20261123-r41','/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4','/web/pdf-viewer-center-r45.css?v=20261124-filters-r104','/web/sidebar-avatar-v24.css?v=20261126-r133','/web/sidebar-avatar-v24.js?v=20261126-r133','/app-runtime-v123.js?v=20261123-clean-r33',
  '/web/liquid-glass-v17.css?v=20261121-glass-login-v17',
  '/web/auth-glass-contrast-v18.css?v=20261124-ledger-v3',
  '/auth-start-v19.js?v=20261121-account-routes20',
@@ -23,7 +23,7 @@ const STATIC_ASSETS=['/web/workspace-theme-v1.css?v=20261124-r117b','/web/query-
  '/mst-sync.js?v=20261126-r131',
 
  '/web/vault.js?v=20261126-r130',
- '/web/invoice-cache-v120.js?v=20261127-cloud-meta',
+ '/web/invoice-cache-v120.js?v=20261128-cloud-meta40',
  '/web/query-controls-v1.js?v=20261127-cloud-grace',
  '/ui-v15.css?v=20261124-inbox-r95',
  '/mobile-rules-v126.js?v=20261121-v1301',

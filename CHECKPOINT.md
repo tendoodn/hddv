@@ -2,6 +2,16 @@
 
 Cập nhật cuối mỗi phiên phát triển: đã làm gì, đang vướng gì, bước tiếp theo, kết quả kiểm thử và commit đã xác nhận trên remote.
 
+## 2026-11-28 13:30 — Cloud: chặn tranh chấp khi xoá sau 7 ngày, gộp PR #182 (Claude)
+
+- Tiếp nhận PR #182 của ChatGPT (giới hạn 100 biến D1): chạy đủ bộ Worker tại nhánh → 86/86 PASS, sau đó bổ sung:
+  - Supabase staging + production `20261128090000_autotax_cloud_purge_claim_v2`: claim bền vững + fence + mark đúng claim, khoá chung với trigger cấp quyền. Cấp lại trước khi claim → giữ dữ liệu; sau khi claim (đã quá 7 ngày) → vẫn xoá vault cũ, cấp lại sẽ tạo vault mới trống. v1 thu hồi quyền. Kiểm trên staging bằng giao dịch rollback: 9/9 tình huống đúng.
+  - Worker `purge.mjs` v2: chạy 1 fence D1 → chạy sau ≥15 phút mới xoá (objects D1, khoá R2 mồ côi theo tiền tố, vault) → mark. Cron mẫu mỗi giờ.
+  - Meta tối đa 40 mục/lần (Worker + web) cho vừa giới hạn 50 truy vấn D1 gói free. Cache `20261128-cloud-meta40`, SW v264/v257.
+- Kiểm thử: Worker 88/88 (gồm 3 ca purge v2 mới: fence trước/xoá sau, khoá R2 mồ côi + giữ vault khác, mark/fence mất claim dừng); Pages + trình duyệt Cloud 131/131.
+- Còn vướng: Worker staging/production chưa deploy bản này (phiên Claude không deploy được; ChatGPT connector đã deploy được staging lần trước). Purge cần chủ dự án đặt `SUPABASE_SERVICE_ROLE_KEY` vào Worker và duyệt bật. Nghiệm thu đăng nhập staging cần phiên do chủ dự án cấp.
+- Bước tiếp: `reports/agent-prompt-cloud-worker-next.md` (cũng ở ai-sync/tasks/CLOUD-WORKER-DEPLOY.md).
+
 ## 2026-11-27 UTC — Cloud Worker D1 bounds candidate (ChatGPT)
 
 - Draft PR #182, source/test SHA `9dec5ca61945716b2aec7aa74664310122923e9c`: chunk readMeta at 98 identities, deduplicate, final grant check after metadata; cap purge at 96 object keys per SQL batch. Four new regression cases; D1 mock enforces 100 bind variables. No main merge or candidate deployment.

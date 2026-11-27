@@ -56,7 +56,7 @@ async function writeMeta(req,env,g,mst){
  if(!/^application\/json(?:;|$)/i.test(req.headers.get('Content-Type')||''))throw failure('json_required',415);
  const body=JSON.parse(new TextDecoder().decode(await bounded(req.body,128*1024)));
  const items=Array.isArray(body?.items)?body.items:null;
- if(!items||!items.length||items.length>100)throw failure('invalid_meta',400);
+ if(!items||!items.length||items.length>40)throw failure('invalid_meta',400);
  const now=Date.now(),rows=[];
  for(const item of items){
   if(typeof item?.identity!=='string'||item.identity.length>2048)throw failure('invalid_meta',400);

@@ -22,6 +22,8 @@ function harness(t){
   async head(k){return map.has(k)?{size:map.get(k).length,customMetadata:metadata.get(k)}:null},
   async put(k,bytes,options){assert.equal(options.onlyIf.get('If-None-Match'),'*');state.puts++;if(map.has(k))return null;if(state.writeFailures>0){state.writeFailures--;throw Error('fixture failure')}map.set(k,new Uint8Array(bytes));metadata.set(k,options.customMetadata);return {size:bytes.length}},
   async delete(keys){for(const k of [].concat(keys)){map.delete(k);metadata.delete(k)}},
+  async list({prefix='',cursor,limit=1000}={}){const all=[...map.keys()].filter(k=>k.startsWith(prefix)).sort(),start=Number(cursor||0),page=all.slice(start,start+limit);
+   return {objects:page.map(key=>({key})),truncated:start+limit<all.length,cursor:String(start+limit)}},
   async get(k){const b=map.get(k);return b?{size:b.length,body:new Blob([b]).stream()}:null}
  };
  const env={CLOUD_MAINTENANCE_ENABLED:'staging-approved',CLOUD_ENABLED:'staging-approved',INDEX,XML_BUCKET,CLOUD_GRANTS:{async fetch(){state.grantCalls++;if(state.grantCalls>=state.denyOnCall)return new Response(null,{status:403});return Response.json({subject,mst,vaultId,active:true,expiresAt:Date.now()+60000,operations:['read','write']})}},XML_VALIDATOR:{async fetch(){state.validatorCalls++;return Response.json(invoice)}}};
@@ -226,24 +228,56 @@ test('catalog gate accepts production only with production approval',async t=>{
  h.env.CLOUD_XML_CATALOG_ENABLED='production-approved';
  assert.equal((await catalog()).status,503);
 });
-test('purge removes R2 objects, index rows and the vault, and stays off without approval',async t=>{
- const {runPurge,purgeVaultMst}=await import('./purge.mjs');
- const h=harness(t);
- h.db.exec("INSERT INTO cloud_grants(subject,mst,vault_id,active,can_read,can_write,expires_at) VALUES('00000000-0000-0000-0000-000000000001','"+mst+"','vault-a',1,1,1,9999999999999)");
+test('purge v2: claim, fence first, delete only after settle, orphan R2 keys, guarded mark',async t=>{
+ const {runPurge,purgeVaultMst,FENCE_SETTLE_MS}=await import('./purge.mjs');
+ const h=harness(t),user='00000000-0000-0000-0000-000000000001',claim='11111111-1111-4111-8111-111111111111';
+ h.db.exec("INSERT INTO cloud_grants(subject,mst,vault_id,active,can_read,can_write,expires_at) VALUES('"+user+"','"+mst+"','vault-a',1,1,1,9999999999999)");
  await h.send('PUT','xml',xml,0);
- assert.equal(h.map.size,1);
+ h.map.set('vault-a/'+mst+'/orphan-1.xml.gz',new Uint8Array([1]));
+ h.map.set('vault-b/'+mst+'/keep.xml.gz',new Uint8Array([2]));
+ assert.equal(h.map.size,3);
  assert.deepEqual(await runPurge(h.env),{skipped:'disabled'});
- const calls=[];
+ const calls=[];let fencedAt=null,answers={};
  h.env.CLOUD_PURGE_ENABLED='staging-approved';h.env.SUPABASE_SERVICE_ROLE_KEY='k';
- h.env.fetch=async(url,init)=>{calls.push([url.split('/').pop(),JSON.parse(init.body)]);
-  return Response.json(url.endsWith('due_purges_v1')?[{user_id:'00000000-0000-0000-0000-000000000001',mst}]:true)};
- assert.deepEqual(await runPurge(h.env),{purged:1});
- assert.equal(h.map.size,0);
- for(const table of ['objects','revisions','uploads','cloud_grants','vaults'])
+ h.env.fetch=async(url,init)=>{const name=url.split('/').pop();calls.push(name);
+  if(name==='autotax_cloud_claim_purges_v2')return Response.json([{user_id:user,mst,claim_id:claim,fenced_at:fencedAt}]);
+  return Response.json(name in answers?answers[name]:true)};
+ const now=Date.now();
+ // Run 1: fence only.
+ assert.deepEqual(await runPurge(h.env,now),{fenced:1,purged:0});
+ assert.equal(h.map.size,3);
+ assert.equal(h.db.prepare('SELECT enabled FROM vaults').get().enabled,0);
+ assert.equal(h.db.prepare('SELECT active FROM cloud_grants').get().active,0);
+ assert.equal((await h.send('GET','manifest')).status,403);
+ // Run 2: fenced too recently -> nothing deleted.
+ fencedAt=new Date(now).toISOString();
+ assert.deepEqual(await runPurge(h.env,now+FENCE_SETTLE_MS-1),{fenced:0,purged:0});
+ assert.equal(h.map.size,3);
+ // Run 3: lost mark (claim taken over) is an error, data already gone is fine to redo.
+ answers.autotax_cloud_mark_purged_v2=null;
+ await assert.rejects(()=>runPurge(h.env,now+FENCE_SETTLE_MS),/purge_mark_lost/);
+ delete answers.autotax_cloud_mark_purged_v2;
+ assert.deepEqual(await runPurge(h.env,now+FENCE_SETTLE_MS),{fenced:0,purged:1});
+ assert.deepEqual([...h.map.keys()],['vault-b/'+mst+'/keep.xml.gz']);
+ for(const table of ['objects','revisions','uploads','cloud_grants','vaults','revision_meta'])
   assert.equal(h.db.prepare('SELECT COUNT(*) AS n FROM '+table).get().n,0,table);
  assert.equal(h.db.prepare('SELECT allocated_bytes FROM cloud_budget').get().allocated_bytes,0);
- assert.deepEqual(calls.map(c=>c[0]),['autotax_cloud_due_purges_v1','autotax_cloud_mark_purged_v1']);
+ assert.deepEqual(calls.filter(c=>c!=='autotax_cloud_claim_purges_v2'),['autotax_cloud_fence_purge_v2','autotax_cloud_mark_purged_v2','autotax_cloud_mark_purged_v2']);
+ assert.ok(!calls.some(c=>/_v1$/.test(c)));
  assert.equal(await purgeVaultMst(h.env,'vault-a',mst),true);
+});
+test('purge v2: lost fence stops before any deletion; malformed claims are ignored',async t=>{
+ const {runPurge}=await import('./purge.mjs');
+ const h=harness(t),user='00000000-0000-0000-0000-000000000001';
+ h.db.exec("INSERT INTO cloud_grants(subject,mst,vault_id,active,can_read,can_write,expires_at) VALUES('"+user+"','"+mst+"','vault-a',1,1,1,9999999999999)");
+ await h.send('PUT','xml',xml,0);
+ h.env.CLOUD_PURGE_ENABLED='staging-approved';h.env.SUPABASE_SERVICE_ROLE_KEY='k';
+ h.env.fetch=async url=>url.endsWith('claim_purges_v2')
+  ?Response.json([{user_id:user,mst,claim_id:'not-a-uuid'},{user_id:user,mst,claim_id:'22222222-2222-4222-8222-222222222222'}])
+  :Response.json(null);
+ await assert.rejects(()=>runPurge(h.env),/purge_fence_lost/);
+ assert.equal(h.map.size,1);
+ assert.equal(h.db.prepare('SELECT COUNT(*) AS n FROM objects').get().n,1);
 });
 
 test('full 100-item manifest retains metadata across D1 chunks and preserves cursor',async t=>{
@@ -324,9 +358,10 @@ test('purge retries after R2 delete and failed D1 batch without double-refund',a
  const {purgeVaultMst}=await import('./purge.mjs');
  const h=harness(t);assert.equal((await h.send('PUT','xml',xml,0)).status,201);
  const held=h.usage();assert.ok(held>0);
- const batch=h.env.INDEX.batch;let first=true;
+ const batch=h.env.INDEX.batch;let calls=0;
+ // call 1 = fence, call 2 = first delete batch (after the R2 delete).
  h.env.INDEX.batch=async statements=>{
-  if(first){first=false;throw Error('fixture D1 unavailable after R2 delete')}
+  if(++calls===2)throw Error('fixture D1 unavailable after R2 delete');
   return batch(statements);
  };
  await assert.rejects(()=>purgeVaultMst(h.env,vaultId,mst),/fixture D1 unavailable/);
@@ -334,4 +369,12 @@ test('purge retries after R2 delete and failed D1 batch without double-refund',a
  assert.equal(await purgeVaultMst(h.env,vaultId,mst),true);
  assert.equal(h.revisions(),0);assert.equal(h.usage(),0);
  assert.equal(await purgeVaultMst(h.env,vaultId,mst),true);assert.equal(h.usage(),0);
+});
+test('metadata write accepts at most 40 items per request (D1 query budget)',async t=>{
+ const h=harness(t);h.env.CLOUD_XML_META_ENABLED='staging-approved';
+ const created=await (await h.send('PUT','xml',xml,0)).json();
+ const meta=n=>worker.fetch(new Request('https://fixture/v1/meta?mst='+mst,{method:'POST',headers:{Authorization:'Bearer fixture','Content-Type':'application/json'},
+  body:JSON.stringify({items:Array.from({length:n},()=>({identity:created.identity,taxStatus:1}))})}),h.env);
+ assert.equal((await meta(40)).status,200);
+ assert.equal((await meta(41)).status,400);
 });

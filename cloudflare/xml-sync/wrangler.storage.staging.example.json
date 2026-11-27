@@ -35,7 +35,7 @@
   ],
   "triggers": {
     "crons": [
-      "17 3 * * *"
+      "17 * * * *"
     ]
   },
   "//": "Owner approvals: set CLOUD_XML_CATALOG_ENABLED / CLOUD_XML_META_ENABLED / CLOUD_PURGE_ENABLED to 'staging-approved'. Purge also needs secret SUPABASE_SERVICE_ROLE_KEY (wrangler secret put)."

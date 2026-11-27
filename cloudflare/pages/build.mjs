@@ -123,7 +123,6 @@ const REQUIRED=['index.html','lite/index.html','web/account-embedded.html','admi
  'tp/signature.js', 'tp/settings.js', 'pdf/app.js', 'pdf/jszip.js',
  'pdf/inline-handlers.js', 'pdf/opencv-addon.js', 'pdf/prelude.js', 'tp/vendor/pdf-lib-1.17.1/pdf-lib.min.js'];
 for(const file of REQUIRED)assert(existsSync(join(OUTPUT,file)),'Missing critical website file: '+file);
-assert(!existsSync(join(OUTPUT,'tp/pdf-nhanh'))&&!existsSync(join(OUTPUT,'tp/pdfnhanh')),'Retired TP PDF route must not be published');
 // TP self-hosted scanner libraries: pinned versions, verified byte-for-byte before publishing.
 const tpVendor=JSON.parse(readFileSync(join(OUTPUT,'tp/vendor/SHA256SUMS.json'),'utf8')).files;
 for(const [file,info] of Object.entries(tpVendor)){

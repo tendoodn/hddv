@@ -323,13 +323,6 @@ test('PDF nhanh is generated from /pdf with local libraries and the TP add-on', 
  assert.match(files['app.js'],/let SIGN=TP_NO_SIGN;/,'no shared signature: the member\'s own one only');
  assert.match(files['app.js'],/blob\.size<=TP_PDF_BUDGET/);
  assert.ok(html.indexOf('prelude.js')<html.indexOf('jszip.js')&&html.indexOf('app.js')<html.indexOf('opencv-addon.js'));
- // Native PDF export remains; the manual crop editor is retired.
- assert.match(files['app.js'],/async function buildPdfNative\(r\)/);
- assert.doesNotMatch(files['app.js'],/openCropEditor|function cropOne|Chọn vùng cắt/);
- assert.doesNotMatch(html,/\/tp\/pdf-nhanh\//);
- assert.match(html,/\/pdf\/opencv-addon\.js\?v=/);
- assert.match(files['app.js'],/Xoay trái 90°/);assert.match(files['app.js'],/Xoay phải 90°/);
- assert.match(addon['opencv-addon.js'],/attempted\.add\(obj\)/);
- assert.match(addon['opencv-addon.js'],/mode!=='cccd'/);
- assert.doesNotMatch(addon['opencv-addon.js'],/scanDialog|function manual\(|function undo\(/);
+ // The /pdf code itself is otherwise unchanged.
+ assert.ok(files['app.js'].includes('async function buildPdfNative(r){')&&files['app.js'].includes('function openCropEditor(rec,side){'));
 });

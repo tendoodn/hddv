@@ -21,7 +21,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 <style>
 /* Compact CCCD records: two sides on the same horizontal row */
 .cccd-record{padding:10px 12px;margin-top:9px}.cccd-record .itemhead{margin-bottom:5px}.cccd-record .field{display:flex;align-items:center;gap:10px}.cccd-record .field input{margin:3px 0;flex:1;min-width:0;padding:7px}.cccd-faces{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:7px}.cccd-face{min-width:0;margin:0;padding:8px;border-radius:8px}.cccd-face .fields{display:flex;align-items:center;gap:8px;margin:5px 0}.cccd-face .fields input{width:58%;min-width:0;font-size:11px}.cccd-face .thumb{width:40%;height:68px;object-fit:contain}.cccd-face .cropbox{padding:5px;gap:5px}.cccd-face .cropbox select{padding:5px;max-width:145px;font-size:12px}.cccd-face .cropbox button{padding:6px 8px;font-size:12px}.cccd-record>.muted{font-size:11px}.cccd-record>button{padding:7px 10px;font-size:12px}.cccd-record .itemhead button{padding:5px 8px;font-size:12px}@media(max-width:600px){.cccd-record .field{display:block}.cccd-face{padding:5px}.cccd-face .fields{display:block}.cccd-face .fields input,.cccd-face .thumb{width:100%}.cccd-face .thumb{height:58px}.cccd-face .cropbox select{max-width:100%;width:100%}.cccd-face .cropbox button{width:100%}}
-*{box-sizing:border-box}body{margin:0;background:#f3f6fc;color:#182b45;font:15px system-ui,Arial}.wrap{max-width:1050px;margin:auto;padding:22px}h1{font-size:25px;margin:0 0 8px}.muted{color:#64748b;font-size:13px}.panel{background:white;border:1px solid #dbe4ef;border-radius:14px;padding:18px;margin:15px 0}.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}button,.pick{border:0;border-radius:9px;padding:11px 16px;background:#1659b8;color:white;font-weight:700;cursor:pointer;font-size:14px}button.secondary,.pick.secondary{background:#e7effb;color:#15529e}button.danger{background:#fee7e7;color:#9e2020}button:disabled{opacity:.5;cursor:not-allowed}.pick input{display:none}.modes{display:grid;grid-template-columns:1fr 1fr;gap:12px}.mode{padding:22px;font-size:17px;background:#e8eff9;color:#174a86;border:2px solid transparent}.mode.active{background:#145dc1;color:#fff;border-color:#0d3c80}.hidden{display:none!important}.item{border:1px solid #dce4ef;border-radius:12px;padding:15px;margin-top:14px}.itemhead{display:flex;justify-content:space-between;gap:10px;align-items:center}.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}.field{font-weight:600;font-size:13px}.field input{display:block;width:100%;margin:6px 0;padding:10px;border:1px solid #cbd5e1;border-radius:8px}.thumb{width:100%;height:125px;object-fit:contain;background:#eef2f7;border-radius:7px}.cropbox{display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:#f1f5fc;border-radius:9px;padding:12px}.cropbox select{padding:8px;border:1px solid #cbd5e1;border-radius:7px}.preview{overflow:auto;background:#e7ebf2;padding:12px;border-radius:10px}.sheet{width:595px;height:842px;background:#fff;position:relative;margin:0 auto 14px;box-shadow:0 1px 8px #0002;overflow:hidden}.cc-row{position:absolute;left:26px;top:29px;width:543px;height:167px;display:flex;gap:0;justify-content:flex-start;align-items:stretch}.cc-row.bottom{top:356px}.cc-row img{display:block;flex:0 0 auto;width:auto;max-width:none;height:100%;object-fit:contain;margin:0;padding:0;border:0;border-radius:0}.cc-row img+img{margin-left:0}.cc-sign{position:absolute;top:218px;left:225px;width:145px;height:103px;object-fit:contain}.doc-image{position:absolute;left:42px;top:28px;width:511px;height:680px;object-fit:contain}.doc-sign{position:absolute;left:220px;top:721px;width:155px;height:100px;object-fit:contain}.status{margin-top:10px;font-size:13px;color:#1d6a3b}.savebar{position:sticky;bottom:0;background:#fff;padding:12px 0;border-top:1px solid #dce4ef;z-index:3}@media(max-width:600px){.wrap{padding:12px}.fields{grid-template-columns:1fr}.modes{gap:6px}.mode{padding:14px 5px;font-size:14px}}
+*{box-sizing:border-box}body{margin:0;background:#f3f6fc;color:#182b45;font:15px system-ui,Arial}.wrap{max-width:1050px;margin:auto;padding:22px}h1{font-size:25px;margin:0 0 8px}.muted{color:#64748b;font-size:13px}.panel{background:white;border:1px solid #dbe4ef;border-radius:14px;padding:18px;margin:15px 0}.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}button,.pick{border:0;border-radius:9px;padding:11px 16px;background:#1659b8;color:white;font-weight:700;cursor:pointer;font-size:14px}button.secondary,.pick.secondary{background:#e7effb;color:#15529e}button.danger{background:#fee7e7;color:#9e2020}button:disabled{opacity:.5;cursor:not-allowed}.pick input{display:none}.modes{display:grid;grid-template-columns:1fr 1fr;gap:12px}.mode{padding:22px;font-size:17px;background:#e8eff9;color:#174a86;border:2px solid transparent}.mode.active{background:#145dc1;color:#fff;border-color:#0d3c80}.hidden{display:none!important}.item{border:1px solid #dce4ef;border-radius:12px;padding:15px;margin-top:14px}.itemhead{display:flex;justify-content:space-between;gap:10px;align-items:center}.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}.field{font-weight:600;font-size:13px}.field input{display:block;width:100%;margin:6px 0;padding:10px;border:1px solid #cbd5e1;border-radius:8px}.thumb{width:100%;height:125px;object-fit:contain;background:#eef2f7;border-radius:7px}.cropbox{display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:#f1f5fc;border-radius:9px;padding:12px}.cropbox select{padding:8px;border:1px solid #cbd5e1;border-radius:7px}.crop-overlay{position:fixed;inset:0;background:#000b;z-index:9999;display:flex;align-items:center;justify-content:center;padding:12px}.crop-dialog{background:white;width:min(100%,1000px);max-height:96vh;overflow:auto;border-radius:14px;padding:18px}.crop-stage{position:relative;display:inline-block;max-width:100%;touch-action:none;user-select:none;line-height:0;background:#222}.crop-stage img{display:block;max-width:100%;max-height:65vh;width:auto;height:auto;pointer-events:none}.crop-selection{position:absolute;border:2px solid #18a9ff;box-shadow:0 0 0 2000px #0007;cursor:move;touch-action:none}.crop-handle{position:absolute;width:19px;height:19px;background:white;border:3px solid #168aff;border-radius:50%;touch-action:none}.crop-handle.tl{left:-10px;top:-10px;cursor:nwse-resize}.crop-handle.tr{right:-10px;top:-10px;cursor:nesw-resize}.crop-handle.bl{left:-10px;bottom:-10px;cursor:nesw-resize}.crop-handle.br{right:-10px;bottom:-10px;cursor:nwse-resize}.crop-help{font-size:13px;color:#556;margin:8px 0}.crop-dialog button:first-child{background:#f59e0b!important;color:#111827!important;box-shadow:0 3px 14px #f59e0b77;border:2px solid #d97706;font-size:17px;padding:15px 23px}.preview{overflow:auto;background:#e7ebf2;padding:12px;border-radius:10px}.sheet{width:595px;height:842px;background:#fff;position:relative;margin:0 auto 14px;box-shadow:0 1px 8px #0002;overflow:hidden}.cc-row{position:absolute;left:26px;top:29px;width:543px;height:167px;display:flex;gap:0;justify-content:flex-start;align-items:stretch}.cc-row.bottom{top:356px}.cc-row img{display:block;flex:0 0 auto;width:auto;max-width:none;height:100%;object-fit:contain;margin:0;padding:0;border:0;border-radius:0}.cc-row img+img{margin-left:0}.cc-sign{position:absolute;top:218px;left:225px;width:145px;height:103px;object-fit:contain}.doc-image{position:absolute;left:42px;top:28px;width:511px;height:680px;object-fit:contain}.doc-sign{position:absolute;left:220px;top:721px;width:155px;height:100px;object-fit:contain}.status{margin-top:10px;font-size:13px;color:#1d6a3b}.savebar{position:sticky;bottom:0;background:#fff;padding:12px 0;border-top:1px solid #dce4ef;z-index:3}@media(max-width:600px){.wrap{padding:12px}.fields{grid-template-columns:1fr}.modes{gap:6px}.mode{padding:14px 5px;font-size:14px}}
 
 /* V9: 3 columns CCCD and 6 documents per row */
 .cccd-record{display:grid;grid-template-columns:minmax(185px,1.05fr) minmax(0,2fr);gap:8px;align-items:stretch;padding:9px}
@@ -49,7 +49,24 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 .cccd-face,.doc-pages>.item{cursor:grab}
 @media(max-width:850px){.doc-pages{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
 @media(max-width:480px){.doc-pages{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
-@media(max-width:650px){}
+
+/* V13 crop editor: compact two-column layout and full-image coordinates */
+.crop-dialog{width:min(1180px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;box-sizing:border-box}
+.crop-workspace{display:grid;grid-template-columns:minmax(0,1fr) 250px;align-items:start;gap:18px;margin-top:12px}
+.crop-image-pane{min-width:0;display:flex;align-items:flex-start;justify-content:center;overflow:hidden}
+.crop-stage{display:block;position:relative;width:max-content;height:max-content;max-width:100%;line-height:0;flex:none}
+.crop-stage img{display:block;width:auto;height:auto;max-width:none;max-height:none;pointer-events:none}
+.crop-side-controls{position:sticky;top:0;display:flex;flex-direction:column;gap:12px;align-self:start}
+.crop-side-controls .crop-action-row{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:0!important;justify-content:stretch!important}
+.crop-side-controls button{width:100%;min-width:0;white-space:normal;padding:12px 6px}
+.crop-side-controls .crop-confirm{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.crop-side-controls .crop-confirm button:first-child{grid-column:1/-1;background:#d97706;color:#fff;font-weight:750}
+@media(max-width:650px){.crop-workspace{grid-template-columns:minmax(0,1fr);gap:12px}.crop-side-controls{position:static}.crop-side-controls .crop-action-row{grid-template-columns:repeat(4,minmax(0,1fr))}.crop-dialog{padding:12px}}
+
+.crop-image-pane{min-width:0!important;overflow:visible!important}
+.crop-stage{box-sizing:content-box!important;max-width:none!important;overflow:visible!important}
+.crop-stage img{max-width:none!important;max-height:none!important}
+.crop-selection{box-sizing:border-box!important}
 </style><style id="crop-actions-v11">
 .crop-dialog{box-sizing:border-box;max-width:min(96vw,1100px)!important;max-height:96vh!important;overflow-y:auto!important;overflow-x:hidden!important;padding:clamp(10px,2vw,22px)!important}
 .crop-action-row{display:flex!important;justify-content:flex-end!important;align-items:center!important;flex-wrap:wrap!important;gap:8px!important;width:100%!important;box-sizing:border-box!important}
@@ -212,7 +229,7 @@ let mode=null,records=[],seq=0,renderGeneration=0,pdfImportBusy=false;let pdfjsR
 
 
  $('modeTitle').textContent=m==='makepdf'?'Tạo & ghép PDF':'';
- $('modeHelp').textContent=m==='makepdf'?'Ảnh và PDF được đặt trên giấy A4 dọc 1240 × 1754 px hoặc ngang 1754 × 1240 px. Tự phóng/thu đồng tỷ lệ để vừa một cạnh; phần thiếu bù nền trắng, không kéo méo. Có thể sắp xếp và xoay từng trang.':'';
+ $('modeHelp').textContent=m==='makepdf'?'Ảnh và PDF được đặt trên giấy A4 dọc 1240 × 1754 px hoặc ngang 1754 × 1240 px. Tự phóng/thu đồng tỷ lệ để vừa một cạnh; phần thiếu bù nền trắng, không kéo méo. Có thể cắt, sắp xếp và đổi hướng từng trang.':'';
  $('batchLabel').classList.toggle('hidden',m==='makepdf');
  $('batchLabel').firstChild.textContent=m==='cccd'?'Chọn hàng loạt ảnh (theo cặp)':'Chọn nhiều tờ cho hồ sơ mới';
  $('pdfBatchLabel').classList.toggle('hidden',m!=='docs');
@@ -259,7 +276,31 @@ async function preparedImage(data,mono=false,rec=null,opts={}){
  if(!mono&&!rec && Math.max(w,h)<=maxEdge){
   return {data,width:w,height:h};
  }
- const sx=0,sy=0,sw=w,sh=h;
+ const probe=document.createElement('canvas'),scale=Math.min(1,850/Math.max(w,h));
+ probe.width=Math.max(1,Math.round(w*scale));probe.height=Math.max(1,Math.round(h*scale));
+ const pc=probe.getContext('2d',{willReadFrequently:true});pc.drawImage(img,0,0,probe.width,probe.height);
+ const pw=probe.width,ph=probe.height,pixels=pc.getImageData(0,0,pw,ph).data;
+ const rgb=(x,y)=>{let i=(y*pw+x)*4;return [pixels[i],pixels[i+1],pixels[i+2]]};
+ const corners=[rgb(0,0),rgb(pw-1,0),rgb(0,ph-1),rgb(pw-1,ph-1)];
+ const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
+ let bounds={left:0,top:0,right:pw,bottom:ph};
+ // Chỉ tự cắt nếu nền ở cả bốn góc đủ đồng nhất; nếu không, giữ nguyên để tránh mất viền.
+ if(rec?.cropMode==='auto' && Math.max(...corners.map(c=>distance(c,corners[0])))<38){
+  const bg=corners.map((_,k)=>corners[k]).reduce((a,c)=>a.map((v,i)=>v+c[i]),[0,0,0]).map(v=>v/4);
+  const active=(x,y)=>distance(rgb(x,y),bg)>48;
+  const rows=[],cols=[];const step=Math.max(1,Math.floor(Math.min(pw,ph)/280));
+  for(let y=0;y<ph;y+=step){let count=0;for(let x=0;x<pw;x+=step)if(active(x,y))count++;if(count>pw/step*.24)rows.push(y)}
+  for(let x=0;x<pw;x+=step){let count=0;for(let y=0;y<ph;y+=step)if(active(x,y))count++;if(count>ph/step*.24)cols.push(x)}
+  if(rows.length&&cols.length){const pad=Math.max(4,Math.round(Math.min(pw,ph)*.025));const l=Math.max(0,cols[0]-pad),r=Math.min(pw,cols.at(-1)+step+pad),t=Math.max(0,rows[0]-pad),bt=Math.min(ph,rows.at(-1)+step+pad);
+   const ratio=(r-l)*(bt-t)/(pw*ph),aspect=(r-l)/(bt-t);
+   if(ratio>.30&&ratio<.94&&aspect>1.30&&aspect<2.05)bounds={left:l,top:t,right:r,bottom:bt};
+  }
+ }
+ if(rec?.cropMode==='manual'){
+  const m=(rec.cropRects&&rec.cropRects[opts.side])||rec.cropMargins||[0,0,0,0];
+  bounds={left:pw*m[0]/100,top:ph*m[1]/100,right:pw*(1-m[2]/100),bottom:ph*(1-m[3]/100)};
+ }
+ const sx=Math.max(0,Math.floor(w*bounds.left/pw)),sy=Math.max(0,Math.floor(h*bounds.top/ph)),sw=Math.max(1,Math.min(w-sx,Math.round(w*(bounds.right-bounds.left)/pw))),sh=Math.max(1,Math.min(h-sy,Math.round(h*(bounds.bottom-bounds.top)/ph)));
  const limit=opts.maxEdge||1500;const factor=Math.min(1,limit/Math.max(sw,sh));const tw=Math.max(1,Math.round(sw*factor)),th=Math.max(1,Math.round(sh*factor));const c=document.createElement('canvas');c.width=tw;c.height=th;const ctx=c.getContext('2d',{willReadFrequently:mono});ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(img,sx,sy,sw,sh,0,0,tw,th);
  if(mono){const d=ctx.getImageData(0,0,tw,th);for(let i=0;i<d.data.length;i+=4){const v=Math.round(.299*d.data[i]+.587*d.data[i+1]+.114*d.data[i+2]);d.data[i]=d.data[i+1]=d.data[i+2]=v}ctx.putImageData(d,0,0)}
  // PNG không mất dữ liệu màu do nén JPEG; không thay đổi độ phân giải ảnh vùng thẻ.
@@ -284,6 +325,274 @@ async function rotateImageSource(src,angle){
  ctx.rotate(degrees*Math.PI/180);
  ctx.drawImage(source,-source.naturalWidth/2,-source.naturalHeight/2);
  return canvas.toDataURL('image/png');
+}
+function openCropEditor(rec,side){
+ if(!rec[side])return;
+ const overlay=document.createElement('div');overlay.className='crop-overlay';
+ const dialog=document.createElement('div');dialog.className='crop-dialog';
+ const heading=document.createElement('h3');heading.textContent='Cắt '+(side==='front'?'ảnh thứ nhất':'ảnh thứ hai')+' giấy tờ';
+ const help=document.createElement('p');help.className='crop-help';help.textContent='Kéo 4 vạch xanh trên cạnh ảnh hoặc 4 thanh Trái / Trên / Phải / Dưới. Trang nền sẽ đứng yên. Giữ đủ chữ viết, chữ ký và con dấu.';
+ const stage=document.createElement('div');stage.className='crop-stage';const img=new Image();img.alt='Ảnh giấy tờ đang cắt';img.src=rec[side];stage.append(img);
+ const sel=document.createElement('div');sel.className='crop-selection';stage.append(sel);
+ // Four long sides can now be dragged directly on a phone or desktop.
+ for(const edge of ['left','top','right','bottom']){
+  const bar=document.createElement('span');
+  bar.className='crop-side-handle';
+  bar.dataset.edge=edge;
+  bar.setAttribute('role','slider');
+  bar.setAttribute('aria-label','Kéo mép '+({left:'trái',top:'trên',right:'phải',bottom:'dưới'}[edge]));
+  bar.tabIndex=0;
+  bar.addEventListener('keydown',event=>{
+   const step=event.shiftKey?.05:.01;
+   const direction=event.key==='ArrowRight'||event.key==='ArrowDown'?1:event.key==='ArrowLeft'||event.key==='ArrowUp'?-1:0;
+   if(!direction)return;
+   event.preventDefault();
+   const current=edge==='left'?box.x:edge==='right'?box.x+box.w:edge==='top'?box.y:box.y+box.h;
+   updateCropEdgeCoordinate(edge,current+direction*step);
+  });
+  sel.append(bar);
+ }
+ const rotations=document.createElement('div');rotations.className='bar crop-action-row';rotations.style.margin='12px 0';
+ let lightScanOn=false,imageRotated=false,rotationDegrees=0,rotationInProgress=false;
+ const lightScanButton=document.createElement('button');lightScanButton.type='button';lightScanButton.className='secondary';
+ lightScanButton.textContent='☀ Scan sáng nhẹ';
+ lightScanButton.onclick=()=>{lightScanOn=!lightScanOn;img.style.filter=lightScanOn?'brightness(1.12) contrast(1.04)':'none';lightScanButton.textContent=lightScanOn?'✓ Scan sáng nhẹ (đang bật)':'☀ Scan sáng nhẹ'};
+ rotations.append(lightScanButton);
+ for(const [label,angle] of [['↶ -90°',-90],['⟳ 90°',90],['⤾ 180°',180],['↺ -180°',-180]]){
+  const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent=label;
+  b.onclick=async()=>{
+   if(rotationInProgress)return;
+   rotationInProgress=true;save.disabled=true;
+   for(const item of rotations.querySelectorAll('button'))item.disabled=true;
+   try{
+    const rotated=await rotateImageSource(rec[side],angle);
+    rec[side]=rotated;img.src=rotated;
+    imageRotated=true;
+    rotationDegrees=((rotationDegrees+angle)%360+360)%360;
+    rec.rotationDegrees=rotationDegrees;
+    box={x:0,y:0,w:1,h:1};draw();
+    await img.decode();
+    fitCropStage();
+   }catch(error){console.error('Không xoay được ảnh:',error);alert('Không xoay được ảnh: '+error.message)}
+   finally{rotationInProgress=false;save.disabled=false;for(const item of rotations.querySelectorAll('button'))item.disabled=false}
+  };
+  rotations.append(b);
+ }
+ const sliderPanel=document.createElement('div');sliderPanel.className='crop-edge-sliders';
+ const sliderTitle=document.createElement('div');sliderTitle.className='crop-edge-sliders-title';
+ sliderTitle.textContent='Điều chỉnh bốn mép cắt';
+ sliderPanel.append(sliderTitle);
+ const edgeSliders={};
+ for(const [edge,caption] of [['left','Trái'],['top','Trên'],['right','Phải'],['bottom','Dưới']]){
+  const label=document.createElement('label');label.className='crop-edge-row';
+  const name=document.createElement('span');name.textContent=caption;
+  const slider=document.createElement('input');slider.type='range';
+  slider.min='0';slider.max='100';slider.step='0.5';slider.value='0';
+  slider.setAttribute('aria-label','Cắt mép '+caption);
+  const number=document.createElement('output');number.textContent='0%';
+  // Explicit touch/pointer handling fixes mobile range controls within a locked modal.
+  slider.addEventListener('input',()=>adjustCropEdge(edge,Number(slider.value)));
+  let touchPointer=null;
+  const updateFromPointer=clientX=>{
+   const rect=slider.getBoundingClientRect();
+   if(rect.width<=0)return;
+   const thumb=Math.min(14,rect.width*.1);
+   const fraction=Math.max(0,Math.min(1,(clientX-rect.left-thumb)/Math.max(1,rect.width-2*thumb)));
+   adjustCropEdge(edge,Math.round(fraction*200)/2);
+  };
+  slider.addEventListener('pointerdown',event=>{
+   if(event.pointerType==='mouse'&&event.button!==0)return;
+   event.preventDefault();event.stopPropagation();
+   touchPointer=event.pointerId;
+   try{slider.setPointerCapture(event.pointerId)}catch(_){}
+   updateFromPointer(event.clientX);
+  });
+  slider.addEventListener('pointermove',event=>{
+   if(touchPointer!==event.pointerId)return;
+   event.preventDefault();event.stopPropagation();
+   updateFromPointer(event.clientX);
+  });
+  const finishSlider=event=>{
+   if(touchPointer!==event.pointerId)return;
+   if(event.type==='pointerup')updateFromPointer(event.clientX);
+   touchPointer=null;
+   try{slider.releasePointerCapture(event.pointerId)}catch(_){}
+  };
+  slider.addEventListener('pointerup',finishSlider);
+  slider.addEventListener('pointercancel',finishSlider);
+  if(!window.PointerEvent){
+   const touchMove=event=>{
+    if(!event.touches.length)return;
+    event.preventDefault();event.stopPropagation();
+    updateFromPointer(event.touches[0].clientX);
+   };
+   slider.addEventListener('touchstart',touchMove,{passive:false});
+   slider.addEventListener('touchmove',touchMove,{passive:false});
+  }
+  label.append(name,slider,number);sliderPanel.append(label);
+  edgeSliders[edge]={slider,number};
+ }
+ const controls=document.createElement('div');controls.className='bar crop-action-row';controls.style.marginTop='12px';
+ const save=document.createElement('button');save.type='button';save.textContent='Áp dụng cắt ảnh';const reset=document.createElement('button');reset.className='secondary';reset.textContent='Đặt lại toàn ảnh';const cancel=document.createElement('button');cancel.className='secondary';cancel.textContent='Hủy';controls.append(save,reset,cancel);
+ const workspace=document.createElement('div');workspace.className='crop-workspace';
+ const pane=document.createElement('div');pane.className='crop-image-pane';pane.append(stage);
+ const sidebar=document.createElement('div');sidebar.className='crop-side-controls';
+ controls.classList.add('crop-confirm');sidebar.append(rotations);sidebar.append(sliderPanel,controls);workspace.append(pane,sidebar);
+ dialog.append(heading,help,workspace);overlay.append(dialog);
+ // Body fixed + restore scroll handles mobile Safari and Android browsers.
+ const lockedScrollY=window.scrollY||document.documentElement.scrollTop||0;
+ const body=document.body,html=document.documentElement;
+ const bodyBefore={
+  position:body.style.position,top:body.style.top,left:body.style.left,
+  right:body.style.right,width:body.style.width,overflow:body.style.overflow
+ };
+ const htmlOverflowBefore=html.style.overflow;
+ html.classList.add('crop-editor-open');body.classList.add('crop-editor-open');
+ body.style.position='fixed';body.style.top='-'+lockedScrollY+'px';
+ body.style.left='0';body.style.right='0';body.style.width='100%';
+ body.style.overflow='hidden';html.style.overflow='hidden';
+ body.append(overlay);
+ let cropClosed=false;
+ function closeCropEditor(){
+  if(cropClosed)return;
+  cropClosed=true;overlay.remove();
+  html.classList.remove('crop-editor-open');body.classList.remove('crop-editor-open');
+  for(const [prop,value] of Object.entries(bodyBefore))body.style[prop]=value;
+  html.style.overflow=htmlOverflowBefore;
+  window.removeEventListener('keydown',onCropEscape);
+  document.removeEventListener('touchmove',stopBackgroundSwipe,true);
+  window.scrollTo(0,lockedScrollY);
+ }
+ function onCropEscape(event){if(event.key==='Escape'){event.preventDefault();closeCropEditor()}}
+ window.addEventListener('keydown',onCropEscape);
+ // The background cannot receive a swipe; the panel may scroll on very small screens.
+ const stopBackgroundSwipe=event=>{
+  if(!dialog.contains(event.target)&&event.cancelable)event.preventDefault();
+ };
+ document.addEventListener('touchmove',stopBackgroundSwipe,{capture:true,passive:false});
+ overlay.addEventListener('touchmove',event=>{if(event.target===overlay&&event.cancelable)event.preventDefault()},{passive:false});
+ // Fit the *whole* source image inside the available viewport, then align selection to it.
+ function fitCropStage(){
+  if(!img.naturalWidth||!img.naturalHeight)return;
+  const bounds=pane.getBoundingClientRect();
+  const availableWidth=Math.max(80,bounds.width-8||window.innerWidth-24);
+  const availableHeight=Math.max(120,bounds.height-8||window.innerHeight*.45);
+  const scale=Math.min(availableWidth/img.naturalWidth,availableHeight/img.naturalHeight);
+  const w=Math.max(1,Math.floor(img.naturalWidth*scale)),h=Math.max(1,Math.floor(img.naturalHeight*scale));
+  // The blue selection and image must share the same exact pixel rectangle.
+  stage.style.width=w+'px';stage.style.height=h+'px';
+  stage.style.minWidth=w+'px';stage.style.minHeight=h+'px';
+  img.style.width='100%';img.style.height='100%';img.style.objectFit='fill';
+  img.style.maxWidth='none';img.style.maxHeight='none';
+ }
+ const paneResizeObserver=typeof ResizeObserver!=='undefined'?new ResizeObserver(()=>requestAnimationFrame(fitCropStage)):null;
+ paneResizeObserver?.observe(pane);
+ img.addEventListener('load',fitCropStage);window.addEventListener('resize',fitCropStage,{signal:(()=>{const ac=new AbortController();const obs=new MutationObserver(()=>{if(!overlay.isConnected){ac.abort();obs.disconnect();paneResizeObserver?.disconnect()}});obs.observe(document.body,{childList:true});return ac.signal})()});
+ if(img.complete)requestAnimationFrame(fitCropStage);
+ requestAnimationFrame(()=>requestAnimationFrame(fitCropStage));
+
+ const old=(rec.cropRects&&rec.cropRects[side])||[0,0,0,0];let box={x:old[0]/100,y:old[1]/100,w:1-(old[0]+old[2])/100,h:1-(old[1]+old[3])/100};
+ const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+ function draw(){
+  sel.style.left=(box.x*100)+'%';sel.style.top=(box.y*100)+'%';
+  sel.style.width=(box.w*100)+'%';sel.style.height=(box.h*100)+'%';
+  const margins={left:box.x*100,top:box.y*100,right:(1-box.x-box.w)*100,bottom:(1-box.y-box.h)*100};
+  for(const [edge,ui] of Object.entries(edgeSliders)){
+   const value=clamp(margins[edge],0,100);
+   ui.slider.value=String(value);
+   ui.number.textContent=value.toFixed(1)+'%';
+  }
+ }
+ function updateCropEdgeCoordinate(edge,value){
+  const minimum=.05;
+  let l=box.x,t=box.y,r=box.x+box.w,b=box.y+box.h;
+  if(edge==='left')l=clamp(value,0,r-minimum);
+  else if(edge==='right')r=clamp(value,l+minimum,1);
+  else if(edge==='top')t=clamp(value,0,b-minimum);
+  else if(edge==='bottom')b=clamp(value,t+minimum,1);
+  box={x:l,y:t,w:r-l,h:b-t};
+  draw();
+ }
+ function adjustCropEdge(edge,percent){
+  const margin=clamp(percent/100,0,1);
+  updateCropEdgeCoordinate(edge,(edge==='right'||edge==='bottom')?1-margin:margin);
+ }
+ draw();let drag=null;
+ stage.addEventListener('pointerdown',event=>{
+  if(event.pointerType==='mouse'&&event.button!==0)return;
+  event.preventDefault();event.stopPropagation();
+  const rect=stage.getBoundingClientRect();
+  if(!rect.width||!rect.height)return;
+  const mode=event.target.dataset.edge?('edge-'+event.target.dataset.edge):(sel.contains(event.target)?'move':'new');
+  drag={id:event.pointerId,mode,startX:clamp((event.clientX-rect.left)/rect.width,0,1),startY:clamp((event.clientY-rect.top)/rect.height,0,1),box:{...box}};
+  try{stage.setPointerCapture(event.pointerId)}catch(_){}
+  if(mode==='new'){box={x:drag.startX,y:drag.startY,w:.001,h:.001};draw()}
+ });
+ stage.addEventListener('pointermove',event=>{
+  if(!drag||drag.id!==event.pointerId)return;
+  event.preventDefault();event.stopPropagation();
+  const rect=stage.getBoundingClientRect();
+  if(!rect.width||!rect.height)return;
+  const x=clamp((event.clientX-rect.left)/rect.width,0,1);
+  const y=clamp((event.clientY-rect.top)/rect.height,0,1);
+  const initial=drag.box,dx=x-drag.startX,dy=y-drag.startY;
+  let l=initial.x,t=initial.y,r=initial.x+initial.w,b=initial.y+initial.h;
+  if(drag.mode==='move'){
+   l=clamp(initial.x+dx,0,1-initial.w);t=clamp(initial.y+dy,0,1-initial.h);
+   r=l+initial.w;b=t+initial.h;
+  }else if(drag.mode==='new'){
+   l=Math.min(drag.startX,x);r=Math.max(drag.startX,x);
+   t=Math.min(drag.startY,y);b=Math.max(drag.startY,y);
+  }else if(drag.mode==='edge-left')l=clamp(initial.x+dx,0,r-.05);
+  else if(drag.mode==='edge-right')r=clamp(initial.x+initial.w+dx,l+.05,1);
+  else if(drag.mode==='edge-top')t=clamp(initial.y+dy,0,b-.05);
+  else if(drag.mode==='edge-bottom')b=clamp(initial.y+initial.h+dy,t+.05,1);
+  box={x:l,y:t,w:r-l,h:b-t};draw();
+ });
+ const stopCropDrag=event=>{
+  if(!drag||drag.id!==event.pointerId)return;
+  drag=null;try{stage.releasePointerCapture(event.pointerId)}catch(_){}
+ };
+ stage.addEventListener('pointerup',stopCropDrag);
+ stage.addEventListener('pointercancel',stopCropDrag);
+ reset.onclick=()=>{box={x:0,y:0,w:1,h:1};draw()};cancel.onclick=closeCropEditor;overlay.addEventListener('click',e=>{if(e.target===overlay)closeCropEditor()});
+ save.addEventListener('click',async e=>{e.preventDefault();e.stopPropagation();
+  if(box.w<.05||box.h<.05){alert('Khung cắt quá nhỏ.');return}
+  // A full-width/full-height selection is a no-op. Preserve the original file,
+  // especially imported PDF vector pages; never rasterize/recompress on Save.
+  if(rotationInProgress)return;
+  const fullSelection=Math.abs(box.x)<1e-8 && Math.abs(box.y)<1e-8 &&
+   Math.abs(box.x+box.w-1)<1e-8 && Math.abs(box.y+box.h-1)<1e-8;
+  // No change means no recompression; a rotated image is a real change.
+  if(!imageRotated&&!lightScanOn&&fullSelection){closeCropEditor();return}
+  save.disabled=true;save.textContent='Đang lưu vùng cắt...';
+  try {
+   // Rotation without trimming: commit the already rotated, lossless PNG directly.
+   if(imageRotated&&!lightScanOn&&fullSelection){
+    rec.cropRects={[side]:[0,0,0,0]};rec.cropMode='manual';
+    if(typeof rec.onCropSaved==='function')await rec.onCropSaved();
+    closeCropEditor();render();return;
+   }
+   const original=await loadImg(rec[side]);
+   const iw=original.naturalWidth, ih=original.naturalHeight;
+   // Outward rounding retains every pixel enclosed by the blue selection.
+   let sx=Math.max(0,Math.floor(box.x*iw)),sy=Math.max(0,Math.floor(box.y*ih));
+   const right=Math.min(iw,Math.ceil((box.x+box.w)*iw));
+   const bottom=Math.min(ih,Math.ceil((box.y+box.h)*ih));
+   let sw=Math.max(1,right-sx),sh=Math.max(1,bottom-sy);
+   // The selected blue rectangle defines the exact output pixels in every mode.
+   // Never apply a second hidden aspect-ratio crop after the user confirms.
+   const canvas=document.createElement('canvas');canvas.width=sw;canvas.height=sh;
+   const ctx=canvas.getContext('2d');if(lightScanOn)ctx.filter='brightness(1.12) contrast(1.04)';ctx.drawImage(original,sx,sy,sw,sh,0,0,sw,sh);
+   // Save actual cropped pixels, not just coordinates. PDF and previews use this image.
+   // PNG is lossless: keep fine text and the exact outermost pixel rows/columns.
+   const cropped=canvas.toDataURL('image/png');
+   rec[side]=cropped;
+   rec.cropRects={[side]:[0,0,0,0]};rec.cropMode='manual';
+   if(typeof rec.onCropSaved==='function')await rec.onCropSaved();
+   closeCropEditor();render();
+  }catch(err){console.error(err);alert('Không lưu được vùng cắt: '+err.message);save.disabled=false;save.textContent='Áp dụng cắt ảnh'}
+ });
 }
 async function croppedImage(obj,mono=false,opts={}){
  // The saved image is already physically cropped. Never re-apply old margins.
@@ -323,6 +632,28 @@ async function rotatePdfPageImage(obj,angle){
    if(owner){owner.name='';owner.ocrStatus='';queueMicrotask(()=>scanName(owner))}
   }
  }finally{rotatingImages.delete(obj)}
+}
+function cropOne(obj){
+ if(!obj.data)return alert('Hãy tải ảnh lên trước.');
+ const facade={front:obj.data,cropMode:'manual',cropRects:{front:[...(obj.cropRects?.front||[0,0,0,0])]},onCropSaved:async()=>{
+  const oldW=obj.imageWidthPx||0,oldH=obj.imageHeightPx||0;
+  const oldPageW=obj.pageWidthPt||0,oldPageH=obj.pageHeightPt||0;
+  obj.data=facade.front;obj.sourceUnmodified=false;obj.sourceBitmapModified=true;obj.sourceImageUnmodified=false;obj.cropMode='manual';obj.cropRects={front:[...facade.cropRects.front]};
+  obj.rotationApplied=((obj.rotationApplied||0)+(facade.rotationDegrees||0))%360;
+  if(mode==='makepdf'){
+   const newMetrics=await imagePageMetrics(obj.data);
+   obj.orientation=newMetrics.orientation;
+   obj.imageWidthPx=newMetrics.imageWidthPx;obj.imageHeightPx=newMetrics.imageHeightPx;
+   // Respect the source PDF's physical dimensions when rotation swaps axes.
+   const quarterTurn=((facade.rotationDegrees||0)%180)!==0;
+   const baseW=quarterTurn?oldH:oldW,baseH=quarterTurn?oldW:oldH;
+   const basePageW=quarterTurn?oldPageH:oldPageW,basePageH=quarterTurn?oldPageW:oldPageH;
+   obj.pageWidthPt=baseW&&basePageW?basePageW*newMetrics.imageWidthPx/baseW:newMetrics.pageWidthPt;
+   obj.pageHeightPt=baseH&&basePageH?basePageH*newMetrics.imageHeightPx/baseH:newMetrics.pageHeightPt;
+  }
+  if(mode==='cccd'&&records.some(r=>r.images[0]===obj)){const owner=records.find(r=>r.images[0]===obj);owner.name='';owner.ocrStatus='';queueMicrotask(()=>scanName(owner));}
+ }};
+ openCropEditor(facade,'front');
 }
 function mkImage(obj,mono=false){if(!obj?.data){const d=document.createElement('div');d.textContent='Chưa có ảnh';d.style.cssText='width:50%;display:grid;place-items:center;color:#999';return d}const img=new Image();img.src=obj.data;if(mono)img.style.filter='grayscale(1)';if(obj.cropRects?.front)img.dataset.hasCrop='true';return img}
 function mkSheet(){const el=document.createElement('div');el.className='sheet';return el}
@@ -687,6 +1018,8 @@ for(let i=0;i<r.images.length;i++){
   }
   block.append(fields);
   const cb=document.createElement('div');cb.className='cropbox';
+  const crop=document.createElement('button');crop.type='button';crop.className='secondary';
+  crop.textContent='✂ Chọn vùng cắt';crop.disabled=!obj.data;crop.onclick=()=>cropOne(obj);cb.append(crop);
   // Always show direct rotate controls: CCCD, document comparison, and Create PDF.
   if(obj.data){
    const turn=document.createElement('div');turn.className='page-rotate-actions';
@@ -710,6 +1043,7 @@ for(let i=0;i<r.images.length;i++){
     cb.append(state);
    }
   }
+  if(obj.cropRects?.front){const ok=document.createElement('span');ok.className='status';ok.textContent='✓ Đã lưu vùng cắt';cb.append(ok)}
   if(mode!=='cccd'&&r.images.length>1){const rem=document.createElement('button');rem.className='danger';rem.textContent='Xóa tờ này';rem.onclick=()=>removePage(r,i);cb.append(rem)}
   if(mode==='makepdf'){
    const order=document.createElement('div');order.className='page-order-actions';

@@ -2,6 +2,16 @@
 
 Cập nhật cuối mỗi phiên phát triển: đã làm gì, đang vướng gì, bước tiếp theo, kết quả kiểm thử và commit đã xác nhận trên remote.
 
+## 2026-11-27 23:30 — Cloud: ngày ký/trạng thái, ☁, dòng chưa đồng bộ, Đồng bộ ghi đè XML Cloud (Claude)
+
+- PR #179 → main `113d0ca` (mã kiểm thử `a32fff7`), Cloudflare Pages success https://github.com/tendoodn/hddv/runs/140616187917; trang thật phục vụ sw `autotax-root-static-v262-cloud-rowmeta`.
+- Hàng chỉ có XML (Cloud/máy): ngày ký đọc từ chữ ký trong XML; trạng thái và trường danh sách lấy từ bất kỳ danh sách đã lưu nào của hóa đơn đó. Cloud chưa lưu được trạng thái vì XML không có trường này → giao Codex (metadata D1/Worker).
+- Biểu tượng ☁ cạnh "XML" khi XML lấy từ Cloud.
+- "Chọn": hóa đơn có trên Cloud trong kỳ nhưng chưa có trên máy → thêm dòng chỉ ký hiệu + số, ô người bán "Dữ liệu cục bộ/đám mây chưa đồng bộ. Bấm tra cứu để tải lại". Chạy được với catalog Cloud; production đang tắt catalog → giao Codex bật.
+- "Đồng bộ": giữ luồng cũ và tải lại từ Thuế, ghi đè XML Cloud khi XML mới có dữ liệu >= bản cũ (Pages chuyển revision chỉ khi `replace=1`, Worker kiểm revision).
+- Theo chủ dự án: tạm bỏ đưa Cloud lên Add-on.
+- Kiểm thử: 154/154, 3/3, E2E `/`, `/lite/`, E2E Cloud staging build (`tools/qa/cloud-placeholder-e2e.mjs`) đúng ngày ký, ☁, 2 dòng chưa đồng bộ, 0 lượt Thuế; production build OK.
+
 ## 2026-11-27 — Cloud theo tài khoản + quy tắc xoá sau 7 ngày; Add-on "Tra cứu" (Claude)
 
 - PR #177 → main `c62f03a` (mã kiểm thử `8473674`), Cloudflare Pages production success https://github.com/tendoodn/hddv/runs/140606428241; trang thật phục vụ sw `autotax-root-static-v261-cloud-grace`, chú thích Cloud mới hiển thị.

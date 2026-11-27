@@ -877,7 +877,7 @@ async function search(e,{forceXml=false}={}){
  if(!selected('kind').length||!selected('form').length)return show('Chọn ít nhất một loại và một hình thức hóa đơn.');
  // Searching invoices must not require download-folder permissions.
  // Browser/PWA users can search first; output storage is handled only when exporting.
- stopped=false;quotaExceededDuringSearch=false;busyState(true);
+ stopped=false;quotaExceededDuringSearch=false;taxScanNote=null;busyState(true);
  timingState.list=null;timingState.details.length=0;
  const scanStarted=timingNow();
  // Invalidate the previous background XML scan before starting a new search.
@@ -1102,7 +1102,7 @@ async function showSavedPeriod(reason='period',seq=++savedPeriodSeq){
  const saved=await cache.listSavedPeriod(scope,{from,to,kinds,mode});
  if(!current())return false;
  if(!saved){show('Bộ nhớ trên trình duyệt này không khả dụng. Bấm Tra cứu để lấy danh sách từ cổng Thuế.');return false;}
- ++detailEpoch;pendingDetails.clear();details.clear();
+ ++detailEpoch;pendingDetails.clear();details.clear();taxScanNote=null;
  rows=saved.rows.map(r=>({...r}));
  searchedBothKinds=kinds.includes('purchase')&&kinds.includes('sold');
  resultsOrigin={kind:'saved',key};
@@ -1156,6 +1156,7 @@ async function addCloudPlaceholders(scope,{from,to,kinds},current){
 // yet with only symbol + number. Details are fetched only by "Tra cứu".
 const TAX_UNSYNCED='HĐ mới chưa đồng bộ từ TCT. Bấm Tra Cứu để tải lại';
 const TAX_SCAN_MS=20000,taxScanSignInTried=new Set();
+var taxScanNote=null;
 const PLACEHOLDER_FIELDS=['kind','form','khmshdon','khhdon','shdon','nbmst','nmmst'];
 async function addTaxPlaceholders(scope,{from,to,kinds},current){
  const cache=window.AutoTaxInvoiceCache,mst=scope.mst;
@@ -1186,7 +1187,9 @@ async function addTaxPlaceholders(scope,{from,to,kinds},current){
  }
  window.AutoTaxSavedPeriodTiming={...(window.AutoTaxSavedPeriodTiming||{}),taxScanMs:Math.round(performance.now()-started),
   taxListed:result.rows.length,taxNew:added.length,taxPartial:!!result.stopped||!result.listComplete};
- if(!added.length||!current())return;
+ if(!current())return;
+ taxScanNote={key:scope.userId+'|'+mst,count:added.length};renderCloudRestoreStatus(scope);
+ if(!added.length)return;
  rows=[...rows,...added];
  if(window.WebResults?.finish)window.WebResults.finish(rows,[]);else renderResults(rows,[]);
  show('Hóa đơn đã lưu: '+(rows.length-added.length)+' hóa đơn. Cổng Thuế có thêm '+added.length+
@@ -1240,7 +1243,11 @@ function renderCloudRestoreStatus(scope){
  const label=document.getElementById('cloudXmlRestoreStatus');
  if(!label)return;
  const eligible=scope.userId&&selectedMode==='mst'&&profileAllowedMsts.includes(scope.mst)&&!sharedAllowedMsts.includes(scope.mst);
- const message=eligible&&cloudRestoreRun?.key===cloudRestoreKey(scope)?cloudRestoreRun.status:'';
+ const cloudStatus=eligible&&cloudRestoreRun?.key===cloudRestoreKey(scope)?cloudRestoreRun.status:'';
+ // Owner 28/11: also say how many new invoices the quick Tax scan found (symbol + number, no XML yet).
+ const taxNote=taxScanNote&&taxScanNote.key===scope.userId+'|'+scope.mst&&taxScanNote.count&&resultsOrigin.kind==='saved'
+  ?'Tìm thấy '+taxScanNote.count+' HĐ mới chưa đồng bộ từ TCT.':'';
+ const message=[cloudStatus,taxNote].filter(Boolean).join(' ');
  if(label.textContent!==message)label.textContent=message;
  label.hidden=!message;
  const field=document.getElementById('cloudXmlSourceField');if(field)field.hidden=!message;

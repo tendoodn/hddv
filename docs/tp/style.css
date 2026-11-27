@@ -66,6 +66,8 @@
 .record-table .record-actions{grid-row:5;grid-column:4/7}
 .record-table .record-status .record-stack{flex-direction:column;align-items:flex-start;gap:2px}
 .record-table .document-cell .record-stack{align-items:flex-start;gap:0}
+.record-table .document-cell::before{display:none}
+.record-table .document-cell .link-btn{text-align:left}
 .record-table .record-status,.record-table .record-actions{border-top:1px solid #8490a344;padding-top:7px;margin-top:2px}
 .record-table .action-bar{gap:3px 10px}
 .record-table .link-btn{min-height:28px;padding:2px 1px;white-space:normal;font-size:14px;line-height:1.2}
@@ -128,7 +130,6 @@
  .record-table .record-cccd{grid-column:3;grid-row:1/3}
  .record-table td[data-label="GPKD"]{grid-column:3;grid-row:3}
  .record-table .record-pdf{grid-column:4;grid-row:1/4}
- .record-table .record-pdf::before{content:"Tải PDF"}
  .record-table .record-status{grid-column:5;grid-row:1/3}
  .record-table .record-actions{grid-column:5;grid-row:3}
  .record-table .record-status,.record-table .record-actions{border-top:0;margin-top:0;padding-top:3px}

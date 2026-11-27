@@ -495,7 +495,7 @@ test('TP desktop record cards have five columns while mobile grid stays intact',
   ['.record-pdf','4','1/4'],['.record-status','5','1/3'],['.record-actions','5','3']
  ])assert.ok(desktop.includes('.record-table '+selector+'{grid-column:'+col+';grid-row:'+row+'}'),selector);
  assert.match(desktop,/\.contract-body \.record-table td\[data-label="Dịch vụ"\]\{display:none\}/);
- assert.match(desktop,/\.record-pdf::before\{content:"Tải PDF"\}/);
+ assert.match(css,/\.record-table \.document-cell::before\{display:none\}/);
  assert.match(css,/\.record-table tr\{display:grid;grid-template-columns:repeat\(6,minmax\(0,1fr\)\)/);
 });
 
@@ -511,4 +511,14 @@ test('TP account controls are in the sidebar without legacy header or toggle',()
  assert.doesNotMatch(css,/\.topbar|\.sidebar-collapsed|\.top-actions|\.top-email/);
  assert.match(css,/grid-template-areas:"logo" "email" "role"/);
  assert.match(css,/grid-template-areas:"logo email logout" "role password password" "nav nav nav"/);
+});
+
+test('TP document cells use compact clickable labels on both screen sizes',()=>{
+ const app=read('docs/tp/app.js'),css=read('docs/tp/style.css');
+ const row=app.slice(app.indexOf('function row(r)'),app.indexOf('const table='));
+ assert.match(row,/view\('cccd_front','CCCD mặt trước','Xem MT'\)\+view\('cccd_back','CCCD mặt sau','Xem MS'\)/);
+ assert.match(row,/view\('gpkd','GPKD','Xem<br>GPKD'\)/);
+ assert.match(row,/>PDF CCCD<\/button>/);assert.match(row,/>PDF GPKD<\/button>/);
+ assert.match(css,/\.record-table \.document-cell::before\{display:none\}/);
+ assert.doesNotMatch(css,/\.record-pdf::before\{content:/);
 });

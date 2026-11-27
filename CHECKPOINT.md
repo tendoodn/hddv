@@ -2,6 +2,10 @@
 
 Cập nhật cuối mỗi phiên phát triển: đã làm gì, đang vướng gì, bước tiếp theo, kết quả kiểm thử và commit đã xác nhận trên remote.
 
+## 2026-11-27 — TP rút gọn nhãn giấy tờ/PDF
+
+- Bỏ tiêu đề hiển thị CCCD, GPKD, PDF trong ô giấy tờ ở cả PC/mobile; giữ nhãn truy cập của bảng. CCCD chỉ Xem MT/Xem MS; GPKD một nút Xem xuống dòng GPKD; PDF hai nút PDF CCCD và PDF GPKD. Giữ hành động, phân quyền, bố cục 5 cột và logic tạo PDF. Chưa merge.
+
 ## 2026-11-27 — TP sidebar tài khoản
 
 - PR #171: bỏ topbar trùng tiêu đề và chế độ ẩn menu; dọn HTML/CSS/JS cũ. Desktop email dưới logo, vai trò bên dưới, nút Đổi mật khẩu/Đăng xuất trong sidebar. Mobile logo trái, email giữa, Đăng xuất phải; Đổi mật khẩu dưới cùng hàng vai trò, menu ngang giữ nguyên. Giữ page-head, chức năng và quyền hiện có. Không đổi dữ liệu/DB/R2. Chưa merge.

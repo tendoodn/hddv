@@ -102,8 +102,8 @@ function isEditable(r){return isLeader()||(r.created_by===state.user.id&&r.statu
 function row(r){
  const id=E(r.id);
  const view=(kind,label,short)=>'<button class="link-btn" data-action="view-file" data-kind="'+kind+'" data-id="'+id+'" aria-label="Xem '+label+'">'+short+'</button>';
- const papers='<td class="document-cell record-cccd" data-label="CCCD"><div class="record-stack">'+view('cccd_front','CCCD mặt trước','Xem MT')+view('cccd_back','CCCD mặt sau','Xem MS')+'</div></td><td class="document-cell" data-label="GPKD">'+view('gpkd','GPKD','Xem')+'</td>';
- const pdf='<td class="document-cell record-pdf" data-label="PDF"><div class="record-stack"><button type="button" class="link-btn" data-action="comparison" data-kind="cccd" data-id="'+id+'">CCCD</button><button type="button" class="link-btn" data-action="comparison" data-kind="gpkd" data-id="'+id+'">GPKD</button></div></td>';
+ const papers='<td class="document-cell record-cccd" data-label="CCCD"><div class="record-stack">'+view('cccd_front','CCCD mặt trước','Xem MT')+view('cccd_back','CCCD mặt sau','Xem MS')+'</div></td><td class="document-cell" data-label="GPKD">'+view('gpkd','GPKD','Xem<br>GPKD')+'</td>';
+ const pdf='<td class="document-cell record-pdf" data-label="PDF"><div class="record-stack"><button type="button" class="link-btn" data-action="comparison" data-kind="cccd" data-id="'+id+'">PDF CCCD</button><button type="button" class="link-btn" data-action="comparison" data-kind="gpkd" data-id="'+id+'">PDF GPKD</button></div></td>';
  const connect=isLeader()&&r.status==='pending'?'<button class="link-btn" data-action="connect" data-id="'+id+'">Đã đấu nối</button>':'';
  const status='<td class="record-status" data-label="Trạng thái"><div class="record-stack">'+pill(r)+(r.connected_at?'<span class="muted-cell">'+D(r.connected_at)+'</span>':'')+connect+'</div></td>';
  const action='<div class="action-bar">'+(isEditable(r)?'<button class="link-btn" data-action="edit" data-id="'+id+'">Sửa</button><button class="link-btn red" data-action="delete" data-id="'+id+'">Xóa</button>':'')+'</div>';

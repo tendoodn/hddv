@@ -2,6 +2,23 @@
 
 Cập nhật cuối mỗi phiên phát triển: đã làm gì, đang vướng gì, bước tiếp theo, kết quả kiểm thử và commit đã xác nhận trên remote.
 
+## 2026-11-28 13:30 — Cloud: chặn tranh chấp khi xoá sau 7 ngày, gộp PR #182 (Claude)
+
+- Tiếp nhận PR #182 của ChatGPT (giới hạn 100 biến D1): chạy đủ bộ Worker tại nhánh → 86/86 PASS, sau đó bổ sung:
+  - Supabase staging + production `20261128090000_autotax_cloud_purge_claim_v2`: claim bền vững + fence + mark đúng claim, khoá chung với trigger cấp quyền. Cấp lại trước khi claim → giữ dữ liệu; sau khi claim (đã quá 7 ngày) → vẫn xoá vault cũ, cấp lại sẽ tạo vault mới trống. v1 thu hồi quyền. Kiểm trên staging bằng giao dịch rollback: 9/9 tình huống đúng.
+  - Worker `purge.mjs` v2: chạy 1 fence D1 → chạy sau ≥15 phút mới xoá (objects D1, khoá R2 mồ côi theo tiền tố, vault) → mark. Cron mẫu mỗi giờ.
+  - Meta tối đa 40 mục/lần (Worker + web) cho vừa giới hạn 50 truy vấn D1 gói free. Cache `20261128-cloud-meta40`, SW v264/v257.
+- Kiểm thử: Worker 88/88 (gồm 3 ca purge v2 mới: fence trước/xoá sau, khoá R2 mồ côi + giữ vault khác, mark/fence mất claim dừng); Pages + trình duyệt Cloud 131/131.
+- Còn vướng: Worker staging/production chưa deploy bản này (phiên Claude không deploy được; ChatGPT connector đã deploy được staging lần trước). Purge cần chủ dự án đặt `SUPABASE_SERVICE_ROLE_KEY` vào Worker và duyệt bật. Nghiệm thu đăng nhập staging cần phiên do chủ dự án cấp.
+- Bước tiếp: `reports/agent-prompt-cloud-worker-next.md` (cũng ở ai-sync/tasks/CLOUD-WORKER-DEPLOY.md).
+
+## 2026-11-27 UTC — Cloud Worker D1 bounds candidate (ChatGPT)
+
+- Draft PR #182, source/test SHA `9dec5ca61945716b2aec7aa74664310122923e9c`: chunk readMeta at 98 identities, deduplicate, final grant check after metadata; cap purge at 96 object keys per SQL batch. Four new regression cases; D1 mock enforces 100 bind variables. No main merge or candidate deployment.
+- Real staging D1 read-only probe: 100 binds PASS, 101 HTTP 400 (7500 too many SQL variables). Local Node 22.16/SQLite synthetic fixture with matching source excerpts 4/4 PASS: full metadata page, dedup/disabled, 193 objects multi-batch and vault isolation, retry after R2 deletion before D1 commit. Full repository suite, new committed test cases and authenticated staging E2E NOT run in this session; local shell cannot resolve GitHub, no staging session/service-role secret. No GitHub Actions dispatch.
+- BLOCKED: purge regrant race and pending upload/orphan risk require atomic claim, storage-generation fencing and crash-resume tests; no physical purge enabled, no production deploy/backfill. Staging remains prior deployment fa0433f6a5f14ea9b4a5787455703e8b. R138 prompt file not found on main; locate authoritative instructions after Cloud acceptance.
+- Next-agent prompt: reports/agent-prompt-cloud-worker-next.md; shared memory ai-sync/tasks/CLOUD-WORKER-DEPLOY.md. Follow updated receipt; never report PASS for production before staging acceptance and explicit owner approval for production purge.
+
 ## 2026-11-27 UTC — Cloud Worker staging deployment (ChatGPT)
 
 - Source deployed: `264c4128f15ac1a7b0fc965fbc2481120d8a7f7a` (Claude reported Worker 82/82; this session did not rerun Node tests). Cloudflare account AutoTax, staging deployment `fa0433f6a5f14ea9b4a5787455703e8b`, API upload success, handlers fetch/scheduled. D1 staging `99ca8474-369d-46b5-95d3-91cdb46cc4d1`: applied 012-revision-meta.sql; verified all six columns; issue_day already present. Catalog/meta and CLOUD_ENABLED/eligibility staging-approved; original private R2, D1, grant and validator bindings retained. Cron 17 3 * * * confirmed; purge disabled.

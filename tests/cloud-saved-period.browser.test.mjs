@@ -139,6 +139,6 @@ test('Cloud metadata is sent in batches and read back from manifest/catalog item
   items.push({row: row(999), taxStatus: 500}, {row: {kind: 'bad'}, taxStatus: 1});
   const stored = await window.AutoTaxCloudXml.putMeta(scope, items, () => true, async () => ({user: {id: 'u'}, access_token: 't'}));
   assert.equal(stored, 150);
-  assert.deepEqual(calls.map(c => [c[0], c[1], c[2].length]), [['POST', 'meta', 100], ['POST', 'meta', 50]]);
+  assert.deepEqual(calls.map(c => [c[0], c[1], c[2].length]), [['POST', 'meta', 40], ['POST', 'meta', 40], ['POST', 'meta', 40], ['POST', 'meta', 30]]);
   assert.deepEqual(Object.keys(calls[0][2][0]).sort(), ['identity', 'signedDay', 'taxStatus']);
 });

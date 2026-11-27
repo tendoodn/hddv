@@ -39,9 +39,16 @@ const metaEnabled=env=>{const approval=cloudDeployment(env.CLOUD_ENVIRONMENT)?.a
 // Tax status / signed day per invoice identity (not inside the XML).
 async function readMeta(env,vaultId,mst,identities){
  if(!metaEnabled(env)||!identities.length)return new Map();
- const marks=identities.map(()=>'?').join(',');
- const {results}=await stmt(env,`SELECT identity,tax_status,signed_day FROM revision_meta WHERE vault_id=? AND mst=? AND identity IN (${marks})`,vaultId,mst,...identities).all();
- return new Map(results.map(r=>[r.identity,{taxStatus:r.tax_status,signedDay:r.signed_day}]));
+ // D1 permits 100 bound variables, including vaultId and mst.
+ const unique=[...new Set(identities)],meta=new Map();
+ const maxIdentities=98;
+ for(let offset=0;offset<unique.length;offset+=maxIdentities){
+  const chunk=unique.slice(offset,offset+maxIdentities);
+  const marks=chunk.map(()=>'?').join(',');
+  const {results}=await stmt(env,`SELECT identity,tax_status,signed_day FROM revision_meta WHERE vault_id=? AND mst=? AND identity IN (${marks})`,vaultId,mst,...chunk).all();
+  for(const r of results)meta.set(r.identity,{taxStatus:r.tax_status,signedDay:r.signed_day});
+ }
+ return meta;
 }
 const withMeta=(items,meta)=>items.map(item=>{const m=meta.get(item.identity);return m?{...item,...(m.taxStatus!==null?{taxStatus:m.taxStatus}:{}),...(m.signedDay?{signedDay:m.signedDay}:{})}:item;});
 async function writeMeta(req,env,g,mst){
@@ -49,7 +56,7 @@ async function writeMeta(req,env,g,mst){
  if(!/^application\/json(?:;|$)/i.test(req.headers.get('Content-Type')||''))throw failure('json_required',415);
  const body=JSON.parse(new TextDecoder().decode(await bounded(req.body,128*1024)));
  const items=Array.isArray(body?.items)?body.items:null;
- if(!items||!items.length||items.length>100)throw failure('invalid_meta',400);
+ if(!items||!items.length||items.length>40)throw failure('invalid_meta',400);
  const now=Date.now(),rows=[];
  for(const item of items){
   if(typeof item?.identity!=='string'||item.identity.length>2048)throw failure('invalid_meta',400);
@@ -200,8 +207,9 @@ async function handle(req,env,url,path){
    const scope=await digest(new TextEncoder().encode(JSON.stringify([g.subject,g.vaultId,mst,period.from,period.to])));
    if(period.scope!==null&&period.scope!==scope)throw failure('catalog_cursor_scope_mismatch',400);
    const page=await readCatalogPage(env.INDEX,g.vaultId,mst,period,scope);
+   const items=withMeta(page.items,await readMeta(env,g.vaultId,mst,page.items.map(i=>i.identity)));
    await verifyReadGrant();
-   return json({...page,items:withMeta(page.items,await readMeta(env,g.vaultId,mst,page.items.map(i=>i.identity)))});
+   return json({...page,items});
   }
   if(path==='/v1/usage'){
    await verifyReadGrant();
@@ -213,9 +221,9 @@ async function handle(req,env,url,path){
    const limit=latest?8:100;
    const revision=latest?' AND r.revision=(SELECT MAX(v.revision) FROM revisions v WHERE v.vault_id=r.vault_id AND v.mst=r.mst AND v.identity=r.identity)':'';
    const result=await stmt(env,`SELECT r.seq,r.identity,r.revision,r.sha256,r.created_at FROM revisions r JOIN objects o ON o.vault_id=r.vault_id AND o.mst=r.mst AND o.sha256=r.sha256 WHERE r.vault_id=? AND r.mst=? AND r.seq>? AND o.state='ready'${revision} ORDER BY r.seq LIMIT ?`,g.vaultId,mst,Number(after),limit+1).all();
-   await verifyReadGrant();
    const plain=result.results.slice(0,limit);
    const items=withMeta(plain,await readMeta(env,g.vaultId,mst,plain.map(i=>i.identity)));
+   await verifyReadGrant();
    return json({items,next:plain.at(-1)?.seq??Number(after),more:result.results.length>limit,...(latest?{source:await source()}:{})});
   }
   const boundSource=expectedSource===null?null:await source();

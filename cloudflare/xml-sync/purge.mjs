@@ -1,10 +1,19 @@
 // Owner rule (27/11/2026): Cloud data of an MST is deleted 7 days after its grant is
 // revoked or the profile is removed. Supabase records the schedule
 // (autotax_cloud_private.mst_grace); this module performs the physical deletion.
-// Every step is idempotent and bounded; a re-granted MST is never deleted because
-// the due list is re-checked by the RPC at claim time.
+// Protocol v2 (Supabase 20261128090000):
+//  1. claim_purges_v2 takes a durable claim (serialised with the re-grant trigger; a re-grant
+//     before the claim cancels the deletion, after the claim it does not).
+//  2. First run: fence D1 (vault disabled, grants inactive -> grant Worker refuses every
+//     operation), then fence_purge_v2 records fenced_at. Nothing is deleted yet.
+//  3. A later run, >= FENCE_SETTLE_MS after fencing (in-flight uploads have finished):
+//     delete D1-listed objects, then every R2 key under the vault/MST prefix (orphans),
+//     then the empty vault, then mark_purged_v2 with the same claim.
+//  Every step is idempotent; a crashed claim is re-taken after 2 h and resumes.
 import {cloudDeployment} from './deployment.mjs';
-export const PURGE_BATCH=10, R2_DELETE_BATCH=500;
+// The largest DELETE statement binds four scope parameters plus the object keys.
+// D1 supports at most 100 SQL variables, so each batch is capped at 96.
+export const PURGE_BATCH=10, R2_DELETE_BATCH=96, FENCE_SETTLE_MS=15*60*1000;
 
 async function rpc(env,name,body){
  const deployment=cloudDeployment(env.CLOUD_ENVIRONMENT);
@@ -16,10 +25,16 @@ async function rpc(env,name,body){
  return response.json();
 }
 
+export async function fenceVaultMst(env,vaultId,mst){
+ await env.INDEX.batch([
+  env.INDEX.prepare('UPDATE vaults SET enabled=0 WHERE vault_id=? AND mst=?').bind(vaultId,mst),
+  env.INDEX.prepare('UPDATE cloud_grants SET active=0 WHERE vault_id=? AND mst=?').bind(vaultId,mst),
+ ]);
+}
+
 export async function purgeVaultMst(env,vaultId,mst){
  const db=env.INDEX;
- await db.prepare('UPDATE vaults SET enabled=0 WHERE vault_id=? AND mst=?').bind(vaultId,mst).run();
- await db.prepare('UPDATE cloud_grants SET active=0 WHERE vault_id=? AND mst=?').bind(vaultId,mst).run();
+ await fenceVaultMst(env,vaultId,mst);
  for(;;){
   const {results}=await db.prepare('SELECT object_key FROM objects WHERE vault_id=? AND mst=? LIMIT ?').bind(vaultId,mst,R2_DELETE_BATCH).all();
   if(!results.length)break;
@@ -31,11 +46,21 @@ export async function purgeVaultMst(env,vaultId,mst){
    db.prepare(`DELETE FROM objects WHERE vault_id=? AND mst=? AND object_key IN (${marks})`).bind(vaultId,mst,...keys),
   ]);
  }
+ // R2 keys that never reached the index (upload interrupted between put and finalisation).
+ const prefix=vaultId+'/'+mst+'/';
+ for(let cursor;;){
+  const page=await env.XML_BUCKET.list({prefix,cursor,limit:500});
+  const keys=(page.objects||[]).map(o=>o.key).filter(k=>k.startsWith(prefix));
+  if(keys.length)await env.XML_BUCKET.delete(keys);
+  if(!page.truncated)break;
+  cursor=page.cursor;
+ }
  // Remove the empty vault and its grants so a later re-purchase provisions a fresh vault.
  const left=await db.prepare('SELECT COUNT(*) AS n FROM objects WHERE vault_id=? AND mst=?').bind(vaultId,mst).first();
  if(left.n)throw Error('purge_incomplete');
  await db.batch([
   db.prepare('DELETE FROM revision_meta WHERE vault_id=? AND mst=?').bind(vaultId,mst),
+  db.prepare('DELETE FROM revisions WHERE vault_id=? AND mst=?').bind(vaultId,mst),
   db.prepare('DELETE FROM uploads WHERE vault_id=? AND mst=?').bind(vaultId,mst),
   db.prepare('DELETE FROM cloud_shared_grants WHERE vault_id=? AND mst=?').bind(vaultId,mst),
   db.prepare('DELETE FROM cloud_grants WHERE vault_id=? AND mst=?').bind(vaultId,mst),
@@ -46,20 +71,28 @@ export async function purgeVaultMst(env,vaultId,mst){
  return true;
 }
 
-export async function runPurge(env){
+const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export async function runPurge(env,now=Date.now()){
  const approval=cloudDeployment(env.CLOUD_ENVIRONMENT)?.approval;
  if(!approval||env.CLOUD_PURGE_ENABLED!==approval)return {skipped:'disabled'};
- const due=await rpc(env,'autotax_cloud_due_purges_v1',{p_limit:PURGE_BATCH});
- let purged=0;
- for(const item of Array.isArray(due)?due:[]){
-  if(!/^[0-9a-f-]{36}$/i.test(item?.user_id||'')||!/^(?:\d{10}|\d{12}|\d{13})$/.test(item?.mst||''))continue;
-  const {results}=await env.INDEX.prepare("SELECT DISTINCT vault_id FROM cloud_grants WHERE subject=? AND mst=?")
+ const claims=await rpc(env,'autotax_cloud_claim_purges_v2',{p_limit:PURGE_BATCH});
+ let fenced=0,purged=0;
+ for(const item of Array.isArray(claims)?claims:[]){
+  if(!UUID.test(item?.user_id||'')||!UUID.test(item?.claim_id||'')||!/^(?:\d{10}|\d{12}|\d{13})$/.test(item?.mst||''))continue;
+  const {results}=await env.INDEX.prepare('SELECT DISTINCT vault_id FROM cloud_grants WHERE subject=? AND mst=?')
    .bind(item.user_id,item.mst).all();
+  const fencedAt=Date.parse(item.fenced_at||'');
+  if(!Number.isFinite(fencedAt)){
+   for(const {vault_id} of results)await fenceVaultMst(env,vault_id,item.mst);
+   if(await rpc(env,'autotax_cloud_fence_purge_v2',{p_user:item.user_id,p_mst:item.mst,p_claim:item.claim_id})!==true)throw Error('purge_fence_lost');
+   fenced++;continue;
+  }
+  if(now-fencedAt<FENCE_SETTLE_MS)continue;
   for(const {vault_id} of results)await purgeVaultMst(env,vault_id,item.mst);
-  await rpc(env,'autotax_cloud_mark_purged_v1',{p_user:item.user_id,p_mst:item.mst,p_vaults:results.length});
+  if(await rpc(env,'autotax_cloud_mark_purged_v2',{p_user:item.user_id,p_mst:item.mst,p_claim:item.claim_id})!==true)throw Error('purge_mark_lost');
   purged++;
  }
- return {purged};
+ return {fenced,purged};
 }
 
 // Fill issue_day for revisions stored before the date index existed.

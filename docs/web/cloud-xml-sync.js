@@ -289,7 +289,7 @@
     return false;
   }
   // Send Tax status + signed day for invoices already stored on Cloud (best effort,
-  // batches of 100). The Worker ignores identities it does not hold.
+  // batches of 40: D1 free plan allows 50 queries per invocation). The Worker ignores identities it does not hold.
   async function putMeta(scope, items, current, getSession) {
     const clean = [];
     for (const item of Array.isArray(items) ? items : []) {
@@ -299,11 +299,11 @@
       if (Object.keys(meta).length) clean.push({identity, ...meta});
     }
     let stored = 0;
-    for (let index = 0; index < clean.length; index += 100) {
+    for (let index = 0; index < clean.length; index += 40) {
       const params = new URLSearchParams({mst: scope.mst, view: 'meta'});
       const response = await request(scope, current, getSession, params, {
         method: 'POST', headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({items: clean.slice(index, index + 100)}),
+        body: JSON.stringify({items: clean.slice(index, index + 40)}),
       });
       if (response.status !== 200) return stored;
       stored += Number((await response.json().catch(() => null))?.stored) || 0;

@@ -2,6 +2,11 @@
 
 Ghi theo phiên phát triển, mới nhất ở trên. Mỗi mục ghi commit đã kiểm thử trên remote.
 
+## 2026-11-27 — TP đồng nhất giao diện hồ sơ máy tính và điện thoại
+
+- Dùng cùng thẻ hồ sơ và thứ tự trường trên mọi kích thước; desktop tự xếp nhiều thẻ theo chiều ngang khi đủ chỗ, điện thoại một thẻ mỗi hàng. Cùng các nút CCCD/GPKD/PDF, trạng thái/thao tác và chữ nội dung 14px, tên 16px. Bộ lọc hồ sơ thích ứng theo chiều rộng. Không đổi xử lý khách hàng, công nợ, dữ liệu hay quyền.
+- Candidate PR #169; hai migration TP vẫn chưa áp dụng, chưa merge production. Cần kiểm thử browser thật cả desktop/mobile.
+
 ## 2026-11-27 — TP khách hàng gốc, chống trùng, lọc công nợ
 
 - Tra CCCD/MST trả một hồ sơ gốc cũ nhất trong phạm vi quyền xem, không lặp theo gói; tạo khách hàng mới kiểm tra trùng cả hai mã. Gói mới chỉ thêm qua chọn hồ sơ gốc, giữ lịch sử gói và công nợ cũ. Chuẩn bị migration TP ghi customer_source_id và chặn trùng phía DB kể cả khác CTV cùng nhóm; không trả thông tin ngoài quyền. Không tự xóa dữ liệu cũ.
@@ -106,3 +111,15 @@ Nhánh `feat/tp-scan-comparison-pdf`. Commit mã đã kiểm thử: `c94cbce15f8
 - Cục bộ (Chrome 153, CSP production): `tests/tp-scanner/browser.test.mjs` **81/81**; `tp-office.test.mjs` 11/11; `build.test.mjs` 68/68; `cargo test` tp-rust 1/1.
 - Cloudflare preview `https://3bd77319.tracuuhoadon.pages.dev/tp/` (commit `c94cbce`) và `https://ff99d24d.tracuuhoadon.pages.dev/tp/` (commit `f439851`): OpenCV khởi động trong worker ~1 s, SHA-256 khớp, cache immutable, CSP không đổi, hộp thoại → PDF 1 trang, 5 ảnh, không JPEG.
 - Hồi quy AutoTax: 41 tệp kiểm thử cũ thất bại **giống hệt** trên `main` 4bb811f (lỗi có sẵn, không do thay đổi này).
+
+test('TP registration cards share the same layout on desktop and phone',()=>{
+ const css=read('docs/tp/style.css'),app=read('docs/tp/app.js');
+ const common=css.slice(css.indexOf('/* Shared registration cards:'),css.indexOf('@media(max-width:780px)',css.indexOf('/* Shared registration cards:')));
+ assert.match(common,/\.record-table\{display:block;min-width:0/);
+ assert.match(common,/\.record-table tbody\{display:grid;grid-template-columns:repeat\(auto-fit,minmax\(min\(100%,420px\),1fr\)\)/);
+ assert.match(common,/\.record-table tr\{display:grid;grid-template-columns:repeat\(6,minmax\(0,1fr\)\)/);
+ assert.match(common,/\.record-status\{grid-row:5;grid-column:1\/4\}/);
+ assert.match(common,/\.record-actions\{grid-row:5;grid-column:4\/7\}/);
+ assert.match(css,/@media\(max-width:780px\)\{\.record-table tbody\{grid-template-columns:minmax\(0,1fr\)\}/);
+ assert.match(app,/class="filters record-filters"/);
+});

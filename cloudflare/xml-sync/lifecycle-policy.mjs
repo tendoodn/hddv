@@ -12,9 +12,10 @@ export function nextLifecycle(previous,snapshot,now){
  // generation after confirmed R2 deletion and D1 reconciliation.
  if(previous?.phase==='purging'||previous?.phase==='purged'||previous?.phase==='delete_pending')
   return {...previous,version:snapshot.version};
- if(!snapshot.exists)return state('delete_pending',now);
  if(previous?.phase==='grace'&&now>=previous.deleteAt)return state('delete_pending',previous.deleteAt);
- if(snapshot.mstAllowed&&snapshot.cloudPaid)return state('active');
+ // Owner rule 27/11/2026: revoking the MST grant OR deleting the profile keeps
+ // the data 7 days from that moment; re-granting within 7 days keeps it.
+ if(snapshot.exists&&snapshot.mstAllowed&&snapshot.cloudPaid)return state('active');
  if(previous?.phase==='grace')return state('grace',previous.deleteAt);
  if(previous?.phase==='active')return state('grace',now+GRACE_MS);
  return state('inactive');

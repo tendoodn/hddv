@@ -444,8 +444,8 @@ async function finishPaidOrder(order){
     if(!refreshed.error)await parentApp.refreshAccount();
    }
    balancesText=cloud?.mst===order.cloudMst&&Number.isSafeInteger(cloud.expiresAt)?
-    'Cloud XML cho MST '+order.cloudMst+' · Hạn đến '+vnDate(new Date(cloud.expiresAt).toISOString()):
-    'Đã ghi nhận thanh toán Cloud XML cho MST '+order.cloudMst+'. Quyền lưu trữ đang chờ xác minh.';
+    'Cloud XML cho tài khoản (mọi MST đã cấp quyền) · Hạn đến '+vnDate(new Date(cloud.expiresAt).toISOString()):
+    'Đã ghi nhận thanh toán Cloud XML. Quyền lưu trữ đang chờ xác minh.';
   }else{
    clearPackageCatalogUiCache();
    await refresh();

@@ -1,5 +1,15 @@
 # AutoTax Cloud XML Sync checkpoint
 
+## 2026-11-28 · Worker Cloud production và thẻ mua gói hiện sẵn
+
+- Cloudflare Worker `autotax-xml-sync-production` đã triển khai SHA `717770e00eb6e27503f85aa598497b850c7d349a`. Deployment `b72a8ff8-85c6-4207-b759-d5a37b8f4742`, version `e68586f2-27c0-4dcf-98e9-721d8c62847b` ở 100%. Giữ Worker riêng tư, các binding production. Catalog và meta bật, purge tắt. Cron `17 * * * *` đã đọc lại. D1 có 15 revision thiếu ngày lập tại lần đọc sau deploy, trước lượt cron đầu tiên. Catalog production từ chối bearer giả với 403 đúng hợp đồng. [Commit mã](https://github.com/tendoodn/hddv/commit/717770e00eb6e27503f85aa598497b850c7d349a)
+- Bản Web `37eb43dc04ca8c95874288c01a8dfc07acf8e7b4` chuyển thẻ mua gói sang tự nạp danh mục theo MST được cấp quyền khi mở bảng. Gỡ nút Xem gói Cloud và dòng dung lượng lặp. Kiểm thử phản hồi đến trễ khi đổi MST. [Mã Web](https://github.com/tendoodn/hddv/commit/37eb43dc04ca8c95874288c01a8dfc07acf8e7b4) · [Check Pages Web](https://github.com/tendoodn/hddv/runs/140783713169)
+- Chủ dự án yêu cầu triển khai trực tiếp production cho lượt Cloud Web/Worker này và tự nghiệm thu bằng tài khoản thật. Không triển khai staging trong lượt này. Bật purge production vẫn cần duyệt riêng. [Kết quả thử](TEST-RESULTS.md) · [Changelog](CHANGELOG.md)
+
+### Prompt tiếp quản
+
+Đọc HEAD, trạng thái Git, checkpoint, changelog và kết quả thử trong `cloudflare/xml-sync/`. Đối chiếu task `CLOUD-WORKER-DEPLOY` và receipt Codex trong `tendoodn/backup:ai-memory-sync`. Kiểm lại số revision thiếu ngày sau cron, đối chiếu nhãn Chọn/Tra cứu và 2 giá trực tiếp trong tài khoản chính thức theo kết quả của chủ dự án. Web `tendoodn/hddv:main` có mã `37eb43dc04ca8c95874288c01a8dfc07acf8e7b4`. Storage Worker production chạy mã `717770e00eb6e27503f85aa598497b850c7d349a`; ID trên đây. Bảo toàn R2 riêng tư, D1 chỉ mục, IndexedDB theo đúng tài khoản/MST, quyền và PDF. Giữ purge tắt đến khi có duyệt riêng. Chưa chuyển Add-on/R138 khi phần Cloud còn chờ chủ dự án kiểm chứng.
+
 ## 2026-11-27 · Mở bán Cloud XML Web trên production · Asia/Ho_Chi_Minh
 
 - Chủ dự án xác nhận mở bán cho người dùng, không đặt số suất. Production Pages `tracuuhoadon` chạy `2954ea3f813667c89fbef914cdc920fc8ebdc41e`, deployment `c0786cd3-d9ff-4ee2-803b-26e14e6207cd`. Mở gói 1 GB mỗi MST cá nhân đủ quyền, 10.000đ/30 ngày hoặc 79.000đ/365 ngày. Mục **Mua gói sử dụng → Gói Cloud XML** hiện diện trên Web. Hai giá và hợp đồng QR kiểm tra được bằng ngữ cảnh Auth thật trong SQL production. Thử QR rollback, không phát sinh giao dịch thử. [Mã](https://github.com/tendoodn/hddv/commit/2954ea3f813667c89fbef914cdc920fc8ebdc41e) · [Web](https://tracuuhoadon.top/) · [Kết quả](TEST-RESULTS.md)

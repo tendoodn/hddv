@@ -1,5 +1,9 @@
 # Nhật ký AutoTax Cloud XML
 
+## 2026-11-28 · Bật catalog/meta Worker production và hiện giá Cloud trực tiếp
+
+- Triển khai Worker theo cấu hình `717770e`, lịch backfill mỗi giờ, giữ purge tắt. Web tự nạp hai gói hợp lệ ở bảng mua gói, bỏ nút và dòng MST lặp. [Checkpoint](CHECKPOINT.md) · [Kết quả](TEST-RESULTS.md)
+
 ## 2026-11-27 · Mở gói Cloud XML Web
 
 - Thêm checkout SePay 10.000đ/30 ngày và 79.000đ/365 ngày cho 1 GB XML theo MST. Sau thanh toán hợp lệ, quyền và dấu chọn luồng Web xuất hiện trong cùng giao dịch. Sức chứa tự cộng theo vault được xác minh. Thông báo khôi phục ghi rõ trạng thái trên thiết bị đang mở. [Checkpoint](CHECKPOINT.md) · [Test](TEST-RESULTS.md)

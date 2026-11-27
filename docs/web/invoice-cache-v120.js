@@ -457,6 +457,7 @@ function readScopeXmlRows(db,scope,visit){
      if(alive(rec)&&hasXml(rec.detail)){
       const [kind,form,khmshdon,khhdon,shdon,nbmst,nmmst]=parts.slice(3,10),head=rec.detail.head||{};
       visit({kind,form,khmshdon,khhdon,shdon,nbmst,nmmst,tdlap:head.nlap||'',nbten:head.nbten||'',nmten:head.nmten||'',
+       signedDay:isoDay(head.seller?.time)||isoDay(head.signatureTime)||'',
        tgtcthue:head.tgtcthue??null,tgtthue:head.tgtthue??null,tgtttbso:head.tgtttbso??null,tthai:'',
        savedSource:rec.detail?.diagnostics?.xml==='cloud_restored'?'cloud':'xml'});
      }
@@ -471,8 +472,11 @@ async function listSavedPeriod(scope,{from,to,kinds,mode='mst'}={}){
  const wanted=[...new Set((kinds||[]).map(String))].filter(k=>k==='purchase'||k==='sold');
  if(!validScope(scope)||!isPeriodDay(from)||!isPeriodDay(to)||from>to||!wanted.length)return null;
  const db=await open();if(!db)return null;
- const byKey=new Map();let verifiedAt=0,listCount=0,xmlOnlyCount=0,cloudCount=0,undated=0;
- for(const rec of await readScopeSearches(db,scope)){
+ const byKey=new Map(),known=new Map();let verifiedAt=0,listCount=0,xmlOnlyCount=0,cloudCount=0,undated=0;
+ const searches=await readScopeSearches(db,scope);
+ // Newest list first: status (tthai) and other list-only fields for XML-only rows.
+ for(const rec of searches)for(const row of rec.rows||[]){const key=savedRowKey(row);if(!known.has(key))known.set(key,row);}
+ for(const rec of searches){
   const q=rec.query||{};
   if(q.mode!==mode||!isPeriodDay(q.from)||!isPeriodDay(q.to)||q.from>to||q.to<from)continue;
   const qk=new Set(q.kinds||[]);
@@ -494,7 +498,11 @@ async function listSavedPeriod(scope,{from,to,kinds,mode='mst'}={}){
   if(byKey.size>=MAX_SEARCH_ROWS||!wanted.includes(row.kind))return;
   const day=savedRowDay(row);if(!day||day<from||day>to)return;
   const key=savedRowKey(row);if(byKey.has(key))return;
-  byKey.set(key,row);xmlOnlyCount++;if(row.savedSource==='cloud')cloudCount++;
+  const listed=known.get(key);
+  // Keep the XML identity/date; take list-only fields (status, processing) from any saved list.
+  const merged=listed?{...listed,...row,tthai:listed.tthai??row.tthai,ttxly:listed.ttxly,nbten:row.nbten||listed.nbten,
+   tgtcthue:row.tgtcthue??listed.tgtcthue,tgtthue:row.tgtthue??listed.tgtthue,tgtttbso:row.tgtttbso??listed.tgtttbso}:row;
+  byKey.set(key,merged);xmlOnlyCount++;if(row.savedSource==='cloud')cloudCount++;
  });
  const rows=[...byKey.values()].sort((a,b)=>(savedRowDay(b)||'').localeCompare(savedRowDay(a)||''));
  return {rows,listCount,xmlOnlyCount,cloudCount,undated,verifiedAt:verifiedAt||null,
@@ -533,6 +541,6 @@ async function clearForAccount(userId,mst=''){
 function stats(){return {hits,misses,searchHits,searchMisses,memoryItems:memory.size,
  persistent:!!('indexedDB' in globalThis),retentionDays:RETENTION_DAYS}}
 window.AutoTaxInvoiceCache=Object.freeze({
- get,getXml,lookupXml,put,saveXml,putSearch,getSearch,getLatestSearch,listSavedPeriod,verifiedTaxListAt,getCloudCursor,putCloudCursor,stats,identity,fingerprint,clearForAccount
+ get,getXml,lookupXml,put,saveXml,putSearch,getSearch,getLatestSearch,listSavedPeriod,savedRowKey,verifiedTaxListAt,getCloudCursor,putCloudCursor,stats,identity,fingerprint,clearForAccount
 });
 })();

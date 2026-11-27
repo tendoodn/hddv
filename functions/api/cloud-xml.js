@@ -45,6 +45,7 @@ export async function onRequest({request, env}) {
       (after !== null && !catalog && (!manifest || !/^\d{1,16}$/.test(after) || !Number.isSafeInteger(Number(after)))) ||
       (sha256 !== null && (method !== 'GET' || url.searchParams.has('identity') || !/^[a-f0-9]{64}$/.test(sha256))) ||
       (source !== null && (sha256 === null || !/^[a-f0-9]{64}$/.test(source) || url.searchParams.getAll('source').length !== 1)) ||
+      (url.searchParams.has('replace') && (method !== 'PUT' || url.searchParams.get('replace') !== '1')) ||
       (method === 'GET' && view === null && sha256 === null && (!identity || identity.length > 2048))) {
     return reply('invalid_lookup', 400);
   }
@@ -72,7 +73,12 @@ export async function onRequest({request, env}) {
       return reply('invalid_content_type', 415);
     }
     headers.set('Content-Type', type);
-    headers.set('X-Expected-Revision', '0');
+    // Default is insert-only. "Đồng bộ" may replace the stored original with a
+    // richer/equal XML of the SAME invoice: the Worker still validates the XML
+    // and requires the exact current revision (optimistic concurrency).
+    const clientRevision = request.headers.get('X-Expected-Revision') || '';
+    const replace = url.searchParams.get('replace') === '1' && /^[1-9]\d{0,5}$/.test(clientRevision);
+    headers.set('X-Expected-Revision', replace ? clientRevision : '0');
     options.body = request.body;
   }
   try {

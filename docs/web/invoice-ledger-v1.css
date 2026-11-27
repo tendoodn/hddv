@@ -144,3 +144,7 @@ body.autotax-web-main #results .invoice-stats .k-ratio-card>strong{grid-column:1
 #results #atLedgerExcelMenu .at-ledger-menu input{flex:0 0 16px;margin:0}
 #results #atLedgerExcelMenu .at-ledger-menu hr{width:100%;border:0;border-top:1px solid var(--ledger-line);margin:3px 0}
 @media(max-width:700px){#results .at-ledger-excel-split>#exportExcel{font-size:clamp(9px,2.5vw,13px)!important;white-space:normal!important;padding:5px 2px!important;line-height:1.15}#results #atLedgerExcelMenu>summary{min-width:22px;padding:6px 3px!important;min-height:36px;box-sizing:border-box}}
+
+/* Cloud: XML from Cloud mark and not-yet-synced placeholder rows */
+.at-ledger-cloud{display:inline-block;margin-left:4px;font-size:13px;line-height:1;color:#2b7de9;vertical-align:middle}
+.at-ledger-cloud-unsynced{color:#b45309;font-style:italic}

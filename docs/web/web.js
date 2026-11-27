@@ -1116,10 +1116,37 @@ async function showSavedPeriod(reason='period',seq=++savedPeriodSeq){
  parts.push('Bấm Tra cứu để lấy danh sách mới từ cổng Thuế.');
  show(parts.join(' '),true);
  window.AutoTaxSavedPeriodTiming={reason,ms:Math.round(performance.now()-started),rows:rows.length,taxRequests:0};
+ const shownEpoch=detailEpoch,shownSeq=seq;
+ const stillShown=()=>shownSeq===savedPeriodSeq&&!busy&&detailEpoch===shownEpoch&&account?.id===userId&&currentSearchMst()===mst&&
+  readVnDate('fromDate')===from&&readVnDate('toDate')===to&&resultsOrigin.kind==='saved'&&resultsOrigin.key===key;
+ void addCloudPlaceholders(scope,{from,to,kinds},stillShown).catch(()=>{});
  // The epoch change cancels an older restore run; start a fresh one for this scope.
  if(cloudRestoreRun&&reason!=='cloud')cloudRestoreRun=null;
  warmCloudXml();
  return true;
+}
+// Invoices that exist on Cloud for the period but are not on this device yet:
+// list only symbol + number (no XML download), other cells stay "—".
+const CLOUD_UNSYNCED='Dữ liệu cục bộ/đám mây chưa đồng bộ. Bấm tra cứu để tải lại';
+async function addCloudPlaceholders(scope,{from,to,kinds},current){
+ const cloud=cloudXml(scope),cache=window.AutoTaxInvoiceCache;
+ if(!cloud?.catalog||!cache?.savedRowKey)return;
+ if((await window.AutoTaxCloudStatus?.ensure?.(scope.mst))?.state!=='active'||!current())return;
+ const have=new Set(rows.map(cache.savedRowKey)),added=[];let after=null;
+ for(let page=0;page<20;page++){
+  const result=await cloud.catalog(scope,{from,to,after},current,cloudSession);
+  for(const entry of result.entries){
+   const {issueDay,...identity}=entry.row;
+   if(!kinds.includes(identity.kind))continue;
+   const key=cache.savedRowKey(identity);if(have.has(key))continue;
+   have.add(key);added.push({...identity,cloudPlaceholder:true,nbten:CLOUD_UNSYNCED,nbmst:identity.nbmst,catalogDay:issueDay});
+  }
+  if(!result.more)break;after=result.next;
+ }
+ if(!added.length||!current())return;
+ rows=[...rows,...added];
+ if(window.WebResults?.finish)window.WebResults.finish(rows,[]);else renderResults(rows,[]);
+ show('Hóa đơn đã lưu: '+rows.length+' hóa đơn, trong đó '+added.length+' hóa đơn có trên Cloud nhưng chưa đồng bộ về thiết bị (chỉ có ký hiệu, số). Bấm Tra cứu để tải lại.',true);
 }
 // Real Cloud XML entitlement per MST (read-only RPC). Unknown is never shown as "synced".
 window.AutoTaxCloudStatus=window.AutoTaxCloudStatus||(()=>{
@@ -1140,7 +1167,8 @@ window.AutoTaxCloudStatus=window.AutoTaxCloudStatus||(()=>{
   reset();
   const userId=account?.id;
   const wanted=[...new Set(msts)].filter(m=>/^(?:\d{10}|\d{12}|\d{13})$/.test(m)&&!fresh(cache.get(m))).slice(0,20);
-  if(!userId||!client||!wanted.length||inflight)return;
+  if(!userId||!client||!wanted.length)return inflight||undefined;
+  if(inflight)return inflight;
   inflight=(async()=>{
    let list=null;
    if(!missingRpc){
@@ -1158,8 +1186,10 @@ window.AutoTaxCloudStatus=window.AutoTaxCloudStatus||(()=>{
    for(const mst of wanted)if(!seen.has(mst)&&!(missingRpc&&!list))cache.set(mst,{state:'unknown',expiresAt:null,at});
   })().catch(()=>{for(const mst of wanted)cache.set(mst,{state:'unknown',expiresAt:null,at:Date.now()});})
    .finally(()=>{inflight=null;document.dispatchEvent(new CustomEvent('autotax-cloud-status'));});
+  return inflight;
  }
- return Object.freeze({peek,request,clear:()=>cache.clear()});
+ async function ensure(mst){if(!peek(mst))await request([mst]);if(!peek(mst))await request([mst]);return peek(mst);}
+ return Object.freeze({peek,request,ensure,clear:()=>cache.clear()});
 })();
 function renderCloudRestoreStatus(scope){
  const label=document.getElementById('cloudXmlRestoreStatus');
@@ -1209,6 +1239,20 @@ function warmCloudXml(reconnected=false){
   run.flight=null;
   renderCloudRestoreStatus(localSearchScope(currentSearchMst()));
  });
+}
+const xmlRichness=d=>[Object.keys(d?.xmlFields||{}).length,(d?.lines||[]).length,(d?.fees||[]).length,d?.xml?.length||0];
+const notPoorer=(fresh,old)=>{const a=xmlRichness(fresh),b=xmlRichness(old);for(let i=0;i<a.length;i++){if(a[i]!==b[i])return a[i]>b[i];}return true;};
+async function refreshCloudOriginal(cloud,scope,row,stored,current){
+ if(!cloud?.replace)return null;
+ const fresh=await HDDT.fetchInvoice(row,()=>!current());
+ if(!current()||!validOriginalXml(fresh)||!notPoorer(fresh,stored))return null;
+ let ok=false;try{ok=await cloud.replace(scope,fresh.xml,current,cloudSession);}catch{ok=false;}
+ if(!ok||!current())return null;
+ // Read back the new Cloud revision so the device copy carries its version.
+ const restored=await cloud.restore(scope,row,current,cloudSession,HDDT.invoiceFromXml).catch(()=>null);
+ if(!current()||!restored)return null;
+ await window.AutoTaxInvoiceCache?.put?.(scope,row,restored).catch?.(()=>false);
+ return restored;
 }
 async function uploadCloudXml(cloud,scope,detail,current){
  if(!cloud||!current()||!validOriginalXml(detail))return false;
@@ -1342,8 +1386,15 @@ async function primeInvoiceXml(items,scope,{force=false,query=null}={}){
    const useLocal=!cloudFirst||(match&&profileAllowedMsts.includes(scope.mst)&&!sharedAllowedMsts.includes(scope.mst)&&
     cached?.diagnostics?.cloudSha256===match.sha256&&String(cached.head?.shdon??'').trim()===match.row.shdon);
    if(validOriginalXml(cached)&&useLocal){summary.cached++;summarize(row,cached);continue;}
-   const synced=cloud?await syncCloudXml(cloud,scope,row,epoch,current,checkEnrollment):null;
+   let synced=cloud?await syncCloudXml(cloud,scope,row,epoch,current,checkEnrollment):null;
    if(!current()||(cloud&&!synced))return;
+   // "Đồng bộ": also re-download from Tax and replace the Cloud original when the
+   // new XML carries at least as much data as the stored one.
+   if(force&&cloud&&synced&&!synced.fromLocalFallback&&synced.detail?.diagnostics?.xml==='cloud_restored'&&govtToken&&govtMst===scope.mst){
+    const replaced=await refreshCloudOriginal(cloud,scope,row,synced.detail,current);
+    if(!current())return;
+    if(replaced)synced={...synced,detail:replaced,saved:true};
+   }
    const fresh=synced?synced.detail:await HDDT.fetchInvoice(row,()=>!current());
    if(!current())return;
    if(synced?.fromLocalFallback){

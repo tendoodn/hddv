@@ -246,6 +246,17 @@ test('Pages bridge enforces the staging origin and forwards an immutable upload'
   assert.equal(saved.headers.get('X-XML-SHA256'), digest);
   assert.deepEqual(calls, [{url: 'https://internal/v1/xml?mst=' + scope.mst, method: 'PUT',
     headers: {authorization: 'Bearer fixture-token', 'content-type': 'application/xml', 'x-expected-revision': '0'}}]);
+  // "Đồng bộ" may replace the stored original only with replace=1 and an exact revision.
+  calls.length = 0;
+  const replaceRequest = (query, revision) => new Request(origin + '/api/cloud-xml?mst=' + scope.mst + query, {method: 'PUT', body: original,
+    headers: {Authorization: 'Bearer fixture-token', 'Content-Type': 'application/xml', 'X-Expected-Revision': revision}});
+  await onRequest({request: replaceRequest('&replace=1', '3'), env});
+  assert.equal(calls.at(-1).headers['x-expected-revision'], '3');
+  for (const revision of ['0', 'abc', '9999999']) {
+    await onRequest({request: replaceRequest('&replace=1', revision), env});
+    assert.equal(calls.at(-1).headers['x-expected-revision'], '0');
+  }
+  assert.equal((await onRequest({request: new Request(origin + '/api/cloud-xml?mst=' + scope.mst + '&identity=x&replace=1', {headers: {Authorization: 'Bearer fixture-token'}}), env})).status, 400);
 });
 
 test('production Pages forwards longer profile sessions unchanged within the authorization limit', async () => {
@@ -825,7 +836,8 @@ test('a Cloud-first Web search reuses matching verified local XML and checks eve
     const catalogs = expected[scenario].filter(call=>call==='catalog').length;
     assert.deepEqual(requests.slice(0,catalogs),expected[scenario].slice(0,catalogs),scenario);
     assert.deepEqual(requests.slice(catalogs).sort(),expected[scenario].slice(catalogs),scenario);
-    assert.equal(f.calls.includes('Tax'),false,scenario);
+    // "Đồng bộ" (forced) re-downloads from Tax to refresh the Cloud original; normal reads never call Tax.
+    assert.equal(f.calls.includes('Tax'),scenario==='forced',scenario);
     assert.equal(result.cached,{matching:2,'old-digest':1,ambiguous:1}[scenario]||0,scenario);
     assert.equal(result.failed,{denied:3,ambiguous:1}[scenario]||0,scenario);
   }

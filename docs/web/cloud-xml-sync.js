@@ -256,6 +256,29 @@
     return !!receipt && receipt.sha256 === sha && Number.isSafeInteger(receipt.revision) && receipt.revision > 0 &&
       ((response.status === 201 && receipt.state === 'ready') || (response.status === 200 && receipt.state === 'unchanged'));
   }
+  // Replace the stored original for the same invoice (used by "Đồng bộ").
+  // Tries the current revision without reading the whole manifest; bounded.
+  async function replace(scope, bytes, current, getSession, maxRevision = 6) {
+    if (!(bytes instanceof Uint8Array) || !bytes.length || bytes.length > maxBytes) return false;
+    const sha = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), byte => byte.toString(16).padStart(2, '0')).join('');
+    for (let revision = 0; revision <= maxRevision; revision++) {
+      checkScope(current);
+      const params = new URLSearchParams(revision ? {mst: scope.mst, replace: '1'} : {mst: scope.mst});
+      const response = await request(scope, current, getSession, params, {
+        method: 'PUT', headers: {'Content-Type': 'application/xml', 'X-Expected-Revision': String(revision)}, body: bytes,
+      });
+      if (response.status === 409) {
+        const body = await response.json().catch(() => null);
+        if (body?.error === 'revision_conflict') continue;
+        return false;
+      }
+      if (![200, 201].includes(response.status)) return false;
+      const receipt = await response.json().catch(() => null);
+      checkScope(current);
+      return !!receipt && receipt.sha256 === sha && Number.isSafeInteger(receipt.revision) && receipt.revision > 0;
+    }
+    return false;
+  }
   async function usage(scope, current, getSession) {
     if (!mstPattern.test(scope.mst)) throw error('Chọn mã số thuế để xem dung lượng.', 'cloud_identity_unavailable');
     const params = new URLSearchParams({mst: scope.mst, view: 'usage'});
@@ -312,5 +335,5 @@
     return true;
   }
   const identity = (scope, row) => JSON.stringify(invoiceKey(row, scope.mst));
-  window.AutoTaxCloudXml = Object.freeze({identity, restore, upload, recover, catalog, usage, openUsage, neverEnrolled});
+  window.AutoTaxCloudXml = Object.freeze({identity, restore, upload, replace, recover, catalog, usage, openUsage, neverEnrolled});
 })();

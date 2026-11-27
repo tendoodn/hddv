@@ -42,23 +42,29 @@ test('listSavedPeriod merges saved lists and XML-only rows for the selected peri
       await C.put(me, row('6', ''), xmlDetail('6', '2026-11-15', true));
       await C.put(me, row('03', ''), xmlDetail('03', '2026-11-03', false));
       await C.put(me, row('7', ''), xmlDetail('7', '2026-12-02', true));
+      // XML-only invoice whose status is known from an older list of another period.
+      await C.putSearch(me, q('2026-12-01', '2026-12-31', ['purchase']), [row('8', '2026-12-30T00:00:00', 'purchase', {tthai: 1})], {skipped: []});
+      const signed = xmlDetail('8', '2026-11-25', true); signed.head.seller = {time: '2026-11-26T08:00:00'};
+      await C.put(me, row('8', ''), signed);
       const purchaseNov = await C.listSavedPeriod(me, {from: '2026-11-01', to: '2026-11-30', kinds: ['purchase']});
+      const eight = purchaseNov.rows.find(r => r.shdon === '8');
       const bothNov = await C.listSavedPeriod(me, {from: '2026-11-01', to: '2026-11-30', kinds: ['purchase', 'sold']});
       const halfNov = await C.listSavedPeriod(me, {from: '2026-11-01', to: '2026-11-10', kinds: ['purchase']});
       const octOnly = await C.listSavedPeriod(me, {from: '2026-10-01', to: '2026-10-31', kinds: ['purchase']});
       const empty = await C.listSavedPeriod(me, {from: '2025-01-01', to: '2025-01-31', kinds: ['purchase']});
       const invalid = await C.listSavedPeriod(me, {from: '2026-11-30', to: '2026-11-01', kinds: ['purchase']});
       const ids = r => r.rows.map(x => x.shdon).sort();
-      return {purchaseNov: {ids: ids(purchaseNov), coverage: purchaseNov.coverage, xmlOnly: purchaseNov.xmlOnlyCount, cloud: purchaseNov.cloudCount, verified: !!purchaseNov.verifiedAt},
+      return {eight: {signedDay: eight?.signedDay, tthai: eight?.tthai, tdlap: eight?.tdlap}, purchaseNov: {ids: ids(purchaseNov), coverage: purchaseNov.coverage, xmlOnly: purchaseNov.xmlOnlyCount, cloud: purchaseNov.cloudCount, verified: !!purchaseNov.verifiedAt},
         bothNov: ids(bothNov), halfNov: {ids: ids(halfNov), verified: !!halfNov.verifiedAt},
         octOnly: {ids: ids(octOnly), verified: !!octOnly.verifiedAt}, empty: empty.rows.length, invalid};
     });
-    assert.deepEqual(result.purchaseNov.ids, ['3', '4', '6']);
-    assert.equal(result.purchaseNov.xmlOnly, 1);
-    assert.equal(result.purchaseNov.cloud, 1);
+    assert.deepEqual(result.purchaseNov.ids, ['3', '4', '6', '8']);
+    assert.equal(result.purchaseNov.xmlOnly, 2);
+    assert.equal(result.purchaseNov.cloud, 2);
+    assert.deepEqual(result.eight, {signedDay: '2026-11-26', tthai: 1, tdlap: '2026-11-25'}, 'signed day from XML, status from any saved list');
     assert.equal(result.purchaseNov.verified, true);
     assert.equal(result.purchaseNov.coverage, 'tax_verified_plus_xml');
-    assert.deepEqual(result.bothNov, ['3', '4', '5', '6']);
+    assert.deepEqual(result.bothNov, ['3', '4', '5', '6', '8']);
     assert.deepEqual(result.halfNov.ids, ['3']);
     assert.equal(result.halfNov.verified, true, 'a verified list covering the whole sub-period counts');
     assert.deepEqual(result.octOnly.ids, ['1', '2']);
@@ -94,4 +100,24 @@ test('MST profile Cloud label shows only verified entitlement states', async () 
     assert.equal(label({mst: '0312345678', mst_allowed: true})[1], 'unknown');
     assert.equal(label({mst: '0312345678', source: 'share'})[1], 'unknown');
   } finally { delete globalThis.AutoTaxCloudStatus; }
+});
+
+test('Cloud replace tries the exact revision only on conflict', async () => {
+  const src = await readFile(new URL('../docs/web/cloud-xml-sync.js', import.meta.url), 'utf8');
+  const calls = [];
+  const bytes = new TextEncoder().encode('<HDon>1</HDon>');
+  const sha = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), b => b.toString(16).padStart(2, '0')).join('');
+  const window = {};
+  const ctx = {window, crypto, URLSearchParams, AbortSignal, TextDecoder, Intl, Uint8Array, Response,
+    fetch: async (url, options) => {
+      const params = new URL(url, 'https://x.invalid').searchParams;
+      calls.push([options.headers['X-Expected-Revision'], params.get('replace')]);
+      if (calls.length < 3) return Response.json({error: 'revision_conflict'}, {status: 409});
+      return Response.json({state: 'ready', sha256: sha, revision: 3}, {status: 201});
+    }};
+  new Function(...Object.keys(ctx), src)(...Object.values(ctx));
+  const scope = {userId: 'u', mst: '0312345678'};
+  const ok = await window.AutoTaxCloudXml.replace(scope, bytes, () => true, async () => ({user: {id: 'u'}, access_token: 't'}));
+  assert.equal(ok, true);
+  assert.deepEqual(calls, [['0', null], ['1', '1'], ['2', '1']]);
 });

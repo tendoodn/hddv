@@ -6,11 +6,11 @@
 // - The CCCD holder name for the file name is read from the QR code (no OCR, no CDN).
 // - The comparison signature is the member's own one (TP › Cài đặt hồ sơ), only while ticked.
 import {createScanner} from '/tp/opencv-scanner.js?v=scan4';
-import {scanDialog} from '/tp/comparison.js?v=scan4';
+import {scanDialog} from '/tp/comparison.js?v=scan6';
 
 const $=id=>document.getElementById(id);
 const state={auto:true,sign:true,signURL:null,signText:'Đang tải chữ ký…'};
-const original=new WeakMap(),pending=new WeakMap(),notes=new WeakMap();
+const original=new WeakMap(),pending=new WeakMap(),notes=new WeakMap(),attempted=new WeakSet();
 let scanner=null,users=0,idleTimer=null,queue=Promise.resolve();
 
 // One worker shared by all pages; it is terminated after 90 s without work (frees WASM).
@@ -69,7 +69,8 @@ async function straighten(obj,kind){
 }
 function autoProcess(obj){
  if(pending.has(obj))return pending.get(obj);
- if(!state.auto||!obj?.data||obj.fromPdf||original.has(obj)||!['cccd','docs'].includes(mode))return null;
+ if(!state.auto||!obj?.data||obj.fromPdf||attempted.has(obj)||!['cccd','docs'].includes(mode))return null;
+ attempted.add(obj);
  const kind=kindNow();
  setNote(obj,'OpenCV đang nắn thẳng…');
  const job=(queue=queue.catch(()=>{}).then(()=>straighten(obj,kind))).finally(()=>{pending.delete(obj);render()});
@@ -83,10 +84,10 @@ async function manual(r,i){
  const obj=r.images[i];if(!obj?.data||pending.has(obj))return;
  const src=obj.data,sc=use();
  try{
-  const c=await toCanvas(src);
+  const c=await toCanvas(original.get(obj)?.data||src);
   const res=await scanDialog(c,{title:'OpenCV — '+(mode==='cccd'?(i?'mặt sau':'mặt trước'):'tờ '+(i+1)),kind:kindNow(),scanner:sc});
   if(obj.data!==src)return;
-  if(res.meta?.original){setNote(obj,'Giữ ảnh gốc.');render();return}
+  if(res.meta?.original){if(original.has(obj))undo(r,i);else{setNote(obj,'Giữ ảnh gốc.');render()}return}
   await apply(obj,res.canvas,src,'chỉnh tay');render();
   if(mode==='cccd'&&i===0)window.scanName(r);
  }catch(e){if(e?.message!=='Đã hủy xuất PDF.')alert('OpenCV: '+(e?.message||e))}

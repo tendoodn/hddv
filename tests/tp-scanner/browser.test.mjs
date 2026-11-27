@@ -125,7 +125,7 @@ try{
  //    signature: fixture name passed as the member's signature; sign: keep the box ticked or not.
  async function cccdFlow(p,{tap=false,front='front_rot180_tilt.jpg',back='back_rot90_tilt.jpg',signature=null,sign=true}={}){
   await p.evaluate(LIB);
-  await p.evaluate(({front,back,signature})=>{window.__job=(async()=>{const {buildComparison}=await import('/tp/comparison.js?v=scan4');
+  await p.evaluate(({front,back,signature})=>{window.__job=(async()=>{const {buildComparison}=await import('/tp/comparison.js?v=scan6');
    const get=async n=>(await fetch('/__fixtures__/'+n)).blob();
    const f=await get(front),b=await get(back),sig=signature?await (await import('/tp/signature.js?v=scan4')).cleanSignature(await get(signature)):null;
    const blob=await buildComparison('cccd',[f,b],{signature:sig});window.__info=blob.tpInfo;const bytes=new Uint8Array(await blob.arrayBuffer());let s='';for(let i=0;i<bytes.length;i+=32768)s+=String.fromCharCode(...bytes.subarray(i,i+32768));return btoa(s)})();return true},{front,back,signature});
@@ -214,7 +214,7 @@ try{
  try{execFileSync('qpdf',['--check',join(fixtures,'out_cccd.pdf')],{stdio:'pipe'});check('qpdf --check CCCD PDF',true)}catch(e){if(e.code==='ENOENT')check('qpdf --check CCCD PDF (qpdf not installed: skipped)',true);else check('qpdf --check CCCD PDF',false,String(e.stdout||e).slice(0,300))}
 
  // 7. Download file name.
- const [dl]=await Promise.all([page.waitForEvent('download'),page.evaluate(async()=>{const {downloadComparison}=await import('/tp/comparison.js?v=scan4');downloadComparison(new Blob(['%PDF-1.4'],{type:'application/pdf'}),'0101234567','cccd')})]);
+ const [dl]=await Promise.all([page.waitForEvent('download'),page.evaluate(async()=>{const {downloadComparison}=await import('/tp/comparison.js?v=scan6');downloadComparison(new Blob(['%PDF-1.4'],{type:'application/pdf'}),'0101234567','cccd')})]);
  check('File name MST_doi_chieu_CCCD.pdf',dl.suggestedFilename()==='0101234567_doi_chieu_CCCD.pdf',dl.suggestedFilename());
 
  // 8. Signature cleaning (Cài đặt hồ sơ): margins trimmed, paper transparent, ink kept.
@@ -232,7 +232,7 @@ try{
 
  // 9. GPKD multi-page PDF through self-hosted PDF.js; member signature confirmed explicitly.
  const before=cspViolations.length;
- await page.evaluate(()=>{window.__job=(async()=>{const {buildComparison}=await import('/tp/comparison.js?v=scan4');const {cleanSignature}=await import('/tp/signature.js?v=scan4');
+ await page.evaluate(()=>{window.__job=(async()=>{const {buildComparison}=await import('/tp/comparison.js?v=scan6');const {cleanSignature}=await import('/tp/signature.js?v=scan4');
   const get=async n=>(await fetch('/__fixtures__/'+n)).blob();
   const b=await buildComparison('gpkd',[await get('gpkd_3pages.pdf')],{signature:await cleanSignature(await get('signature.jpg'))});window.__info=b.tpInfo;
   const u=new Uint8Array(await b.arrayBuffer());let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s)})();return true});
@@ -250,7 +250,7 @@ try{
  check('No CSP violation while rendering PDF with PDF.js',cspViolations.length===before,cspViolations.slice(before));
 
  // 10. GPKD photo: document mode, perspective correction keeps A4 proportions.
- await page.evaluate(()=>{window.__job=(async()=>{const {buildComparison}=await import('/tp/comparison.js?v=scan4');const f=await (await fetch('/__fixtures__/gpkd_photo.jpg')).blob();const b=await buildComparison('gpkd',[f]);window.__info=b.tpInfo;const u=new Uint8Array(await b.arrayBuffer());let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s)})();return true});
+ await page.evaluate(()=>{window.__job=(async()=>{const {buildComparison}=await import('/tp/comparison.js?v=scan6');const f=await (await fetch('/__fixtures__/gpkd_photo.jpg')).blob();const b=await buildComparison('gpkd',[f]);window.__info=b.tpInfo;const u=new Uint8Array(await b.arrayBuffer());let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s)})();return true});
  const gd=page.locator('dialog[open][aria-label="Scan GPKD"]');await gd.waitFor();
  await page.waitForFunction(()=>/Đã nhận diện 4 góc/.test(document.querySelector('dialog[open] [role=status]')?.textContent||''),null,{timeout:60000});
  const gc=JSON.parse(await gd.locator('canvas').first().getAttribute('data-corners'));
@@ -316,6 +316,23 @@ try{
  await q.locator('.cccd-face').first().getByRole('button',{name:'✨ OpenCV'}).click();
  const qdlg=q.locator('dialog[open][aria-label="OpenCV — mặt trước"]');await qdlg.waitFor();
  await q.waitForFunction(()=>/Đã nhận diện 4 góc|Chưa thấy rõ mép/.test(document.querySelector('dialog[open] [role=status]')?.textContent||''),null,{timeout:60000});
+ await qdlg.getByRole('button',{name:'Đặt khung theo mép ảnh'}).click();
+ const cv=qdlg.locator('canvas[data-corners]');
+ const dims=await cv.evaluate(e=>e.dataset.source.split('x').map(Number));
+ const rect=await cv.boundingBox();
+ for(const i of [0,1,2,3]){
+  const before=await cv.evaluate(e=>JSON.parse(e.dataset.corners)),j=(i+1)%4;
+  const m=[(before[i][0]+before[j][0])/2,(before[i][1]+before[j][1])/2];
+  const x=rect.x+m[0]/dims[0]*rect.width,y=rect.y+m[1]/dims[1]*rect.height;
+  const dx=i===1?-Math.max(16,rect.width*.06):i===3?Math.max(16,rect.width*.06):0;
+  const dy=i===0?Math.max(16,rect.height*.06):i===2?-Math.max(16,rect.height*.06):0;
+  await q.mouse.move(x,y);await q.mouse.down();await q.mouse.move(x+dx,y+dy,{steps:5});await q.mouse.up();
+  const after=await cv.evaluate(e=>JSON.parse(e.dataset.corners)),axis=i%2===0?1:0;
+  const d1=after[i][axis]-before[i][axis],d2=after[j][axis]-before[j][axis];
+  check('PDF nhanh edge '+i+' translates both endpoints along one axis',Math.abs(d1)>2&&Math.abs(d1-d2)<=1&&after[i][1-axis]===before[i][1-axis]&&after[j][1-axis]===before[j][1-axis]&&[0,1,2,3].filter(k=>k!==i&&k!==j).every(k=>after[k].every((v,a)=>v===before[k][a])));
+ }
+ await qdlg.getByRole('button',{name:'Tự nhận diện lại'}).click();
+ await q.waitForFunction(()=>!document.querySelector('dialog[open]')?.hasAttribute('aria-busy'));
  await qdlg.getByRole('button',{name:'Cắt và xem trước'}).click();
  await q.waitForFunction(()=>{const d=document.querySelector('dialog[open]');return d&&!d.hasAttribute('aria-busy')&&/Vùng ngày/.test(d.querySelector('ul')?.textContent||'')},null,{timeout:60000});
  await qdlg.getByRole('button',{name:'Dùng ảnh này'}).click();

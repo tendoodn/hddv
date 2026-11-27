@@ -2,6 +2,12 @@
 
 Cập nhật cuối mỗi phiên phát triển: đã làm gì, đang vướng gì, bước tiếp theo, kết quả kiểm thử và commit đã xác nhận trên remote.
 
+## 2026-11-27 — TP Office: khôi phục bản #167, chỉ đổi URL PDF nhanh và kéo cạnh
+
+- Theo yêu cầu chủ dự án, lấy đúng tree sau merge PR #167 (`4976ec197296dd81e45f164f45707410d8e212b7`) làm nền; không giữ các thay đổi ngoài phạm vi của PR #168. Khôi phục `docs/pdf/index.html` nguyên bản, nút chọn vùng cắt, xoay, OpenCV, hoàn tác, giao diện và chức năng cũ.
+- Chuyển toàn bộ bản PDF nhanh nguyên bản từ `/tp/pdf-nhanh/` về `/pdf/`, cả iframe và nút mở tab riêng. OpenCV tự quét ảnh mới; nút OpenCV mở lại popup trên ảnh gốc để chỉnh tay, không tự quét lại khi tráo đổi. Bổ sung 4 tay kéo cạnh của popup chung: trên/dưới theo trục dọc; trái/phải theo trục ngang; giữ góc độc lập. Không đổi R2/Supabase/gateway, mã QR hay mẫu PDF hóa đơn.
+- Candidate; chưa nghiệm thu Chrome/OpenCV thật hoặc production. Kiểm thử hồi quy kéo 4 cạnh được bổ sung. Cần duyệt merge trước khi lên main.
+
 ## Phiên 2026-11-27 (5) — Hoàn thành: GO trên production
 
 ### Trạng thái: GO — chủ dự án đã tự kiểm tra và xác nhận hoàn thành

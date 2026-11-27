@@ -69,9 +69,9 @@ URL sau khi merge và Cloudflare Pages build: https://tracuuhoadon.top/tp/
 
 ## PDF nhanh
 
-- Thẻ **PDF nhanh** trong menu TP mở `/tp/pdf-nhanh/` (khung cùng nguồn, giữ nguyên phiên làm việc khi chuyển thẻ; có nút “Mở tab riêng”).
+- Thẻ **PDF nhanh** trong menu TP mở `/pdf/` (khung cùng nguồn, giữ nguyên phiên làm việc khi chuyển thẻ; có nút “Mở tab riêng”).
 - Trang được **tạo lại từ `docs/pdf/index.html` ở mỗi lần build** (`cloudflare/tp-standalone/pdf-nhanh.mjs`), nên kế thừa toàn bộ chức năng `/pdf` (Đối chiếu CCCD, Đối chiếu giấy tờ, Tạo & ghép PDF, cắt, xoay, kéo thả, dán ảnh, ZIP). Bộ chuyển chỉ: tách script nội tuyến ra tệp cùng nguồn (CSP TP), dùng pdf-lib 1.17.1 / PDF.js 4.6.82 tự host thay CDN, PDF.js không dùng eval, bỏ khung trang AutoTax (chân trang, PWA, chống chuột phải…), giới hạn 600 KB. Nếu `/pdf` đổi mà một điểm neo không còn khớp đúng 1 lần, build dừng.
-- OpenCV (`pdf-nhanh/opencv-addon.js`): ảnh mới thêm ở chế độ CCCD và giấy tờ được tự nắn thẳng (4 góc, phối cảnh, tỷ lệ thẻ, chiều theo QR/MRZ); nút **✨ OpenCV** mở hộp thoại kéo góc + xem trước; **↺ Ảnh gốc** để hoàn tác. Tên tệp CCCD đọc từ mã QR (thay OCR Tesseract tải từ CDN). Chữ ký là chữ ký của thành viên ở Cài đặt hồ sơ (không còn chữ ký chung), có ô bật/tắt.
+- OpenCV (`docs/pdf/opencv-addon.js`): ảnh mới thêm ở chế độ CCCD và giấy tờ được tự nắn thẳng (4 góc, phối cảnh, tỷ lệ thẻ, chiều theo QR/MRZ); nút **✨ OpenCV** mở lại ảnh gốc trong hộp thoại kéo góc + kéo từng cạnh ngang/dọc + xem trước; **↺ Ảnh gốc** để hoàn tác. Tên tệp CCCD đọc từ mã QR (thay OCR Tesseract tải từ CDN). Chữ ký là chữ ký của thành viên ở Cài đặt hồ sơ (không còn chữ ký chung), có ô bật/tắt.
 - Thư viện tự host trong `docs/tp/vendor/` (khóa phiên bản, SHA-256 trong `SHA256SUMS.json`, `build.mjs` dừng nếu sai). OpenCV.js gốc dùng `new Function` nên bị CSP `/tp` chặn; `scripts/patch-tp-opencv.mjs` thay 4 hàm sinh mã động bằng closure tương đương (không nới CSP). Kiểm chứng: `bash scripts/prepare-tp-opencv.sh --verify`.
 - Kiểm thử trình duyệt: `python3 tests/tp-scanner/make_fixtures.py /tmp/fx` (ảnh giả lập) rồi `node tests/tp-scanner/browser.test.mjs .cloudflare-pages-dist /tmp/fx` sau khi build.
 

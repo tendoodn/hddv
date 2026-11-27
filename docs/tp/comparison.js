@@ -129,7 +129,12 @@ export function scanDialog(source,{title,kind='card',scanner,signer=null}){
   };
 
   // Corner stage ---------------------------------------------------------
-  let viewScale=1,drag=-1;
+  let viewScale=1,drag=-1,edgeDrag=null,activePointer=null;
+  const segmentDistance=(p,a,b)=>{
+   const dx=b[0]-a[0],dy=b[1]-a[1],den=dx*dx+dy*dy;
+   const t=den?clamp(((p[0]-a[0])*dx+(p[1]-a[1])*dy)/den,0,1):0;
+   return dist(p,[a[0]+t*dx,a[1]+t*dy]);
+  };
   function drawCorners(){
    const s=Math.min(1,1100/Math.max(source.width,source.height));viewScale=s;
    view.width=Math.round(source.width*s);view.height=Math.round(source.height*s);
@@ -138,6 +143,14 @@ export function scanDialog(source,{title,kind='card',scanner,signer=null}){
     x.lineWidth=Math.max(2,view.width/400);x.strokeStyle='#ff3b30';x.fillStyle='rgba(255,59,48,.12)';
     x.beginPath();corners.forEach(([px,py],i)=>i?x.lineTo(px*s,py*s):x.moveTo(px*s,py*s));x.closePath();x.fill();x.stroke();
     const r=Math.max(9,view.width/90);
+    corners.forEach((a,i)=>{
+     const b=corners[(i+1)%4],horizontal=i%2===0;
+     const cx=(a[0]+b[0])*s/2,cy=(a[1]+b[1])*s/2;
+     const half=Math.max(12,r*1.45),thin=Math.max(4,r*.42);
+     x.fillStyle=edgeDrag?.i===i?'#ff9500':'#ff3b30';x.strokeStyle='#fff';x.lineWidth=2;
+     const w=horizontal?2*half:2*thin,h=horizontal?2*thin:2*half;
+     x.fillRect(cx-w/2,cy-h/2,w,h);x.strokeRect(cx-w/2,cy-h/2,w,h);
+    });
     corners.forEach(([px,py],i)=>{x.beginPath();x.arc(px*s,py*s,r,0,Math.PI*2);x.fillStyle=i===drag?'#ff9500':'#ff3b30';x.fill();x.lineWidth=2;x.strokeStyle='#fff';x.stroke();x.fillStyle='#fff';x.font='bold '+Math.round(r*1.1)+'px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(String(i+1),px*s,py*s)});
    }
    nextBtn.disabled=busy||!validQuad(corners);
@@ -145,14 +158,36 @@ export function scanDialog(source,{title,kind='card',scanner,signer=null}){
   }
   const toSource=(e,c,w,h)=>{const r=c.getBoundingClientRect();return [clamp((e.clientX-r.left)*w/r.width,0,w-1),clamp((e.clientY-r.top)*h/r.height,0,h-1)]};
   view.addEventListener('pointerdown',e=>{
-   if(stage!=='corners'||busy)return;
+   if(stage!=='corners'||busy||activePointer!==null||corners.length!==4)return;
    const p=toSource(e,view,source.width,source.height),r=view.getBoundingClientRect(),perPx=source.width/r.width;
-   let best=-1,bd=Infinity;corners.forEach((c,i)=>{const d=dist(c,p);if(d<bd){bd=d;best=i}});
-   if(best>=0&&bd<=34*perPx){drag=best;view.setPointerCapture(e.pointerId);view.style.cursor='grabbing';e.preventDefault();drawCorners()}
+   let best=-1,bd=Infinity;corners.forEach((q,i)=>{const d=dist(q,p);if(d<bd){bd=d;best=i}});
+   if(best>=0&&bd<=22*perPx){drag=best}
+   else{
+    let side=-1,sd=Infinity;
+    corners.forEach((a,i)=>{const d=segmentDistance(p,a,corners[(i+1)%4]);if(d<sd){sd=d;side=i}});
+    if(side<0||sd>24*perPx)return;
+    edgeDrag={i:side,axis:side%2===0?1:0,start:p,initial:corners.map(q=>q.slice())};
+   }
+   activePointer=e.pointerId;view.setPointerCapture(e.pointerId);view.style.cursor='grabbing';e.preventDefault();drawCorners();
   });
-  view.addEventListener('pointermove',e=>{if(drag<0)return;corners[drag]=toSource(e,view,source.width,source.height);drawCorners()});
-  const endDrag=e=>{if(drag<0)return;drag=-1;view.style.cursor='grab';try{view.releasePointerCapture(e.pointerId)}catch{}drawCorners()};
-  view.addEventListener('pointerup',endDrag);view.addEventListener('pointercancel',endDrag);
+  view.addEventListener('pointermove',e=>{
+   if(e.pointerId!==activePointer)return;
+   const p=toSource(e,view,source.width,source.height);
+   if(edgeDrag){
+    const {i,axis,start,initial}=edgeDrag,j=(i+1)%4,limit=(axis?source.height:source.width)-1;
+    const lo=-Math.min(initial[i][axis],initial[j][axis]),hi=limit-Math.max(initial[i][axis],initial[j][axis]);
+    const delta=clamp(p[axis]-start[axis],lo,hi),candidate=initial.map(q=>q.slice());
+    candidate[i][axis]+=delta;candidate[j][axis]+=delta;
+    if(validQuad(candidate))corners=candidate;
+   }else if(drag>=0)corners[drag]=p;
+   drawCorners();
+  });
+  const endDrag=e=>{
+   if(e.pointerId!==activePointer)return;
+   drag=-1;edgeDrag=null;activePointer=null;view.style.cursor='grab';
+   try{if(view.hasPointerCapture(e.pointerId))view.releasePointerCapture(e.pointerId)}catch{}drawCorners();
+  };
+  view.addEventListener('pointerup',endDrag);view.addEventListener('pointercancel',endDrag);view.addEventListener('lostpointercapture',endDrag);
 
   async function autoDetect(){
    setBusy(true,'Đang nhận diện mép giấy tờ…');
@@ -164,7 +199,7 @@ export function scanDialog(source,{title,kind='card',scanner,signer=null}){
     }else corners=propose(source);
     detected=corners.length===4;
     if(!detected)corners=frameCorners();
-    status.textContent=(detected?'Đã nhận diện 4 góc. ':'Chưa thấy rõ mép giấy tờ — khung đang đặt theo mép ảnh. ')+'Kéo các chấm đỏ để chỉnh góc nếu cần.';
+    status.textContent=(detected?'Đã nhận diện 4 góc. ':'Chưa thấy rõ mép giấy tờ — khung đang đặt theo mép ảnh. ')+'Kéo 4 chấm đỏ để chỉnh góc hoặc kéo thanh đỏ giữa cạnh: trên/dưới lên xuống, trái/phải sang ngang.';
    }finally{setBusy(false)}
    drawCorners();
   }

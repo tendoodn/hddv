@@ -297,3 +297,41 @@ test('purge batches 193 distinct object keys without exceeding D1 bind limit',as
   assert.equal(h.db.prepare('SELECT COUNT(*) AS n FROM '+table).get().n,0,table);
  assert.equal(h.usage(),0);
 });
+
+test('grant revoked during metadata read suppresses the manifest',async t=>{
+ const h=harness(t);
+ h.env.CLOUD_XML_META_ENABLED='staging-approved';
+ assert.equal((await h.send('PUT','xml',xml,0)).status,201);
+ const prepare=h.env.INDEX.prepare;
+ h.env.INDEX.prepare=query=>{
+  const statement=prepare(query);
+  if(!query.includes('FROM revision_meta'))return statement;
+  return {bind(...args){
+   const bound=statement.bind(...args);
+   return {...bound,async all(){
+    const rows=await bound.all();
+    h.state.denyOnCall=h.state.grantCalls+1;
+    return rows;
+   }};
+  }};
+ };
+ const response=await h.send('GET','manifest');
+ assert.equal(response.status,403);
+ assert.deepEqual(await response.json(),{error:'cloud_access_denied'});
+});
+
+test('purge retries after R2 delete and failed D1 batch without double-refund',async t=>{
+ const {purgeVaultMst}=await import('./purge.mjs');
+ const h=harness(t);assert.equal((await h.send('PUT','xml',xml,0)).status,201);
+ const held=h.usage();assert.ok(held>0);
+ const batch=h.env.INDEX.batch;let first=true;
+ h.env.INDEX.batch=async statements=>{
+  if(first){first=false;throw Error('fixture D1 unavailable after R2 delete')}
+  return batch(statements);
+ };
+ await assert.rejects(()=>purgeVaultMst(h.env,vaultId,mst),/fixture D1 unavailable/);
+ assert.equal(h.map.size,0);assert.equal(h.revisions(),1);assert.equal(h.usage(),held);
+ assert.equal(await purgeVaultMst(h.env,vaultId,mst),true);
+ assert.equal(h.revisions(),0);assert.equal(h.usage(),0);
+ assert.equal(await purgeVaultMst(h.env,vaultId,mst),true);assert.equal(h.usage(),0);
+});

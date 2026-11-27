@@ -2,6 +2,18 @@
 
 Cập nhật cuối mỗi phiên phát triển: đã làm gì, đang vướng gì, bước tiếp theo, kết quả kiểm thử và commit đã xác nhận trên remote.
 
+## 2026-11-27 — CLOUD-WEB-BEFORE-R138: trạng thái Cloud hồ sơ MST + hóa đơn đã lưu theo kỳ (Claude)
+
+- Nhánh `feat/cloud-web-saved-period` từ main `2954ea3`. Commit đã kiểm thử `5d988d4` (xác nhận trên remote). Chưa merge/GO.
+- Hồ sơ MST: nhãn Cloud lấy từ RPC chỉ đọc `autotax_cloud_status_v1` (có quyền đến ngày / hết hạn / thu hồi / chưa đăng ký / có gói nhưng cần cấp quyền gói MST / chưa kiểm được), chỉ hỏi các dòng đang hiển thị, cache 5 phút. Production chưa có RPC → tự dùng `autotax_cloud_paid_snapshot_v1` (có quyền / chưa đăng ký / chưa hoạt động). Quyền gói MST không bao giờ suy ra quyền Cloud; không gọi API tạo kho.
+- Chọn kỳ / loại / MST: hiện ngay "Hóa đơn đã lưu" từ IndexedDB (danh sách đã lưu chồng lấn kỳ + hóa đơn chỉ có XML, gồm XML khôi phục từ Cloud), khử trùng theo định danh chuẩn hóa, giữ ngày đã chọn, 0 lượt Cổng Thuế, không tiêu lượt tra. Phản hồi cũ bị bỏ khi đổi nhanh; không ghi đè bảng của lượt Tìm kiếm thật cùng phạm vi; Cloud khôi phục xong thì làm mới bảng đã lưu. Ghi rõ đã đối chiếu cổng Thuế lúc nào hoặc "có thể chưa đủ cả kỳ". Gói TRACUU miễn phí giữ hành vi cũ.
+- Catalog theo ngày (migration 010) chưa dùng: production vẫn khóa `view=catalog`; dùng manifest khôi phục sẵn có.
+- Migration `supabase/migrations/20261127150000_autotax_cloud_status_v1.sql`: **đã áp staging** `vzunqerkttcctnxzmfot`, thử trong giao dịch rollback (đúng 4 trạng thái, phiên sai/người khác/quá 20 MST → null, không còn dữ liệu thử). **Production chưa áp — chờ chủ dự án duyệt.**
+- Kiểm thử: bộ Cloud `node --test --experimental-test-isolation=none supabase/functions/autotax-username-login/index.test.mjs cloudflare/pages/{build,cloud-xml-web,payment-polling,pdf-source,sold-xml-hkd-regression}.test.mjs` 147/147; `tests/cloud-saved-period.browser.test.mjs` 2/2; E2E cục bộ `tools/qa/cloud-saved-period-e2e.mjs` PASS cho `/` và `/lite/` (dòng đầu ~0,3 s, 0 request Cổng Thuế, đổi kỳ nhanh, kỳ trống, đổi MST giữ kỳ). Lỗi console còn lại `root.querySelectorAll` là lỗi cũ (R138 gói 1).
+- CI: Cloudflare Pages success https://github.com/tendoodn/hddv/runs/140579028372 — preview https://feat-cloud-web-saved-period.tracuuhoadon.pages.dev (https://f80fe83f.tracuuhoadon.pages.dev).
+- Còn vướng: chưa thử máy thật với Cloud staging bảo vệ (khôi phục trình duyệt trống, mất mạng, thu hồi quyền thật); quét XML cục bộ đọc cả bản XML — kỳ rất lớn nên thêm chỉ mục ngày trong IndexedDB sau.
+- Tiếp theo: chủ dự án duyệt áp migration production; nghiệm thu thiết bị thật; sau đó R138 gói 0 (cũng sửa `query-controls-v1.js`, làm sau khi PR này merge).
+
 ## 2026-11-27 — TP khôi phục phiên ngầm
 
 - PR #172: bỏ toàn bộ màn hình kiểm tra phiên, HTML/CSS/JS riêng. Giữ Supabase persistSession/autoRefreshToken; chỉ hiển thị khung workspace trống, inert trước xác minh, không lưu mật khẩu/hồ sơ. Lỗi mạng thử lại sau 5 giây; chỉ về login khi không có phiên, phiên thực sự không hợp lệ, đăng xuất hoặc yêu cầu đổi mật khẩu bắt buộc. Xóa dữ liệu khi đăng xuất. Không đổi thiết lập thời hạn server, không cam kết phiên vô hạn khi token bị thu hồi. Giữ sidebar AutoTax-style cùng PR. Chưa merge/GO.

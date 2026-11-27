@@ -2,12 +2,46 @@
 
 Cập nhật cuối mỗi phiên phát triển: đã làm gì, đang vướng gì, bước tiếp theo, kết quả kiểm thử và commit đã xác nhận trên remote.
 
-## 2026-11-27 — TP PDF canonical (candidate, chờ kiểm thử trình duyệt)
+## 2026-11-27 — TP xem ảnh trước/sau theo kích thước màn hình
 
-- Chuyển PDF nhanh vào `/pdf/` (Pages), TP iframe và nút mở tab dùng URL mới. Worker TP không còn phục vụ URL cũ; build standalone chứa `/pdf/` để kiểm thử độc lập.
-- Bỏ nút chọn vùng cắt, trình cắt tay và nút OpenCV/hoàn tác. Hai nút xoay giữ nguyên. OpenCV xử lý CCCD mới một lần theo danh tính ảnh; đổi vị trí/xoay không quét lại, thay ảnh tạo lượt mới; ảnh giấy tờ khác không tự cắt. Nếu QR gốc đọc được nhưng sau xử lý không khớp, giữ ảnh gốc.
-- Chữ ký nhanh mặc định không tích, chỉ gắn khi người dùng chọn; chỉ đọc phiên TP. Không đổi R2, Supabase, gateway, CSP script.
-- Nhánh `feat/tp-pdf-canonical-one-scan`, base `82c83bb884cb52e21322d96a8e21f7464a7560e2`. Smoke 10/10 ở SHA mã `a80f1897391d6582dda9a67c2e974805f8dbb8e4`: tạo trang, cú pháp JS, đường dẫn, nút xoay, khóa xử lý theo ảnh mới, swap/rotate, thay ảnh, ảnh lỗi và GPKD. Dùng hash mô phỏng và scanner giả lập, không phải build thật. Test Node/Chromium chưa chạy: môi trường ChatGPT không clone được GitHub (DNS); cần kiểm thử Pages và Worker trước khi merge. Không GO, chưa triển khai production.
+- Theo yêu cầu mới, máy tính (từ 781px) giữ ảnh gốc có khung và ảnh sau xử lý cạnh nhau; điện thoại chỉ hiển thị ảnh sau xử lý. Dùng chung popup ở /tp và /pdf, không thay thuật toán OpenCV, nút chỉnh góc, chữ ký hay mẫu PDF. Xử lý đổi kích thước cửa sổ và dọn listener khi đóng.
+- Giao diện danh sách hồ sơ dùng chung thẻ ở cả desktop/mobile, tự xếp nhiều thẻ nếu rộng. Chưa nghiệm thu Chrome thật. Hai migration TP còn chờ áp dụng, chưa merge.
+
+## 2026-11-27 — TP đồng nhất giao diện hồ sơ máy tính và điện thoại
+
+- Dùng cùng thẻ hồ sơ và thứ tự trường trên mọi kích thước; desktop tự xếp nhiều thẻ theo chiều ngang khi đủ chỗ, điện thoại một thẻ mỗi hàng. Cùng các nút CCCD/GPKD/PDF, trạng thái/thao tác và chữ nội dung 14px, tên 16px. Bộ lọc hồ sơ thích ứng theo chiều rộng. Không đổi xử lý khách hàng, công nợ, dữ liệu hay quyền.
+- Candidate PR #169; hai migration TP vẫn chưa áp dụng, chưa merge production. Cần kiểm thử browser thật cả desktop/mobile.
+
+## 2026-11-27 — TP khách hàng gốc, chống trùng, lọc công nợ
+
+- Tra CCCD/MST trả một hồ sơ gốc cũ nhất trong phạm vi quyền xem, không lặp theo gói; tạo khách hàng mới kiểm tra trùng cả hai mã. Gói mới chỉ thêm qua chọn hồ sơ gốc, giữ lịch sử gói và công nợ cũ. Chuẩn bị migration TP ghi customer_source_id và chặn trùng phía DB kể cả khác CTV cùng nhóm; không trả thông tin ngoài quyền. Không tự xóa dữ liệu cũ.
+- Nút Xem giấy tờ đã lưu trong form khách cũ mở danh sách CCCD MT/MS/GPKD với nút Xem, tệp thiếu vô hiệu. Popup xem nguồn chỉ đọc để không thay hồ sơ cũ khi tạo gói mới.
+- Công nợ gom các gói theo khách hàng liên kết qua CCCD/MST (kể cả chỉ có CCCD), lọc theo tên/SĐT/CCCD/MST và dropdown khách hàng, tổng còn phải thu theo kết quả.
+- Migration 20261127084100 và 20261127090000 cần áp dụng riêng Supabase TP trước merge; chưa có quyền kết nối TP, chưa chạy SQL thật, không đụng AutoTax. Chưa GO.
+
+## 2026-11-27 — TP khách hàng cũ, định danh linh hoạt, mobile gọn
+
+- Tăng chữ mobile 14px, tên 16px, nhãn 12px; giảm khoảng trống, giữ bố cục 3 cột.
+- Tìm khách hàng cũ theo đúng CCCD hoặc MST trong hồ sơ có quyền xem; chọn một hồ sơ, điền tên/SĐT/định danh và dùng lại giấy tờ sẵn có. Lưu tạo hồ sơ/gói mới, không thay hồ sơ cũ, giấy tờ được sao chép qua API riêng tư khi lưu (không dùng link công khai). Không kế thừa thanh toán hay đấu nối. Tệp mới chọn ưu tiên; thay định danh bỏ liên kết giấy tờ cũ.
+- Cho phép một trong hai CCCD/MST, không bắt cả hai; migration TP riêng cần áp dụng trước khi merge/deploy. Kết nối Supabase hiện chỉ thấy AutoTax, chưa áp dụng TP, không sửa AutoTax. Không thay RLS hoặc kho.
+- Candidate #169. Smoke V8 13/13 trên mã `695f9cac75f34076c1a49fe3e1d1ab77a8853f18` (DOM/R2 giả lập, không chạy SQL thật). Cloudflare Preview deployment thành công `4f647c7e-fe71-473f-8626-397bff9f8a89` đúng SHA. Cần kiểm thử trình duyệt, áp dụng migration trên Supabase TP riêng và nghiệm thu; chưa merge.
+
+## 2026-11-27 — TP hồ sơ mobile 3 cột và popup xem thống nhất
+
+- Gói/Giá trị/Công nợ cùng hàng; CCCD/GPKD/PDF cùng hàng; Trạng thái/Thao tác cùng hàng cuối. Bỏ Giấy tờ khỏi thao tác, đổi Xem MT/Xem MS. Desktop giữ bảng.
+- Mọi popup xem giấy tờ TP Office (hồ sơ và MySign) dùng 2 nút Thay thế/Đóng; thay đúng hồ sơ và loại giấy tờ rồi tự tải lại. Hồ sơ chỉ đọc không được thay; MySign giữ kiểm quyền R2 như cũ. Không đổi backend, phân quyền hoặc dữ liệu. Chưa nghiệm thu browser thật, PR #169 chưa merge.
+
+## 2026-11-27 — TP mobile compact, bỏ cắt cũ và chỉ xem ảnh đã scan
+
+- Bỏ trình cắt thủ công cũ ở /pdf, giữ OpenCV popup và 2 nút xoay. Sau Cắt và xem trước chỉ hiện ảnh đã xử lý; vẫn có nút Chỉnh lại góc để trở về ảnh gốc. Gọn checkbox chữ ký.
+- Gộp trạng thái/ngày đấu nối và hành động xác nhận vào một cột; gộp CCCD MT/MS thành một cột. Desktop giữ bảng; mobile trình bày mỗi hồ sơ thành khối 2 cột có đủ dữ liệu, bộ lọc 2 cột, topbar không còn ép tên thành từng chữ. Không đổi quyền, dữ liệu hoặc API.
+- Candidate PR #169; chưa chạy browser thực tế. Cập nhật kiểm thử cho giao diện mới.
+
+## 2026-11-27 — TP Office: khôi phục bản #167, chỉ đổi URL PDF nhanh và kéo cạnh
+
+- Theo yêu cầu chủ dự án, lấy đúng tree sau merge PR #167 (`4976ec197296dd81e45f164f45707410d8e212b7`) làm nền; không giữ các thay đổi ngoài phạm vi của PR #168. Khôi phục `docs/pdf/index.html` nguyên bản, nút chọn vùng cắt, xoay, OpenCV, hoàn tác, giao diện và chức năng cũ.
+- Chuyển toàn bộ bản PDF nhanh nguyên bản từ `/tp/pdf-nhanh/` về `/pdf/`, cả iframe và nút mở tab riêng. OpenCV tự quét ảnh mới; nút OpenCV mở lại popup trên ảnh gốc để chỉnh tay, không tự quét lại khi tráo đổi. Bổ sung 4 tay kéo cạnh của popup chung: trên/dưới theo trục dọc; trái/phải theo trục ngang; giữ góc độc lập. Không đổi R2/Supabase/gateway, mã QR hay mẫu PDF hóa đơn.
+- Candidate; chưa nghiệm thu Chrome/OpenCV thật hoặc production. Kiểm thử hồi quy kéo 4 cạnh được bổ sung. Cần duyệt merge trước khi lên main.
 
 ## Phiên 2026-11-27 (5) — Hoàn thành: GO trên production
 

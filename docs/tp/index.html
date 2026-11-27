@@ -6,9 +6,9 @@
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="theme-color" content="#14213d">
 <title>TP Office — Quản lý hồ sơ nội bộ</title>
-<link rel="stylesheet" href="/tp/style.css?v=3">
+<link rel="stylesheet" href="/tp/style.css?v=12">
 <script defer src="/tp/config.js"></script>
-<script type="module" src="/tp/app.js?v=scan5"></script>
+<script type="module" src="/tp/app.js?v=scan12"></script>
 </head>
 <body>
 <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
@@ -86,11 +86,16 @@
   <form id="recordForm" class="record-form">
     <header class="dialog-top"><div><span class="eyebrow">HỒ SƠ DỊCH VỤ</span><h2 id="recordDialogTitle">Tạo hồ sơ</h2></div><button type="button" class="icon-close" id="closeRecord" aria-label="Đóng">×</button></header>
     <input type="hidden" name="record_id">
+    <section id="customerLookup" class="customer-lookup" aria-label="Tìm khách hàng cũ">
+      <b>Khách hàng cũ</b><div class="customer-search"><input id="customerQuery" inputmode="numeric" maxlength="13" placeholder="Nhập CCCD hoặc MST" aria-label="CCCD hoặc MST khách hàng cũ" autocomplete="off"><button type="button" id="customerFind" class="btn primary">Tìm</button></div>
+      <p id="customerLookupStatus" class="small-note" role="status" aria-live="polite"></p><div id="customerResults"></div>
+    </section>
     <div class="field-grid">
       <label class="full">Dịch vụ <select name="product" id="productField" required><option value="tendoo">Tendoo</option><option value="sinvoice">Sinvoice</option><option value="cks">CKS</option></select></label>
-      <label class="full">Mã số thuế (MST / số định danh) <input name="mst" inputmode="numeric" pattern="([0-9]{10}|[0-9]{12}|[0-9]{13})" maxlength="13" required placeholder="MST / số định danh 10, 12 hoặc 13 số" autocomplete="off"></label>
+      <label class="full">Mã số thuế (MST / số định danh) <input name="mst" inputmode="numeric" pattern="([0-9]{10}|[0-9]{12}|[0-9]{13})" maxlength="13" placeholder="MST (nếu có)" autocomplete="off"></label>
       <label>Số điện thoại <input name="phone" type="tel" inputmode="numeric" pattern="[0-9+ .()-]{9,18}" maxlength="18" required placeholder="09xxxxxxxx"></label>
-      <label>CCCD <input name="cccd" type="text" inputmode="numeric" pattern="[0-9]{12}" maxlength="12" minlength="12" required placeholder="12 chữ số"></label>
+      <label>CCCD <input name="cccd" type="text" inputmode="numeric" pattern="[0-9]{12}" maxlength="12" minlength="12" placeholder="CCCD (nếu có)"></label>
+      <p class="small-note full">Chỉ cần nhập một trong hai: MST hoặc CCCD.</p>
       <label class="full">Tên người mua <input name="buyer_name" maxlength="160" required placeholder="Họ và tên khách hàng"></label>
       <label id="durationWrap">Gói cước <select name="duration_years"><option value="1">1 năm</option><option value="2">2 năm</option><option value="3">3 năm</option></select></label>
       <label id="quantityWrap" hidden>Số tờ <select name="invoice_quantity"><option>300</option><option>500</option><option>1000</option><option>2000</option><option>3000</option><option>5000</option><option>10000</option><option>20000</option></select></label>
@@ -103,6 +108,7 @@
     </div>
     <section class="tp-documents" aria-label="Tài liệu xác minh">
       <div class="tp-doc-head"><b>Giấy tờ đính kèm</b><small>Kho riêng tư, chỉ người có quyền được xem</small></div>
+      <button type="button" class="btn sm" id="reuseDocuments" hidden>Xem giấy tờ đã lưu</button>
       <div class="tp-upload-grid">
         <div class="tp-upload-card">
           <strong>1. Tải 2 mặt CCCD</strong>
@@ -133,11 +139,12 @@
     <div id="documentsList"></div>
   </div>
 </dialog>
+<dialog id="reuseDocumentsDialog" class="tp-doc-dialog" aria-labelledby="reuseDocumentsTitle"><div class="record-form"><header class="dialog-top"><h2 id="reuseDocumentsTitle">Giấy tờ khách hàng cũ</h2></header><p class="small-note">Xem giấy tờ gốc. Muốn dùng tệp khác cho gói mới, chọn tệp trong biểu mẫu.</p><div id="reuseDocumentList"></div><footer class="dialog-actions"><button type="button" class="btn ghost" id="closeReuseDocuments">Đóng</button></footer></div></dialog>
 <dialog id="documentPreview" class="document-preview" aria-labelledby="previewTitle">
   <div class="record-form">
-    <header class="dialog-top"><h2 id="previewTitle">Giấy tờ</h2><button type="button" class="btn ghost" id="closePreview">Đóng</button></header>
+    <header class="dialog-top"><h2 id="previewTitle">Giấy tờ</h2></header>
     <div id="previewBody" aria-live="polite"></div>
-    <footer class="dialog-actions"><a id="downloadPreview" class="btn primary" hidden>Tải xuống</a></footer>
+    <footer class="dialog-actions preview-actions"><button type="button" class="btn primary" id="replacePreview">Thay thế</button><button type="button" class="btn ghost" id="closePreview">Đóng</button></footer>
   </div>
 </dialog>
 <dialog id="confirmDialog" class="confirm-dialog"><div class="confirm-inner"><h2 id="confirmTitle">Xác nhận</h2><p id="confirmText"></p><div class="dialog-actions"><button type="button" class="btn ghost" id="confirmNo">Hủy</button><button type="button" class="btn danger" id="confirmYes">Xác nhận</button></div></div></dialog>

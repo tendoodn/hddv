@@ -109,14 +109,34 @@ export function scanDialog(source,{title,kind='card',scanner,signer=null}){
   const panelStyle='display:block;max-width:100%;max-height:52vh;width:auto;height:auto;margin:auto;touch-action:none;border-radius:8px;background:#f2f4f8';
   view.style.cssText=panelStyle+';cursor:grab';before.style.cssText=panelStyle;after.style.cssText=panelStyle+';cursor:pointer';
   const cornerPane=el('div',{},view);
-  const reviewPane=el('div',{style:'display:none;gap:12px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))'},
-   el('figure',{style:'margin:0'},el('figcaption',{class:'small-note'},'Trước xử lý (ảnh gốc)'),before),
-   el('figure',{style:'margin:0'},el('figcaption',{class:'small-note'},'Sau xử lý'),after));
+  const wideReview=window.matchMedia('(min-width:781px)');
+  const beforeFigure=el('figure',{class:'scan-before',style:'margin:0;min-width:0'},el('figcaption',{class:'small-note'},'Trước xử lý (ảnh gốc)'),before);
+  const reviewPane=el('div',{class:'scan-review',style:'display:none;gap:12px;align-items:start'},beforeFigure,
+   el('figure',{class:'scan-after',style:'margin:0;min-width:0'},el('figcaption',{class:'small-note'},'Sau xử lý'),after));
+  function updateReviewLayout(){
+   beforeFigure.hidden=!wideReview.matches;
+   beforeFigure.style.display=wideReview.matches?'':'none';
+   reviewPane.style.gridTemplateColumns=wideReview.matches?'repeat(2,minmax(0,1fr))':'minmax(0,1fr)';
+   if(stage==='review'&&wideReview.matches)drawBefore();
+  }
+  function drawBefore(){
+   const s=Math.min(1,900/Math.max(source.width,source.height));
+   before.width=Math.max(1,Math.round(source.width*s));before.height=Math.max(1,Math.round(source.height*s));
+   const ctx=before.getContext('2d');ctx.imageSmoothingQuality='high';
+   ctx.drawImage(source,0,0,before.width,before.height);
+   if(corners.length===4){
+    ctx.strokeStyle='#ff3b30';ctx.lineWidth=2;ctx.beginPath();
+    corners.forEach(([x,y],i)=>i?ctx.lineTo(x*s,y*s):ctx.moveTo(x*s,y*s));
+    ctx.closePath();ctx.stroke();
+   }
+  }
+  wideReview.addEventListener('change',updateReviewLayout);
+  updateReviewLayout();
   const bar=el('div',{class:'dialog-actions',style:'flex-wrap:wrap;justify-content:flex-start;margin-top:12px'});
   let signRow='';
   if(signer?.has){
-   const box=el('input',{type:'checkbox'});box.checked=!!signer.on;box.onchange=()=>{signer.on=box.checked};
-   signRow=el('label',{class:'small-note sign-confirm',style:'display:flex;gap:8px;align-items:center;margin:10px 0 0;font-weight:600'},box,'Gắn chữ ký đối chiếu của tôi vào PDF (Cài đặt hồ sơ)');
+   const box=el('input',{type:'checkbox',style:'width:18px;height:18px;flex:0 0 18px;margin:0;padding:0'});box.checked=!!signer.on;box.onchange=()=>{signer.on=box.checked};
+   signRow=el('label',{class:'small-note sign-confirm',style:'display:flex;flex-direction:row;gap:8px;align-items:center;margin:10px 0 0;font-weight:600'},box,'Gắn chữ ký đối chiếu của tôi vào PDF (Cài đặt hồ sơ)');
   }else if(signer)signRow=el('p',{class:'small-note',style:'margin:10px 0 0'},'Chưa có chữ ký đối chiếu: PDF chỉ ghi “'+LABEL+'”. Tải chữ ký trong Cài đặt hồ sơ.');
   const btn=(text,fn,cls='btn sm')=>{const b=el('button',{type:'button',class:cls},text);b.onclick=async()=>{if(busy)return;try{await fn()}catch(e){status.textContent=e.message||String(e)}};bar.append(b);return b};
   const dlg=el('dialog',{'aria-label':title,style:'width:min(980px,calc(100% - 16px));padding:16px'},
@@ -129,7 +149,12 @@ export function scanDialog(source,{title,kind='card',scanner,signer=null}){
   };
 
   // Corner stage ---------------------------------------------------------
-  let viewScale=1,drag=-1;
+  let viewScale=1,drag=-1,edgeDrag=null,activePointer=null;
+  const segmentDistance=(p,a,b)=>{
+   const dx=b[0]-a[0],dy=b[1]-a[1],den=dx*dx+dy*dy;
+   const t=den?clamp(((p[0]-a[0])*dx+(p[1]-a[1])*dy)/den,0,1):0;
+   return dist(p,[a[0]+t*dx,a[1]+t*dy]);
+  };
   function drawCorners(){
    const s=Math.min(1,1100/Math.max(source.width,source.height));viewScale=s;
    view.width=Math.round(source.width*s);view.height=Math.round(source.height*s);
@@ -138,6 +163,14 @@ export function scanDialog(source,{title,kind='card',scanner,signer=null}){
     x.lineWidth=Math.max(2,view.width/400);x.strokeStyle='#ff3b30';x.fillStyle='rgba(255,59,48,.12)';
     x.beginPath();corners.forEach(([px,py],i)=>i?x.lineTo(px*s,py*s):x.moveTo(px*s,py*s));x.closePath();x.fill();x.stroke();
     const r=Math.max(9,view.width/90);
+    corners.forEach((a,i)=>{
+     const b=corners[(i+1)%4],horizontal=i%2===0;
+     const cx=(a[0]+b[0])*s/2,cy=(a[1]+b[1])*s/2;
+     const half=Math.max(12,r*1.45),thin=Math.max(4,r*.42);
+     x.fillStyle=edgeDrag?.i===i?'#ff9500':'#ff3b30';x.strokeStyle='#fff';x.lineWidth=2;
+     const w=horizontal?2*half:2*thin,h=horizontal?2*thin:2*half;
+     x.fillRect(cx-w/2,cy-h/2,w,h);x.strokeRect(cx-w/2,cy-h/2,w,h);
+    });
     corners.forEach(([px,py],i)=>{x.beginPath();x.arc(px*s,py*s,r,0,Math.PI*2);x.fillStyle=i===drag?'#ff9500':'#ff3b30';x.fill();x.lineWidth=2;x.strokeStyle='#fff';x.stroke();x.fillStyle='#fff';x.font='bold '+Math.round(r*1.1)+'px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(String(i+1),px*s,py*s)});
    }
    nextBtn.disabled=busy||!validQuad(corners);
@@ -145,14 +178,36 @@ export function scanDialog(source,{title,kind='card',scanner,signer=null}){
   }
   const toSource=(e,c,w,h)=>{const r=c.getBoundingClientRect();return [clamp((e.clientX-r.left)*w/r.width,0,w-1),clamp((e.clientY-r.top)*h/r.height,0,h-1)]};
   view.addEventListener('pointerdown',e=>{
-   if(stage!=='corners'||busy)return;
+   if(stage!=='corners'||busy||activePointer!==null||corners.length!==4)return;
    const p=toSource(e,view,source.width,source.height),r=view.getBoundingClientRect(),perPx=source.width/r.width;
-   let best=-1,bd=Infinity;corners.forEach((c,i)=>{const d=dist(c,p);if(d<bd){bd=d;best=i}});
-   if(best>=0&&bd<=34*perPx){drag=best;view.setPointerCapture(e.pointerId);view.style.cursor='grabbing';e.preventDefault();drawCorners()}
+   let best=-1,bd=Infinity;corners.forEach((q,i)=>{const d=dist(q,p);if(d<bd){bd=d;best=i}});
+   if(best>=0&&bd<=22*perPx){drag=best}
+   else{
+    let side=-1,sd=Infinity;
+    corners.forEach((a,i)=>{const d=segmentDistance(p,a,corners[(i+1)%4]);if(d<sd){sd=d;side=i}});
+    if(side<0||sd>24*perPx)return;
+    edgeDrag={i:side,axis:side%2===0?1:0,start:p,initial:corners.map(q=>q.slice())};
+   }
+   activePointer=e.pointerId;view.setPointerCapture(e.pointerId);view.style.cursor='grabbing';e.preventDefault();drawCorners();
   });
-  view.addEventListener('pointermove',e=>{if(drag<0)return;corners[drag]=toSource(e,view,source.width,source.height);drawCorners()});
-  const endDrag=e=>{if(drag<0)return;drag=-1;view.style.cursor='grab';try{view.releasePointerCapture(e.pointerId)}catch{}drawCorners()};
-  view.addEventListener('pointerup',endDrag);view.addEventListener('pointercancel',endDrag);
+  view.addEventListener('pointermove',e=>{
+   if(e.pointerId!==activePointer)return;
+   const p=toSource(e,view,source.width,source.height);
+   if(edgeDrag){
+    const {i,axis,start,initial}=edgeDrag,j=(i+1)%4,limit=(axis?source.height:source.width)-1;
+    const lo=-Math.min(initial[i][axis],initial[j][axis]),hi=limit-Math.max(initial[i][axis],initial[j][axis]);
+    const delta=clamp(p[axis]-start[axis],lo,hi),candidate=initial.map(q=>q.slice());
+    candidate[i][axis]+=delta;candidate[j][axis]+=delta;
+    if(validQuad(candidate))corners=candidate;
+   }else if(drag>=0)corners[drag]=p;
+   drawCorners();
+  });
+  const endDrag=e=>{
+   if(e.pointerId!==activePointer)return;
+   drag=-1;edgeDrag=null;activePointer=null;view.style.cursor='grab';
+   try{if(view.hasPointerCapture(e.pointerId))view.releasePointerCapture(e.pointerId)}catch{}drawCorners();
+  };
+  view.addEventListener('pointerup',endDrag);view.addEventListener('pointercancel',endDrag);view.addEventListener('lostpointercapture',endDrag);
 
   async function autoDetect(){
    setBusy(true,'Đang nhận diện mép giấy tờ…');
@@ -164,7 +219,7 @@ export function scanDialog(source,{title,kind='card',scanner,signer=null}){
     }else corners=propose(source);
     detected=corners.length===4;
     if(!detected)corners=frameCorners();
-    status.textContent=(detected?'Đã nhận diện 4 góc. ':'Chưa thấy rõ mép giấy tờ — khung đang đặt theo mép ảnh. ')+'Kéo các chấm đỏ để chỉnh góc nếu cần.';
+    status.textContent=(detected?'Đã nhận diện 4 góc. ':'Chưa thấy rõ mép giấy tờ — khung đang đặt theo mép ảnh. ')+'Kéo 4 chấm đỏ để chỉnh góc hoặc kéo thanh đỏ giữa cạnh: trên/dưới lên xuống, trái/phải sang ngang.';
    }finally{setBusy(false)}
    drawCorners();
   }
@@ -172,10 +227,6 @@ export function scanDialog(source,{title,kind='card',scanner,signer=null}){
 
   // Review stage ---------------------------------------------------------
   function drawReview(){
-   const s1=Math.min(1,900/Math.max(source.width,source.height));
-   before.width=Math.round(source.width*s1);before.height=Math.round(source.height*s1);
-   const b=before.getContext('2d');b.drawImage(source,0,0,before.width,before.height);
-   if(corners.length===4){b.strokeStyle='#ff3b30';b.lineWidth=2;b.beginPath();corners.forEach(([x,y],i)=>i?b.lineTo(x*s1,y*s1):b.moveTo(x*s1,y*s1));b.closePath();b.stroke()}
    const img=final||base;if(!img)return;
    const s2=Math.min(1,900/img.width);after.width=Math.round(img.width*s2);after.height=Math.round(img.height*s2);
    const a=after.getContext('2d'),tmp=toCanvas(img);a.imageSmoothingQuality='high';a.drawImage(tmp,0,0,after.width,after.height);release(tmp);
@@ -248,14 +299,14 @@ export function scanDialog(source,{title,kind='card',scanner,signer=null}){
 
   function show(next){
    stage=next;
-   cornerPane.style.display=next==='corners'?'':'none';reviewPane.style.display=next==='review'?'grid':'none';
+   cornerPane.style.display=next==='corners'?'':'none';reviewPane.style.display=next==='review'?'grid':'none';updateReviewLayout();
    for(const b of [detectBtn,frameBtn,nextBtn,originalBtn])b.hidden=next!=='corners';
    for(const b of [rotateBtn,markBtn,plainBtn,backBtn,useBtn])b.hidden=next!=='review';
    markBtn.hidden=plainBtn.hidden=next!=='review'||!card;
    rotateBtn.textContent=card?'Xoay 180°':'Xoay 90°';
   }
-  function finish(value){if(done)return;done=true;dlg.close();dlg.remove();release(view,before,after);resolve(value)}
-  function abort(){if(done)return;done=true;dlg.close();dlg.remove();release(view,before,after);reject(Error('Đã hủy xuất PDF.'))}
+  function finish(value){if(done)return;done=true;wideReview.removeEventListener('change',updateReviewLayout);dlg.close();dlg.remove();release(view,before,after);resolve(value)}
+  function abort(){if(done)return;done=true;wideReview.removeEventListener('change',updateReviewLayout);dlg.close();dlg.remove();release(view,before,after);reject(Error('Đã hủy xuất PDF.'))}
 
   const detectBtn=btn('Tự nhận diện lại',autoDetect);
   const frameBtn=btn('Đặt khung theo mép ảnh',()=>{corners=frameCorners();drawCorners()});

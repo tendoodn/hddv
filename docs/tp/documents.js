@@ -1,4 +1,4 @@
-import {buildComparison,downloadComparison} from '/tp/comparison.js?v=scan4';
+import {buildComparison,downloadComparison} from '/tp/comparison.js?v=scan12';
 // Isolated TP Office private document manager.
 // No public URLs, no localStorage, no document content in PostgreSQL.
 const TYPES=[
@@ -32,7 +32,7 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox,ge
  const form=document.getElementById('recordForm');
  const modal=document.getElementById('documentsDialog');
  const $=id=>document.getElementById(id);
- let current=null;
+ let current=null,reuse=null,reuseGeneration=0;
 
  const storage=()=>getDb().storage.from(BUCKET);
  const usesR2=()=>window.TP_CONFIG?.r2Enabled===true;
@@ -72,11 +72,29 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox,ge
    const remote=usesR2()?await (await r2(r,'GET')).json():[];
    return new Set([...remote,...(data||[]).map(x=>x.name)]);
  }
+ function resetReuse(){reuseGeneration++;reuse=null;refreshLabels()}
+ async function selectReuse(r){
+   const generation=++reuseGeneration;reuse=null;
+   const kinds=await listKinds(r);
+   if(generation!==reuseGeneration)return 0;
+   reuse={r,kinds};refreshLabels();
+   return TYPES.filter(x=>kinds.has(x.kind)).length;
+ }
+ async function readSource(r,kind){
+   const response=usesR2()?await r2(r,'GET',kind):null;
+   if(response?.ok)return response.blob();
+   const {data,error}=await storage().download(path(r,kind));
+   if(error||!data)throw Error('Không đọc được giấy tờ đã chọn. Vui lòng chọn lại khách hàng.');
+   return data;
+ }
  function refreshLabels(){
    const list=chosen();
    const f=list.find(x=>x.kind==='cccd_front'),b=list.find(x=>x.kind==='cccd_back'),g=list.find(x=>x.kind==='gpkd');
-   $('cccdFileState').textContent='Mặt trước: '+(f?f.file.name:'chưa chọn')+' | Mặt sau: '+(b?b.file.name:'chưa chọn');
-   $('gpkdFileState').textContent='GPKD: '+(g?g.file.name:'chưa chọn');
+   const label=(item,kind)=>item?item.file.name:reuse?.kinds.has(kind)?'Dùng lại giấy tờ cũ':'chưa chọn';
+   $('cccdFileState').textContent='Mặt trước: '+label(f,'cccd_front')+' | Mặt sau: '+label(b,'cccd_back');
+   $('gpkdFileState').textContent='GPKD: '+label(g,'gpkd');
+   $('reuseDocuments').hidden=!reuse;
+   $('reuseDocuments').textContent=reuse?'Xem giấy tờ đã lưu ('+TYPES.filter(x=>reuse.kinds.has(x.kind)).length+'/3)':'Xem giấy tờ đã lưu';
  }
  async function fillExisting(r){
    try{
@@ -88,8 +106,17 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox,ge
        $('gpkdFileState').textContent=kinds.has('gpkd')?'Đã lưu GPKD':'Chưa có GPKD';
    }catch(e){fail(e)}
  }
- async function prepare(){
-   const arr=chosen();
+ async function prepare(source=null){
+   const arr=chosen(),selected=reuse;
+   if(source){
+     if(!selected||selected.r.id!==source.id)throw Error('Vui lòng chọn lại khách hàng cũ.');
+     for(const item of TYPES){
+       if(!selected.kinds.has(item.kind)||arr.some(x=>x.kind===item.kind))continue;
+       const file=await readSource(selected.r,item.kind);
+       if(reuse!==selected)throw Error('Khách hàng đã thay đổi. Vui lòng thử lại.');
+       arr.push({...item,file});
+     }
+   }
    for(const item of arr)item.contentType=await detectMime(item.file,item.kind);
    return arr;
  }
@@ -123,12 +150,15 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox,ge
    await renderList(r);
  }
  const preview=$('documentPreview');
- let previewRequest=0,previewUrl=null;
+ let previewRequest=0,previewUrl=null,previewTarget=null,pickTarget=null,replacing=false;
+ const replaceButton=$('replacePreview');
+ const documentTypes=r=>r.entity?MYSIGN_FILES[r.entity]||[]:TYPES;
+ // School and teacher access follows the same existing MySign write policy; R2 rechecks every PUT.
+ const canReplace=(r,kind)=>Boolean(r&&documentTypes(r).some(doc=>doc.kind===kind)&&(r.entity?usesR2():isEditable(r)));
+ function syncReplace(){replaceButton.disabled=replacing||!previewTarget||previewTarget.readOnly||!canReplace(previewTarget.r,previewTarget.kind)}
  function clearPreview(){
    if(previewUrl)URL.revokeObjectURL(previewUrl);
    previewUrl=null;
-   $('downloadPreview').hidden=true;
-   $('downloadPreview').removeAttribute('href');
    $('previewBody').replaceChildren();
  }
  let comparisonBusy=false;
@@ -157,15 +187,16 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox,ge
      let signature=null;
      try{signature=await getSignature()}catch{toast('Không tải được chữ ký đối chiếu; PDF sẽ không có chữ ký.',true)}
      const blob=await buildComparison(kind,files,{onProgress:toast,signature});
-     downloadComparison(blob,r.mst,kind);
+     downloadComparison(blob,r.mst||r.cccd,kind);
      const info=blob.tpInfo;
      toast('Đã tạo PDF đối chiếu'+(info?' ('+info.note+(info.signed?', có chữ ký':'')+')':'')+'.',Boolean(info?.overBudget||info?.qrLost));
    }catch(e){if(e?.message==='Đã hủy xuất PDF.')toast(e.message);else fail(e)}finally{comparisonBusy=false}
  }
- async function view(r,kind){
-   const doc=(r.entity?MYSIGN_FILES[r.entity]:TYPES).find(x=>x.kind===kind);
+ async function view(r,kind,{readOnly=false}={}){
+   const doc=documentTypes(r).find(x=>x.kind===kind);
    if(!doc)return;
    const request=++previewRequest;
+   previewTarget={r,kind,request,readOnly};syncReplace();
    clearPreview();
    $('previewTitle').textContent=doc.label;
    $('previewBody').textContent='Đang tải giấy tờ…';
@@ -184,11 +215,6 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox,ge
      const type=await detectMime(file,kind);
      if(!preview.open||request!==previewRequest)return;
      previewUrl=URL.createObjectURL(new Blob([file],{type}));
-     const extension={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','application/pdf':'pdf'}[type];
-     const download=$('downloadPreview');
-     download.href=previewUrl;
-     download.download=kind+'.'+extension;
-     download.hidden=false;
      const content=document.createElement(type==='application/pdf'?'a':'img');
      if(type==='application/pdf'){
        content.href=previewUrl;
@@ -210,10 +236,7 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox,ge
    const r=current;
    if(action==='view')return view(r,kind);
    if(action==='replace'&&isEditable(r)){
-     picker.dataset.kind=kind;
-     picker.accept=kind==='gpkd'?'image/jpeg,image/png,image/webp,application/pdf':'image/jpeg,image/png,image/webp';
-     picker.value='';
-     picker.click();
+     pickFile(r,kind);
    }else if(action==='remove'&&isEditable(r)){
      confirmBox('Gỡ giấy tờ','Xóa '+TYPES.find(x=>x.kind===kind).label+' khỏi hồ sơ?',async()=>{
        await removeLegacy(r,kind);
@@ -223,23 +246,48 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox,ge
      });
    }
  }
- // One hidden picker for replacing a single side/document from the dialog.
+ // Shared picker: capture the exact record/entity and document side at the click, never use stale list selection.
  const picker=document.createElement('input');
  picker.type='file';picker.hidden=true;
+ function pickFile(r,kind,request=null){
+   if(replacing||!canReplace(r,kind))return;
+   pickTarget={r,kind,request};
+   picker.accept='image/jpeg,image/png,image/webp'+(kind.startsWith('cccd_')?'':',application/pdf');
+   picker.value='';picker.click();
+ }
  async function replaceChosen(){
-   const file=picker.files?.[0],kind=picker.dataset.kind,r=current;
-   if(!file||!r||!isEditable(r)||!TYPES.some(x=>x.kind===kind))return;
-   const contentType=await detectMime(file,kind);
-   await writeFile(r,kind,file,contentType);
-   toast('Đã cập nhật '+TYPES.find(x=>x.kind===kind).label+'.');
-   if(modal.open&&current?.id===r.id)await renderList(r);
+   const file=picker.files?.[0],target=pickTarget;pickTarget=null;
+   if(!file||!target||replacing)return;
+   const {r,kind,request}=target;
+   if(!canReplace(r,kind)||(request!==null&&(!preview.open||previewTarget?.request!==request)))return;
+   replacing=true;syncReplace();
+   try{
+     const contentType=await detectMime(file,kind);
+     if(!canReplace(r,kind))return;
+     await writeFile(r,kind,file,contentType);
+     toast('Đã cập nhật '+documentTypes(r).find(x=>x.kind===kind).label+'.');
+     if(modal.open&&!r.entity&&current?.id===r.id)await renderList(r);
+     if(preview.open&&previewTarget?.r.id===r.id&&previewTarget.r.entity===r.entity&&previewTarget.kind===kind)await view(r,kind);
+   }finally{replacing=false;syncReplace()}
  }
  function bind(){
-   modal.appendChild(picker);
+   document.body.appendChild(picker);
+   replaceButton.addEventListener('click',()=>{if(preview.open&&previewTarget&&!previewTarget.readOnly)pickFile(previewTarget.r,previewTarget.kind,previewTarget.request)});
    $('closePreview').addEventListener('click',()=>preview.close());
-   preview.addEventListener('close',()=>{if(!preview.open){previewRequest++;clearPreview()}});
+   preview.addEventListener('close',()=>{if(!preview.open){previewRequest++;previewTarget=null;syncReplace();clearPreview()}});
    picker.addEventListener('change',()=>void replaceChosen().catch(fail).finally(()=>{picker.value=''}));
    for(const input of form.querySelectorAll('input[type=file]'))input.addEventListener('change',refreshLabels);
+   const reuseDialog=$('reuseDocumentsDialog');
+   $('reuseDocuments').addEventListener('click',()=>{
+     if(!reuse)return;
+     $('reuseDocumentList').innerHTML=TYPES.map(x=>'<div class="summary-line document-row"><span>'+esc(x.label)+'<small>'+(reuse.kinds.has(x.kind)?'Đã lưu':'Chưa có')+'</small></span><button type="button" class="btn sm ghost" data-reuse-kind="'+x.kind+'"'+(reuse.kinds.has(x.kind)?'':' disabled')+'>Xem</button></div>').join('');
+     if(!reuseDialog.open)reuseDialog.showModal();
+   });
+   $('reuseDocumentList').addEventListener('click',e=>{
+     const btn=e.target.closest('[data-reuse-kind]');
+     if(btn&&reuse?.kinds.has(btn.dataset.reuseKind))void view(reuse.r,btn.dataset.reuseKind,{readOnly:true});
+   });
+   $('closeReuseDocuments').addEventListener('click',()=>reuseDialog.close());
    $('closeDocuments').addEventListener('click',()=>modal.close());
    modal.addEventListener('close',()=>{current=null});
    $('documentsList').addEventListener('click',ev=>{
@@ -255,5 +303,5 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox,ge
    if(!MYSIGN_FILES[entity]?.some(doc=>doc.kind===kind))return;
    await r2({entity,id},'DELETE',kind);
  }
- return {bind,refreshLabels,fillExisting,prepare,upload,removeAll,open,view,exportComparison,saveSchoolFile,removeSchoolFile};
+ return {bind,refreshLabels,fillExisting,prepare,upload,removeAll,open,view,exportComparison,saveSchoolFile,removeSchoolFile,resetReuse,selectReuse};
 }

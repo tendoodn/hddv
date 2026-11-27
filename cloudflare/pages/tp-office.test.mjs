@@ -323,13 +323,93 @@ test('PDF nhanh is generated from /pdf with local libraries and the TP add-on', 
  assert.match(files['app.js'],/let SIGN=TP_NO_SIGN;/,'no shared signature: the member\'s own one only');
  assert.match(files['app.js'],/blob\.size<=TP_PDF_BUDGET/);
  assert.ok(html.indexOf('prelude.js')<html.indexOf('jszip.js')&&html.indexOf('app.js')<html.indexOf('opencv-addon.js'));
- // Native PDF export remains; the manual crop editor is retired.
+ // The /pdf code itself is otherwise unchanged.
  assert.match(files['app.js'],/async function buildPdfNative\(r\)/);
  assert.doesNotMatch(files['app.js'],/openCropEditor|function cropOne|Chọn vùng cắt/);
- assert.doesNotMatch(html,/\/tp\/pdf-nhanh\//);
- assert.match(html,/\/pdf\/opencv-addon\.js\?v=/);
- assert.match(files['app.js'],/Xoay trái 90°/);assert.match(files['app.js'],/Xoay phải 90°/);
- assert.match(addon['opencv-addon.js'],/attempted\.add\(obj\)/);
- assert.match(addon['opencv-addon.js'],/mode!=='cccd'/);
- assert.doesNotMatch(addon['opencv-addon.js'],/scanDialog|function manual\(|function undo\(/);
+ assert.match(addon['opencv-addon.js'],/function manual\(/);
+});
+
+test('TP record table merges status/date and CCCD sides; mobile uses compact record cards',()=>{
+ const app=read('docs/tp/app.js'),css=read('docs/tp/style.css'),comparison=read('docs/tp/comparison.js');
+ assert.match(app,/record-table/);assert.match(app,/record-cccd/);assert.match(app,/view\('cccd_front','CCCD mặt trước','Xem MT'\)\+view\('cccd_back','CCCD mặt sau','Xem MS'\)/);
+ assert.match(app,/record-status[\s\S]*r\.connected_at/);assert.match(css,/\.record-table tr\{display:grid/);
+ assert.match(comparison,/Trước xử lý \(ảnh gốc\)/);assert.match(comparison,/Sau xử lý/);assert.match(comparison,/beforeFigure\.hidden=!wideReview\.matches/);
+});
+test('TP document preview shares replacement and close actions across record and MySign files',()=>{
+ const html=read('docs/tp/index.html'),doc=read('docs/tp/documents.js'),app=read('docs/tp/app.js'),css=read('docs/tp/style.css');
+ const preview=html.match(/<dialog id="documentPreview"[\s\S]*?<\/dialog>/)[0];
+ assert.match(preview,/id="replacePreview">Thay thế<\/button>/);
+ assert.match(preview,/id="closePreview">Đóng<\/button>/);
+ assert.equal((preview.match(/<button\b/g)||[]).length,2);
+ assert.match(doc,/documentTypes=r=>r\.entity\?MYSIGN_FILES/);
+ assert.match(doc,/!canReplace\(r,kind\)/);assert.match(doc,/previewTarget\?\.request!==request/);
+ assert.match(doc,/await writeFile\(r,kind,file,contentType\)/);
+ assert.match(doc,/await view\(r,kind\)/);
+ assert.doesNotMatch(app.match(/function row\(r\)\{[\s\S]*?\n\}/)[0],/data-action="documents"/);
+ assert.match(css,/grid-template-columns:repeat\(6,minmax\(0,1fr\)\)/);
+});
+
+test('Customer lookup accepts either identifier, keeps ownership and does not inherit the old package',()=>{
+ const app=read('docs/tp/app.js'),html=read('docs/tp/index.html'),migration=read('supabase/tp/20261127084100_tp_optional_customer_identifiers.sql');
+ for(const name of ['mst','cccd'])assert.doesNotMatch(html.match(new RegExp('<input name="'+name+'"[^>]*>'))[0],/\brequired\b/);
+ assert.match(app,/if\(!payload\.mst&&!payload\.cccd\)/);
+ assert.match(app,/mst:get\('mst'\)\|\|null/);assert.match(app,/cccd:get\('cccd'\)\|\|null/);
+ assert.match(app,/\.eq\('group_id',groupId\)/);assert.match(app,/r\.created_by===userId/);
+ assert.match(app,/customerMatches\(r,next\)/);assert.match(app,/\['mst','cccd','phone','buyer_name'\]/);
+ assert.match(migration,/mst drop not null/);assert.match(migration,/cccd drop not null/);assert.match(migration,/check \(mst is not null or cccd is not null\)/);
+ assert.doesNotMatch(migration,/disable row level security|drop policy/i);
+});
+test('Reuse documents from the selected customer, only write to the new record, honor new file overrides',async()=>{
+ const source=read('docs/tp/documents.js').replace(/^import .*$/gm,'').replace(/^export /gm,'');
+ const factory=new Function('document','window','fetch','URL','Blob','buildComparison','downloadComparison',source+'\nreturn createDocumentManager;');
+ const elements=new Map(),inputs=new Map(),reads=[],writes=[];
+ const element=()=>({value:'',files:[],textContent:'',querySelectorAll(){return []}});
+ const form={elements:{namedItem(n){if(!inputs.has(n))inputs.set(n,element());return inputs.get(n)}}};
+ const document={getElementById(n){if(n==='recordForm')return form;if(!elements.has(n))elements.set(n,element());return elements.get(n)},createElement:()=>element()};
+ const blob=()=>new Blob([Uint8Array.of(137,80,78,71,13,10,26,10,0,0)],{type:'image/png'});
+ const fetch=async(url,opt)=>{if(opt.method==='PUT'){writes.push(url);return {ok:true}}reads.push(url);return {ok:true,json:async()=>['cccd_front','cccd_back','gpkd'],blob:async()=>blob()}};
+ const storage={list:async()=>({data:[]}),download:async()=>({data:null,error:true})};
+ const manager=factory(document,{TP_CONFIG:{r2Enabled:true}},fetch,{},Blob,()=>{},()=>{})({getDb:()=>({storage:{from:()=>storage},auth:{getSession:async()=>({data:{session:{access_token:'fixture'}}})}}),isEditable:()=>true,toast:()=>{},fail:()=>{},confirmBox:()=>{}});
+ const old={id:'old',group_id:'g'};assert.equal(await manager.selectReuse(old),3);
+ const files=await manager.prepare(old);assert.equal(files.length,3);
+ await manager.upload({id:'new',group_id:'g'},files);
+ assert.deepEqual(writes,['/tp/_files/new/cccd_front','/tp/_files/new/cccd_back','/tp/_files/new/gpkd']);
+ inputs.get('cccd_front_file').files=[blob()];
+ const start=reads.length;assert.equal((await manager.prepare(old)).length,3);
+ assert.ok(reads.slice(start).every(url=>!url.endsWith('cccd_front')));
+ manager.resetReuse();await assert.rejects(manager.prepare(old));
+});
+
+test('One customer group retains all packages and supports a CCCD-only customer',async()=>{
+ const {customerGroups}=await import('data:text/javascript;base64,'+Buffer.from(read('docs/tp/customers.js')).toString('base64'));
+ const rows=[{id:'b',group_id:'g',cccd:'111111111111',mst:'2222222222',created_at:'2026-02-01',amount:2},{id:'a',group_id:'g',cccd:'111111111111',created_at:'2026-01-01',amount:1},{id:'c',group_id:'g',mst:'2222222222',created_at:'2026-03-01',amount:3},{id:'d',group_id:'g',cccd:'333333333333',amount:4},{id:'e',group_id:'other',cccd:'111111111111',amount:5}];
+ const groups=customerGroups(rows);assert.equal(groups.length,3);const g=groups.find(g=>g.root.id==='a');assert.equal(g.items.length,3);assert.equal(g.items.reduce((n,r)=>n+r.amount,0),6);
+ const app=read('docs/tp/app.js'),doc=read('docs/tp/documents.js'),sql=read('supabase/tp/20261127090000_tp_customer_source_guard.sql');
+ assert.match(app,/payload\.customer_source_id=reuseCustomer\.id/);
+ assert.match(app,/lookupRows=linked\?\[linked\.root\]:\[\]/);assert.match(app,/\.order\('created_at',\{ascending:true\}\)\.order\('id',\{ascending:true\}\)/);
+ assert.match(app,/id="debtCustomer"/);assert.match(app,/id="debtSearch"/);
+ assert.match(doc,/view\(reuse\.r,btn\.dataset\.reuseKind,\{readOnly:true\}\)/);
+ assert.match(sql,/pg_advisory_xact_lock/);assert.match(sql,/src\.created_by is distinct from uid/);assert.match(sql,/errcode='23505'/);
+});
+
+
+test('TP registration cards share the same layout on desktop and phone',()=>{
+ const css=read('docs/tp/style.css'),app=read('docs/tp/app.js');
+ const common=css.slice(css.indexOf('/* Shared registration cards:'),css.indexOf('@media(max-width:780px)',css.indexOf('/* Shared registration cards:')));
+ assert.match(common,/\.record-table\{display:block;min-width:0/);
+ assert.match(common,/\.record-table tbody\{display:grid;grid-template-columns:repeat\(auto-fit,minmax\(min\(100%,420px\),1fr\)\)/);
+ assert.match(common,/\.record-table tr\{display:grid;grid-template-columns:repeat\(6,minmax\(0,1fr\)\)/);
+ assert.match(common,/\.record-status\{grid-row:5;grid-column:1\/4\}/);
+ assert.match(common,/\.record-actions\{grid-row:5;grid-column:4\/7\}/);
+ assert.match(css,/@media\(max-width:780px\)\{\.record-table tbody\{grid-template-columns:minmax\(0,1fr\)\}/);
+ assert.match(app,/class="filters record-filters"/);
+});
+
+test('Scanner review displays both photos on desktop but hides original on mobile',()=>{
+ const source=read('docs/tp/comparison.js');
+ assert.match(source,/matchMedia\('\(min-width:781px\)'\)/);
+ assert.match(source,/beforeFigure\.hidden=!wideReview\.matches/);
+ assert.match(source,/wideReview\.matches\?'repeat\(2,minmax\(0,1fr\)\)':'minmax\(0,1fr\)'/);
+ assert.match(source,/ctx\.drawImage\(source,0,0,before\.width,before\.height\)/);
+ assert.match(source,/wideReview\.removeEventListener\('change',updateReviewLayout\)/);
 });

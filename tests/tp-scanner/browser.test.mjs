@@ -125,7 +125,7 @@ try{
  //    signature: fixture name passed as the member's signature; sign: keep the box ticked or not.
  async function cccdFlow(p,{tap=false,front='front_rot180_tilt.jpg',back='back_rot90_tilt.jpg',signature=null,sign=true}={}){
   await p.evaluate(LIB);
-  await p.evaluate(({front,back,signature})=>{window.__job=(async()=>{const {buildComparison}=await import('/tp/comparison.js?v=scan4');
+  await p.evaluate(({front,back,signature})=>{window.__job=(async()=>{const {buildComparison}=await import('/tp/comparison.js?v=scan12');
    const get=async n=>(await fetch('/__fixtures__/'+n)).blob();
    const f=await get(front),b=await get(back),sig=signature?await (await import('/tp/signature.js?v=scan4')).cleanSignature(await get(signature)):null;
    const blob=await buildComparison('cccd',[f,b],{signature:sig});window.__info=blob.tpInfo;const bytes=new Uint8Array(await blob.arrayBuffer());let s='';for(let i=0;i<bytes.length;i+=32768)s+=String.fromCharCode(...bytes.subarray(i,i+32768));return btoa(s)})();return true},{front,back,signature});
@@ -148,12 +148,13 @@ try{
    const press=async n=>{const b=dlg.getByRole('button',{name:n});tap?await b.tap():await b.click()};
    await press('Cắt và xem trước');
    await p.waitForFunction(()=>{const d=document.querySelector('dialog[open]');return d&&!d.hasAttribute('aria-busy')&&/Vùng ngày/.test(d.querySelector('ul')?.textContent||'')},null,{timeout:60000});
-   const figs=await dlg.locator('figure canvas').evaluateAll(cs=>cs.map(c=>c.width>1&&c.height>1));
+   const figs=await dlg.locator('figure canvas:visible').evaluateAll(cs=>cs.map(c=>c.width>1&&c.height>1));
+   const wide=await p.evaluate(()=>matchMedia('(min-width:781px)').matches);
    check('Status line tells the next step after processing ('+side+')',/Dùng ảnh này/.test(await dlg.locator('[role=status]').innerText()));
    const box=dlg.locator('.sign-confirm input');
    const signUi={box:await box.count(),checked:await box.count()?await box.isChecked():null,hint:await dlg.getByText('Chưa có chữ ký đối chiếu').count()};
    if(signUi.box&&!sign&&signUi.checked)tap?await box.tap():await box.click();
-   notes.push({side,text:await dlg.locator('ul').innerText(),beforeAfter:figs.every(Boolean)&&figs.length===2,signUi});
+   notes.push({side,text:await dlg.locator('ul').innerText(),reviewLayout:figs.every(Boolean)&&figs.length===(wide?2:1),signUi});
    await press('Dùng ảnh này');
   }
   const b64=await p.evaluate(()=>window.__job);
@@ -161,7 +162,7 @@ try{
  }
  const flow=await cccdFlow(page);
  const nf=flow.notes[0].text,nb=flow.notes[1].text;
- check('Dialog shows before/after previews',flow.notes.every(n=>n.beforeAfter));
+ check('Desktop review shows before and after',flow.notes.every(n=>n.reviewLayout));
  check('Dialog reports OpenCV engine, QR orientation, QR match after processing',/OpenCV\.js 4\.12\.0/.test(nf)&&/vị trí QR/.test(nf)&&/khớp sau xử lý ✓/.test(nf),nf.split('\n'));
  check('Back side orientation from MRZ, issue date located',/dải MRZ/.test(nb)&&/Vùng ngày: 1 vùng/.test(nb),nb.split('\n'));
  check('Without a signature: no checkbox, a hint to add one in Cài đặt hồ sơ',flow.notes.every(n=>!n.signUi.box&&n.signUi.hint===1),flow.notes.map(n=>n.signUi));
@@ -214,7 +215,7 @@ try{
  try{execFileSync('qpdf',['--check',join(fixtures,'out_cccd.pdf')],{stdio:'pipe'});check('qpdf --check CCCD PDF',true)}catch(e){if(e.code==='ENOENT')check('qpdf --check CCCD PDF (qpdf not installed: skipped)',true);else check('qpdf --check CCCD PDF',false,String(e.stdout||e).slice(0,300))}
 
  // 7. Download file name.
- const [dl]=await Promise.all([page.waitForEvent('download'),page.evaluate(async()=>{const {downloadComparison}=await import('/tp/comparison.js?v=scan4');downloadComparison(new Blob(['%PDF-1.4'],{type:'application/pdf'}),'0101234567','cccd')})]);
+ const [dl]=await Promise.all([page.waitForEvent('download'),page.evaluate(async()=>{const {downloadComparison}=await import('/tp/comparison.js?v=scan12');downloadComparison(new Blob(['%PDF-1.4'],{type:'application/pdf'}),'0101234567','cccd')})]);
  check('File name MST_doi_chieu_CCCD.pdf',dl.suggestedFilename()==='0101234567_doi_chieu_CCCD.pdf',dl.suggestedFilename());
 
  // 8. Signature cleaning (Cài đặt hồ sơ): margins trimmed, paper transparent, ink kept.
@@ -232,7 +233,7 @@ try{
 
  // 9. GPKD multi-page PDF through self-hosted PDF.js; member signature confirmed explicitly.
  const before=cspViolations.length;
- await page.evaluate(()=>{window.__job=(async()=>{const {buildComparison}=await import('/tp/comparison.js?v=scan4');const {cleanSignature}=await import('/tp/signature.js?v=scan4');
+ await page.evaluate(()=>{window.__job=(async()=>{const {buildComparison}=await import('/tp/comparison.js?v=scan12');const {cleanSignature}=await import('/tp/signature.js?v=scan4');
   const get=async n=>(await fetch('/__fixtures__/'+n)).blob();
   const b=await buildComparison('gpkd',[await get('gpkd_3pages.pdf')],{signature:await cleanSignature(await get('signature.jpg'))});window.__info=b.tpInfo;
   const u=new Uint8Array(await b.arrayBuffer());let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s)})();return true});
@@ -250,7 +251,7 @@ try{
  check('No CSP violation while rendering PDF with PDF.js',cspViolations.length===before,cspViolations.slice(before));
 
  // 10. GPKD photo: document mode, perspective correction keeps A4 proportions.
- await page.evaluate(()=>{window.__job=(async()=>{const {buildComparison}=await import('/tp/comparison.js?v=scan4');const f=await (await fetch('/__fixtures__/gpkd_photo.jpg')).blob();const b=await buildComparison('gpkd',[f]);window.__info=b.tpInfo;const u=new Uint8Array(await b.arrayBuffer());let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s)})();return true});
+ await page.evaluate(()=>{window.__job=(async()=>{const {buildComparison}=await import('/tp/comparison.js?v=scan12');const f=await (await fetch('/__fixtures__/gpkd_photo.jpg')).blob();const b=await buildComparison('gpkd',[f]);window.__info=b.tpInfo;const u=new Uint8Array(await b.arrayBuffer());let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s)})();return true});
  const gd=page.locator('dialog[open][aria-label="Scan GPKD"]');await gd.waitFor();
  await page.waitForFunction(()=>/Đã nhận diện 4 góc/.test(document.querySelector('dialog[open] [role=status]')?.textContent||''),null,{timeout:60000});
  const gc=JSON.parse(await gd.locator('canvas').first().getAttribute('data-corners'));
@@ -258,7 +259,7 @@ try{
  const gerr=Math.max(...truth.gpkdPhoto.corners.map(t=>Math.min(...gc.map(c=>dist(c,t)))));
  check('GPKD photo: 4 corners detected',gerr<gdiag*0.015,{errPx:+gerr.toFixed(1)});
  await gd.getByRole('button',{name:'Cắt và xem trước'}).click();
- await page.waitForFunction(()=>{const d=document.querySelector('dialog[open]');return d&&!d.hasAttribute('aria-busy')&&d.querySelectorAll('figure canvas')[1]?.width>1},null,{timeout:60000});
+ await page.waitForFunction(()=>{const d=document.querySelector('dialog[open]');return d&&!d.hasAttribute('aria-busy')&&d.querySelector('.scan-after canvas')?.width>1},null,{timeout:60000});
  await gd.getByRole('button',{name:'Dùng ảnh này'}).click();
  const gppBuf=Buffer.from(await page.evaluate(()=>window.__job),'base64'),gpp=parsePdf(gppBuf);
  const docImg=gpp.images.filter(i=>i.h>500);
@@ -266,7 +267,7 @@ try{
 
  // 11. Record without images → clear message (Supabase storage and R2 paths).
  const missing=await page.evaluate(async()=>{
-  const {createDocumentManager}=await import('/tp/documents.js?v=scan4');const out={};
+  const {createDocumentManager}=await import('/tp/documents.js?v=scan8');const out={};
   const db={storage:{from:()=>({download:async()=>({data:null,error:{message:'Object not found'}})})},auth:{getSession:async()=>({data:{session:{access_token:'test'}}})}};
   let failed=null;const m=createDocumentManager({getDb:()=>db,isEditable:()=>false,toast:()=>{},fail:e=>{failed=e.message},confirmBox:async()=>false});
   await m.exportComparison({id:'00000000-0000-4000-8000-000000000001',group_id:'g',mst:'0101'},'cccd');out.supabase=failed;failed=null;
@@ -276,6 +277,8 @@ try{
   out.dialogs=document.querySelectorAll('dialog[open]').length;return out;
  });
  check('Missing images reported, no dialog opened',missing.supabase==='Hồ sơ thiếu CCCD mặt trước.'&&missing.gpkd==='Hồ sơ thiếu Giấy phép kinh doanh.'&&missing.r2==='Hồ sơ thiếu CCCD mặt trước.'&&missing.dialogs===0,missing);
+ const previewControls=await page.evaluate(()=>[...document.querySelectorAll('#documentPreview footer button')].map(b=>b.textContent));
+ check('All document previews share exactly Replace and Close buttons',previewControls.join('|')==='Thay thế|Đóng',previewControls);
  await page.close();
 
  // 12. Phone (Pixel 7 emulation, touch taps), with the member's signature ticked.
@@ -295,12 +298,11 @@ try{
  // 13. PDF nhanh: the /pdf page rebuilt for TP, with OpenCV and local libraries only.
  const qctx=await browser.newContext({acceptDownloads:true,viewport:{width:1280,height:900}});const q=await qctx.newPage();watch(q);
  const external=[];q.on('request',r=>{const u=r.url();if(!u.startsWith(url)&&!/^(blob|data):/.test(u))external.push(u)});
- await q.addInitScript(()=>{window.__scanCount={detect:0,scan:0};const send=Worker.prototype.postMessage;Worker.prototype.postMessage=function(message,...args){if(message?.op in window.__scanCount)window.__scanCount[message.op]++;return send.call(this,message,...args)}});
  const qresp=await q.goto(url+'/pdf/');
  const qcsp=qresp.headers()['content-security-policy']||'';
  check('PDF nhanh: same TP CSP, framable only by TP (same origin)',qresp.status()===200&&/script-src 'self'/.test(qcsp)&&/frame-ancestors 'self'/.test(qcsp)&&!/'unsafe-eval'|'unsafe-inline' 'self' https:\/\/esm/.test(qcsp),qcsp);
  await q.waitForSelector('.tp-banner');
- check('PDF nhanh: banner, OpenCV toggle and signature state',/OpenCV\.js 4\.12\.0/.test(await q.locator('.tp-banner').innerText())&&await q.locator('#tpAuto').count()===0&&await q.locator('#tpSign').isDisabled());
+ check('PDF nhanh: banner, OpenCV toggle and signature state',/OpenCV\.js 4\.12\.0/.test(await q.locator('.tp-banner').innerText())&&await q.locator('#tpAuto').isChecked()&&await q.locator('#tpSign').isDisabled());
  await q.click('#ccMode');
  // Per-face inputs (the /pdf "Chọn ảnh" buttons) go through changeImage.
  await q.locator('#profiles .cccd-face input[type=file]').nth(0).setInputFiles(join(fixtures,'front_rot180_tilt.jpg'));
@@ -314,22 +316,39 @@ try{
  const [qd]=await Promise.all([q.waitForEvent('download'),q.getByRole('button',{name:'Tải PDF hồ sơ này'}).click()]);
  const qbuf=readFileSync(await qd.path());
  check('PDF nhanh: CCCD PDF exported by the /pdf code, ≤ 600 KB',qd.suggestedFilename()==='01nguyenvanmauthu.pdf'&&qbuf.subarray(0,5).toString()==='%PDF-'&&qbuf.length<=BUDGET,{name:qd.suggestedFilename(),bytes:qbuf.length});
- check('No manual crop/editor or undo, both rotate controls present',await q.getByRole('button',{name:/Chọn vùng cắt|✨ OpenCV|Ảnh gốc/}).count()===0&&await q.getByRole('button',{name:/Xoay trái 90/}).count()===2&&await q.getByRole('button',{name:/Xoay phải 90/}).count()===2);
- const initial=await q.evaluate(()=>({count:{...window.__scanCount},urls:records[0].images.map(o=>o.data)}));
- await q.locator('.cccd-face .image-drag-overlay').first().dragTo(q.locator('.cccd-face').nth(1));
- await q.waitForFunction(u=>records[0].images[0].data===u[1]&&records[0].images[1].data===u[0],initial.urls);
- await q.getByRole('button',{name:/Xoay trái 90/}).first().click();
- await q.waitForFunction(()=>records[0].images[0].rotationApplied===270);
- check('Swapping and rotating never scans again',await q.evaluate(c=>window.__scanCount.detect===c.detect&&window.__scanCount.scan===c.scan,initial.count));
- await q.locator('#profiles .cccd-face input[type=file]').first().setInputFiles(join(fixtures,'front_flat.jpg'));
- await q.waitForFunction(c=>window.__scanCount.scan===c.scan+1&&/OpenCV đã nắn thẳng/.test(document.querySelector('.cccd-face .tp-cv-note')?.textContent||''),initial.count,{timeout:120000});
- check('Replacing a CCCD image runs OpenCV exactly once',await q.evaluate(c=>window.__scanCount.detect===c.detect+1&&window.__scanCount.scan===c.scan+1,initial.count));
+ await q.locator('.cccd-face').first().getByRole('button',{name:'✨ OpenCV'}).click();
+ const qdlg=q.locator('dialog[open][aria-label="OpenCV — mặt trước"]');await qdlg.waitFor();
+ await q.waitForFunction(()=>/Đã nhận diện 4 góc|Chưa thấy rõ mép/.test(document.querySelector('dialog[open] [role=status]')?.textContent||''),null,{timeout:60000});
+ await qdlg.getByRole('button',{name:'Đặt khung theo mép ảnh'}).click();
+ const cv=qdlg.locator('canvas[data-corners]');
+ const dims=await cv.evaluate(e=>e.dataset.source.split('x').map(Number));
+ const rect=await cv.boundingBox();
+ for(const i of [0,1,2,3]){
+  const before=await cv.evaluate(e=>JSON.parse(e.dataset.corners)),j=(i+1)%4;
+  const m=[(before[i][0]+before[j][0])/2,(before[i][1]+before[j][1])/2];
+  const x=rect.x+m[0]/dims[0]*rect.width,y=rect.y+m[1]/dims[1]*rect.height;
+  const dx=i===1?-Math.max(16,rect.width*.06):i===3?Math.max(16,rect.width*.06):0;
+  const dy=i===0?Math.max(16,rect.height*.06):i===2?-Math.max(16,rect.height*.06):0;
+  await q.mouse.move(x,y);await q.mouse.down();await q.mouse.move(x+dx,y+dy,{steps:5});await q.mouse.up();
+  const after=await cv.evaluate(e=>JSON.parse(e.dataset.corners)),axis=i%2===0?1:0;
+  const d1=after[i][axis]-before[i][axis],d2=after[j][axis]-before[j][axis];
+  check('PDF nhanh edge '+i+' translates both endpoints along one axis',Math.abs(d1)>2&&Math.abs(d1-d2)<=1&&after[i][1-axis]===before[i][1-axis]&&after[j][1-axis]===before[j][1-axis]&&[0,1,2,3].filter(k=>k!==i&&k!==j).every(k=>after[k].every((v,a)=>v===before[k][a])));
+ }
+ await qdlg.getByRole('button',{name:'Tự nhận diện lại'}).click();
+ await q.waitForFunction(()=>!document.querySelector('dialog[open]')?.hasAttribute('aria-busy'));
+ await qdlg.getByRole('button',{name:'Cắt và xem trước'}).click();
+ await q.waitForFunction(()=>{const d=document.querySelector('dialog[open]');return d&&!d.hasAttribute('aria-busy')&&/Vùng ngày/.test(d.querySelector('ul')?.textContent||'')},null,{timeout:60000});
+ await qdlg.getByRole('button',{name:'Dùng ảnh này'}).click();
+ await q.waitForFunction(()=>/chỉnh tay/.test(document.querySelector('.cccd-face .tp-cv-note')?.textContent||''));
+ await q.locator('.cccd-face').first().getByRole('button',{name:'↺ Ảnh gốc'}).click();
+ const undone=await q.evaluate(async()=>{const im=await loadImg(records[0].images[0].data);return {w:im.naturalWidth,h:im.naturalHeight,note:document.querySelector('.cccd-face .tp-cv-note')?.textContent}});
+ check('PDF nhanh: manual OpenCV dialog and undo to the original photo',undone.w===truth.photos.front_rot180_tilt.size[0]&&undone.h===truth.photos.front_rot180_tilt.size[1]&&/ảnh gốc/.test(undone.note),undone);
  await q.click('#docMode');
  // "Chọn nhiều tờ" adds a new record through addRecord.
  await q.setInputFiles('#batch',[join(fixtures,'gpkd_photo.jpg')]);
- await q.waitForFunction(()=>!!records.at(-1)?.images[0]?.data,null,{timeout:120000});
+ await q.waitForFunction(()=>/OpenCV đã nắn thẳng/.test(document.querySelector('.doc-pages .tp-cv-note')?.textContent||''),null,{timeout:120000});
  const page1=await q.evaluate(async()=>{const im=await loadImg(records.at(-1).images[0].data);return {w:im.naturalWidth,h:im.naturalHeight}});
- check('PDF nhanh: document photo remains as uploaded (only CCCD auto-scans)',page1.w>0&&page1.h>0&&await q.evaluate(c=>window.__scanCount.detect===c.detect+1&&window.__scanCount.scan===c.scan+1,initial.count),page1);
+ check('PDF nhanh: document photo straightened (A4 proportion)',Math.abs(page1.w/page1.h-1240/1754)<0.03,page1);
  const [qd2]=await Promise.all([q.waitForEvent('download'),q.getByRole('button',{name:'Tải PDF hồ sơ này'}).last().click()]);
  const qbuf2=readFileSync(await qd2.path());
  check('PDF nhanh: document PDF ≤ 600 KB',qbuf2.subarray(0,5).toString()==='%PDF-'&&qbuf2.length<=BUDGET,{bytes:qbuf2.length});
@@ -364,9 +383,8 @@ try{
   await u.click('#sideNav [data-view="pdfnhanh"]');
   const frame=u.frameLocator('iframe.pdf-nhanh-frame');
   await frame.locator('.tp-banner').waitFor({timeout:30000});
-  await u.waitForFunction(()=>{const f=document.querySelector('iframe.pdf-nhanh-frame');const box=f?.contentWindow.document.getElementById('tpSign');return box&&!box.disabled&&!box.checked},null,{timeout:20000});
+  await u.waitForFunction(()=>{const f=document.querySelector('iframe.pdf-nhanh-frame');return f&&f.contentWindow.document.getElementById('tpSign')?.checked},null,{timeout:20000});
   const qf=u.frames().find(f=>f.url().includes('/pdf/'));
-  await frame.locator('#tpSign').check();
   check('PDF nhanh tab: TP page frames /pdf/, member signature ticked',!!qf&&await qf.evaluate(()=>SIGN.startsWith('blob:')&&/chữ ký đối chiếu của bạn/.test(document.getElementById('tpSignNote').textContent)));
   await qf.click('#ccMode');
   await qf.locator('#profiles .cccd-face input[type=file]').nth(0).setInputFiles(join(fixtures,'front_flat.jpg'));

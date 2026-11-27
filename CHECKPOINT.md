@@ -43,4 +43,6 @@ Cập nhật: 27/11/2026 — phiên **R138-AUDIT** (Claude). Phiên kiểm toán
 - Chủ dự án: xử lý thanh toán GitHub Actions; nối tài khoản Supabase có dự án AutoTax; chọn bản bộ cảnh chuẩn cho `/gioi-thieu` và `/signin` (gói 7).
 
 ## Commit đã xác nhận trên remote
-(điền sau khi push)
+- Nhánh `audit/r138-web-perf-ui`: `26a5aaf610a2a1881a1f4e644cef5f2ad7b9aad2` (xác nhận bằng `git ls-remote` lúc 07:39 ngày 27/11/2026, giờ Việt Nam). Commit kế tiếp chỉ bổ sung mục này.
+- `main` không đổi: `4bb811f`.
+- Preview Cloudflare của `26a5aaf`: deployment `82396ea4-7e7e-44ad-8077-06c9267ff880`, check run https://github.com/tendoodn/hddv/runs/140241728928 — **vẫn "Build in progress" sau ~17 phút** (07:39 → 07:56). Khi xong, link dự kiến: https://82396ea4.tracuuhoadon.pages.dev và https://audit-r138-web-perf-ui.tracuuhoadon.pages.dev. Nhánh này không đổi file trong `docs/` nên nội dung preview giống production R137.

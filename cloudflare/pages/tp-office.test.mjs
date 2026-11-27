@@ -257,7 +257,7 @@ test('comparison PDF reads documents only through the per-record leader/CTV chec
 test('TP scanner libraries are self-hosted, pinned and integrity-checked', async ()=>{
  const {createHash}=await import('node:crypto');
  const manifest=JSON.parse(read('docs/tp/vendor/SHA256SUMS.json')).files;
- assert.deepEqual(Object.keys(manifest).sort(),['opencv-4.12.0-csp1.js','opencv-LICENSE.txt','pdfjs-4.6.82/LICENSE.txt','pdfjs-4.6.82/pdf.mjs','pdfjs-4.6.82/pdf.worker.mjs']);
+ assert.deepEqual(Object.keys(manifest).sort(),['opencv-4.12.0-csp1.js','opencv-LICENSE.txt','pdf-lib-1.17.1/LICENSE.txt','pdf-lib-1.17.1/pdf-lib.min.js','pdfjs-4.6.82/LICENSE.txt','pdfjs-4.6.82/pdf.mjs','pdfjs-4.6.82/pdf.worker.mjs']);
  for(const [file,info] of Object.entries(manifest)){
   const bytes=readFileSync(resolve(root,'docs/tp/vendor',file));
   assert.equal(createHash('sha256').update(bytes).digest('hex'),info.sha256,file);
@@ -265,12 +265,64 @@ test('TP scanner libraries are self-hosted, pinned and integrity-checked', async
  const opencv=read('docs/tp/vendor/opencv-4.12.0-csp1.js');
  assert.doesNotMatch(opencv,/new Function|new_\(Function/);
  assert.match(opencv,/OpenCV.js 4\.12\.0/);
- for(const file of ['docs/tp/comparison.js','docs/tp/opencv-scanner.js','docs/tp/scan-worker.js']){
+ for(const file of ['docs/tp/comparison.js','docs/tp/opencv-scanner.js','docs/tp/scan-worker.js','docs/tp/signature.js','docs/tp/settings.js','docs/tp/pdf-nhanh/opencv-addon.js','docs/tp/pdf-nhanh/prelude.js']){
   const code=read(file);
   assert.doesNotMatch(code,/https?:\/\/(?!local)/,'no remote URL in '+file);
   assert.doesNotMatch(code,/console\.(log|info|debug|warn)\(/,'no logging in '+file);
  }
  assert.match(read('docs/tp/scan-worker.js'),/importScripts\('\/tp\/vendor\/opencv-4\.12\.0-csp1\.js'\)/);
  assert.match(read('docs/tp/comparison.js'),/'\/tp\/vendor\/pdfjs-4\.6\.82\/'/);
- assert.doesNotMatch(read('docs/tp/comparison.js'),/ctx\.filter|toDataURL\('image\/jpeg'/,'lossless, no canvas filter');
+ const comparison=read('docs/tp/comparison.js');
+ assert.doesNotMatch(comparison,/ctx\.filter/,'grey copy without canvas filters');
+ assert.match(comparison,/PDF_BUDGET=600\*1000/,'each comparison PDF aims at 600 KB');
+ assert.match(comparison,/qrSurvives[\s\S]*r\.hash===hash/,'QR must survive compression');
+ assert.match(comparison,/signer\.has&&signer\.on/,'signature only when ticked');
+});
+
+test('comparison signature: only its owner, a TP member, can read or replace it', async (t)=>{
+ const source=read('functions/tp/_files/[[path]].js');
+ const {onRequest}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+ const me='20000000-0000-0000-0000-000000000001',other='20000000-0000-0000-0000-000000000002';
+ let user=me,member=true;
+ t.mock.method(globalThis,'fetch',async url=>{
+  if(url.includes('/auth/'))return Response.json({id:user});
+  if(url.includes('tp_members'))return Response.json(member?[{role:'collaborator'}]:[]);
+  throw Error('unexpected lookup '+url);
+ });
+ const objects=new Map();
+ const bucket={async get(k){return objects.get(k)||null},async head(k){return objects.get(k)||null},
+  async put(k,v){if(k==='_tp/quota-write-lock'){if(objects.has(k))return null;objects.set(k,{});return {}}objects.set(k,{body:v,httpMetadata:{contentType:'image/png'}});return {}},
+  async delete(k){for(const x of [].concat(k))objects.delete(x)},async list(){return {objects:[],truncated:false}}};
+ const call=(method,id,body)=>onRequest({request:new Request('https://preview.example/',{method,headers:{Authorization:'Bearer fixture'},body}),
+  params:{path:['profile',id,'signature']},env:{TP_DOCUMENTS:bucket,TP_SUPABASE_PUBLISHABLE_KEY:'fixture'}});
+ const png=new Uint8Array([137,80,78,71,13,10,26,10,1,2,3,4]);
+ assert.equal((await call('GET',me)).status,404,'no signature yet');
+ assert.equal((await call('PUT',me,png)).status,204,'member stores own signature');
+ assert.ok(objects.has('profile/'+me+'/signature'),'stored under profile/<user>/signature');
+ assert.equal((await call('GET',me)).status,200,'owner reads it');
+ user=other;
+ assert.equal((await call('GET',me)).status,403,'another member (even a leader) cannot read it');
+ assert.equal((await call('PUT',me,png)).status,403,'nor replace it');
+ user=me;member=false;
+ assert.equal((await call('GET',me)).status,403,'not a TP member');
+ member=true;
+ assert.equal((await call('PUT',me,new TextEncoder().encode('%PDF-1.4 x'))).status,415,'PDF is not a signature');
+ assert.equal((await call('PUT',me,new Uint8Array(2*1024*1024+16).fill(1))).status,413,'2 MB limit');
+ assert.equal((await call('DELETE',me)).status,204,'owner deletes it');
+ assert.equal((await call('GET',me)).status,404);
+});
+
+test('PDF nhanh is generated from /pdf with local libraries and the TP add-on', async ()=>{
+ const {transformPdfPage}=await import('../tp-standalone/pdf-nhanh.mjs');
+ const addon={'prelude.js':read('docs/tp/pdf-nhanh/prelude.js'),'tp-addon.css':read('docs/tp/pdf-nhanh/tp-addon.css'),'opencv-addon.js':read('docs/tp/pdf-nhanh/opencv-addon.js')};
+ const files=transformPdfPage(read('docs/pdf/index.html'),addon);
+ const html=files['index.html'];
+ assert.doesNotMatch(html,/<script>(?!<\/script>)|\son(click|change|input)="/,'no inline script or handler (CSP)');
+ assert.doesNotMatch(html+files['app.js'],/https?:\/\/(?!www\.w3)/,'no CDN');
+ assert.match(files['app.js'],/PDFLIB_URL='\/tp\/vendor\/pdf-lib-1\.17\.1\/pdf-lib\.min\.js'/);
+ assert.match(files['app.js'],/let SIGN=TP_NO_SIGN;/,'no shared signature: the member\'s own one only');
+ assert.match(files['app.js'],/blob\.size<=TP_PDF_BUDGET/);
+ assert.ok(html.indexOf('prelude.js')<html.indexOf('jszip.js')&&html.indexOf('app.js')<html.indexOf('opencv-addon.js'));
+ // The /pdf code itself is otherwise unchanged.
+ assert.ok(files['app.js'].includes('async function buildPdfNative(r){')&&files['app.js'].includes('function openCropEditor(rec,side){'));
 });

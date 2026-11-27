@@ -37,3 +37,12 @@
 
 #passwordDialog{width:min(92vw,530px)}
 .top-actions{flex-wrap:wrap;justify-content:flex-end}
+
+/* Cài đặt hồ sơ: comparison signature */
+.settings-card{max-width:760px}
+.signature-preview{min-height:120px;display:grid;place-items:center;margin:12px 0;padding:14px;border:1px dashed #c8d3e3;border-radius:12px;background:#fff;color:#64748b;text-align:center}
+.signature-preview img{display:block;max-width:min(100%,420px);max-height:220px;height:auto}
+.settings-actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-start}
+/* PDF nhanh: /tp/pdf-nhanh/ in a same-origin frame that stays alive between tabs */
+.pdf-nhanh-frame{display:block;width:100%;height:calc(100vh - 190px);min-height:640px;border:1px solid var(--line,#dbe4ef);border-radius:14px;background:#f3f6fc}
+.pdf-nhanh-frame[hidden]{display:none}

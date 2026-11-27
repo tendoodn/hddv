@@ -256,7 +256,14 @@ async function hashText(text){
 }
 
 // QR readability check. Returns a short hash of the decoded payload, never the payload.
-async function readQr(cv,image){
+// withName (PDF nhanh file naming only): also the holder's name field of a CCCD QR
+// ("số|CMND|Họ tên|ngày sinh|…"), as /pdf previously derived from OCR. Nothing else leaves.
+function qrHolderName(text){
+ const parts=String(text||'').split('|');
+ const name=(parts.length>=4?parts[2]:'').normalize('NFC').replace(/\s+/g,' ').trim();
+ return /^[\p{L}' -]{3,80}$/u.test(name)&&/\s/.test(name)?name:'';
+}
+async function readQr(cv,image,withName=false){
  return scopeAsync(async keep=>{
   const rgba=keep(cv.matFromImageData(image)),gray=keep(new cv.Mat());
   cv.cvtColor(rgba,gray,cv.COLOR_RGBA2GRAY);
@@ -280,6 +287,7 @@ async function readQr(cv,image){
    if(text)break;
   }
   const result={found:!!box||!!text,decoded:!!text,box,hash:text?await hashText(text):null};
+  if(withName)result.name=qrHolderName(text);
   text='';
   return result;
  });
@@ -440,6 +448,7 @@ const OPS={
   return {image:res.image,applied:res.applied,qr:after};
  },
  async qr({image}){const cv=await getCv();return readQr(cv,image)},
+ async qrName({image}){const cv=await getCv();const r=await readQr(cv,image,true);return {decoded:r.decoded,name:r.name}},
  // WASM heap size only (used by the memory-leak test); no document data.
  async stats(){const cv=await getCv();return {heap:cv.HEAPU8.length}}
 };

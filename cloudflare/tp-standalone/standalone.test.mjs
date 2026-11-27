@@ -56,6 +56,14 @@ test('the gateway forwards only TP routes and hides the upstream from the browse
   const missingVendor = await gateway.fetch(new Request(publicOrigin+'/tp/vendor/missing.js'),env);
   assert.equal(missingVendor.status,404);
   assert.equal(missingVendor.headers.get('Cache-Control'),'no-store');
+  assert.match(page.headers.get('Content-Security-Policy'),/frame-ancestors 'none'/,'TP pages cannot be framed');
+  const quick = await gateway.fetch(new Request(publicOrigin+'/tp/pdf-nhanh/'),env);
+  assert.equal(quick.status,200);
+  assert.match(await quick.text(),/PDF nhanh \| TP Office/);
+  assert.match(quick.headers.get('Content-Security-Policy'),/frame-ancestors 'self'/,'PDF nhanh only inside TP (same origin)');
+  assert.doesNotMatch(quick.headers.get('Content-Security-Policy'),/'unsafe-eval'|frame-ancestors 'none'/);
+  const pdfLib = await gateway.fetch(new Request(publicOrigin+'/tp/vendor/pdf-lib-1.17.1/pdf-lib.min.js'),env);
+  assert.equal(pdfLib.status,200);
   assert.equal((await origin.fetch(new Request(upstream+'/tp/'),env)).status,404);
 });
 

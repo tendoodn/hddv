@@ -25,6 +25,16 @@
    "bytes": 10174,
    "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
    "source": "PDF.js Apache-2.0 license"
+  },
+  "pdf-lib-1.17.1/pdf-lib.min.js": {
+   "bytes": 525099,
+   "sha256": "0f9a5cad07941f0826586c94e089d89b918c46e5c17cf2d5a3c6f666e3bc694f",
+   "source": "pdf-lib 1.17.1 npm dist/pdf-lib.min.js; identical to https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js used by /pdf (verified 2026-11-27)"
+  },
+  "pdf-lib-1.17.1/LICENSE.txt": {
+   "bytes": 1070,
+   "sha256": "f2c9fc00fdb66eb99ac156ba52d734af66d8d309f65753ae809ad34ee2883bcb",
+   "source": "pdf-lib MIT license (npm package LICENSE.md, renamed .txt)"
   }
  }
 }

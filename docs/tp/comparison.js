@@ -1,4 +1,4 @@
-import {createScanner} from '/tp/opencv-scanner.js?v=scan3';
+import {createScanner} from '/tp/opencv-scanner.js?v=scan4';
 // TP comparison export. Original files stay unchanged in private storage.
 // All pixel work runs on this device (OpenCV.js 4.12.0 in a worker, JS fallback).
 // No OCR service, no generative reconstruction, no CDN, no logging of document content.
@@ -96,7 +96,9 @@ function rotate90(c,clockwise=true){
 const BLUR_LIMIT=60;
 function el(tag,attrs={},...kids){const e=document.createElement(tag);for(const [k,v] of Object.entries(attrs)){if(k==='style')e.style.cssText=v;else if(k.startsWith('on'))e[k]=v;else e.setAttribute(k,v)}e.append(...kids);return e}
 
-function scanDialog(source,{title,kind='card',scanner}){
+// signer (optional): {has,on}. When the member has a signature in "Cài đặt hồ sơ",
+// the dialog shows an explicit checkbox; the PDF is signed only while it stays ticked.
+export function scanDialog(source,{title,kind='card',scanner,signer=null}){
  return new Promise((resolve,reject)=>{
   const card=kind!=='document';
   let stage='corners',corners=[],engine='',detected=false,done=false;
@@ -111,9 +113,14 @@ function scanDialog(source,{title,kind='card',scanner}){
    el('figure',{style:'margin:0'},el('figcaption',{class:'small-note'},'Trước xử lý (ảnh gốc)'),before),
    el('figure',{style:'margin:0'},el('figcaption',{class:'small-note'},'Sau xử lý'),after));
   const bar=el('div',{class:'dialog-actions',style:'flex-wrap:wrap;justify-content:flex-start;margin-top:12px'});
+  let signRow='';
+  if(signer?.has){
+   const box=el('input',{type:'checkbox'});box.checked=!!signer.on;box.onchange=()=>{signer.on=box.checked};
+   signRow=el('label',{class:'small-note sign-confirm',style:'display:flex;gap:8px;align-items:center;margin:10px 0 0;font-weight:600'},box,'Gắn chữ ký đối chiếu của tôi vào PDF (Cài đặt hồ sơ)');
+  }else if(signer)signRow=el('p',{class:'small-note',style:'margin:10px 0 0'},'Chưa có chữ ký đối chiếu: PDF chỉ ghi “'+LABEL+'”. Tải chữ ký trong Cài đặt hồ sơ.');
   const btn=(text,fn,cls='btn sm')=>{const b=el('button',{type:'button',class:cls},text);b.onclick=async()=>{if(busy)return;try{await fn()}catch(e){status.textContent=e.message||String(e)}};bar.append(b);return b};
   const dlg=el('dialog',{'aria-label':title,style:'width:min(980px,calc(100% - 16px));padding:16px'},
-   el('h3',{style:'margin:0 0 4px'},title),status,cornerPane,reviewPane,notes,bar);
+   el('h3',{style:'margin:0 0 4px'},title),status,cornerPane,reviewPane,notes,signRow,bar);
   const setBusy=(v,msg)=>{
    busy=v;dlg.toggleAttribute('aria-busy',v);
    if(msg)status.textContent=msg;
@@ -261,7 +268,7 @@ function scanDialog(source,{title,kind='card',scanner}){
   const markBtn=btn('Khoanh vùng ngày',()=>{adding=null;marking=true;status.textContent='Chạm góc trên-trái rồi góc dưới-phải của dòng ngày.'});
   const plainBtn=btn('Bỏ tăng nét',async()=>{for(const b of boxes)b.on=false;await applyEnhance()});
   const backBtn=btn('Chỉnh lại góc',()=>{show('corners');drawCorners()});
-  const useBtn=btn('Dùng ảnh này',()=>{const img=final||base;finish({canvas:toCanvas(img),meta:{engine,orientation:result?.orientation?.by,qr:result?.qr?{found:result.qr.found,decoded:result.qr.decoded,after:qrAfter?{decoded:qrAfter.decoded,same:qrAfter.hash===result.qr.hash}:null}:null,sharpness:result?.sharpness,enhanced:boxes.filter(b=>b.on).length}})},'btn sm primary');
+  const useBtn=btn('Dùng ảnh này',()=>{const img=final||base;finish({canvas:toCanvas(img),meta:{engine,orientation:result?.orientation?.by,qr:result?.qr?{found:result.qr.found,decoded:result.qr.decoded,hash:result.qr.hash,after:qrAfter?{decoded:qrAfter.decoded,same:qrAfter.hash===result.qr.hash}:null}:null,sharpness:result?.sharpness,enhanced:boxes.filter(b=>b.on).length}})},'btn sm primary');
   const cancelBtn=btn('Hủy',abort,'btn sm ghost');
   dlg.addEventListener('cancel',e=>{e.preventDefault();abort()});
   document.body.append(dlg);dlg.showModal();show('corners');drawCorners();
@@ -277,20 +284,68 @@ function scanDialog(source,{title,kind='card',scanner}){
  });
 }
 
-// ---------- Lossless PDF writer (layout identical to /pdf) ----------
-// Each image is embedded once at its own resolution (Flate, RGB or Gray) and placed
-// with a transformation matrix: no page rasterisation and no JPEG recompression.
+// ---------- PDF writer (layout identical to /pdf), at most 600 KB per file ----------
+// Each image is embedded once and placed with a matrix (no page rasterisation).
+// Photos are JPEG: quality, then resolution, step down until the file fits the budget.
+// A CCCD QR must still decode to the same payload hash after compression.
+export const PDF_BUDGET=600*1000;
+const LADDER=[[1,.86],[1,.78],[.9,.72],[.8,.66],[.7,.6],[.6,.54],[.5,.48],[.42,.42]];
 const MM=72/25.4,A4={w:595.28,h:841.89};
 async function deflate(bytes){
- if(typeof CompressionStream!=='function')throw Error('Trình duyệt chưa hỗ trợ xuất PDF không mất dữ liệu; vui lòng cập nhật trình duyệt.');
+ if(typeof CompressionStream!=='function')throw Error('Trình duyệt chưa hỗ trợ tạo PDF; vui lòng cập nhật trình duyệt.');
  const s=new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate'));
  return new Uint8Array(await new Response(s).arrayBuffer());
 }
-async function pdfImage(c,mono){
+// Lossless Flate image: used for the small label and the signature (sharp strokes).
+async function flateImage(c,mono){
  const {data}=pixels(c),n=c.width*c.height,raw=new Uint8Array(mono?n:n*3);
  if(mono)for(let i=0,j=0;i<n;i++,j+=4)raw[i]=Math.round(.299*data[j]+.587*data[j+1]+.114*data[j+2]);
  else for(let i=0,j=0;i<n;i++,j+=4){raw[i*3]=data[j];raw[i*3+1]=data[j+1];raw[i*3+2]=data[j+2]}
  return {w:c.width,h:c.height,gray:mono,bytes:await deflate(raw)};
+}
+function drawScaled(source,scale,mono){
+ const w=Math.max(1,Math.round(source.width*scale)),h=Math.max(1,Math.round(source.height*scale));
+ const t=canvas(w,h),x=t.getContext('2d',{alpha:false,willReadFrequently:mono});
+ x.fillStyle='#fff';x.fillRect(0,0,w,h);x.imageSmoothingQuality='high';x.drawImage(source,0,0,w,h);
+ if(mono){const im=x.getImageData(0,0,w,h),d=im.data;for(let i=0;i<d.length;i+=4){const v=Math.round(.299*d[i]+.587*d[i+1]+.114*d[i+2]);d[i]=d[i+1]=d[i+2]=v}x.putImageData(im,0,0)}
+ return t;
+}
+const jpegBlob=(c,q)=>new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(Error('Trình duyệt không tạo được ảnh JPEG.')),'image/jpeg',q));
+async function jpegImage(source,mono,scale,q){
+ const t=drawScaled(source,scale,mono);
+ try{const blob=await jpegBlob(t,q);return {w:t.width,h:t.height,jpeg:true,blob,bytes:new Uint8Array(await blob.arrayBuffer())}}
+ finally{release(t)}
+}
+// Document pages (GPKD): a lossless candidate is often far smaller than JPEG for clean
+// text (vector PDFs): 4-bit grey for the grey copy, an exact ≤256-colour palette for the
+// colour copy. The smaller of JPEG and lossless is kept, so photos stay JPEG.
+async function flateGray4(c){
+ const {data}=pixels(c),w=c.width,h=c.height,row=Math.ceil(w/2),raw=new Uint8Array(row*h);
+ for(let y=0;y<h;y++){
+  for(let x=0;x<w;x++){const j=(y*w+x)*4,v=((.299*data[j]+.587*data[j+1]+.114*data[j+2])*15+127.5)/255|0,k=y*row+(x>>1);raw[k]|=x&1?v:v<<4}
+  if(w&1)raw[y*row+row-1]|=15;
+ }
+ return {w,h,gray:true,bits:4,bytes:await deflate(raw)};
+}
+async function flateIndexed(c){
+ const {data}=pixels(c),n=c.width*c.height,slot=new Int16Array(32768).fill(-1),sum=[];let used=0;
+ const idx=new Uint8Array(n);
+ for(let i=0,j=0;i<n;i++,j+=4){
+  const b=(data[j]>>3)<<10|(data[j+1]>>3)<<5|data[j+2]>>3;let k=slot[b];
+  if(k<0){if(used===256)return null;k=slot[b]=used++;sum.push([0,0,0,0])}
+  const t=sum[k];t[0]+=data[j];t[1]+=data[j+1];t[2]+=data[j+2];t[3]++;idx[i]=k;
+ }
+ const palette=sum.map(([r,g,b,m])=>[r,g,b].map(v=>Math.round(v/m).toString(16).padStart(2,'0')).join('')).join('');
+ return {w:c.width,h:c.height,palette,colors:used,bytes:await deflate(idx)};
+}
+async function documentImage(source,mono,scale,q,cache){
+ const t=drawScaled(source,scale,mono),key=mono+':'+scale;
+ try{
+  const blob=await jpegBlob(t,q),jpeg={w:t.width,h:t.height,jpeg:true,blob,bytes:new Uint8Array(await blob.arrayBuffer())};
+  if(!cache.has(key))cache.set(key,mono?await flateGray4(t):await flateIndexed(t));
+  const lossless=cache.get(key);
+  return lossless&&lossless.bytes.length<jpeg.bytes.length*0.8?lossless:jpeg;
+ }finally{release(t)}
 }
 function contain(img,x,y,w,h){const k=Math.min(w/img.w,h/img.h),dw=img.w*k,dh=img.h*k;return {img,x:x+(w-dw)/2,y:y+(h-dh)/2,w:dw,h:dh}}
 let labelCache=null;
@@ -298,9 +353,20 @@ async function labelImage(){
  if(labelCache)return labelCache;
  const c=canvas(1400,64),x=ctx2d(c);x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
  x.fillStyle='#333';x.font='40px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(LABEL,c.width/2,c.height/2);
- labelCache=await pdfImage(c,true);release(c);return labelCache;
+ labelCache=await flateImage(c,true);release(c);return labelCache;
 }
 const labelAt=async y=>({img:await labelImage(),x:(210-140)/2,y,w:140,h:6.4});
+// The member's own signature, flattened on white, same slots as /pdf.
+async function signatureImage(blob){
+ const src=await loadImage(blob),{c}=scaled(src,1000),flat=canvas(c.width,c.height),x=flat.getContext('2d',{alpha:false,willReadFrequently:true});
+ x.fillStyle='#fff';x.fillRect(0,0,flat.width,flat.height);x.drawImage(c,0,0);
+ if(c!==src)release(c);release(src);
+ try{
+  const lossless=await flateImage(flat,false);
+  if(lossless.bytes.length<=60000)return lossless;
+  const blobJ=await jpegBlob(flat,.9);return {w:flat.width,h:flat.height,jpeg:true,bytes:new Uint8Array(await blobJ.arrayBuffer())};
+ }finally{release(flat)}
+}
 export function encodePdf(pages){
  const enc=new TextEncoder(),chunks=[],offsets=[0];let len=0;
  const put=v=>{const b=typeof v==='string'?enc.encode(v):v;chunks.push(b);len+=b.length};
@@ -322,7 +388,9 @@ export function encodePdf(pages){
  });
  for(const [img,n] of objects){
   offsets[n]=len;
-  put(n+' 0 obj\n<< /Type /XObject /Subtype /Image /Width '+img.w+' /Height '+img.h+' /ColorSpace '+(img.gray?'/DeviceGray':'/DeviceRGB')+' /BitsPerComponent 8 /Filter /FlateDecode /Length '+img.bytes.length+' >>\nstream\n');
+  // Browser JPEG encoders write 3-component (YCbCr) data, also for the grey copy.
+  const space=img.palette?'[/Indexed /DeviceRGB '+(img.colors-1)+' <'+img.palette+'>]':img.jpeg?'/DeviceRGB':img.gray?'/DeviceGray':'/DeviceRGB',filter=img.jpeg?'/DCTDecode':'/FlateDecode';
+  put(n+' 0 obj\n<< /Type /XObject /Subtype /Image /Width '+img.w+' /Height '+img.h+' /ColorSpace '+space+' /BitsPerComponent '+(img.bits||8)+' /Filter '+filter+' /Length '+img.bytes.length+' >>\nstream\n');
   put(img.bytes);put('\nendstream\nendobj\n');
  }
  const start=len,count=next;
@@ -330,6 +398,42 @@ export function encodePdf(pages){
  for(let i=1;i<count;i++)put(String(offsets[i]).padStart(10,'0')+' 00000 n \n');
  put('trailer\n<< /Size '+count+' /Root 1 0 R >>\nstartxref\n'+start+'\n%%EOF\n');
  return new Blob(chunks,{type:'application/pdf'});
+}
+// Walk the quality ladder until the PDF fits; never trade away a readable QR.
+async function fitBudget(build,check,onProgress){
+ let first=true,lastGood=null,last=null,qrLost=false;
+ for(const [i,[scale,q]] of LADDER.entries()){
+  onProgress?.('Đang nén PDF (≤ '+Math.round(PDF_BUDGET/1000)+' KB)… bước '+(i+1)+'/'+LADDER.length);
+  const final=i===LADDER.length-1;
+  const r=await build(scale,q,final);
+  if(!r.blob)continue; // stopped early: already over budget
+  if(check&&!qrLost&&!(await check(r))){
+   if(first)qrLost=true;
+   else if(lastGood)return {...lastGood,overBudget:lastGood.blob.size>PDF_BUDGET,qrLost:false};
+  }
+  first=false;last=r;if(!qrLost)lastGood=r;
+  if(r.blob.size<=PDF_BUDGET)return {...r,overBudget:false,qrLost};
+ }
+ return {...last,overBudget:true,qrLost};
+}
+async function qrSurvives(img,hash,scanner){
+ const bmp=await createImageBitmap(img.blob),c=canvas(bmp.width,bmp.height);
+ try{ctx2d(c).drawImage(bmp,0,0);const r=await scanner.qr(pixels(c));return r.decoded&&r.hash===hash}
+ finally{bmp.close?.();release(c)}
+}
+const sizeNote=r=>Math.round(r.blob.size/1024)+' KB'+(r.overBudget?' — vượt '+Math.round(PDF_BUDGET/1000)+' KB vì tài liệu nhiều trang':'')+(r.qrLost?' — QR không đọc lại được sau nén':'');
+async function confirmSignature(){
+ return new Promise((resolve,reject)=>{
+  const yes=el('button',{type:'button',class:'btn sm primary'},'Gắn chữ ký'),no=el('button',{type:'button',class:'btn sm'},'Không gắn'),cancel=el('button',{type:'button',class:'btn sm ghost'},'Hủy');
+  const dlg=el('dialog',{'aria-label':'Chữ ký đối chiếu',style:'width:min(460px,calc(100% - 16px));padding:16px'},
+   el('h3',{style:'margin:0 0 8px'},'Gắn chữ ký đối chiếu?'),
+   el('p',{class:'small-note'},'PDF GPKD sẽ có chữ ký đối chiếu của bạn (Cài đặt hồ sơ) ở các trang đen trắng. Chọn “Không gắn” để chỉ ghi “'+LABEL+'”.'),
+   el('div',{class:'dialog-actions',style:'margin-top:12px;flex-wrap:wrap'},yes,no,cancel));
+  const end=v=>{dlg.close();dlg.remove();v===null?reject(Error('Đã hủy xuất PDF.')):resolve(v)};
+  yes.onclick=()=>end(true);no.onclick=()=>end(false);cancel.onclick=()=>end(null);
+  dlg.addEventListener('cancel',e=>{e.preventDefault();end(null)});
+  document.body.append(dlg);dlg.showModal();
+ });
 }
 
 // ---------- GPKD sources ----------
@@ -344,7 +448,7 @@ async function forEachPdfPage(blob,fn){
   if(doc.numPages>30)throw Error('GPKD vượt 30 trang; vui lòng tách tệp.');
   for(let i=1;i<=doc.numPages;i++){
    const page=await doc.getPage(i),v0=page.getViewport({scale:1});
-   const v=page.getViewport({scale:Math.min(200/72,2400/Math.max(v0.width,v0.height))});
+   const v=page.getViewport({scale:Math.min(150/72,1754/Math.max(v0.width,v0.height))});
    const c=canvas(Math.ceil(v.width),Math.ceil(v.height)),x=ctx2d(c);x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
    await page.render({canvasContext:x,viewport:v}).promise;page.cleanup();
    await fn(c,i,doc.numPages);release(c);
@@ -352,39 +456,74 @@ async function forEachPdfPage(blob,fn){
  }finally{await task.destroy()}
 }
 
-export async function buildComparison(kind,files,{onProgress}={}){
+// Returns the PDF Blob; blob.tpInfo = {size, overBudget, qrLost, signed, note}.
+export async function buildComparison(kind,files,{onProgress,signature=null}={}){
+ const signer=signature?{has:true,on:true}:{has:false,on:false};
+ const signAt=async(x,y,w,h)=>contain(await signatureImage(signature),x,y,w,h);
+ const finish=(r,signed)=>{r.blob.tpInfo={size:r.blob.size,overBudget:r.overBudget,qrLost:r.qrLost,signed,note:sizeNote(r)};return r.blob};
  if(kind==='cccd'){
   if(files.length!==2)throw Error('Cần đủ hai mặt CCCD.');
   const scanner=createScanner();
   try{
-   const sides=[];
+   const sides=[],metas=[];
    for(const [i,file] of files.entries()){
     const src=await loadImage(file);
-    const r=await scanDialog(src,{title:'Scan CCCD '+(i?'mặt sau':'mặt trước'),kind:'card',scanner});
-    sides.push(r.canvas);if(r.canvas!==src)release(src);
+    const r=await scanDialog(src,{title:'Scan CCCD '+(i?'mặt sau':'mặt trước'),kind:'card',scanner,signer});
+    sides.push(r.canvas);metas.push(r.meta||{});if(r.canvas!==src)release(src);
    }
-   onProgress?.('Đang tạo PDF…');
-   const h=64,w=h*1.586,x0=(210-2*w)/2,page=[];
-   for(const [i,c] of sides.entries()){
-    page.push(contain(await pdfImage(c,false),x0+i*w,11,w,h));
-    page.push(contain(await pdfImage(c,true),x0+i*w,122,w,h));
-    release(c);
-   }
-   page.push(await labelAt(95));
-   return encodePdf([page]);
+   const signed=signer.has&&signer.on;
+   const h=64,w=h*1.586,x0=(210-2*w)/2,mark=signed?await signAt(78,84,54,28):await labelAt(95);
+   const build=async(scale,q)=>{
+    const page=[],imgs=[];
+    for(const [i,c] of sides.entries()){
+     const color=await jpegImage(c,false,scale,q),mono=await jpegImage(c,true,scale,q);
+     imgs.push([color,mono]);
+     page.push(contain(color,x0+i*w,11,w,h),contain(mono,x0+i*w,122,w,h));
+    }
+    page.push(mark);
+    return {blob:encodePdf([page]),imgs};
+   };
+   const withQr=metas.map((m,i)=>m.engine==='opencv'&&m.qr?.decoded&&m.qr.hash?i:-1).filter(i=>i>=0);
+   const check=withQr.length?async r=>{for(const i of withQr)for(const img of r.imgs[i])if(!await qrSurvives(img,metas[i].qr.hash,scanner))return false;return true}:null;
+   const result=await fitBudget(build,check,onProgress);
+   for(const c of sides)release(c);
+   return finish(result,signed);
   }finally{scanner.close()}
  }
  if(kind!=='gpkd'||files.length!==1)throw Error('Thiếu GPKD.');
- const color=[],mono=[];
- const add=async c=>{color.push([contain(await pdfImage(c,false),15,10,180,239)]);mono.push([contain(await pdfImage(c,true),15,10,180,239),await labelAt(270)])};
+ // Masters are capped at A4 150 dpi (1754 px, as /pdf). PDF pages are kept as lossless PNG
+ // (small for text, bounded memory for up to 30 pages); a scanned photo stays a canvas.
+ const masters=[];
+ const keep=async(c,own=false)=>{const {c:m}=scaled(c,1754);
+  if(own){masters.push({canvas:m===c?toCanvas(pixels(c)):m,cache:new Map()});return}
+  masters.push({cache:new Map(),blob:await new Promise((ok,no)=>m.toBlob(b=>b?ok(b):no(Error('Không lưu được trang PDF.')),'image/png'))});if(m!==c)release(m)};
+ let signed=false;
  if(await isPdf(files[0])){
-  await forEachPdfPage(files[0],async(c,i,n)=>{onProgress?.('Đang đọc trang '+i+'/'+n+'…');await add(c)});
+  if(signer.has)signed=await confirmSignature();
+  await forEachPdfPage(files[0],async(c,i,n)=>{onProgress?.('Đang đọc trang '+i+'/'+n+'…');await keep(c)});
  }else{
   const src=await loadImage(files[0]),scanner=createScanner();
-  try{const r=await scanDialog(src,{title:'Scan GPKD',kind:'document',scanner});await add(r.canvas);if(r.canvas!==src)release(r.canvas)}
+  try{const r=await scanDialog(src,{title:'Scan GPKD',kind:'document',scanner,signer});await keep(r.canvas,true);if(r.canvas!==src)release(r.canvas)}
   finally{scanner.close();release(src)}
+  signed=signer.has&&signer.on;
  }
- return encodePdf([...color,...mono]);
+ const mark=signed?await signAt(78,257,54,35):await labelAt(270);
+ const build=async(scale,q,final)=>{
+  const color=[],mono=[];let total=0;
+  for(const m of masters){
+   const src=m.canvas||await createImageBitmap(m.blob);
+   try{
+    const a=await documentImage(src,false,scale,q,m.cache),b=await documentImage(src,true,scale,q,m.cache);
+    total+=a.bytes.length+b.bytes.length;
+    color.push([contain(a,15,10,180,239)]);mono.push([contain(b,15,10,180,239),mark]);
+   }finally{if(!m.canvas)src.close?.()}
+   if(!final&&total>PDF_BUDGET)return {blob:null};
+  }
+  return {blob:encodePdf([...color,...mono])};
+ };
+ const result=await fitBudget(build,null,onProgress);
+ for(const m of masters)if(m.canvas)release(m.canvas);
+ return finish(result,signed);
 }
 export function downloadComparison(blob,mst,kind){
  const name=String(mst||'hoso').replace(/[^a-zA-Z0-9_-]/g,'_'),url=URL.createObjectURL(blob),a=document.createElement('a');

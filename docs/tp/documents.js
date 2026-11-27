@@ -1,4 +1,4 @@
-import {buildComparison,downloadComparison} from '/tp/comparison.js?v=scan3';
+import {buildComparison,downloadComparison} from '/tp/comparison.js?v=scan4';
 // Isolated TP Office private document manager.
 // No public URLs, no localStorage, no document content in PostgreSQL.
 const TYPES=[
@@ -28,7 +28,7 @@ async function detectMime(file,kind){
  if(!type||(kind.startsWith('cccd_')&&type==='application/pdf'))throw new Error('CCCD chỉ hỗ trợ JPG/PNG/WEBP; GPKD hỗ trợ ảnh hoặc PDF.');
  return type;
 }
-export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox}){
+export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox,getSignature=async()=>null}){
  const form=document.getElementById('recordForm');
  const modal=document.getElementById('documentsDialog');
  const $=id=>document.getElementById(id);
@@ -153,9 +153,13 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox}){
        const type=await detectMime(file,key);
        files.push(new Blob([file],{type}));
      }
-     const blob=await buildComparison(kind,files,{onProgress:toast});
+     // Signature from "Cài đặt hồ sơ"; it is attached only if the member keeps it ticked.
+     let signature=null;
+     try{signature=await getSignature()}catch{toast('Không tải được chữ ký đối chiếu; PDF sẽ không có chữ ký.',true)}
+     const blob=await buildComparison(kind,files,{onProgress:toast,signature});
      downloadComparison(blob,r.mst,kind);
-     toast('Đã tạo PDF đối chiếu.');
+     const info=blob.tpInfo;
+     toast('Đã tạo PDF đối chiếu'+(info?' ('+info.note+(info.signed?', có chữ ký':'')+')':'')+'.',Boolean(info?.overBudget||info?.qrLost));
    }catch(e){if(e?.message==='Đã hủy xuất PDF.')toast(e.message);else fail(e)}finally{comparisonBusy=false}
  }
  async function view(r,kind){

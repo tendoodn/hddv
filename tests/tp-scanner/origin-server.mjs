@@ -25,7 +25,22 @@ globalThis.fetch=async(input,init)=>{
  if(u.includes('tp_records'))return Response.json([{group_id:'00000000-0000-4000-8000-0000000000bb',status:'pending',created_by:'00000000-0000-4000-8000-0000000000aa'}]);
  return Response.json([]);
 };
-const emptyBucket={async get(){return null},async head(){return null},async list(){return {objects:[],truncated:false}},async put(){return null},async delete(){}};
+// In-memory R2 stand-in (starts empty): enough for conditional lock writes and signatures.
+function memoryBucket(){
+ const objects=new Map();
+ const entry=(key,v)=>({key,size:v.bytes.byteLength,httpMetadata:v.httpMetadata,get body(){return new Blob([v.bytes]).stream()}});
+ return {
+  async get(key){const v=objects.get(key);return v?entry(key,v):null},
+  async head(key){const v=objects.get(key);return v?entry(key,v):null},
+  async list(){return {objects:[...objects].map(([key,v])=>({key,size:v.bytes.byteLength})),truncated:false}},
+  async put(key,value,options={}){
+   if(options.onlyIf&&new Headers(options.onlyIf).get('If-None-Match')==='*'&&objects.has(key))return null;
+   const bytes=typeof value==='string'?new TextEncoder().encode(value):new Uint8Array(value);
+   objects.set(key,{bytes,httpMetadata:options.httpMetadata});return {key};
+  },
+  async delete(keys){for(const key of [].concat(keys))objects.delete(key)}
+ };
+}
 
 export function serveOrigin(dist,{port=0,mounts={}}={}){
  dist=resolve(dist);
@@ -33,7 +48,7 @@ export function serveOrigin(dist,{port=0,mounts={}}={}){
   TP_ORIGIN_TOKEN:TOKEN,
   TP_PUBLIC_ORIGIN:'http://127.0.0.1',
   TP_SUPABASE_PUBLISHABLE_KEY:'sb_publishable_local_test_only',
-  TP_DOCUMENTS:emptyBucket,
+  TP_DOCUMENTS:memoryBucket(),
   ASSETS:{async fetch(input){
    const req=input instanceof Request?input:new Request(input);
    const file=resolve(dist,'.'+decodeURIComponent(new URL(req.url).pathname));

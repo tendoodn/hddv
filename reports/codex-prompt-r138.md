@@ -6,6 +6,8 @@
 
 Bạn là kỹ sư frontend/hiệu năng cho AutoTax (Web: https://tracuuhoadon.top, Cloudflare Pages build từ `tendoodn/hddv/main`, thư mục nguồn `docs/`, build bằng `node cloudflare/pages/build.mjs`). Trước khi làm: đọc bộ nhớ chung ChatGPT/Claude/Codex (repo `tendoodn/backup`, nhánh `ai-memory-sync`, thư mục `ai-sync/`: nhiệm vụ đang chờ, checkpoint mới nhất), rồi đọc `README.md`, `CHECKPOINT.md`, `reports/audit-r138-20261127.md`.
 
+**Phối hợp:** biên bản bàn giao của Claude: `ai-sync/receipts/SESSION-20261127T134842Z-R138-WEB-AUDIT/claude.md`. Trước khi sửa, ghi receipt claim R138 của bạn. Nếu nhánh `feature/cloud-xml-sync` chưa merge vào `main`, không sửa chồng file của nhánh đó; làm gói 0 trước (chỉ chạm `docs/web/mst-quick-excel-v1.js`, `docs/web/query-controls-v1.js`, chữ trong hộp thoại `#atMstQuick`), các gói còn lại làm sau khi XML đã merge hoặc rebase lên `main` mới nhất.
+
 **Hạ tầng build (chủ dự án xác nhận):** dự án **không dùng GitHub Actions** — bỏ qua mọi workflow trong `.github/` và không coi lỗi Actions là lỗi. Web build bằng Cloudflare Pages khi push nhánh; Add-on build trong môi trường Codex/ChatGPT; APK build qua Vercel. Mọi test chạy trực tiếp trong môi trường của bạn.
 
 ## Mục tiêu

@@ -2,6 +2,15 @@
 
 Ghi theo phiên phát triển, mới nhất ở trên. Mỗi mục ghi commit đã kiểm thử trên remote.
 
+## 2026-11-27 — Chọn/Tra cứu, nguồn XML tự động, Cloud dùng chung mọi MST đã cấp quyền (Claude)
+
+- PR #175 merge → main `e94cea7` (mã kiểm thử `8eb165f`), Cloudflare Pages production success https://github.com/tendoodn/hddv/runs/140601808072; trang thật phục vụ sw `autotax-root-static-v260-range-choose`.
+- Bảng Khoảng thời gian: nút "Chọn" mở ngay hóa đơn đã lưu (máy/Cloud), không tra cứu trực tiếp; nút đỏ đổi thành "Tra cứu" (Web + Lite). Bỏ hộp "Nguồn XML ưu tiên": tài khoản có Cloud còn hạn đọc Cloud trước, không có Cloud đọc bộ nhớ máy.
+- Gói Cloud dùng chung cho mọi MST cá nhân đã cấp quyền gói MST: migration `20261127160000_autotax_cloud_account_level_v1.sql` (paid_snapshot + status theo tài khoản) đã áp staging + production (md5 trùng; staging thêm wrapper paid_snapshot cho khớp production). Worker không đổi; MST mới được cấp quyền sẽ tự có kho khi đọc/ghi lần đầu.
+- Token tài nguyên Cloud trong build production giờ theo nội dung file (trước đây cố định `20261127-cloud-xml-v17` nên trình duyệt có thể giữ web.js cũ).
+- Kiểm thử: bộ Cloud 147/147 (cập nhật test theo quy tắc mới), test mới 2/2, E2E `/` và `/lite/` PASS (Chọn → 0 lượt Thuế). Trên trang thật (tài khoản chủ dự án, chỉ đọc): nút Chọn/Tra cứu đúng, không còn hộp nguồn XML, bảng đã lưu 6 hóa đơn, 0 lượt Thuế.
+- Còn vướng: Add-on chưa có Cloud XML/bảng chọn kỳ → giao Codex (task trong ai-sync). Thanh toán Cloud vẫn mua theo MST đang chọn; quyền áp dụng cho cả tài khoản. Lỗi `password-toggle.js` cũ (R138 gói 1).
+
 ## 2026-11-27 — CLOUD-WEB-BEFORE-R138: trạng thái Cloud hồ sơ MST + hóa đơn đã lưu theo kỳ (Claude)
 
 - Nhánh `feat/cloud-web-saved-period` từ main `2954ea3`. Commit đã kiểm thử `5d988d4`. **Đã lên production theo yêu cầu chủ dự án (27/11/2026 ~22:30)**: PR #173 merge thành main `ca30414`, Cloudflare Pages success https://github.com/tendoodn/hddv/runs/140591106466 (https://0f26c615.tracuuhoadon.pages.dev); trang thật đã phục vụ `sw.js` `autotax-root-static-v259-cloud-saved-period` và mã mới. Chưa nghiệm thu thiết bị thật — sai đâu sửa đó.

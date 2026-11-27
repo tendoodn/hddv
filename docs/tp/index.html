@@ -6,13 +6,14 @@
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="theme-color" content="#14213d">
 <title>TP Office — Quản lý hồ sơ nội bộ</title>
-<link rel="stylesheet" href="/tp/style.css?v=15">
+<link rel="stylesheet" href="/tp/style.css?v=16">
 <script defer src="/tp/config.js"></script>
-<script type="module" src="/tp/app.js?v=scan15"></script>
+<script type="module" src="/tp/app.js?v=scan16"></script>
 </head>
 <body>
 <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
-<section id="authPage" class="auth-page">
+<section id="sessionBoot" class="session-boot" role="status" aria-live="polite"><div><strong>TP Office</strong><p id="sessionStatus">Đang khôi phục phiên đăng nhập…</p><button id="sessionRetry" class="btn primary" type="button" hidden>Thử lại</button></div></section>
+<section id="authPage" class="auth-page" hidden>
   <div class="auth-brand">
     <div class="auth-mark">TP<span>.</span></div>
     <p class="eyebrow">NỀN TẢNG QUẢN LÝ NỘI BỘ</p>

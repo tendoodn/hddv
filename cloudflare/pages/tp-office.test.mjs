@@ -436,7 +436,7 @@ test('TP saved crop uses R2 metadata, ETag guard, silent export and collapsed co
  assert.match(doc,/const silent=prepared\.every\(Boolean\)/);assert.match(doc,/try\{signature=await getSignature\(\)/);
  assert.match(doc,/await writeFile\(r,kinds\[i\],file,'image\/png',\{scanned:true,etag:etags\[i\]\}\)/);
  assert.match(scan,/if\(prepared\[i\]\)/);assert.match(scan,/onScanned\(i,await losslessBlob\(output\)\)/);
- assert.match(app,/<details class="tax-contract"><summary>/);assert.match(app,/shown\.map\(contractMarkup\)/);
+ assert.match(app,/<details class="tax-contract" name="tp-contract"><summary>/);assert.match(app,/shown\.map\(contractMarkup\)/);
 });
 
 test('R2 crop marker follows the actual object and stale crop is rejected',async t=>{
@@ -474,4 +474,13 @@ test('TP only keeps customer-group view and direct export uses own configured si
  assert.match(cmp,/const signer=signature\?\{has:true,on:true\}/);
  assert.match(cmp,/signed=silent\?true:await confirmSignature\(\)/);
  assert.match(settings,/Cấu hình chữ ký/);
+});
+
+test('TP restores persisted session before revealing sign-in and only opens one contract',()=>{
+ const app=read('docs/tp/app.js'),html=read('docs/tp/index.html');
+ assert.match(html,/<section id="authPage" class="auth-page" hidden>/);
+ assert.match(html,/id="sessionBoot"/);assert.match(app,/auth.getSession\(\)/);
+ assert.match(app,/generation===reloadGeneration/);assert.match(app,/if\(event==='SIGNED_IN'&&session\?\.user\?\.id===state.user\?\.id\)return/);
+ assert.match(app,/name="tp-contract"/);assert.match(app,/other.open=false/);
+ assert.match(app,/sessionStorage.getItem\('tp-office-view:'/);
 });

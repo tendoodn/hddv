@@ -1181,7 +1181,8 @@ async function addTaxPlaceholders(scope,{from,to,kinds},current){
  const have=new Set(rows.map(cache.savedRowKey)),added=[];
  for(const row of result.rows){
   const key=cache.savedRowKey(row);if(have.has(key))continue;have.add(key);
-  const item={taxPlaceholder:true,cloudPlaceholder:true,nbten:TAX_UNSYNCED};
+  // Owner 28/11: quick-scan row = symbol + number + seller name + warning.
+  const item={taxPlaceholder:true,cloudPlaceholder:true,nbten:TAX_UNSYNCED,sellerName:String(row.nbten||'').trim()};
   for(const field of PLACEHOLDER_FIELDS)if(row[field]!==undefined)item[field]=row[field];
   added.push(item);
  }

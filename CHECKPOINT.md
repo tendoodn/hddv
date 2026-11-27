@@ -2,6 +2,36 @@
 
 Cập nhật cuối mỗi phiên phát triển: đã làm gì, đang vướng gì, bước tiếp theo, kết quả kiểm thử và commit đã xác nhận trên remote.
 
+## Phiên 2026-11-27 (2) — Đưa scanner lên TP chính thức (Worker `tp-office-origin`)
+
+### Đường chạy thật của /tp
+`tracuuhoadon.top/tp*` → Worker `tp-office-gateway` (tài khoản Cloudflare AutoTax, 4 route `/tp`, `/tp/*` có/không `www`) → Worker `tp-office-origin` (tài khoản Cloudflare TP: tệp tĩnh, API mật khẩu, API R2 `tp-office-production`). Dự án Pages `tracuuhoadon` (AutoTax) có tệp `/tp` nhưng không bao giờ phục vụ `/tp` vì route của gateway chặn trước. Merge vào `main` không tự đổi `/tp`; phải triển khai lại `tp-office-origin`.
+
+### Đã làm
+- PR #162 (merge `603c88cb819eadc7f0cc2dce44424e87f219ddf8`): đưa `cloudflare/tp-standalone` từ nhánh `feature/tp-cloudflare-isolation` vào `main` (kèm sửa đăng xuất `AuthSessionMissingError` trong `docs/tp/app.js` và `TP_R2_READ_ONLY`), cache immutable cho `/tp/vendor/*` ở origin và gateway, `keep_vars` cho cả hai cấu hình wrangler, kiểm tra SHA-256 thư viện trong `tp-standalone/build.mjs`, chạy kiểm thử trình duyệt qua `origin.mjs`.
+- Workers Builds của `tp-office-origin`: repo `tendoodn/hddv`, nhánh `main`, build `node cloudflare/tp-standalone/build.mjs`, deploy `npx wrangler deploy --config cloudflare/tp-standalone/wrangler.origin.jsonc`, root `/`. Watch paths đang là `*`.
+- Bản đang chạy của gateway trùng từng byte với `gateway.mjs` cũ trong repo (đã đối chiếu SHA-256 `07328292…`).
+
+### Kết quả kiểm thử (commit `5f0cc3ac`)
+| Bộ kiểm thử | Kết quả |
+|---|---|
+| `TP_TARGET=origin node tests/tp-scanner/browser.test.mjs cloudflare/tp-standalone/dist <fixtures>` (Chrome 153, mã Worker gốc, header `X-TP-Origin-Token`) | 81/81 |
+| `tests/tp-scanner/browser.test.mjs` chế độ Pages | 81/81 |
+| `tp-office.test.mjs` + `build.test.mjs` + `tp-standalone/standalone.test.mjs` | 11/11 + 68/68 + 2/2 |
+
+### Đang vướng
+- Lần đầu nối GitHub ở tài khoản TP lỗi `8000011` (Git installation hỏng); chủ dự án đã cài lại, API nhánh trả 200.
+- Gateway mới (giữ cache `/tp/vendor/*`) chưa triển khai: tải lên qua API dashboard bị 403 (chống giả mạo request). Cần sửa qua trình sửa mã dashboard khi đăng nhập tài khoản AutoTax, hoặc `npx wrangler deploy --config cloudflare/tp-standalone/wrangler.gateway.jsonc` trên tài khoản đó.
+- Đến khi gateway được cập nhật, thư viện scanner (~14 MB) bị tải lại mỗi lượt mở.
+
+### Bước tiếp theo
+1. Commit này vào `main` kích hoạt bản build đầu tiên của `tp-office-origin`; kiểm tra kết quả build và `tracuuhoadon.top/tp` (`app.js?v=scan3`, `/tp/scan-worker.js` 200, `/tp/vendor/SHA256SUMS.json` 200).
+2. Nghiệm thu nút CCCD | GPKD bằng hồ sơ QA dữ liệu giả, lưu PDF xuất thật.
+3. Triển khai gateway mới; thu hẹp watch paths: `docs/tp/*`, `functions/tp/*`, `cloudflare/tp-standalone/*`, `cloudflare/pages/build.mjs`.
+
+### Bộ nhớ chung
+`tendoodn/backup@ai-memory-sync`: receipt `ai-sync/receipts/SYNC-001/claude.md` (READ_WRITE_OK, commit `db31ca54ffc2f8212c0e365d079fc0c4b9e516ee`).
+
 ## Phiên 2026-11-27 — TP scanner CCCD/GPKD + PDF đối chiếu (PR #161)
 
 ### Trạng thái

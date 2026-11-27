@@ -417,6 +417,89 @@ async function putCloudCursor(scope,cursor,checkpoint=null){
   }catch{resolve(false)}
  });
 }
+// CLOUD-WEB-BEFORE-R138: saved invoices for a period, read-only, 0 Tax requests.
+// Lists come from saved searches; XML-only rows come from durable XML (Cloud restore or earlier downloads).
+const isoDay=value=>{
+ const raw=String(value??'').trim();
+ let m=/^(\d{4})-(\d{2})-(\d{2})(?:$|T|\s)/.exec(raw);
+ if(m)return m[1]+'-'+m[2]+'-'+m[3];
+ m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:$|\s|T)/.exec(raw);
+ return m?m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'):'';
+};
+const savedRowDay=row=>isoDay(row?.tdlap)||isoDay(row?.nlap)||isoDay(row?.issueDay);
+const savedRowKey=row=>{
+ const n=v=>String(v??'').trim().replace(/^0+(?=\d)/,'');
+ return [row?.kind,row?.form,n(row?.khmshdon),String(row?.khhdon??'').trim().toUpperCase(),n(row?.shdon),
+  canonicalMst(row?.nbmst),canonicalMst(row?.nmmst)].join('|');
+};
+const isPeriodDay=value=>/^\d{4}-\d{2}-\d{2}$/.test(String(value||''));
+function readScopeSearches(db,scope){
+ return new Promise(resolve=>{
+  try{
+   const out=[],tx=db.transaction(SEARCH_STORE,'readonly'),idx=tx.objectStore(SEARCH_STORE).index('scopeSaved');
+   const req=idx.openCursor(IDBKeyRange.bound([scopeKey(scope),0],[scopeKey(scope),Number.MAX_SAFE_INTEGER]),'prev');
+   req.onsuccess=()=>{const cur=req.result;if(!cur)return;const rec=cur.value;if(rec?.expiresAt>Date.now()&&Array.isArray(rec.rows))out.push(rec);cur.continue();};
+   tx.oncomplete=()=>resolve(out);tx.onerror=()=>resolve(out);tx.onabort=()=>resolve(out);
+  }catch{resolve([])}
+ });
+}
+function readScopeXmlRows(db,scope,visit){
+ const prefix='xmlmeta4|'+scopeKey(scope)+'|';
+ return new Promise(resolve=>{
+  try{
+   const tx=db.transaction(DETAIL_STORE,'readonly');
+   const req=tx.objectStore(DETAIL_STORE).openCursor(IDBKeyRange.bound(prefix,prefix+'￿'));
+   req.onsuccess=()=>{
+    const cur=req.result;if(!cur)return;
+    const key=String(cur.primaryKey),parts=key.split('|');
+    if(parts.length===11&&parts[10]==='original-xml'){
+     const rec=cur.value;
+     if(alive(rec)&&hasXml(rec.detail)){
+      const [kind,form,khmshdon,khhdon,shdon,nbmst,nmmst]=parts.slice(3,10),head=rec.detail.head||{};
+      visit({kind,form,khmshdon,khhdon,shdon,nbmst,nmmst,tdlap:head.nlap||'',nbten:head.nbten||'',nmten:head.nmten||'',
+       tgtcthue:head.tgtcthue??null,tgtthue:head.tgtthue??null,tgtttbso:head.tgtttbso??null,tthai:'',
+       savedSource:rec.detail?.diagnostics?.xml==='cloud_restored'?'cloud':'xml'});
+     }
+    }
+    cur.continue();
+   };
+   tx.oncomplete=()=>resolve(true);tx.onerror=()=>resolve(false);tx.onabort=()=>resolve(false);
+  }catch{resolve(false)}
+ });
+}
+async function listSavedPeriod(scope,{from,to,kinds,mode='mst'}={}){
+ const wanted=[...new Set((kinds||[]).map(String))].filter(k=>k==='purchase'||k==='sold');
+ if(!validScope(scope)||!isPeriodDay(from)||!isPeriodDay(to)||from>to||!wanted.length)return null;
+ const db=await open();if(!db)return null;
+ const byKey=new Map();let verifiedAt=0,listCount=0,xmlOnlyCount=0,cloudCount=0,undated=0;
+ for(const rec of await readScopeSearches(db,scope)){
+  const q=rec.query||{};
+  if(q.mode!==mode||!isPeriodDay(q.from)||!isPeriodDay(q.to)||q.from>to||q.to<from)continue;
+  const qk=new Set(q.kinds||[]);
+  if(!wanted.some(k=>qk.has(k)))continue;
+  const proof=verifiedTaxListAt(rec);
+  if(proof&&q.from<=from&&q.to>=to&&wanted.every(k=>qk.has(k)))verifiedAt=Math.max(verifiedAt,proof);
+  const inside=q.from>=from&&q.to<=to;
+  for(const row of rec.rows){
+   if(!wanted.includes(row?.kind))continue;
+   const day=savedRowDay(row);
+   if(day?(day<from||day>to):!inside)continue;
+   if(!day)undated++;
+   const key=savedRowKey(row);
+   if(!byKey.has(key)){byKey.set(key,{...row});listCount++;}
+   if(byKey.size>=MAX_SEARCH_ROWS)break;
+  }
+ }
+ await readScopeXmlRows(db,scope,row=>{
+  if(byKey.size>=MAX_SEARCH_ROWS||!wanted.includes(row.kind))return;
+  const day=savedRowDay(row);if(!day||day<from||day>to)return;
+  const key=savedRowKey(row);if(byKey.has(key))return;
+  byKey.set(key,row);xmlOnlyCount++;if(row.savedSource==='cloud')cloudCount++;
+ });
+ const rows=[...byKey.values()].sort((a,b)=>(savedRowDay(b)||'').localeCompare(savedRowDay(a)||''));
+ return {rows,listCount,xmlOnlyCount,cloudCount,undated,verifiedAt:verifiedAt||null,
+  coverage:verifiedAt&&!xmlOnlyCount?'tax_verified':verifiedAt?'tax_verified_plus_xml':'partial'};
+}
 async function clearForAccount(userId,mst=''){
  if(!userId||typeof userId!=='string')throw Error('Thiếu tài khoản để xóa XML cục bộ.');
  const detailPrefix='xmlmeta4|'+userId+'|'+(mst?mst+'|':'');
@@ -450,6 +533,6 @@ async function clearForAccount(userId,mst=''){
 function stats(){return {hits,misses,searchHits,searchMisses,memoryItems:memory.size,
  persistent:!!('indexedDB' in globalThis),retentionDays:RETENTION_DAYS}}
 window.AutoTaxInvoiceCache=Object.freeze({
- get,getXml,lookupXml,put,saveXml,putSearch,getSearch,getLatestSearch,verifiedTaxListAt,getCloudCursor,putCloudCursor,stats,identity,fingerprint,clearForAccount
+ get,getXml,lookupXml,put,saveXml,putSearch,getSearch,getLatestSearch,listSavedPeriod,verifiedTaxListAt,getCloudCursor,putCloudCursor,stats,identity,fingerprint,clearForAccount
 });
 })();

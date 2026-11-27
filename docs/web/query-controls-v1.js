@@ -117,15 +117,28 @@ function refresh(){
  $('atQueryRange').textContent=a&&b?a+' - '+b:'Chọn khoảng ngày';
  if($('atMstList').open)renderList();
 }
-// Display only a status returned by the future authenticated Cloud status
-// resolver. Unknown/unavailable is not a verified empty vault.
+// Cloud XML entitlement from the authenticated read-only resolver (AutoTaxCloudStatus).
+// MST package rights and browser storage choices are never used to infer Cloud rights.
 function cloudLabel(profile){
  const cloud=profile?.cloud_status;
  if(cloud?.code==='synced')return ['Đã đồng bộ Cloud','synced'];
  if(cloud?.code==='unsynced')return ['Chưa đồng bộ Cloud','unsynced'];
  if(cloud?.code==='grace')return ['Tự xoá Cloud sau 7 ngày','grace'];
  if(cloud?.code==='deleting')return ['Đang xoá Cloud','grace'];
- return ['Chưa xác minh Cloud','unknown'];
+ if(profile?.shared_readonly===true||profile?.source==='share'||profile?.source==='team')
+  return ['Cloud: không áp dụng cho hồ sơ chia sẻ','unknown'];
+ const status=profile?.mst?globalThis.AutoTaxCloudStatus?.peek?.(profile.mst):null;
+ if(!status)return ['Chưa xác minh Cloud','unknown'];
+ const until=Number.isSafeInteger(status.expiresAt)?new Intl.DateTimeFormat('vi-VN',{day:'2-digit',month:'2-digit',year:'numeric',timeZone:'Asia/Ho_Chi_Minh'}).format(status.expiresAt):'';
+ switch(status.state){
+  case 'active':return ['Có quyền Cloud'+(until?' đến '+until:''),'synced'];
+  case 'expired':return ['Cloud đã hết hạn'+(until?' ('+until+')':''),'grace'];
+  case 'revoked':return ['Quyền Cloud đã bị thu hồi','grace'];
+  case 'ineligible':return ['Có gói Cloud, cần cấp quyền gói MST','unsynced'];
+  case 'never_enrolled':return ['Chưa đăng ký Cloud','unsynced'];
+  case 'unavailable':return ['Cloud chưa hoạt động (hết hạn, thu hồi hoặc chưa đủ điều kiện)','grace'];
+  default:return ['Chưa kiểm tra được Cloud','unknown'];
+ }
 }
 function measureCloudListNames(){
  if(!$('atMstList').open)return;
@@ -160,6 +173,8 @@ function renderList(){
   strip.append(grant,cloud,actions);row.append(id,name,strip);target.append(row);
  }
  if(!filtered.length){const t=document.createElement('p');t.textContent='Không có hồ sơ MST.';target.append(t)}
+ // Only the visible personal rows are checked (max 10 per page, cached 5 minutes).
+ window.AutoTaxCloudStatus?.request(filtered.slice((page-1)*10,page*10).filter(p=>!borrowed(p)).map(p=>p.mst));
  requestAnimationFrame(measureCloudListNames);
  $('atMstPage').textContent=page+' / '+pages;$('atMstPrev').disabled=page===1;$('atMstNext').disabled=page===pages;
 }
@@ -430,6 +445,7 @@ function init(){
  $('atLedgerDateRange')?.addEventListener('click',()=>openRange('display'));
  $('atRangeApply').addEventListener('click',()=>setRange($('atRangeFrom').value,$('atRangeTo').value,true));
  document.addEventListener('autotax-query-profiles',refresh);
+ document.addEventListener('autotax-cloud-status',()=>{if($('atMstList').open)renderList()});
  document.addEventListener('autotax-tier-change',refresh);
  window.addEventListener('resize',()=>{measureMstMarquee();measureCloudListNames()},{passive:true});
  if(window.ResizeObserver){const observer=new ResizeObserver(measureMstMarquee);observer.observe($('atSelectedMstClip'));observer.observe($('atSelectedMstText'));}

@@ -76,9 +76,10 @@ Workers Builds settings for `tp-office-origin` (Settings → Build):
 
 `keep_vars: true` keeps dashboard variables such as `TP_SUPABASE_PUBLISHABLE_KEY`; secrets
 (`TP_ORIGIN_TOKEN`, optional `TP_SUPABASE_AUTH_ADMIN_KEY`) are never part of a deploy.
-`/tp/vendor/*` is served with `public, max-age=31536000, immutable` by the origin; the gateway
-currently overrides every response with `no-store`, so browsers re-download the libraries until
-the gateway passes the origin's Cache-Control for `/tp/vendor/*`.
+`/tp/vendor/*` is served with `public, max-age=31536000, immutable` by the origin and the gateway
+keeps that header for those pinned files only; every other TP response is `no-store`.
+The gateway (AutoTax account) is deployed separately:
+`wrangler deploy --config cloudflare/tp-standalone/wrangler.gateway.jsonc` (keeps its secret and `TP_UPSTREAM_URL`).
 
 Local check before deploying:
 `node cloudflare/tp-standalone/build.mjs && node --test cloudflare/tp-standalone/standalone.test.mjs` and

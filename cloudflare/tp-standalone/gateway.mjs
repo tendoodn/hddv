@@ -36,7 +36,11 @@ export default {
     const response = await fetch(new Request(forwarded, {headers, redirect:'manual'}));
     const outputHeaders = new Headers(response.headers);
     outputHeaders.delete('Set-Cookie');
-    outputHeaders.set('Cache-Control','no-store');
+    // Pinned scanner libraries (versioned names, SHA-256 checked at build) keep the
+    // origin's immutable cache; every other TP response stays no-store.
+    const pinned = source.pathname.startsWith('/tp/vendor/') && response.ok &&
+      /\bimmutable\b/.test(response.headers.get('Cache-Control') || '');
+    if (!pinned) outputHeaders.set('Cache-Control','no-store');
     outputHeaders.set('X-TP-Deployment','standalone');
     const location = outputHeaders.get('Location');
     if (location) {

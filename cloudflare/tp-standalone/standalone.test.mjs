@@ -49,6 +49,13 @@ test('the gateway forwards only TP routes and hides the upstream from the browse
   const config = await gateway.fetch(new Request(publicOrigin+'/tp/config.js'),env);
   assert.match(await config.text(),/r2Enabled: true/);
   assert.equal(config.headers.get('Cache-Control'),'no-store');
+  const vendor = await gateway.fetch(new Request(publicOrigin+'/tp/vendor/SHA256SUMS.json'),env);
+  assert.equal(vendor.status,200);
+  assert.equal(vendor.headers.get('Cache-Control'),'public, max-age=31536000, immutable');
+  assert.match(vendor.headers.get('Content-Security-Policy'),/wasm-unsafe-eval/);
+  const missingVendor = await gateway.fetch(new Request(publicOrigin+'/tp/vendor/missing.js'),env);
+  assert.equal(missingVendor.status,404);
+  assert.equal(missingVendor.headers.get('Cache-Control'),'no-store');
   assert.equal((await origin.fetch(new Request(upstream+'/tp/'),env)).status,404);
 });
 

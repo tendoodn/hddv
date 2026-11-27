@@ -1043,39 +1043,37 @@ function cloudXml(scope=localSearchScope(currentSearchMst()||govtMst)){
  if(cloudXmlProduction()){
   // The rollout marker persists after Cloud entitlement revocation.
   // The Worker always checks the live entitlement before serving XML.
+  // One Cloud package covers every personal MST granted for use (not only the MST it was bought from).
   const rollout=account?.app_metadata?.autotax_cloud_xml_msts;
-  if(scope.userId!==account?.id||!Array.isArray(rollout)||!rollout.includes(scope.mst))return null;
+  if(scope.userId!==account?.id||!Array.isArray(rollout)||!rollout.length||
+     (!rollout.includes(scope.mst)&&!(profileAllowedMsts.includes(scope.mst)&&!sharedAllowedMsts.includes(scope.mst))))return null;
  }else if(!cloudXmlStaging())return null;
  if(!window.AutoTaxCloudXml)throw Error('Chưa tải được bộ đồng bộ XML Cloud.');
  return window.AutoTaxCloudXml;
 }
-const cloudXmlSourceKey=userId=>'autotax-cloud-xml-source-v1:'+userId;
+// No chooser: Cloud accounts read Cloud first, accounts without Cloud read the device store.
 function prioritizesCloudXml(scope){
- try{return !!scope.userId&&localStorage.getItem(cloudXmlSourceKey(scope.userId))==='cloud';}
- catch{return false;}
+ if(!scope?.userId||!cloudXml(scope))return false;
+ const status=window.AutoTaxCloudStatus?.peek(scope.mst);
+ if(!status)window.AutoTaxCloudStatus?.request([scope.mst]);
+ return status?.state==='active';
 }
 function initCloudXmlSource(){
- const field=$('cloudXmlSourceField'),select=$('cloudXmlSource');
- if(!field||!select||!window.AutoTaxCloudXml||(!cloudXmlProduction()&&!cloudXmlStaging()))return;
+ const field=$('cloudXmlSourceField');
+ if(!field||!window.AutoTaxCloudXml||(!cloudXmlProduction()&&!cloudXmlStaging()))return;
  const refresh=()=>{
   const scope=localSearchScope(currentSearchMst());
-  field.hidden=!cloudXml(scope)||!scope.userId||selectedMode!=='mst'||!profileAllowedMsts.includes(scope.mst)||sharedAllowedMsts.includes(scope.mst);
-  select.disabled=busy;
-  select.value=prioritizesCloudXml(scope)?'cloud':'local';
   renderCloudRestoreStatus(scope);
+  field.hidden=$('cloudXmlRestoreStatus')?.hidden!==false;
+  if(cloudXml(scope)&&selectedMode==='mst')window.AutoTaxCloudStatus?.request([scope.mst]);
  };
- select.addEventListener('change',()=>{
-  if(field.hidden||busy||!account?.id)return;
-  try{localStorage.setItem(cloudXmlSourceKey(account.id),select.value==='cloud'?'cloud':'local');}
-  catch{refresh();}
- });
- for(const event of ['autotax-web-user-ready','autotax-plan-status','autotax-lite-busy'])document.addEventListener(event,refresh);
+ for(const event of ['autotax-web-user-ready','autotax-plan-status','autotax-lite-busy','autotax-cloud-status'])document.addEventListener(event,refresh);
  for(const input of [$('mstFree'),$('mst')].filter(Boolean))input.addEventListener('change',refresh);
  window.addEventListener('online',()=>warmCloudXml(true));
  refresh();
 }
 // CLOUD-WEB-BEFORE-R138 — saved invoices for the selected period.
-// 0 Tax-portal requests, no quota use, no Tax password/CAPTCHA. Live search stays on "Tìm kiếm".
+// 0 Tax-portal requests, no quota use, no Tax password/CAPTCHA. Live search stays on "Tra cứu".
 let resultsOrigin={kind:'',key:''},savedPeriodSeq=0,savedPeriodTimer=0;
 const savedPeriodKey=(scope,from,to,kinds)=>JSON.stringify([scope.userId,scope.mst,from,to,[...kinds].sort(),selectedMode]);
 const vnStamp=ms=>new Intl.DateTimeFormat('vi-VN',{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Ho_Chi_Minh'}).format(ms);
@@ -1102,7 +1100,7 @@ async function showSavedPeriod(reason='period',seq=++savedPeriodSeq){
   savedPeriodKey(localSearchScope(mst),from,to,selected('kind'))===key&&detailEpoch===epoch;
  const saved=await cache.listSavedPeriod(scope,{from,to,kinds,mode});
  if(!current())return false;
- if(!saved){show('Bộ nhớ trên trình duyệt này không khả dụng. Bấm Tìm kiếm để lấy danh sách từ cổng Thuế.');return false;}
+ if(!saved){show('Bộ nhớ trên trình duyệt này không khả dụng. Bấm Tra cứu để lấy danh sách từ cổng Thuế.');return false;}
  ++detailEpoch;pendingDetails.clear();details.clear();
  rows=saved.rows.map(r=>({...r}));
  searchedBothKinds=kinds.includes('purchase')&&kinds.includes('sold');
@@ -1115,7 +1113,7 @@ async function showSavedPeriod(reason='period',seq=++savedPeriodSeq){
  if(saved.xmlOnlyCount)parts.push(saved.xmlOnlyCount+' hóa đơn chỉ có XML đã lưu'+(saved.cloudCount?' ('+saved.cloudCount+' từ Cloud)':'')+'.');
  if(saved.verifiedAt)parts.push('Đã đối chiếu danh sách với cổng Thuế lúc '+vnStamp(saved.verifiedAt)+'.');
  else if(rows.length)parts.push('Đây là phần đã lưu, có thể chưa đủ cả kỳ.');
- parts.push('Bấm Tìm kiếm để lấy danh sách mới từ cổng Thuế.');
+ parts.push('Bấm Tra cứu để lấy danh sách mới từ cổng Thuế.');
  show(parts.join(' '),true);
  window.AutoTaxSavedPeriodTiming={reason,ms:Math.round(performance.now()-started),rows:rows.length,taxRequests:0};
  // The epoch change cancels an older restore run; start a fresh one for this scope.
@@ -1124,7 +1122,7 @@ async function showSavedPeriod(reason='period',seq=++savedPeriodSeq){
  return true;
 }
 // Real Cloud XML entitlement per MST (read-only RPC). Unknown is never shown as "synced".
-window.AutoTaxCloudStatus=(()=>{
+window.AutoTaxCloudStatus=window.AutoTaxCloudStatus||(()=>{
  const cache=new Map(),TTL=5*60000,ERROR_TTL=60000;let inflight=null,owner='',missingRpc=false;
  const fresh=entry=>entry&&Date.now()-entry.at<(entry.state==='unknown'?ERROR_TTL:TTL);
  const reset=()=>{if(owner!==(account?.id||'')){cache.clear();owner=account?.id||'';missingRpc=false;}};
@@ -1170,6 +1168,7 @@ function renderCloudRestoreStatus(scope){
  const message=eligible&&cloudRestoreRun?.key===cloudRestoreKey(scope)?cloudRestoreRun.status:'';
  if(label.textContent!==message)label.textContent=message;
  label.hidden=!message;
+ const field=document.getElementById('cloudXmlSourceField');if(field)field.hidden=!message;
 }
 const cloudSession=async()=> (await client.auth.getSession()).data?.session;
 function warmCloudXml(reconnected=false){
@@ -1791,7 +1790,7 @@ function init(){
   gatewayRegion=GATEWAY_REGIONS[(GATEWAY_REGIONS.indexOf(gatewayRegion)+1)%GATEWAY_REGIONS.length];
   $('captchaStatus').textContent='Đang thử kết nối qua tuyến máy chủ khác…';
   const ok=await getCaptcha();
-  if(ok)show('Đã lấy CAPTCHA thành công. Nhấn Tìm kiếm hóa đơn để tiếp tục.',true);
+  if(ok)show('Đã lấy CAPTCHA thành công. Nhấn Tra cứu để tiếp tục.',true);
  });
  $('mstFree').addEventListener('input',()=>{
   if(govtToken&&currentSearchMst()!==govtMst)clearGov();

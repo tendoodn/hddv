@@ -9,7 +9,10 @@ export default {
     }
     const upstream = new URL(request.url);
     const path = upstream.pathname;
-    if (path !== '/tp' && !path.startsWith('/tp/')) return new Response(null, {status: 404});
+    const pdfRoute=path==='/pdf'||path.startsWith('/pdf/');
+    if (path !== '/tp' && !path.startsWith('/tp/') && !pdfRoute) return new Response(null, {status: 404});
+    if (/^\/tp\/(?:pdf-nhanh|pdfnhanh)(?:\/|$)/.test(path)) return new Response(null,{status:404,headers:{'Cache-Control':'no-store'}});
+    if (path==='/pdf') return new Response(null,{status:308,headers:{Location:'/pdf/'+upstream.search,'Cache-Control':'no-store'}});
     if (path === '/tp') return new Response(null, {
       status: 308,
       headers: {Location: '/tp/' + upstream.search, 'Cache-Control': 'no-store'}
@@ -39,7 +42,7 @@ export default {
     const headers = new Headers(asset.headers);
     for (const [name, value] of Object.entries(security)) headers.set(name, value);
     // PDF nhanh is shown inside the TP page (same-origin frame); everything else stays unframeable.
-    if (path.startsWith('/tp/pdf-nhanh/')) {
+    if (pdfRoute) {
       headers.set('Content-Security-Policy', security['Content-Security-Policy'].replace("frame-ancestors 'none'", "frame-ancestors 'self'"));
     }
     // Pinned, integrity-checked scanner libraries (docs/tp/vendor/SHA256SUMS.json):

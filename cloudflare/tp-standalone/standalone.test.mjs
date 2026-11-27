@@ -57,7 +57,10 @@ test('the gateway forwards only TP routes and hides the upstream from the browse
   assert.equal(missingVendor.status,404);
   assert.equal(missingVendor.headers.get('Cache-Control'),'no-store');
   assert.match(page.headers.get('Content-Security-Policy'),/frame-ancestors 'none'/,'TP pages cannot be framed');
-  const quick = await gateway.fetch(new Request(publicOrigin+'/tp/pdf-nhanh/'),env);
+  assert.equal((await gateway.fetch(new Request(publicOrigin+'/tp/pdf-nhanh/'),env)).status,404);
+  assert.equal((await gateway.fetch(new Request(publicOrigin+'/tp/pdfnhanh/'),env)).status,404);
+  // /pdf is served by Pages in production; test identical generated asset in origin.
+  const quick = await origin.fetch(new Request(upstream+'/pdf/',{headers:{'X-TP-Origin-Token':env.TP_ORIGIN_TOKEN}}),env);
   assert.equal(quick.status,200);
   assert.match(await quick.text(),/PDF nhanh \| TP Office/);
   assert.match(quick.headers.get('Content-Security-Policy'),/frame-ancestors 'self'/,'PDF nhanh only inside TP (same origin)');

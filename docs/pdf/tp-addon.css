@@ -6,10 +6,3 @@
 .tp-banner .muted{margin:0}
 .tp-cv-note{display:block;width:100%;color:#0f6b3a;font-size:12px}
 .tp-cv-note.warn{color:#9a5b00}
-button.tp-cv{background:#0f6b3a}
-/* Classes used by the shared TP scan dialog (/tp/comparison.js). */
-dialog .small-note{color:#64748b;font-size:13px}
-dialog .dialog-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-dialog .btn.sm{padding:8px 12px;font-size:13px;background:#e7effb;color:#15529e}
-dialog .btn.sm.primary{background:#1659b8;color:#fff}
-dialog .btn.sm.ghost{background:transparent;color:#334155;border:1px solid #cbd5e1}

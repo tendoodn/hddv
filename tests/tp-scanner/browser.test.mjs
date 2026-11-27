@@ -295,11 +295,12 @@ try{
  // 13. PDF nhanh: the /pdf page rebuilt for TP, with OpenCV and local libraries only.
  const qctx=await browser.newContext({acceptDownloads:true,viewport:{width:1280,height:900}});const q=await qctx.newPage();watch(q);
  const external=[];q.on('request',r=>{const u=r.url();if(!u.startsWith(url)&&!/^(blob|data):/.test(u))external.push(u)});
- const qresp=await q.goto(url+'/tp/pdf-nhanh/');
+ await q.addInitScript(()=>{window.__scanCount={detect:0,scan:0};const send=Worker.prototype.postMessage;Worker.prototype.postMessage=function(message,...args){if(message?.op in window.__scanCount)window.__scanCount[message.op]++;return send.call(this,message,...args)}});
+ const qresp=await q.goto(url+'/pdf/');
  const qcsp=qresp.headers()['content-security-policy']||'';
  check('PDF nhanh: same TP CSP, framable only by TP (same origin)',qresp.status()===200&&/script-src 'self'/.test(qcsp)&&/frame-ancestors 'self'/.test(qcsp)&&!/'unsafe-eval'|'unsafe-inline' 'self' https:\/\/esm/.test(qcsp),qcsp);
  await q.waitForSelector('.tp-banner');
- check('PDF nhanh: banner, OpenCV toggle and signature state',/OpenCV\.js 4\.12\.0/.test(await q.locator('.tp-banner').innerText())&&await q.locator('#tpAuto').isChecked()&&await q.locator('#tpSign').isDisabled());
+ check('PDF nhanh: banner, OpenCV toggle and signature state',/OpenCV\.js 4\.12\.0/.test(await q.locator('.tp-banner').innerText())&&await q.locator('#tpAuto').count()===0&&await q.locator('#tpSign').isDisabled());
  await q.click('#ccMode');
  // Per-face inputs (the /pdf "Chọn ảnh" buttons) go through changeImage.
  await q.locator('#profiles .cccd-face input[type=file]').nth(0).setInputFiles(join(fixtures,'front_rot180_tilt.jpg'));
@@ -313,22 +314,22 @@ try{
  const [qd]=await Promise.all([q.waitForEvent('download'),q.getByRole('button',{name:'Tải PDF hồ sơ này'}).click()]);
  const qbuf=readFileSync(await qd.path());
  check('PDF nhanh: CCCD PDF exported by the /pdf code, ≤ 600 KB',qd.suggestedFilename()==='01nguyenvanmauthu.pdf'&&qbuf.subarray(0,5).toString()==='%PDF-'&&qbuf.length<=BUDGET,{name:qd.suggestedFilename(),bytes:qbuf.length});
- await q.locator('.cccd-face').first().getByRole('button',{name:'✨ OpenCV'}).click();
- const qdlg=q.locator('dialog[open][aria-label="OpenCV — mặt trước"]');await qdlg.waitFor();
- await q.waitForFunction(()=>/Đã nhận diện 4 góc|Chưa thấy rõ mép/.test(document.querySelector('dialog[open] [role=status]')?.textContent||''),null,{timeout:60000});
- await qdlg.getByRole('button',{name:'Cắt và xem trước'}).click();
- await q.waitForFunction(()=>{const d=document.querySelector('dialog[open]');return d&&!d.hasAttribute('aria-busy')&&/Vùng ngày/.test(d.querySelector('ul')?.textContent||'')},null,{timeout:60000});
- await qdlg.getByRole('button',{name:'Dùng ảnh này'}).click();
- await q.waitForFunction(()=>/chỉnh tay/.test(document.querySelector('.cccd-face .tp-cv-note')?.textContent||''));
- await q.locator('.cccd-face').first().getByRole('button',{name:'↺ Ảnh gốc'}).click();
- const undone=await q.evaluate(async()=>{const im=await loadImg(records[0].images[0].data);return {w:im.naturalWidth,h:im.naturalHeight,note:document.querySelector('.cccd-face .tp-cv-note')?.textContent}});
- check('PDF nhanh: manual OpenCV dialog and undo to the original photo',undone.w===truth.photos.front_rot180_tilt.size[0]&&undone.h===truth.photos.front_rot180_tilt.size[1]&&/ảnh gốc/.test(undone.note),undone);
+ check('No manual crop/editor or undo, both rotate controls present',await q.getByRole('button',{name:/Chọn vùng cắt|✨ OpenCV|Ảnh gốc/}).count()===0&&await q.getByRole('button',{name:/Xoay trái 90/}).count()===2&&await q.getByRole('button',{name:/Xoay phải 90/}).count()===2);
+ const initial=await q.evaluate(()=>({count:{...window.__scanCount},urls:records[0].images.map(o=>o.data)}));
+ await q.locator('.cccd-face .image-drag-overlay').first().dragTo(q.locator('.cccd-face').nth(1));
+ await q.waitForFunction(u=>records[0].images[0].data===u[1]&&records[0].images[1].data===u[0],initial.urls);
+ await q.getByRole('button',{name:/Xoay trái 90/}).first().click();
+ await q.waitForFunction(()=>records[0].images[0].rotationApplied===270);
+ check('Swapping and rotating never scans again',await q.evaluate(c=>window.__scanCount.detect===c.detect&&window.__scanCount.scan===c.scan,initial.count));
+ await q.locator('#profiles .cccd-face input[type=file]').first().setInputFiles(join(fixtures,'front_flat.jpg'));
+ await q.waitForFunction(c=>window.__scanCount.scan===c.scan+1&&/OpenCV đã nắn thẳng/.test(document.querySelector('.cccd-face .tp-cv-note')?.textContent||''),initial.count,{timeout:120000});
+ check('Replacing a CCCD image runs OpenCV exactly once',await q.evaluate(c=>window.__scanCount.detect===c.detect+1&&window.__scanCount.scan===c.scan+1,initial.count));
  await q.click('#docMode');
  // "Chọn nhiều tờ" adds a new record through addRecord.
  await q.setInputFiles('#batch',[join(fixtures,'gpkd_photo.jpg')]);
- await q.waitForFunction(()=>/OpenCV đã nắn thẳng/.test(document.querySelector('.doc-pages .tp-cv-note')?.textContent||''),null,{timeout:120000});
+ await q.waitForFunction(()=>!!records.at(-1)?.images[0]?.data,null,{timeout:120000});
  const page1=await q.evaluate(async()=>{const im=await loadImg(records.at(-1).images[0].data);return {w:im.naturalWidth,h:im.naturalHeight}});
- check('PDF nhanh: document photo straightened (A4 proportion)',Math.abs(page1.w/page1.h-1240/1754)<0.03,page1);
+ check('PDF nhanh: document photo remains as uploaded (only CCCD auto-scans)',page1.w>0&&page1.h>0&&await q.evaluate(c=>window.__scanCount.detect===c.detect+1&&window.__scanCount.scan===c.scan+1,initial.count),page1);
  const [qd2]=await Promise.all([q.waitForEvent('download'),q.getByRole('button',{name:'Tải PDF hồ sơ này'}).last().click()]);
  const qbuf2=readFileSync(await qd2.path());
  check('PDF nhanh: document PDF ≤ 600 KB',qbuf2.subarray(0,5).toString()==='%PDF-'&&qbuf2.length<=BUDGET,{bytes:qbuf2.length});
@@ -363,9 +364,10 @@ try{
   await u.click('#sideNav [data-view="pdfnhanh"]');
   const frame=u.frameLocator('iframe.pdf-nhanh-frame');
   await frame.locator('.tp-banner').waitFor({timeout:30000});
-  await u.waitForFunction(()=>{const f=document.querySelector('iframe.pdf-nhanh-frame');return f&&f.contentWindow.document.getElementById('tpSign')?.checked},null,{timeout:20000});
-  const qf=u.frames().find(f=>f.url().includes('/tp/pdf-nhanh/'));
-  check('PDF nhanh tab: TP page frames /tp/pdf-nhanh/, member signature ticked',!!qf&&await qf.evaluate(()=>SIGN.startsWith('blob:')&&/chữ ký đối chiếu của bạn/.test(document.getElementById('tpSignNote').textContent)));
+  await u.waitForFunction(()=>{const f=document.querySelector('iframe.pdf-nhanh-frame');const box=f?.contentWindow.document.getElementById('tpSign');return box&&!box.disabled&&!box.checked},null,{timeout:20000});
+  const qf=u.frames().find(f=>f.url().includes('/pdf/'));
+  await frame.locator('#tpSign').check();
+  check('PDF nhanh tab: TP page frames /pdf/, member signature ticked',!!qf&&await qf.evaluate(()=>SIGN.startsWith('blob:')&&/chữ ký đối chiếu của bạn/.test(document.getElementById('tpSignNote').textContent)));
   await qf.click('#ccMode');
   await qf.locator('#profiles .cccd-face input[type=file]').nth(0).setInputFiles(join(fixtures,'front_flat.jpg'));
   await qf.waitForFunction(()=>/OpenCV đã nắn thẳng/.test(document.querySelector('.cccd-face .tp-cv-note')?.textContent||''),null,{timeout:120000});

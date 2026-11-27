@@ -1,6 +1,6 @@
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.57.4?bundle';
 import {initialize as initializeEngine,expiry as calculateExpiry,debt as calculateDebt,daysBetween} from '/tp/engine.js';
-import {customerGroups,customerOrder,customerMatches,customerIds} from '/tp/customers.js?v=1';
+import {customerGroups,customerMatches,customerIds} from '/tp/customers.js?v=1';
 import {createDocumentManager} from '/tp/documents.js?v=scan10';
 import {createSignatureStore} from '/tp/signature.js?v=scan4';
 import {createSettings} from '/tp/settings.js?v=scan6';
@@ -201,12 +201,25 @@ async function findCustomer(){
  const generation=++lookupGeneration,userId=state.user.id,groupId=state.group.id;
  lookupRows=[];results.replaceChildren();$('customerFind').disabled=true;status.textContent='Đang tìm khách hàng…';
  try{
-  let query=state.db.from('tp_records').select('id,group_id,created_by,created_at,buyer_name,phone,cccd,mst,product,status').eq('group_id',groupId);
-  query=validCccd(q)?query.or('cccd.eq.'+q+',mst.eq.'+q):query.eq('mst',q);
-  const {data,error}=await query.order('created_at',{ascending:true}).order('id',{ascending:true}).limit(1);
-  if(generation!==lookupGeneration||!$('recordDialog').open||state.user?.id!==userId||state.group?.id!==groupId)return;
-  if(error)throw error;
-  lookupRows=(data||[]).filter(r=>r.group_id===groupId&&(isLeader()||r.created_by===userId)&&customerMatches(r,[q])).sort(customerOrder).slice(0,1);
+  const visible=r=>r.group_id===groupId&&(isLeader()||r.created_by===userId);
+  const pool=new Map(state.records.filter(visible).map(r=>[r.id,r]));
+  const ids=new Set([q]),queried=new Set();
+  // Follow identifiers already linked by historical registrations, including records outside the loaded list.
+  while(true){
+   const linked=customerGroups([...pool.values()]).find(g=>g.ids.some(v=>ids.has(v)));
+   for(const v of linked?.ids||[])ids.add(v);
+   const next=[...ids].filter(v=>!queried.has(v)&&(validMst(v)||validCccd(v))).slice(0,20);
+   if(!next.length)break;
+   if(queried.size>=100)throw Error('Cần đối chiếu mã định danh');
+   next.forEach(v=>queried.add(v));
+   const clauses=next.flatMap(v=>['cccd.eq.'+v,'mst.eq.'+v]);
+   const {data,error}=await state.db.from('tp_records').select('id,group_id,created_by,created_at,buyer_name,phone,cccd,mst,product,status').eq('group_id',groupId).or(clauses.join(',')).order('created_at',{ascending:true}).order('id',{ascending:true}).limit(2000);
+   if(generation!==lookupGeneration||!$('recordDialog').open||state.user?.id!==userId||state.group?.id!==groupId)return;
+   if(error)throw error;
+   for(const r of data||[])if(visible(r)&&customerMatches(r,next)){pool.set(r.id,r);customerIds(r).forEach(v=>ids.add(v))}
+  }
+  const linked=customerGroups([...pool.values()]).find(g=>g.ids.includes(q));
+  lookupRows=linked?[linked.root]:[];
   status.textContent=lookupRows.length?'Đã tìm thấy hồ sơ gốc. Chọn để đăng ký thêm gói.':'Không tìm thấy hồ sơ thuộc quyền xem. Có thể nhập thông tin mới.';
   results.innerHTML=lookupRows.map((r,i)=>'<button type="button" class="customer-result" data-customer-index="'+i+'"><b>'+E(r.buyer_name)+'</b><span>'+E(r.phone)+' · '+E(services[r.product]||r.product)+' · '+D(r.created_at)+'</span><small>MST: '+E(r.mst||'—')+' · CCCD: '+E(r.cccd?'••••'+r.cccd.slice(-4):'—')+'</small></button>').join('');
  }catch{if(generation===lookupGeneration)status.textContent='Không tìm được khách hàng. Vui lòng thử lại.'}
@@ -300,15 +313,15 @@ async function saveRecord(ev){
   }
   if(record?.status==='connected')payload.connected_at=get('connected_at')||record.connected_at;
  }else if(!id){payload.paid_amount=0}
- if(!id)Object.assign(payload,{group_id:state.group.id,created_by:state.user.id,status:'pending',customer_source_id:reuseCustomer?.id||null});
+ if(!id){Object.assign(payload,{group_id:state.group.id,created_by:state.user.id,status:'pending'});if(reuseCustomer)payload.customer_source_id=reuseCustomer.id}
  const button=$('saveRecord');button.disabled=true;recordSaving=true;
  try{
   if(!id&&!reuseCustomer){
    const ids=customerIds(payload),clauses=ids.flatMap(v=>['cccd.eq.'+v,'mst.eq.'+v]);
-   const existing=await state.db.from('tp_records').select('id').eq('group_id',state.group.id).or(clauses.join(',')).limit(1);
+   const existing=await state.db.from('tp_records').select('id,cccd,mst').eq('group_id',state.group.id).or(clauses.join(',')).limit(1);
    if(existing.error)throw existing.error;
    if(existing.data?.length){
-    $('customerQuery').value=payload.cccd||payload.mst;
+    $('customerQuery').value=ids.find(v=>customerMatches(existing.data[0],[v]))||ids[0];
     await findCustomer();
     return toast('Khách hàng đã có hồ sơ. Hãy chọn hồ sơ gốc để thêm gói, không tạo khách hàng trùng.',true);
    }
@@ -323,7 +336,7 @@ async function saveRecord(ev){
   $('recordDialog').close();
   await reload();
   toast(uploadError?'Hồ sơ đã lưu. '+uploadError:id?'Đã cập nhật hồ sơ.':'Đã gửi hồ sơ chờ đấu nối.',Boolean(uploadError));
- }catch(error){if(error?.code==='23505')toast('Mã CCCD hoặc MST đã có hồ sơ. Hãy tìm khách hàng cũ hoặc liên hệ trưởng nhóm.',true);else fail(error)}
+ }catch(error){if(error?.code==='23505')toast('Mã CCCD hoặc MST đã có hồ sơ. Hãy tìm khách hàng cũ hoặc liên hệ trưởng nhóm.',true);else if(error?.code==='PGRST204'&&reuseCustomer)toast('Chưa cập nhật cơ sở dữ liệu TP để thêm gói khách hàng cũ.',true);else fail(error)}
  finally{recordSaving=false;button.disabled=false}
 }
 function confirmBox(title,body,action){$('confirmTitle').textContent=title;$('confirmText').textContent=body;confirmAction=action;$('confirmDialog').showModal()}
@@ -450,7 +463,7 @@ function bind(){
  $('pageBody').addEventListener('submit',ev=>{if(ev.target.id==='createGroupForm')makeGroup(ev);if(ev.target.id==='inviteForm')makeInvite(ev)});
  $('recordForm').addEventListener('submit',saveRecord);
  $('customerFind').addEventListener('click',()=>{if(!recordSaving)void findCustomer()});
- $('customerQuery').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();void findCustomer()}});
+ $('customerQuery').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();if(!recordSaving)void findCustomer()}});
  $('customerResults').addEventListener('click',e=>{const b=e.target.closest('[data-customer-index]');if(b&&!recordSaving)void selectCustomer(Number(b.dataset.customerIndex))});
  $('recordForm').addEventListener('input',e=>{if(['cccd','mst'].includes(e.target.name)&&reuseCustomer)clearCustomerReuse()});
  $('recordDialog').addEventListener('close',()=>{resetCustomerLookup();$('saveRecord').disabled=false});

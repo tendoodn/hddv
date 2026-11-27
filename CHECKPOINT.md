@@ -2,6 +2,13 @@
 
 Cập nhật cuối mỗi phiên phát triển: đã làm gì, đang vướng gì, bước tiếp theo, kết quả kiểm thử và commit đã xác nhận trên remote.
 
+## 2026-11-27 UTC — Cloud Worker staging deployment (ChatGPT)
+
+- Source deployed: `264c4128f15ac1a7b0fc965fbc2481120d8a7f7a` (Claude reported Worker 82/82; this session did not rerun Node tests). Cloudflare account AutoTax, staging deployment `fa0433f6a5f14ea9b4a5787455703e8b`, API upload success, handlers fetch/scheduled. D1 staging `99ca8474-369d-46b5-95d3-91cdb46cc4d1`: applied 012-revision-meta.sql; verified all six columns; issue_day already present. Catalog/meta and CLOUD_ENABLED/eligibility staging-approved; original private R2, D1, grant and validator bindings retained. Cron 17 3 * * * confirmed; purge disabled.
+- BLOCKED for staging end-to-end: no authenticated staging test session or safe access to staging service-role secret (connector exposes publishable keys only). No test MST created/deleted and no customer data touched. No production deploy; live CLOUD_ENABLED remains production-approved. Production D1 read-only verification: revision_meta present, 15/15 revisions lack issue_day. No production backfill, production purge, web E2E or R138 attempted.
+- New review blockers before production: purge.mjs selects/deletes 500 keys per SQL batch (up to 504 bound params; D1 limit 100, https://developers.cloudflare.com/d1/platform/limits/); readMeta in worker.mjs may bind 102 params for full 100-item manifest. Chunk or reduce to <=96 keys for purge and <=98 identities for metadata; add boundary tests. Purge RPC due list is a read, not an atomic claim; regrant between due-list read and destructive R2 deletion is not guarded. Resolve and test concurrent regrant, and verify retry after partial deletion. Do not enable production purge absent explicit owner approval.
+- Next: owner/Codex securely provision staging secret and test session; fix above risks and verify upload/meta/manifest and synthetic expired MST purge, then deploy production with CLOUD_ENABLED=production-approved, catalog/meta production-approved, purge disabled. Backfill and verify site before R138. Receipt in backup ai-memory-sync.
+
 ## 2026-11-28 — Cloud: lưu trạng thái + ngày ký, catalog production, tác vụ xoá 7 ngày (Claude)
 
 - Đã làm (mã + dữ liệu):

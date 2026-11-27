@@ -943,7 +943,13 @@ async function search(e,{forceXml=false}={}){
   };
   let result;
   const portalStarted=timingNow();
-  try{
+  // Owner 28/11: right after "Chọn", reuse its complete quick-scan list (≤5 min, same scope/period)
+  // instead of scanning the list again; only invoices without XML (red tag) are then downloaded.
+  const quick=!forceXml&&lastQuickScan&&lastQuickScan.key===savedPeriodKey(cacheScope,start,end,cacheQuery.kinds)&&
+   lastQuickScan.forms===JSON.stringify([...cacheQuery.forms].sort())&&Date.now()-lastQuickScan.at<5*60000?lastQuickScan:null;
+  lastQuickScan=null;
+  if(quick)result={rows:quick.rows.map(row=>({...row})),skipped:[],listComplete:true,reusedQuickScan:true};
+  else try{
    result=await HDDT.search({tuNgay:vn(start),denNgay:vn(end),
     kinds:cacheQuery.kinds,forms:cacheQuery.forms,shouldStop:()=>stopped,
     onBatch,onProgress:p=>progress(p.label+' · '+p.count+' hóa đơn'),
@@ -1156,7 +1162,7 @@ async function addCloudPlaceholders(scope,{from,to,kinds},current){
 // yet with only symbol + number. Details are fetched only by "Tra cứu".
 const TAX_UNSYNCED='HĐ mới chưa đồng bộ từ TCT. Bấm Tra Cứu để tải lại';
 const TAX_SCAN_MS=20000,taxScanSignInTried=new Set();
-var taxScanNote=null;
+var taxScanNote=null,lastQuickScan=null;
 const PLACEHOLDER_FIELDS=['kind','form','khmshdon','khhdon','shdon','nbmst','nmmst'];
 async function addTaxPlaceholders(scope,{from,to,kinds},current){
  const cache=window.AutoTaxInvoiceCache,mst=scope.mst;
@@ -1178,6 +1184,8 @@ async function addTaxPlaceholders(scope,{from,to,kinds},current){
  const result=await HDDT.search({tuNgay:vn(from),denNgay:vn(to),kinds,forms,
   shouldStop:()=>!current()||Date.now()>deadline}).catch(()=>null);
  if(!result?.rows||!current())return;
+ if(!result.stopped&&result.listComplete===true&&!result.skipped?.length)
+  lastQuickScan={key:savedPeriodKey(scope,from,to,kinds),forms:JSON.stringify([...forms].sort()),at:Date.now(),rows:result.rows};
  const have=new Set(rows.map(cache.savedRowKey)),added=[];
  for(const row of result.rows){
   const key=cache.savedRowKey(row);if(have.has(key))continue;have.add(key);

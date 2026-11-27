@@ -1,5 +1,9 @@
 # Nhật ký AutoTax Cloud XML
 
+## 2026-11-27 · Thử lại khi ngắt giữa dữ liệu XML hoặc manifest
+
+- Web phân biệt phản hồi bị ngắt giữa chừng với nội dung sai. Khi có mạng lại, Web giữ XML đã xác minh, chỉ tải XML còn thiếu và cập nhật con trỏ khi hoàn tất trang. [Commit mã](https://github.com/tendoodn/hddv/commit/3c240d7bc29a11e085bdc170e50e6ee2f31ef651) · [Kết quả thử](TEST-RESULTS.md)
+
 ## 2026-11-27 · Tiếp tục khôi phục XML khi có mạng lại
 
 - Web pilot chờ khi offline và dùng lại con trỏ đã lưu khi kết nối trở lại. Giới hạn một lần thử sớm sau lỗi kết nối, giữ thời gian chờ với lỗi máy chủ và từ chối quyền. Đã xác minh 0 lượt Thuế trong phép thử Chromium có ngắt/nối mạng. [Commit mã](https://github.com/tendoodn/hddv/commit/65b82486bbc88ebc556b976f2d9a3f71c7df633a) · [Kết quả thử](TEST-RESULTS.md)

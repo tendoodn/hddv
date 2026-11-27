@@ -735,6 +735,39 @@ test('Cloud checkout only renders a QR from a verified order for the selected MS
     assert.throws(()=>response(rejected,'CLOUDXML30',scope.mst),/chưa xác nhận/);
 });
 
+test('Cloud plans appear on opening purchases and discard a previous MST response', async () => {
+  let scope = {userId:'fixture',mst:'0123456789'};
+  const eventHandlers = {};
+  const requests = [];
+  const elements = {
+    dashboard:{hidden:false}, cloudPackagePanel:{hidden:true}, cloudPackageSaleStatus:{hidden:true},
+    cloudPackageOffers:{children:[],replaceChildren(){this.children=[];}},
+  };
+  const childLocation = {origin:'https://preview.invalid'};
+  const parent = {location:childLocation, document:{addEventListener(){}}};
+  const code = customer.slice(customer.indexOf('let cloudOfferRequest='),customer.indexOf('async function buy('));
+  const refresh = runInNewContext(code+'\nrefreshCloudOffers',{
+    $:id=>elements[id],window:{parent,addEventListener(){}},location:childLocation,
+    document:{addEventListener:(name,listener)=>{eventHandlers[name]=listener;}},
+    cloudCheckoutEnabled:()=>true, activeCloudCheckoutScope:()=>scope,
+    rpc:(_name,args)=>new Promise(resolve=>requests.push({args,resolve})),
+    addText:(node,_tag,text)=>{const button={text,addEventListener(){}};node.children.push(button);return button;},
+    vnMoney:String,
+  });
+  eventHandlers['autotax:account-panel-change']({detail:{panel:'account'}});
+  assert.equal(requests.length,1);
+  scope = {...scope,mst:'9876543210'};
+  const current = refresh();
+  assert.equal(requests.length,2);
+  requests[0].resolve([{code:'CLOUDXML30',days:30,priceVnd:10000}]);
+  await Promise.resolve();
+  assert.equal(elements.cloudPackageOffers.children.length,0);
+  requests[1].resolve([{code:'CLOUDXML30',days:30,priceVnd:10000},{code:'CLOUDXML365',days:365,priceVnd:79000}]);
+  await current;
+  assert.deepEqual(elements.cloudPackageOffers.children.map(x=>x.text),['10000 / 30 ngày','79000 / 365 ngày']);
+  assert.equal(elements.cloudPackageSaleStatus.hidden,true);
+});
+
 test('Web Cloud catalog keeps period coverage unknown while paging sparse or historical results', async () => {
   const identity = JSON.stringify(['purchase','hddt','1','C26TAA','00000123','0987654321',scope.mst]);
   const entry = {seq:7,identity,revision:1,sha256:digest,issueDay:'2026-11-25'};

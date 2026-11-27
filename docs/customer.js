@@ -522,17 +522,28 @@ function cloudCheckoutResponse(value,packageCode,mst){
  qr.searchParams.set('accountName',String(p.account_name||'').slice(0,100));
  return {success:true,order:{order_id:value.order_id,amount_vnd:p.amount_vnd},payment:{...p,bank_name:p.bank_code,qr_url:qr.href}};
 }
-let cloudOfferRequest=0;
-const cloudPackageLoad=$('cloudPackageLoad');
-if(cloudCheckoutEnabled()&&cloudPackageLoad)$('cloudPackagePanel').hidden=false;
-cloudPackageLoad?.addEventListener('click',async()=>{
- if(!cloudCheckoutEnabled())return;
+let cloudOfferRequest=0,cloudOfferKey='',cloudOfferLoading=false;
+async function refreshCloudOffers(){
+ const panel=$('cloudPackagePanel');
+ if(!cloudCheckoutEnabled()||!panel||$('dashboard').hidden)return;
  const scope=activeCloudCheckoutScope(),offers=$('cloudPackageOffers'),status=$('cloudPackageSaleStatus');
+ const key=scope?.userId&&scope.mst?JSON.stringify([scope.userId,scope.mst]):'';
+ if(!panel.hidden&&key===cloudOfferKey)return;
+ cloudOfferKey=key;
  const request=++cloudOfferRequest;
- const sameScope=()=>{const active=activeCloudCheckoutScope();
-  return request===cloudOfferRequest&&!!scope?.userId&&active?.userId===scope.userId&&active.mst===scope.mst};
+ const sameScope=()=>{
+  const active=activeCloudCheckoutScope();
+  return request===cloudOfferRequest&&!!scope?.userId&&active?.userId===scope.userId&&active.mst===scope.mst;
+ };
+ panel.hidden=false;
  offers.replaceChildren();offers.hidden=true;
- if(!scope?.mst){status.textContent='Chọn MST trên trang tra cứu để xem gói Cloud.';return;}
+ status.hidden=false;
+ if(!key){
+  cloudOfferLoading=false;
+  status.textContent='Chọn MST cá nhân trên trang tra cứu để mua gói Cloud.';
+  return;
+ }
+ cloudOfferLoading=true;
  status.textContent='Đang tải gói Cloud…';
  try{
   const packages=await rpc('autotax_cloud_checkout_catalog_v1',{p_mst:scope.mst});
@@ -545,9 +556,39 @@ cloudPackageLoad?.addEventListener('click',async()=>{
    button.addEventListener('click',()=>{if(sameScope())void buy(plan.code,button,{cloudMst:scope.mst});});
   }
   offers.hidden=!offers.children.length;
-  status.textContent=offers.hidden?'Chưa mở bán cho MST '+scope.mst+'.':'1 GB lưu XML cho MST '+scope.mst;
- }catch{if(sameScope())status.textContent='Chưa tải được gói Cloud.'}
-});
+  status.textContent=offers.hidden?'Chưa có gói Cloud cho hồ sơ đang chọn.':'';
+  status.hidden=!offers.hidden;
+ }catch{
+  if(sameScope()){
+   status.textContent='Chưa tải được gói Cloud. Mở lại mục mua gói để thử lại.';
+   cloudOfferKey='';
+  }
+ }finally{
+  if(request===cloudOfferRequest)cloudOfferLoading=false;
+ }
+}
+if(cloudCheckoutEnabled()){
+ document.addEventListener('autotax:account-panel-change',event=>{
+  if(event.detail?.panel==='account')void refreshCloudOffers();
+ });
+ window.addEventListener('message',event=>{
+  if(event.source===window.parent&&event.origin===location.origin&&event.data?.type==='autotax:show-account-panel'&&event.data.panel==='account'){
+   if(!cloudOfferLoading)cloudOfferKey='';
+   void refreshCloudOffers();
+  }
+ });
+ try{
+  if(window.parent!==window&&window.parent.location.origin===location.origin){
+   const parentDoc=window.parent.document;
+   const active=()=>parentDoc.documentElement.classList.contains('at-account-open')&&document.documentElement.dataset.atEmbeddedPanel==='account';
+   parentDoc.addEventListener('autotax-web-user-ready',()=>{if(active())void refreshCloudOffers();});
+   parentDoc.addEventListener('autotax-query-profiles',()=>{if(active())void refreshCloudOffers();});
+   parentDoc.addEventListener('change',event=>{
+    if(active()&&['mst','mstFree','usageMode'].includes(event.target?.id))void refreshCloudOffers();
+   });
+  }
+ }catch{}
+}
 async function buy(packageCode,button,options={}){
  if(paymentCreating||button.disabled)return;
  const cloudMst=options.cloudMst;

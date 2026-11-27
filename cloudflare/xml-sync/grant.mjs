@@ -1,5 +1,5 @@
 import {provisionPersonal,syncPaidEntitlement} from './personal-provisioning.mjs';
-import {cloudDeployment} from './deployment.mjs';
+import {cloudDeployment,cloudEligibilityEnabled} from './deployment.mjs';
 const MST=/^(?:[0-9]{10}|[0-9]{12}|[0-9]{13})$/;
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const VAULT=/^[a-zA-Z0-9_-]{1,128}$/;
@@ -29,7 +29,7 @@ export async function authorize(req,env,fetcher=fetch,now=Date.now()){
   try{for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>1024){await reader.cancel();return deny()}chunks.push(value)}}finally{reader.releaseLock()}
   let body;try{body=JSON.parse(await new Response(new Blob(chunks)).text())}catch{return deny()}
   const {mst,operation}=body??{};
-  const eligibility=production&&operation==='eligibility';
+  const eligibility=operation==='eligibility'&&cloudEligibilityEnabled(env);
   if(typeof mst!=='string'||!MST.test(mst)||(!eligibility&&!['read','write'].includes(operation)))return deny();
   const headers={Authorization:auth,apikey:env.SUPABASE_PUBLISHABLE_KEY,'Content-Type':'application/json'};
   const supabase=(path,body)=>upstream(fetcher,deployment.authOrigin+path,headers,body);

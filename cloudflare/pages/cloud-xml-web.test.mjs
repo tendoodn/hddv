@@ -290,6 +290,22 @@ test('Cloud usage uses the active MST and rejects denied or invalid quota data',
   await assert.rejects(invalid.context.window.AutoTaxCloudXml.usage(scope, () => true, getSession), {xmlState: 'cloud_integrity'});
 });
 
+test('staging eligibility can only reach the Worker on the explicitly enabled alias',async()=>{
+  const origin='https://feature-cloud-xml-sync.autotax-xml-staging.pages.dev', calls=[];
+  const env={CLOUD_XML_WEB_ENABLED:'staging-approved',CLOUD_XML_WEB_ORIGIN:origin,
+    CLOUD_XML_STORAGE:{async fetch(url){calls.push(url);return Response.json({error:'cloud_never_enrolled'},{status:403});}}};
+  const request=base=>new Request(base+'/api/cloud-xml?view=eligibility&mst='+scope.mst,{headers:{Authorization:'Bearer fixture'}});
+  assert.equal((await onRequest({request:request(origin),env})).status,400);
+  env.CLOUD_XML_ELIGIBILITY_STAGING='staging-approved';
+  const other='https://other-preview.invalid';
+  assert.equal((await onRequest({request:request(other),env:{...env,CLOUD_XML_WEB_ORIGIN:other}})).status,400);
+  assert.deepEqual(calls,[]);
+  const result=await onRequest({request:request(origin),env});
+  assert.equal(result.status,403);
+  assert.deepEqual(await result.json(),{error:'cloud_never_enrolled'});
+  assert.deepEqual(calls,['https://internal/v1/eligibility?mst='+scope.mst]);
+});
+
 test('Pages forwards a scoped usage read without R2 or XML parameters', async () => {
   const origin = 'https://preview.invalid', calls = [];
   const env = {CLOUD_XML_WEB_ENABLED: 'staging-approved', CLOUD_XML_WEB_ORIGIN: origin,

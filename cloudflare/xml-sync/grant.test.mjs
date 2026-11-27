@@ -48,3 +48,24 @@ test('Auth and rights redirects are refused without forwarding credentials',asyn
   assert.deepEqual(calls,paths.slice(0,paths.indexOf(redirectPath)+1).map(path=>({path,redirect:'manual'})));
  }
 });
+
+test('the isolated staging eligibility check requires opt-in and does not provision',async()=>{
+ const base={CLOUD_GRANTS_ENABLED:'staging-approved',SUPABASE_PUBLISHABLE_KEY:'fixture',
+  INDEX:{prepare(sql){
+   assert.match(sql,/EXISTS.*cloud_grants/);
+   return {bind(...scope){assert.deepEqual(scope,[subject,mst,subject,mst]);return {first:async()=>({enrolled:0})};}};
+  }}};
+ const paths=[];
+ const upstream=async url=>{
+  const target=new URL(url);
+  assert.equal(target.origin,'https://vzunqerkttcctnxzmfot.supabase.co');
+  paths.push(target.pathname);
+  return Response.json(target.pathname==='/auth/v1/user'?
+   {id:subject,email_confirmed_at:'2026-11-25T00:00:00Z'}:{mst,state:'never_enrolled'});
+ };
+ assert.equal((await authorize(request('eligibility'),base,upstream)).status,403);
+ assert.deepEqual(paths,[]);
+ const enabled=await authorize(request('eligibility'),{...base,CLOUD_XML_ELIGIBILITY_STAGING:'staging-approved'},upstream);
+ assert.deepEqual(await enabled.json(),{error:'cloud_never_enrolled'});
+ assert.deepEqual(paths,['/auth/v1/user','/rest/v1/rpc/autotax_cloud_paid_snapshot_v1']);
+});

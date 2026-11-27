@@ -28,7 +28,9 @@ export async function onRequest({request, env}) {
   const usage = view === 'usage';
   const manifest = view === 'manifest';
   const catalog = view === 'catalog';
-  const eligibility = production && view === 'eligibility';
+  const eligibility = view === 'eligibility' && (production ||
+    (url.origin === 'https://feature-cloud-xml-sync.autotax-xml-staging.pages.dev' &&
+     env.CLOUD_XML_ELIGIBILITY_STAGING === approval));
   if (catalog && (production || env.CLOUD_XML_CATALOG_WEB_ENABLED !== 'staging-approved')) {
     return reply('cloud_catalog_disabled', 503);
   }

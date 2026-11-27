@@ -1,7 +1,7 @@
 import {assertGrant,invoiceLookupRanges,invoiceIdentity,MAX_XML_BYTES} from './policy.mjs';
 import {admitOperation} from './budget.mjs';
 import {admitEligibility,admitResource} from './resource-budget.mjs';
-import {cloudDeployment} from './deployment.mjs';
+import {cloudDeployment,cloudEligibilityEnabled} from './deployment.mjs';
 import {isCalendarDay,parseCatalogQuery,readCatalogPage} from './catalog.mjs';
 const json=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 const failure=(code,status)=>Object.assign(Error(code),{status});
@@ -19,7 +19,7 @@ async function grant(env,req,mst,operation,allowNeverEnrolled=false){
  if(!env.CLOUD_GRANTS)throw failure('grant_service_unavailable',503);
  const path=cloudDeployment(env.CLOUD_ENVIRONMENT).pathPrefix+'/authorize';
  const response=await env.CLOUD_GRANTS.fetch('https://internal'+path,{method:'POST',headers:{Authorization:authorization,'Content-Type':'application/json'},body:JSON.stringify({mst,operation}),redirect:'manual'});
- if(response.status===403&&allowNeverEnrolled&&env.CLOUD_ENVIRONMENT==='production'&&
+ if(response.status===403&&allowNeverEnrolled&&cloudEligibilityEnabled(env)&&
     (await response.json().catch(()=>null))?.error==='cloud_never_enrolled')
   throw failure('cloud_never_enrolled',403);
  if(response.status===401||response.status===403)throw failure('cloud_access_denied',403);
@@ -134,7 +134,7 @@ async function handle(req,env,url,path){
   const operation=req.method==='PUT'&&path==='/v1/xml'?'write':req.method==='GET'&&['/v1/manifest','/v1/xml','/v1/usage','/v1/catalog'].includes(path)?'read':null;
   const validMst=/^(?:[0-9]{10}|[0-9]{12}|[0-9]{13})$/.test(mst);
   if(path==='/v1/eligibility'){
-   if(env.CLOUD_ENVIRONMENT!=='production'||req.method!=='GET'||!validMst||
+   if(!cloudEligibilityEnabled(env)||req.method!=='GET'||!validMst||
       [...url.searchParams.keys()].some(key=>key!=='mst')||url.searchParams.getAll('mst').length!==1)
     throw failure('invalid_lookup',400);
    if(!/^Bearer [^\s]+$/.test(req.headers.get('Authorization')||''))throw failure('unauthorized',401);

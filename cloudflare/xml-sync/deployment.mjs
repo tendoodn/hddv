@@ -14,3 +14,9 @@ export function cloudDeployment(name = 'staging') {
   if (name === 'production') return production;
   return null;
 }
+
+export function cloudEligibilityEnabled(env) {
+  const approval=cloudDeployment(env.CLOUD_ENVIRONMENT)?.approval;
+  return approval==='production-approved' ||
+    (approval==='staging-approved' && env.CLOUD_XML_ELIGIBILITY_STAGING===approval);
+}

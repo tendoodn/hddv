@@ -1,5 +1,9 @@
 # Nhật ký AutoTax Cloud XML
 
+## 2026-11-27 · Gắn lượt đọc SHA với nguồn kho từ manifest
+
+- Pages chuyển tiếp `source` cho lượt đọc XML theo SHA. Worker kiểm tra grant và nguồn trước khi truy cập đối tượng. Trình duyệt yêu cầu header xác nhận để ghi IndexedDB và cursor. Đã kiểm thử kho đổi nhưng giữ cùng SHA, kể cả hóa đơn bán ra thiếu người mua. [Commit mã](https://github.com/tendoodn/hddv/commit/c315beca530d59c5d5ef4747baf858e404923d2a) · [Kết quả thử](TEST-RESULTS.md)
+
 ## 2026-11-27 · Đổi kho XML khi đang đồng bộ
 
 - Ghi nguồn và thế hệ chuyển kho cùng giao dịch IndexedDB áp dụng XML. Chặn bản ghi và cursor từ lượt đọc đã cũ sau khi kho mới được xác nhận. Kiểm tra lại nguồn trước khi dùng Cloud 404 để quyết định gọi Cổng Thuế. [Commit mã](https://github.com/tendoodn/hddv/commit/4ff43ae852225b55e221b31b5f2c83a28230f4f0) · [Checkpoint](CHECKPOINT.md) · [Kết quả kiểm thử](TEST-RESULTS.md)

@@ -4,7 +4,7 @@ Cập nhật cuối mỗi phiên phát triển: đã làm gì, đang vướng g�
 
 ## 2026-11-27 — CLOUD-WEB-BEFORE-R138: trạng thái Cloud hồ sơ MST + hóa đơn đã lưu theo kỳ (Claude)
 
-- Nhánh `feat/cloud-web-saved-period` từ main `2954ea3`. Commit đã kiểm thử `5d988d4` (xác nhận trên remote). Chưa merge/GO.
+- Nhánh `feat/cloud-web-saved-period` từ main `2954ea3`. Commit đã kiểm thử `5d988d4`. **Đã lên production theo yêu cầu chủ dự án (27/11/2026 ~22:30)**: PR #173 merge thành main `ca30414`, Cloudflare Pages success https://github.com/tendoodn/hddv/runs/140591106466 (https://0f26c615.tracuuhoadon.pages.dev); trang thật đã phục vụ `sw.js` `autotax-root-static-v259-cloud-saved-period` và mã mới. Chưa nghiệm thu thiết bị thật — sai đâu sửa đó.
 - Hồ sơ MST: nhãn Cloud lấy từ RPC chỉ đọc `autotax_cloud_status_v1` (có quyền đến ngày / hết hạn / thu hồi / chưa đăng ký / có gói nhưng cần cấp quyền gói MST / chưa kiểm được), chỉ hỏi các dòng đang hiển thị, cache 5 phút. Production chưa có RPC → tự dùng `autotax_cloud_paid_snapshot_v1` (có quyền / chưa đăng ký / chưa hoạt động). Quyền gói MST không bao giờ suy ra quyền Cloud; không gọi API tạo kho.
 - Chọn kỳ / loại / MST: hiện ngay "Hóa đơn đã lưu" từ IndexedDB (danh sách đã lưu chồng lấn kỳ + hóa đơn chỉ có XML, gồm XML khôi phục từ Cloud), khử trùng theo định danh chuẩn hóa, giữ ngày đã chọn, 0 lượt Cổng Thuế, không tiêu lượt tra. Phản hồi cũ bị bỏ khi đổi nhanh; không ghi đè bảng của lượt Tìm kiếm thật cùng phạm vi; Cloud khôi phục xong thì làm mới bảng đã lưu. Ghi rõ đã đối chiếu cổng Thuế lúc nào hoặc "có thể chưa đủ cả kỳ". Gói TRACUU miễn phí giữ hành vi cũ.
 - Catalog theo ngày (migration 010) chưa dùng: production vẫn khóa `view=catalog`; dùng manifest khôi phục sẵn có.

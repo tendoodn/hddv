@@ -479,7 +479,7 @@ test('TP only keeps customer-group view and direct export uses own configured si
 test('TP restores persisted session before revealing sign-in and only opens one contract',()=>{
  const app=read('docs/tp/app.js'),html=read('docs/tp/index.html');
  assert.match(html,/<section id="authPage" class="auth-page" hidden>/);
- assert.match(html,/id="sessionBoot"/);assert.match(app,/auth.getSession\(\)/);
+ assert.doesNotMatch(html,/id="sessionBoot"/);assert.match(app,/auth.getSession\(\)/);assert.match(app,/persistSession:true,autoRefreshToken:true/);assert.match(app,/app.inert=true/);
  assert.match(app,/generation===reloadGeneration/);assert.match(app,/if\(event==='SIGNED_IN'&&session\?\.user\?\.id===state.user\?\.id\)return/);
  assert.match(app,/name="tp-contract"/);assert.match(app,/other.open=false/);
  assert.match(app,/sessionStorage.getItem\('tp-office-view:'/);
@@ -531,4 +531,16 @@ test('TP AutoTax-style sidebar uses one controller, icon rail and mobile drawer'
  assert.match(css,/--tp-rail-width:60px/);assert.match(css,/translateX\(-101%\)/);
  assert.match(css,/\.app-page\[data-sidebar="expanded"\] \.sidebar\{transform:translateX\(0\)/);
  assert.match(css,/prefers-reduced-motion:reduce/);
+});
+
+test('TP silent restore has no intermediate session screen and keeps authenticated data protected',()=>{
+ const html=read('docs/tp/index.html'),app=read('docs/tp/app.js'),css=read('docs/tp/style.css');
+ assert.doesNotMatch(html,/sessionBoot|sessionStatus|sessionRetry|Đang khôi phục phiên đăng nhập/);
+ assert.doesNotMatch(app,/sessionBoot|sessionStatus|sessionRetry/);
+ assert.doesNotMatch(css,/\.session-boot/);
+ assert.match(app,/function showPendingShell\(\)/);
+ assert.match(app,/app\.inert=true/);
+ assert.match(app,/auth.getSession\(\)/);assert.match(app,/auth.getUser\(\)/);
+ assert.match(app,/authRetryTimer=setTimeout\(\(\)=>\{void reload\(\)\},5000\)/);
+ assert.match(app,/persistSession:true,autoRefreshToken:true/);
 });

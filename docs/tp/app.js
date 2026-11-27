@@ -13,7 +13,7 @@ const D=s=>s?new Date(String(s).slice(0,10)+'T12:00:00Z').toLocaleDateString('vi
 const services={tendoo:'Tendoo',sinvoice:'Sinvoice',cks:'CKS'};
 const pages={overview:['Tổng quan','Tổng quan'],tax:['Hồ sơ theo MST','Theo MST'],debts:['Công nợ','Công nợ'],handover:['Bàn giao công nợ','Bàn giao công nợ'],mysign:['MySign trường học','MySign trường học'],expiry:['Thời hạn gói','Thời hạn'],team:['Nhóm & thành viên','Thành viên'],pdfnhanh:['PDF nhanh','PDF nhanh'],settings:['Cấu hình chữ ký','Cấu hình chữ ký']};
 const state={db:null,user:null,member:null,group:null,records:[],members:[],invites:[],handover:null,collectionsReady:false,view:'overview',filters:{search:'',product:'all',status:'all',mst:'all',before:'',debtSearch:'',debtCustomer:''},authMode:'login',pages:{tax:1,debt:1,expiry:1}};
-let confirmAction=null,noticeTimer=null,passwords,reloadGeneration=0,authCheckTimer=null;
+let confirmAction=null,noticeTimer=null,passwords,reloadGeneration=0,authCheckTimer=null,authRetryTimer=null;
 let lookupGeneration=0,lookupRows=[],reuseCustomer=null,customerBusy=false,recordSaving=false;
 const validMst=v=>/^(?:[0-9]{10}|[0-9]{12}|[0-9]{13})$/.test(v);
 const validCccd=v=>/^[0-9]{12}$/.test(v);
@@ -33,16 +33,22 @@ function packageName(r){return r.product==='sinvoice'?V(r.invoice_quantity)+' t�
 function pill(r){return r.status==='connected'?'<span class="pill done">Đã đấu nối</span>':'<span class="pill wait">Chờ đấu nối</span>'}
 function service(r){return '<span class="service '+E(r.product)+'">'+E(services[r.product]||r.product)+'</span>'}
 async function request(fn){try{const result=await fn();if(result?.error)throw result.error;return result}catch(error){fail(error);return null}}
-function showAuth(){if(sidebarMedia.matches)setSidebarExpanded(false,{remember:false});reloadGeneration++;$('sessionBoot').hidden=true;if($('recordDialog').open)$('recordDialog').close();resetCustomerLookup();profile.reset();state.user=null;state.member=null;state.group=null;$('authPage').hidden=false;$('appPage').hidden=true}
-function showApp(){ $('sessionBoot').hidden=true;$('authPage').hidden=true;$('appPage').hidden=false;$('userEmail').textContent=state.user?.email||'';$('mobileUserEmail').textContent=state.user?.email||'';$('roleTag').textContent=isLeader()?'Trưởng nhóm':state.member?'Cộng tác viên':'Chưa có nhóm'}
+function showAuth(){clearTimeout(authRetryTimer);if(sidebarMedia.matches)setSidebarExpanded(false,{remember:false});reloadGeneration++;$('appPage').classList.remove('is-auth-pending');$('appPage').inert=false;if($('recordDialog').open)$('recordDialog').close();resetCustomerLookup();profile.reset();state.user=null;state.member=null;state.group=null;state.records=[];state.members=[];state.invites=[];state.handover=null;$('pageHead').replaceChildren();$('pageBody').replaceChildren();for(const id of ['userEmail','mobileUserEmail','roleTag'])$(id).textContent='';$('authPage').hidden=false;$('appPage').hidden=true}
+function showApp(){clearTimeout(authRetryTimer);$('appPage').classList.remove('is-auth-pending');$('appPage').inert=false;$('authPage').hidden=true;$('appPage').hidden=false;$('userEmail').textContent=state.user?.email||'';$('mobileUserEmail').textContent=state.user?.email||'';$('roleTag').textContent=isLeader()?'Trưởng nhóm':state.member?'Cộng tác viên':'Chưa có nhóm'}
+function showPendingShell(){
+ if(state.user||!$('authPage').hidden)return;
+ const app=$('appPage');app.hidden=false;app.classList.add('is-auth-pending');app.inert=true;
+ // Empty layout only: never restore unverified account details or customer data.
+}
 function bootError(){
- if(!$('appPage').hidden)return;
- $('sessionBoot').hidden=false;$('sessionStatus').textContent='Chưa kết nối được. Phiên đăng nhập chưa bị xóa.';$('sessionRetry').hidden=false;
+ if(state.user)return;
+ showPendingShell();
+ clearTimeout(authRetryTimer);authRetryTimer=setTimeout(()=>{void reload()},5000);
 }
 async function reload(){
  if(!state.db){showAuth();return}
  const generation=++reloadGeneration,active=()=>generation===reloadGeneration;
- if($('appPage').hidden&&$('authPage').hidden){$('sessionBoot').hidden=false;$('sessionStatus').textContent='Đang khôi phục phiên đăng nhập…';$('sessionRetry').hidden=true}
+ clearTimeout(authRetryTimer);showPendingShell();
  try{
   // getSession waits for Supabase's persisted-session initialization/refresh.
   const session=await state.db.auth.getSession();if(!active())return;
@@ -498,7 +504,6 @@ function bind(){
   if(state.authMode==='register'&&!result.data.session){toast('Đăng ký thành công. Kiểm tra email để xác nhận tài khoản.');$('authHint').textContent='Vui lòng xác nhận địa chỉ email trước khi đăng nhập.';return}
   await reload();
  });
- $('sessionRetry').addEventListener('click',()=>void reload());
  $('logoutBtn').addEventListener('click',async()=>{const result=await state.db.auth.signOut({scope:'local'});if(result.error)return fail(result.error);clearTimeout(authCheckTimer);showAuth()});
  $('pageBody').addEventListener('toggle',ev=>{const current=ev.target;if(!current.matches?.('details.tax-contract')||!current.open)return;for(const other of $('pageBody').querySelectorAll('details.tax-contract[open]'))if(other!==current)other.open=false},true);
  $('sideNav').addEventListener('click',ev=>{const item=ev.target.closest('[data-view]');if(item&&!item.disabled){switchView(item.dataset.view);if(sidebarMedia.matches)setSidebarExpanded(false,{restoreFocus:true})}});
@@ -543,5 +548,6 @@ if(state.db){
   toast
  });
  window.addEventListener('hashchange',()=>void passwords.acceptRecoveryLink());
+ showPendingShell();
  void passwords.acceptRecoveryLink().finally(reload);
-}else{$('forgotPassword').disabled=true;$('sessionBoot').hidden=true;$('authPage').hidden=false;}
+}else{$('forgotPassword').disabled=true;$('authPage').hidden=false;}

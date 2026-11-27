@@ -114,7 +114,6 @@
 
 .tax-contract{border:1px solid #8490a344;border-radius:10px;margin:7px 0;overflow:hidden}.tax-contract>summary{display:flex;align-items:center;gap:12px;cursor:pointer;list-style:none;padding:10px 12px}.tax-contract>summary::-webkit-details-marker{display:none}.tax-contract>summary:after{content:'⌄';margin-left:auto;color:inherit}.tax-contract[open]>summary:after{transform:rotate(180deg)}.contract-body{padding:0 8px 8px}.contract-body .record-table tbody{grid-template-columns:minmax(0,1fr)}
 
-.session-boot{min-height:100dvh;display:grid;place-items:center;padding:24px;text-align:center}.session-boot strong{font-size:22px}.session-boot p{margin:12px 0;color:inherit}
 
 /* Desktop: five aligned columns, mobile retains the existing six-track card. */
 @media(min-width:781px){
@@ -181,3 +180,7 @@
  .sidebar .nav-link{font-size:14px;padding:11px 13px}
 }
 @media(prefers-reduced-motion:reduce){.app-page,.sidebar,.tp-sidebar-edge{transition:none!important}}
+
+/* Empty normal workspace while verifying the saved session; no intermediate screen. */
+.app-page.is-auth-pending :is(.sidebar-email,.role-tag,.tp-mobile-email){visibility:hidden}
+.app-page.is-auth-pending .workspace{min-height:calc(100dvh - 54px)}

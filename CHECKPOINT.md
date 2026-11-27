@@ -2,6 +2,10 @@
 
 Cập nhật cuối mỗi phiên phát triển: đã làm gì, đang vướng gì, bước tiếp theo, kết quả kiểm thử và commit đã xác nhận trên remote.
 
+## 2026-11-27 — TP khôi phục phiên ngầm
+
+- PR #172: bỏ toàn bộ màn hình kiểm tra phiên, HTML/CSS/JS riêng. Giữ Supabase persistSession/autoRefreshToken; chỉ hiển thị khung workspace trống, inert trước xác minh, không lưu mật khẩu/hồ sơ. Lỗi mạng thử lại sau 5 giây; chỉ về login khi không có phiên, phiên thực sự không hợp lệ, đăng xuất hoặc yêu cầu đổi mật khẩu bắt buộc. Xóa dữ liệu khi đăng xuất. Không đổi thiết lập thời hạn server, không cam kết phiên vô hạn khi token bị thu hồi. Giữ sidebar AutoTax-style cùng PR. Chưa merge/GO.
+
 ## 2026-11-27 — TP sidebar kiểu AutoTax
 
 - PR #172: tham chiếu AutoTax mobile-sidebar-start-v19.js và sidebar-avatar-v24.css, dùng nút mép tròn PC thu gọn rail 60px giữ icon, nhớ trạng thái PC; mobile nút vuông mở drawer trái, nền phủ/mũi tên/ESC/chọn mục đóng, giữ hàng email và đăng xuất. Breakpoint TP 780px, không import mã AutoTax, không đổi auth/R2/DB. Giữ nhãn giấy tờ rút gọn. Chưa merge/GO.

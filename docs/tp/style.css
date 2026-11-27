@@ -119,3 +119,5 @@
 
 /* Shared 10-record pagination, desktop and mobile. */
 .record-pager{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:14px;padding-top:10px;border-top:1px solid #8490a344;font-size:13px}.record-pager>div{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.record-pager .btn{min-height:34px}.record-pager .btn:disabled{opacity:.45;cursor:default}@media(max-width:430px){.record-pager{justify-content:center}.record-pager>div{justify-content:center}}
+
+.tax-contract{border:1px solid #8490a344;border-radius:10px;margin:7px 0;overflow:hidden}.tax-contract>summary{display:flex;align-items:center;gap:12px;cursor:pointer;list-style:none;padding:10px 12px}.tax-contract>summary::-webkit-details-marker{display:none}.tax-contract>summary:after{content:'⌄';margin-left:auto;color:inherit}.tax-contract[open]>summary:after{transform:rotate(180deg)}.contract-body{padding:0 8px 8px}.contract-body .record-table tbody{grid-template-columns:minmax(0,1fr)}

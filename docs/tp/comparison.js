@@ -508,19 +508,40 @@ async function forEachPdfPage(blob,fn){
 }
 
 // Returns the PDF Blob; blob.tpInfo = {size, overBudget, qrLost, signed, note}.
-export async function buildComparison(kind,files,{onProgress,signature=null}={}){
- const signer=signature?{has:true,on:true}:{has:false,on:false};
+// Scan results are persisted losslessly; never replace a source with an unconfirmed crop.
+const losslessBlob=c=>new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(Error('Không lưu được ảnh đã cắt.')),'image/png'));
+export async function cropDocument(file,kind){
+ if(await isPdf(file))throw Error('GPKD dạng PDF không cần cắt ảnh.');
+ const src=await loadImage(file),scanner=createScanner();let output;
+ try{
+  const r=await scanDialog(src,{title:kind==='gpkd'?'Scan GPKD':'Scan CCCD '+(kind==='cccd_back'?'mặt sau':'mặt trước'),kind:kind==='gpkd'?'document':'card',scanner});
+  output=r.canvas;
+  if(r.meta?.original)return null;
+  return await losslessBlob(output);
+ }finally{scanner.close();if(output&&output!==src)release(output);release(src)}
+}
+export async function buildComparison(kind,files,{onProgress,signature=null,prepared=[],onScanned,silent=false}={}){
+ const signer=signature&&!silent?{has:true,on:true}:{has:false,on:false};
  const signAt=async(x,y,w,h)=>contain(await signatureImage(signature),x,y,w,h);
  const finish=(r,signed)=>{r.blob.tpInfo={size:r.blob.size,overBudget:r.overBudget,qrLost:r.qrLost,signed,note:sizeNote(r)};return r.blob};
  if(kind==='cccd'){
   if(files.length!==2)throw Error('Cần đủ hai mặt CCCD.');
-  const scanner=createScanner();
+  const scanner=createScanner(),sides=[],metas=[];
   try{
-   const sides=[],metas=[];
    for(const [i,file] of files.entries()){
-    const src=await loadImage(file);
-    const r=await scanDialog(src,{title:'Scan CCCD '+(i?'mặt sau':'mặt trước'),kind:'card',scanner,signer});
-    sides.push(r.canvas);metas.push(r.meta||{});if(r.canvas!==src)release(src);
+    const src=await loadImage(file);let output=src;
+    try{
+     if(prepared[i]){
+      // Recheck QR on saved bytes, so background export retains the same QR guard.
+      let meta={};try{await scanner.init();const qr=await scanner.qr(pixels(src));meta={engine:'opencv',qr}}catch{}
+      sides.push(src);metas.push(meta);
+     }else{
+      const r=await scanDialog(src,{title:'Scan CCCD '+(i?'mặt sau':'mặt trước'),kind:'card',scanner,signer});output=r.canvas;
+      if(onScanned&&!r.meta?.original)await onScanned(i,await losslessBlob(output));
+      sides.push(output);metas.push(r.meta||{});
+     }
+    }catch(e){if(output!==src)release(output);release(src);throw e}
+    if(output!==src)release(src);
    }
    const signed=signer.has&&signer.on;
    const h=64,w=h*1.586,x0=(210-2*w)/2,mark=signed?await signAt(78,84,54,28):await labelAt(95);
@@ -537,9 +558,8 @@ export async function buildComparison(kind,files,{onProgress,signature=null}={})
    const withQr=metas.map((m,i)=>m.engine==='opencv'&&m.qr?.decoded&&m.qr.hash?i:-1).filter(i=>i>=0);
    const check=withQr.length?async r=>{for(const i of withQr)for(const img of r.imgs[i])if(!await qrSurvives(img,metas[i].qr.hash,scanner))return false;return true}:null;
    const result=await fitBudget(build,check,onProgress);
-   for(const c of sides)release(c);
    return finish(result,signed);
-  }finally{scanner.close()}
+  }finally{for(const c of sides)release(c);scanner.close()}
  }
  if(kind!=='gpkd'||files.length!==1)throw Error('Thiếu GPKD.');
  // Masters are capped at A4 150 dpi (1754 px, as /pdf). PDF pages are kept as lossless PNG
@@ -554,8 +574,9 @@ export async function buildComparison(kind,files,{onProgress,signature=null}={})
   await forEachPdfPage(files[0],async(c,i,n)=>{onProgress?.('Đang đọc trang '+i+'/'+n+'…');await keep(c)});
  }else{
   const src=await loadImage(files[0]),scanner=createScanner();
-  try{const r=await scanDialog(src,{title:'Scan GPKD',kind:'document',scanner,signer});await keep(r.canvas,true);if(r.canvas!==src)release(r.canvas)}
-  finally{scanner.close();release(src)}
+  let output=src;
+  try{if(!prepared[0]){const r=await scanDialog(src,{title:'Scan GPKD',kind:'document',scanner,signer});output=r.canvas;if(onScanned&&!r.meta?.original)await onScanned(0,await losslessBlob(output));}await keep(output,true)}
+  finally{scanner.close();if(output!==src)release(output);release(src)}
   signed=signer.has&&signer.on;
  }
  const mark=signed?await signAt(78,257,54,35):await labelAt(270);

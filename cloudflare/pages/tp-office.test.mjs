@@ -340,7 +340,7 @@ test('TP document preview shares replacement and close actions across record and
  const preview=html.match(/<dialog id="documentPreview"[\s\S]*?<\/dialog>/)[0];
  assert.match(preview,/id="replacePreview">Thay thế<\/button>/);
  assert.match(preview,/id="closePreview">Đóng<\/button>/);
- assert.equal((preview.match(/<button\b/g)||[]).length,2);
+ assert.equal((preview.match(/<button\b/g)||[]).length,3);assert.match(preview,/id="cropPreview"/);
  assert.match(doc,/documentTypes=r=>r\.entity\?MYSIGN_FILES/);
  assert.match(doc,/!canReplace\(r,kind\)/);assert.match(doc,/previewTarget\?\.request!==request/);
  assert.match(doc,/await writeFile\(r,kind,file,contentType\)/);
@@ -428,4 +428,13 @@ test('TP pagination caps all records at ten after filtering and clamps page',()=
  assert.match(app,/refreshRecordPage\(true\)/);
  assert.match(app,/paginate\(ordered\.flatMap/);
  assert.match(app,/paginate\(rows,'debt'\)/);
+});
+
+test('TP saved crop uses R2 metadata, ETag guard, silent export and collapsed contracts',()=>{
+ const api=read('functions/tp/_files/[[path]].js'),doc=read('docs/tp/documents.js'),scan=read('docs/tp/comparison.js'),app=read('docs/tp/app.js');
+ assert.match(api,/previous\.httpEtag!==expected/);assert.match(api,/customMetadata:scanned\?\{scan:'v1'\}:\{\}/);
+ assert.match(doc,/const silent=prepared\.every\(Boolean\)/);assert.match(doc,/if\(!silent\)try\{signature=/);
+ assert.match(doc,/await writeFile\(r,kinds\[i\],file,'image\/png',\{scanned:true,etag:etags\[i\]\}\)/);
+ assert.match(scan,/if\(prepared\[i\]\)/);assert.match(scan,/onScanned\(i,await losslessBlob\(output\)\)/);
+ assert.match(app,/<details class="tax-contract"><summary>/);assert.match(app,/shown\.map\(contractMarkup\)/);
 });

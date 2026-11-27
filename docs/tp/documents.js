@@ -1,4 +1,4 @@
-import {buildComparison,downloadComparison} from '/tp/comparison.js?v=scan12';
+import {buildComparison,downloadComparison,cropDocument} from '/tp/comparison.js?v=scan14';
 // Isolated TP Office private document manager.
 // No public URLs, no localStorage, no document content in PostgreSQL.
 const TYPES=[
@@ -36,24 +36,25 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox,ge
 
  const storage=()=>getDb().storage.from(BUCKET);
  const usesR2=()=>window.TP_CONFIG?.r2Enabled===true;
- async function r2(r,method,kind,file){
+ async function r2(r,method,kind,file,options={}){
    const {data,error}=await getDb().auth.getSession();
    if(error||!data?.session)throw new Error('Vui lòng đăng nhập lại.');
    const response=await fetch('/tp/_files/'+(r.entity?r.entity+'/':'')+r.id+(kind?'/'+kind:''),{
-     method,headers:{Authorization:'Bearer '+data.session.access_token},body:file
+     method,headers:{Authorization:'Bearer '+data.session.access_token,...(options.scanned?{'X-TP-Scan-State':'v1','If-Match':options.etag}: {})},body:file
    });
    if(!response.ok&&!(method==='GET'&&kind&&response.status===404)){
      const detail=await response.json().catch(()=>null);
      if(detail?.code==='storage_quota_exceeded')
        throw new Error('Đã chạm giới hạn 9,5 GB. Hãy xóa hồ sơ không cần giữ rồi thử lại.');
+     if(detail?.code==='document_changed')throw new Error('Ảnh đã được thay thế ở thiết bị khác. Mở lại giấy tờ trước khi cắt.');
      if(detail?.code==='storage_busy')
        throw new Error('Đang có thao tác với giấy tờ. Vui lòng thử lại sau vài giây.');
      throw new Error('Không thể xử lý giấy tờ trên R2 (HTTP '+response.status+').');
    }
    return response;
  }
- async function writeFile(r,kind,file,contentType){
-   if(usesR2()){await r2(r,'PUT',kind,file);return}
+ async function writeFile(r,kind,file,contentType,options={}){
+   if(usesR2()){await r2(r,'PUT',kind,file,options);return}
    if(r.entity)throw new Error('Kho R2 MySign chưa được cấu hình.');
    const {error}=await storage().upload(path(r,kind),file,{upsert:true,contentType,cacheControl:'0'});
    if(error)throw error;
@@ -151,11 +152,11 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox,ge
  }
  const preview=$('documentPreview');
  let previewRequest=0,previewUrl=null,previewTarget=null,pickTarget=null,replacing=false;
- const replaceButton=$('replacePreview');
+ const replaceButton=$('replacePreview'),cropButton=$('cropPreview');
  const documentTypes=r=>r.entity?MYSIGN_FILES[r.entity]||[]:TYPES;
  // School and teacher access follows the same existing MySign write policy; R2 rechecks every PUT.
  const canReplace=(r,kind)=>Boolean(r&&documentTypes(r).some(doc=>doc.kind===kind)&&(r.entity?usesR2():isEditable(r)));
- function syncReplace(){replaceButton.disabled=replacing||!previewTarget||previewTarget.readOnly||!canReplace(previewTarget.r,previewTarget.kind)}
+ function syncReplace(){const locked=replacing||!previewTarget||previewTarget.readOnly||!canReplace(previewTarget.r,previewTarget.kind);replaceButton.disabled=locked;cropButton.hidden=Boolean(previewTarget?.r.entity&&!['teacher'].includes(previewTarget.r.entity));cropButton.disabled=locked||!previewTarget?.file||!previewTarget?.etag||!usesR2()||!previewTarget?.type?.startsWith('image/');}
  function clearPreview(){
    if(previewUrl)URL.revokeObjectURL(previewUrl);
    previewUrl=null;
@@ -166,27 +167,34 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox,ge
    if(comparisonBusy||!['cccd','gpkd'].includes(kind))return;
    comparisonBusy=true;
    try{
-     const kinds=kind==='cccd'?['cccd_front','cccd_back']:['gpkd'],files=[];
+     const kinds=kind==='cccd'?['cccd_front','cccd_back']:['gpkd'],files=[],prepared=[],etags=[],pending=[];
      for(const key of kinds){
-       // Same authorised route as "Xem": the backend checks leader/CTV access per record.
        const missing=()=>Error('Hồ sơ thiếu '+TYPES.find(t=>t.kind===key).label+'.');
-       let file;
+       let file,response;
        if(usesR2()){
-         const response=await r2(r,'GET',key);
+         response=await r2(r,'GET',key);
          if(!response.ok)throw missing();
          file=await response.blob();
        }else{
-         const {data,error}=await storage().download(path(r,key));
-         if(error||!data)throw missing();
-         file=data;
+         const {data,error}=await storage().download(path(r,key));if(error||!data)throw missing();file=data;
        }
        const type=await detectMime(file,key);
        files.push(new Blob([file],{type}));
+       prepared.push(type==='application/pdf'||response?.headers.get('X-TP-Scan-State')==='v1');
+       etags.push(response?.headers.get('ETag')||null);
      }
-     // Signature from "Cài đặt hồ sơ"; it is attached only if the member keeps it ticked.
+     const silent=prepared.every(Boolean);
      let signature=null;
-     try{signature=await getSignature()}catch{toast('Không tải được chữ ký đối chiếu; PDF sẽ không có chữ ký.',true)}
-     const blob=await buildComparison(kind,files,{onProgress:toast,signature});
+     // No popup or implicit signature consent in a background export.
+     if(!silent)try{signature=await getSignature()}catch{toast('Không tải được chữ ký đối chiếu; PDF sẽ không có chữ ký.',true)}
+     const writable=usesR2()&&isEditable(r);
+     if(!silent&&!writable)toast('Hồ sơ chỉ đọc: có thể xuất PDF nhưng không ghi đè giấy tờ.',true);
+     const blob=await buildComparison(kind,files,{onProgress:toast,signature,prepared,silent,onScanned:writable?async(i,file)=>{
+       if(!etags[i])throw Error('Không xác định được phiên bản ảnh gốc. Mở lại giấy tờ.');
+       await detectMime(file,kinds[i]);pending.push({i,file});
+     }:undefined});
+     // Persist confirmed crops before download; each is conditional on the original ETag.
+     for(const {i,file} of pending)await writeFile(r,kinds[i],file,'image/png',{scanned:true,etag:etags[i]});
      downloadComparison(blob,r.mst||r.cccd,kind);
      const info=blob.tpInfo;
      toast('Đã tạo PDF đối chiếu'+(info?' ('+info.note+(info.signed?', có chữ ký':'')+')':'')+'.',Boolean(info?.overBudget||info?.qrLost));
@@ -214,6 +222,7 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox,ge
      if(!preview.open||request!==previewRequest)return;
      const type=await detectMime(file,kind);
      if(!preview.open||request!==previewRequest)return;
+     previewTarget.file=file;previewTarget.type=type;previewTarget.etag=response?.ok?response.headers.get('ETag'):null;syncReplace();
      previewUrl=URL.createObjectURL(new Blob([file],{type}));
      const content=document.createElement(type==='application/pdf'?'a':'img');
      if(type==='application/pdf'){
@@ -230,6 +239,20 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox,ge
      if(!preview.open||request!==previewRequest)return;
      $('previewBody').textContent=error?.statusCode==404||error?.status==404?'Chưa có giấy tờ này.':'Không mở được giấy tờ này.';
    }
+ }
+ async function cropPreviewFile(){
+   const target=previewTarget;
+   if(!target||cropButton.disabled||replacing||comparisonBusy)return;
+   replacing=true;syncReplace();
+   try{
+     const file=await cropDocument(target.file,target.kind);
+     if(!file)return;
+     if(!preview.open||previewTarget!==target||target.readOnly||!canReplace(target.r,target.kind))return;
+     await detectMime(file,target.kind);
+     await writeFile(target.r,target.kind,file,'image/png',{scanned:true,etag:target.etag});
+     toast('Đã lưu và thay thế ảnh đã cắt.');
+     await view(target.r,target.kind);
+   }catch(e){if(e?.message!=='Đã hủy xuất PDF.')fail(e)}finally{replacing=false;syncReplace()}
  }
  async function doAction(action,kind){
    if(!current||!TYPES.some(x=>x.kind===kind))return;
@@ -272,6 +295,7 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox,ge
  }
  function bind(){
    document.body.appendChild(picker);
+   cropButton.addEventListener('click',()=>void cropPreviewFile());
    replaceButton.addEventListener('click',()=>{if(preview.open&&previewTarget&&!previewTarget.readOnly)pickFile(previewTarget.r,previewTarget.kind,previewTarget.request)});
    $('closePreview').addEventListener('click',()=>preview.close());
    preview.addEventListener('close',()=>{if(!preview.open){previewRequest++;previewTarget=null;syncReplace();clearPreview()}});

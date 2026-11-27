@@ -1,10 +1,10 @@
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.57.4?bundle';
 import {initialize as initializeEngine,expiry as calculateExpiry,debt as calculateDebt,daysBetween} from '/tp/engine.js';
 import {customerGroups,customerMatches,customerIds} from '/tp/customers.js?v=1';
-import {createDocumentManager} from '/tp/documents.js?v=scan12';
+import {createDocumentManager} from '/tp/documents.js?v=scan14';
 import {createSignatureStore} from '/tp/signature.js?v=scan4';
 import {createSettings} from '/tp/settings.js?v=scan6';
-import {createMySign} from '/tp/mysign.js?v=scan12';
+import {createMySign} from '/tp/mysign.js?v=scan14';
 import {bindPasswords,temporaryPasswordRequest} from '/tp/passwords.js';
 const $=id=>document.getElementById(id);
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -126,6 +126,10 @@ function records(){
  $('filterProduct').value=state.filters.product;$('filterStatus').value=state.filters.status;$('filterTax').value=state.filters.mst;
 }
 
+function contractMarkup(r){
+ const term=r.product==='sinvoice'?packageName(r):packageName(r);
+ return '<details class="tax-contract"><summary><span>'+service(r)+'</span><strong>'+E(term)+'</strong></summary><div class="contract-body">'+table([r])+'</div></details>';
+}
 function taxGroupsMarkup(){
  const query=state.filters.taxSearch.trim();
  const groups=new Map();
@@ -143,7 +147,7 @@ function taxGroupsMarkup(){
   const items=groups.get(mst);
   const total=items.reduce((n,r)=>n+Number(r.amount),0);
   const owed=items.reduce((n,r)=>n+debt(r),0);
-  return '<details class="tax-block"><summary><div><span class="eyebrow">MÃ SỐ THUẾ</span><strong>'+E(mst)+'</strong></div><div class="tax-summary"><span>'+V(items.length)+' hồ sơ</span><span>'+money(total)+'</span><span class="'+(owed?'money positive':'money')+'">Nợ: '+money(owed)+'</span></div></summary><div class="tax-body">'+table(shown)+(mst==='Chưa có MST'?'':'<button type="button" class="btn primary sm" data-action="new-for-mst" data-mst="'+E(mst)+'">+ Hồ sơ cho MST này</button>')+'</div></details>';
+  return '<details class="tax-block"><summary><div><span class="eyebrow">MÃ SỐ THUẾ</span><strong>'+E(mst)+'</strong></div><div class="tax-summary"><span>'+V(items.length)+' hồ sơ</span><span>'+money(total)+'</span><span class="'+(owed?'money positive':'money')+'">Nợ: '+money(owed)+'</span></div></summary><div class="tax-body">'+shown.map(contractMarkup).join('')+(mst==='Chưa có MST'?'':'<button type="button" class="btn primary sm" data-action="new-for-mst" data-mst="'+E(mst)+'">+ Hồ sơ cho MST này</button>')+'</div></details>';
  }).join('')+pageControls(p,'tax');
 }
 function taxMode(){

@@ -1,5 +1,9 @@
 # Nhật ký AutoTax Cloud XML
 
+## 2026-11-27 · Đổi kho XML khi đang đồng bộ
+
+- Ghi nguồn và thế hệ chuyển kho cùng giao dịch IndexedDB áp dụng XML. Chặn bản ghi và cursor từ lượt đọc đã cũ sau khi kho mới được xác nhận. Kiểm tra lại nguồn trước khi dùng Cloud 404 để quyết định gọi Cổng Thuế. [Commit mã](https://github.com/tendoodn/hddv/commit/4ff43ae852225b55e221b31b5f2c83a28230f4f0) · [Checkpoint](CHECKPOINT.md) · [Kết quả kiểm thử](TEST-RESULTS.md)
+
 ## 2026-11-27 · Đồng bộ revision qua các định danh tương đương
 
 - Dùng chung khóa IndexedDB cho các phiên bản XML Cloud đã xác minh có cùng định danh, kể cả số hóa đơn đệm 0 và MST chi nhánh có dấu gạch. Bản khôi phục nền đến trễ không thay bản có sequence cao hơn từ cùng kho. Kiểm thử Web/PDF qua 136 ca và kiểm tra Chromium cục bộ. [Commit mã](https://github.com/tendoodn/hddv/commit/e91d624a01b708cfb1b3183d0781c0f33af4677c) · [Checkpoint](CHECKPOINT.md) · [Kết quả kiểm thử](TEST-RESULTS.md)

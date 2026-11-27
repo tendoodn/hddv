@@ -76,6 +76,10 @@
     const params = new URLSearchParams(expectedSha ?
       {mst: scope.mst, sha256: expectedSha, source: expectedSource} : {mst: scope.mst, identity: JSON.stringify(key)});
     const response = await request(scope, current, getSession, params, {method: 'GET'});
+    if (!expectedSha && response.status === 403 && (await response.json().catch(() => null))?.error === 'cloud_never_enrolled') {
+      checkScope(current);
+      throw error('MST chưa từng có quyền XML Cloud.', 'cloud_never_enrolled', 403);
+    }
     if (response.status === 404 && (await response.json().catch(() => null))?.error === 'not_found') {
       checkScope(current);
       return null;

@@ -104,6 +104,13 @@ test('production Workerd uses its own paid MST and bindings', async (t) => {
   await db.prepare('UPDATE cloud_operation_limits SET max_reads=100,max_writes=100,max_r2_reads=100,max_r2_writes=100').run();
   await db.prepare('UPDATE cloud_resource_limits SET max_requests=100,max_auth_calls=400,max_r2_reads=100,max_r2_writes=100,max_work_bytes=1000000000,max_d1_calls=10000').run();
   assert.equal((await request(usage)).status, 403);
+  const identity=encodeURIComponent(JSON.stringify(['purchase','hddt','1','C26TAA','123','0987654321',mst]));
+  const lookup=xmlLookup+'&identity='+identity;
+  snapshot = {mst,state:'never_enrolled'};
+  const unenrolled=await request(lookup);
+  assert.equal(unenrolled.status,403);
+  assert.deepEqual(await unenrolled.json(),{error:'cloud_never_enrolled'});
+  assert.deepEqual(await (await request(usage)).json(),{error:'cloud_access_denied'});
   snapshot = {mst, version: 1, expiresAt: Date.now() + 60_000, capBytes: 1_000_000_000};
   const storage = await request(usage);
   assert.equal(storage.status, 200);
@@ -117,6 +124,8 @@ test('production Workerd uses its own paid MST and bindings', async (t) => {
   assert.deepEqual(Buffer.from(await found.arrayBuffer()), xml);
   snapshot = null;
   assert.equal((await request(xmlLookup + '&sha256=' + sha)).status, 403);
+  snapshot = {mst,state:'never_enrolled'};
+  assert.deepEqual(await (await request(lookup)).json(),{error:'cloud_access_denied'});
   assert.deepEqual([...new Set(authPaths)], ['/auth/v1/user', '/rest/v1/rpc/autotax_cloud_paid_snapshot_v1']);
 });
 

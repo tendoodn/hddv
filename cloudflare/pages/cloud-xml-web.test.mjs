@@ -20,9 +20,10 @@ const cloudHit = (sha = digest) => new Response(original, {
 const missing = () => Response.json({error: 'not_found'}, {status: 404});
 
 function fixture({enabled = true, respond = () => cloudHit(), cached = null, wrongHead = false,
-  source = 'local', preferenceOwner = scope.userId} = {}) {
+  source = 'local', preferenceOwner = scope.userId, production = false} = {}) {
   const calls = [], saved = [], events = new Map();
-  const window = {navigator:{onLine:true},addEventListener:(name,handler)=>events.set(name,handler)};
+  const window = {navigator:{onLine:true},location:{origin:production?'https://tracuuhoadon.top':'https://preview.invalid'},
+    addEventListener:(name,handler)=>events.set(name,handler)};
   const restoreStatus={hidden:true,textContent:''};
   const sourceControls = {cloudXmlSourceField:{hidden:true},cloudXmlSource:{addEventListener(){}}};
   const cache = {get: async () => cached, getXml: async () => cached,
@@ -40,7 +41,8 @@ function fixture({enabled = true, respond = () => cloudHit(), cached = null, wro
     profileAllowedMsts: [scope.mst], sharedAllowedMsts: [],
     client: {auth: {getSession: async () => ({data: {session: {user: {id: scope.userId}, access_token: 'fixture-token'}}})}},
     $: id => sourceControls[id],
-    document: {querySelector: () => enabled ? {} : null, dispatchEvent: () => {}, addEventListener: () => {},
+    document: {querySelector: selector => enabled && selector.includes(production?'"production"':'"staging"') ? {} : null,
+      dispatchEvent: () => {}, addEventListener: () => {},
       getElementById: id => id==='cloudXmlRestoreStatus'?restoreStatus:null},
     localStorage: {getItem: key => key === 'autotax-cloud-xml-source-v1:' + preferenceOwner ? source : null},
     CustomEvent: class {},
@@ -84,6 +86,17 @@ for (const flow of ['primeInvoiceXml', 'loadDetails']) {
     await run(f);
     assert.deepEqual(f.calls, ['GET', 'Tax', 'PUT']);
     assert.equal(f.saved.length, 1);
+  });
+  test(`${flow} preserves production Tax lookup only for a verified never-enrolled MST`, async () => {
+    for(const scenario of ['never','staging','denied','history','changed-tax']){
+      const f=fixture({production:scenario!=='staging',respond(_url,_options,ctx){
+        if(scenario==='changed-tax')ctx.govtToken='changed';
+        return Response.json({error:scenario==='denied'?'cloud_access_denied':'cloud_never_enrolled'},{status:403});
+      }});
+      if(scenario==='history')f.context.window.AutoTaxInvoiceCache.getCloudCursor=async()=>({source:'existing'});
+      await run(f);
+      assert.deepEqual(f.calls,scenario==='never'?['GET','Tax']:['GET'],scenario);
+    }
   });
   test(`${flow} keeps Tax idle when the local check cannot confirm a miss`, async () => {
     for (const check of [undefined, async () => ({state:'unavailable'}), async () => ({state:'found',detail:null})]) {

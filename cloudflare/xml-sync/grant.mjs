@@ -56,6 +56,13 @@ export async function authorize(req,env,fetcher=fetch,now=Date.now()){
   if(checkPaid){
    // This single live snapshot includes the paid MST and Auth session checks.
    const snapshot=await supabase('/rest/v1/rpc/autotax_cloud_paid_snapshot_v1',{p_mst:mst});
+   if(production&&operation==='read'&&snapshot?.state==='never_enrolled'&&snapshot.mst===mst){
+    const history=await env.INDEX.prepare(`SELECT
+      EXISTS(SELECT 1 FROM cloud_grants WHERE subject=? AND mst=?) OR
+      EXISTS(SELECT 1 FROM cloud_personal_entitlements WHERE subject=? AND mst=?) AS enrolled`)
+     .bind(user.id,mst,user.id,mst).first();
+    return history?.enrolled===0?response({error:'cloud_never_enrolled'},403):deny();
+   }
    if(!await syncPaidEntitlement(env.INDEX,user.id,mst,snapshot,Date.now()))return deny();
    g=await own();
   }

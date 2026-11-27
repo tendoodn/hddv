@@ -13,12 +13,15 @@ async function bounded(stream,max){
  try{for(;;){const {done,value}=await reader.read();if(done)break;n+=value.byteLength;if(n>max){await reader.cancel();throw failure('payload_too_large',413)}chunks.push(value)}}finally{reader.releaseLock()}
  const bytes=new Uint8Array(n);let i=0;for(const c of chunks){bytes.set(c,i);i+=c.byteLength}return bytes;
 }
-async function grant(env,req,mst,operation){
+async function grant(env,req,mst,operation,allowNeverEnrolled=false){
  const authorization=req.headers.get('Authorization');
  if(!authorization||!/^Bearer [^\s]+$/.test(authorization))throw failure('unauthorized',401);
  if(!env.CLOUD_GRANTS)throw failure('grant_service_unavailable',503);
  const path=cloudDeployment(env.CLOUD_ENVIRONMENT).pathPrefix+'/authorize';
  const response=await env.CLOUD_GRANTS.fetch('https://internal'+path,{method:'POST',headers:{Authorization:authorization,'Content-Type':'application/json'},body:JSON.stringify({mst,operation}),redirect:'manual'});
+ if(response.status===403&&allowNeverEnrolled&&env.CLOUD_ENVIRONMENT==='production'&&
+    (await response.json().catch(()=>null))?.error==='cloud_never_enrolled')
+  throw failure('cloud_never_enrolled',403);
  if(response.status===401||response.status===403)throw failure('cloud_access_denied',403);
  if(!response.ok)throw failure('grant_service_unavailable',503);
  const g=await response.json();
@@ -141,7 +144,8 @@ async function handle(req,env,url,path){
    throw failure('invalid_xml_source',400);
   const period=catalog?parseCatalogQuery(url.searchParams):null;
   if(catalog&&!period)throw failure('invalid_catalog_query',400);
-  const g=await grant(env,req,mst,operation),v=await vault(env,g,mst);
+  const g=await grant(env,req,mst,operation,path==='/v1/xml'&&operation==='read'&&requestedIdentity!==null&&hash===null),
+   v=await vault(env,g,mst);
   if(!await admitOperation(env,path,operation))throw failure('cloud_operation_budget',429);
   if(operation==='write')return await upload(req,env,g,mst);
   const verifyReadGrant=async()=>{

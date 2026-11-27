@@ -1033,8 +1033,11 @@ const legacyXmlLookup={matchLegacyIdentity:true};
 let detailEpoch=0;
 let cloudRestoreRun=null,cloudRestorePaused=null;
 const cloudRestoreKey=({userId,mst})=>JSON.stringify([userId,mst]);
+const cloudXmlProduction=()=>!!document.querySelector('meta[name="autotax-cloud-xml"][content="production"]')&&
+ ['https://tracuuhoadon.top','https://www.tracuuhoadon.top'].includes(window.location?.origin);
 function cloudXml(){
- if(isLiteSurface()||isTracuuOnly()||!document.querySelector('meta[name="autotax-cloud-xml"][content="staging"]'))return null;
+ if(isLiteSurface()||isTracuuOnly()||
+    (!cloudXmlProduction()&&!document.querySelector('meta[name="autotax-cloud-xml"][content="staging"]')))return null;
  if(!window.AutoTaxCloudXml)throw Error('Chưa tải được bộ đồng bộ XML Cloud.');
  return window.AutoTaxCloudXml;
 }
@@ -1123,16 +1126,21 @@ function syncCloudXml(cloud,scope,row,epoch,current){
   pending=(async()=>{
    const cache=window.AutoTaxInvoiceCache;
    const checkpoint=await cache?.getCloudCursor?.(scope);
-   let restored;
+   let restored,neverEnrolled=false;
    try{restored=await cloud.restore(scope,row,current,cloudSession,HDDT.invoiceFromXml);}
    catch(error){
     if(!current())return null;
-    // A transient Cloud outage can use a verified local original. It cannot authorize a Tax request.
-    if(error.xmlState!=='cloud_unavailable'||(error.status&&error.status<500))throw error;
-    const local=await cache?.getXml?.(scope,row,legacyXmlLookup);
-    if(!current())return null;
-    if(!validOriginalXml(local))throw error;
-    return {detail:local,saved:true,fromLocalFallback:true};
+    if(error.xmlState==='cloud_never_enrolled'&&cloudXmlProduction()&&!checkpoint?.source){
+     neverEnrolled=true;
+     restored=null;
+    }else{
+     // A transient Cloud outage can use a verified local original.
+     if(error.xmlState!=='cloud_unavailable'||(error.status&&error.status<500))throw error;
+     const local=await cache?.getXml?.(scope,row,legacyXmlLookup);
+     if(!current())return null;
+     if(!validOriginalXml(local))throw error;
+     return {detail:local,saved:true,fromLocalFallback:true};
+    }
    }
    if(!current())return null;
    let detail=restored,localOriginal=false;
@@ -1157,7 +1165,7 @@ function syncCloudXml(cloud,scope,row,epoch,current){
     else if(await cache?.put(scope,row,detail))persisted=detail;
    }
    if(!current())return null;
-   const cloudUnsynced=!restored&&(!persisted||persisted===detail)&&validOriginalXml(detail)&&!await uploadCloudXml(cloud,scope,detail,current);
+   const cloudUnsynced=!neverEnrolled&&!restored&&(!persisted||persisted===detail)&&validOriginalXml(detail)&&!await uploadCloudXml(cloud,scope,detail,current);
    return current()?{detail:persisted||detail,saved:!!persisted,cloudUnsynced}:null;
   })().finally(()=>pendingCloudXml.delete(key));
   pendingCloudXml.set(key,pending);

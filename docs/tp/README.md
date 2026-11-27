@@ -57,6 +57,16 @@ URL sau khi merge và Cloudflare Pages build: https://tracuuhoadon.top/tp/
 - Chạy thêm migration `supabase/tp/002_tp_mst_private_documents.sql` **sau** `001_tp_office.sql` trên chính project `qzqpsnbdyyginlplhacd`, tuyệt đối không chạy trên AutoTax.
 - Kiểm tra QA bổ sung: hai user khác nhóm không xem/mở/đọc được CCCD/GPKD; CTV sau xác nhận không thay/xóa được file; file >10MiB và giả MIME bị từ chối; ba khóa tài liệu map đúng MST/hồ sơ; test reset phiên và xóa hồ sơ có file.
 
+## Cột PDF: scan CCCD / GPKD và PDF đối chiếu
+
+- Mỗi hàng có cột **PDF** với hai nút **CCCD | GPKD**; các cột CC MT, CC MS, GPKD giữ nguyên. Ảnh đọc qua đúng tuyến đã phân quyền như nút "Xem" (trưởng nhóm: cả nhóm; CTV: hồ sơ của mình). Tệp gốc trong kho riêng tư không bị sửa.
+- Xử lý hoàn toàn trên máy người dùng: `scan-worker.js` chạy **OpenCV.js 4.12.0** (WebAssembly) trong Web Worker; worker bị tắt sau mỗi lượt để giải phóng toàn bộ bộ nhớ WASM. Không API trả phí, không gửi ảnh ra ngoài, không ghi log nội dung giấy tờ.
+- Quy trình CCCD: nhận diện 4 góc (Canny → findContours → approxPolyDP, tinh chỉnh góc bằng khớp đường từng cạnh, kiểm độ phủ mép) → kéo chỉnh góc nếu cần → getPerspectiveTransform/warpPerspective về tỷ lệ 85,60 × 53,98 mm (giữ góc bo) → tự xác định chiều theo QR đọc được hoặc dải MRZ (có nút Xoay 180°) → đo độ nét (cảnh báo chụp lại) → dò mẫu `dd/mm/yyyy` để chọn vùng ngày sinh / ngày cấp / ngày hết hạn (chạm để bật/tắt, có thể khoanh thêm) → tăng nét giới hạn ±22 mức (GaussianBlur + unsharp + CLAHE) **chỉ trong vùng ngày**; vùng chạm QR bị từ chối; QR được đọc lại sau xử lý, nếu không khớp thì giữ ảnh chưa tăng nét. Hộp thoại hiển thị ảnh trước và sau.
+- GPKD: ảnh chụp được nắn phối cảnh, tỷ lệ giấy tính theo Zhang–He và chốt về A4 khi gần; PDF nhiều trang (tối đa 30) render bằng **PDF.js 4.6.82** tự host.
+- PDF theo đúng bố cục `/pdf`: CCCD một trang A4 (2 mặt màu trên, 2 mặt đen trắng dưới); GPKD mọi trang bản màu rồi bản đen trắng. Ảnh nhúng nguyên độ phân giải, nén Flate không mất dữ liệu. Chỉ in nhãn "Bản đối chiếu - chưa xác nhận", **không** tự gắn chữ ký. Tên tệp `MST_doi_chieu_CCCD.pdf`, `MST_doi_chieu_GPKD.pdf`.
+- Thư viện tự host trong `docs/tp/vendor/` (khóa phiên bản, SHA-256 trong `SHA256SUMS.json`, `build.mjs` dừng nếu sai). OpenCV.js gốc dùng `new Function` nên bị CSP `/tp` chặn; `scripts/patch-tp-opencv.mjs` thay 4 hàm sinh mã động bằng closure tương đương (không nới CSP). Kiểm chứng: `bash scripts/prepare-tp-opencv.sh --verify`.
+- Kiểm thử trình duyệt: `python3 tests/tp-scanner/make_fixtures.py /tmp/fx` (ảnh giả lập) rồi `node tests/tp-scanner/browser.test.mjs .cloudflare-pages-dist /tmp/fx` sau khi build.
+
 ## Giấy tờ trên Cloudflare R2 Standard
 
 - Tạo bucket Standard riêng tư cho TP Office Preview và một bucket riêng cho Production khi được duyệt. Không bật `r2.dev` hoặc domain công khai cho bucket.

@@ -223,3 +223,54 @@ test('temporary password API checks the gate and role and forces new credentials
  assert(!Number.isNaN(Date.parse(calls[1].app_metadata.tp_password_changed_after)));
  assert.equal(calls.length,2);
 });
+
+test('comparison PDF reads documents only through the per-record leader/CTV check', async (t)=>{
+ const source=read('functions/tp/_files/[[path]].js');
+ const {onRequest}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+ const id='10000000-0000-0000-0000-000000000011';
+ const owner='10000000-0000-0000-0000-000000000012',other='10000000-0000-0000-0000-000000000013';
+ const group='10000000-0000-0000-0000-000000000014';
+ let user=owner,role='collaborator';
+ t.mock.method(globalThis,'fetch',async url=>{
+  if(url.includes('/auth/'))return Response.json({id:user});
+  if(url.includes('tp_members'))return Response.json(role?[{role}]:[]);
+  return Response.json([{group_id:group,status:'connected',created_by:owner}]);
+ });
+ const png=new Uint8Array([137,80,78,71,13,10,26,10,1,2,3]);
+ const objects=new Map([[group+'/'+id+'/cccd_front',{body:png,httpMetadata:{contentType:'image/png'}}]]);
+ const bucket={async get(key){return objects.get(key)||null},async list(){return {objects:[],truncated:false}}};
+ const get=kind=>onRequest({request:new Request('https://preview.example/',{method:'GET',headers:{Authorization:'Bearer fixture'}}),
+  params:{path:[id,kind]},env:{TP_DOCUMENTS:bucket,TP_SUPABASE_PUBLISHABLE_KEY:'fixture'}});
+ assert.equal((await get('cccd_front')).status,200,'CTV reads own record');
+ user=other;
+ assert.equal((await get('cccd_front')).status,403,'CTV cannot read another member record');
+ role='leader';
+ assert.equal((await get('cccd_front')).status,200,'leader reads any record of the group');
+ role=null;
+ assert.equal((await get('cccd_front')).status,403,'non-member is refused');
+ role='leader';
+ assert.equal((await get('cccd_back')).status,404,'missing image is reported as missing');
+ const documents=read('docs/tp/documents.js');
+ assert.match(documents,/async function exportComparison[\s\S]*?r2\(r,'GET',key\)[\s\S]*?storage\(\)\.download\(path\(r,key\)\)/);
+});
+
+test('TP scanner libraries are self-hosted, pinned and integrity-checked', async ()=>{
+ const {createHash}=await import('node:crypto');
+ const manifest=JSON.parse(read('docs/tp/vendor/SHA256SUMS.json')).files;
+ assert.deepEqual(Object.keys(manifest).sort(),['opencv-4.12.0-csp1.js','opencv-LICENSE.txt','pdfjs-4.6.82/LICENSE.txt','pdfjs-4.6.82/pdf.mjs','pdfjs-4.6.82/pdf.worker.mjs']);
+ for(const [file,info] of Object.entries(manifest)){
+  const bytes=readFileSync(resolve(root,'docs/tp/vendor',file));
+  assert.equal(createHash('sha256').update(bytes).digest('hex'),info.sha256,file);
+ }
+ const opencv=read('docs/tp/vendor/opencv-4.12.0-csp1.js');
+ assert.doesNotMatch(opencv,/new Function|new_\(Function/);
+ assert.match(opencv,/OpenCV.js 4\.12\.0/);
+ for(const file of ['docs/tp/comparison.js','docs/tp/opencv-scanner.js','docs/tp/scan-worker.js']){
+  const code=read(file);
+  assert.doesNotMatch(code,/https?:\/\/(?!local)/,'no remote URL in '+file);
+  assert.doesNotMatch(code,/console\.(log|info|debug|warn)\(/,'no logging in '+file);
+ }
+ assert.match(read('docs/tp/scan-worker.js'),/importScripts\('\/tp\/vendor\/opencv-4\.12\.0-csp1\.js'\)/);
+ assert.match(read('docs/tp/comparison.js'),/'\/tp\/vendor\/pdfjs-4\.6\.82\/'/);
+ assert.doesNotMatch(read('docs/tp/comparison.js'),/ctx\.filter|toDataURL\('image\/jpeg'/,'lossless, no canvas filter');
+});

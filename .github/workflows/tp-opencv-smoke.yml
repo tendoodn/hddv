@@ -1,0 +1,48 @@
+name: TP OpenCV browser smoke
+on:
+  pull_request:
+    paths:
+      - 'docs/tp/**'
+      - 'scripts/prepare-tp-opencv.sh'
+      - 'scripts/patch-tp-opencv.mjs'
+      - 'tests/tp-scanner/**'
+      - 'cloudflare/pages/build.mjs'
+      - '.github/workflows/tp-opencv-smoke.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Vendored OpenCV.js = pinned upstream + documented CSP patch
+        run: bash scripts/prepare-tp-opencv.sh --verify
+      - name: Build the site exactly as Cloudflare Pages does
+        run: node --test cloudflare/pages/build.test.mjs && node cloudflare/pages/build.mjs --mode=staging
+      - name: Generate synthetic fixtures (fake data only)
+        run: |
+          python3 -m pip install --disable-pip-version-check opencv-python-headless==4.12.0.88 pillow reportlab
+          python3 tests/tp-scanner/make_fixtures.py "$RUNNER_TEMP/tp-fixtures"
+      - name: Install Chromium for Playwright
+        run: |
+          npm install --no-save --ignore-scripts playwright@1.51.1
+          npx playwright install --with-deps chromium
+          sudo apt-get install -y qpdf
+      - name: Browser acceptance test under the production /tp CSP
+        run: node tests/tp-scanner/browser.test.mjs .cloudflare-pages-dist "$RUNNER_TEMP/tp-fixtures" "$RUNNER_TEMP/tp-scanner-report.json"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tp-scanner-report
+          path: |
+            ${{ runner.temp }}/tp-scanner-report.json
+            ${{ runner.temp }}/tp-fixtures/out_*.pdf
+          if-no-files-found: ignore

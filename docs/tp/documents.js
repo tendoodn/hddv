@@ -1,3 +1,4 @@
+import {buildComparison,downloadComparison} from '/tp/comparison.js?v=scan3';
 // Isolated TP Office private document manager.
 // No public URLs, no localStorage, no document content in PostgreSQL.
 const TYPES=[
@@ -130,6 +131,33 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox}){
    $('downloadPreview').removeAttribute('href');
    $('previewBody').replaceChildren();
  }
+ let comparisonBusy=false;
+ async function exportComparison(r,kind){
+   if(comparisonBusy||!['cccd','gpkd'].includes(kind))return;
+   comparisonBusy=true;
+   try{
+     const kinds=kind==='cccd'?['cccd_front','cccd_back']:['gpkd'],files=[];
+     for(const key of kinds){
+       // Same authorised route as "Xem": the backend checks leader/CTV access per record.
+       const missing=()=>Error('Hồ sơ thiếu '+TYPES.find(t=>t.kind===key).label+'.');
+       let file;
+       if(usesR2()){
+         const response=await r2(r,'GET',key);
+         if(!response.ok)throw missing();
+         file=await response.blob();
+       }else{
+         const {data,error}=await storage().download(path(r,key));
+         if(error||!data)throw missing();
+         file=data;
+       }
+       const type=await detectMime(file,key);
+       files.push(new Blob([file],{type}));
+     }
+     const blob=await buildComparison(kind,files,{onProgress:toast});
+     downloadComparison(blob,r.mst,kind);
+     toast('Đã tạo PDF đối chiếu.');
+   }catch(e){if(e?.message==='Đã hủy xuất PDF.')toast(e.message);else fail(e)}finally{comparisonBusy=false}
+ }
  async function view(r,kind){
    const doc=(r.entity?MYSIGN_FILES[r.entity]:TYPES).find(x=>x.kind===kind);
    if(!doc)return;
@@ -223,5 +251,5 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox}){
    if(!MYSIGN_FILES[entity]?.some(doc=>doc.kind===kind))return;
    await r2({entity,id},'DELETE',kind);
  }
- return {bind,refreshLabels,fillExisting,prepare,upload,removeAll,open,view,saveSchoolFile,removeSchoolFile};
+ return {bind,refreshLabels,fillExisting,prepare,upload,removeAll,open,view,exportComparison,saveSchoolFile,removeSchoolFile};
 }

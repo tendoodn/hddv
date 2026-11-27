@@ -108,8 +108,25 @@ const REQUIRED=['index.html','lite/index.html','web/account-embedded.html','admi
   'web/sidebar-avatar-v24.css','web/sidebar-avatar-v24.js',
   'web/autotax-splash-r41.css','web/autotax-splash-r41.js',
   'web/account-contrast-r31.css',
- 'assets/content-protection-v1.js', 'tp/index.html', 'tp/style.css', 'tp/app.js', 'tp/documents.js', 'tp/mysign.js', 'tp/passwords.js', 'tp/engine.js', 'tp/config.js'];
+ 'assets/content-protection-v1.js', 'tp/index.html', 'tp/style.css', 'tp/app.js', 'tp/documents.js', 'tp/mysign.js', 'tp/passwords.js', 'tp/engine.js', 'tp/config.js',
+ 'tp/comparison.js', 'tp/opencv-scanner.js', 'tp/scan-worker.js', 'tp/vendor/SHA256SUMS.json'];
 for(const file of REQUIRED)assert(existsSync(join(OUTPUT,file)),'Missing critical website file: '+file);
+// TP self-hosted scanner libraries: pinned versions, verified byte-for-byte before publishing.
+const tpVendor=JSON.parse(readFileSync(join(OUTPUT,'tp/vendor/SHA256SUMS.json'),'utf8')).files;
+for(const [file,info] of Object.entries(tpVendor)){
+ const target=join(OUTPUT,'tp/vendor',file);
+ assert(existsSync(target),'Missing TP vendor library: '+file);
+ const bytes=readFileSync(target);
+ assert.equal(bytes.byteLength,info.bytes,'TP vendor size changed: '+file);
+ assert.equal(createHash('sha256').update(bytes).digest('hex'),info.sha256,'TP vendor integrity failed: '+file);
+}
+assert(!/new Function|new_\(Function/.test(readFileSync(join(OUTPUT,'tp/vendor/opencv-4.12.0-csp1.js'),'utf8')),
+ 'TP OpenCV.js must not generate code at runtime (CSP has no unsafe-eval)');
+for(const file of ['tp/comparison.js','tp/opencv-scanner.js','tp/scan-worker.js']){
+ const code=readFileSync(join(OUTPUT,file),'utf8');
+ assert(!/cdn\.jsdelivr|unpkg\.com|cdnjs|docs\.opencv\.org/.test(code),'TP scanner must not load libraries from a CDN: '+file);
+ assert(!/console\.(log|info|debug|warn)\(/.test(code),'TP scanner must not log document data: '+file);
+}
 const tpSettingsPath=join(OUTPUT,'tp/config.js');
 const tpSettings=readFileSync(tpSettingsPath,'utf8');
 assert(tpSettings.includes('qzqpsnbdyyginlplhacd'),'TP cannot point to AutoTax Supabase');
@@ -906,6 +923,11 @@ headers.push('','/tp/*',
  '  X-Robots-Tag: noindex, nofollow, noarchive',
  '  Cache-Control: no-store',
  "  Content-Security-Policy: default-src 'self'; script-src 'self' https://esm.sh 'wasm-unsafe-eval'; connect-src 'self' https://esm.sh https://qzqpsnbdyyginlplhacd.supabase.co; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'");
+// Versioned, integrity-checked libraries (~14 MB): cache them instead of re-downloading on every scan.
+// Must stay after /tp/* so "!" detaches the no-store set above (rules apply in file order).
+headers.push('','/tp/vendor/*',
+ '  ! Cache-Control',
+ '  Cache-Control: public, max-age=31536000, immutable');
 write('_headers',headers.join('\n')+'\n');
 // Autotax retired landing redirects; keep /web/* static assets alive.
 write('_redirects', [

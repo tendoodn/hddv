@@ -1,5 +1,9 @@
 # Nhật ký AutoTax Cloud XML
 
+## 2026-11-27 · Kiểm thử khôi phục sau tải lại trang
+
+- Xác minh hai hồ sơ Chromium độc lập lưu XML và cursor vào IndexedDB, tải lại trang không tải lại XML khi nội dung không đổi và nhận đúng bản cập nhật khi D1 có revision mới. Worker từ chối yêu cầu khác tài khoản, khác MST hoặc đã thu hồi quyền. Dùng Workerd, D1/R2 cục bộ và XML giả lập. Nghiệm thu hai thiết bị thật vẫn chờ. [Kết quả kiểm thử](TEST-RESULTS.md) · [Checkpoint](CHECKPOINT.md)
+
 ## 2026-11-27 · Đăng nhập bằng username trên Web staging
 
 - Thêm mã Edge Function vào nhánh phát triển và cho phép chính xác origin preview trong dự án Supabase staging. Đăng nhập username hợp lệ qua staging, mật khẩu sai trả 401 và origin ngoài cấu hình trả 403. [Commit mã](https://github.com/tendoodn/hddv/commit/9b71be7e9eb60b9035696e9d1207b3628f56f00e)

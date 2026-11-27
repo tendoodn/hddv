@@ -1,5 +1,12 @@
 # Kết quả thử AutoTax Cloud XML
 
+## 2026-11-27 09:35 · Tải lại trang và đồng bộ revision trong Codex Cloud · Asia/Ho_Chi_Minh
+
+- Chạy `node --experimental-transform-types /workspace/autotax-runtime-validation/verify-web-xml-reload.mjs` với Chromium, Playwright và Miniflare. Bài thử nạp mã Web, IndexedDB và Pages từ repo, dùng Worker storage/grants với D1 và R2 cục bộ, nạp migrations từ nguồn và giả lập phản hồi Supabase Auth/RPC. Tất cả HTTP dành cho trình duyệt chạy trên loopback. SHA mã `9b71be7e9eb60b9035696e9d1207b3628f56f00e` giống HEAD `31a1de5ba8152a7dcc48e18c02fa2f9ec0f0deef` ngoài tài liệu. [CI Web của SHA mã](https://github.com/tendoodn/hddv/runs/140267099237)
+- Hai hồ sơ trống đều nhận manifest từ cursor 0, tải một XML và lưu cursor 1. Sau tải lại, mỗi hồ sơ gửi đúng một GET manifest từ cursor 1 và 0 GET XML. Thêm revision 2 vào Worker, cả hai nhận đúng XML mới và lưu cursor 2. Có đối chiếu SHA-256 trên bytes đọc lại từ IndexedDB và số hóa đơn gốc.
+- Khác tài khoản và khác MST đều trả 403. Thu hồi quyền MST giả lập khi phiên Auth còn hợp lệ khiến cả hồ sơ đã có cache và hồ sơ trống nhận 403 và không tải XML mới. Bản đã lưu hiện hữu tiếp tục nằm cục bộ. Tổng cộng 0 lượt gọi Cổng Thuế.
+- Chạy `node --test --test-isolation=none supabase/functions/autotax-username-login/index.test.mjs cloudflare/pages/build.test.mjs cloudflare/pages/cloud-xml-web.test.mjs cloudflare/pages/payment-polling.test.mjs cloudflare/pages/pdf-source.test.mjs cloudflare/pages/sold-xml-hkd-regression.test.mjs` đạt 135/135. `bash cloudflare/xml-sync/verify-local.sh` đạt 75/75 JavaScript và 9/9 SQLite. Phiên này xác minh luồng bằng tài nguyên cục bộ. Nghiệm thu hai thiết bị thật qua preview staging có Access vẫn chờ.
+
 ## 2026-11-27 · Đăng nhập username và đóng lượt thử XML staging
 
 - Tại SHA `9b71be7e9eb60b9035696e9d1207b3628f56f00e`, chạy `node --test --test-isolation=none supabase/functions/autotax-username-login/index.test.mjs cloudflare/pages/build.test.mjs cloudflare/pages/cloud-xml-web.test.mjs cloudflare/pages/payment-polling.test.mjs cloudflare/pages/pdf-source.test.mjs cloudflare/pages/sold-xml-hkd-regression.test.mjs` trong Codex Cloud. Kết quả 135 qua, 0 lỗi, gồm 3 ca Edge Function và hồi quy Web/PDF.

@@ -1,5 +1,12 @@
 # AutoTax Cloud XML Sync checkpoint
 
+## 2026-11-27 09:35 · Khôi phục và tải lại trên hai hồ sơ trình duyệt cục bộ · Asia/Ho_Chi_Minh
+
+- Đối chiếu báo cáo đăng nhập và chạy thêm luồng Web → Pages → Workerd → D1/R2 cục bộ trên hai hồ sơ Chromium độc lập, dùng xác thực và XML giả lập. Mỗi hồ sơ ban đầu trống, nhận đúng XML và lưu vị trí đọc tiếp vào IndexedDB. Mỗi lần tải lại khi chưa đổi XML chỉ gửi một GET manifest và dùng lại nguyên bản đã lưu. Cả hai tải được phiên bản mới, giữ số hóa đơn `00000123` và đúng SHA-256. Bốn phép thử khác tài khoản, khác MST hoặc đã bị thu hồi quyền đều nhận 403. Tổng 0 lượt gọi Cổng Thuế. Khi thu hồi quyền Cloud, bản đã lưu trên hồ sơ cũ vẫn ở IndexedDB và hồ sơ mới không tải được. [Kết quả thử](TEST-RESULTS.md)
+- Web/PDF/đăng nhập đạt 135/135, Worker đạt 75/75 JavaScript và 9/9 SQLite. SHA mã `9b71be7e9eb60b9035696e9d1207b3628f56f00e`, remote trước khi cập nhật báo cáo `31a1de5ba8152a7dcc48e18c02fa2f9ec0f0deef` chỉ bổ sung tài liệu. Preview và CI của SHA mã đã thành công. Lượt thử XML staging vẫn đóng theo checkpoint bên dưới và hai thiết bị thật còn chờ. [CI Web](https://github.com/tendoodn/hddv/runs/140267099237) · [Preview bảo vệ](https://feature-cloud-xml-sync.autotax-xml-staging.pages.dev/) · [Changelog](CHANGELOG.md)
+
+Tiếp tục từ nhánh `tendoodn/hddv:feature/cloud-xml-sync` và đọc prompt bàn giao bên dưới cùng `STAGING-RUNBOOK.md`. Khi hai thiết bị sẵn sàng, mở một lượt thử chỉ đọc có thời hạn với XML giả lập và đúng MST. Đối chiếu manifest, SHA-256 và IndexedDB trên mỗi thiết bị trước và sau tải lại, kiểm tra quyền với phiên Auth còn hiệu lực sau khi thu hồi, rồi đóng lượt thử. Ghi số lượt R2, tình trạng PDF và 0 lượt tải XML từ Thuế cho ca khôi phục. Giữ dữ liệu thử và thay đổi trong staging.
+
 ## 2026-11-27 · Đăng nhập staging đã qua kiểm thử, lượt thử XML đã đóng
 
 - SHA mã đã kiểm thử và xác minh trên remote là `9b71be7e9eb60b9035696e9d1207b3628f56f00e`. Edge Function `autotax-username-login` v2 đang chạy trong dự án Supabase staging. Origin của preview được phép khi hàm chạy đúng dự án staging. Trước bản sửa, trình duyệt nhận 403 ở bước OPTIONS và chưa gửi được yêu cầu đăng nhập. Trên staging thật sau bản sửa, OPTIONS đúng origin trả 200, username và mật khẩu đúng của tài khoản giả lập trả 200, mật khẩu sai trả 401, origin ngoài danh sách trả 403. Mật khẩu của người dùng không đổi. [Commit mã](https://github.com/tendoodn/hddv/commit/9b71be7e9eb60b9035696e9d1207b3628f56f00e)

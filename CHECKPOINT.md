@@ -9,9 +9,31 @@ Cập nhật cuối mỗi phiên phát triển: đã làm gì, đang vướng g�
 - Chữ ký nhanh mặc định không tích, chỉ gắn khi người dùng chọn; chỉ đọc phiên TP. Không đổi R2, Supabase, gateway, CSP script.
 - Nhánh `feat/tp-pdf-canonical-one-scan`, base `82c83bb884cb52e21322d96a8e21f7464a7560e2`. Smoke 10/10 ở SHA mã `a80f1897391d6582dda9a67c2e974805f8dbb8e4`: tạo trang, cú pháp JS, đường dẫn, nút xoay, khóa xử lý theo ảnh mới, swap/rotate, thay ảnh, ảnh lỗi và GPKD. Dùng hash mô phỏng và scanner giả lập, không phải build thật. Test Node/Chromium chưa chạy: môi trường ChatGPT không clone được GitHub (DNS); cần kiểm thử Pages và Worker trước khi merge. Không GO, chưa triển khai production.
 
+## Phiên 2026-11-27 (5) — Hoàn thành: GO trên production
+
+### Trạng thái: GO — chủ dự án đã tự kiểm tra và xác nhận hoàn thành
+- PR #166 đã merge (cùng PR #165): `main` = `82c83bb884cb52e21322d96a8e21f7464a7560e2`.
+- Workers Builds `tp-office-origin` thành công: https://dash.cloudflare.com/44a97a7b4a03ed729b8b67888eb3bd5a/workers/services/view/tp-office-origin/production/builds/912bd2ab-08e0-4d77-a576-88d3e54507fb
+- Production phục vụ `app.js?v=scan4`, menu có “PDF nhanh” và “Cài đặt hồ sơ”; `/tp/pdf-nhanh/` 200 với `frame-ancestors 'self'`; `/tp/vendor/*` (gồm pdf-lib) cache immutable.
+
+### Nghiệm thu trên `tracuuhoadon.top/tp` (tài khoản ptflorist68, ảnh giả)
+| Bước | Kết quả |
+|---|---|
+| Cài đặt hồ sơ: tải ảnh chữ ký chủ dự án gửi | Lưu được, xem trước đúng, có nút Xóa |
+| Xuất CCCD (code production, có chữ ký) | Ô “Gắn chữ ký đối chiếu của tôi” hiện và được tích; QR khớp sau xử lý; PDF 1 trang, chữ ký giữa hai hàng, 557 KB |
+| Xuất GPKD từ PDF 3 trang | Hỏi “Gắn chữ ký đối chiếu?” → gắn; 6 trang, 150 dpi, 394 KB |
+| Tên tệp | `0100000099_doi_chieu_CCCD.pdf`, `0100000099_doi_chieu_GPKD.pdf` |
+| Thẻ PDF nhanh trong TP | Khung hiển thị, chữ ký của thành viên được tích; 2 mặt CCCD tự nắn thẳng (chiều theo QR / MRZ); tên tệp `01nguyenvanmauthu` đọc từ QR |
+| CSP | 0 vi phạm |
+
+### Còn lưu ý
+- Hồ sơ QA “KHACH THU QA CLAUDE” không còn trong danh sách (đã được xóa); lần nghiệm thu này dùng ảnh giả đưa thẳng vào mã xuất PDF trên production, không tạo hồ sơ mới.
+- Chưa thử bằng ảnh CCCD thật chụp từ điện thoại (chủ dự án đã tự kiểm tra các chức năng).
+- Lỗi tạo/tải hồ sơ của tài khoản ptflorist68 chưa tái hiện được.
+
 ## Phiên 2026-11-27 (4) — Chữ ký đối chiếu theo người dùng, PDF ≤ 600 KB, thẻ PDF nhanh
 
-### Trạng thái: chờ merge + nghiệm thu production (chưa GO cho phần mới)
+### Trạng thái: đã merge và GO ở phiên (5)
 Nhánh `feat/tp-signature-pdf-nhanh`, commit mã đã kiểm thử `847c6e6a689b272a66f7492041ca39560688aacb` (nhánh gồm cả commit PR #165). Merge vào `main` sẽ tự build `tp-office-origin` (watch paths mới bao gồm `docs/tp/*`, `docs/pdf/*`, `functions/tp/*`, `cloudflare/tp-standalone/*`, `cloudflare/pages/build.mjs`).
 
 ### Đã làm

@@ -9,6 +9,10 @@ Ghi theo phiên phát triển, mới nhất ở trên. Mỗi mục ghi commit đ
 - Chữ ký nhanh mặc định không tích, chỉ gắn khi người dùng chọn; chỉ đọc phiên TP. Không đổi R2, Supabase, gateway, CSP script.
 - Nhánh `feat/tp-pdf-canonical-one-scan`, base `82c83bb884cb52e21322d96a8e21f7464a7560e2`. Smoke 10/10 ở SHA mã `a80f1897391d6582dda9a67c2e974805f8dbb8e4`: tạo trang, cú pháp JS, đường dẫn, nút xoay, khóa xử lý theo ảnh mới, swap/rotate, thay ảnh, ảnh lỗi và GPKD. Dùng hash mô phỏng và scanner giả lập, không phải build thật. Test Node/Chromium chưa chạy: môi trường ChatGPT không clone được GitHub (DNS); cần kiểm thử Pages và Worker trước khi merge. Không GO, chưa triển khai production.
 
+## 2026-11-27 (5) — TP Office: phát hành production
+
+Merge PR #166 → `main` `82c83bb884cb52e21322d96a8e21f7464a7560e2`; Workers Build `912bd2ab-08e0-4d77-a576-88d3e54507fb` thành công. Nghiệm thu production đạt (chữ ký đối chiếu, CCCD 557 KB, GPKD 394 KB, PDF nhanh), chủ dự án xác nhận hoàn thành.
+
 ## 2026-11-27 (4) — TP Office: chữ ký đối chiếu, PDF ≤ 600 KB, PDF nhanh
 
 Commit mã đã kiểm thử `847c6e6a689b272a66f7492041ca39560688aacb` (nhánh `feat/tp-signature-pdf-nhanh`).

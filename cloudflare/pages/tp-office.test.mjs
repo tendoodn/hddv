@@ -348,3 +348,34 @@ test('TP document preview shares replacement and close actions across record and
  assert.doesNotMatch(app.match(/function row\(r\)\{[\s\S]*?\n\}/)[0],/data-action="documents"/);
  assert.match(css,/grid-template-columns:repeat\(6,minmax\(0,1fr\)\)/);
 });
+
+test('Customer lookup accepts either identifier, keeps ownership and does not inherit the old package',()=>{
+ const app=read('docs/tp/app.js'),html=read('docs/tp/index.html'),migration=read('supabase/tp/20261127084100_tp_optional_customer_identifiers.sql');
+ for(const name of ['mst','cccd'])assert.doesNotMatch(html.match(new RegExp('<input name="'+name+'"[^>]*>'))[0],/\brequired\b/);
+ assert.match(app,/if\(!payload\.mst&&!payload\.cccd\)/);
+ assert.match(app,/mst:get\('mst'\)\|\|null/);assert.match(app,/cccd:get\('cccd'\)\|\|null/);
+ assert.match(app,/\.eq\('group_id',groupId\)/);assert.match(app,/r\.created_by===userId/);
+ assert.match(app,/r\.cccd===q\|\|r\.mst===q/);assert.match(app,/\['mst','cccd','phone','buyer_name'\]/);
+ assert.match(migration,/mst drop not null/);assert.match(migration,/cccd drop not null/);assert.match(migration,/check \(mst is not null or cccd is not null\)/);
+ assert.doesNotMatch(migration,/disable row level security|drop policy/i);
+});
+test('Reuse documents from the selected customer, only write to the new record, honor new file overrides',async()=>{
+ const source=read('docs/tp/documents.js').replace(/^import .*$/gm,'').replace(/^export /gm,'');
+ const factory=new Function('document','window','fetch','URL','Blob','buildComparison','downloadComparison',source+'\nreturn createDocumentManager;');
+ const elements=new Map(),inputs=new Map(),reads=[],writes=[];
+ const element=()=>({value:'',files:[],textContent:'',querySelectorAll(){return []}});
+ const form={elements:{namedItem(n){if(!inputs.has(n))inputs.set(n,element());return inputs.get(n)}}};
+ const document={getElementById(n){if(n==='recordForm')return form;if(!elements.has(n))elements.set(n,element());return elements.get(n)},createElement:()=>element()};
+ const blob=()=>new Blob([Uint8Array.of(137,80,78,71,13,10,26,10,0,0)],{type:'image/png'});
+ const fetch=async(url,opt)=>{if(opt.method==='PUT'){writes.push(url);return {ok:true}}reads.push(url);return {ok:true,json:async()=>['cccd_front','cccd_back','gpkd'],blob:async()=>blob()}};
+ const storage={list:async()=>({data:[]}),download:async()=>({data:null,error:true})};
+ const manager=factory(document,{TP_CONFIG:{r2Enabled:true}},fetch,{},Blob,()=>{},()=>{})({getDb:()=>({storage:{from:()=>storage},auth:{getSession:async()=>({data:{session:{access_token:'fixture'}}})}}),isEditable:()=>true,toast:()=>{},fail:()=>{},confirmBox:()=>{}});
+ const old={id:'old',group_id:'g'};assert.equal(await manager.selectReuse(old),3);
+ const files=await manager.prepare(old);assert.equal(files.length,3);
+ await manager.upload({id:'new',group_id:'g'},files);
+ assert.deepEqual(writes,['/tp/_files/new/cccd_front','/tp/_files/new/cccd_back','/tp/_files/new/gpkd']);
+ inputs.get('cccd_front_file').files=[blob()];
+ const start=reads.length;assert.equal((await manager.prepare(old)).length,3);
+ assert.ok(reads.slice(start).every(url=>!url.endsWith('cccd_front')));
+ manager.resetReuse();await assert.rejects(manager.prepare(old));
+});

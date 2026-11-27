@@ -7,7 +7,7 @@ Ghi theo phiên phát triển, mới nhất ở trên. Mỗi mục ghi commit đ
 - Tăng chữ mobile 14px, tên 16px, nhãn 12px; giảm khoảng trống, giữ bố cục 3 cột.
 - Tìm khách hàng cũ theo đúng CCCD hoặc MST trong hồ sơ có quyền xem; chọn một hồ sơ, điền tên/SĐT/định danh và dùng lại giấy tờ sẵn có. Lưu tạo hồ sơ/gói mới, không thay hồ sơ cũ, giấy tờ được sao chép qua API riêng tư khi lưu (không dùng link công khai). Không kế thừa thanh toán hay đấu nối. Tệp mới chọn ưu tiên; thay định danh bỏ liên kết giấy tờ cũ.
 - Cho phép một trong hai CCCD/MST, không bắt cả hai; migration TP riêng cần áp dụng trước khi merge/deploy. Kết nối Supabase hiện chỉ thấy AutoTax, chưa áp dụng TP, không sửa AutoTax. Không thay RLS hoặc kho.
-- Candidate #169; cần kiểm thử trình duyệt, migration và nghiệm thu.
+- Candidate #169. Smoke V8 13/13 trên mã `695f9cac75f34076c1a49fe3e1d1ab77a8853f18` (DOM/R2 giả lập, không chạy SQL thật). Cloudflare Preview deployment thành công `4f647c7e-fe71-473f-8626-397bff9f8a89` đúng SHA. Cần kiểm thử trình duyệt, áp dụng migration trên Supabase TP riêng và nghiệm thu; chưa merge.
 
 ## 2026-11-27 — TP hồ sơ mobile 3 cột và popup xem thống nhất
 

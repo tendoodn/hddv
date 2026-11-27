@@ -1,9 +1,10 @@
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.57.4?bundle';
 import {initialize as initializeEngine,expiry as calculateExpiry,debt as calculateDebt,daysBetween} from '/tp/engine.js';
-import {createDocumentManager} from '/tp/documents.js?v=scan9';
+import {customerGroups,customerOrder,customerMatches,customerIds} from '/tp/customers.js?v=1';
+import {createDocumentManager} from '/tp/documents.js?v=scan10';
 import {createSignatureStore} from '/tp/signature.js?v=scan4';
 import {createSettings} from '/tp/settings.js?v=scan6';
-import {createMySign} from '/tp/mysign.js?v=scan9';
+import {createMySign} from '/tp/mysign.js?v=scan10';
 import {bindPasswords,temporaryPasswordRequest} from '/tp/passwords.js';
 const $=id=>document.getElementById(id);
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -11,9 +12,9 @@ const V=n=>new Intl.NumberFormat('vi-VN').format(Number(n)||0);
 const D=s=>s?new Date(String(s).slice(0,10)+'T12:00:00Z').toLocaleDateString('vi-VN',{timeZone:'UTC'}):'—';
 const services={tendoo:'Tendoo',sinvoice:'Sinvoice',cks:'CKS'};
 const pages={overview:['Tổng quan','Tổng quan'],records:['Hồ sơ đăng ký','Hồ sơ'],tax:['Hồ sơ theo MST','Theo MST'],debts:['Công nợ','Công nợ'],handover:['Bàn giao công nợ','Bàn giao công nợ'],mysign:['MySign trường học','MySign trường học'],expiry:['Thời hạn gói','Thời hạn'],team:['Nhóm & thành viên','Thành viên'],pdfnhanh:['PDF nhanh','PDF nhanh'],settings:['Cài đặt hồ sơ','Cài đặt hồ sơ']};
-const state={db:null,user:null,member:null,group:null,records:[],members:[],invites:[],handover:null,collectionsReady:false,view:'overview',filters:{search:'',product:'all',status:'all',mst:'all',before:'',taxSearch:''},authMode:'login'};
+const state={db:null,user:null,member:null,group:null,records:[],members:[],invites:[],handover:null,collectionsReady:false,view:'overview',filters:{search:'',product:'all',status:'all',mst:'all',before:'',taxSearch:'',debtSearch:'',debtCustomer:''},authMode:'login'};
 let confirmAction=null,noticeTimer=null,passwords;
-let lookupGeneration=0,lookupRows=[],reuseCustomer=null,customerBusy=false;
+let lookupGeneration=0,lookupRows=[],reuseCustomer=null,customerBusy=false,recordSaving=false;
 const validMst=v=>/^(?:[0-9]{10}|[0-9]{12}|[0-9]{13})$/.test(v);
 const validCccd=v=>/^[0-9]{12}$/.test(v);
 const cf=window.TP_CONFIG||{};
@@ -127,18 +128,21 @@ function taxMode(){
  $('pageBody').innerHTML='<div class="panel"><div class="panel-head"><div><h3>Danh mục mã số thuế</h3><p>Xem số hồ sơ, giá trị đăng ký, công nợ và giấy tờ theo từng MST.</p></div><span class="pill neutral">'+V(new Set(state.records.map(r=>r.mst).filter(Boolean)).size)+' MST</span></div><div class="filters"><input id="taxSearch" type="search" placeholder="Tìm theo mã số thuế" value="'+E(state.filters.taxSearch)+'" aria-label="Tìm MST"></div><div id="taxGroups">'+taxGroupsMarkup()+'</div></div>';
 }
 
+function debtRows(){
+ return customerGroups(state.records).map(g=>({...g,amount:g.items.reduce((n,r)=>n+Number(r.amount),0),paid:g.items.reduce((n,r)=>n+Number(r.paid_amount||0),0),owed:g.items.reduce((n,r)=>n+debt(r),0)})).filter(g=>g.owed>0).sort((a,b)=>b.owed-a.owed);
+}
+function debtTable(){
+ const q=state.filters.debtSearch.trim().toLocaleLowerCase('vi-VN'),selected=state.filters.debtCustomer;
+ const rows=debtRows().filter(g=>(!selected||g.root.id===selected)&&(!q||g.items.some(r=>[r.buyer_name,r.phone,r.cccd,r.mst].some(v=>String(v||'').toLocaleLowerCase('vi-VN').includes(q)))));
+ const total=rows.reduce((n,r)=>n+r.owed,0);
+ return '<div class="summary-line"><b>'+V(rows.length)+' khách hàng</b><strong>Còn phải thu: '+money(total)+'</strong></div><div class="table-scroll"><table class="data-table"><thead><tr><th>Khách hàng</th><th>MST / CCCD</th><th>Tổng tiền</th><th>Đã thu</th><th>Còn phải thu</th></tr></thead><tbody>'+rows.map(g=>'<tr><td><strong>'+E(g.root.buyer_name)+'</strong><br><span class="muted-cell">'+E(g.root.phone)+' · '+V(g.items.length)+' gói</span></td><td>'+E(g.root.mst||g.root.cccd||'—')+'</td><td>'+money(g.amount)+'</td><td>'+money(g.paid)+'</td><td class="money positive">'+money(g.owed)+'</td></tr>').join('')+'</tbody></table></div>'+(rows.length?'':'<div class="empty">Không có khách hàng còn công nợ phù hợp</div>');
+}
 function debts(){
- head('Báo cáo công nợ','Tổng tiền phải thu theo mã số thuế.',newButton());
- const byMst=new Map();
- for(const r of state.records){
-  const totals=byMst.get(r.mst)||{amount:0,paid:0,owed:0};
-  totals.amount+=Number(r.amount);
-  totals.paid+=Number(r.paid_amount||0);
-  totals.owed+=debt(r);
-  byMst.set(r.mst,totals);
- }
- const rows=[...byMst].filter(([,r])=>r.owed>0).sort((a,b)=>b[1].owed-a[1].owed);
- $('pageBody').innerHTML='<div class="panel"><div class="panel-head"><h3>Công nợ theo MST</h3></div><div class="table-scroll"><table class="data-table"><thead><tr><th>MST</th><th>Tổng tiền</th><th>Đã thu</th><th>Còn phải thu</th></tr></thead><tbody>'+rows.map(([mst,r])=>'<tr><td>'+E(mst||'Chưa có MST')+'</td><td>'+money(r.amount)+'</td><td>'+money(r.paid)+'</td><td>'+money(r.owed)+'</td></tr>').join('')+'</tbody></table></div>'+(rows.length?'':'<div class="empty">Không có MST còn công nợ</div>')+'</div>';
+ head('Báo cáo công nợ','Tổng tiền phải thu theo từng khách hàng và các gói dịch vụ.',newButton());
+ const rows=debtRows();
+ if(state.filters.debtCustomer&&!rows.some(g=>g.root.id===state.filters.debtCustomer))state.filters.debtCustomer='';
+ $('pageBody').innerHTML='<div class="panel"><div class="panel-head"><h3>Công nợ theo khách hàng</h3></div><div class="filters"><input id="debtSearch" type="search" placeholder="Tên, SĐT, CCCD hoặc MST" aria-label="Tìm công nợ khách hàng" value="'+E(state.filters.debtSearch)+'"><select id="debtCustomer" aria-label="Lọc khách hàng"><option value="">Tất cả khách hàng</option>'+rows.map(g=>'<option value="'+E(g.root.id)+'">'+E(g.root.buyer_name+' · '+(g.root.mst||g.root.cccd||g.root.phone))+'</option>').join('')+'</select></div><div id="debtList">'+debtTable()+'</div></div>';
+ $('debtCustomer').value=state.filters.debtCustomer;
 }
 function handover(){
  head('Bàn giao công nợ','Theo dõi tiền CTV đã thu, đã giao và còn giữ.');
@@ -186,7 +190,7 @@ function resetCustomerLookup(){
 }
 function clearCustomerReuse(){
  if(!reuseCustomer)return;
- reuseCustomer=null;documents.resetReuse();
+ reuseCustomer=null;documents.resetReuse();$('recordDialogTitle').textContent='Tạo hồ sơ mới';
  $('customerLookupStatus').textContent='Mã định danh đã thay đổi; không dùng lại giấy tờ cũ. Hãy chọn lại khách hàng nếu cần.';
 }
 async function findCustomer(){
@@ -199,11 +203,11 @@ async function findCustomer(){
  try{
   let query=state.db.from('tp_records').select('id,group_id,created_by,created_at,buyer_name,phone,cccd,mst,product,status').eq('group_id',groupId);
   query=validCccd(q)?query.or('cccd.eq.'+q+',mst.eq.'+q):query.eq('mst',q);
-  const {data,error}=await query.order('created_at',{ascending:false}).limit(30);
+  const {data,error}=await query.order('created_at',{ascending:true}).order('id',{ascending:true}).limit(1);
   if(generation!==lookupGeneration||!$('recordDialog').open||state.user?.id!==userId||state.group?.id!==groupId)return;
   if(error)throw error;
-  lookupRows=(data||[]).filter(r=>r.group_id===groupId&&(isLeader()||r.created_by===userId)&&(r.cccd===q||r.mst===q));
-  status.textContent=lookupRows.length?'Chọn một hồ sơ cũ để lấy thông tin và giấy tờ.':'Không tìm thấy hồ sơ thuộc quyền xem. Có thể nhập thông tin mới.';
+  lookupRows=(data||[]).filter(r=>r.group_id===groupId&&(isLeader()||r.created_by===userId)&&customerMatches(r,[q])).sort(customerOrder).slice(0,1);
+  status.textContent=lookupRows.length?'Đã tìm thấy hồ sơ gốc. Chọn để đăng ký thêm gói.':'Không tìm thấy hồ sơ thuộc quyền xem. Có thể nhập thông tin mới.';
   results.innerHTML=lookupRows.map((r,i)=>'<button type="button" class="customer-result" data-customer-index="'+i+'"><b>'+E(r.buyer_name)+'</b><span>'+E(r.phone)+' · '+E(services[r.product]||r.product)+' · '+D(r.created_at)+'</span><small>MST: '+E(r.mst||'—')+' · CCCD: '+E(r.cccd?'••••'+r.cccd.slice(-4):'—')+'</small></button>').join('');
  }catch{if(generation===lookupGeneration)status.textContent='Không tìm được khách hàng. Vui lòng thử lại.'}
  finally{if(generation===lookupGeneration)$('customerFind').disabled=false}
@@ -222,6 +226,7 @@ async function selectCustomer(i){
   const count=await documents.selectReuse(r);
   if(generation!==lookupGeneration||!$('recordDialog').open)return;
   reuseCustomer=r;
+  $('recordDialogTitle').textContent='Thêm gói cho khách hàng cũ';
   $('customerLookupStatus').textContent='Đã điền khách hàng cũ · '+count+'/3 giấy tờ có sẵn. Chọn dịch vụ, gói và số tiền mới.';
  }catch{
   if(generation===lookupGeneration){documents.resetReuse();$('customerLookupStatus').textContent='Đã điền thông tin, nhưng chưa tải được giấy tờ cũ. Hãy tìm và chọn lại hoặc tải giấy tờ mới.'}
@@ -266,7 +271,7 @@ function switchProduct(){
 async function saveRecord(ev){
  ev.preventDefault();if(!state.group)return;
  const f=ev.currentTarget, get=n=>f.elements.namedItem(n)?.value?.trim()||'';
- if(customerBusy)return;
+ if(customerBusy||recordSaving)return;
  const id=get('record_id'),record=state.records.find(r=>r.id===id);
  if(id&&!record)return;
  const amount=Number(get('amount')),paid=Number(get('paid_amount')||0);
@@ -295,12 +300,22 @@ async function saveRecord(ev){
   }
   if(record?.status==='connected')payload.connected_at=get('connected_at')||record.connected_at;
  }else if(!id){payload.paid_amount=0}
- if(!id)Object.assign(payload,{group_id:state.group.id,created_by:state.user.id,status:'pending'});
- const button=$('saveRecord');button.disabled=true;
+ if(!id)Object.assign(payload,{group_id:state.group.id,created_by:state.user.id,status:'pending',customer_source_id:reuseCustomer?.id||null});
+ const button=$('saveRecord');button.disabled=true;recordSaving=true;
  try{
+  if(!id&&!reuseCustomer){
+   const ids=customerIds(payload),clauses=ids.flatMap(v=>['cccd.eq.'+v,'mst.eq.'+v]);
+   const existing=await state.db.from('tp_records').select('id').eq('group_id',state.group.id).or(clauses.join(',')).limit(1);
+   if(existing.error)throw existing.error;
+   if(existing.data?.length){
+    $('customerQuery').value=payload.cccd||payload.mst;
+    await findCustomer();
+    return toast('Khách hàng đã có hồ sơ. Hãy chọn hồ sơ gốc để thêm gói, không tạo khách hàng trùng.',true);
+   }
+  }
   const files=await documents.prepare(!id?reuseCustomer:null);
-  const result=await request(()=>id?state.db.from('tp_records').update(payload).eq('id',id).eq('updated_at',record.updated_at).select('id').maybeSingle():state.db.from('tp_records').insert(payload).select('id').single());
-  if(!result)return;
+  const result=await (id?state.db.from('tp_records').update(payload).eq('id',id).eq('updated_at',record.updated_at).select('id').maybeSingle():state.db.from('tp_records').insert(payload).select('id').single());
+  if(result.error)throw result.error;
   if(!result.data){await reload();return toast('Hồ sơ vừa thay đổi. Đóng biểu mẫu và mở lại để cập nhật.',true)}
   let uploadError='';
   try{await documents.upload({group_id:state.group.id,id:result.data.id},files)}
@@ -308,8 +323,8 @@ async function saveRecord(ev){
   $('recordDialog').close();
   await reload();
   toast(uploadError?'Hồ sơ đã lưu. '+uploadError:id?'Đã cập nhật hồ sơ.':'Đã gửi hồ sơ chờ đấu nối.',Boolean(uploadError));
- }catch(error){fail(error)}
- finally{button.disabled=false}
+ }catch(error){if(error?.code==='23505')toast('Mã CCCD hoặc MST đã có hồ sơ. Hãy tìm khách hàng cũ hoặc liên hệ trưởng nhóm.',true);else fail(error)}
+ finally{recordSaving=false;button.disabled=false}
 }
 function confirmBox(title,body,action){$('confirmTitle').textContent=title;$('confirmText').textContent=body;confirmAction=action;$('confirmDialog').showModal()}
 async function actionRecord(action,id,kind){
@@ -430,13 +445,13 @@ function bind(){
   actionRecord(btn.dataset.action,btn.dataset.id,btn.dataset.kind);
  });
  $('pageHead').addEventListener('click',ev=>{if(ev.target.closest('[data-action="new"]'))openRecord()});
- $('pageBody').addEventListener('input',ev=>{if(ev.target.id==='recordSearch'){state.filters.search=ev.target.value;$('recordList').innerHTML=table(filtered())}else if(ev.target.id==='taxSearch'){state.filters.taxSearch=ev.target.value;$('taxGroups').innerHTML=taxGroupsMarkup()}});
- $('pageBody').addEventListener('change',ev=>{if(ev.target.id==='filterProduct')state.filters.product=ev.target.value;else if(ev.target.id==='filterStatus')state.filters.status=ev.target.value;else if(ev.target.id==='filterTax')state.filters.mst=ev.target.value;else if(ev.target.id==='filterBefore')state.filters.before=ev.target.value;else return;$('recordList').innerHTML=table(filtered())});
+ $('pageBody').addEventListener('input',ev=>{if(ev.target.id==='debtSearch'){state.filters.debtSearch=ev.target.value;$('debtList').innerHTML=debtTable();return}if(ev.target.id==='recordSearch'){state.filters.search=ev.target.value;$('recordList').innerHTML=table(filtered())}else if(ev.target.id==='taxSearch'){state.filters.taxSearch=ev.target.value;$('taxGroups').innerHTML=taxGroupsMarkup()}});
+ $('pageBody').addEventListener('change',ev=>{if(ev.target.id==='debtCustomer'){state.filters.debtCustomer=ev.target.value;$('debtList').innerHTML=debtTable();return}if(ev.target.id==='filterProduct')state.filters.product=ev.target.value;else if(ev.target.id==='filterStatus')state.filters.status=ev.target.value;else if(ev.target.id==='filterTax')state.filters.mst=ev.target.value;else if(ev.target.id==='filterBefore')state.filters.before=ev.target.value;else return;$('recordList').innerHTML=table(filtered())});
  $('pageBody').addEventListener('submit',ev=>{if(ev.target.id==='createGroupForm')makeGroup(ev);if(ev.target.id==='inviteForm')makeInvite(ev)});
  $('recordForm').addEventListener('submit',saveRecord);
- $('customerFind').addEventListener('click',()=>void findCustomer());
+ $('customerFind').addEventListener('click',()=>{if(!recordSaving)void findCustomer()});
  $('customerQuery').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();void findCustomer()}});
- $('customerResults').addEventListener('click',e=>{const b=e.target.closest('[data-customer-index]');if(b)void selectCustomer(Number(b.dataset.customerIndex))});
+ $('customerResults').addEventListener('click',e=>{const b=e.target.closest('[data-customer-index]');if(b&&!recordSaving)void selectCustomer(Number(b.dataset.customerIndex))});
  $('recordForm').addEventListener('input',e=>{if(['cccd','mst'].includes(e.target.name)&&reuseCustomer)clearCustomerReuse()});
  $('recordDialog').addEventListener('close',()=>{resetCustomerLookup();$('saveRecord').disabled=false});
  $('productField').addEventListener('change',switchProduct);

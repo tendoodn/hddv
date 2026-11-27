@@ -2,6 +2,13 @@
 
 Ghi theo phiên phát triển, mới nhất ở trên. Mỗi mục ghi commit đã kiểm thử trên remote.
 
+## 2026-11-27 — TP khách hàng gốc, chống trùng, lọc công nợ
+
+- Tra CCCD/MST trả một hồ sơ gốc cũ nhất trong phạm vi quyền xem, không lặp theo gói; tạo khách hàng mới kiểm tra trùng cả hai mã. Gói mới chỉ thêm qua chọn hồ sơ gốc, giữ lịch sử gói và công nợ cũ. Chuẩn bị migration TP ghi customer_source_id và chặn trùng phía DB kể cả khác CTV cùng nhóm; không trả thông tin ngoài quyền. Không tự xóa dữ liệu cũ.
+- Nút Xem giấy tờ đã lưu trong form khách cũ mở danh sách CCCD MT/MS/GPKD với nút Xem, tệp thiếu vô hiệu. Popup xem nguồn chỉ đọc để không thay hồ sơ cũ khi tạo gói mới.
+- Công nợ gom các gói theo khách hàng liên kết qua CCCD/MST (kể cả chỉ có CCCD), lọc theo tên/SĐT/CCCD/MST và dropdown khách hàng, tổng còn phải thu theo kết quả.
+- Migration 20261127084100 và 20261127090000 cần áp dụng riêng Supabase TP trước merge; chưa có quyền kết nối TP, chưa chạy SQL thật, không đụng AutoTax. Chưa GO.
+
 ## 2026-11-27 — TP khách hàng cũ, định danh linh hoạt, mobile gọn
 
 - Tăng chữ mobile 14px, tên 16px, nhãn 12px; giảm khoảng trống, giữ bố cục 3 cột.

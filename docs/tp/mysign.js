@@ -1,4 +1,4 @@
-import {MYSIGN_FILES} from '/tp/documents.js?v=scan9';
+import {MYSIGN_FILES} from '/tp/documents.js?v=scan10';
 
 export function createMySign({getContext,documents,request,head,E,toast,fail,confirmBox}) {
  const body=document.getElementById('pageBody');

@@ -93,6 +93,8 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox,ge
    const label=(item,kind)=>item?item.file.name:reuse?.kinds.has(kind)?'Dùng lại giấy tờ cũ':'chưa chọn';
    $('cccdFileState').textContent='Mặt trước: '+label(f,'cccd_front')+' | Mặt sau: '+label(b,'cccd_back');
    $('gpkdFileState').textContent='GPKD: '+label(g,'gpkd');
+   $('reuseDocuments').hidden=!reuse;
+   $('reuseDocuments').textContent=reuse?'Xem giấy tờ đã lưu ('+TYPES.filter(x=>reuse.kinds.has(x.kind)).length+'/3)':'Xem giấy tờ đã lưu';
  }
  async function fillExisting(r){
    try{
@@ -153,7 +155,7 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox,ge
  const documentTypes=r=>r.entity?MYSIGN_FILES[r.entity]||[]:TYPES;
  // School and teacher access follows the same existing MySign write policy; R2 rechecks every PUT.
  const canReplace=(r,kind)=>Boolean(r&&documentTypes(r).some(doc=>doc.kind===kind)&&(r.entity?usesR2():isEditable(r)));
- function syncReplace(){replaceButton.disabled=replacing||!previewTarget||!canReplace(previewTarget.r,previewTarget.kind)}
+ function syncReplace(){replaceButton.disabled=replacing||!previewTarget||previewTarget.readOnly||!canReplace(previewTarget.r,previewTarget.kind)}
  function clearPreview(){
    if(previewUrl)URL.revokeObjectURL(previewUrl);
    previewUrl=null;
@@ -190,11 +192,11 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox,ge
      toast('Đã tạo PDF đối chiếu'+(info?' ('+info.note+(info.signed?', có chữ ký':'')+')':'')+'.',Boolean(info?.overBudget||info?.qrLost));
    }catch(e){if(e?.message==='Đã hủy xuất PDF.')toast(e.message);else fail(e)}finally{comparisonBusy=false}
  }
- async function view(r,kind){
+ async function view(r,kind,{readOnly=false}={}){
    const doc=documentTypes(r).find(x=>x.kind===kind);
    if(!doc)return;
    const request=++previewRequest;
-   previewTarget={r,kind,request};syncReplace();
+   previewTarget={r,kind,request,readOnly};syncReplace();
    clearPreview();
    $('previewTitle').textContent=doc.label;
    $('previewBody').textContent='Đang tải giấy tờ…';
@@ -270,11 +272,22 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox,ge
  }
  function bind(){
    document.body.appendChild(picker);
-   replaceButton.addEventListener('click',()=>{if(preview.open&&previewTarget)pickFile(previewTarget.r,previewTarget.kind,previewTarget.request)});
+   replaceButton.addEventListener('click',()=>{if(preview.open&&previewTarget&&!previewTarget.readOnly)pickFile(previewTarget.r,previewTarget.kind,previewTarget.request)});
    $('closePreview').addEventListener('click',()=>preview.close());
    preview.addEventListener('close',()=>{if(!preview.open){previewRequest++;previewTarget=null;syncReplace();clearPreview()}});
    picker.addEventListener('change',()=>void replaceChosen().catch(fail).finally(()=>{picker.value=''}));
    for(const input of form.querySelectorAll('input[type=file]'))input.addEventListener('change',refreshLabels);
+   const reuseDialog=$('reuseDocumentsDialog');
+   $('reuseDocuments').addEventListener('click',()=>{
+     if(!reuse)return;
+     $('reuseDocumentList').innerHTML=TYPES.map(x=>'<div class="summary-line document-row"><span>'+esc(x.label)+'<small>'+(reuse.kinds.has(x.kind)?'Đã lưu':'Chưa có')+'</small></span><button type="button" class="btn sm ghost" data-reuse-kind="'+x.kind+'"'+(reuse.kinds.has(x.kind)?'':' disabled')+'>Xem</button></div>').join('');
+     if(!reuseDialog.open)reuseDialog.showModal();
+   });
+   $('reuseDocumentList').addEventListener('click',e=>{
+     const btn=e.target.closest('[data-reuse-kind]');
+     if(btn&&reuse?.kinds.has(btn.dataset.reuseKind))void view(reuse.r,btn.dataset.reuseKind,{readOnly:true});
+   });
+   $('closeReuseDocuments').addEventListener('click',()=>reuseDialog.close());
    $('closeDocuments').addEventListener('click',()=>modal.close());
    modal.addEventListener('close',()=>{current=null});
    $('documentsList').addEventListener('click',ev=>{

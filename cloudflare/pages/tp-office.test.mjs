@@ -355,7 +355,7 @@ test('Customer lookup accepts either identifier, keeps ownership and does not in
  assert.match(app,/if\(!payload\.mst&&!payload\.cccd\)/);
  assert.match(app,/mst:get\('mst'\)\|\|null/);assert.match(app,/cccd:get\('cccd'\)\|\|null/);
  assert.match(app,/\.eq\('group_id',groupId\)/);assert.match(app,/r\.created_by===userId/);
- assert.match(app,/r\.cccd===q\|\|r\.mst===q/);assert.match(app,/\['mst','cccd','phone','buyer_name'\]/);
+ assert.match(app,/customerMatches\(r,\[q\]\)/);assert.match(app,/\['mst','cccd','phone','buyer_name'\]/);
  assert.match(migration,/mst drop not null/);assert.match(migration,/cccd drop not null/);assert.match(migration,/check \(mst is not null or cccd is not null\)/);
  assert.doesNotMatch(migration,/disable row level security|drop policy/i);
 });
@@ -378,4 +378,16 @@ test('Reuse documents from the selected customer, only write to the new record, 
  const start=reads.length;assert.equal((await manager.prepare(old)).length,3);
  assert.ok(reads.slice(start).every(url=>!url.endsWith('cccd_front')));
  manager.resetReuse();await assert.rejects(manager.prepare(old));
+});
+
+test('One customer group retains all packages and supports a CCCD-only customer',async()=>{
+ const {customerGroups}=await import('data:text/javascript;base64,'+Buffer.from(read('docs/tp/customers.js')).toString('base64'));
+ const rows=[{id:'b',group_id:'g',cccd:'111111111111',mst:'2222222222',created_at:'2026-02-01',amount:2},{id:'a',group_id:'g',cccd:'111111111111',created_at:'2026-01-01',amount:1},{id:'c',group_id:'g',mst:'2222222222',created_at:'2026-03-01',amount:3},{id:'d',group_id:'g',cccd:'333333333333',amount:4},{id:'e',group_id:'other',cccd:'111111111111',amount:5}];
+ const groups=customerGroups(rows);assert.equal(groups.length,3);const g=groups.find(g=>g.root.id==='a');assert.equal(g.items.length,3);assert.equal(g.items.reduce((n,r)=>n+r.amount,0),6);
+ const app=read('docs/tp/app.js'),doc=read('docs/tp/documents.js'),sql=read('supabase/tp/20261127090000_tp_customer_source_guard.sql');
+ assert.match(app,/customer_source_id:reuseCustomer\?\.id\|\|null/);
+ assert.match(app,/\.order\('created_at',\{ascending:true\}\)\.order\('id',\{ascending:true\}\)\.limit\(1\)/);
+ assert.match(app,/id="debtCustomer"/);assert.match(app,/id="debtSearch"/);
+ assert.match(doc,/view\(reuse\.r,btn\.dataset\.reuseKind,\{readOnly:true\}\)/);
+ assert.match(sql,/pg_advisory_xact_lock/);assert.match(sql,/src\.created_by is distinct from uid/);assert.match(sql,/errcode='23505'/);
 });

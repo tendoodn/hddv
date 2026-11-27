@@ -1,9 +1,9 @@
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.57.4?bundle';
 import {initialize as initializeEngine,expiry as calculateExpiry,debt as calculateDebt,daysBetween} from '/tp/engine.js';
-import {createDocumentManager} from '/tp/documents.js?v=scan7';
+import {createDocumentManager} from '/tp/documents.js?v=scan8';
 import {createSignatureStore} from '/tp/signature.js?v=scan4';
 import {createSettings} from '/tp/settings.js?v=scan6';
-import {createMySign} from '/tp/mysign.js';
+import {createMySign} from '/tp/mysign.js?v=scan8';
 import {bindPasswords,temporaryPasswordRequest} from '/tp/passwords.js';
 const $=id=>document.getElementById(id);
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -80,11 +80,11 @@ function isEditable(r){return isLeader()||(r.created_by===state.user.id&&r.statu
 function row(r){
  const id=E(r.id);
  const view=(kind,label,short)=>'<button class="link-btn" data-action="view-file" data-kind="'+kind+'" data-id="'+id+'" aria-label="Xem '+label+'">'+short+'</button>';
- const papers='<td class="document-cell record-cccd" data-label="CCCD"><div class="record-stack">'+view('cccd_front','CCCD mặt trước','MT')+view('cccd_back','CCCD mặt sau','MS')+'</div></td><td class="document-cell" data-label="GPKD">'+view('gpkd','GPKD','Xem')+'</td>';
+ const papers='<td class="document-cell record-cccd" data-label="CCCD"><div class="record-stack">'+view('cccd_front','CCCD mặt trước','Xem MT')+view('cccd_back','CCCD mặt sau','Xem MS')+'</div></td><td class="document-cell" data-label="GPKD">'+view('gpkd','GPKD','Xem')+'</td>';
  const pdf='<td class="document-cell record-pdf" data-label="PDF"><div class="record-stack"><button type="button" class="link-btn" data-action="comparison" data-kind="cccd" data-id="'+id+'">CCCD</button><button type="button" class="link-btn" data-action="comparison" data-kind="gpkd" data-id="'+id+'">GPKD</button></div></td>';
  const connect=isLeader()&&r.status==='pending'?'<button class="link-btn" data-action="connect" data-id="'+id+'">Đã đấu nối</button>':'';
  const status='<td class="record-status" data-label="Trạng thái"><div class="record-stack">'+pill(r)+(r.connected_at?'<span class="muted-cell">'+D(r.connected_at)+'</span>':'')+connect+'</div></td>';
- const action='<div class="action-bar"><button class="link-btn" data-action="documents" data-id="'+id+'">Giấy tờ</button>'+(isEditable(r)?'<button class="link-btn" data-action="edit" data-id="'+id+'">Sửa</button><button class="link-btn red" data-action="delete" data-id="'+id+'">Xóa</button>':'')+'</div>';
+ const action='<div class="action-bar">'+(isEditable(r)?'<button class="link-btn" data-action="edit" data-id="'+id+'">Sửa</button><button class="link-btn red" data-action="delete" data-id="'+id+'">Xóa</button>':'')+'</div>';
  return '<tr><td data-label="Dịch vụ">'+service(r)+'</td><td data-label="MST"><strong>'+E(r.mst||'Chưa có')+'</strong></td><td class="record-buyer" data-label="Người mua"><strong>'+E(r.buyer_name)+'</strong><br><span class="muted-cell">'+E(r.phone)+' · CCCD ••••'+E(String(r.cccd).slice(-4))+'</span></td><td data-label="Gói">'+E(packageName(r))+'</td><td data-label="Giá trị" class="money">'+money(r.amount)+'</td><td data-label="Công nợ" class="money '+(debt(r)?'positive':'')+'">'+money(debt(r))+'</td>'+status+papers+pdf+'<td class="record-actions" data-label="Thao tác">'+action+'</td></tr>'
 }
 const table=(items)=>'<div class="table-scroll record-scroll"><table class="data-table record-table"><thead><tr><th scope="col">Dịch vụ</th><th scope="col">MST</th><th scope="col">Người mua</th><th scope="col">Gói</th><th scope="col">Giá trị</th><th scope="col">Công nợ</th><th scope="col">Trạng thái</th><th scope="col">CCCD</th><th scope="col">GPKD</th><th scope="col">PDF</th><th scope="col">Thao tác</th></tr></thead><tbody>'+items.map(row).join('')+'</tbody></table></div>'+(items.length?'':'<div class="empty"><b>Chưa có hồ sơ phù hợp</b>Hãy tạo hồ sơ đầu tiên hoặc thay đổi bộ lọc.</div>');

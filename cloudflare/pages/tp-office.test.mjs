@@ -331,7 +331,20 @@ test('PDF nhanh is generated from /pdf with local libraries and the TP add-on', 
 
 test('TP record table merges status/date and CCCD sides; mobile uses compact record cards',()=>{
  const app=read('docs/tp/app.js'),css=read('docs/tp/style.css'),comparison=read('docs/tp/comparison.js');
- assert.match(app,/record-table/);assert.match(app,/record-cccd/);assert.match(app,/view\('cccd_front','CCCD mặt trước','MT'\)\+view\('cccd_back','CCCD mặt sau','MS'\)/);
+ assert.match(app,/record-table/);assert.match(app,/record-cccd/);assert.match(app,/view\('cccd_front','CCCD mặt trước','Xem MT'\)\+view\('cccd_back','CCCD mặt sau','Xem MS'\)/);
  assert.match(app,/record-status[\s\S]*r\.connected_at/);assert.match(css,/\.record-table tr\{display:grid/);
  assert.doesNotMatch(comparison,/Trước xử lý \(ảnh gốc\)/);assert.match(comparison,/Sau xử lý/);
+});
+test('TP document preview shares replacement and close actions across record and MySign files',()=>{
+ const html=read('docs/tp/index.html'),doc=read('docs/tp/documents.js'),app=read('docs/tp/app.js'),css=read('docs/tp/style.css');
+ const preview=html.match(/<dialog id="documentPreview"[\s\S]*?<\/dialog>/)[0];
+ assert.match(preview,/id="replacePreview">Thay thế<\/button>/);
+ assert.match(preview,/id="closePreview">Đóng<\/button>/);
+ assert.equal((preview.match(/<button\b/g)||[]).length,2);
+ assert.match(doc,/documentTypes=r=>r\.entity\?MYSIGN_FILES/);
+ assert.match(doc,/!canReplace\(r,kind\)/);assert.match(doc,/previewTarget\?\.request!==request/);
+ assert.match(doc,/await writeFile\(r,kind,file,contentType\)/);
+ assert.match(doc,/await view\(r,kind\)/);
+ assert.doesNotMatch(app.match(/function row\(r\)\{[\s\S]*?\n\}/)[0],/data-action="documents"/);
+ assert.match(css,/grid-template-columns:repeat\(6,minmax\(0,1fr\)\)/);
 });

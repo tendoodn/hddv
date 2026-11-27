@@ -123,12 +123,15 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox,ge
    await renderList(r);
  }
  const preview=$('documentPreview');
- let previewRequest=0,previewUrl=null;
+ let previewRequest=0,previewUrl=null,previewTarget=null,pickTarget=null,replacing=false;
+ const replaceButton=$('replacePreview');
+ const documentTypes=r=>r.entity?MYSIGN_FILES[r.entity]||[]:TYPES;
+ // School and teacher access follows the same existing MySign write policy; R2 rechecks every PUT.
+ const canReplace=(r,kind)=>Boolean(r&&documentTypes(r).some(doc=>doc.kind===kind)&&(r.entity?usesR2():isEditable(r)));
+ function syncReplace(){replaceButton.disabled=replacing||!previewTarget||!canReplace(previewTarget.r,previewTarget.kind)}
  function clearPreview(){
    if(previewUrl)URL.revokeObjectURL(previewUrl);
    previewUrl=null;
-   $('downloadPreview').hidden=true;
-   $('downloadPreview').removeAttribute('href');
    $('previewBody').replaceChildren();
  }
  let comparisonBusy=false;
@@ -163,9 +166,10 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox,ge
    }catch(e){if(e?.message==='Đã hủy xuất PDF.')toast(e.message);else fail(e)}finally{comparisonBusy=false}
  }
  async function view(r,kind){
-   const doc=(r.entity?MYSIGN_FILES[r.entity]:TYPES).find(x=>x.kind===kind);
+   const doc=documentTypes(r).find(x=>x.kind===kind);
    if(!doc)return;
    const request=++previewRequest;
+   previewTarget={r,kind,request};syncReplace();
    clearPreview();
    $('previewTitle').textContent=doc.label;
    $('previewBody').textContent='Đang tải giấy tờ…';
@@ -184,11 +188,6 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox,ge
      const type=await detectMime(file,kind);
      if(!preview.open||request!==previewRequest)return;
      previewUrl=URL.createObjectURL(new Blob([file],{type}));
-     const extension={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','application/pdf':'pdf'}[type];
-     const download=$('downloadPreview');
-     download.href=previewUrl;
-     download.download=kind+'.'+extension;
-     download.hidden=false;
      const content=document.createElement(type==='application/pdf'?'a':'img');
      if(type==='application/pdf'){
        content.href=previewUrl;
@@ -210,10 +209,7 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox,ge
    const r=current;
    if(action==='view')return view(r,kind);
    if(action==='replace'&&isEditable(r)){
-     picker.dataset.kind=kind;
-     picker.accept=kind==='gpkd'?'image/jpeg,image/png,image/webp,application/pdf':'image/jpeg,image/png,image/webp';
-     picker.value='';
-     picker.click();
+     pickFile(r,kind);
    }else if(action==='remove'&&isEditable(r)){
      confirmBox('Gỡ giấy tờ','Xóa '+TYPES.find(x=>x.kind===kind).label+' khỏi hồ sơ?',async()=>{
        await removeLegacy(r,kind);
@@ -223,21 +219,35 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox,ge
      });
    }
  }
- // One hidden picker for replacing a single side/document from the dialog.
+ // Shared picker: capture the exact record/entity and document side at the click, never use stale list selection.
  const picker=document.createElement('input');
  picker.type='file';picker.hidden=true;
+ function pickFile(r,kind,request=null){
+   if(replacing||!canReplace(r,kind))return;
+   pickTarget={r,kind,request};
+   picker.accept='image/jpeg,image/png,image/webp'+(kind.startsWith('cccd_')?'':',application/pdf');
+   picker.value='';picker.click();
+ }
  async function replaceChosen(){
-   const file=picker.files?.[0],kind=picker.dataset.kind,r=current;
-   if(!file||!r||!isEditable(r)||!TYPES.some(x=>x.kind===kind))return;
-   const contentType=await detectMime(file,kind);
-   await writeFile(r,kind,file,contentType);
-   toast('Đã cập nhật '+TYPES.find(x=>x.kind===kind).label+'.');
-   if(modal.open&&current?.id===r.id)await renderList(r);
+   const file=picker.files?.[0],target=pickTarget;pickTarget=null;
+   if(!file||!target||replacing)return;
+   const {r,kind,request}=target;
+   if(!canReplace(r,kind)||(request!==null&&(!preview.open||previewTarget?.request!==request)))return;
+   replacing=true;syncReplace();
+   try{
+     const contentType=await detectMime(file,kind);
+     if(!canReplace(r,kind))return;
+     await writeFile(r,kind,file,contentType);
+     toast('Đã cập nhật '+documentTypes(r).find(x=>x.kind===kind).label+'.');
+     if(modal.open&&!r.entity&&current?.id===r.id)await renderList(r);
+     if(preview.open&&previewTarget?.r.id===r.id&&previewTarget.r.entity===r.entity&&previewTarget.kind===kind)await view(r,kind);
+   }finally{replacing=false;syncReplace()}
  }
  function bind(){
-   modal.appendChild(picker);
+   document.body.appendChild(picker);
+   replaceButton.addEventListener('click',()=>{if(preview.open&&previewTarget)pickFile(previewTarget.r,previewTarget.kind,previewTarget.request)});
    $('closePreview').addEventListener('click',()=>preview.close());
-   preview.addEventListener('close',()=>{if(!preview.open){previewRequest++;clearPreview()}});
+   preview.addEventListener('close',()=>{if(!preview.open){previewRequest++;previewTarget=null;syncReplace();clearPreview()}});
    picker.addEventListener('change',()=>void replaceChosen().catch(fail).finally(()=>{picker.value=''}));
    for(const input of form.querySelectorAll('input[type=file]'))input.addEventListener('change',refreshLabels);
    $('closeDocuments').addEventListener('click',()=>modal.close());

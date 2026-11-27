@@ -74,17 +74,30 @@
  .record-table{display:block;min-width:0;width:100%}
  .record-table thead{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
  .record-table tbody{display:grid;gap:10px}
- .record-table tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid #dce2ee;border-radius:11px;padding:9px;gap:0 10px;align-items:start}
+ .record-table tr{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border:1px solid #dce2ee;border-radius:11px;padding:9px;gap:0 10px;align-items:start}
  .record-table td{display:block;padding:5px 0;border:0;min-width:0;white-space:normal;text-align:left;overflow-wrap:anywhere;font-size:12px}
  .record-table td::before{content:attr(data-label);display:block;font-size:10px;font-weight:750;color:#8490a3;margin-bottom:3px}
- .record-table .record-buyer,.record-table .record-status,.record-table .record-actions{grid-column:1/-1}
- .record-table .record-buyer{grid-row:1}
- .record-table .record-status .record-stack{flex-direction:row;align-items:center;flex-wrap:wrap;gap:6px}
- .record-table .record-cccd,.record-table .record-pdf{grid-row:auto}
- .record-table .document-cell .record-stack{align-items:flex-start}
- .record-table .record-actions{border-top:1px solid #dce2ee;padding-top:7px;margin-top:4px}
- .record-table .action-bar{gap:6px 12px}
- .record-table .link-btn{min-height:34px;padding:5px 4px}
+ .record-table .record-buyer{grid-row:1;grid-column:1/-1}
+ .record-table td[data-label="Dịch vụ"]{grid-row:2;grid-column:1/4}
+ .record-table td[data-label="MST"]{grid-row:2;grid-column:4/7}
+ .record-table td[data-label="Gói"]{grid-row:3;grid-column:1/3}
+ .record-table td[data-label="Giá trị"]{grid-row:3;grid-column:3/5}
+ .record-table td[data-label="Công nợ"]{grid-row:3;grid-column:5/7}
+ .record-table .record-cccd{grid-row:4;grid-column:1/3}
+ .record-table td[data-label="GPKD"]{grid-row:4;grid-column:3/5}
+ .record-table .record-pdf{grid-row:4;grid-column:5/7}
+ .record-table .record-status{grid-row:5;grid-column:1/4}
+ .record-table .record-actions{grid-row:5;grid-column:4/7}
+ .record-table .record-status .record-stack{flex-direction:column;align-items:flex-start;gap:2px}
+ .record-table .document-cell .record-stack{align-items:flex-start;gap:0}
+ .record-table .record-status,.record-table .record-actions{border-top:1px solid #8490a344;padding-top:7px;margin-top:2px}
+ .record-table .action-bar{gap:3px 10px}
+ .record-table .link-btn{min-height:32px;padding:4px 2px;white-space:normal}
+ .record-table .record-status .pill{white-space:normal}
  .record-table tr:hover td{background:transparent}
 }
 @media(max-width:360px){.topbar{padding:8px 10px}.topbar .top-actions{justify-content:flex-start}.topbar .role-tag{margin-right:0}.record-table tr{gap:0 6px;padding:7px}}
+
+.document-preview .preview-actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:10px}
+.document-preview .preview-actions .btn{min-width:90px}
+@media(max-width:780px){.document-preview .preview-actions .btn{flex:1;min-width:0}.record-table td{padding:4px 0}.record-table td::before{margin-bottom:2px}.filters{align-items:end}}

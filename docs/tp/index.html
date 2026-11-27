@@ -6,9 +6,9 @@
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="theme-color" content="#14213d">
 <title>TP Office — Quản lý hồ sơ nội bộ</title>
-<link rel="stylesheet" href="/tp/style.css?v=7">
+<link rel="stylesheet" href="/tp/style.css?v=8">
 <script defer src="/tp/config.js"></script>
-<script type="module" src="/tp/app.js?v=scan7"></script>
+<script type="module" src="/tp/app.js?v=scan8"></script>
 </head>
 <body>
 <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
@@ -135,9 +135,9 @@
 </dialog>
 <dialog id="documentPreview" class="document-preview" aria-labelledby="previewTitle">
   <div class="record-form">
-    <header class="dialog-top"><h2 id="previewTitle">Giấy tờ</h2><button type="button" class="btn ghost" id="closePreview">Đóng</button></header>
+    <header class="dialog-top"><h2 id="previewTitle">Giấy tờ</h2></header>
     <div id="previewBody" aria-live="polite"></div>
-    <footer class="dialog-actions"><a id="downloadPreview" class="btn primary" hidden>Tải xuống</a></footer>
+    <footer class="dialog-actions preview-actions"><button type="button" class="btn primary" id="replacePreview">Thay thế</button><button type="button" class="btn ghost" id="closePreview">Đóng</button></footer>
   </div>
 </dialog>
 <dialog id="confirmDialog" class="confirm-dialog"><div class="confirm-inner"><h2 id="confirmTitle">Xác nhận</h2><p id="confirmText"></p><div class="dialog-actions"><button type="button" class="btn ghost" id="confirmNo">Hủy</button><button type="button" class="btn danger" id="confirmYes">Xác nhận</button></div></div></dialog>

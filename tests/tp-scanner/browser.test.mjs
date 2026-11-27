@@ -266,7 +266,7 @@ try{
 
  // 11. Record without images → clear message (Supabase storage and R2 paths).
  const missing=await page.evaluate(async()=>{
-  const {createDocumentManager}=await import('/tp/documents.js?v=scan4');const out={};
+  const {createDocumentManager}=await import('/tp/documents.js?v=scan8');const out={};
   const db={storage:{from:()=>({download:async()=>({data:null,error:{message:'Object not found'}})})},auth:{getSession:async()=>({data:{session:{access_token:'test'}}})}};
   let failed=null;const m=createDocumentManager({getDb:()=>db,isEditable:()=>false,toast:()=>{},fail:e=>{failed=e.message},confirmBox:async()=>false});
   await m.exportComparison({id:'00000000-0000-4000-8000-000000000001',group_id:'g',mst:'0101'},'cccd');out.supabase=failed;failed=null;
@@ -276,6 +276,8 @@ try{
   out.dialogs=document.querySelectorAll('dialog[open]').length;return out;
  });
  check('Missing images reported, no dialog opened',missing.supabase==='Hồ sơ thiếu CCCD mặt trước.'&&missing.gpkd==='Hồ sơ thiếu Giấy phép kinh doanh.'&&missing.r2==='Hồ sơ thiếu CCCD mặt trước.'&&missing.dialogs===0,missing);
+ const previewControls=await page.evaluate(()=>[...document.querySelectorAll('#documentPreview footer button')].map(b=>b.textContent));
+ check('All document previews share exactly Replace and Close buttons',previewControls.join('|')==='Thay thế|Đóng',previewControls);
  await page.close();
 
  // 12. Phone (Pixel 7 emulation, touch taps), with the member's signature ticked.

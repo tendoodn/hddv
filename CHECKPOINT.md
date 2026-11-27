@@ -2,6 +2,11 @@
 
 Cập nhật cuối mỗi phiên phát triển: đã làm gì, đang vướng gì, bước tiếp theo, kết quả kiểm thử và commit đã xác nhận trên remote.
 
+## 2026-11-27 — TP hồ sơ mobile 3 cột và popup xem thống nhất
+
+- Gói/Giá trị/Công nợ cùng hàng; CCCD/GPKD/PDF cùng hàng; Trạng thái/Thao tác cùng hàng cuối. Bỏ Giấy tờ khỏi thao tác, đổi Xem MT/Xem MS. Desktop giữ bảng.
+- Mọi popup xem giấy tờ TP Office (hồ sơ và MySign) dùng 2 nút Thay thế/Đóng; thay đúng hồ sơ và loại giấy tờ rồi tự tải lại. Hồ sơ chỉ đọc không được thay; MySign giữ kiểm quyền R2 như cũ. Không đổi backend, phân quyền hoặc dữ liệu. Chưa nghiệm thu browser thật, PR #169 chưa merge.
+
 ## 2026-11-27 — TP mobile compact, bỏ cắt cũ và chỉ xem ảnh đã scan
 
 - Bỏ trình cắt thủ công cũ ở /pdf, giữ OpenCV popup và 2 nút xoay. Sau Cắt và xem trước chỉ hiện ảnh đã xử lý; vẫn có nút Chỉnh lại góc để trở về ảnh gốc. Gọn checkbox chữ ký.

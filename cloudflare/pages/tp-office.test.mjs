@@ -413,3 +413,19 @@ test('Scanner review displays both photos on desktop but hides original on mobil
  assert.match(source,/ctx\.drawImage\(source,0,0,before\.width,before\.height\)/);
  assert.match(source,/wideReview\.removeEventListener\('change',updateReviewLayout\)/);
 });
+
+test('TP pagination caps all records at ten after filtering and clamps page',()=>{
+ const app=read('docs/tp/app.js');
+ const code=app.slice(app.indexOf('const PAGE_SIZE=10;'),app.indexOf('function paginate('));
+ const pageSlice=new Function(code+';return pageSlice')();
+ const rows=Array.from({length:23},(_,i)=>i+1);
+ assert.deepEqual(pageSlice(rows,1).items,rows.slice(0,10));
+ assert.deepEqual(pageSlice(rows,2).items,rows.slice(10,20));
+ assert.deepEqual(pageSlice(rows,99).items,[21,22,23]);
+ assert.equal(pageSlice(rows.filter(x=>x<=3),3).current,1);
+ assert.equal(pageSlice([],4).items.length,0);
+ assert.match(app,/paginate\(filtered\(\),'records'\)/);
+ assert.match(app,/refreshRecordPage\(true\)/);
+ assert.match(app,/paginate\(ordered\.flatMap/);
+ assert.match(app,/paginate\(rows,'debt'\)/);
+});

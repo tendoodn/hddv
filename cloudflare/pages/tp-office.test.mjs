@@ -479,7 +479,7 @@ test('TP only keeps customer-group view and direct export uses own configured si
 test('TP restores persisted session before revealing sign-in and only opens one contract',()=>{
  const app=read('docs/tp/app.js'),html=read('docs/tp/index.html');
  assert.match(html,/<section id="authPage" class="auth-page" hidden>/);
- assert.match(html,/id="sessionBoot"/);assert.match(app,/auth.getSession\(\)/);
+ assert.doesNotMatch(html,/id="sessionBoot"/);assert.match(app,/auth.getSession\(\)/);assert.match(app,/persistSession:true,autoRefreshToken:true/);assert.match(app,/app.inert=true/);
  assert.match(app,/generation===reloadGeneration/);assert.match(app,/if\(event==='SIGNED_IN'&&session\?\.user\?\.id===state.user\?\.id\)return/);
  assert.match(app,/name="tp-contract"/);assert.match(app,/other.open=false/);
  assert.match(app,/sessionStorage.getItem\('tp-office-view:'/);
@@ -495,7 +495,7 @@ test('TP desktop record cards have five columns while mobile grid stays intact',
   ['.record-pdf','4','1/4'],['.record-status','5','1/3'],['.record-actions','5','3']
  ])assert.ok(desktop.includes('.record-table '+selector+'{grid-column:'+col+';grid-row:'+row+'}'),selector);
  assert.match(desktop,/\.contract-body \.record-table td\[data-label="Dịch vụ"\]\{display:none\}/);
- assert.match(desktop,/\.record-pdf::before\{content:"Tải PDF"\}/);
+ assert.match(css,/\.record-table \.document-cell::before\{display:none\}/);
  assert.match(css,/\.record-table tr\{display:grid;grid-template-columns:repeat\(6,minmax\(0,1fr\)\)/);
 });
 
@@ -510,5 +510,37 @@ test('TP account controls are in the sidebar without legacy header or toggle',()
  assert.doesNotMatch(app,/toggleSidebar|sidebar-collapsed|currentLocation|\$\('welcome'\)/);
  assert.doesNotMatch(css,/\.topbar|\.sidebar-collapsed|\.top-actions|\.top-email/);
  assert.match(css,/grid-template-areas:"logo" "email" "role"/);
- assert.match(css,/grid-template-areas:"logo email logout" "role password password" "nav nav nav"/);
+ assert.match(css,/\.tp-mobile-header\{display:grid;grid-template-columns:38px minmax\(0,1fr\) auto/);
+});
+
+test('TP document cells use compact clickable labels on both screen sizes',()=>{
+ const app=read('docs/tp/app.js'),css=read('docs/tp/style.css');
+ const row=app.slice(app.indexOf('function row(r)'),app.indexOf('const table='));
+ assert.match(row,/view\('cccd_front','CCCD mặt trước','Xem MT'\)\+view\('cccd_back','CCCD mặt sau','Xem MS'\)/);
+ assert.match(row,/view\('gpkd','GPKD','Xem<br>GPKD'\)/);
+ assert.match(row,/>PDF CCCD<\/button>/);assert.match(row,/>PDF GPKD<\/button>/);
+ assert.match(css,/\.record-table \.document-cell::before\{display:none\}/);
+ assert.doesNotMatch(css,/\.record-pdf::before\{content:/);
+});
+
+test('TP AutoTax-style sidebar uses one controller, icon rail and mobile drawer',()=>{
+ const app=read('docs/tp/app.js'),html=read('docs/tp/index.html'),css=read('docs/tp/style.css');
+ for(const id of ['tpSidebarEdge','tpSidebarTrigger','tpSidebarBackdrop','mobileUserEmail','mobileLogout'])assert.ok(html.includes('id="'+id+'"'));
+ assert.match(app,/side\.inert=mobile&&!open/);assert.match(app,/localStorage\.setItem\('tp-office-sidebar'/);
+ assert.match(app,/sidebarMedia\.addEventListener\('change'/);assert.match(app,/if\(sidebarMedia\.matches\)setSidebarExpanded\(false,\{restoreFocus:true\}\)/);
+ assert.match(css,/--tp-rail-width:60px/);assert.match(css,/translateX\(-101%\)/);
+ assert.match(css,/\.app-page\[data-sidebar="expanded"\] \.sidebar\{transform:translateX\(0\)/);
+ assert.match(css,/prefers-reduced-motion:reduce/);
+});
+
+test('TP silent restore has no intermediate session screen and keeps authenticated data protected',()=>{
+ const html=read('docs/tp/index.html'),app=read('docs/tp/app.js'),css=read('docs/tp/style.css');
+ assert.doesNotMatch(html,/sessionBoot|sessionStatus|sessionRetry|Đang khôi phục phiên đăng nhập/);
+ assert.doesNotMatch(app,/sessionBoot|sessionStatus|sessionRetry/);
+ assert.doesNotMatch(css,/\.session-boot/);
+ assert.match(app,/function showPendingShell\(\)/);
+ assert.match(app,/app\.inert=true/);
+ assert.match(app,/auth.getSession\(\)/);assert.match(app,/auth.getUser\(\)/);
+ assert.match(app,/authRetryTimer=setTimeout\(\(\)=>\{void reload\(\)\},5000\)/);
+ assert.match(app,/persistSession:true,autoRefreshToken:true/);
 });

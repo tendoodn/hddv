@@ -13,7 +13,7 @@ const D=s=>s?new Date(String(s).slice(0,10)+'T12:00:00Z').toLocaleDateString('vi
 const services={tendoo:'Tendoo',sinvoice:'Sinvoice',cks:'CKS'};
 const pages={overview:['Tổng quan','Tổng quan'],tax:['Hồ sơ theo MST','Theo MST'],debts:['Công nợ','Công nợ'],handover:['Bàn giao công nợ','Bàn giao công nợ'],mysign:['MySign trường học','MySign trường học'],expiry:['Thời hạn gói','Thời hạn'],team:['Nhóm & thành viên','Thành viên'],pdfnhanh:['PDF nhanh','PDF nhanh'],settings:['Cấu hình chữ ký','Cấu hình chữ ký']};
 const state={db:null,user:null,member:null,group:null,records:[],members:[],invites:[],handover:null,collectionsReady:false,view:'overview',filters:{search:'',product:'all',status:'all',mst:'all',before:'',debtSearch:'',debtCustomer:''},authMode:'login',pages:{tax:1,debt:1,expiry:1}};
-let confirmAction=null,noticeTimer=null,passwords,reloadGeneration=0,authCheckTimer=null;
+let confirmAction=null,noticeTimer=null,passwords,reloadGeneration=0,authCheckTimer=null,authRetryTimer=null;
 let lookupGeneration=0,lookupRows=[],reuseCustomer=null,customerBusy=false,recordSaving=false;
 const validMst=v=>/^(?:[0-9]{10}|[0-9]{12}|[0-9]{13})$/.test(v);
 const validCccd=v=>/^[0-9]{12}$/.test(v);
@@ -33,16 +33,22 @@ function packageName(r){return r.product==='sinvoice'?V(r.invoice_quantity)+' t�
 function pill(r){return r.status==='connected'?'<span class="pill done">Đã đấu nối</span>':'<span class="pill wait">Chờ đấu nối</span>'}
 function service(r){return '<span class="service '+E(r.product)+'">'+E(services[r.product]||r.product)+'</span>'}
 async function request(fn){try{const result=await fn();if(result?.error)throw result.error;return result}catch(error){fail(error);return null}}
-function showAuth(){reloadGeneration++;$('sessionBoot').hidden=true;if($('recordDialog').open)$('recordDialog').close();resetCustomerLookup();profile.reset();state.user=null;state.member=null;state.group=null;$('authPage').hidden=false;$('appPage').hidden=true}
-function showApp(){ $('sessionBoot').hidden=true;$('authPage').hidden=true;$('appPage').hidden=false;$('userEmail').textContent=state.user?.email||'';$('roleTag').textContent=isLeader()?'Trưởng nhóm':state.member?'Cộng tác viên':'Chưa có nhóm'}
+function showAuth(){clearTimeout(authRetryTimer);if(sidebarMedia.matches)setSidebarExpanded(false,{remember:false});reloadGeneration++;$('appPage').classList.remove('is-auth-pending');$('appPage').inert=false;if($('recordDialog').open)$('recordDialog').close();resetCustomerLookup();profile.reset();state.user=null;state.member=null;state.group=null;state.records=[];state.members=[];state.invites=[];state.handover=null;$('pageHead').replaceChildren();$('pageBody').replaceChildren();for(const id of ['userEmail','mobileUserEmail','roleTag'])$(id).textContent='';$('authPage').hidden=false;$('appPage').hidden=true}
+function showApp(){clearTimeout(authRetryTimer);$('appPage').classList.remove('is-auth-pending');$('appPage').inert=false;$('authPage').hidden=true;$('appPage').hidden=false;$('userEmail').textContent=state.user?.email||'';$('mobileUserEmail').textContent=state.user?.email||'';$('roleTag').textContent=isLeader()?'Trưởng nhóm':state.member?'Cộng tác viên':'Chưa có nhóm'}
+function showPendingShell(){
+ if(state.user||!$('authPage').hidden)return;
+ const app=$('appPage');app.hidden=false;app.classList.add('is-auth-pending');app.inert=true;
+ // Empty layout only: never restore unverified account details or customer data.
+}
 function bootError(){
- if(!$('appPage').hidden)return;
- $('sessionBoot').hidden=false;$('sessionStatus').textContent='Chưa kết nối được. Phiên đăng nhập chưa bị xóa.';$('sessionRetry').hidden=false;
+ if(state.user)return;
+ showPendingShell();
+ clearTimeout(authRetryTimer);authRetryTimer=setTimeout(()=>{void reload()},5000);
 }
 async function reload(){
  if(!state.db){showAuth();return}
  const generation=++reloadGeneration,active=()=>generation===reloadGeneration;
- if($('appPage').hidden&&$('authPage').hidden){$('sessionBoot').hidden=false;$('sessionStatus').textContent='Đang khôi phục phiên đăng nhập…';$('sessionRetry').hidden=true}
+ clearTimeout(authRetryTimer);showPendingShell();
  try{
   // getSession waits for Supabase's persisted-session initialization/refresh.
   const session=await state.db.auth.getSession();if(!active())return;
@@ -102,8 +108,8 @@ function isEditable(r){return isLeader()||(r.created_by===state.user.id&&r.statu
 function row(r){
  const id=E(r.id);
  const view=(kind,label,short)=>'<button class="link-btn" data-action="view-file" data-kind="'+kind+'" data-id="'+id+'" aria-label="Xem '+label+'">'+short+'</button>';
- const papers='<td class="document-cell record-cccd" data-label="CCCD"><div class="record-stack">'+view('cccd_front','CCCD mặt trước','Xem MT')+view('cccd_back','CCCD mặt sau','Xem MS')+'</div></td><td class="document-cell" data-label="GPKD">'+view('gpkd','GPKD','Xem')+'</td>';
- const pdf='<td class="document-cell record-pdf" data-label="PDF"><div class="record-stack"><button type="button" class="link-btn" data-action="comparison" data-kind="cccd" data-id="'+id+'">CCCD</button><button type="button" class="link-btn" data-action="comparison" data-kind="gpkd" data-id="'+id+'">GPKD</button></div></td>';
+ const papers='<td class="document-cell record-cccd" data-label="CCCD"><div class="record-stack">'+view('cccd_front','CCCD mặt trước','Xem MT')+view('cccd_back','CCCD mặt sau','Xem MS')+'</div></td><td class="document-cell" data-label="GPKD">'+view('gpkd','GPKD','Xem<br>GPKD')+'</td>';
+ const pdf='<td class="document-cell record-pdf" data-label="PDF"><div class="record-stack"><button type="button" class="link-btn" data-action="comparison" data-kind="cccd" data-id="'+id+'">PDF CCCD</button><button type="button" class="link-btn" data-action="comparison" data-kind="gpkd" data-id="'+id+'">PDF GPKD</button></div></td>';
  const connect=isLeader()&&r.status==='pending'?'<button class="link-btn" data-action="connect" data-id="'+id+'">Đã đấu nối</button>':'';
  const status='<td class="record-status" data-label="Trạng thái"><div class="record-stack">'+pill(r)+(r.connected_at?'<span class="muted-cell">'+D(r.connected_at)+'</span>':'')+connect+'</div></td>';
  const action='<div class="action-bar">'+(isEditable(r)?'<button class="link-btn" data-action="edit" data-id="'+id+'">Sửa</button><button class="link-btn red" data-action="delete" data-id="'+id+'">Xóa</button>':'')+'</div>';
@@ -449,8 +455,35 @@ const mySign=createMySign({
  getContext:()=>({db:state.db,user:state.user,group:state.group,active:state.view==='mysign'&&Boolean(state.group)}),
  documents,request,head,E,toast,fail,confirmBox
 });
+// One sidebar state controller; no auth or data requests.
+const sidebarMedia=matchMedia('(max-width:780px)');
+let desktopSidebarOpen=true;
+try{desktopSidebarOpen=localStorage.getItem('tp-office-sidebar')!=='collapsed'}catch{}
+function setSidebarExpanded(expanded,{remember=true,restoreFocus=false}={}){
+ const mobile=sidebarMedia.matches,open=Boolean(expanded),app=$('appPage'),side=$('appSidebar'),edge=$('tpSidebarEdge'),trigger=$('tpSidebarTrigger');
+ app.dataset.sidebar=open?'expanded':'collapsed';
+ for(const control of [edge,trigger]){
+  control.setAttribute('aria-expanded',String(open));
+  control.setAttribute('aria-label',open?'Thu gọn menu':'Mở menu');
+  control.title=open?'Thu gọn menu':'Mở menu';
+ }
+ $('tpSidebarBackdrop').hidden=!mobile||!open;
+ side.inert=mobile&&!open;
+ if(!mobile&&remember){desktopSidebarOpen=open;try{localStorage.setItem('tp-office-sidebar',open?'expanded':'collapsed')}catch{}}
+ if(restoreFocus&&mobile&&!open&&!app.hidden)trigger.focus();
+}
+function bindSidebar(){
+ const toggle=()=>setSidebarExpanded($('appPage').dataset.sidebar!=='expanded',{restoreFocus:true});
+ $('tpSidebarEdge').addEventListener('click',toggle);
+ $('tpSidebarTrigger').addEventListener('click',()=>{setSidebarExpanded(true);$('tpSidebarEdge').focus()});
+ $('tpSidebarBackdrop').addEventListener('click',()=>setSidebarExpanded(false,{restoreFocus:true}));
+ $('mobileLogout').addEventListener('click',()=>$('logoutBtn').click());
+ document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&sidebarMedia.matches&&$('appPage').dataset.sidebar==='expanded'&&!$('appPage').hidden&&!document.querySelector('dialog[open]'))setSidebarExpanded(false,{restoreFocus:true})});
+ sidebarMedia.addEventListener('change',()=>setSidebarExpanded(!sidebarMedia.matches&&desktopSidebarOpen,{remember:false}));
+ setSidebarExpanded(!sidebarMedia.matches&&desktopSidebarOpen,{remember:false});
+}
 function bind(){
- documents.bind();
+ documents.bind();bindSidebar();
  $('collectorField').addEventListener('change',updateHandedField);
  $('authMode').addEventListener('click',()=>{
   state.authMode=state.authMode==='login'?'register':'login';
@@ -471,10 +504,9 @@ function bind(){
   if(state.authMode==='register'&&!result.data.session){toast('Đăng ký thành công. Kiểm tra email để xác nhận tài khoản.');$('authHint').textContent='Vui lòng xác nhận địa chỉ email trước khi đăng nhập.';return}
   await reload();
  });
- $('sessionRetry').addEventListener('click',()=>void reload());
  $('logoutBtn').addEventListener('click',async()=>{const result=await state.db.auth.signOut({scope:'local'});if(result.error)return fail(result.error);clearTimeout(authCheckTimer);showAuth()});
  $('pageBody').addEventListener('toggle',ev=>{const current=ev.target;if(!current.matches?.('details.tax-contract')||!current.open)return;for(const other of $('pageBody').querySelectorAll('details.tax-contract[open]'))if(other!==current)other.open=false},true);
- $('sideNav').addEventListener('click',ev=>{const item=ev.target.closest('[data-view]');if(item)switchView(item.dataset.view)});
+ $('sideNav').addEventListener('click',ev=>{const item=ev.target.closest('[data-view]');if(item&&!item.disabled){switchView(item.dataset.view);if(sidebarMedia.matches)setSidebarExpanded(false,{restoreFocus:true})}});
  $('pageBody').addEventListener('click',ev=>{
   const view=ev.target.closest('[data-view]');if(view)return switchView(view.dataset.view);
   const pg=ev.target.closest('[data-page-key]');if(pg){if(pg.disabled)return;const key=pg.dataset.pageKey;if(['tax','debt','expiry'].includes(key)){state.pages[key]=Number(pg.dataset.page);if(key==='tax')refreshTaxPage();else if(key==='debt')$('debtList').innerHTML=debtTable();else expiry()}return}
@@ -516,5 +548,6 @@ if(state.db){
   toast
  });
  window.addEventListener('hashchange',()=>void passwords.acceptRecoveryLink());
+ showPendingShell();
  void passwords.acceptRecoveryLink().finally(reload);
-}else{$('forgotPassword').disabled=true;$('sessionBoot').hidden=true;$('authPage').hidden=false;}
+}else{$('forgotPassword').disabled=true;$('authPage').hidden=false;}

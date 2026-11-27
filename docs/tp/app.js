@@ -1,6 +1,8 @@
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.57.4?bundle';
 import {initialize as initializeEngine,expiry as calculateExpiry,debt as calculateDebt,daysBetween} from '/tp/engine.js';
-import {createDocumentManager} from '/tp/documents.js?v=scan3';
+import {createDocumentManager} from '/tp/documents.js?v=scan4';
+import {createSignatureStore} from '/tp/signature.js?v=scan4';
+import {createSettings} from '/tp/settings.js?v=scan4';
 import {createMySign} from '/tp/mysign.js';
 import {bindPasswords,temporaryPasswordRequest} from '/tp/passwords.js';
 const $=id=>document.getElementById(id);
@@ -8,7 +10,7 @@ const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt
 const V=n=>new Intl.NumberFormat('vi-VN').format(Number(n)||0);
 const D=s=>s?new Date(String(s).slice(0,10)+'T12:00:00Z').toLocaleDateString('vi-VN',{timeZone:'UTC'}):'—';
 const services={tendoo:'Tendoo',sinvoice:'Sinvoice',cks:'CKS'};
-const pages={overview:['Tổng quan','Tổng quan'],records:['Hồ sơ đăng ký','Hồ sơ'],tax:['Hồ sơ theo MST','Theo MST'],debts:['Công nợ','Công nợ'],handover:['Bàn giao công nợ','Bàn giao công nợ'],mysign:['MySign trường học','MySign trường học'],expiry:['Thời hạn gói','Thời hạn'],team:['Nhóm & thành viên','Thành viên']};
+const pages={overview:['Tổng quan','Tổng quan'],records:['Hồ sơ đăng ký','Hồ sơ'],tax:['Hồ sơ theo MST','Theo MST'],debts:['Công nợ','Công nợ'],handover:['Bàn giao công nợ','Bàn giao công nợ'],mysign:['MySign trường học','MySign trường học'],expiry:['Thời hạn gói','Thời hạn'],team:['Nhóm & thành viên','Thành viên'],pdfnhanh:['PDF nhanh','PDF nhanh'],settings:['Cài đặt hồ sơ','Cài đặt hồ sơ']};
 const state={db:null,user:null,member:null,group:null,records:[],members:[],invites:[],handover:null,collectionsReady:false,view:'overview',filters:{search:'',product:'all',status:'all',mst:'all',before:'',taxSearch:''},authMode:'login'};
 let confirmAction=null,noticeTimer=null,passwords;
 const cf=window.TP_CONFIG||{};
@@ -27,7 +29,7 @@ function packageName(r){return r.product==='sinvoice'?V(r.invoice_quantity)+' t�
 function pill(r){return r.status==='connected'?'<span class="pill done">Đã đấu nối</span>':'<span class="pill wait">Chờ đấu nối</span>'}
 function service(r){return '<span class="service '+E(r.product)+'">'+E(services[r.product]||r.product)+'</span>'}
 async function request(fn){try{const result=await fn();if(result?.error)throw result.error;return result}catch(error){fail(error);return null}}
-function showAuth(){state.user=null;state.member=null;state.group=null;$('authPage').hidden=false;$('appPage').hidden=true}
+function showAuth(){profile.reset();state.user=null;state.member=null;state.group=null;$('authPage').hidden=false;$('appPage').hidden=true}
 function showApp(){ $('authPage').hidden=true;$('appPage').hidden=false;$('userEmail').textContent=state.user?.email||'';$('roleTag').textContent=isLeader()?'Trưởng nhóm':state.member?'Cộng tác viên':'Chưa có nhóm';$('welcome').textContent=state.group?state.group.name:'Thiết lập không gian làm việc'}
 async function reload(){
  if(!state.db)return;
@@ -165,7 +167,8 @@ function render(){
  const current=pages[state.view]||pages.overview;
  $('currentLocation').textContent=current[1].toLocaleUpperCase('vi-VN');
  document.querySelectorAll('.nav-link').forEach(el=>{el.classList.toggle('active',el.dataset.view===state.view);el.disabled=!state.member&&el.dataset.view!=='team'});
- ({overview,records,tax:taxMode,debts,handover,mysign:mySign.render,expiry,team}[state.view]||overview)();
+ ({overview,records,tax:taxMode,debts,handover,mysign:mySign.render,expiry,team,pdfnhanh:profile.pdfNhanh,settings:profile.settings}[state.view]||overview)();
+ profile.onView(state.view);
  if(state.view==='handover'&&state.collectionsReady)void loadHandover();
 }
 function switchView(view){if(!pages[view]||(!state.member&&view!=='team'))return;state.view=view;render()}
@@ -316,7 +319,11 @@ function removeMember(userId,email){
   if(result){toast('Đã gỡ cộng tác viên.');await reload()}
  });
 }
-const documents=createDocumentManager({getDb:()=>state.db,isEditable,toast,fail,confirmBox});
+// The member's own comparison signature (Cài đặt hồ sơ). PDF nhanh (same-origin frame) reads it here.
+const signature=createSignatureStore({getDb:()=>state.db});
+window.TP_SIGNATURE=Object.freeze({get:()=>state.user?signature.get():Promise.resolve(null)});
+const profile=createSettings({signature,head,toast,fail});
+const documents=createDocumentManager({getDb:()=>state.db,isEditable,toast,fail,confirmBox,getSignature:()=>signature.get()});
 const mySign=createMySign({
  getContext:()=>({db:state.db,user:state.user,group:state.group,active:state.view==='mysign'&&Boolean(state.group)}),
  documents,request,head,E,toast,fail,confirmBox

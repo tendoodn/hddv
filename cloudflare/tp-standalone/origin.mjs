@@ -34,10 +34,14 @@ export default {
     const headerAsset = await env.ASSETS.fetch(new URL('/headers.generated.json', upstream));
     if (!headerAsset.ok) return new Response(null, {status: 503});
     const security = await headerAsset.json();
-    const assetURL = new URL(path === '/tp/' ? '/tp/index.html' : path, upstream);
+    const assetURL = new URL(path.endsWith('/') ? path + 'index.html' : path, upstream);
     const asset = await env.ASSETS.fetch(new Request(assetURL, {method: request.method}));
     const headers = new Headers(asset.headers);
     for (const [name, value] of Object.entries(security)) headers.set(name, value);
+    // PDF nhanh is shown inside the TP page (same-origin frame); everything else stays unframeable.
+    if (path.startsWith('/tp/pdf-nhanh/')) {
+      headers.set('Content-Security-Policy', security['Content-Security-Policy'].replace("frame-ancestors 'none'", "frame-ancestors 'self'"));
+    }
     // Pinned, integrity-checked scanner libraries (docs/tp/vendor/SHA256SUMS.json):
     // versioned file names, so browsers may keep them instead of re-downloading ~14 MB.
     if (path.startsWith('/tp/vendor/') && asset.ok) {

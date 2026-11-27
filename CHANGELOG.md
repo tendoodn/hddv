@@ -2,6 +2,34 @@
 
 Ghi theo phiên phát triển, mới nhất ở trên. Mỗi mục ghi commit đã kiểm thử trên remote.
 
+## 2026-11-27 (4) — TP Office: chữ ký đối chiếu, PDF ≤ 600 KB, PDF nhanh
+
+Commit mã đã kiểm thử `847c6e6a689b272a66f7492041ca39560688aacb` (nhánh `feat/tp-signature-pdf-nhanh`).
+
+### Thêm
+- Cài đặt hồ sơ: tải/xóa chữ ký đối chiếu của riêng mình (xử lý trên máy, lưu R2 riêng tư, API chỉ cho chính chủ).
+- Ô “Gắn chữ ký đối chiếu của tôi” khi xuất PDF CCCD/GPKD; chữ ký thay nhãn “chưa xác nhận” ở vị trí của `/pdf`.
+- Thẻ PDF nhanh (`/tp/pdf-nhanh/`): kế thừa toàn bộ `/pdf` qua bước build, thêm OpenCV và tên tệp từ QR.
+- pdf-lib 1.17.1 tự host trong `docs/tp/vendor` (kiểm SHA-256 khi build).
+
+### Sửa / thay đổi
+- PDF đối chiếu tối đa 600 KB (trước: 1–2 MB, nén Flate không mất dữ liệu).
+- `origin.mjs` trả `index.html` cho đường dẫn thư mục (tài sản Worker dùng `html_handling: none`).
+- Gateway cache `/tp/vendor/*` đã triển khai; watch paths `tp-office-origin` thu hẹp.
+
+### Kiểm thử
+- Trình duyệt 104/104 (Pages) và 110/110 (Worker TP); node 83/83.
+
+## 2026-11-27 (3) — TP Office: nghiệm thu production
+
+Không đổi mã. Bản đang chạy: `main` `c642b1ade08869b8a7985a2a0db7a97717607264`, Workers Build `7ca14d04-bb43-4d00-98a8-1dc1aa161267` thành công.
+
+### Kiểm thử
+- Trên `tracuuhoadon.top/tp` với hồ sơ dữ liệu giả: CCCD 2 mặt (nhận góc, tự xoay theo QR/MRZ, QR khớp trước/sau), PDF CCCD 1 trang A4 màu + đen trắng, PDF GPKD 2 trang đủ nội dung, tên tệp `<MST>_doi_chieu_CCCD.pdf` / `<MST>_doi_chieu_GPKD.pdf`, 0 lỗi console, 0 vi phạm CSP.
+
+### Còn lại
+- Triển khai gateway mới cho cache `/tp/vendor/*`; thu hẹp watch paths của `tp-office-origin`.
+
 ## 2026-11-27 (2) — TP Office: triển khai qua Worker TP chính thức (PR #162)
 
 Merge `603c88cb819eadc7f0cc2dce44424e87f219ddf8`. Commit mã đã kiểm thử `5f0cc3ac2512d57fae239984194f7b0e2ca76054`.

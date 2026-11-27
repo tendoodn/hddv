@@ -1,7 +1,7 @@
 // Page-side client for /tp/scan-worker.js (OpenCV.js 4.12.0, self-hosted).
 // Pixels go only to a same-origin worker; nothing is sent to a network service.
 // close() terminates the worker, which frees every OpenCV Mat and the WASM heap.
-const WORKER_URL='/tp/scan-worker.js?v=scan3';
+const WORKER_URL='/tp/scan-worker.js?v=scan4';
 
 export function createScanner({initTimeout=90000,opTimeout=45000}={}){
  let worker=null,seq=0,info=null;
@@ -36,6 +36,7 @@ export function createScanner({initTimeout=90000,opTimeout=45000}={}){
   rotate:image=>call('rotate',{image},own(image)),
   enhance:(image,boxes,qrBox,qrHash)=>call('enhance',{image,boxes,qrBox,qrHash},own(image)),
   qr:image=>call('qr',{image},own(image)),
+  qrName:image=>call('qrName',{image},own(image)),
   stats:()=>call('stats'),
   close,
   get running(){return !!worker}

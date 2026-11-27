@@ -232,6 +232,17 @@ def main():
     photo = cluttered(w, h) * (1 - mask) + warped * mask
     cv2.imwrite(os.path.join(OUT, 'gpkd_photo.jpg'), cv2.cvtColor(np.clip(photo, 0, 255).astype(np.uint8), cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, 90])
     truth['gpkdPhoto'] = {'corners': dq, 'size': [w, h], 'page': [1240, 1754]}
+    # A fake comparison signature photographed on greyish paper (margins to trim).
+    sig = Image.new('RGB', (1500, 900), (214, 212, 205))
+    sd = ImageDraw.Draw(sig)
+    ink = (22, 40, 150)
+    sd.text((330, 230), 'Đã đối chiếu bản gốc', font=font(SANS, 58), fill=ink)
+    pts = [(560 + i * 9, 430 + int(45 * math.sin(i / 3.0))) for i in range(45)]
+    sd.line(pts, fill=ink, width=7)
+    sd.line([(500, 520), (1000, 505)], fill=ink, width=6)
+    sd.text((470, 560), 'Người Thử Mẫu', font=font(SANS, 54), fill=ink)
+    sig.save(os.path.join(OUT, 'signature.jpg'), quality=92)
+    truth['signature'] = {'ink': [330, 230, 1010, 630]}
     with open(os.path.join(OUT, 'truth.json'), 'w', encoding='utf8') as f:
         json.dump(truth, f, ensure_ascii=False, indent=1)
     print('fixtures:', OUT, len(CASES), 'photos')

@@ -2,9 +2,12 @@ const HSTP = 'https://qzqpsnbdyyginlplhacd.supabase.co';
 const SLOTS = {
   record: ['cccd_front', 'cccd_back', 'gpkd'],
   school: ['phu_luc', 'phieu_yeu_cau', 'qd_ht'],
-  teacher: ['cccd_front', 'cccd_back']
+  teacher: ['cccd_front', 'cccd_back'],
+  // Each TP member's own comparison signature ("Cài đặt hồ sơ").
+  profile: ['signature']
 };
 const MAX_BYTES = 10 * 1024 * 1024;
+const MAX_SIGNATURE_BYTES = 2 * 1024 * 1024;
 const MAX_BUCKET_BYTES = 9_500_000_000;
 const WRITE_LOCK = '_tp/quota-write-lock';
 const UUID = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
@@ -55,6 +58,15 @@ async function access(request, key, entity, id, write) {
   if (!user.ok) return reply(502);
   const {id: userId} = await user.json();
   if (!UUID.test(userId)) return reply(401);
+
+  if (entity === 'profile') {
+    // A signature belongs to its owner only; leaders cannot read or replace it.
+    if (id !== userId) return reply(403);
+    const membership = await fetch(HSTP + '/rest/v1/tp_members?user_id=eq.' + userId + '&select=role', options);
+    if (!membership.ok) return reply(502);
+    if (!(await membership.json()).length) return reply(403);
+    return 'profile/' + userId + '/';
+  }
 
   // The user's token applies HSTP policies to the requested record and school.
   const source = {
@@ -107,7 +119,7 @@ async function withWriteLock(bucket, operation) {
 
 export async function onRequest({request, env, params}) {
   const path = params.path ?? [];
-  const entity = ['school', 'teacher'].includes(path[0]) ? path[0] : 'record';
+  const entity = ['school', 'teacher', 'profile'].includes(path[0]) ? path[0] : 'record';
   const [id, slot, extra] = entity === 'record' ? path : path.slice(1);
   const slots = SLOTS[entity];
   if (!UUID.test(id) || extra !== undefined || (slot && !slots.includes(slot))) return reply(404);
@@ -161,9 +173,9 @@ export async function onRequest({request, env, params}) {
     });
 
     const bytes = await boundedBody(request);
-    if (!bytes) return reply(413);
+    if (!bytes || (entity === 'profile' && bytes.byteLength > MAX_SIGNATURE_BYTES)) return reply(413);
     const type = bytes.length >= 8 ? fileType(bytes) : undefined;
-    if (!type || (type === 'application/pdf' && slot.startsWith('cccd_'))) return reply(415);
+    if (!type || (type === 'application/pdf' && (slot.startsWith('cccd_') || entity === 'profile'))) return reply(415);
     return await withWriteLock(bucket, async () => {
       const objectKey = prefix + slot;
       if (!await withinQuota(bucket, objectKey, bytes.byteLength))

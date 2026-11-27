@@ -1,5 +1,9 @@
 # Nhật ký AutoTax Cloud XML
 
+## 2026-11-27 · Đồng bộ revision qua các định danh tương đương
+
+- Dùng chung khóa IndexedDB cho các phiên bản XML Cloud đã xác minh có cùng định danh, kể cả số hóa đơn đệm 0 và MST chi nhánh có dấu gạch. Bản khôi phục nền đến trễ không thay bản có sequence cao hơn từ cùng kho. Kiểm thử Web/PDF qua 136 ca và kiểm tra Chromium cục bộ. [Commit mã](https://github.com/tendoodn/hddv/commit/e91d624a01b708cfb1b3183d0781c0f33af4677c) · [Checkpoint](CHECKPOINT.md) · [Kết quả kiểm thử](TEST-RESULTS.md)
+
 ## 2026-11-27 · Kiểm thử khôi phục sau tải lại trang
 
 - Xác minh hai hồ sơ Chromium độc lập lưu XML và cursor vào IndexedDB, tải lại trang không tải lại XML khi nội dung không đổi và nhận đúng bản cập nhật khi D1 có revision mới. Worker từ chối yêu cầu khác tài khoản, khác MST hoặc đã thu hồi quyền. Dùng Workerd, D1/R2 cục bộ và XML giả lập. Nghiệm thu hai thiết bị thật vẫn chờ. [Kết quả kiểm thử](TEST-RESULTS.md) · [Checkpoint](CHECKPOINT.md)

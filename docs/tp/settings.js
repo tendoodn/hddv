@@ -1,5 +1,5 @@
 // "Cài đặt hồ sơ" (comparison signature) and the "PDF nhanh" tab.
-// PDF nhanh is /tp/pdf-nhanh/ (built from /pdf); its frame stays alive while switching tabs.
+// PDF nhanh is /pdf/ (built from /pdf); its frame stays alive while switching tabs.
 export function createSettings({signature,head,toast,fail}){
  const $=id=>document.getElementById(id);
  let frame=null,previewURL=null;
@@ -7,7 +7,7 @@ export function createSettings({signature,head,toast,fail}){
  function showFrame(on){
   if(on&&!frame){
    frame=document.createElement('iframe');
-   frame.className='pdf-nhanh-frame';frame.title='PDF nhanh';frame.src='/tp/pdf-nhanh/';
+   frame.className='pdf-nhanh-frame';frame.title='PDF nhanh';frame.src='/pdf/';
    $('pageBody').after(frame);
   }
   if(frame)frame.hidden=!on;
@@ -19,7 +19,7 @@ export function createSettings({signature,head,toast,fail}){
 
  function pdfNhanh(){
   head('PDF nhanh','Toàn bộ chức năng trang /pdf (đối chiếu CCCD, giấy tờ, tạo & ghép PDF); ảnh chụp được nắn thẳng bằng OpenCV ngay trên máy.',
-   '<a class="btn ghost" href="/tp/pdf-nhanh/" target="_blank" rel="noopener">Mở tab riêng</a>');
+   '<a class="btn ghost" href="/pdf/" target="_blank" rel="noopener">Mở tab riêng</a>');
   $('pageBody').replaceChildren();
   showFrame(true);
  }

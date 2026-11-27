@@ -4,7 +4,7 @@
 // Every anchor must match exactly once; a changed /pdf fails the build loudly.
 import {createHash} from 'node:crypto';
 
-const BASE = '/tp/pdf-nhanh/';
+const BASE = '/pdf/';
 // AutoTax site chrome (contract, PWA, footer, release notice, content protection,
 // mobile font rules) and the Tesseract CDN. None of them produces or edits a PDF.
 const DROPPED_SCRIPTS = [
@@ -80,7 +80,7 @@ export function transformPdfPage(html, addon) {
 
   // 5. Page shell: title, prelude before /pdf code, add-on after it.
   const v = name => BASE + name + '?v=' + hash(name === 'prelude.js' || name === 'tp-addon.css' || name === 'opencv-addon.js' ? addon[name] : files[name]);
-  html = html.replace(/(<script src=")(\/tp\/pdf-nhanh\/[^"]+)("><\/script>)/g, (m, a, src, b) => a + v(src.slice(BASE.length)) + b);
+  html = html.replace(/(<script src=")(\/pdf\/[^"]+)("><\/script>)/g, (m, a, src, b) => a + v(src.slice(BASE.length)) + b);
   html = once(html, /<title>[^<]*<\/title>/, '<title>PDF nhanh | TP Office</title>', 'title');
   html = once(html, '<script src="' + v('jszip.js') + '"></script>',
     '<script src="' + v('prelude.js') + '"></script><script src="' + v('jszip.js') + '"></script>', 'prelude');

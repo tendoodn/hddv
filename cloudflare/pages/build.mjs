@@ -54,10 +54,11 @@ function visit(folder){
 visit(SOURCE);
 // TP "PDF nhanh": generated from /pdf on every build so the TP tab inherits every /pdf feature.
 {
- const dir=join(OUTPUT,'tp/pdf-nhanh'),addon={};
+ const dir=join(OUTPUT,'pdf'),addon={};
  for(const name of ['prelude.js','tp-addon.css','opencv-addon.js'])addon[name]=readFileSync(join(dir,name),'utf8');
  for(const [name,text] of Object.entries(transformPdfPage(readFileSync(join(SOURCE,'pdf/index.html'),'utf8'),addon))){
-  writeFileSync(join(dir,name),text);stats.files++;stats.bytes+=Buffer.byteLength(text);
+  const target=join(dir,name);if(existsSync(target)){stats.bytes-=lstatSync(target).size}else stats.files++;
+  writeFileSync(target,text);stats.bytes+=Buffer.byteLength(text);
  }
 }
 // R125: prune retired versioned static assets only after checking every other
@@ -119,9 +120,10 @@ const REQUIRED=['index.html','lite/index.html','web/account-embedded.html','admi
   'web/account-contrast-r31.css',
  'assets/content-protection-v1.js', 'tp/index.html', 'tp/style.css', 'tp/app.js', 'tp/documents.js', 'tp/mysign.js', 'tp/passwords.js', 'tp/engine.js', 'tp/config.js',
  'tp/comparison.js', 'tp/opencv-scanner.js', 'tp/scan-worker.js', 'tp/vendor/SHA256SUMS.json',
- 'tp/signature.js', 'tp/settings.js', 'tp/pdf-nhanh/index.html', 'tp/pdf-nhanh/app.js', 'tp/pdf-nhanh/jszip.js',
- 'tp/pdf-nhanh/inline-handlers.js', 'tp/pdf-nhanh/opencv-addon.js', 'tp/pdf-nhanh/prelude.js', 'tp/vendor/pdf-lib-1.17.1/pdf-lib.min.js'];
+ 'tp/signature.js', 'tp/settings.js', 'pdf/app.js', 'pdf/jszip.js',
+ 'pdf/inline-handlers.js', 'pdf/opencv-addon.js', 'pdf/prelude.js', 'tp/vendor/pdf-lib-1.17.1/pdf-lib.min.js'];
 for(const file of REQUIRED)assert(existsSync(join(OUTPUT,file)),'Missing critical website file: '+file);
+assert(!existsSync(join(OUTPUT,'tp/pdf-nhanh'))&&!existsSync(join(OUTPUT,'tp/pdfnhanh')),'Retired TP PDF route must not be published');
 // TP self-hosted scanner libraries: pinned versions, verified byte-for-byte before publishing.
 const tpVendor=JSON.parse(readFileSync(join(OUTPUT,'tp/vendor/SHA256SUMS.json'),'utf8')).files;
 for(const [file,info] of Object.entries(tpVendor)){
@@ -133,7 +135,7 @@ for(const [file,info] of Object.entries(tpVendor)){
 }
 assert(!/new Function|new_\(Function/.test(readFileSync(join(OUTPUT,'tp/vendor/opencv-4.12.0-csp1.js'),'utf8')),
  'TP OpenCV.js must not generate code at runtime (CSP has no unsafe-eval)');
-for(const file of ['tp/comparison.js','tp/opencv-scanner.js','tp/scan-worker.js','tp/signature.js','tp/settings.js','tp/pdf-nhanh/opencv-addon.js','tp/pdf-nhanh/prelude.js']){
+for(const file of ['tp/comparison.js','tp/opencv-scanner.js','tp/scan-worker.js','tp/signature.js','tp/settings.js','pdf/opencv-addon.js','pdf/prelude.js']){
  const code=readFileSync(join(OUTPUT,file),'utf8');
  assert(!/cdn\.jsdelivr|unpkg\.com|cdnjs|docs\.opencv\.org/.test(code),'TP scanner must not load libraries from a CDN: '+file);
  assert(!/console\.(log|info|debug|warn)\(/.test(code),'TP scanner must not log document data: '+file);
@@ -938,7 +940,7 @@ headers.push('','/tp/*',
 {
  const tpCsp=headers.find(line=>line.startsWith("  Content-Security-Policy: default-src 'self'; script-src 'self' https://esm.sh"));
  assert(tpCsp&&tpCsp.includes("frame-ancestors 'none'"),'TP CSP rule not found');
- headers.push('','/tp/pdf-nhanh/*','  ! Content-Security-Policy',tpCsp.replace("frame-ancestors 'none'","frame-ancestors 'self'"));
+ for(const route of ['/pdf','/pdf/*'])headers.push('',route,'  ! Content-Security-Policy',tpCsp.replace("frame-ancestors 'none'","frame-ancestors 'self'"),'  ! Cache-Control','  Cache-Control: no-store');
 }
 // Versioned, integrity-checked libraries (~14 MB): cache them instead of re-downloading on every scan.
 // Must stay after /tp/* so "!" detaches the no-store set above (rules apply in file order).

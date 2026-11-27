@@ -1,4 +1,4 @@
-// TP Office "PDF nhanh": loaded before the /pdf code (see cloudflare/tp-standalone/pdf-nhanh.mjs).
+// Canonical /pdf: loaded before the /pdf code (see cloudflare/tp-standalone/pdf-nhanh.mjs).
 // Classic-script globals shared with the inherited /pdf application.
 // Transparent 1×1 PNG: no signature until the member's own one is loaded and ticked.
 const TP_NO_SIGN='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGBgAAAABQABpfZFQAAAAABJRU5ErkJggg==';

@@ -11,8 +11,12 @@ await cp(new URL('../../docs/tp/', import.meta.url), tp, {
 });
 
 // "PDF nhanh": generated from /pdf on every build (inherits every /pdf feature).
-const pdfNhanh = new URL('pdf-nhanh/', tp), addon = {};
-for (const name of ['prelude.js', 'tp-addon.css', 'opencv-addon.js']) addon[name] = await readFile(new URL(name, pdfNhanh), 'utf8');
+const pdfNhanh = new URL('pdf/', dist), addon = {};
+await mkdir(pdfNhanh,{recursive:true});
+for (const name of ['prelude.js', 'tp-addon.css', 'opencv-addon.js']) {
+  addon[name] = await readFile(new URL('../../docs/pdf/'+name, import.meta.url), 'utf8');
+  await writeFile(new URL(name,pdfNhanh),addon[name]);
+}
 const generated = transformPdfPage(await readFile(new URL('../../docs/pdf/index.html', import.meta.url), 'utf8'), addon);
 for (const [name, text] of Object.entries(generated)) await writeFile(new URL(name, pdfNhanh), text);
 

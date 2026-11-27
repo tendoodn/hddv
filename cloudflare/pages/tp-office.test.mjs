@@ -436,7 +436,7 @@ test('TP saved crop uses R2 metadata, ETag guard, silent export and collapsed co
  assert.match(doc,/const silent=prepared\.every\(Boolean\)/);assert.match(doc,/try\{signature=await getSignature\(\)/);
  assert.match(doc,/await writeFile\(r,kinds\[i\],file,'image\/png',\{scanned:true,etag:etags\[i\]\}\)/);
  assert.match(scan,/if\(prepared\[i\]\)/);assert.match(scan,/onScanned\(i,await losslessBlob\(output\)\)/);
- assert.match(app,/<details class="tax-contract"><summary>/);assert.match(app,/shown\.map\(contractMarkup\)/);
+ assert.match(app,/<details class="tax-contract" name="tp-contract"><summary>/);assert.match(app,/shown\.map\(contractMarkup\)/);
 });
 
 test('R2 crop marker follows the actual object and stale crop is rejected',async t=>{
@@ -474,4 +474,41 @@ test('TP only keeps customer-group view and direct export uses own configured si
  assert.match(cmp,/const signer=signature\?\{has:true,on:true\}/);
  assert.match(cmp,/signed=silent\?true:await confirmSignature\(\)/);
  assert.match(settings,/Cấu hình chữ ký/);
+});
+
+test('TP restores persisted session before revealing sign-in and only opens one contract',()=>{
+ const app=read('docs/tp/app.js'),html=read('docs/tp/index.html');
+ assert.match(html,/<section id="authPage" class="auth-page" hidden>/);
+ assert.match(html,/id="sessionBoot"/);assert.match(app,/auth.getSession\(\)/);
+ assert.match(app,/generation===reloadGeneration/);assert.match(app,/if\(event==='SIGNED_IN'&&session\?\.user\?\.id===state.user\?\.id\)return/);
+ assert.match(app,/name="tp-contract"/);assert.match(app,/other.open=false/);
+ assert.match(app,/sessionStorage.getItem\('tp-office-view:'/);
+});
+
+test('TP desktop record cards have five columns while mobile grid stays intact',()=>{
+ const css=read('docs/tp/style.css'),desktop=css.slice(css.indexOf('/* Desktop: five aligned columns'));
+ assert.match(desktop,/@media\(min-width:781px\)/);
+ for(const [selector,col,row] of [
+  ['.record-buyer','1','1'],['td[data-label="MST"]','1','2'],
+  ['td[data-label="Gói"]','2','1'],['td[data-label="Giá trị"]','2','2'],['td[data-label="Công nợ"]','2','3'],
+  ['.record-cccd','3','1/3'],['td[data-label="GPKD"]','3','3'],
+  ['.record-pdf','4','1/4'],['.record-status','5','1/3'],['.record-actions','5','3']
+ ])assert.ok(desktop.includes('.record-table '+selector+'{grid-column:'+col+';grid-row:'+row+'}'),selector);
+ assert.match(desktop,/\.contract-body \.record-table td\[data-label="Dịch vụ"\]\{display:none\}/);
+ assert.match(desktop,/\.record-pdf::before\{content:"Tải PDF"\}/);
+ assert.match(css,/\.record-table tr\{display:grid;grid-template-columns:repeat\(6,minmax\(0,1fr\)\)/);
+});
+
+test('TP account controls are in the sidebar without legacy header or toggle',()=>{
+ const html=read('docs/tp/index.html'),app=read('docs/tp/app.js'),css=read('docs/tp/style.css');
+ const sidebar=html.slice(html.indexOf('<aside class="sidebar"'),html.indexOf('</aside>'));
+ for(const id of ['userEmail','roleTag','changePassword','logoutBtn']){
+  assert.ok(sidebar.includes('id="'+id+'"'));
+  assert.equal((html.match(new RegExp('id="'+id+'"','g'))||[]).length,1);
+ }
+ assert.doesNotMatch(html,/id="toggleSidebar"|class="topbar"/);
+ assert.doesNotMatch(app,/toggleSidebar|sidebar-collapsed|currentLocation|\$\('welcome'\)/);
+ assert.doesNotMatch(css,/\.topbar|\.sidebar-collapsed|\.top-actions|\.top-email/);
+ assert.match(css,/grid-template-areas:"logo" "email" "role"/);
+ assert.match(css,/grid-template-areas:"logo email logout" "role password password" "nav nav nav"/);
 });

@@ -2,6 +2,15 @@
 
 Ghi theo phiên phát triển, mới nhất ở trên. Mỗi mục ghi commit đã kiểm thử trên remote.
 
+## 2026-11-27 — TP sidebar tài khoản
+
+- PR #171: bỏ topbar trùng tiêu đề và chế độ ẩn menu; dọn HTML/CSS/JS cũ. Desktop email dưới logo, vai trò bên dưới, nút Đổi mật khẩu/Đăng xuất trong sidebar. Mobile logo trái, email giữa, Đăng xuất phải; Đổi mật khẩu dưới cùng hàng vai trò, menu ngang giữ nguyên. Giữ page-head, chức năng và quyền hiện có. Không đổi dữ liệu/DB/R2. Chưa merge.
+
+## 2026-11-27 — TP bố cục PC 5 cột
+
+- PR #171: máy tính từ 781px, một hồ sơ mỗi hàng, 5 cột Người mua/MST; Gói/Giá trị/Công nợ; CCCD/GPKD; Tải PDF; Trạng thái/Thao tác. Dịch vụ vẫn có ở tiêu đề hợp đồng, không lặp trong nội dung PC; bảng Tổng quan vẫn giữ dịch vụ. Mobile giữ bố cục cũ. Không đổi dữ liệu/quyền.
+- Cùng PR giữ sửa khôi phục phiên đăng nhập và accordion một hợp đồng. Chưa merge/GO.
+
 ## 2026-11-27 — TP hợp nhất danh sách và cấu hình chữ ký
 
 - Bỏ tab Hồ sơ đăng ký, renderer, handler, state phân trang riêng; chuyển bộ lọc tìm kiếm/tên/SĐT/CCCD/MST/dịch vụ/trạng thái/ngày vào Hồ sơ theo MST. Nhóm khách hàng chỉ có CCCD riêng biệt; giữ 10 hợp đồng/trang, mặc định thu gọn. Nút Thêm gói chọn hồ sơ gốc. Không xóa dữ liệu.

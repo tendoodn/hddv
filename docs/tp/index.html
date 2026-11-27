@@ -6,9 +6,9 @@
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="theme-color" content="#14213d">
 <title>TP Office — Quản lý hồ sơ nội bộ</title>
-<link rel="stylesheet" href="/tp/style.css?v=17">
+<link rel="stylesheet" href="/tp/style.css?v=18">
 <script defer src="/tp/config.js"></script>
-<script type="module" src="/tp/app.js?v=scan17"></script>
+<script type="module" src="/tp/app.js?v=scan18"></script>
 </head>
 <body>
 <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
@@ -42,6 +42,8 @@
 <div id="appPage" class="app-page" hidden>
   <aside class="sidebar" id="appSidebar">
     <a href="/tp/" class="brand" aria-label="TP Office"><span class="mark">TP<span>.</span></span><span class="brand-caption"><b>TP Office</b><small>QUẢN LÝ NỘI BỘ</small></span></a>
+    <span id="userEmail" class="sidebar-email"></span>
+    <span id="roleTag" class="role-tag"></span>
     <div class="nav-caption">KHÔNG GIAN LÀM VIỆC</div>
     <nav id="sideNav" aria-label="Điều hướng">
       <button class="nav-link active" data-view="overview"><span class="nav-icon">▦</span> Tổng quan</button>
@@ -54,14 +56,11 @@
       <button class="nav-link" data-view="pdfnhanh"><span class="nav-icon" aria-hidden="true">⎙</span> PDF nhanh</button>
       <button class="nav-link" data-view="settings"><span class="nav-icon" aria-hidden="true">✎</span> Cấu hình chữ ký</button>
     </nav>
+    <button type="button" class="sidebar-account-button" id="changePassword">Đổi mật khẩu</button>
+    <button type="button" class="sidebar-account-button" id="logoutBtn">Đăng xuất</button>
     <div class="sidebar-footer"><div class="footer-dot"></div><span>Dữ liệu riêng • Chỉ người được cấp quyền</span></div>
   </aside>
   <div class="workspace">
-    <header class="topbar">
-      <button type="button" class="btn ghost" id="toggleSidebar" aria-controls="appSidebar" aria-expanded="true">Ẩn menu</button>
-      <div class="top-location"><div class="breadcrumb">TP OFFICE <span>/</span> <span id="currentLocation">TỔNG QUAN</span></div><b id="welcome">Xin chào</b></div>
-      <div class="top-actions"><span id="roleTag" class="role-tag"></span><span id="userEmail" class="top-email"></span><button type="button" class="btn ghost" id="changePassword">Đổi mật khẩu</button><button type="button" class="btn ghost" id="logoutBtn">Đăng xuất</button></div>
-    </header>
     <main class="content">
       <div id="pageHead" class="page-head"></div>
       <div id="pageBody"></div>

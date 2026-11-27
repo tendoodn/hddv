@@ -34,7 +34,7 @@ function pill(r){return r.status==='connected'?'<span class="pill done">Đã đ�
 function service(r){return '<span class="service '+E(r.product)+'">'+E(services[r.product]||r.product)+'</span>'}
 async function request(fn){try{const result=await fn();if(result?.error)throw result.error;return result}catch(error){fail(error);return null}}
 function showAuth(){reloadGeneration++;$('sessionBoot').hidden=true;if($('recordDialog').open)$('recordDialog').close();resetCustomerLookup();profile.reset();state.user=null;state.member=null;state.group=null;$('authPage').hidden=false;$('appPage').hidden=true}
-function showApp(){ $('sessionBoot').hidden=true;$('authPage').hidden=true;$('appPage').hidden=false;$('userEmail').textContent=state.user?.email||'';$('roleTag').textContent=isLeader()?'Trưởng nhóm':state.member?'Cộng tác viên':'Chưa có nhóm';$('welcome').textContent=state.group?state.group.name:'Thiết lập không gian làm việc'}
+function showApp(){ $('sessionBoot').hidden=true;$('authPage').hidden=true;$('appPage').hidden=false;$('userEmail').textContent=state.user?.email||'';$('roleTag').textContent=isLeader()?'Trưởng nhóm':state.member?'Cộng tác viên':'Chưa có nhóm'}
 function bootError(){
  if(!$('appPage').hidden)return;
  $('sessionBoot').hidden=false;$('sessionStatus').textContent='Chưa kết nối được. Phiên đăng nhập chưa bị xóa.';$('sessionRetry').hidden=false;
@@ -210,8 +210,6 @@ function team(){
 function render(){
  if(!state.user)return;
  if(!state.member)state.view='team';
- const current=pages[state.view]||pages.overview;
- $('currentLocation').textContent=current[1].toLocaleUpperCase('vi-VN');
  document.querySelectorAll('.nav-link').forEach(el=>{el.classList.toggle('active',el.dataset.view===state.view);el.disabled=!state.member&&el.dataset.view!=='team'});
  ({overview,tax:taxMode,debts,handover,mysign:mySign.render,expiry,team,pdfnhanh:profile.pdfNhanh,settings:profile.settings}[state.view]||overview)();
  profile.onView(state.view);
@@ -453,12 +451,6 @@ const mySign=createMySign({
 });
 function bind(){
  documents.bind();
- $('toggleSidebar').addEventListener('click',()=>{
-  const collapsed=$('appPage').classList.toggle('sidebar-collapsed');
-  $('appSidebar').hidden=collapsed;
-  $('toggleSidebar').textContent=collapsed?'Hiện menu':'Ẩn menu';
-  $('toggleSidebar').setAttribute('aria-expanded',String(!collapsed));
- });
  $('collectorField').addEventListener('change',updateHandedField);
  $('authMode').addEventListener('click',()=>{
   state.authMode=state.authMode==='login'?'register':'login';

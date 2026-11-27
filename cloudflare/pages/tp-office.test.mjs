@@ -498,3 +498,17 @@ test('TP desktop record cards have five columns while mobile grid stays intact',
  assert.match(desktop,/\.record-pdf::before\{content:"Tải PDF"\}/);
  assert.match(css,/\.record-table tr\{display:grid;grid-template-columns:repeat\(6,minmax\(0,1fr\)\)/);
 });
+
+test('TP account controls are in the sidebar without legacy header or toggle',()=>{
+ const html=read('docs/tp/index.html'),app=read('docs/tp/app.js'),css=read('docs/tp/style.css');
+ const sidebar=html.slice(html.indexOf('<aside class="sidebar"'),html.indexOf('</aside>'));
+ for(const id of ['userEmail','roleTag','changePassword','logoutBtn']){
+  assert.ok(sidebar.includes('id="'+id+'"'));
+  assert.equal((html.match(new RegExp('id="'+id+'"','g'))||[]).length,1);
+ }
+ assert.doesNotMatch(html,/id="toggleSidebar"|class="topbar"/);
+ assert.doesNotMatch(app,/toggleSidebar|sidebar-collapsed|currentLocation|\$\('welcome'\)/);
+ assert.doesNotMatch(css,/\.topbar|\.sidebar-collapsed|\.top-actions|\.top-email/);
+ assert.match(css,/grid-template-areas:"logo" "email" "role"/);
+ assert.match(css,/grid-template-areas:"logo email logout" "role password password" "nav nav nav"/);
+});

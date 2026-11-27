@@ -1,5 +1,12 @@
 # Kết quả thử AutoTax Cloud XML
 
+## 2026-11-27 · Đăng nhập username và đóng lượt thử XML staging
+
+- Tại SHA `9b71be7e9eb60b9035696e9d1207b3628f56f00e`, chạy `node --test --test-isolation=none supabase/functions/autotax-username-login/index.test.mjs cloudflare/pages/build.test.mjs cloudflare/pages/cloud-xml-web.test.mjs cloudflare/pages/payment-polling.test.mjs cloudflare/pages/pdf-source.test.mjs cloudflare/pages/sold-xml-hkd-regression.test.mjs` trong Codex Cloud. Kết quả 135 qua, 0 lỗi, gồm 3 ca Edge Function và hồi quy Web/PDF.
+- Trên staging thật, gửi HTTP OPTIONS đến `/functions/v1/autotax-username-login` với origin chính xác của Pages. Bản v1 trả 403, thiếu `Access-Control-Allow-Origin`. Bản v2 trả 200, có đúng header origin. Origin khác trả 403 và không có header đó. POST bằng tài khoản giả lập với thông tin đúng trả 200 và phiên đúng tài khoản. POST cùng tài khoản với mật khẩu sai trả 401 và giữ header CORS. Sau khi dọn tài khoản giả lập, đọc lại Auth xác nhận không còn tài khoản, danh tính email, phiên hay ánh xạ username của tài khoản này.
+- Pages báo `success` cho preview `45965b9e-b510-4997-a3b7-a9f86a95ca5a` và đúng SHA mà bộ test chạy. GET metadata deployment cho thấy `environment=preview` và giai đoạn deploy thành công. HTTP HEAD chưa có Access trả 302. GitHub Actions không có lượt chạy ở SHA này. [Preview staging](https://feature-cloud-xml-sync.autotax-xml-staging.pages.dev/) · [CI đúng SHA](https://github.com/tendoodn/hddv/runs/140267099237)
+- Đọc lại Cloudflare và Supabase staging sau khi đóng lượt thử. Cờ Pages và hai Worker tắt, hạn mức tiếp nhận bằng 0. Fixture XML trả 404 trên API quản trị R2, D1 không còn cấp phát cho kho thử và quyền MST tạm được thu hồi. Bộ đếm giữ nguyên tại 37 yêu cầu, 23 đọc, 7 ghi R2. Phép thử xác thực đã qua staging thật. Luồng khôi phục XML trên hai thiết bị thật, IndexedDB sau tải lại và nghiệm thu production chưa có kết quả trong phiên.
+
 ## 2026-11-27 · Chuẩn bị pilot hai thiết bị
 
 - Kiểm tra staging Supabase bằng truy vấn hẹp theo tài khoản thử và MST đã được cấp. Xác nhận email, phiên hiện tại và một hồ sơ MST. Sau khi cấp quyền thử tạm và xác minh lại SQL, tài khoản có quyền đúng MST. Phép kiểm tra một MST khác trả về từ chối.

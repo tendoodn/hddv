@@ -210,13 +210,14 @@
       const detail = await restore(scope, row, current, getSession, parse, sha256);
       checkScope(current);
       if (detail) Object.assign(detail.diagnostics, {cloudSeq: seq, cloudSource: page.source});
-      if (!detail || !await cache.put(scope, row, detail))
+      if (!detail || !await cache.put(scope, row, detail, checkpoint))
         throw error('Chưa lưu được XML Cloud trên thiết bị.', 'cloud_unavailable');
       restored++;
     }
     checkScope(current);
-    if (page.entries.length || page.source !== checkpoint?.source)
-      await cache.putCloudCursor(scope, {after: page.next, source: page.source});
+    if ((page.entries.length || page.source !== checkpoint?.source) &&
+        !await cache.putCloudCursor(scope, {after: page.next, source: page.source}, checkpoint))
+      throw error('Chưa lưu được vị trí tải tiếp XML Cloud.', 'cloud_unavailable');
     return {restored, more: page.more};
   }
   async function upload(scope, bytes, current, getSession) {

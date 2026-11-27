@@ -247,7 +247,7 @@ async function lookupXml(scope,row,{matchLegacyIdentity=false}={}){
  const record=found.record;
  if(!record)return {state:'missing'};
  if(record.key===key)remember(key,record);
- else if(found.exactMatch)await put(scope,row,record.detail);
+ else if(found.exactMatch&&!cloudVersion(record.detail))await put(scope,row,record.detail);
  return {state:'found',detail:record.detail};
 }
 async function getXml(scope,row,options){return (await lookupXml(scope,row,options)).detail??null;}
@@ -270,7 +270,7 @@ function preferCloudRecord(preferred,other){
  if(!version)return alternate?other:null;
  return alternate&&alternate.cloudSource===version.cloudSource&&alternate.cloudSeq>version.cloudSeq?other:preferred;
 }
-async function writeDetail(scope,row,detail){
+async function writeDetail(scope,row,detail,checkpoint){
  if(!validScope(scope)||!row||!detail||detail.error||!['xml','detail'].includes(detail.source))return null;
  const size=measure(detail);if(!Number.isFinite(size)||size>MAX_ITEM_BYTES)return null;
  const durableXml=hasXml(detail),exactKey=durableXml?xmlKey(scope,row):detailKey(scope,row),now=Date.now();
@@ -279,10 +279,11 @@ async function writeDetail(scope,row,detail){
  const key=version&&canonical?canonical:exactKey;
  let record={key,savedAt:now,expiresAt:durableXml?0:now+TTL_MS,durableXml,detail};
  const db=await open();if(!db)return null;
+ let sourceChanged=false;
  try{
   const saved=await new Promise(resolve=>{
    const tx=db.transaction(DETAIL_STORE,'readwrite'),store=tx.objectStore(DETAIL_STORE);
-   if(durableXml){
+   const writeXml=()=>{
     const current=store.get(canonical||exactKey);
     current.onsuccess=()=>{
      const retained=prior=>{
@@ -299,17 +300,32 @@ async function writeDetail(scope,row,detail){
      const existing=store.get(exactKey);
      existing.onsuccess=()=>finish(existing.result);
     };
-   }else store.put(record);
+   };
+   if(version){
+    const cursorKey=cloudCursorKey(scope),request=store.get(cursorKey);
+    request.onsuccess=()=>{
+     const prior=liveCloudCursor(request.result);
+     // A local migration can preserve an old record, but only a Cloud response can switch sources.
+     const active=checkpoint===undefined?prior:nextCloudSource(prior,checkpoint,version.cloudSource);
+     if((checkpoint!==undefined&&!active)||(active&&active.source!==version.cloudSource)){
+      sourceChanged=true;return;
+     }
+     if(active!==prior)storeCloudCursor(store,cursorKey,active);
+     writeXml();
+    };
+   }else if(durableXml)writeXml();
+   else store.put(record);
    tx.oncomplete=()=>resolve(true);tx.onerror=()=>resolve(false);tx.onabort=()=>resolve(false);
   });
   if(!saved)return null;
-  remember(record.key,record);
-  if(++writes%32===0)void trimStore(DETAIL_STORE,MAX_DETAIL_ITEMS);
-  return record.detail;
  }catch{return null}
+ if(sourceChanged)throw Object.assign(Error('Kho XML Cloud đã thay đổi. Vui lòng tải lại.'),{xmlState:'cloud_source_changed'});
+ remember(record.key,record);
+ if(++writes%32===0)void trimStore(DETAIL_STORE,MAX_DETAIL_ITEMS);
+ return record.detail;
 }
-async function put(scope,row,detail){return !!await writeDetail(scope,row,detail);}
-async function saveXml(scope,row,detail){return hasXml(detail)?writeDetail(scope,row,detail):null;}
+async function put(scope,row,detail,checkpoint){return !!await writeDetail(scope,row,detail,checkpoint);}
+async function saveXml(scope,row,detail,checkpoint){return hasXml(detail)?writeDetail(scope,row,detail,checkpoint):null;}
 function verifiedTaxListAt(record){
  const proof=record?.meta?.taxList,rows=record?.rows;
  return proof?.version===1&&Number.isSafeInteger(proof.verifiedAt)&&proof.verifiedAt>0&&proof.verifiedAt<=Date.now()&&
@@ -366,25 +382,38 @@ async function getLatestSearch(scope){
  });
 }
 const cloudCursorKey=scope=>'xmlmeta4|'+scopeKey(scope)+'|cloud-restore-cursor';
+const liveCloudCursor=record=>record?.expiresAt>Date.now()?record.cursor:null;
+function nextCloudSource(active,expected,source){
+ const generation=active?.generation??0,previous=expected?.generation??0;
+ const sameCheckpoint=active?.source===expected?.source&&generation===previous;
+ // Other reads from this checkpoint may already have confirmed the same transition.
+ if(!sameCheckpoint&&!(active?.source===source&&generation===previous+1))return null;
+ return active?.source===source?active:{source,after:0,generation:generation+1};
+}
+function storeCloudCursor(store,key,cursor){
+ const now=Date.now();
+ store.put({key,cursor,savedAt:now,expiresAt:now+TTL_MS});
+}
 async function getCloudCursor(scope){
  if(!validScope(scope))return null;
- const record=await getRecord(DETAIL_STORE,cloudCursorKey(scope));
- return record?.expiresAt>Date.now()?record.cursor:null;
+ return liveCloudCursor(await getRecord(DETAIL_STORE,cloudCursorKey(scope)));
 }
-async function putCloudCursor(scope,cursor){
+async function putCloudCursor(scope,cursor,checkpoint=null){
  if(!validScope(scope)||!Number.isSafeInteger(cursor?.after)||cursor.after<0||!/^[a-f0-9]{64}$/.test(cursor.source))return false;
  const db=await open();if(!db)return false;
  return new Promise(resolve=>{
   try{
    const tx=db.transaction(DETAIL_STORE,'readwrite'),store=tx.objectStore(DETAIL_STORE),key=cloudCursorKey(scope);
    const current=store.get(key);
+   let accepted=false;
    current.onsuccess=()=>{
-    const prior=current.result?.cursor;
-    if(prior?.source===cursor.source&&prior.after>cursor.after)return;
-    const now=Date.now();
-    store.put({key,cursor,savedAt:now,expiresAt:now+TTL_MS});
+    const prior=liveCloudCursor(current.result),active=nextCloudSource(prior,checkpoint,cursor.source);
+    if(!active)return;
+    accepted=true;
+    if(active!==prior||cursor.after>active.after)
+     storeCloudCursor(store,key,{...active,after:cursor.after});
    };
-   tx.oncomplete=()=>resolve(true);tx.onerror=()=>resolve(false);tx.onabort=()=>resolve(false);
+   tx.oncomplete=()=>resolve(accepted);tx.onerror=()=>resolve(false);tx.onabort=()=>resolve(false);
   }catch{resolve(false)}
  });
 }

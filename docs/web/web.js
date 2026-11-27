@@ -1095,6 +1095,7 @@ function syncCloudXml(cloud,scope,row,epoch,current){
   const taxCurrent=()=>current()&&!!taxToken&&govtToken===taxToken&&govtMst===scope.mst&&selectedMode===mode;
   pending=(async()=>{
    const cache=window.AutoTaxInvoiceCache;
+   const checkpoint=await cache?.getCloudCursor?.(scope);
    let restored;
    try{restored=await cloud.restore(scope,row,current,cloudSession,HDDT.invoiceFromXml);}
    catch(error){
@@ -1110,7 +1111,10 @@ function syncCloudXml(cloud,scope,row,epoch,current){
    let detail=restored,localOriginal=false;
    if(restored===null){
     const local=await cache?.lookupXml?.(scope,row,legacyXmlLookup);
+    const active=await cache?.getCloudCursor?.(scope);
     if(!current())return null;
+    if(active?.source!==checkpoint?.source||active?.generation!==checkpoint?.generation)
+     throw Object.assign(Error('Kho XML Cloud đã thay đổi. Vui lòng thử lại.'),{xmlState:'cloud_source_changed'});
     if(local?.state==='found'&&validOriginalXml(local.detail)){detail=local.detail;localOriginal=true;}
     else if(local?.state==='missing'){
      if(!taxCurrent())throw Error('Phiên cổng Thuế chưa sẵn sàng cho MST này.');
@@ -1122,7 +1126,7 @@ function syncCloudXml(cloud,scope,row,epoch,current){
    if(!current())return null;
    let persisted=localOriginal?detail:null;
    if(!localOriginal){
-    if(validOriginalXml(detail))persisted=await cache?.saveXml?.(scope,row,detail);
+    if(validOriginalXml(detail))persisted=await cache?.saveXml?.(scope,row,detail,checkpoint);
     else if(await cache?.put(scope,row,detail))persisted=detail;
    }
    if(!current())return null;

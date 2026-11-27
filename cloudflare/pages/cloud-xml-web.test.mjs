@@ -394,6 +394,19 @@ test('active MST changes cancel recovery before XML and cursor writes', async ()
   assert.equal(cursors, 0);
 });
 
+test('a Cloud miss in a previous vault does not authorize a Tax request', async () => {
+  let cursor={after:40,source:manifestSource,generation:1};
+  const f=fixture({source:'cloud',respond(){
+    cursor={after:0,source:'b'.repeat(64),generation:2};
+    return missing();
+  }});
+  f.context.window.AutoTaxInvoiceCache.getCloudCursor=async()=>cursor;
+  await f.api.primeInvoiceXml([row],scope);
+  assert.equal(f.context.details.get(row.key).diagnostics.xml,'cloud_source_changed');
+  assert.deepEqual(f.calls,['GET']);
+  assert.equal(f.saved.length,0);
+});
+
 test('a changed vault restarts its manifest and a mismatched XML hash cannot advance it', async () => {
   const f = fixture({respond(url) {
     const p = new URL(url, 'https://preview.invalid').searchParams;
@@ -682,7 +695,7 @@ function cacheLookupFixture(HDDT){
       advance();
       return request;
     }})};
-    setImmediate(() => tx.oncomplete());
+    setImmediate(() => tx.oncomplete?.());
     return tx;
   }};
   const context={window:{HDDT},Uint8Array,IDBKeyRange:{bound:prefix=>({prefix})},indexedDB:{open(){
@@ -715,6 +728,27 @@ test('late and unversioned writes keep newer XML at the same account and MST key
   assert.equal(await cache.saveXml(otherAccount,row,older),older);
   const differentVault={...older,diagnostics:{...older.diagnostics,cloudSource:'b'.repeat(64)}};
   assert.equal(await cache.saveXml(scope,row,differentVault),differentVault);
+});
+
+test('a late response from the previous vault cannot overwrite XML or its current vault cursor', async () => {
+  const {cache}=cacheLookupFixture();
+  const otherSource='b'.repeat(64);
+  const older={source:'xml',xml:original,diagnostics:{cloudSeq:40,cloudSource:manifestSource,cloudSha256:digest}};
+  const changed={source:'xml',xml:Uint8Array.of(1,2,3),diagnostics:{cloudSeq:1,cloudSource:otherSource,cloudSha256:'a'.repeat(64)}};
+  await cache.putCloudCursor(scope,{after:39,source:manifestSource});
+  const previous=await cache.getCloudCursor(scope);
+  assert.equal(await cache.saveXml(scope,row,changed,previous),changed);
+  await assert.rejects(cache.saveXml(scope,row,older,previous),{xmlState:'cloud_source_changed'});
+  assert.equal(await cache.putCloudCursor(scope,{after:40,source:manifestSource},previous),false);
+  assert.equal((await cache.getCloudCursor(scope)).source,otherSource);
+  assert.equal((await cache.getCloudCursor(scope)).after,0);
+  assert.equal(await cache.getXml(scope,row,{matchLegacyIdentity:true}),changed);
+  assert.equal(await cache.putCloudCursor(scope,{after:1,source:otherSource},previous),true);
+  const moved=await cache.getCloudCursor(scope);
+  assert.equal(await cache.saveXml(scope,row,older,moved),older);
+  await assert.rejects(cache.saveXml(scope,row,changed,previous),{xmlState:'cloud_source_changed'});
+  assert.equal(await cache.putCloudCursor(scope,{after:40,source:manifestSource},previous),false);
+  assert.equal((await cache.getCloudCursor(scope)).after,0);
 });
 
 test('Cloud XML converges across manifest serials and equivalent branch MST spellings', async () => {

@@ -38,6 +38,11 @@ export default {
     const asset = await env.ASSETS.fetch(new Request(assetURL, {method: request.method}));
     const headers = new Headers(asset.headers);
     for (const [name, value] of Object.entries(security)) headers.set(name, value);
+    // Pinned, integrity-checked scanner libraries (docs/tp/vendor/SHA256SUMS.json):
+    // versioned file names, so browsers may keep them instead of re-downloading ~14 MB.
+    if (path.startsWith('/tp/vendor/') && asset.ok) {
+      headers.set('Cache-Control', 'public, max-age=31536000, immutable');
+    }
 
     if (path === '/tp/config.js' && asset.ok) {
       const key = env.TP_SUPABASE_PUBLISHABLE_KEY ?? '';

@@ -8,6 +8,7 @@ import {join} from 'node:path';
 import {inflateSync} from 'node:zlib';
 import {execFileSync} from 'node:child_process';
 import {serve} from './cf-static-server.mjs';
+import {serveOrigin} from './origin-server.mjs';
 
 const [site,fixtures,reportPath]=process.argv.slice(2);
 if(!site||!fixtures){console.error('usage: browser.test.mjs <site> <fixtures> [report]');process.exit(2)}
@@ -17,7 +18,8 @@ const results=[];
 const check=(name,ok,detail)=>{results.push({name,ok:!!ok,detail});console.log((ok?'PASS ':'FAIL ')+name+(detail!==undefined?' — '+JSON.stringify(detail):''))};
 const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 
-const {server,url}=await serve(site,{mounts:{'/__fixtures__/':fixtures}});
+// TP_TARGET=origin: run through cloudflare/tp-standalone/origin.mjs (official TP Worker); site = its dist dir.
+const {server,url}=process.env.TP_TARGET==='origin'?await serveOrigin(site,{mounts:{'/__fixtures__/':fixtures}}):await serve(site,{mounts:{'/__fixtures__/':fixtures}});
 const browser=await pw.chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||undefined,
  args:['--js-flags=--expose-gc','--enable-precise-memory-info','--disable-background-networking','--disable-component-update','--no-first-run']});
 const cspViolations=[];

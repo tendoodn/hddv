@@ -20,3 +20,16 @@ await writeFile(new URL('./headers.generated.json', dist), JSON.stringify({
   'Cache-Control': 'no-store',
   'X-Robots-Tag': 'noindex, nofollow, noarchive'
 }));
+
+// Scanner libraries are pinned: fail the build if any byte differs from the manifest.
+const {createHash} = await import('node:crypto');
+const manifest = JSON.parse(await readFile(new URL('tp/vendor/SHA256SUMS.json', dist), 'utf8')).files;
+for (const [file, info] of Object.entries(manifest)) {
+  const bytes = await readFile(new URL('tp/vendor/' + file, dist));
+  if (bytes.byteLength !== info.bytes || createHash('sha256').update(bytes).digest('hex') !== info.sha256) {
+    throw new Error('TP vendor integrity failed: ' + file);
+  }
+}
+if (/new Function|new_\(Function/.test(await readFile(new URL('tp/vendor/opencv-4.12.0-csp1.js', dist), 'utf8'))) {
+  throw new Error('TP OpenCV.js must not generate code at runtime');
+}

@@ -58,3 +58,28 @@ set `TP_PAUSE_WRITES=true` on the gateway and reconcile the changed files and
 deletion list before returning to the source bucket, to preserve updates and
 removals. Never delete the source bucket as
 part of the cutover.
+
+## Deploying updates (official TP: studioken66 account, Worker `tp-office-origin`)
+
+The live path is `tracuuhoadon.top/tp*` → `tp-office-gateway` (AutoTax account, routes only) →
+`tp-office-origin` (TP account: static app as Workers Static Assets, password API, R2 API).
+Merging into `main` alone changes nothing on `/tp`; the origin Worker must be redeployed.
+
+Workers Builds settings for `tp-office-origin` (Settings → Build):
+
+- Repository `tendoodn/hddv`, production branch `main`, root directory `/`.
+- Build command: `node cloudflare/tp-standalone/build.mjs`
+  (copies `docs/tp`, writes the /tp security headers, verifies the pinned scanner libraries).
+- Deploy command: `npx wrangler deploy --config cloudflare/tp-standalone/wrangler.origin.jsonc`
+- Build watch paths: `docs/tp/*`, `functions/tp/*`, `cloudflare/tp-standalone/*`, `cloudflare/pages/build.mjs`.
+- Non-production branch builds: off.
+
+`keep_vars: true` keeps dashboard variables such as `TP_SUPABASE_PUBLISHABLE_KEY`; secrets
+(`TP_ORIGIN_TOKEN`, optional `TP_SUPABASE_AUTH_ADMIN_KEY`) are never part of a deploy.
+`/tp/vendor/*` is served with `public, max-age=31536000, immutable` by the origin; the gateway
+currently overrides every response with `no-store`, so browsers re-download the libraries until
+the gateway passes the origin's Cache-Control for `/tp/vendor/*`.
+
+Local check before deploying:
+`node cloudflare/tp-standalone/build.mjs && node --test cloudflare/tp-standalone/standalone.test.mjs` and
+`TP_TARGET=origin node tests/tp-scanner/browser.test.mjs cloudflare/tp-standalone/dist <fixtures>`.

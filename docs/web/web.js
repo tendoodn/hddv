@@ -1513,10 +1513,11 @@ window.WebInvoiceApp={
   if(!row)throw Error('Không tìm thấy hóa đơn.');
   const started=timingNow();
   const scope=localSearchScope(currentSearchMst()||govtMst),epoch=detailEpoch;
-  const cachedDetail=await window.AutoTaxInvoiceCache?.get?.(scope,row);
+  const cloud=cloudXml();
+  const cachedDetail=await window.AutoTaxInvoiceCache?.get?.(scope,row,cloud?legacyXmlLookup:undefined);
   if(epoch!==detailEpoch||account?.id!==scope.userId||normalizedMst(currentSearchMst()||govtMst)!==scope.mst)
    throw Error('Phiên đọc chi tiết đã thay đổi.');
-  if(cachedDetail&&!cachedDetail.error&&(!cloudXml()||
+  if(cachedDetail&&!cachedDetail.error&&(!cloud||
     (validOriginalXml(cachedDetail)&&!prioritizesCloudXml(scope))||Number(row.ttxly)===6)){
    details.set(idOf(row),cachedDetail);return cachedDetail
   }

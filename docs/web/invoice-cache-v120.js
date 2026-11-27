@@ -120,6 +120,13 @@ function serialSpellings(row){
  return Array.from({length:9-serial.length},(_,i)=>serial.padStart(serial.length+i,'0'));
 }
 const canonicalMst=value=>String(value??'').trim().replace(/^(\d{10})-(\d{3})$/,'$1$2');
+function cloudXmlKey(scope,row){
+ const nbmst=canonicalMst(row.nbmst),nmmst=canonicalMst(row.nmmst),shdon=String(row.shdon??'');
+ const mst=/^(?:\d{10}|\d{12}|\d{13})$/;
+ if(!['sold','purchase'].includes(row.kind)||!mst.test(nbmst)||!mst.test(nmmst)||
+  (row.kind==='sold'?nbmst:nmmst)!==scope.mst||!/^\d{1,8}$/.test(shdon)||identity(row).split('|').length!==7)return null;
+ return xmlKey(scope,{...row,nbmst,nmmst,shdon:shdon.replace(/^0+(?=\d)/,'')});
+}
 function mstSpellings(value){
  const mst=canonicalMst(value);
  return /^\d{13}$/.test(mst)?[mst,mst.slice(0,10)+'-'+mst.slice(10)]:[mst];
@@ -193,8 +200,9 @@ async function lookupXml(scope,row,{matchLegacyIdentity=false}={}){
  const ownerMst=row.kind==='sold'?row.nbmst:row.kind==='purchase'?row.nmmst:'';
  const matchLegacy=matchLegacyIdentity&&canonicalMst(ownerMst)===scope.mst;
  const partialBuyer=matchLegacy&&row.kind==='sold'&&!canonicalMst(row.nmmst)&&serialSpellings(row).length>0;
- const key=xmlKey(scope,row),cached=memory.get(key);
- if(!partialBuyer&&alive(cached)&&hasXml(cached.detail)){
+ const key=xmlKey(scope,row),canonical=cloudXmlKey(scope,row),cached=memory.get(key);
+ // A tab-local copy can predate a verified revision written by another tab.
+ if(!partialBuyer&&!(matchLegacy&&canonical)&&alive(cached)&&hasXml(cached.detail)){
   remember(key,cached);return {state:'found',detail:cached.detail};
  }
  const db=await open();if(!db)return unavailable;
@@ -213,9 +221,7 @@ async function lookupXml(scope,row,{matchLegacyIdentity=false}={}){
    };
    const markAmbiguous=()=>{ambiguous=true;};
    if(partialBuyer){scanEquivalentXml(store,scope,row,true,consider,markAmbiguous);return;}
-   const exact=store.get(key);
-   exact.onsuccess=()=>{
-    const record=exact.result;
+   const choose=record=>{
     if(alive(record)&&hasXml(record.detail)){best=record;exactMatch=true;return;}
     // Older keys include mutable list status. Search all versions of the same invoice.
     try{
@@ -224,6 +230,15 @@ async function lookupXml(scope,row,{matchLegacyIdentity=false}={}){
       if(matchLegacy)try{scanEquivalentXml(store,scope,row,false,consider,markAmbiguous);}catch{tx.abort();}
      });
     }catch{tx.abort();}
+   };
+   const exact=store.get(key);
+   exact.onsuccess=()=>{
+    const record=exact.result;
+    if(!canonical||canonical===key||(!matchLegacy&&alive(record)&&hasXml(record.detail))){choose(record);return;}
+    const shared=store.get(canonical);
+    shared.onsuccess=()=>{
+     choose(preferCloudRecord(shared.result,record)||record);
+    };
    };
   }catch{resolve(null);}
  });
@@ -249,27 +264,46 @@ function cloudVersion(detail){
  return Number.isSafeInteger(version?.cloudSeq)&&version.cloudSeq>0&&/^[a-f0-9]{64}$/.test(version.cloudSource||'')&&
   /^[a-f0-9]{64}$/.test(version.cloudSha256||'')?version:null;
 }
+function preferCloudRecord(preferred,other){
+ const version=alive(preferred)&&hasXml(preferred.detail)&&cloudVersion(preferred.detail);
+ const alternate=alive(other)&&hasXml(other.detail)&&cloudVersion(other.detail);
+ if(!version)return alternate?other:null;
+ return alternate&&alternate.cloudSource===version.cloudSource&&alternate.cloudSeq>version.cloudSeq?other:preferred;
+}
 async function writeDetail(scope,row,detail){
  if(!validScope(scope)||!row||!detail||detail.error||!['xml','detail'].includes(detail.source))return null;
  const size=measure(detail);if(!Number.isFinite(size)||size>MAX_ITEM_BYTES)return null;
- const durableXml=hasXml(detail),key=durableXml?xmlKey(scope,row):detailKey(scope,row),now=Date.now();
+ const durableXml=hasXml(detail),exactKey=durableXml?xmlKey(scope,row):detailKey(scope,row),now=Date.now();
+ const version=durableXml?cloudVersion(detail):null,canonical=durableXml?cloudXmlKey(scope,row):null;
+ // Verified versions share one key so manifest and Tax list spellings can use one transaction fence.
+ const key=version&&canonical?canonical:exactKey;
  let record={key,savedAt:now,expiresAt:durableXml?0:now+TTL_MS,durableXml,detail};
  const db=await open();if(!db)return null;
  try{
   const saved=await new Promise(resolve=>{
    const tx=db.transaction(DETAIL_STORE,'readwrite'),store=tx.objectStore(DETAIL_STORE);
    if(durableXml){
-    const current=store.get(key);
+    const current=store.get(canonical||exactKey);
     current.onsuccess=()=>{
-     const prior=current.result,previous=cloudVersion(prior?.detail),next=cloudVersion(detail);
-     if(previous&&(!next||(previous.cloudSource===next.cloudSource&&previous.cloudSeq>=next.cloudSeq)))record=prior;
-     else store.put(record);
+     const retained=prior=>{
+      const previous=cloudVersion(prior?.detail);
+      return previous&&(!version||(previous.cloudSource===version.cloudSource&&previous.cloudSeq>=version.cloudSeq))?prior:null;
+     };
+     const finish=exact=>{
+      const prior=preferCloudRecord(retained(current.result),retained(exact));
+      if(!prior){store.put(record);return;}
+      record=prior;
+      if(version&&prior.key!==key){record={...prior,key};store.put(record);}
+     };
+     if(!canonical||canonical===exactKey){finish(null);return;}
+     const existing=store.get(exactKey);
+     existing.onsuccess=()=>finish(existing.result);
     };
    }else store.put(record);
    tx.oncomplete=()=>resolve(true);tx.onerror=()=>resolve(false);tx.onabort=()=>resolve(false);
   });
   if(!saved)return null;
-  remember(key,record);
+  remember(record.key,record);
   if(++writes%32===0)void trimStore(DETAIL_STORE,MAX_DETAIL_ITEMS);
   return record.detail;
  }catch{return null}

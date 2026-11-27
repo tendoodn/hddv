@@ -717,6 +717,24 @@ test('late and unversioned writes keep newer XML at the same account and MST key
   assert.equal(await cache.saveXml(scope,row,differentVault),differentVault);
 });
 
+test('Cloud XML converges across manifest serials and equivalent branch MST spellings', async () => {
+  const {cache}=cacheLookupFixture();
+  const branchScope={...scope,mst:'0123456789001'};
+  const listed={...row,nbmst:'0987654321-002',nmmst:'0123456789-001'};
+  const manifest={...listed,shdon:'00000123',nbmst:'0987654321002',nmmst:branchScope.mst};
+  const options={matchLegacyIdentity:true};
+  const older={source:'xml',xml:original,diagnostics:{cloudSeq:10,cloudSource:manifestSource,cloudSha256:digest}};
+  const newer={source:'xml',xml:Uint8Array.of(1,2,3),diagnostics:{...older.diagnostics,cloudSeq:12,cloudSha256:'a'.repeat(64)}};
+  assert.equal(await cache.put(branchScope,manifest,older),true);
+  assert.equal(await cache.getXml(branchScope,manifest,options),older);
+  assert.equal(await cache.saveXml(branchScope,listed,newer),newer);
+  assert.equal(await cache.saveXml(branchScope,manifest,older),newer);
+  assert.equal(await cache.getXml(branchScope,listed,options),newer);
+  assert.equal(await cache.getXml(branchScope,manifest,options),newer);
+  assert.equal(await cache.getXml(branchScope,{...manifest,nbmst:'0987654321003'},options),null);
+  assert.equal(await cache.getXml({...branchScope,userId:'another-user'},manifest,options),null);
+});
+
 test('XML serial alternatives require the same complete identity and byte content', async () => {
   const {cache,seed}=cacheLookupFixture();
   const padded = {...row,shdon:'00000123',tthai:'legacy'};

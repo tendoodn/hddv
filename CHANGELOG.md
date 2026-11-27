@@ -2,6 +2,14 @@
 
 Ghi theo phiên phát triển, mới nhất ở trên. Mỗi mục ghi commit đã kiểm thử trên remote.
 
+## 2026-11-27 — Cloud theo tài khoản + quy tắc xoá sau 7 ngày; Add-on "Tra cứu" (Claude)
+
+- PR #177 → main `c62f03a` (mã kiểm thử `8473674`), Cloudflare Pages production success https://github.com/tendoodn/hddv/runs/140606428241; trang thật phục vụ sw `autotax-root-static-v261-cloud-grace`, chú thích Cloud mới hiển thị.
+- Kiểm tra quy tắc 7 ngày: trước đây chỉ có logic trên giấy (`lifecycle-policy.mjs`) + bảng D1 staging; không ghi ngày huỷ, không có tác vụ xoá, và xoá MST khỏi danh sách bị coi là xoá ngay. Đã sửa: xoá khỏi danh sách cũng 7 ngày; Supabase staging + production có `autotax_cloud_private.mst_grace` + trigger (ghi lịch khi huỷ quyền/xoá MST, cấp lại thì huỷ lịch); trạng thái `grace` + ngày xoá hiện trong danh sách MST. **Tác vụ xoá R2 thật chưa bật** (giao Codex, cần duyệt trước khi chạy production).
+- Chú thích: Cloud tính theo tài khoản, không giới hạn MST; trang mua gói đổi chữ tương ứng.
+- Kiểm thử: 154/154 (gồm lifecycle 7/7), 2/2, E2E `/` và `/lite/` PASS; staging SQL rollback đúng 5 tình huống.
+- Add-on: `tendoodn/tax` PR #79 đổi nút "Tra cứu" (test 138/199 bằng mốc main). "Chọn kỳ đọc Cloud" cho Add-on bị chặn bởi: production chưa có catalog theo ngày (D1 010 + backfill + Worker), Pages chặn origin extension. Prompt: `reports/codex-prompt-addon-cloud.md`.
+
 ## 2026-11-27 — Chọn/Tra cứu, nguồn XML tự động, Cloud dùng chung mọi MST đã cấp quyền (Claude)
 
 - PR #175 merge → main `e94cea7` (mã kiểm thử `8eb165f`), Cloudflare Pages production success https://github.com/tendoodn/hddv/runs/140601808072; trang thật phục vụ sw `autotax-root-static-v260-range-choose`.

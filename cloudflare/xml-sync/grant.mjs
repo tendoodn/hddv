@@ -1,5 +1,5 @@
 import {provisionPersonal,syncPaidEntitlement} from './personal-provisioning.mjs';
-import {cloudDeployment,cloudEligibilityEnabled} from './deployment.mjs';
+import {cloudDeployment,cloudEligibilityEnabled,validCloudAuthorization} from './deployment.mjs';
 const MST=/^(?:[0-9]{10}|[0-9]{12}|[0-9]{13})$/;
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const VAULT=/^[a-zA-Z0-9_-]{1,128}$/;
@@ -22,7 +22,7 @@ export async function authorize(req,env,fetcher=fetch,now=Date.now()){
   const paidOrders=provisioning&&env.CLOUD_PAID_XML_ORDERS===deployment.approval;
   if(production&&!paidOrders)return unavailable();
   const auth=req.headers.get('Authorization')||'';
-  if(!/^Bearer [^\s]{1,8192}$/.test(auth))return deny();
+  if(!validCloudAuthorization(auth))return deny();
   // Internal binding only. Limit the request envelope independently.
   const reader=req.body?.getReader();if(!reader)return deny();
   const chunks=[];let size=0;

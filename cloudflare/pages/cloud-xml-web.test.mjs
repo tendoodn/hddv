@@ -245,6 +245,24 @@ test('Pages bridge enforces the staging origin and forwards an immutable upload'
     headers: {authorization: 'Bearer fixture-token', 'content-type': 'application/xml', 'x-expected-revision': '0'}}]);
 });
 
+test('production Pages forwards longer profile sessions unchanged within the authorization limit', async () => {
+  const origin = 'https://tracuuhoadon.top';
+  const scopes = [];
+  const env = {CLOUD_XML_WEB_ENABLED:'production-approved', CLOUD_XML_WEB_ORIGIN:origin,
+    CLOUD_XML_STORAGE:{fetch(_target, options) {
+      scopes.push(options.headers.get('Authorization'));
+      return Response.json({allocatedBytes:0,limitBytes:1000000000,warning:false},
+        {headers:{'X-AutoTax-Cloud-Environment':'production'}});
+    }}};
+  const call = authorization => onRequest({env,request:new Request(
+    origin+'/api/cloud-xml?view=usage&mst='+scope.mst,{headers:{Authorization:authorization}})});
+  const session = 'Bearer fixture.'+'a'.repeat(9000)+'.signature';
+  assert.equal((await call(session)).status,200);
+  assert.equal((await call('Bearer '+'a'.repeat(16385))).status,401);
+  assert.equal((await call('Bearer malformed token')).status,401);
+  assert.deepEqual(scopes,[session]);
+});
+
 test('production Pages bridge rejects unverified misses from a misbound Worker', async () => {
   const origin = 'https://tracuuhoadon.top';
   const calls = [];

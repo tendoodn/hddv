@@ -13,6 +13,20 @@ function fetcher(allowed=true,user={id:subject,email_confirmed_at:'2026-11-25T00
  return Response.json(allowed);
 }}
 test('owner must have independent active cloud grant and live MST rights',async()=>{const r=await authorize(request(),env(),fetcher());assert.equal(r.status,200);assert.equal((await r.json()).subject,subject)});
+test('long profile sessions still pass through live Auth and MST checks',async()=>{
+ const header=value=>new Request(request(),{headers:{Authorization:value}});
+ const session='Bearer fixture.'+'a'.repeat(9000)+'.signature';
+ let calls=0;
+ const upstream=async(url,options)=>{
+  assert.equal(options.headers.Authorization,session);
+  calls++;
+  return Response.json(url.endsWith('/auth/v1/user')?
+   {id:subject,email_confirmed_at:'2026-11-25T00:00:00Z'}:true);
+ };
+ assert.equal((await authorize(header(session),env(),upstream)).status,200);
+ assert.equal((await authorize(header('Bearer '+'a'.repeat(16385)),env(),upstream)).status,403);
+ assert.equal(calls,2);
+});
 test('missing Cloud grant denied even when MST valid',async()=>assert.equal((await authorize(request(),env([]),fetcher())).status,403));
 test('read-only grant cannot upload',async()=>assert.equal((await authorize(request('write'),env([{...make(),can_write:0}]),fetcher())).status,403));
 test('personal check requires an explicit boolean approval',async()=>{for(const allowed of [false,null,'true',{allowed:true}])assert.equal((await authorize(request(),env(),fetcher(allowed))).status,403)});

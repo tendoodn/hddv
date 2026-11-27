@@ -91,6 +91,10 @@ window.scanName=async function(r){
 
 // Hooks on the inherited /pdf functions (global function declarations).
 const baseChange=window.changeImage,baseAdd=window.addRecord,baseRender=window.render;
+const baseBuild=window.buildPdf,baseImageExport=window.exportProcessedImage;
+async function waitForImages(r){await Promise.all(r.images.map(obj=>pending.get(obj)).filter(Boolean))}
+window.buildPdf=async function(r){await waitForImages(r);return baseBuild(r)};
+window.exportProcessedImage=async function(r,...args){await waitForImages(r);return baseImageExport(r,...args)};
 window.changeImage=async function(r,i,file){await baseChange(r,i,file);autoProcess(r.images[i])};
 window.addRecord=function(images=[]){
  const out=baseAdd(images);

@@ -1,5 +1,14 @@
 # AutoTax Cloud XML Sync checkpoint
 
+## 2026-11-27 21:00 · Sửa từ chối phiên Web có hồ sơ dài · Asia/Ho_Chi_Minh
+
+- Mã chạy trên `tendoodn/hddv:main` `d14c90a6dc5a5ee416ed4247a9a1761e4d3120d9`. Pages và Grant Worker dùng cùng giới hạn 16.384 ký tự cho bearer. Phiên dài hơn 8.192 ký tự trước đây bị từ chối ở Pages dù MST đã được cấp. Bản mới giữ kiểm Auth và quyền MST hiện hành. [Mã](https://github.com/tendoodn/hddv/commit/d14c90a6dc5a5ee416ed4247a9a1761e4d3120d9) · [CI Pages](https://github.com/tendoodn/hddv/runs/140549230009)
+- Hai tên miền production đã qua phép thử phiên dài với token giả, đều chuyển đến tuyến kiểm Auth và từ chối đúng nội dung giả. 146 Web/PDF, 79 Worker JS, 9 SQLite. Mã tương ứng ở nhánh phát triển `0be1231fa509e617b2a8a77c392cc4c865412a5c`, 69 ca mục tiêu qua. Quyền đã cấp giữ nguyên. Phép mở dung lượng bằng phiên thật đang chờ phản hồi. [Web chính thức](https://tracuuhoadon.top/) · [Kết quả thử](TEST-RESULTS.md) · [Changelog](CHANGELOG.md)
+
+### Prompt bàn giao
+
+Đọc Git HEAD, checkpoint, changelog và kết quả thử trong `cloudflare/xml-sync/`. Production Pages `tracuuhoadon` đang chạy `d14c90a6dc5a5ee416ed4247a9a1761e4d3120d9`, Grant Worker version `001597a0-f659-40b1-bed6-10d872769fec`. Nhánh phát triển `feature/cloud-xml-sync` có mã tương ứng `0be1231fa509e617b2a8a77c392cc4c865412a5c`. Kiểm tra mở dung lượng thật cho MST đã cấp và số kho khởi tạo trong D1, ghi kèm phản hồi người dùng nếu có. Giữ xác minh phiên/quyền MST và giới hạn kích thước bearer ở hai lớp. Giữ XML ở R2 riêng tư, chỉ mục ở D1, cache IndexedDB và luồng PDF hiện hành. Không ghi token, hồ sơ hoặc dữ liệu hóa đơn vào bằng chứng. [CI](https://github.com/tendoodn/hddv/runs/140549230009) · [Kết quả](TEST-RESULTS.md)
+
 ## 2026-11-27 20:52 · Cloud XML Web đã lên production cho MST được duyệt · Asia/Ho_Chi_Minh
 
 - Mã chạy trên `tendoodn/hddv:main` tại `5dbd7f206e0144503e794cb2090c03f1c49563b6`, ứng viên cùng SHA ở `release/autotax-web-cloud-xml`, base `f85425f8469f921932638178e268426c4d03d691`. Pages `tracuuhoadon` canonical `ea26b811-4d66-46fc-ae54-067bb7e9e854` báo deploy/success. Hai tên miền chính thức phục vụ đúng marker production và module XML. [Mã](https://github.com/tendoodn/hddv/commit/5dbd7f206e0144503e794cb2090c03f1c49563b6) · [Web chính thức](https://tracuuhoadon.top/) · [Check Pages](https://github.com/tendoodn/hddv/runs/140544955681)

@@ -1,5 +1,9 @@
 # Nhật ký AutoTax Cloud XML
 
+## 2026-11-27 · Cloud XML nhận phiên đăng nhập dài
+
+- Sửa Pages và Grant Worker dùng cùng giới hạn kích thước bearer, giữ kiểm Auth/MST. Đã triển khai production và đồng bộ mã về nhánh phát triển. [Checkpoint](CHECKPOINT.md) · [Kết quả](TEST-RESULTS.md)
+
 ## 2026-11-27 · Phát hành Web Cloud XML theo từng MST
 
 - Đã triển khai Web và ba Worker riêng, giữ kiểm quyền trực tiếp và dung lượng 1 GB theo MST. Kích hoạt cho MST đầu tiên do chủ dự án chỉ định. Cờ build mặc định tắt và production bật qua cấu hình Pages. Gói tra cứu hiện hành và luồng PDF tiếp tục hoạt động, checkout XML chưa mở. [Checkpoint](CHECKPOINT.md) · [Kết quả thử](TEST-RESULTS.md)

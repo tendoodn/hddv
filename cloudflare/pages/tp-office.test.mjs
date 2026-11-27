@@ -333,7 +333,7 @@ test('TP record table merges status/date and CCCD sides; mobile uses compact rec
  const app=read('docs/tp/app.js'),css=read('docs/tp/style.css'),comparison=read('docs/tp/comparison.js');
  assert.match(app,/record-table/);assert.match(app,/record-cccd/);assert.match(app,/view\('cccd_front','CCCD mặt trước','Xem MT'\)\+view\('cccd_back','CCCD mặt sau','Xem MS'\)/);
  assert.match(app,/record-status[\s\S]*r\.connected_at/);assert.match(css,/\.record-table tr\{display:grid/);
- assert.doesNotMatch(comparison,/Trước xử lý \(ảnh gốc\)/);assert.match(comparison,/Sau xử lý/);
+ assert.match(comparison,/Trước xử lý \(ảnh gốc\)/);assert.match(comparison,/Sau xử lý/);assert.match(comparison,/beforeFigure\.hidden=!wideReview\.matches/);
 });
 test('TP document preview shares replacement and close actions across record and MySign files',()=>{
  const html=read('docs/tp/index.html'),doc=read('docs/tp/documents.js'),app=read('docs/tp/app.js'),css=read('docs/tp/style.css');
@@ -390,4 +390,26 @@ test('One customer group retains all packages and supports a CCCD-only customer'
  assert.match(app,/id="debtCustomer"/);assert.match(app,/id="debtSearch"/);
  assert.match(doc,/view\(reuse\.r,btn\.dataset\.reuseKind,\{readOnly:true\}\)/);
  assert.match(sql,/pg_advisory_xact_lock/);assert.match(sql,/src\.created_by is distinct from uid/);assert.match(sql,/errcode='23505'/);
+});
+
+
+test('TP registration cards share the same layout on desktop and phone',()=>{
+ const css=read('docs/tp/style.css'),app=read('docs/tp/app.js');
+ const common=css.slice(css.indexOf('/* Shared registration cards:'),css.indexOf('@media(max-width:780px)',css.indexOf('/* Shared registration cards:')));
+ assert.match(common,/\.record-table\{display:block;min-width:0/);
+ assert.match(common,/\.record-table tbody\{display:grid;grid-template-columns:repeat\(auto-fit,minmax\(min\(100%,420px\),1fr\)\)/);
+ assert.match(common,/\.record-table tr\{display:grid;grid-template-columns:repeat\(6,minmax\(0,1fr\)\)/);
+ assert.match(common,/\.record-status\{grid-row:5;grid-column:1\/4\}/);
+ assert.match(common,/\.record-actions\{grid-row:5;grid-column:4\/7\}/);
+ assert.match(css,/@media\(max-width:780px\)\{\.record-table tbody\{grid-template-columns:minmax\(0,1fr\)\}/);
+ assert.match(app,/class="filters record-filters"/);
+});
+
+test('Scanner review displays both photos on desktop but hides original on mobile',()=>{
+ const source=read('docs/tp/comparison.js');
+ assert.match(source,/matchMedia\('\(min-width:781px\)'\)/);
+ assert.match(source,/beforeFigure\.hidden=!wideReview\.matches/);
+ assert.match(source,/wideReview\.matches\?'repeat\(2,minmax\(0,1fr\)\)':'minmax\(0,1fr\)'/);
+ assert.match(source,/ctx\.drawImage\(source,0,0,before\.width,before\.height\)/);
+ assert.match(source,/wideReview\.removeEventListener\('change',updateReviewLayout\)/);
 });

@@ -6,7 +6,7 @@
 // - The CCCD holder name for the file name is read from the QR code (no OCR, no CDN).
 // - The comparison signature is the member's own one (TP › Cài đặt hồ sơ), only while ticked.
 import {createScanner} from '/tp/opencv-scanner.js?v=scan4';
-import {scanDialog} from '/tp/comparison.js?v=scan7';
+import {scanDialog} from '/tp/comparison.js?v=scan12';
 
 const $=id=>document.getElementById(id);
 const state={auto:true,sign:true,signURL:null,signText:'Đang tải chữ ký…'};

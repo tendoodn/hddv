@@ -103,14 +103,35 @@ export function scanDialog(source,{title,kind='card',scanner,signer=null}){
   const card=kind!=='document';
   let stage='corners',corners=[],engine='',detected=false,done=false;
   let base=null,result=null,final=null,rotation=null,boxes=[],adding=null,marking=false,warnings=[],qrAfter=null,busy=false,engineInfo=null;
-  const view=canvas(1,1),after=canvas(1,1);
+  const view=canvas(1,1),before=canvas(1,1),after=canvas(1,1);
   const status=el('p',{class:'small-note',role:'status','aria-live':'polite',style:'margin:6px 0 10px'});
   const notes=el('ul',{class:'small-note',style:'margin:8px 0 0;padding-left:18px'});
   const panelStyle='display:block;max-width:100%;max-height:52vh;width:auto;height:auto;margin:auto;touch-action:none;border-radius:8px;background:#f2f4f8';
-  view.style.cssText=panelStyle+';cursor:grab';after.style.cssText=panelStyle+';cursor:pointer';
+  view.style.cssText=panelStyle+';cursor:grab';before.style.cssText=panelStyle;after.style.cssText=panelStyle+';cursor:pointer';
   const cornerPane=el('div',{},view);
-  const reviewPane=el('div',{style:'display:none;grid-template-columns:minmax(0,1fr)'},
-   el('figure',{style:'margin:0;min-width:0'},el('figcaption',{class:'small-note'},'Sau xử lý'),after));
+  const wideReview=window.matchMedia('(min-width:781px)');
+  const beforeFigure=el('figure',{class:'scan-before',style:'margin:0;min-width:0'},el('figcaption',{class:'small-note'},'Trước xử lý (ảnh gốc)'),before);
+  const reviewPane=el('div',{class:'scan-review',style:'display:none;gap:12px;align-items:start'},beforeFigure,
+   el('figure',{class:'scan-after',style:'margin:0;min-width:0'},el('figcaption',{class:'small-note'},'Sau xử lý'),after));
+  function updateReviewLayout(){
+   beforeFigure.hidden=!wideReview.matches;
+   beforeFigure.style.display=wideReview.matches?'':'none';
+   reviewPane.style.gridTemplateColumns=wideReview.matches?'repeat(2,minmax(0,1fr))':'minmax(0,1fr)';
+   if(stage==='review'&&wideReview.matches)drawBefore();
+  }
+  function drawBefore(){
+   const s=Math.min(1,900/Math.max(source.width,source.height));
+   before.width=Math.max(1,Math.round(source.width*s));before.height=Math.max(1,Math.round(source.height*s));
+   const ctx=before.getContext('2d');ctx.imageSmoothingQuality='high';
+   ctx.drawImage(source,0,0,before.width,before.height);
+   if(corners.length===4){
+    ctx.strokeStyle='#ff3b30';ctx.lineWidth=2;ctx.beginPath();
+    corners.forEach(([x,y],i)=>i?ctx.lineTo(x*s,y*s):ctx.moveTo(x*s,y*s));
+    ctx.closePath();ctx.stroke();
+   }
+  }
+  wideReview.addEventListener('change',updateReviewLayout);
+  updateReviewLayout();
   const bar=el('div',{class:'dialog-actions',style:'flex-wrap:wrap;justify-content:flex-start;margin-top:12px'});
   let signRow='';
   if(signer?.has){
@@ -278,14 +299,14 @@ export function scanDialog(source,{title,kind='card',scanner,signer=null}){
 
   function show(next){
    stage=next;
-   cornerPane.style.display=next==='corners'?'':'none';reviewPane.style.display=next==='review'?'grid':'none';
+   cornerPane.style.display=next==='corners'?'':'none';reviewPane.style.display=next==='review'?'grid':'none';updateReviewLayout();
    for(const b of [detectBtn,frameBtn,nextBtn,originalBtn])b.hidden=next!=='corners';
    for(const b of [rotateBtn,markBtn,plainBtn,backBtn,useBtn])b.hidden=next!=='review';
    markBtn.hidden=plainBtn.hidden=next!=='review'||!card;
    rotateBtn.textContent=card?'Xoay 180°':'Xoay 90°';
   }
-  function finish(value){if(done)return;done=true;dlg.close();dlg.remove();release(view,after);resolve(value)}
-  function abort(){if(done)return;done=true;dlg.close();dlg.remove();release(view,after);reject(Error('Đã hủy xuất PDF.'))}
+  function finish(value){if(done)return;done=true;wideReview.removeEventListener('change',updateReviewLayout);dlg.close();dlg.remove();release(view,before,after);resolve(value)}
+  function abort(){if(done)return;done=true;wideReview.removeEventListener('change',updateReviewLayout);dlg.close();dlg.remove();release(view,before,after);reject(Error('Đã hủy xuất PDF.'))}
 
   const detectBtn=btn('Tự nhận diện lại',autoDetect);
   const frameBtn=btn('Đặt khung theo mép ảnh',()=>{corners=frameCorners();drawCorners()});

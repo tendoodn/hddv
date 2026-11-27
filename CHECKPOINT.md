@@ -2,6 +2,11 @@
 
 Cập nhật cuối mỗi phiên phát triển: đã làm gì, đang vướng gì, bước tiếp theo, kết quả kiểm thử và commit đã xác nhận trên remote.
 
+## 2026-11-27 — TP xem ảnh trước/sau theo kích thước màn hình
+
+- Theo yêu cầu mới, máy tính (từ 781px) giữ ảnh gốc có khung và ảnh sau xử lý cạnh nhau; điện thoại chỉ hiển thị ảnh sau xử lý. Dùng chung popup ở /tp và /pdf, không thay thuật toán OpenCV, nút chỉnh góc, chữ ký hay mẫu PDF. Xử lý đổi kích thước cửa sổ và dọn listener khi đóng.
+- Giao diện danh sách hồ sơ dùng chung thẻ ở cả desktop/mobile, tự xếp nhiều thẻ nếu rộng. Chưa nghiệm thu Chrome thật. Hai migration TP còn chờ áp dụng, chưa merge.
+
 ## 2026-11-27 — TP đồng nhất giao diện hồ sơ máy tính và điện thoại
 
 - Dùng cùng thẻ hồ sơ và thứ tự trường trên mọi kích thước; desktop tự xếp nhiều thẻ theo chiều ngang khi đủ chỗ, điện thoại một thẻ mỗi hàng. Cùng các nút CCCD/GPKD/PDF, trạng thái/thao tác và chữ nội dung 14px, tên 16px. Bộ lọc hồ sơ thích ứng theo chiều rộng. Không đổi xử lý khách hàng, công nợ, dữ liệu hay quyền.

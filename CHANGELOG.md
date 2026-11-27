@@ -2,6 +2,11 @@
 
 Ghi theo phiên phát triển, mới nhất ở trên. Mỗi mục ghi commit đã kiểm thử trên remote.
 
+## 2026-11-27 — TP xem ảnh trước/sau theo kích thước màn hình
+
+- Theo yêu cầu mới, máy tính (từ 781px) giữ ảnh gốc có khung và ảnh sau xử lý cạnh nhau; điện thoại chỉ hiển thị ảnh sau xử lý. Dùng chung popup ở /tp và /pdf, không thay thuật toán OpenCV, nút chỉnh góc, chữ ký hay mẫu PDF. Xử lý đổi kích thước cửa sổ và dọn listener khi đóng.
+- Giao diện danh sách hồ sơ dùng chung thẻ ở cả desktop/mobile, tự xếp nhiều thẻ nếu rộng. Chưa nghiệm thu Chrome thật. Hai migration TP còn chờ áp dụng, chưa merge.
+
 ## 2026-11-27 — TP đồng nhất giao diện hồ sơ máy tính và điện thoại
 
 - Dùng cùng thẻ hồ sơ và thứ tự trường trên mọi kích thước; desktop tự xếp nhiều thẻ theo chiều ngang khi đủ chỗ, điện thoại một thẻ mỗi hàng. Cùng các nút CCCD/GPKD/PDF, trạng thái/thao tác và chữ nội dung 14px, tên 16px. Bộ lọc hồ sơ thích ứng theo chiều rộng. Không đổi xử lý khách hàng, công nợ, dữ liệu hay quyền.
@@ -112,14 +117,3 @@ Nhánh `feat/tp-scan-comparison-pdf`. Commit mã đã kiểm thử: `c94cbce15f8
 - Cloudflare preview `https://3bd77319.tracuuhoadon.pages.dev/tp/` (commit `c94cbce`) và `https://ff99d24d.tracuuhoadon.pages.dev/tp/` (commit `f439851`): OpenCV khởi động trong worker ~1 s, SHA-256 khớp, cache immutable, CSP không đổi, hộp thoại → PDF 1 trang, 5 ảnh, không JPEG.
 - Hồi quy AutoTax: 41 tệp kiểm thử cũ thất bại **giống hệt** trên `main` 4bb811f (lỗi có sẵn, không do thay đổi này).
 
-test('TP registration cards share the same layout on desktop and phone',()=>{
- const css=read('docs/tp/style.css'),app=read('docs/tp/app.js');
- const common=css.slice(css.indexOf('/* Shared registration cards:'),css.indexOf('@media(max-width:780px)',css.indexOf('/* Shared registration cards:')));
- assert.match(common,/\.record-table\{display:block;min-width:0/);
- assert.match(common,/\.record-table tbody\{display:grid;grid-template-columns:repeat\(auto-fit,minmax\(min\(100%,420px\),1fr\)\)/);
- assert.match(common,/\.record-table tr\{display:grid;grid-template-columns:repeat\(6,minmax\(0,1fr\)\)/);
- assert.match(common,/\.record-status\{grid-row:5;grid-column:1\/4\}/);
- assert.match(common,/\.record-actions\{grid-row:5;grid-column:4\/7\}/);
- assert.match(css,/@media\(max-width:780px\)\{\.record-table tbody\{grid-template-columns:minmax\(0,1fr\)\}/);
- assert.match(app,/class="filters record-filters"/);
-});

@@ -22,6 +22,7 @@ const missing = () => Response.json({error: 'not_found'}, {status: 404});
 function fixture({enabled = true, respond = () => cloudHit(), cached = null, wrongHead = false,
   source = 'local', preferenceOwner = scope.userId} = {}) {
   const calls = [], saved = [], window = {};
+  const restoreStatus={hidden:true,textContent:''};
   const cache = {get: async () => cached, getXml: async () => cached,
     lookupXml: async (activeScope, item) => {
       const detail = await cache.getXml(activeScope, item);
@@ -36,7 +37,8 @@ function fixture({enabled = true, respond = () => cloudHit(), cached = null, wro
     stopped: false, busy: false, details: new Map(), selectedMode: 'mst',
     profileAllowedMsts: [scope.mst], sharedAllowedMsts: [],
     client: {auth: {getSession: async () => ({data: {session: {user: {id: scope.userId}, access_token: 'fixture-token'}}})}},
-    document: {querySelector: () => enabled ? {} : null, dispatchEvent: () => {}},
+    document: {querySelector: () => enabled ? {} : null, dispatchEvent: () => {},
+      getElementById: id => id==='cloudXmlRestoreStatus'?restoreStatus:null},
     localStorage: {getItem: key => key === 'autotax-cloud-xml-source-v1:' + preferenceOwner ? source : null},
     CustomEvent: class {},
     idOf: r => r.key, currentSearchMst: () => scope.mst, localSearchScope: () => scope,
@@ -53,7 +55,7 @@ function fixture({enabled = true, respond = () => cloudHit(), cached = null, wro
   };
   runInNewContext(read('cloud-xml-sync.js'), context);
   const api = runInNewContext(detailCode + '\n({primeInvoiceXml,loadDetails,warmCloudXml,get restoreFlight(){return cloudRestoreRun?.flight}})', context);
-  return {api, saved, calls, context};
+  return {api, saved, calls, context, restoreStatus};
 }
 
 for (const flow of ['primeInvoiceXml', 'loadDetails']) {
@@ -371,6 +373,7 @@ test('login readiness restores originals without a Tax session and preserves exa
   };
   f.api.warmCloudXml();
   f.api.warmCloudXml();
+  assert.equal(f.restoreStatus.textContent,'Đang kiểm tra XML Cloud…');
   await f.api.restoreFlight;
   assert.deepEqual(urls, [{mst: scope.mst, view: 'manifest', after: '0'}, {mst: scope.mst, sha256: digest, source: manifestSource}]);
   assert.deepEqual(f.calls, ['GET', 'GET']);
@@ -379,6 +382,26 @@ test('login readiness restores originals without a Tax session and preserves exa
   assert.equal(f.saved[0].detail.diagnostics.cloudSha256, digest);
   assert.equal(f.saved[0].detail.diagnostics.cloudSeq, 10);
   assert.deepEqual(f.saved[0].detail.xml, original);
+  assert.equal(f.restoreStatus.textContent,'Đã xác nhận 1 XML trên thiết bị.');
+  assert.equal(f.restoreStatus.hidden,false);
+});
+
+test('the Web pilot labels a warm, denied or disabled XML recovery without another request',async()=>{
+  const ready=Response.json({items:[],next:10,more:false,source:manifestSource});
+  for(const [response,message] of [[ready,'Không có XML mới để tải.'],
+    [new Response(null,{status:403}),'MST này chưa có quyền khôi phục XML Cloud.']]){
+    const f=fixture({respond:()=>response});
+    f.context.window.AutoTaxInvoiceCache.getCloudCursor=async()=>({after:10,source:manifestSource});
+    f.api.warmCloudXml();
+    await f.api.restoreFlight;
+    assert.equal(f.restoreStatus.textContent,message);
+    assert.deepEqual(f.calls,['GET']);
+  }
+  const off=fixture({enabled:false});
+  off.context.window.AutoTaxInvoiceCache.getCloudCursor=async()=>null;
+  off.api.warmCloudXml();
+  assert.equal(off.restoreStatus.hidden,true);
+  assert.deepEqual(off.calls,[]);
 });
 
 test('active MST changes cancel recovery before XML and cursor writes', async () => {
@@ -395,6 +418,8 @@ test('active MST changes cancel recovery before XML and cursor writes', async ()
   await f.api.restoreFlight;
   assert.equal(f.saved.length, 0);
   assert.equal(cursors, 0);
+  assert.equal(f.restoreStatus.hidden,true);
+  assert.equal(f.restoreStatus.textContent,'');
 });
 
 test('a Cloud miss in a previous vault does not authorize a Tax request', async () => {

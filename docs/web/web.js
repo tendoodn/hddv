@@ -1032,6 +1032,7 @@ const pendingCloudXml=new Map();
 const legacyXmlLookup={matchLegacyIdentity:true};
 let detailEpoch=0;
 let cloudRestoreRun=null,cloudRestorePaused=null;
+const cloudRestoreKey=({userId,mst})=>JSON.stringify([userId,mst]);
 function cloudXml(){
  if(isLiteSurface()||isTracuuOnly()||!document.querySelector('meta[name="autotax-cloud-xml"][content="staging"]'))return null;
  if(!window.AutoTaxCloudXml)throw Error('Chưa tải được bộ đồng bộ XML Cloud.');
@@ -1050,6 +1051,7 @@ function initCloudXmlSource(){
   field.hidden=!scope.userId||selectedMode!=='mst'||!profileAllowedMsts.includes(scope.mst)||sharedAllowedMsts.includes(scope.mst);
   select.disabled=busy;
   select.value=prioritizesCloudXml(scope)?'cloud':'local';
+  renderCloudRestoreStatus(scope);
  };
  select.addEventListener('change',()=>{
   if(field.hidden||busy||!account?.id)return;
@@ -1060,12 +1062,22 @@ function initCloudXmlSource(){
  for(const input of [$('mstFree'),$('mst')].filter(Boolean))input.addEventListener('change',refresh);
  refresh();
 }
+function renderCloudRestoreStatus(scope){
+ const label=document.getElementById('cloudXmlRestoreStatus');
+ if(!label)return;
+ const eligible=scope.userId&&selectedMode==='mst'&&profileAllowedMsts.includes(scope.mst)&&!sharedAllowedMsts.includes(scope.mst);
+ const message=eligible&&cloudRestoreRun?.key===cloudRestoreKey(scope)?cloudRestoreRun.status:'';
+ if(label.textContent!==message)label.textContent=message;
+ label.hidden=!message;
+}
 const cloudSession=async()=> (await client.auth.getSession()).data?.session;
 function warmCloudXml(){
  const scope=localSearchScope(currentSearchMst()),{mst,userId}=scope,epoch=detailEpoch;
- const key=JSON.stringify([userId,mst]);
+ const key=cloudRestoreKey(scope);
  if(!userId||selectedMode!=='mst'||!profileAllowedMsts.includes(mst)||sharedAllowedMsts.includes(mst)){
-  cloudRestoreRun=null;return;
+  cloudRestoreRun=null;
+  renderCloudRestoreStatus(scope);
+  return;
  }
  const cache=window.AutoTaxInvoiceCache;
  if(!window.AutoTaxCloudXml?.recover||!cache?.getCloudCursor)return;
@@ -1073,15 +1085,26 @@ function warmCloudXml(){
  if(!cloud||busy||document.hidden||cloudRestorePaused===key)return;
  const previous=cloudRestoreRun,now=Date.now();
  if(previous?.key===key&&(previous.flight||now<previous.retryAt))return;
- const run={key,retryAt:now+45000,flight:null};
+ const run={key,retryAt:now+45000,flight:null,status:'Đang kiểm tra XML Cloud…'};
  cloudRestoreRun=run;
+ renderCloudRestoreStatus(scope);
  const current=()=>cloudRestoreRun===run&&account?.id===userId&&currentSearchMst()===mst&&
   detailEpoch===epoch&&!busy&&!document.hidden&&selectedMode==='mst'&&profileAllowedMsts.includes(mst)&&!sharedAllowedMsts.includes(mst);
- run.flight=cloud.recover(scope,current,cloudSession,cache,HDDT.invoiceFromXml).then(({more})=>{
-  if(current()&&!more)run.retryAt=Date.now()+5*60000;
+ run.flight=cloud.recover(scope,current,cloudSession,cache,HDDT.invoiceFromXml).then(({restored,more})=>{
+  if(!current()){run.status='';return;}
+  if(!more)run.retryAt=Date.now()+5*60000;
+  const confirmed=restored?'Đã xác nhận '+restored+' XML trên thiết bị.':'';
+  const pending=more?'Còn XML đang chờ khôi phục.':'';
+  run.status=[confirmed,pending].filter(Boolean).join(' ')||'Không có XML mới để tải.';
  },error=>{
-  if(current()&&error.xmlState==='cloud_denied')run.retryAt=Date.now()+5*60000;
- }).finally(()=>{run.flight=null});
+  if(!current()){run.status='';return;}
+  const denied=error.xmlState==='cloud_denied';
+  if(denied)run.retryAt=Date.now()+5*60000;
+  run.status=denied?'MST này chưa có quyền khôi phục XML Cloud.':'Chưa kiểm tra xong XML Cloud.';
+ }).finally(()=>{
+  run.flight=null;
+  renderCloudRestoreStatus(localSearchScope(currentSearchMst()));
+ });
 }
 async function uploadCloudXml(cloud,scope,detail,current){
  if(!cloud||!current()||!validOriginalXml(detail))return false;
@@ -1596,7 +1619,8 @@ function init(){
   const button=$('clearLocalInvoiceHistory');button.disabled=true;
   const userId=account.id;
   const cloudFlight=cloudRestoreRun?.flight;
-  cloudRestoreRun=null;cloudRestorePaused=JSON.stringify([userId,mst]);
+  cloudRestoreRun=null;cloudRestorePaused=cloudRestoreKey({userId,mst});
+  renderCloudRestoreStatus({userId,mst});
   try{
    await cloudFlight;
    const count=await window.AutoTaxInvoiceCache?.clearForAccount(userId,mst);

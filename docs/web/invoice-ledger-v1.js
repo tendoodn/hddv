@@ -17,6 +17,7 @@ const money=v=>v===undefined||v===null||v===''?'—':Number.isFinite(Number(v))?
 const date=r=>{const day=api?.app()?.getIssueDay?.(r);return day?day.split('-').reverse().join('/'):'—';};
 const signed=r=>{const day=api?.app()?.getSignedDay?.(r);return day?day.split('-').reverse().join('/'):'—';};
 const type=r=>window.HDDT?.TTHAI?.[r.tthai]||'—';
+const fromCloud=r=>r?.savedSource==='cloud'||(()=>{const d=api?.app()?.peekDetail?.(r)?.diagnostics;return d?.xml==='cloud_restored'||/^[a-f0-9]{64}$/.test(d?.cloudSha256||'');})();
 const invoiceTypeNames=Object.freeze({'1':'Hóa đơn GTGT','2':'Hóa đơn bán hàng','3':'Hóa đơn bán tài sản công','4':'Hóa đơn bán hàng dự trữ quốc gia','5':'Tem, vé và hóa đơn điện tử khác','6':'Phiếu xuất kho','7':'Hóa đơn thương mại điện tử','8':'Hóa đơn GTGT tích hợp biên lai','9':'Hóa đơn bán hàng tích hợp biên lai'});
 const invoiceType=r=>invoiceTypeNames[String(r.khmshdon??'').trim()]||'Chưa xác định';
 const invoiceTypeFilter=()=>choiceFilter('invoiceType','Loại hóa đơn',Object.values(invoiceTypeNames).map(x=>[x,x]).concat([['Chưa xác định','Chưa xác định']]));
@@ -201,8 +202,8 @@ function render(rows,ctx){
   td(r.khhdon||'—','at-ledger-center').append(link('Tra cứu','issuerPopup',key,'at-ledger-lookup'));
   td(String(r.shdon||'—'),'at-ledger-center').append(link('Xem','previewPdf',key));
   const day=td(date(r),'at-ledger-center');day.append(element('small','Ký: '+signed(r),'at-ledger-sign-day'));if(xmlFailed(api.app()?.peekDetail(r))){const retry=chip('HĐ lỗi, tải lại','#c80029',()=>void rowTask(r,retry,'sync'));day.append(element('br'),retry)}
-  td((r.nbten||'—')+(r.nbmst?' ('+r.nbmst+')':''));
-  const status=td(type(r),'at-ledger-center');const xb=btn('XML','at-ledger-link at-ledger-xml',()=>void xml(r,xb));status.append(xb);
+  td(r.cloudPlaceholder?r.nbten:(r.nbten||'—')+(r.nbmst?' ('+r.nbmst+')':''),r.cloudPlaceholder?'at-ledger-cloud-unsynced':undefined);
+  const status=td(type(r),'at-ledger-center');const xb=btn('XML','at-ledger-link at-ledger-xml',()=>void xml(r,xb));status.append(xb);if(fromCloud(r)){const cloudMark=element('span','☁','at-ledger-cloud');cloudMark.title='XML lấy từ Cloud';cloudMark.setAttribute('aria-label','XML lấy từ Cloud');status.append(cloudMark)}
   td(money(r.tgtcthue),'at-ledger-num');td(money(r.tgtthue),'at-ledger-num');
   const total=td(money(r.tgtttbso),'at-ledger-num');
   if(showTags){const bar=element('div',undefined,'at-ledger-tagbar');const selected=(Array.isArray(record(r).tags)?record(r).tags:[]).filter(t=>tags.some(x=>x[0]===t));if(selected.length){const first=tags.find(t=>t[0]===selected[0]);bar.append(chip(first[0],first[1],()=>openTags(r)));if(selected.length>1)bar.append(chip('+'+(selected.length-1),null,()=>openTags(r),'at-ledger-gray'))}else bar.append(chip('Gắn tag',null,()=>openTags(r),'at-ledger-gray'));total.append(bar)}

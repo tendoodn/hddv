@@ -1153,7 +1153,7 @@ window.AutoTaxCloudStatus=window.AutoTaxCloudStatus||(()=>{
    const at=Date.now(),seen=new Set();
    for(const item of Array.isArray(list)?list:[]){
     if(!wanted.includes(item?.mst))continue;seen.add(item.mst);
-    cache.set(item.mst,{state:String(item.state||'unknown'),expiresAt:Number.isSafeInteger(item.expiresAt)?item.expiresAt:null,at});
+    cache.set(item.mst,{state:String(item.state||'unknown'),expiresAt:Number.isSafeInteger(item.expiresAt)?item.expiresAt:null,deleteAt:Number.isSafeInteger(item.deleteAt)?item.deleteAt:null,at});
    }
    for(const mst of wanted)if(!seen.has(mst)&&!(missingRpc&&!list))cache.set(mst,{state:'unknown',expiresAt:null,at});
   })().catch(()=>{for(const mst of wanted)cache.set(mst,{state:'unknown',expiresAt:null,at:Date.now()});})

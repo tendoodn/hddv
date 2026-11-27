@@ -131,6 +131,10 @@ function cloudLabel(profile){
  if(!status)return ['Chưa xác minh Cloud','unknown'];
  const until=Number.isSafeInteger(status.expiresAt)?new Intl.DateTimeFormat('vi-VN',{day:'2-digit',month:'2-digit',year:'numeric',timeZone:'Asia/Ho_Chi_Minh'}).format(status.expiresAt):'';
  switch(status.state){
+  case 'grace':{
+   const day=Number.isSafeInteger(status.deleteAt)?new Intl.DateTimeFormat('vi-VN',{day:'2-digit',month:'2-digit',year:'numeric',timeZone:'Asia/Ho_Chi_Minh'}).format(status.deleteAt):'';
+   return ['Đã huỷ quyền: tự xoá Cloud'+(day?' ngày '+day:' sau 7 ngày')+' (cấp lại để giữ)','grace'];
+  }
   case 'active':return ['Có quyền Cloud'+(until?' đến '+until:''),'synced'];
   case 'expired':return ['Cloud đã hết hạn'+(until?' ('+until+')':''),'grace'];
   case 'revoked':return ['Quyền Cloud đã bị thu hồi','grace'];

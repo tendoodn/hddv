@@ -2,6 +2,13 @@
 
 Cập nhật cuối mỗi phiên phát triển: đã làm gì, đang vướng gì, bước tiếp theo, kết quả kiểm thử và commit đã xác nhận trên remote.
 
+## 2026-11-27 — TP khách hàng cũ, định danh linh hoạt, mobile gọn
+
+- Tăng chữ mobile 14px, tên 16px, nhãn 12px; giảm khoảng trống, giữ bố cục 3 cột.
+- Tìm khách hàng cũ theo đúng CCCD hoặc MST trong hồ sơ có quyền xem; chọn một hồ sơ, điền tên/SĐT/định danh và dùng lại giấy tờ sẵn có. Lưu tạo hồ sơ/gói mới, không thay hồ sơ cũ, giấy tờ được sao chép qua API riêng tư khi lưu (không dùng link công khai). Không kế thừa thanh toán hay đấu nối. Tệp mới chọn ưu tiên; thay định danh bỏ liên kết giấy tờ cũ.
+- Cho phép một trong hai CCCD/MST, không bắt cả hai; migration TP riêng cần áp dụng trước khi merge/deploy. Kết nối Supabase hiện chỉ thấy AutoTax, chưa áp dụng TP, không sửa AutoTax. Không thay RLS hoặc kho.
+- Candidate #169; cần kiểm thử trình duyệt, migration và nghiệm thu.
+
 ## 2026-11-27 — TP hồ sơ mobile 3 cột và popup xem thống nhất
 
 - Gói/Giá trị/Công nợ cùng hàng; CCCD/GPKD/PDF cùng hàng; Trạng thái/Thao tác cùng hàng cuối. Bỏ Giấy tờ khỏi thao tác, đổi Xem MT/Xem MS. Desktop giữ bảng.

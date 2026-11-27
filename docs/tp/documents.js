@@ -32,7 +32,7 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox,ge
  const form=document.getElementById('recordForm');
  const modal=document.getElementById('documentsDialog');
  const $=id=>document.getElementById(id);
- let current=null;
+ let current=null,reuse=null,reuseGeneration=0;
 
  const storage=()=>getDb().storage.from(BUCKET);
  const usesR2=()=>window.TP_CONFIG?.r2Enabled===true;
@@ -72,11 +72,27 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox,ge
    const remote=usesR2()?await (await r2(r,'GET')).json():[];
    return new Set([...remote,...(data||[]).map(x=>x.name)]);
  }
+ function resetReuse(){reuseGeneration++;reuse=null;refreshLabels()}
+ async function selectReuse(r){
+   const generation=++reuseGeneration;reuse=null;
+   const kinds=await listKinds(r);
+   if(generation!==reuseGeneration)return 0;
+   reuse={r,kinds};refreshLabels();
+   return TYPES.filter(x=>kinds.has(x.kind)).length;
+ }
+ async function readSource(r,kind){
+   const response=usesR2()?await r2(r,'GET',kind):null;
+   if(response?.ok)return response.blob();
+   const {data,error}=await storage().download(path(r,kind));
+   if(error||!data)throw Error('Không đọc được giấy tờ đã chọn. Vui lòng chọn lại khách hàng.');
+   return data;
+ }
  function refreshLabels(){
    const list=chosen();
    const f=list.find(x=>x.kind==='cccd_front'),b=list.find(x=>x.kind==='cccd_back'),g=list.find(x=>x.kind==='gpkd');
-   $('cccdFileState').textContent='Mặt trước: '+(f?f.file.name:'chưa chọn')+' | Mặt sau: '+(b?b.file.name:'chưa chọn');
-   $('gpkdFileState').textContent='GPKD: '+(g?g.file.name:'chưa chọn');
+   const label=(item,kind)=>item?item.file.name:reuse?.kinds.has(kind)?'Dùng lại giấy tờ cũ':'chưa chọn';
+   $('cccdFileState').textContent='Mặt trước: '+label(f,'cccd_front')+' | Mặt sau: '+label(b,'cccd_back');
+   $('gpkdFileState').textContent='GPKD: '+label(g,'gpkd');
  }
  async function fillExisting(r){
    try{
@@ -88,8 +104,17 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox,ge
        $('gpkdFileState').textContent=kinds.has('gpkd')?'Đã lưu GPKD':'Chưa có GPKD';
    }catch(e){fail(e)}
  }
- async function prepare(){
-   const arr=chosen();
+ async function prepare(source=null){
+   const arr=chosen(),selected=reuse;
+   if(source){
+     if(!selected||selected.r.id!==source.id)throw Error('Vui lòng chọn lại khách hàng cũ.');
+     for(const item of TYPES){
+       if(!selected.kinds.has(item.kind)||arr.some(x=>x.kind===item.kind))continue;
+       const file=await readSource(selected.r,item.kind);
+       if(reuse!==selected)throw Error('Khách hàng đã thay đổi. Vui lòng thử lại.');
+       arr.push({...item,file});
+     }
+   }
    for(const item of arr)item.contentType=await detectMime(item.file,item.kind);
    return arr;
  }
@@ -160,7 +185,7 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox,ge
      let signature=null;
      try{signature=await getSignature()}catch{toast('Không tải được chữ ký đối chiếu; PDF sẽ không có chữ ký.',true)}
      const blob=await buildComparison(kind,files,{onProgress:toast,signature});
-     downloadComparison(blob,r.mst,kind);
+     downloadComparison(blob,r.mst||r.cccd,kind);
      const info=blob.tpInfo;
      toast('Đã tạo PDF đối chiếu'+(info?' ('+info.note+(info.signed?', có chữ ký':'')+')':'')+'.',Boolean(info?.overBudget||info?.qrLost));
    }catch(e){if(e?.message==='Đã hủy xuất PDF.')toast(e.message);else fail(e)}finally{comparisonBusy=false}
@@ -265,5 +290,5 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox,ge
    if(!MYSIGN_FILES[entity]?.some(doc=>doc.kind===kind))return;
    await r2({entity,id},'DELETE',kind);
  }
- return {bind,refreshLabels,fillExisting,prepare,upload,removeAll,open,view,exportComparison,saveSchoolFile,removeSchoolFile};
+ return {bind,refreshLabels,fillExisting,prepare,upload,removeAll,open,view,exportComparison,saveSchoolFile,removeSchoolFile,resetReuse,selectReuse};
 }

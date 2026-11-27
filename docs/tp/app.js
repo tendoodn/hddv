@@ -1,9 +1,9 @@
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.57.4?bundle';
 import {initialize as initializeEngine,expiry as calculateExpiry,debt as calculateDebt,daysBetween} from '/tp/engine.js';
-import {createDocumentManager} from '/tp/documents.js?v=scan8';
+import {createDocumentManager} from '/tp/documents.js?v=scan9';
 import {createSignatureStore} from '/tp/signature.js?v=scan4';
 import {createSettings} from '/tp/settings.js?v=scan6';
-import {createMySign} from '/tp/mysign.js?v=scan8';
+import {createMySign} from '/tp/mysign.js?v=scan9';
 import {bindPasswords,temporaryPasswordRequest} from '/tp/passwords.js';
 const $=id=>document.getElementById(id);
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -13,6 +13,9 @@ const services={tendoo:'Tendoo',sinvoice:'Sinvoice',cks:'CKS'};
 const pages={overview:['Tổng quan','Tổng quan'],records:['Hồ sơ đăng ký','Hồ sơ'],tax:['Hồ sơ theo MST','Theo MST'],debts:['Công nợ','Công nợ'],handover:['Bàn giao công nợ','Bàn giao công nợ'],mysign:['MySign trường học','MySign trường học'],expiry:['Thời hạn gói','Thời hạn'],team:['Nhóm & thành viên','Thành viên'],pdfnhanh:['PDF nhanh','PDF nhanh'],settings:['Cài đặt hồ sơ','Cài đặt hồ sơ']};
 const state={db:null,user:null,member:null,group:null,records:[],members:[],invites:[],handover:null,collectionsReady:false,view:'overview',filters:{search:'',product:'all',status:'all',mst:'all',before:'',taxSearch:''},authMode:'login'};
 let confirmAction=null,noticeTimer=null,passwords;
+let lookupGeneration=0,lookupRows=[],reuseCustomer=null,customerBusy=false;
+const validMst=v=>/^(?:[0-9]{10}|[0-9]{12}|[0-9]{13})$/.test(v);
+const validCccd=v=>/^[0-9]{12}$/.test(v);
 const cf=window.TP_CONFIG||{};
 const configured=/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/.test(cf.url||'') && typeof cf.publishableKey==='string'&&cf.publishableKey.length>15;
 if(configured){state.db=createClient(cf.url,cf.publishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}})}
@@ -29,7 +32,7 @@ function packageName(r){return r.product==='sinvoice'?V(r.invoice_quantity)+' t�
 function pill(r){return r.status==='connected'?'<span class="pill done">Đã đấu nối</span>':'<span class="pill wait">Chờ đấu nối</span>'}
 function service(r){return '<span class="service '+E(r.product)+'">'+E(services[r.product]||r.product)+'</span>'}
 async function request(fn){try{const result=await fn();if(result?.error)throw result.error;return result}catch(error){fail(error);return null}}
-function showAuth(){profile.reset();state.user=null;state.member=null;state.group=null;$('authPage').hidden=false;$('appPage').hidden=true}
+function showAuth(){if($('recordDialog').open)$('recordDialog').close();resetCustomerLookup();profile.reset();state.user=null;state.member=null;state.group=null;$('authPage').hidden=false;$('appPage').hidden=true}
 function showApp(){ $('authPage').hidden=true;$('appPage').hidden=false;$('userEmail').textContent=state.user?.email||'';$('roleTag').textContent=isLeader()?'Trưởng nhóm':state.member?'Cộng tác viên':'Chưa có nhóm';$('welcome').textContent=state.group?state.group.name:'Thiết lập không gian làm việc'}
 async function reload(){
  if(!state.db)return;
@@ -85,7 +88,7 @@ function row(r){
  const connect=isLeader()&&r.status==='pending'?'<button class="link-btn" data-action="connect" data-id="'+id+'">Đã đấu nối</button>':'';
  const status='<td class="record-status" data-label="Trạng thái"><div class="record-stack">'+pill(r)+(r.connected_at?'<span class="muted-cell">'+D(r.connected_at)+'</span>':'')+connect+'</div></td>';
  const action='<div class="action-bar">'+(isEditable(r)?'<button class="link-btn" data-action="edit" data-id="'+id+'">Sửa</button><button class="link-btn red" data-action="delete" data-id="'+id+'">Xóa</button>':'')+'</div>';
- return '<tr><td data-label="Dịch vụ">'+service(r)+'</td><td data-label="MST"><strong>'+E(r.mst||'Chưa có')+'</strong></td><td class="record-buyer" data-label="Người mua"><strong>'+E(r.buyer_name)+'</strong><br><span class="muted-cell">'+E(r.phone)+' · CCCD ••••'+E(String(r.cccd).slice(-4))+'</span></td><td data-label="Gói">'+E(packageName(r))+'</td><td data-label="Giá trị" class="money">'+money(r.amount)+'</td><td data-label="Công nợ" class="money '+(debt(r)?'positive':'')+'">'+money(debt(r))+'</td>'+status+papers+pdf+'<td class="record-actions" data-label="Thao tác">'+action+'</td></tr>'
+ return '<tr><td data-label="Dịch vụ">'+service(r)+'</td><td data-label="MST"><strong>'+E(r.mst||'Chưa có')+'</strong></td><td class="record-buyer" data-label="Người mua"><strong>'+E(r.buyer_name)+'</strong><br><span class="muted-cell">'+E(r.phone)+' · CCCD ••••'+E(r.cccd?String(r.cccd).slice(-4):'—')+'</span></td><td data-label="Gói">'+E(packageName(r))+'</td><td data-label="Giá trị" class="money">'+money(r.amount)+'</td><td data-label="Công nợ" class="money '+(debt(r)?'positive':'')+'">'+money(debt(r))+'</td>'+status+papers+pdf+'<td class="record-actions" data-label="Thao tác">'+action+'</td></tr>'
 }
 const table=(items)=>'<div class="table-scroll record-scroll"><table class="data-table record-table"><thead><tr><th scope="col">Dịch vụ</th><th scope="col">MST</th><th scope="col">Người mua</th><th scope="col">Gói</th><th scope="col">Giá trị</th><th scope="col">Công nợ</th><th scope="col">Trạng thái</th><th scope="col">CCCD</th><th scope="col">GPKD</th><th scope="col">PDF</th><th scope="col">Thao tác</th></tr></thead><tbody>'+items.map(row).join('')+'</tbody></table></div>'+(items.length?'':'<div class="empty"><b>Chưa có hồ sơ phù hợp</b>Hãy tạo hồ sơ đầu tiên hoặc thay đổi bộ lọc.</div>');
 function overview(){
@@ -176,11 +179,61 @@ function render(){
  if(state.view==='handover'&&state.collectionsReady)void loadHandover();
 }
 function switchView(view){if(!pages[view]||(!state.member&&view!=='team'))return;state.view=view;render()}
+function resetCustomerLookup(){
+ lookupGeneration++;lookupRows=[];reuseCustomer=null;customerBusy=false;
+ documents.resetReuse();$('customerQuery').value='';$('customerResults').replaceChildren();
+ $('customerLookupStatus').textContent='';$('customerFind').disabled=false;
+}
+function clearCustomerReuse(){
+ if(!reuseCustomer)return;
+ reuseCustomer=null;documents.resetReuse();
+ $('customerLookupStatus').textContent='Mã định danh đã thay đổi; không dùng lại giấy tờ cũ. Hãy chọn lại khách hàng nếu cần.';
+}
+async function findCustomer(){
+ const q=$('customerQuery').value.trim();
+ const status=$('customerLookupStatus'),results=$('customerResults');
+ if(!state.group||!state.user||!$('recordDialog').open||$('recordForm').elements.namedItem('record_id').value)return;
+ if(!validMst(q)&&!validCccd(q)){status.textContent='Nhập đủ MST (10, 12 hoặc 13 số) hoặc CCCD (12 số).';return}
+ const generation=++lookupGeneration,userId=state.user.id,groupId=state.group.id;
+ lookupRows=[];results.replaceChildren();$('customerFind').disabled=true;status.textContent='Đang tìm khách hàng…';
+ try{
+  let query=state.db.from('tp_records').select('id,group_id,created_by,created_at,buyer_name,phone,cccd,mst,product,status').eq('group_id',groupId);
+  query=validCccd(q)?query.or('cccd.eq.'+q+',mst.eq.'+q):query.eq('mst',q);
+  const {data,error}=await query.order('created_at',{ascending:false}).limit(30);
+  if(generation!==lookupGeneration||!$('recordDialog').open||state.user?.id!==userId||state.group?.id!==groupId)return;
+  if(error)throw error;
+  lookupRows=(data||[]).filter(r=>r.group_id===groupId&&(isLeader()||r.created_by===userId)&&(r.cccd===q||r.mst===q));
+  status.textContent=lookupRows.length?'Chọn một hồ sơ cũ để lấy thông tin và giấy tờ.':'Không tìm thấy hồ sơ thuộc quyền xem. Có thể nhập thông tin mới.';
+  results.innerHTML=lookupRows.map((r,i)=>'<button type="button" class="customer-result" data-customer-index="'+i+'"><b>'+E(r.buyer_name)+'</b><span>'+E(r.phone)+' · '+E(services[r.product]||r.product)+' · '+D(r.created_at)+'</span><small>MST: '+E(r.mst||'—')+' · CCCD: '+E(r.cccd?'••••'+r.cccd.slice(-4):'—')+'</small></button>').join('');
+ }catch{if(generation===lookupGeneration)status.textContent='Không tìm được khách hàng. Vui lòng thử lại.'}
+ finally{if(generation===lookupGeneration)$('customerFind').disabled=false}
+}
+async function selectCustomer(i){
+ const r=lookupRows[i],f=$('recordForm');
+ if(!r||!$('recordDialog').open||f.elements.namedItem('record_id').value||customerBusy||r.group_id!==state.group?.id||(!isLeader()&&r.created_by!==state.user?.id))return;
+ const generation=++lookupGeneration;
+ customerBusy=true;$('saveRecord').disabled=true;$('customerFind').disabled=true;
+ reuseCustomer=null;documents.resetReuse();
+ for(const k of ['mst','cccd','phone','buyer_name'])f.elements.namedItem(k).value=r[k]||'';
+ for(const input of f.querySelectorAll('input[type=file]'))input.value='';
+ $('customerResults').replaceChildren();lookupRows=[];
+ $('customerLookupStatus').textContent='Đang kiểm tra giấy tờ đã lưu…';
+ try{
+  const count=await documents.selectReuse(r);
+  if(generation!==lookupGeneration||!$('recordDialog').open)return;
+  reuseCustomer=r;
+  $('customerLookupStatus').textContent='Đã điền khách hàng cũ · '+count+'/3 giấy tờ có sẵn. Chọn dịch vụ, gói và số tiền mới.';
+ }catch{
+  if(generation===lookupGeneration){documents.resetReuse();$('customerLookupStatus').textContent='Đã điền thông tin, nhưng chưa tải được giấy tờ cũ. Hãy tìm và chọn lại hoặc tải giấy tờ mới.'}
+ }finally{
+  if(generation===lookupGeneration){customerBusy=false;$('saveRecord').disabled=false;$('customerFind').disabled=false}
+ }
+}
 function openRecord(id,prefilledMst=''){
  const record=id?state.records.find(r=>r.id===id):null;
  if(id&&!record)return;
  if(record&&!isEditable(record))return toast('Hồ sơ đã được đấu nối. CTV không được phép chỉnh sửa.',true);
- const f=$('recordForm');f.reset();
+ const f=$('recordForm');f.reset();resetCustomerLookup();$('customerLookup').hidden=Boolean(record);$('saveRecord').disabled=false;
  const fields=['record_id','product','mst','phone','cccd','buyer_name','duration_years','invoice_quantity','amount','paid_amount','connected_at','notes'];
  for(const k of fields){const node=f.elements.namedItem(k);if(!node)continue;node.value=record?(k==='record_id'?record.id:record[k]??''):(k==='record_id'?'':k==='paid_amount'?'0':k==='product'?'tendoo':k==='duration_years'?'1':'')}
  if(!record){f.elements.namedItem('invoice_quantity').value='300';f.elements.namedItem('mst').value=prefilledMst}
@@ -213,21 +266,24 @@ function switchProduct(){
 async function saveRecord(ev){
  ev.preventDefault();if(!state.group)return;
  const f=ev.currentTarget, get=n=>f.elements.namedItem(n)?.value?.trim()||'';
+ if(customerBusy)return;
  const id=get('record_id'),record=state.records.find(r=>r.id===id);
  if(id&&!record)return;
  const amount=Number(get('amount')),paid=Number(get('paid_amount')||0);
  if(!Number.isSafeInteger(amount)||amount<0||isLeader()&&(!Number.isSafeInteger(paid)||paid<0||paid>amount))
   return toast('Số tiền không hợp lệ hoặc đã thu lớn hơn tổng tiền.',true);
  const payload={
-  product:get('product'),mst:get('mst'),phone:get('phone'),cccd:get('cccd'),buyer_name:get('buyer_name'),
+  product:get('product'),mst:get('mst')||null,phone:get('phone'),cccd:get('cccd')||null,buyer_name:get('buyer_name'),
   duration_years:get('product')==='sinvoice'?null:Number(get('duration_years')),
   invoice_quantity:get('product')==='sinvoice'?Number(get('invoice_quantity')):null,
   amount,notes:get('notes')||null
  };
- if(!RegExp('^([0-9]{10}|[0-9]{12}|[0-9]{13})$').test(payload.mst))
-  return toast('MST/số định danh phải gồm 10, 12 hoặc 13 chữ số.',true);
- if(!RegExp('^[0-9]{12}$').test(payload.cccd))
-  return toast('CCCD phải có đúng 12 chữ số.',true);
+ if(!payload.mst&&!payload.cccd)return toast('Nhập ít nhất một mã: MST hoặc CCCD.',true);
+ if(payload.mst&&!validMst(payload.mst))return toast('MST/số định danh phải gồm 10, 12 hoặc 13 chữ số.',true);
+ if(payload.cccd&&!validCccd(payload.cccd))return toast('CCCD phải có đúng 12 chữ số.',true);
+ if(reuseCustomer&&((reuseCustomer.mst||null)!==payload.mst||(reuseCustomer.cccd||null)!==payload.cccd)){
+  clearCustomerReuse();return toast('Mã định danh đã đổi. Vui lòng kiểm tra lại giấy tờ trước khi lưu.',true);
+ }
  if(isLeader()){
   payload.paid_amount=paid;
   if(state.collectionsReady){
@@ -242,7 +298,7 @@ async function saveRecord(ev){
  if(!id)Object.assign(payload,{group_id:state.group.id,created_by:state.user.id,status:'pending'});
  const button=$('saveRecord');button.disabled=true;
  try{
-  const files=await documents.prepare();
+  const files=await documents.prepare(!id?reuseCustomer:null);
   const result=await request(()=>id?state.db.from('tp_records').update(payload).eq('id',id).eq('updated_at',record.updated_at).select('id').maybeSingle():state.db.from('tp_records').insert(payload).select('id').single());
   if(!result)return;
   if(!result.data){await reload();return toast('Hồ sơ vừa thay đổi. Đóng biểu mẫu và mở lại để cập nhật.',true)}
@@ -378,6 +434,11 @@ function bind(){
  $('pageBody').addEventListener('change',ev=>{if(ev.target.id==='filterProduct')state.filters.product=ev.target.value;else if(ev.target.id==='filterStatus')state.filters.status=ev.target.value;else if(ev.target.id==='filterTax')state.filters.mst=ev.target.value;else if(ev.target.id==='filterBefore')state.filters.before=ev.target.value;else return;$('recordList').innerHTML=table(filtered())});
  $('pageBody').addEventListener('submit',ev=>{if(ev.target.id==='createGroupForm')makeGroup(ev);if(ev.target.id==='inviteForm')makeInvite(ev)});
  $('recordForm').addEventListener('submit',saveRecord);
+ $('customerFind').addEventListener('click',()=>void findCustomer());
+ $('customerQuery').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();void findCustomer()}});
+ $('customerResults').addEventListener('click',e=>{const b=e.target.closest('[data-customer-index]');if(b)void selectCustomer(Number(b.dataset.customerIndex))});
+ $('recordForm').addEventListener('input',e=>{if(['cccd','mst'].includes(e.target.name)&&reuseCustomer)clearCustomerReuse()});
+ $('recordDialog').addEventListener('close',()=>{resetCustomerLookup();$('saveRecord').disabled=false});
  $('productField').addEventListener('change',switchProduct);
  $('closeRecord').addEventListener('click',()=>$('recordDialog').close());
  $('cancelRecord').addEventListener('click',()=>$('recordDialog').close());

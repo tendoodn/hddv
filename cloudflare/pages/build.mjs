@@ -914,10 +914,17 @@ for(const icon of launcherIcons){
 const write=(name,content)=>writeFileSync(join(OUTPUT,name),content,'utf8');
 if(cloudXmlStaging||cloudXmlProduction){
  const index=join(OUTPUT,'index.html'),html=readFileSync(index,'utf8');
- const revision='20261127-cloud-xml-v16',environment=cloudXmlProduction?'production':'staging';
+ const revision='20261127-cloud-xml-v17',environment=cloudXmlProduction?'production':'staging';
  const markup=html.replace(/(src="\.\/web\/(?:web|hddt-api|invoice-cache-v120|invoice-ledger-v1)\.js\?v=)[^"]+/g,(_match,prefix)=>prefix+revision);
  writeFileSync(index,markup.replace(/<\/head>/i,'<meta name="autotax-cloud-xml" content="'+environment+'">\n'+
   '<script src="/web/cloud-xml-sync.js?v='+revision+'"></script>\n</head>'),'utf8');
+}
+const cloudXmlCheckout=(cloudXmlProduction&&process.env.AUTOTAX_CLOUD_XML_CHECKOUT==='1')||
+ (cloudXmlStaging&&process.env.AUTOTAX_CLOUD_XML_CHECKOUT_STAGING==='1');
+if(cloudXmlCheckout){
+ const account=join(OUTPUT,'web/account-embedded.html');
+ const html=readFileSync(account,'utf8');
+ writeFileSync(account,html.replace(/<\/head>/i,'<meta name="autotax-cloud-xml-checkout">\n</head>'),'utf8');
 }
 const headers=['/*','  X-Content-Type-Options: nosniff','  Referrer-Policy: no-referrer'];
 if(mode==='staging'){

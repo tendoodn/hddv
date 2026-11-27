@@ -7,6 +7,7 @@ import { onRequest } from '../../functions/api/cloud-xml.js';
 
 const read = name => readFileSync(new URL('../../docs/web/' + name, import.meta.url), 'utf8');
 const web = read('web.js');
+const customer = readFileSync(new URL('../../docs/customer.js',import.meta.url),'utf8');
 const detailCode = web.slice(web.indexOf('const pendingDetails='), web.indexOf('async function saveFile('));
 const scope = {userId: 'fixture-user', mst: '0123456789'};
 const row = {key: 'invoice', kind: 'purchase', form: 'hddt', khmshdon: 1,
@@ -457,7 +458,7 @@ test('login readiness restores originals without a Tax session and preserves exa
 
 test('the Web pilot labels a warm, denied or disabled XML recovery without another request',async()=>{
   const ready=Response.json({items:[],next:10,more:false,source:manifestSource});
-  for(const [response,message] of [[ready,'Không có XML mới để tải.'],
+  for(const [response,message] of [[ready,'Không có XML mới cần khôi phục trên thiết bị này.'],
     [new Response(null,{status:403}),'MST này chưa có quyền khôi phục XML Cloud.']]){
     const f=fixture({respond:()=>response});
     f.context.window.AutoTaxInvoiceCache.getCloudCursor=async()=>({after:10,source:manifestSource});
@@ -689,6 +690,24 @@ test('Pages forwards only bounded latest manifest and scoped SHA reads', async (
     'https://internal/v1/xml?mst=' + scope.mst + '&sha256=' + digest,
     'https://internal/v1/xml?mst=' + scope.mst + '&sha256=' + digest + '&source=' + manifestSource,
   ]);
+});
+
+test('Cloud checkout only renders a QR from a verified order for the selected MST and plan', () => {
+  const code=customer.slice(customer.indexOf('function cloudCheckoutResponse('),customer.indexOf('let cloudOfferRequest='));
+  const response=runInNewContext(code+'\ncloudCheckoutResponse',{URL,Date});
+  const valid={success:true,order_id:'12345678-1234-1234-1234-123456789abc',package_code:'CLOUDXML30',
+    mst:scope.mst,payment:{bank_code:'TEST',bank_account:'98000123',account_name:'Fixture',
+      amount_vnd:10000,transfer_content:'ADDON0123456789',expires_at:new Date(Date.now()+60000).toISOString()}};
+  const result=response(valid,'CLOUDXML30',scope.mst);
+  assert.equal(result.order.order_id,valid.order_id);
+  const qr=new URL(result.payment.qr_url);
+  assert.equal(qr.hostname,'img.vietqr.io');
+  assert.equal(qr.searchParams.get('amount'),'10000');
+  assert.equal(qr.searchParams.get('addInfo'),'ADDON0123456789');
+  for(const rejected of [{...valid,mst:'9999999999'},{...valid,package_code:'CLOUDXML365'},
+    {...valid,payment:{...valid.payment,amount_vnd:0}},{...valid,payment:{...valid.payment,transfer_content:'UNVERIFIED'}},
+    {...valid,payment:{...valid.payment,expires_at:'2020-01-01T00:00:00Z'}}])
+    assert.throws(()=>response(rejected,'CLOUDXML30',scope.mst),/chưa xác nhận/);
 });
 
 test('Web Cloud catalog keeps period coverage unknown while paging sparse or historical results', async () => {

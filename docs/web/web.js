@@ -1107,7 +1107,7 @@ function warmCloudXml(reconnected=false){
   if(!more)run.retryAt=Date.now()+5*60000;
   const confirmed=restored?'Đã xác nhận '+restored+' XML trên thiết bị.':'';
   const pending=more?'Còn XML đang chờ khôi phục.':'';
-  run.status=[confirmed,pending].filter(Boolean).join(' ')||'Không có XML mới để tải.';
+  run.status=[confirmed,pending].filter(Boolean).join(' ')||'Không có XML mới cần khôi phục trên thiết bị này.';
  },error=>{
   if(!current()){run.status='';return;}
   const denied=error.xmlState==='cloud_denied';
@@ -1556,6 +1556,10 @@ window.WebInvoiceApp={
  getCloudScope:()=>{
   const scope=localSearchScope(currentSearchMst()||govtMst);
   return cloudXmlProduction()&&!cloudXml(scope)?null:scope;
+ },
+ getCloudPurchaseScope:()=>{
+  const scope=localSearchScope(currentSearchMst());
+  return scope.userId&&selectedMode==='mst'&&profileAllowedMsts.includes(scope.mst)&&!sharedAllowedMsts.includes(scope.mst)?scope:null;
  },
  getPeriod:()=>({from:readVnDate('fromDate'),to:readVnDate('toDate')}),
  getIssueDay:invoiceIssueDay,getSignedDay:invoiceSignedDay,

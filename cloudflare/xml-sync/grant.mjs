@@ -73,7 +73,7 @@ export async function authorize(req,env,fetcher=fetch,now=Date.now()){
    g=await own();
   }
   const provisioned=!g&&provisioning&&
-   await provisionPersonal(env.INDEX,user.id,mst,checkPaid?()=>true:verifyPersonal,checkPaid);
+   await provisionPersonal(env.INDEX,user.id,mst,checkPaid?()=>true:verifyPersonal,checkPaid,production&&checkPaid);
   if(provisioned)g=await own();
   const permits=(x,at)=>x&&VAULT.test(x.vault_id)&&Number.isSafeInteger(x.expires_at)&&x.expires_at>at&&(operation==='read'?x.can_read===1:x.can_write===1)&&(!isShared||UUID.test(x.owner_subject)&&UUID.test(x.group_id)&&x.owner_subject!==user.id&&(operation!=='write'||env.CLOUD_SHARED_WRITE_ENABLED==='staging-approved'));
   if(!permits(g,now))return deny();

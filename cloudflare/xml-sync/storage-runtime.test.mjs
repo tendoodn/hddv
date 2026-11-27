@@ -119,11 +119,15 @@ test('production Workerd uses its own paid MST and bindings', async (t) => {
   assert.equal(unenrolled.status,403);
   assert.deepEqual(await unenrolled.json(),{error:'cloud_never_enrolled'});
   assert.deepEqual(await (await request(usage)).json(),{error:'cloud_access_denied'});
+  await db.prepare("INSERT INTO vaults(vault_id,mst,enabled,cap_bytes) VALUES('existing-vault','9876543210',1,1000000000)").run();
   snapshot = {mst, version: 1, expiresAt: Date.now() + 60_000, capBytes: 1_000_000_000};
   const storage = await request(usage);
   assert.equal(storage.status, 200);
   assert.equal(storage.headers.get('X-AutoTax-Cloud-Environment'), 'production');
   assert.deepEqual(await storage.json(), {allocatedBytes: 0, limitBytes: 1_000_000_000, warning: false});
+  assert.equal((await db.prepare('SELECT cap_bytes FROM cloud_budget').first()).cap_bytes,2_000_000_000);
+  assert.equal((await request(usage)).status,200);
+  assert.equal((await db.prepare('SELECT cap_bytes FROM cloud_budget').first()).cap_bytes,2_000_000_000);
   const saved = await request(xmlLookup, {method: 'PUT', body: xml, headers: {'Content-Type': 'application/xml', 'X-Expected-Revision': '0'}});
   assert.equal(saved.status, 201);
   assert.equal((await saved.json()).sha256, sha);

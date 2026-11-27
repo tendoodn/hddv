@@ -41,6 +41,24 @@ test('R2 failure retains reservation; exact retry publishes once and restores ex
  const read=await worker.fetch(new Request('https://fixture/v1/xml?mst='+mst+'&sha256='+result.sha256,{headers:{Authorization:'Bearer fixture'}}),h.env);
  assert.equal(read.status,200);assert.equal(await read.text(),xml);
 });
+test('a SHA read bound to the previous manifest source stops before R2',async t=>{
+ const h=harness(t);
+ const upload=await h.send('PUT','xml',xml,0);
+ assert.equal(upload.status,201);
+ const {sha256}=await upload.json();
+ const request=query=>worker.fetch(new Request('https://fixture/v1/'+query,{headers:{Authorization:'Bearer fixture'}}),h.env);
+ const manifest=await (await request('manifest?mst='+mst+'&latest=1')).json();
+ const read='xml?mst='+mst+'&sha256='+sha256+'&source=';
+ const valid=await request(read+manifest.source);
+ assert.equal(valid.status,200);
+ assert.equal(valid.headers.get('X-XML-Source'),manifest.source);
+ assert.equal(await valid.text(),xml);
+ h.env.XML_BUCKET.get=()=>assert.fail('outdated source accessed R2');
+ const changed=await request(read+'b'.repeat(64));
+ assert.equal(changed.status,409);
+ assert.deepEqual(await changed.json(),{error:'cloud_source_changed'});
+ assert.equal((await request(read+'invalid')).status,400);
+});
 test('revocation after R2 write leaves pending; later authorized exact retry verifies existing bytes',async t=>{
  const h=harness(t);h.state.denyOnCall=2;assert.equal((await h.send('PUT','xml',xml,0)).status,403);
  assert.equal(h.revisions(),0);assert.equal(h.map.size,1);assert.equal(h.state.puts,1);

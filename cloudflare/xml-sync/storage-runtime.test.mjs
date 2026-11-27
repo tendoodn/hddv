@@ -338,6 +338,29 @@ test('workerd storage and grants round trip with local D1/R2', async (t) => {
   await expectJson(await request('xml', { body: paddedDifferently }), 201);
   assert.equal((await expectJson(await request('xml', { query: byIdentity }), 409)).error, 'ambiguous_invoice_identity');
 
+  const reassigned = async (path, options) => request(path, {account: 'unrelated', ...options});
+  const sold = Buffer.from(xml.toString().replace('0987654321', mst).replace('<NMua><MST>0123456789</MST></NMua>', '<NMua/>'));
+  const soldUpload = await expectJson(await reassigned('xml', {body: sold}), 201);
+  assert.equal(JSON.parse(soldUpload.identity).at(-1), '');
+  const beforeSwitch = await expectJson(await reassigned('manifest', {query: '&latest=1'}), 200);
+  const soldSha = '&sha256=' + soldUpload.sha256;
+  const sourceRead = async source => reassigned('xml', {query: soldSha + '&source=' + source});
+  const before = await sourceRead(beforeSwitch.source);
+  assert.equal(before.status, 200);
+  assert.equal(before.headers.get('X-XML-Source'), beforeSwitch.source);
+  assert.deepEqual(Buffer.from(await before.arrayBuffer()), sold);
+  await db.prepare("INSERT INTO vaults(vault_id,mst,enabled,cap_bytes) VALUES('reassigned',?,1,1000000)").bind(mst).run();
+  await db.prepare("UPDATE cloud_grants SET vault_id='reassigned' WHERE subject=? AND mst=?").bind(unrelated, mst).run();
+  await expectJson(await reassigned('xml', {body: sold}), 201);
+  const afterSwitch = await expectJson(await reassigned('manifest', {query: '&latest=1'}), 200);
+  assert.notEqual(afterSwitch.source, beforeSwitch.source);
+  assert.equal(afterSwitch.items[0].sha256, soldUpload.sha256);
+  assert.deepEqual(await expectJson(await sourceRead(beforeSwitch.source), 409), {error: 'cloud_source_changed'});
+  const after = await sourceRead(afterSwitch.source);
+  assert.equal(after.status, 200);
+  assert.equal(after.headers.get('X-XML-Source'), afterSwitch.source);
+  assert.deepEqual(Buffer.from(await after.arrayBuffer()), sold);
+
   const subscriberGrant = () => db.prepare('SELECT * FROM cloud_grants WHERE subject=? AND mst=?').bind(subscriber,mst).first();
   const allocatedVaults = () => db.prepare("SELECT COUNT(*) AS count FROM vaults WHERE vault_id GLOB 'auto-xml-*'").first('count');
   const subscriberUsage = () => request('usage', {account:'subscriber'});

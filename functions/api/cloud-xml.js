@@ -22,6 +22,7 @@ export async function onRequest({request, env}) {
   const mst = url.searchParams.get('mst') || '';
   const identity = url.searchParams.get('identity') || '';
   const sha256 = url.searchParams.get('sha256');
+  const source = url.searchParams.get('source');
   const after = url.searchParams.get('after');
   const view = url.searchParams.get('view');
   const usage = view === 'usage';
@@ -36,6 +37,7 @@ export async function onRequest({request, env}) {
       (catalog && !period) ||
       (after !== null && !catalog && (!manifest || !/^\d{1,16}$/.test(after) || !Number.isSafeInteger(Number(after)))) ||
       (sha256 !== null && (method !== 'GET' || url.searchParams.has('identity') || !/^[a-f0-9]{64}$/.test(sha256))) ||
+      (source !== null && (sha256 === null || !/^[a-f0-9]{64}$/.test(source) || url.searchParams.getAll('source').length !== 1)) ||
       (method === 'GET' && view === null && sha256 === null && (!identity || identity.length > 2048))) {
     return reply('invalid_lookup', 400);
   }
@@ -52,7 +54,10 @@ export async function onRequest({request, env}) {
     } else if (manifest) {
       target.searchParams.set('latest', '1');
       if (after !== null) target.searchParams.set('after', after);
-    } else if (sha256 !== null) target.searchParams.set('sha256', sha256);
+    } else if (sha256 !== null) {
+      target.searchParams.set('sha256', sha256);
+      if (source !== null) target.searchParams.set('source', source);
+    }
     else if (!usage) target.searchParams.set('identity', identity);
   } else {
     const type = request.headers.get('Content-Type') || '';

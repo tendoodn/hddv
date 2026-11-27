@@ -69,26 +69,33 @@
       throw error('Chưa kiểm tra được trạng thái XML Cloud.', 'cloud_unavailable');
     }
   }
-  async function restore(scope, row, current, getSession, parse, expectedSha) {
+  async function restore(scope, row, current, getSession, parse, {sha256: expectedSha, source: expectedSource} = {}) {
     const key = invoiceKey(row, scope.mst);
     const params = new URLSearchParams(expectedSha ?
-      {mst: scope.mst, sha256: expectedSha} : {mst: scope.mst, identity: JSON.stringify(key)});
+      {mst: scope.mst, sha256: expectedSha, source: expectedSource} : {mst: scope.mst, identity: JSON.stringify(key)});
     const response = await request(scope, current, getSession, params, {method: 'GET'});
     if (response.status === 404 && (await response.json().catch(() => null))?.error === 'not_found') {
       checkScope(current);
       return null;
     }
     if (response.status !== 200) {
+      if (expectedSha && response.status === 409 && (await response.json().catch(() => null))?.error === 'cloud_source_changed') {
+        checkScope(current);
+        throw error('Kho XML Cloud đã thay đổi. Vui lòng thử lại.', 'cloud_source_changed', 409);
+      }
       const denied = [401, 403].includes(response.status);
       throw error(denied ? 'Tài khoản chưa có quyền đọc XML Cloud cho MST này.' :
         'Chưa xác minh được XML trên Cloud.', denied ? 'cloud_denied' : 'cloud_unavailable', response.status);
     }
     const sha = response.headers.get('X-XML-SHA256') || '';
     const sequence = response.headers.get('X-XML-Sequence'), source = response.headers.get('X-XML-Source');
-    const versioned = sequence !== null || source !== null;
+    const versioned = !expectedSha && (sequence !== null || source !== null);
+    if (expectedSha && shaPattern.test(source || '') && source !== expectedSource)
+      throw error('Kho XML Cloud đã thay đổi. Vui lòng thử lại.', 'cloud_source_changed');
     if (!shaPattern.test(sha) || (expectedSha && sha !== expectedSha) ||
+        (expectedSha && (!shaPattern.test(source || '') || sequence !== null)) ||
         (versioned && (!/^[1-9]\d{0,15}$/.test(sequence || '') || !Number.isSafeInteger(Number(sequence)) ||
-          !shaPattern.test(source || '') || expectedSha)) ||
+          !shaPattern.test(source || ''))) ||
         !/^application\/xml(?:;|$)/i.test(response.headers.get('Content-Type') || '')) {
       throw error('Cloud trả thông tin kiểm tra XML không hợp lệ.', 'cloud_integrity');
     }
@@ -207,7 +214,7 @@
       checkScope(current);
       const version=cached?.diagnostics;
       if (version?.cloudSource===page.source && version.cloudSeq===seq && version.cloudSha256===sha256) continue;
-      const detail = await restore(scope, row, current, getSession, parse, sha256);
+      const detail = await restore(scope, row, current, getSession, parse, {sha256, source: page.source});
       checkScope(current);
       if (detail) Object.assign(detail.diagnostics, {cloudSeq: seq, cloudSource: page.source});
       if (!detail || !await cache.put(scope, row, detail, checkpoint))

@@ -134,6 +134,11 @@ async function handle(req,env,url,path){
   if(!await admitResource(env,resourceKind))throw failure('cloud_resource_budget',429);
   if(!validMst)throw failure('invalid_mst',400);
   if(!operation)throw failure('not_found',404);
+  const hash=url.searchParams.get('sha256'),requestedIdentity=url.searchParams.get('identity');
+  const expectedSource=url.searchParams.get('source');
+  if(expectedSource!==null&&(operation!=='read'||path!=='/v1/xml'||requestedIdentity!==null||
+    !/^[a-f0-9]{64}$/.test(hash||'')||!/^[a-f0-9]{64}$/.test(expectedSource)||url.searchParams.getAll('source').length!==1))
+   throw failure('invalid_xml_source',400);
   const period=catalog?parseCatalogQuery(url.searchParams):null;
   if(catalog&&!period)throw failure('invalid_catalog_query',400);
   const g=await grant(env,req,mst,operation),v=await vault(env,g,mst);
@@ -165,7 +170,8 @@ async function handle(req,env,url,path){
    const items=result.results.slice(0,limit);
    return json({items,next:items.at(-1)?.seq??Number(after),more:result.results.length>limit,...(latest?{source:await source()}:{})});
   }
-  const hash=url.searchParams.get('sha256'),requestedIdentity=url.searchParams.get('identity');
+  const boundSource=expectedSource===null?null:await source();
+  if(boundSource!==expectedSource)throw failure('cloud_source_changed',409);
   let o;
   if(requestedIdentity!==null){
    if(hash!==null)throw failure('ambiguous_xml_lookup',400);
@@ -181,7 +187,10 @@ async function handle(req,env,url,path){
   }else{
    if(!/^[a-f0-9]{64}$/.test(hash||''))throw failure('invalid_hash',400);
    o=await stmt(env,"SELECT o.sha256,o.object_key,o.raw_bytes FROM objects o WHERE o.vault_id=? AND o.mst=? AND o.sha256=? AND o.state='ready' AND EXISTS(SELECT 1 FROM revisions r WHERE r.vault_id=o.vault_id AND r.mst=o.mst AND r.sha256=o.sha256)",g.vaultId,mst,hash).first();
-   if(!o)throw failure('not_found',404);
+   if(!o){
+    if(boundSource)await verifyReadGrant();
+    throw failure('not_found',404);
+   }
   }
   const stored=await env.XML_BUCKET.get(o.object_key);if(!stored)throw failure('object_missing_reconcile',503);
   const bytes=await bounded(stored.body.pipeThrough(new DecompressionStream('gzip')),MAX_XML_BYTES);
@@ -192,7 +201,7 @@ async function handle(req,env,url,path){
    if(!Number.isSafeInteger(o.seq)||o.seq<1)throw failure('integrity_failure',503);
    headers['X-XML-Sequence']=String(o.seq);
    headers['X-XML-Source']=await source();
-  }
+  }else if(boundSource)headers['X-XML-Source']=boundSource;
   return new Response(bytes,{headers});
  }catch(e){return json({error:e.status?e.message:'cloud_unavailable'},e.status||503)}
 }

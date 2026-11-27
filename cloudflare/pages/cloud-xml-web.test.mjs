@@ -355,7 +355,10 @@ test('login readiness restores originals without a Tax session and preserves exa
   const f = fixture({respond(url) {
     const params = new URL(url, 'https://preview.invalid').searchParams;
     urls.push(Object.fromEntries(params));
-    return params.get('view') === 'manifest' ? manifestPage() : cloudHit();
+    if(params.get('view')==='manifest')return manifestPage();
+    const response=cloudHit();
+    response.headers.set('X-XML-Source',manifestSource);
+    return response;
   }});
   f.context.govtToken = '';
   const cache = f.context.window.AutoTaxInvoiceCache;
@@ -369,7 +372,7 @@ test('login readiness restores originals without a Tax session and preserves exa
   f.api.warmCloudXml();
   f.api.warmCloudXml();
   await f.api.restoreFlight;
-  assert.deepEqual(urls, [{mst: scope.mst, view: 'manifest', after: '0'}, {mst: scope.mst, sha256: digest}]);
+  assert.deepEqual(urls, [{mst: scope.mst, view: 'manifest', after: '0'}, {mst: scope.mst, sha256: digest, source: manifestSource}]);
   assert.deepEqual(f.calls, ['GET', 'GET']);
   assert.deepEqual(cursors, [[scope, {after: 10, source: manifestSource}]]);
   assert.equal(f.saved.length, 1);
@@ -412,7 +415,9 @@ test('a changed vault restarts its manifest and a mismatched XML hash cannot adv
     const p = new URL(url, 'https://preview.invalid').searchParams;
     if (p.get('after') === '50') return Response.json({items: [], next: 50, more: false, source: manifestSource});
     if (p.has('after')) return manifestPage({...manifestEntry, sha256: '2'.repeat(64)});
-    return cloudHit();
+    const response=cloudHit();
+    response.headers.set('X-XML-Source',manifestSource);
+    return response;
   }});
   const cache = f.context.window.AutoTaxInvoiceCache;
   cache.getCloudCursor = async () => ({after: 50, source: '3'.repeat(64)});
@@ -424,6 +429,25 @@ test('a changed vault restarts its manifest and a mismatched XML hash cannot adv
   assert.equal(f.saved.length, 0);
 });
 
+test('background SHA recovery requires the manifest source even for matching XML bytes', async () => {
+  const unrelated=cloudHit();
+  unrelated.headers.set('X-XML-Source','b'.repeat(64));
+  const changed=Response.json({error:'cloud_source_changed'},{status:409});
+  for(const [response,xmlState] of [[cloudHit(),'cloud_integrity'],[unrelated,'cloud_source_changed'],[changed,'cloud_source_changed']]){
+    const f=fixture({respond(url){
+      const params=new URL(url,'https://preview.invalid').searchParams;
+      return params.get('view')==='manifest'?manifestPage():response;
+    }});
+    const cache=f.context.window.AutoTaxInvoiceCache;
+    cache.getCloudCursor=async()=>null;
+    cache.putCloudCursor=async()=>assert.fail('unverified source advanced the cursor');
+    await assert.rejects(f.context.window.AutoTaxCloudXml.recover(scope,()=>true,stagingSession,cache,f.context.HDDT.invoiceFromXml),
+      {xmlState});
+    assert.equal(f.saved.length,0);
+    assert.deepEqual(f.calls,['GET','GET']);
+  }
+});
+
 test('Pages forwards only bounded latest manifest and scoped SHA reads', async () => {
   const origin = 'https://preview.invalid', calls = [];
   const env = {CLOUD_XML_WEB_ENABLED: 'staging-approved', CLOUD_XML_WEB_ORIGIN: origin,
@@ -432,12 +456,16 @@ test('Pages forwards only bounded latest manifest and scoped SHA reads', async (
     {headers: {Authorization: 'Bearer fixture-token'}});
   assert.equal((await onRequest({request: request('view=manifest&after=9'), env})).status, 200);
   assert.equal((await onRequest({request: request('sha256=' + digest), env})).status, 200);
+  assert.equal((await onRequest({request: request('sha256=' + digest + '&source=' + manifestSource), env})).status, 200);
   for (const invalid of ['view=manifest&after=-1', 'view=manifest&after=9007199254740992',
-    'view=usage&after=0', 'view=manifest&sha256=' + digest, 'sha256=' + digest + '&identity=both'])
+    'view=usage&after=0', 'view=manifest&sha256=' + digest, 'sha256=' + digest + '&identity=both',
+    'identity=fixture&source=' + manifestSource, 'sha256=' + digest + '&source=bad',
+    'sha256=' + digest + '&source=' + manifestSource + '&source=' + manifestSource])
     assert.equal((await onRequest({request: request(invalid), env})).status, 400);
   assert.deepEqual(calls, [
     'https://internal/v1/manifest?mst=' + scope.mst + '&latest=1&after=9',
     'https://internal/v1/xml?mst=' + scope.mst + '&sha256=' + digest,
+    'https://internal/v1/xml?mst=' + scope.mst + '&sha256=' + digest + '&source=' + manifestSource,
   ]);
 });
 

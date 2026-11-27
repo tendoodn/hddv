@@ -1,5 +1,9 @@
 # Nhật ký AutoTax Cloud XML
 
+## 2026-11-27 · Xác nhận khôi phục và tải lại trên hai thiết bị thật
+
+- Staging dùng một XML giả lập với quyền chỉ đọc. Máy tính và điện thoại đều xác nhận khôi phục, tải lại dùng bản đã lưu và một thiết bị báo thiếu quyền sau thu hồi. Đã đóng pilot, đưa hạn mức về 0 và dọn fixture. Phiên ghi bằng chứng và tài liệu nghiệm thu. [Checkpoint](CHECKPOINT.md) · [Kết quả thử](TEST-RESULTS.md)
+
 ## 2026-11-27 · Thử lại khi ngắt giữa dữ liệu XML hoặc manifest
 
 - Web phân biệt phản hồi bị ngắt giữa chừng với nội dung sai. Khi có mạng lại, Web giữ XML đã xác minh, chỉ tải XML còn thiếu và cập nhật con trỏ khi hoàn tất trang. [Commit mã](https://github.com/tendoodn/hddv/commit/3c240d7bc29a11e085bdc170e50e6ee2f31ef651) · [Kết quả thử](TEST-RESULTS.md)

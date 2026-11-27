@@ -2,6 +2,34 @@
 
 Cập nhật cuối mỗi phiên phát triển: đã làm gì, đang vướng gì, bước tiếp theo, kết quả kiểm thử và commit đã xác nhận trên remote.
 
+## Phiên 2026-11-27 (4) — Chữ ký đối chiếu theo người dùng, PDF ≤ 600 KB, thẻ PDF nhanh
+
+### Trạng thái: chờ merge + nghiệm thu production (chưa GO cho phần mới)
+Nhánh `feat/tp-signature-pdf-nhanh`, commit mã đã kiểm thử `847c6e6a689b272a66f7492041ca39560688aacb` (nhánh gồm cả commit PR #165). Merge vào `main` sẽ tự build `tp-office-origin` (watch paths mới bao gồm `docs/tp/*`, `docs/pdf/*`, `functions/tp/*`, `cloudflare/tp-standalone/*`, `cloudflare/pages/build.mjs`).
+
+### Đã làm
+- Cloudflare (tài khoản AutoTax): gateway `tp-office-gateway` đã triển khai bản `gateway.mjs` mới (phiên bản `d34fa9ad`), `/tp/vendor/*` trả `public, max-age=31536000, immutable`, mọi đường TP khác vẫn `no-store` (đã kiểm tra trên production).
+- Cloudflare (tài khoản TP): watch paths `tp-office-origin` đổi từ `*` sang 5 đường ở trên.
+- Cài đặt hồ sơ: chữ ký đối chiếu riêng từng thành viên (R2 `profile/<user id>/signature`, chỉ chính chủ đọc/thay/xóa). Hộp thoại xuất PDF có ô “Gắn chữ ký đối chiếu của tôi”; chỉ khi tích mới gắn, đúng vị trí `/pdf`.
+- PDF đối chiếu ≤ 600 KB: JPEG theo bậc chất lượng/độ phân giải, QR phải đọc lại trùng mã gốc; trang văn bản giữ 150 dpi bằng bảng màu/xám 4 bit không mất dữ liệu.
+- Thẻ PDF nhanh: `/tp/pdf-nhanh/` tạo lại từ `docs/pdf/index.html` mỗi lần build, kế thừa toàn bộ `/pdf`; thêm OpenCV (tự nắn thẳng, chỉnh góc, hoàn tác), tên tệp từ QR, chữ ký của thành viên, thư viện tự host (pdf-lib 1.17.1 thêm vào `docs/tp/vendor`, SHA-256 trùng bản jsDelivr mà `/pdf` dùng).
+
+### Kết quả kiểm thử (commit `847c6e6a`)
+| Bộ kiểm thử | Kết quả |
+|---|---|
+| `node tests/tp-scanner/browser.test.mjs .cloudflare-pages-dist <fixtures>` (Chrome, CSP production) | 104/104 |
+| `TP_TARGET=origin node tests/tp-scanner/browser.test.mjs cloudflare/tp-standalone/dist <fixtures>` (Worker TP thật + giao diện TP với Supabase giả lập) | 110/110 |
+| `tp-office.test.mjs` + `build.test.mjs` + `standalone.test.mjs` | 83/83 |
+| Dung lượng (dữ liệu giả) | CCCD 542 KB / 407 KB (có chữ ký); GPKD PDF 3 trang 519 KB ở 150 dpi; GPKD ảnh chụp 432 KB; PDF nhanh CCCD 222 KB |
+
+### Đang vướng
+- Merge vào `main` cần chủ dự án xác nhận (lệnh merge tự động bị chặn).
+- Nghiệm thu thật sau deploy: tải chữ ký ở Cài đặt hồ sơ, xuất CCCD/GPKD có/không chữ ký, thẻ PDF nhanh.
+
+### Bước tiếp theo
+1. Merge PR tính năng → kiểm tra Workers Build → nghiệm thu `tracuuhoadon.top/tp` bằng hồ sơ QA giả.
+2. Thử ảnh CCCD thật trên điện thoại.
+
 ## Phiên 2026-11-27 (3) — Nghiệm thu trên production
 
 ### Trạng thái: GO (chức năng), còn 1 việc hiệu năng

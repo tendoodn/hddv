@@ -1,5 +1,9 @@
 # Nhật ký AutoTax Cloud XML
 
+## 2026-11-27 · Ngân sách kiểm quyền MST riêng cho Web XML
+
+- Thêm một lượt kiểm lịch sử Cloud mỗi lô Web production. Kiểm quyền dùng giới hạn D1 riêng, giữ lượt tra cứu thường ngay cả khi hạn mức XML bằng 0. [Checkpoint](CHECKPOINT.md) · [Kết quả thử](TEST-RESULTS.md)
+
 ## 2026-11-27 · Xác minh MST chưa từng có Cloud trong ứng viên production
 
 - Thêm cờ build production mặc định tắt và kiểm lịch sử Cloud ở Supabase/D1 để Web giữ tra cứu thường đúng phạm vi. [Kết quả thử](TEST-RESULTS.md)

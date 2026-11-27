@@ -1,5 +1,16 @@
 # AutoTax Cloud XML Sync checkpoint
 
+## 2026-11-27 19:45 · Kiểm quyền Cloud một lần trước khi tra theo lô · Asia/Ho_Chi_Minh
+
+- Mã `7e2131f6dc279410b6cdef19e55cd0cef4a96ee5` tại `tendoodn/hddv:feature/cloud-xml-sync` thêm GET eligibility chỉ cho cấu hình production. Grant xác minh phiên, snapshot Supabase và lịch sử trong D1. Web chỉ dùng kết quả chưa từng có Cloud trong lượt tra hiện tại, vẫn kiểm tra IndexedDB và phiên Thuế. D1 giữ hạn mức kiểm quyền theo ngày UTC riêng, mặc định 0. Lượt kiểm quyền không tiêu hạn mức XML hoặc đọc R2. [Mã](https://github.com/tendoodn/hddv/commit/7e2131f6dc279410b6cdef19e55cd0cef4a96ee5)
+- Cục bộ qua 147 ca Web/PDF, 77 ca Worker JavaScript, 9 ca SQLite và 3 ca Workerd. D1 staging đã áp dụng migration 011 và đọc lại hạn mức/đếm bằng 0. Preview `ffb9557d-9d6b-44e3-8613-048160a347c9` thành công đúng SHA, runtime tắt, HTTP 302 trước Access. GitHub Actions có 0 lượt chạy. [Kết quả thử](TEST-RESULTS.md) · [Preview](https://ffb9557d.autotax-xml-staging.pages.dev/) · [Check Pages](https://github.com/tendoodn/hddv/runs/140487486274)
+
+### Prompt bàn giao
+
+Tiếp tục Web/XML trên `tendoodn/hddv:feature/cloud-xml-sync`, mã `7e2131f6dc279410b6cdef19e55cd0cef4a96ee5`. Đọc HEAD, AGENTS.md nếu có, checkpoint, điều kiện phát hành, kết quả test và receipt `SESSION-20261127T114500Z-XML-PREFLIGHT` ở `tendoodn/backup:ai-memory-sync`. Nhánh Tendoo tham khảo `tendoodn/hddv:feat/autotax-r85-tendoo-cloud` ở `358f6ad17dfa79b6edea7e8b4c5246ee6e299522`; Add-on `tendoodn/tax:feat/autotax-r85-tendoo-cloud` ở `a3931381b923ed6eff18e6bcec24e226bd3251e0`.
+
+Staging có Pages qua Access, Worker sync/grants/validator, R2 riêng tư `autotax-xml-staging`, D1 migration 011, Supabase staging `vzunqerkttcctnxzmfot`. Preview chỉ kiểm build. Tuyến mới chỉ chấp nhận cấu hình production, nên cần môi trường staging bảo vệ để thử đúng hợp đồng với dữ liệu giả lập, ngân sách nhỏ và cờ riêng. Xác nhận MST chưa có Cloud vẫn tra cứu khi quota XML cạn; hết hạn, thu hồi và lỗi dịch vụ giữ chặn tải Thuế. Hoàn tất kiểm thử live và ca thiết bị thật còn chờ trước khi phát hành. Giữ cờ mặc định tắt, tách R2, D1 và IndexedDB theo phạm vi, giữ PDF và checkout độc lập. Đọc remote trước push thường, kiểm check đúng SHA và lưu bằng chứng. Web trước Add-on và Tendoo.
+
 ## 2026-11-27 18:43 · Phân tuyến tra cứu theo lịch sử Cloud của MST · Asia/Ho_Chi_Minh
 
 - Mã đã thử `e321a16389b1a7ad6ee3bcb450d243640f57748f` tại `tendoodn/hddv:feature/cloud-xml-sync`. Thêm cờ build production riêng, mặc định tắt. Supabase xác minh phiên trước khi trả trạng thái chưa từng có Cloud; Worker kiểm tra thêm lịch sử D1 cùng tài khoản/MST. Với tra cứu XML theo định danh, Web giữ luồng Thuế khi nhận đúng trạng thái này, IndexedDB đã xác nhận thiếu và phiên Thuế vẫn đúng phạm vi. XML nhận được từ luồng này giữ cục bộ. Thu hồi, hết hạn, lỗi Cloud và chuyển tài khoản không đủ điều kiện đi sang Thuế. [Commit mã](https://github.com/tendoodn/hddv/commit/e321a16389b1a7ad6ee3bcb450d243640f57748f)

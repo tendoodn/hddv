@@ -1,5 +1,11 @@
 # Kết quả thử AutoTax Cloud XML
 
+## 2026-11-27 19:45 · Kiểm quyền MST độc lập với hạn mức XML · Asia/Ho_Chi_Minh
+
+- Node trên Codex Cloud tại SHA `7e2131f6dc279410b6cdef19e55cd0cef4a96ee5`. `node --test --test-isolation=none supabase/functions/autotax-username-login/index.test.mjs cloudflare/pages/{build,cloud-xml-web,payment-polling,pdf-source,sold-xml-hkd-regression}.test.mjs` đạt 147/147. Lô ba hóa đơn giả lập dùng một GET kiểm quyền, ba lượt Thuế giả lập cho ba XML thiếu, không đi qua tải XML Cloud. `bash cloudflare/xml-sync/verify-local.sh` đạt 77/77 JavaScript và 9/9 SQLite, gồm trần đồng thời và chuyển ngày UTC.
+- `NODE_PATH=/workspace/autotax-runtime-validation/node_modules node --experimental-transform-types --test --test-isolation=none cloudflare/xml-sync/storage-runtime.test.mjs` đạt 3/3. Workerd xác nhận kiểm quyền vẫn hoạt động khi hạn mức tổng XML bằng 0, không tạo hàng trong bộ đếm XML. Lịch sử D1 vẫn chặn đường chưa từng có Cloud. Bản build production mặc định, bản có cờ production và bản staging có khóa giả lập đều qua.
+- D1 staging đọc thấy migration 011 và `max_checks=0, checks=0`. Pages preview `ffb9557d-9d6b-44e3-8613-048160a347c9` ở đúng SHA báo success, runtime tắt và HEAD trả 302 qua Access. GitHub Actions có 0 lượt chạy. Tuyến mới chưa chạy live vì chỉ phục vụ cấu hình production. [Check Pages](https://github.com/tendoodn/hddv/runs/140487486274) · [Preview](https://ffb9557d.autotax-xml-staging.pages.dev/)
+
 ## 2026-11-27 18:43 · Điều kiện Cloud theo MST production · Asia/Ho_Chi_Minh
 
 - `node --test --test-isolation=none supabase/functions/autotax-username-login/index.test.mjs cloudflare/pages/{build,cloud-xml-web,payment-polling,pdf-source,sold-xml-hkd-regression}.test.mjs` đạt 146/146. `bash cloudflare/xml-sync/verify-local.sh` đạt 76/76 JavaScript và 9/9 SQLite. `NODE_PATH=/workspace/autotax-runtime-validation/node_modules node --experimental-transform-types --test --test-isolation=none cloudflare/xml-sync/storage-runtime.test.mjs` đạt 3/3 với D1/R2 cục bộ.

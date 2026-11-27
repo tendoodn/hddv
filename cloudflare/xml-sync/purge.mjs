@@ -1,10 +1,12 @@
 // Owner rule (27/11/2026): Cloud data of an MST is deleted 7 days after its grant is
 // revoked or the profile is removed. Supabase records the schedule
 // (autotax_cloud_private.mst_grace); this module performs the physical deletion.
-// Every step is idempotent and bounded; a re-granted MST is never deleted because
-// the due list is re-checked by the RPC at claim time.
+// The due-list RPC is not a durable purge claim. Keep physical purge disabled
+// until the re-grant and in-flight upload races are fenced across Supabase/D1/R2.
 import {cloudDeployment} from './deployment.mjs';
-export const PURGE_BATCH=10, R2_DELETE_BATCH=500;
+// The largest DELETE statement binds four scope parameters plus the object keys.
+// D1 supports at most 100 SQL variables, so each batch is capped at 96.
+export const PURGE_BATCH=10, R2_DELETE_BATCH=96;
 
 async function rpc(env,name,body){
  const deployment=cloudDeployment(env.CLOUD_ENVIRONMENT);

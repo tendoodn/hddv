@@ -156,12 +156,13 @@ async function restoreLatestLocalResults(force=false){
   ?' Đã đối chiếu danh sách với cổng Thuế lúc '+new Intl.DateTimeFormat('vi-VN',{
    dateStyle:'short',timeStyle:'short',timeZone:'Asia/Ho_Chi_Minh',
   }).format(verifiedAt)+'.':'';
+ resultsOrigin={kind:'saved',key:savedPeriodKey(scope,query.from||'',query.to||'',Array.isArray(query.kinds)&&query.kinds.length?query.kinds:selected('kind'))};
  show('Đã khôi phục '+rows.length+' hóa đơn từ bộ nhớ cục bộ.'+checked+' Bấm Tra Cứu để cập nhật dữ liệu mới.',true);
  return true;
 }
 const show=(msg,ok=false)=>{
  const box=$('notice'),cached=$('localCacheRecoveryLine');
- if(cached&&/^Đã khôi phục \d+ hóa đơn từ bộ nhớ cục bộ/.test(String(msg||''))){
+ if(cached&&/^(?:Đã khôi phục \d+ hóa đơn từ bộ nhớ cục bộ|Hóa đơn đã lưu:)/.test(String(msg||''))){
   cached.textContent=String(msg).replace(/\s+/g,' ').trim();cached.hidden=false;
   box.hidden=true;box.textContent='';return;
  }
@@ -964,6 +965,7 @@ async function search(e,{forceXml=false}={}){
    await assignAutoMstName(mst,nameFromMatchedInvoices(rows,mst),
     'tên người mua/người bán khớp MST trên hóa đơn');
   searchedBothKinds=cacheQuery.kinds.includes('purchase')&&cacheQuery.kinds.includes('sold');
+  resultsOrigin={kind:'live',key:savedPeriodKey(cacheScope,start,end,cacheQuery.kinds)};
   if(window.WebResults?.finish)window.WebResults.finish(rows,result.skipped||[]);
   else renderResults(rows,result.skipped||[]);
   const verifiedAt=Date.now();
@@ -1072,6 +1074,95 @@ function initCloudXmlSource(){
  window.addEventListener('online',()=>warmCloudXml(true));
  refresh();
 }
+// CLOUD-WEB-BEFORE-R138 — saved invoices for the selected period.
+// 0 Tax-portal requests, no quota use, no Tax password/CAPTCHA. Live search stays on "Tìm kiếm".
+let resultsOrigin={kind:'',key:''},savedPeriodSeq=0,savedPeriodTimer=0;
+const savedPeriodKey=(scope,from,to,kinds)=>JSON.stringify([scope.userId,scope.mst,from,to,[...kinds].sort(),selectedMode]);
+const vnStamp=ms=>new Intl.DateTimeFormat('vi-VN',{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Ho_Chi_Minh'}).format(ms);
+function scheduleSavedPeriod(reason){
+ if(typeof setTimeout!=='function'||typeof clearTimeout!=='function')return;
+ clearTimeout(savedPeriodTimer);
+ const seq=++savedPeriodSeq;
+ savedPeriodTimer=setTimeout(()=>{void showSavedPeriod(reason,seq).catch(error=>
+  console.warn('Chưa mở được hóa đơn đã lưu theo kỳ:',error?.message))},220);
+}
+async function showSavedPeriod(reason='period',seq=++savedPeriodSeq){
+ const cache=window.AutoTaxInvoiceCache;
+ if(busy||!account?.id||!cache?.listSavedPeriod||!paidReady())return false;
+ const scope=localSearchScope(currentSearchMst()),{mst,userId}=scope;
+ const from=readVnDate('fromDate'),to=readVnDate('toDate'),kinds=selected('kind'),mode=selectedMode;
+ if(!/^(?:\d{10}|\d{12}|\d{13})$/.test(mst)||!from||!to||from>to||!kinds.length)return false;
+ const key=savedPeriodKey(scope,from,to,kinds);
+ // Never replace the table of a live search for the same scope and period.
+ if(resultsOrigin.kind==='live'&&resultsOrigin.key===key)return false;
+ if(reason==='cloud'&&!(resultsOrigin.kind==='saved'&&resultsOrigin.key===key))return false;
+ const epoch=detailEpoch,started=performance.now();
+ const current=()=>seq===savedPeriodSeq&&!busy&&account?.id===userId&&currentSearchMst()===mst&&
+  readVnDate('fromDate')===from&&readVnDate('toDate')===to&&selectedMode===mode&&
+  savedPeriodKey(localSearchScope(mst),from,to,selected('kind'))===key&&detailEpoch===epoch;
+ const saved=await cache.listSavedPeriod(scope,{from,to,kinds,mode});
+ if(!current())return false;
+ if(!saved){show('Bộ nhớ trên trình duyệt này không khả dụng. Bấm Tìm kiếm để lấy danh sách từ cổng Thuế.');return false;}
+ ++detailEpoch;pendingDetails.clear();details.clear();
+ rows=saved.rows.map(r=>({...r}));
+ searchedBothKinds=kinds.includes('purchase')&&kinds.includes('sold');
+ resultsOrigin={kind:'saved',key};
+ if(window.WebResults?.finish)window.WebResults.finish(rows,[]);else renderResults(rows,[]);
+ const range=vn(from)+' – '+vn(to);
+ const parts=[];
+ if(!rows.length)parts.push('Hóa đơn đã lưu: chưa có hóa đơn nào cho kỳ '+range+' trên thiết bị này.');
+ else parts.push('Hóa đơn đã lưu: '+rows.length+' hóa đơn kỳ '+range+'.');
+ if(saved.xmlOnlyCount)parts.push(saved.xmlOnlyCount+' hóa đơn chỉ có XML đã lưu'+(saved.cloudCount?' ('+saved.cloudCount+' từ Cloud)':'')+'.');
+ if(saved.verifiedAt)parts.push('Đã đối chiếu danh sách với cổng Thuế lúc '+vnStamp(saved.verifiedAt)+'.');
+ else if(rows.length)parts.push('Đây là phần đã lưu, có thể chưa đủ cả kỳ.');
+ parts.push('Bấm Tìm kiếm để lấy danh sách mới từ cổng Thuế.');
+ show(parts.join(' '),true);
+ window.AutoTaxSavedPeriodTiming={reason,ms:Math.round(performance.now()-started),rows:rows.length,taxRequests:0};
+ // The epoch change cancels an older restore run; start a fresh one for this scope.
+ if(cloudRestoreRun&&reason!=='cloud')cloudRestoreRun=null;
+ warmCloudXml();
+ return true;
+}
+// Real Cloud XML entitlement per MST (read-only RPC). Unknown is never shown as "synced".
+window.AutoTaxCloudStatus=(()=>{
+ const cache=new Map(),TTL=5*60000,ERROR_TTL=60000;let inflight=null,owner='',missingRpc=false;
+ const fresh=entry=>entry&&Date.now()-entry.at<(entry.state==='unknown'?ERROR_TTL:TTL);
+ const reset=()=>{if(owner!==(account?.id||'')){cache.clear();owner=account?.id||'';missingRpc=false;}};
+ function peek(mst){reset();return cache.get(mst)||null;}
+ async function viaSnapshot(msts){
+  const out=[];
+  for(const mst of msts){
+   const {data,error}=await client.rpc('autotax_cloud_paid_snapshot_v1',{p_mst:mst});
+   out.push(error?{mst,state:'unknown'}:data?.state==='never_enrolled'?{mst,state:'never_enrolled'}:
+    data?.mst===mst&&Number.isSafeInteger(data.expiresAt)?{mst,state:'active',expiresAt:data.expiresAt}:{mst,state:'unavailable'});
+  }
+  return out;
+ }
+ async function request(msts){
+  reset();
+  const userId=account?.id;
+  const wanted=[...new Set(msts)].filter(m=>/^(?:\d{10}|\d{12}|\d{13})$/.test(m)&&!fresh(cache.get(m))).slice(0,20);
+  if(!userId||!client||!wanted.length||inflight)return;
+  inflight=(async()=>{
+   let list=null;
+   if(!missingRpc){
+    const {data,error}=await client.rpc('autotax_cloud_status_v1',{p_msts:wanted});
+    if(error&&(error.code==='PGRST202'||/autotax_cloud_status_v1/.test(error.message||'')))missingRpc=true;
+    else if(!error&&Array.isArray(data))list=data;
+   }
+   if(!list&&missingRpc)list=await viaSnapshot(wanted.slice(0,10));
+   if(account?.id!==userId)return;
+   const at=Date.now(),seen=new Set();
+   for(const item of Array.isArray(list)?list:[]){
+    if(!wanted.includes(item?.mst))continue;seen.add(item.mst);
+    cache.set(item.mst,{state:String(item.state||'unknown'),expiresAt:Number.isSafeInteger(item.expiresAt)?item.expiresAt:null,at});
+   }
+   for(const mst of wanted)if(!seen.has(mst)&&!(missingRpc&&!list))cache.set(mst,{state:'unknown',expiresAt:null,at});
+  })().catch(()=>{for(const mst of wanted)cache.set(mst,{state:'unknown',expiresAt:null,at:Date.now()});})
+   .finally(()=>{inflight=null;document.dispatchEvent(new CustomEvent('autotax-cloud-status'));});
+ }
+ return Object.freeze({peek,request,clear:()=>cache.clear()});
+})();
 function renderCloudRestoreStatus(scope){
  const label=document.getElementById('cloudXmlRestoreStatus');
  if(!label)return;
@@ -1106,6 +1197,7 @@ function warmCloudXml(reconnected=false){
   if(!current()){run.status='';return;}
   if(!more)run.retryAt=Date.now()+5*60000;
   const confirmed=restored?'Đã xác nhận '+restored+' XML trên thiết bị.':'';
+  if(restored)scheduleSavedPeriod('cloud');
   const pending=more?'Còn XML đang chờ khôi phục.':'';
   run.status=[confirmed,pending].filter(Boolean).join(' ')||'Không có XML mới cần khôi phục trên thiết bị này.';
  },error=>{
@@ -1628,6 +1720,8 @@ function init(){
  const today=new Date();configureVnDates();setVnDate('toDate',dateOnly(today));
  setVnDate('fromDate',dateOnly(new Date(today.getFullYear(),today.getMonth(),1)));
  $('searchForm').addEventListener('submit',search);
+ for(const id of ['fromDate','toDate'])$(id)?.addEventListener('change',()=>scheduleSavedPeriod('period'));
+ for(const el of document.querySelectorAll('input[name="kind"]'))el.addEventListener('change',()=>scheduleSavedPeriod('kind'));
  // MST change restores the same account's latest IndexedDB listing without a new GDT scan.
  let mstChangeSeq=0;
  for(const input of [$('mstFree'),$('mst')].filter(Boolean)){
@@ -1636,10 +1730,11 @@ function init(){
    const wanted=currentSearchMst(),userId=account.id,epoch=detailEpoch,seq=++mstChangeSeq;
    warmCloudXml();
    if(!/^(?:\d{10}|\d{12}|\d{13})$/.test(wanted))return;
-   const restored=await restoreLatestLocalResults(true);
-   if(seq!==mstChangeSeq||currentSearchMst()!==wanted||account?.id!==userId||detailEpoch!==epoch||busy)return;
-   if(!restored){
-    rows=[];details.clear();
+   // Keep the period the user selected; show what is saved for it (0 Tax requests).
+   const shown=paidReady()?await showSavedPeriod('mst'):await restoreLatestLocalResults(true);
+   if(seq!==mstChangeSeq||currentSearchMst()!==wanted||account?.id!==userId||busy)return;
+   if(!shown&&!paidReady()&&detailEpoch===epoch){
+    rows=[];details.clear();resultsOrigin={kind:'',key:''};
     window.WebResults?.resetForSearch?.();
     show('MST '+wanted+' chưa có danh sách hóa đơn lưu cục bộ. Có thể tra cứu khi có phiên Thuế.',false);
    }

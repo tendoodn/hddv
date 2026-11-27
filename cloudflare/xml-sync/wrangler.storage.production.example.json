@@ -6,7 +6,10 @@
   "preview_urls": false,
   "vars": {
     "CLOUD_ENVIRONMENT": "production",
-    "CLOUD_ENABLED": "disabled"
+    "CLOUD_ENABLED": "disabled",
+    "CLOUD_XML_CATALOG_ENABLED": "disabled",
+    "CLOUD_XML_META_ENABLED": "disabled",
+    "CLOUD_PURGE_ENABLED": "disabled"
   },
   "d1_databases": [
     {
@@ -30,5 +33,11 @@
       "binding": "XML_VALIDATOR",
       "service": "autotax-xml-validator-production"
     }
-  ]
+  ],
+  "triggers": {
+    "crons": [
+      "17 3 * * *"
+    ]
+  },
+  "//": "Owner approvals: set CLOUD_XML_CATALOG_ENABLED / CLOUD_XML_META_ENABLED / CLOUD_PURGE_ENABLED to 'production-approved'. Purge also needs secret SUPABASE_SERVICE_ROLE_KEY (wrangler secret put)."
 }

@@ -843,7 +843,7 @@ test('a Cloud-first Web search reuses matching verified local XML and checks eve
   }
 });
 
-test('Pages forwards the bounded catalog on explicit staging only', async () => {
+test('Pages forwards the bounded catalog on staging approval; production is gated by the Worker', async () => {
   const origin='https://preview.invalid';
   const calls=[];
   const env={CLOUD_XML_WEB_ENABLED:'staging-approved',CLOUD_XML_WEB_ORIGIN:origin,
@@ -862,7 +862,23 @@ test('Pages forwards the bounded catalog on explicit staging only', async () => 
   assert.equal((await run(request(origin,'&from=2026-11-01&to=2027-12-31'))).status,400);
   assert.equal((await run(request(origin,'&from=2026-11-01&to=2026-11-30&identity=other'))).status,400);
   assert.deepEqual(await (await run(request(origin))).json(),{items:[],more:false,next:null,coverage:'unknown'});
-  assert.deepEqual(calls,[['https://internal/v1/catalog?mst='+scope.mst+'&from=2026-11-01&to=2026-11-30','GET']]);
+  assert.deepEqual(calls,[
+   ['https://internal/production/v1/catalog?mst='+scope.mst+'&from=2026-11-01&to=2026-11-30','GET'],
+   ['https://internal/v1/catalog?mst='+scope.mst+'&from=2026-11-01&to=2026-11-30','GET']]);
+});
+
+test('Pages forwards invoice metadata as bounded JSON POST only', async () => {
+  const origin='https://preview.invalid',calls=[];
+  const env={CLOUD_XML_WEB_ENABLED:'staging-approved',CLOUD_XML_WEB_ORIGIN:origin,
+    CLOUD_XML_STORAGE:{fetch:async(url,options)=>{calls.push([url,options.method,options.headers.get('Content-Type')]);return Response.json({stored:1})}}};
+  const req=(method,view,type='application/json',body='{"items":[]}')=>new Request(origin+'/api/cloud-xml?view='+view+'&mst='+scope.mst,
+    {method,headers:{Authorization:'Bearer fixture-token','Content-Type':type},body:method==='GET'?undefined:body});
+  const run=r=>onRequest({request:r,env});
+  assert.equal((await run(req('POST','manifest'))).status,405);
+  assert.equal((await run(req('GET','meta'))).status,405);
+  assert.equal((await run(req('POST','meta','application/xml'))).status,415);
+  assert.equal((await run(req('POST','meta'))).status,200);
+  assert.deepEqual(calls,[['https://internal/v1/meta?mst='+scope.mst,'POST','application/json']]);
 });
 
 test('a Tax list counts as verified only after exhaustively reading consistent source pages', async () => {

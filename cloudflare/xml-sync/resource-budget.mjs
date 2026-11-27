@@ -7,7 +7,7 @@ const SQL=`INSERT INTO cloud_resource_usage(utc_month,${fields.join(',')}) SELEC
 const MiB=1024*1024;
 // Each grant can call Auth + rights RPC (at most two); up to two grants per operation.
 // D1 counts are conservative statement allowances, not rows scanned/written.
-const costs={write:[1,4,2,1,21*MiB,64],xml:[1,4,1,0,11*MiB,40],read:[1,4,0,0,0,40],invalid:[1,0,0,0,0,4],maintenance:[1,0,2,1,0,24]};
+const costs={write:[1,4,2,1,21*MiB,64],xml:[1,4,1,0,11*MiB,40],read:[1,4,0,0,0,40],meta:[1,4,0,0,256*1024,8],invalid:[1,0,0,0,0,4],maintenance:[1,0,2,1,0,24]};
 export async function admitResource(env,kind,now=Date.now()){
  const cost=costs[kind];if(!cost||!Number.isFinite(now)||!env.INDEX)throw Error('resource_budget_unavailable');
  const month=new Date(now).toISOString().slice(0,7);

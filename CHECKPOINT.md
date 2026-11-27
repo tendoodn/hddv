@@ -2,6 +2,18 @@
 
 Cập nhật cuối mỗi phiên phát triển: đã làm gì, đang vướng gì, bước tiếp theo, kết quả kiểm thử và commit đã xác nhận trên remote.
 
+## 2026-11-28 — Cloud: lưu trạng thái + ngày ký, catalog production, tác vụ xoá 7 ngày (Claude)
+
+- Đã làm (mã + dữ liệu):
+  - Worker lưu trữ (`cloudflare/xml-sync`): `POST /v1/meta` lưu trạng thái Thuế + ngày ký theo từng hóa đơn (bảng D1 `revision_meta`), trả kèm trong manifest/catalog; catalog theo ngày bật được ở production bằng `CLOUD_XML_CATALOG_ENABLED=production-approved`; cron `scheduled()` điền `issue_day` cho bản cũ và chạy xoá sau 7 ngày (`purge.mjs`, tắt mặc định bằng `CLOUD_PURGE_ENABLED`).
+  - Pages `functions/api/cloud-xml.js`: production chuyển catalog cho Worker tự chặn; thêm `view=meta` (POST JSON ≤128 KB).
+  - Web: sau khi đồng bộ XML lên Cloud, gửi trạng thái + ngày ký (gộp 1,5 s, tối đa 100/lần); máy khác khôi phục từ Cloud thấy trạng thái/ngày ký; dòng "chưa đồng bộ" cũng hiện trạng thái nếu Cloud có. Cache `20261127-cloud-meta`, SW v263/v256.
+  - D1 production: thêm cột `revisions.issue_day`, chỉ mục `vault_issue_dates`, bảng `revision_meta` (chỉ thêm, Worker đang chạy không bị ảnh hưởng).
+  - Supabase staging + production: `autotax_cloud_due_purges_v1`, `autotax_cloud_mark_purged_v1` (chỉ service_role; đã kiểm anon/authenticated không gọi được; hiện 0 MST chờ xoá).
+- Còn vướng: phiên Claude không deploy được Worker (MCP Cloudflare chỉ đọc Worker, shell không ra mạng Cloudflare). Cần Codex hoặc chủ dự án chạy `wrangler deploy` theo `reports/codex-prompt-cloud-worker-deploy.md`. Xoá thật ở production chờ chủ dự án duyệt sau khi thử staging.
+- Kiểm thử: Worker 82/82 (gồm meta, cổng catalog, purge xoá R2 + D1 + vault); Pages cloud-xml-web 59/59 (gồm meta); trình duyệt 4/4 (gồm putMeta). Bộ đầy đủ không phát sinh lỗi mới so với main (lỗi cũ 41+ không đổi).
+- Bước tiếp: deploy Worker staging → production; duyệt bật xoá 7 ngày; R138.
+
 ## 2026-11-27 23:30 — Cloud: ngày ký/trạng thái, ☁, dòng chưa đồng bộ, Đồng bộ ghi đè XML Cloud (Claude)
 
 - PR #179 → main `113d0ca` (mã kiểm thử `a32fff7`), Cloudflare Pages success https://github.com/tendoodn/hddv/runs/140616187917; trang thật phục vụ sw `autotax-root-static-v262-cloud-rowmeta`.

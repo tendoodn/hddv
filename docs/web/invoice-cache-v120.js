@@ -457,8 +457,9 @@ function readScopeXmlRows(db,scope,visit){
      if(alive(rec)&&hasXml(rec.detail)){
       const [kind,form,khmshdon,khhdon,shdon,nbmst,nmmst]=parts.slice(3,10),head=rec.detail.head||{};
       visit({kind,form,khmshdon,khhdon,shdon,nbmst,nmmst,tdlap:head.nlap||'',nbten:head.nbten||'',nmten:head.nmten||'',
-       signedDay:isoDay(head.seller?.time)||isoDay(head.signatureTime)||'',
-       tgtcthue:head.tgtcthue??null,tgtthue:head.tgtthue??null,tgtttbso:head.tgtttbso??null,tthai:'',
+       signedDay:isoDay(head.seller?.time)||isoDay(head.signatureTime)||isoDay(rec.detail?.cloudMeta?.signedDay)||'',
+       tgtcthue:head.tgtcthue??null,tgtthue:head.tgtthue??null,tgtttbso:head.tgtttbso??null,
+       tthai:Number.isInteger(rec.detail?.cloudMeta?.taxStatus)?rec.detail.cloudMeta.taxStatus:'',
        savedSource:rec.detail?.diagnostics?.xml==='cloud_restored'?'cloud':'xml'});
      }
     }
@@ -500,7 +501,7 @@ async function listSavedPeriod(scope,{from,to,kinds,mode='mst'}={}){
   const key=savedRowKey(row);if(byKey.has(key))return;
   const listed=known.get(key);
   // Keep the XML identity/date; take list-only fields (status, processing) from any saved list.
-  const merged=listed?{...listed,...row,tthai:listed.tthai??row.tthai,ttxly:listed.ttxly,nbten:row.nbten||listed.nbten,
+  const merged=listed?{...listed,...row,tthai:(listed.tthai===''||listed.tthai==null)?row.tthai:listed.tthai,ttxly:listed.ttxly,nbten:row.nbten||listed.nbten,
    tgtcthue:row.tgtcthue??listed.tgtcthue,tgtthue:row.tgtthue??listed.tgtthue,tgtttbso:row.tgtttbso??listed.tgtttbso}:row;
   byKey.set(key,merged);xmlOnlyCount++;if(row.savedSource==='cloud')cloudCount++;
  });

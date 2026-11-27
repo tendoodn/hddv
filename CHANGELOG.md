@@ -2,6 +2,13 @@
 
 Ghi theo phiên phát triển, mới nhất ở trên. Mỗi mục ghi commit đã kiểm thử trên remote.
 
+## 2026-11-28 07:00 — "Chọn" quét nhanh danh sách cổng Thuế + tag đỏ (Claude)
+
+- Theo chủ dự án: bấm "Chọn" → hiện ngay hóa đơn đã lưu (máy/Cloud), rồi quét nhanh **chỉ danh sách** trên cổng Thuế (tối đa 20 giây, không tải XML/chi tiết, không trừ lượt). Hóa đơn chưa lưu chỉ hiện ký hiệu + số, ô người bán "HĐ mới chưa đồng bộ từ TCT. Bấm Tra Cứu để tải lại" và tag đỏ "HĐ lỗi, tải lại" (bấm = Tra cứu cả kỳ). Các ô khác "—".
+- Chỉ quét khi đã có phiên cổng Thuế đúng MST; nếu chưa có, thử đăng nhập im lặng 1 lần/MST/trang (mật khẩu đã lưu + CAPTCHA tự động); MST chưa được cấp quyền thì không quét.
+- Dòng Cloud chưa về máy giữ chữ cũ (không phải hóa đơn mới từ TCT).
+- Kiểm thử: E2E mới `tools/qa/tax-scan-placeholder-e2e.mjs` (3 HĐ trên Thuế, 1 đã lưu → 2 dòng mới, 2 tag đỏ, không lộ tên người bán); E2E Cloud cũ giữ nguyên; Pages + trình duyệt 132/132. Cache `20261128-taxscan`, SW v265/v258.
+
 ## 2026-11-28 13:30 — Cloud: chặn tranh chấp khi xoá sau 7 ngày, gộp PR #182 (Claude)
 
 - Tiếp nhận PR #182 của ChatGPT (giới hạn 100 biến D1): chạy đủ bộ Worker tại nhánh → 86/86 PASS, sau đó bổ sung:

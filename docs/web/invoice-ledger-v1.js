@@ -202,7 +202,9 @@ function render(rows,ctx){
   td(r.khhdon||'—','at-ledger-center').append(link('Tra cứu','issuerPopup',key,'at-ledger-lookup'));
   td(String(r.shdon||'—'),'at-ledger-center').append(link('Xem','previewPdf',key));
   const day=td(date(r),'at-ledger-center');day.append(element('small','Ký: '+signed(r),'at-ledger-sign-day'));if(xmlFailed(api.app()?.peekDetail(r))){const retry=chip('HĐ lỗi, tải lại','#c80029',()=>void rowTask(r,retry,'sync'));day.append(element('br'),retry)}
-  td(r.cloudPlaceholder?r.nbten:(r.nbten||'—')+(r.nbmst?' ('+r.nbmst+')':''),r.cloudPlaceholder?'at-ledger-cloud-unsynced':undefined);
+  const seller=td(r.cloudPlaceholder?r.nbten:(r.nbten||'—')+(r.nbmst?' ('+r.nbmst+')':''),r.cloudPlaceholder?'at-ledger-cloud-unsynced':undefined);
+  // Quick-scan rows (symbol + number only, XML missing): same red tag; it runs "Tra cứu" for the period.
+  if(r.taxPlaceholder){const load=chip('HĐ lỗi, tải lại','#c80029',()=>{if(api.app()?.busy?.())return;document.getElementById('searchBtn')?.click()});seller.append(element('br'),load)}
   const status=td(type(r),'at-ledger-center');const xb=btn('XML','at-ledger-link at-ledger-xml',()=>void xml(r,xb));status.append(xb);if(fromCloud(r)){const cloudMark=element('span','☁','at-ledger-cloud');cloudMark.title='XML lấy từ Cloud';cloudMark.setAttribute('aria-label','XML lấy từ Cloud');status.append(cloudMark)}
   td(money(r.tgtcthue),'at-ledger-num');td(money(r.tgtthue),'at-ledger-num');
   const total=td(money(r.tgtttbso),'at-ledger-num');

@@ -1073,7 +1073,8 @@ function initCloudXmlSource(){
  refresh();
 }
 // CLOUD-WEB-BEFORE-R138 — saved invoices for the selected period.
-// 0 Tax-portal requests, no quota use, no Tax password/CAPTCHA. Live search stays on "Tra cứu".
+// Saved rows first (0 Tax requests); then a quick Tax LIST scan (no XML/detail, no quota)
+// adds invoices not saved yet as symbol + number only. Full detail stays on "Tra cứu".
 let resultsOrigin={kind:'',key:''},savedPeriodSeq=0,savedPeriodTimer=0;
 const savedPeriodKey=(scope,from,to,kinds)=>JSON.stringify([scope.userId,scope.mst,from,to,[...kinds].sort(),selectedMode]);
 const vnStamp=ms=>new Intl.DateTimeFormat('vi-VN',{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Ho_Chi_Minh'}).format(ms);
@@ -1119,7 +1120,8 @@ async function showSavedPeriod(reason='period',seq=++savedPeriodSeq){
  const shownEpoch=detailEpoch,shownSeq=seq;
  const stillShown=()=>shownSeq===savedPeriodSeq&&!busy&&detailEpoch===shownEpoch&&account?.id===userId&&currentSearchMst()===mst&&
   readVnDate('fromDate')===from&&readVnDate('toDate')===to&&resultsOrigin.kind==='saved'&&resultsOrigin.key===key;
- void addCloudPlaceholders(scope,{from,to,kinds},stillShown).catch(()=>{});
+ void addCloudPlaceholders(scope,{from,to,kinds},stillShown)
+  .catch(()=>{}).then(()=>addTaxPlaceholders(scope,{from,to,kinds},stillShown)).catch(()=>{});
  // The epoch change cancels an older restore run; start a fresh one for this scope.
  if(cloudRestoreRun&&reason!=='cloud')cloudRestoreRun=null;
  warmCloudXml();
@@ -1148,6 +1150,48 @@ async function addCloudPlaceholders(scope,{from,to,kinds},current){
  rows=[...rows,...added];
  if(window.WebResults?.finish)window.WebResults.finish(rows,[]);else renderResults(rows,[]);
  show('Hóa đơn đã lưu: '+rows.length+' hóa đơn, trong đó '+added.length+' hóa đơn có trên Cloud nhưng chưa đồng bộ về thiết bị (chỉ có ký hiệu, số). Bấm Tra cứu để tải lại.',true);
+}
+// Owner rule 28/11/2026: "Chọn" quickly scans the Tax portal list for the period (a few seconds,
+// list pages only — no XML, no detail, no quota claim) and shows invoices that are not saved
+// yet with only symbol + number. Details are fetched only by "Tra cứu".
+const TAX_UNSYNCED='HĐ mới chưa đồng bộ từ TCT. Bấm Tra Cứu để tải lại';
+const TAX_SCAN_MS=20000,taxScanSignInTried=new Set();
+const PLACEHOLDER_FIELDS=['kind','form','khmshdon','khhdon','shdon','nbmst','nmmst'];
+async function addTaxPlaceholders(scope,{from,to,kinds},current){
+ const cache=window.AutoTaxInvoiceCache,mst=scope.mst;
+ if(!current()||!cache?.savedRowKey||!window.HDDT?.search||isTracuuOnly())return;
+ if(selectedMode==='mst'&&!profileAllowedMsts.includes(mst)&&!sharedAllowedMsts.includes(mst))return;
+ const forms=selected('form');if(!forms.length)return;
+ const sessionFor=async()=>{const info=await HDDT.getSessionInfo().catch(()=>null);
+  return !!info?.ready&&String(info.mst||'').replace(/\D/g,'')===mst;};
+ if(!await sessionFor()){
+  // One silent sign-in attempt per MST per page (saved password + automatic CAPTCHA).
+  const tryKey=scope.userId+'|'+mst;
+  if(!current()||taxScanSignInTried.has(tryKey)||captchaMode==='manual'||captchaMode==='error')return;
+  taxScanSignInTried.add(tryKey);
+  try{await signIntoTax(mst)}catch{return}
+  if(!current()||!await sessionFor())return;
+ }
+ if(!current())return;
+ const deadline=Date.now()+TAX_SCAN_MS,started=performance.now();
+ const result=await HDDT.search({tuNgay:vn(from),denNgay:vn(to),kinds,forms,
+  shouldStop:()=>!current()||Date.now()>deadline}).catch(()=>null);
+ if(!result?.rows||!current())return;
+ const have=new Set(rows.map(cache.savedRowKey)),added=[];
+ for(const row of result.rows){
+  const key=cache.savedRowKey(row);if(have.has(key))continue;have.add(key);
+  const item={taxPlaceholder:true,cloudPlaceholder:true,nbten:TAX_UNSYNCED};
+  for(const field of PLACEHOLDER_FIELDS)if(row[field]!==undefined)item[field]=row[field];
+  added.push(item);
+ }
+ window.AutoTaxSavedPeriodTiming={...(window.AutoTaxSavedPeriodTiming||{}),taxScanMs:Math.round(performance.now()-started),
+  taxListed:result.rows.length,taxNew:added.length,taxPartial:!!result.stopped||!result.listComplete};
+ if(!added.length||!current())return;
+ rows=[...rows,...added];
+ if(window.WebResults?.finish)window.WebResults.finish(rows,[]);else renderResults(rows,[]);
+ show('Hóa đơn đã lưu: '+(rows.length-added.length)+' hóa đơn. Cổng Thuế có thêm '+added.length+
+  ' hóa đơn mới chưa đồng bộ (chỉ hiện ký hiệu, số). Bấm Tra cứu để tải chi tiết.'+
+  (result.stopped||!result.listComplete?' Danh sách quét nhanh có thể chưa đủ.':''),true);
 }
 // Real Cloud XML entitlement per MST (read-only RPC). Unknown is never shown as "synced".
 window.AutoTaxCloudStatus=window.AutoTaxCloudStatus||(()=>{

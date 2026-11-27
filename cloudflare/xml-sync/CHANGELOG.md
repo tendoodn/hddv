@@ -1,5 +1,9 @@
 # Nhật ký AutoTax Cloud XML
 
+## 2026-11-27 · Kiểm tra ứng viên phát hành Web với main đang chạy
+
+- Diễn tập tích hợp và build cục bộ trên main production hiện hành. Ghi các phần còn thiếu để kích hoạt Web XML, gồm cấu hình build, RPC quyền Cloud theo MST và binding Pages/Worker production. [Checkpoint](CHECKPOINT.md) · [Kết quả thử](TEST-RESULTS.md)
+
 ## 2026-11-27 · Xác nhận khôi phục và tải lại trên hai thiết bị thật
 
 - Staging dùng một XML giả lập với quyền chỉ đọc. Máy tính và điện thoại đều xác nhận khôi phục, tải lại dùng bản đã lưu và một thiết bị báo thiếu quyền sau thu hồi. Đã đóng pilot, đưa hạn mức về 0 và dọn fixture. Phiên ghi bằng chứng và tài liệu nghiệm thu. [Checkpoint](CHECKPOINT.md) · [Kết quả thử](TEST-RESULTS.md)

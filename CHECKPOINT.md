@@ -2,6 +2,13 @@
 
 Cập nhật cuối mỗi phiên phát triển: đã làm gì, đang vướng gì, bước tiếp theo, kết quả kiểm thử và commit đã xác nhận trên remote.
 
+## 2026-11-28 08:40 — R138 gói 4: nạp lười bộ PDF (Claude)
+
+- 9 file bộ PDF / tra nhà phát hành (~630 KB: `pdf.js`, `issuer-reference-provider-registry.js`, `issuer-reference-core.js`, `issuer-standalone.js`, `issuer-archive.js`, `vinvoice-bridge.js`, `pdf-preview-v120a.js`, `pdf-source.js`, `issuer-pdf.js`) không còn nạp lúc mở `/` và `/lite/`. `web/pdf-stack-v1.js` nạp đúng thứ tự cũ khi: bấm Xem PDF (`WebPdfPreview`), PDF gốc (`IssuerPdf`), xuất PDF/ZIP (`AutoTaxHeavy.ensureExport`); và tự nạp sẵn khi trang rảnh (2,5 s sau load).
+- Không đổi byte mẫu PDF, quy tắc PDF gốc → PDF dựng, không PDF CQT.
+- Kiểm (`tools/qa/pdf-lazy-e2e.mjs`): JS tải trong 2 s đầu 1.190 KB → 594 KB; bấm Xem trước khi bộ PDF nạp → mở đúng PDF dựng; `ensureExport('pdf')` → `WebPdfExport.create/one` sẵn sàng; lỗi console `setItem` có sẵn ở bản cũ (do bản giả Supabase của test). Tests 136/136.
+- Chưa làm trong gói 4: tự lưu supabase-js cùng origin (để gói 5).
+
 ## 2026-11-28 08:15 — Ô ngày mở lịch khi bấm (Claude)
 
 - Hộp "Khoảng thời gian": bấm vào bất kỳ chỗ nào trên ô Từ ngày / Đến ngày là mở lịch chọn ngày của trình duyệt (`showPicker`), không cần gõ tay; vẫn gõ được như cũ. Kiểm: bấm 2 ô gọi lịch đúng ô, 0 lỗi. Cache `query-controls-v1.js` → `20261128-datepick`, SW v274/v267.

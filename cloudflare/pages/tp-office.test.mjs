@@ -11,7 +11,8 @@ const calc=await import('data:text/javascript;base64,'+Buffer.from(engineSource)
 
 test('TP is a self-contained HTML + JavaScript + Rust app',()=>{
  const html=read('docs/tp/index.html');
- assert.match(html,/\/tp\/app\.js/);
+ assert.match(html,/\/tp\/boot\.js/);
+ assert.match(read('docs/tp/boot.js'),/\/tp\/app\.js/);
  assert.match(html,/\/tp\/style\.css/);
  assert.match(html,/\/tp\/config\.js/);
  assert.doesNotMatch(html,/autotax-[\w-]+\.js|\/web\/|\/lite\/|\/assets\/content-protection/);

@@ -808,13 +808,27 @@
 
   // Lấy dữ liệu gốc của 1 hóa đơn: zip "Xuất xml" (invoice.xml + invoice.html) nếu cổng có hồ sơ gốc;
   // hóa đơn không mã (ttxly 6) không có XML gốc ("Không tồn tại hồ sơ gốc của hóa đơn.") → dùng API chi tiết (JSON).
-  async function fetchInvoice(row, shouldStop = () => false, onWait, { metadataOnly = false, onXmlTrace = null } = {}) {
+  async function fetchInvoice(row, shouldStop = () => false, onWait, { metadataOnly = false, onXmlTrace = null, localXml = null, localScope = null } = {}) {
     const trace=(stage,data)=>{try{onXmlTrace?.(stage,data)}catch{}};
     const ep = FORMS[row.form].ep;
     let xmlFallback = null, taxPdf = null;
     let xmlState = Number(row.ttxly) === 6 ? 'not_applicable' : 'not_received';
     const pdfFallback = () => ({ source: 'tax-pdf', taxPdf, head: {}, lines: [], fees: [] });
-    if (xmlState !== 'not_applicable') {
+    // Reparse the selected original, never re-download it for line enrichment.
+    // The caller must pass an already authorized, scoped original.
+    if (localXml) {
+      if (shouldStop()) throw new Error(STOPPED);
+      if (!(localXml.xml instanceof Uint8Array) || !localXml.xml.length || xmlState === 'not_applicable')
+        throw new Error('XML cục bộ không hợp lệ.');
+      const parsed = invoiceFromXml(decodeXmlBytes(localXml.xml));
+      if (!window.AutoTaxManualXml?.matches(localScope,row,parsed.head))
+        throw new Error('XML cục bộ không khớp định danh hóa đơn.');
+      xmlFallback = {...localXml,...parsed,xml:localXml.xml};
+      taxPdf = localXml.taxPdf || null;
+      xmlState = localXml.diagnostics?.xml || 'local_empty_lines';
+      if (metadataOnly || parsed.lines.length) return xmlFallback;
+    }
+    if (xmlState !== 'not_applicable' && !localXml) {
       try {
         const response = await get(URL_XML(ep, row), action('Xuất xml', row), {
           shouldStop, timeout: FORMS[row.form].timeout, retries: FORMS[row.form].retries, onWait, onXmlTrace:trace,
@@ -886,19 +900,22 @@
     try{
       det=await json(await get(URL_DETAIL(ep,row),action('Xem hóa đơn',row),
         {shouldStop,timeout:FORMS[row.form].timeout,retries:FORMS[row.form].retries,onWait}));
+      if (shouldStop()) throw new Error(STOPPED);
+      if (localXml && !window.AutoTaxManualXml?.matches(localScope,row,headFromDetail(det||{})))
+        throw new Error('Chi tiết Thuế không khớp định danh hóa đơn.');
     }catch(error){
       if ((xmlFallback || taxPdf) && !shouldStop() && error.status !== 401)
-        return { ...(xmlFallback || pdfFallback()), diagnostics: { xml: xmlState,
+        return { ...(xmlFallback || pdfFallback()), diagnostics: { ...localXml?.diagnostics, xml: xmlState,
           detail: error.status ? 'HTTP_' + Number(error.status) : 'transport_error' } };
       error.xmlState=xmlState;
       throw error;
     }
     const lines=linesFromDetail(det);
     if(!lines.length&&xmlFallback)
-      return {...xmlFallback,diagnostics:{xml:xmlState,detail:'empty_lines'}};
+      return {...xmlFallback,diagnostics:{...localXml?.diagnostics,xml:xmlState,detail:'empty_lines'}};
     // Preserve original signed XML if its detail needed JSON fallback.
-    return {source:'detail',json:det,lines,fees:[],
-      diagnostics:{xml:xmlState,detail:lines.length?'lines':'empty_lines'},
+    return {source:'detail',json:det,lines,fees:localXml?xmlFallback.fees||[]:[],
+      diagnostics:{...localXml?.diagnostics,xml:xmlState,detail:lines.length?'lines':'empty_lines'},
       head:mergeInvoiceHeads(headFromDetail(det||{}),xmlFallback?.head),
       taxPdf,
       ...(xmlFallback?{xml:xmlFallback.xml,files:xmlFallback.files,

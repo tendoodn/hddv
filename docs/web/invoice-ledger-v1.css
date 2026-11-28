@@ -12,11 +12,11 @@ html[data-at-theme="dark"]:not(.at-lite-workspace-theme) #results{--ledger-bg:#1
 #atLedgerSettings>summary{font-size:21px!important;line-height:1;min-width:36px;list-style:none}
 #atLedgerSettings>summary::-webkit-details-marker{display:none}
 #results .at-ledger-menu{width:min(246px,85vw);background:var(--ledger-bg);border:1px solid var(--ledger-line);box-shadow:0 10px 30px #0003;border-radius:9px;padding:4px;display:grid;gap:1px}
-#results .at-ledger-menu :is(button,label){display:flex!important;align-items:center;gap:6px;width:100%;min-height:28px!important;justify-content:flex-start!important;text-align:left;color:var(--ledger-ink)!important;-webkit-text-fill-color:var(--ledger-ink)!important;background:transparent!important;border-radius:5px;padding:5px 7px!important;font-size:12px!important;font-weight:400!important;line-height:1.25;white-space:normal}
+#results .at-ledger-menu :is(button,label){display:flex!important;align-items:center;gap:6px;width:100%;min-height:28px!important;justify-content:flex-start!important;text-align:left;color:var(--ledger-ink)!important;-webkit-text-fill-color:var(--ledger-ink)!important;background:transparent!important;padding:5px 7px!important;font-size:12px!important;font-weight:400!important;line-height:1.25;white-space:normal}
 #results .at-ledger-toolbar-pop{position:fixed!important;zoom:var(--at-top-layer-zoom,1)!important;inset:auto!important;left:var(--at-ledger-pop-x,4px)!important;top:var(--at-ledger-pop-y,4px)!important;margin:0!important;transform:none!important;translate:none!important;box-sizing:border-box;max-width:calc(100vw - 8px)!important;max-height:calc(100dvh - 8px)!important;overflow:auto}
 #results .at-ledger-toolbar-pop:not(:popover-open){display:none!important}
 #results .at-ledger-toolbar-pop:popover-open{display:grid!important}
-#results .at-ledger-menu button:hover{background:var(--ledger-alt)!important}
+
 #results .at-ledger-menu input[type=checkbox]{width:16px;height:16px;accent-color:#1673d1}
 #results .at-ledger-menu select{min-width:0;max-width:100%;color:var(--ledger-ink);background:var(--ledger-bg)}
 #results .at-ledger-scroll{overflow-x:auto;max-width:100%;overscroll-behavior-x:contain;border:1px solid var(--ledger-line);border-radius:12px;box-sizing:border-box;background:var(--ledger-bg);box-shadow:0 7px 18px rgba(0,0,0,.24),0 2px 4px rgba(0,0,0,.12)}

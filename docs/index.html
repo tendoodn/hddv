@@ -131,38 +131,7 @@ html.autotax-auth-gated #webLoginDialog .autotax-login-actions-grid>button,html.
 #webLoginDialog #webLoginSubmit{
   border-radius:14px!important;
 }
-</style><style id="autotax-global-button-hover-v121">
-@media (hover:hover) and (pointer:fine){
-  button:not(:disabled):not(#atSidebarEdgeToggle):not(#atSidebarToggle),
-  a.web-dialog-button,
-  a.outline,
-  .exports a{
-    transition:transform .16s ease,box-shadow .16s ease,filter .16s ease,background-color .16s ease,border-color .16s ease!important;
-  }
-  button:not(:disabled):not(#atSidebarEdgeToggle):not(#atSidebarToggle):hover,
-  a.web-dialog-button:hover,
-  a.outline:hover,
-  .exports a:hover{
-    transform:translateY(-2px)!important;
-    box-shadow:0 6px 16px rgba(0,0,0,.20)!important;
-    filter:brightness(1.08);
-  }
-  button:not(:disabled):not(#atSidebarEdgeToggle):not(#atSidebarToggle):active,
-  a.web-dialog-button:active,
-  a.outline:active,
-  .exports a:active{
-    transform:translateY(0)!important;
-    box-shadow:none!important;
-  }
-  #searchBtn:hover:not(:disabled){
-    background:#16a34a!important;
-    border-color:#22c55e!important;
-    color:#fff!important;
-    filter:none!important;
-    box-shadow:0 8px 20px rgba(22,163,74,.28)!important;
-  }
-}
-</style>
+</style><link rel="stylesheet" href="/web/interactive-hover-v1.css?v=20261128-mst-edit">
 <style id="autotax-pdf-toolbar-shared-v131">
 /* Shared Web/Lite/PWA PDF viewer toolbar: one row, no text overflow. */
 @media(max-width:640px){
@@ -271,12 +240,12 @@ body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-
 <script defer src="/assets/content-protection-v1.js?v=20261125-r119a"></script>
 <link rel="stylesheet" href="/web/ux-fixes-v132.css?v=20261124-query-clean-v2">
 <link rel="stylesheet" href="/web/account-contrast-r31.css?v=20261124-chat-r97">
-<link rel="stylesheet" href="/web/sidebar-avatar-v24.css?v=20261128-sidebar-packages">
+<link rel="stylesheet" href="/web/sidebar-avatar-v24.css?v=20261128-mst-edit">
 <link rel="stylesheet" href="/web/autotax-splash-r41.css?v=20261123-r41">
 <script defer src="/web/autotax-splash-r41.js?v=20261123-r41"></script>
 <link rel="stylesheet" href="/web/pdf-viewer-center-r45.css?v=20261124-filters-r104">
-<link rel="stylesheet" href="/web/query-controls-v1.css?v=20261128-r138">
-<link rel="stylesheet" href="/web/invoice-ledger-v1.css?v=20261128-dark-fix">
+<link rel="stylesheet" href="/web/query-controls-v1.css?v=20261128-mst-edit">
+<link rel="stylesheet" href="/web/invoice-ledger-v1.css?v=20261128-mst-edit">
 </head>
 <body class="autotax-web-main">
 <div id="atLiquidGlass" aria-hidden="true"></div>
@@ -453,7 +422,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
     <form id="searchForm" autocomplete="off">
       <div class="at-query-bar">
         <div class="at-query-group"><label for="atSelectedMst">Hồ sơ MST</label><button type="button" id="atSelectedMst" class="at-query-control"><span id="atSelectedMstClip"><span id="atSelectedMstText">Chọn hồ sơ MST</span></span></button></div>
-        <div class="at-query-group"><label>Quản lý hồ sơ</label><div class="at-query-pair"><button type="button" id="atManageMst" class="at-query-control">Quản lý MST</button><button type="button" id="atDeleteMst" class="at-query-control">Xóa MST</button></div></div>
+        <div class="at-query-group"><label>Quản lý hồ sơ</label><div class="at-query-pair"><button type="button" id="atManageMst" class="at-query-control">Quản lý MST</button><button type="button" id="atEditCurrentMst" class="at-query-control" disabled>Sửa</button><button type="button" id="atDeleteMst" class="at-query-control">Xóa MST</button></div></div>
         <div class="at-query-group"><label for="atQueryKind">Loại hóa đơn</label><select id="atQueryKind" class="at-query-control"><option value="purchase">Mua vào</option><option value="sold">Bán ra</option><option value="both">Mua vào + Bán ra</option></select></div>
         <div class="at-query-group"><label for="atQueryRange">Khoảng thời gian</label><button type="button" id="atQueryRange" class="at-query-control">Chọn khoảng ngày</button></div>
         <div class="at-query-group at-query-submit"><button type="button" id="searchBtn" class="search-btn" title="Lấy danh sách mới từ cổng Thuế">Tra cứu</button></div>
@@ -499,7 +468,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
         <div class="at-edit-field"><label for="atEditMst">Mã số thuế</label><input id="atEditMst" type="text" inputmode="numeric" maxlength="13" required></div>
         <div class="at-edit-field"><label for="atEditPassword">Mật khẩu cổng hóa đơn điện tử</label><div class="at-edit-secret"><input id="atEditPassword" type="text" form="autotaxTaxCredentialSilo" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="256" data-at-tax-secret="true" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-protonpass-ignore="true" data-form-type="other" placeholder="Để trống nếu không đổi mật khẩu"><button type="button" id="atEditPasswordToggle" aria-label="Hiện mật khẩu" aria-pressed="false">Hiện</button></div></div>
         <div class="at-edit-field"><label for="atEditPasswordDate">Ngày nhập / sửa mật khẩu</label><input id="atEditPasswordDate" type="text" readonly aria-describedby="atEditPasswordHelp" placeholder="Tự cập nhật khi lưu mật khẩu"><small id="atEditPasswordHelp">Nhắc đổi mật khẩu sau 80 ngày. Không thay đổi ngày khi chỉ sửa tên NNT. Nếu cổng Thuế không cung cấp ngày đổi gần nhất, hệ thống tính từ ngày bạn lưu mật khẩu.</small></div>
-        <label class="at-query-grant"><input type="checkbox" id="atEditGrant">Cấp quyền sử dụng gói MST và đồng bộ Cloud</label><small class="at-mst-cloud">Gói Cloud tính theo tài khoản, không giới hạn số MST: mọi MST được cấp quyền sử dụng đều được lưu và khôi phục XML. Nếu huỷ quyền hoặc xoá MST khỏi danh sách, dữ liệu Cloud của MST đó sẽ bị xoá sau 7 ngày kể từ lúc huỷ; cấp lại trong 7 ngày thì giữ nguyên.</small>
+        <label class="at-query-grant"><input type="checkbox" id="atEditGrant"><span>Cấp quyền sử dụng gói MST và đồng bộ Cloud</span></label><small class="at-mst-cloud">Gói Cloud tính theo tài khoản, không giới hạn số MST: mọi MST được cấp quyền sử dụng đều được lưu và khôi phục XML. Nếu huỷ quyền hoặc xoá MST khỏi danh sách, dữ liệu Cloud của MST đó sẽ bị xoá sau 7 ngày kể từ lúc huỷ; cấp lại trong 7 ngày thì giữ nguyên.</small>
         <div id="atMstVaultUnlock" class="at-edit-field" hidden><label for="atMstAccountSecret">Xác thực mật khẩu tài khoản AutoTax</label><input id="atMstAccountSecret" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-at-tax-secret="true" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" maxlength="128" placeholder="Mật khẩu AutoTax, không phải mật khẩu MST"><small>Chỉ cần xác thực một lần trên thiết bị để mở kho mã hóa. Không đăng xuất.</small></div>
         <p id="atMstEditStatus" role="status" aria-live="polite"></p><div class="at-query-actions"><button type="submit" id="atMstSave" class="at-query-red">Lưu hồ sơ</button><button type="button" data-at-close="atMstEdit">Hủy</button></div>
       </form>
@@ -812,7 +781,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 <script src="./member-cache-reset-v122.js?v=1127cache"></script>
 <script src="/profile-credential.js?v=20261126-r131"></script>
 <script src="/web/mst-quick-excel-v1.js?v=20261128-r138"></script>
-<script src="/web/query-controls-v1.js?v=20261128-datepick"></script>
+<script src="/web/query-controls-v1.js?v=20261128-mst-edit"></script>
 <script src="./issuer-reference-v1.js?v=20261106footer134"></script>
 <script src="./web/web.js?v=20261128-progressive"></script>
 

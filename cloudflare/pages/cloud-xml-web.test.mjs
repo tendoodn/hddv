@@ -1168,3 +1168,27 @@ test('a buyer populated by Tax JSON cannot identify an older XML stored without 
   xmlBuyer='1234567890-001';
   assert.equal(await cache.getXml(scope,known,options),stored);
 });
+
+test('production Cloud XML allows fixed Add-on origin, preserves bearer and Worker gate', async ()=>{
+ const origin='https://tracuuhoadon.top', addon='chrome-extension://mkiaplokedmdchiblhfgjgopbfnibhij';
+ const calls=[];
+ const env={CLOUD_XML_WEB_ENABLED:'production-approved',CLOUD_XML_WEB_ORIGIN:origin,
+   CLOUD_XML_STORAGE:{fetch:async(url,opts)=>{
+    calls.push({url,method:opts.method,auth:opts.headers.get('Authorization')});
+    return new Response(original,{headers:{'Content-Type':'application/xml','X-XML-SHA256':digest,'X-AutoTax-Cloud-Environment':'production'}});
+   }}};
+ const url=origin+'/api/cloud-xml?mst='+scope.mst+'&identity=x';
+ const request=(origin,extra={})=>new Request(url,{...extra,headers:{Origin:origin,Authorization:'Bearer fixture-token',...extra.headers}});
+ assert.equal((await onRequest({env,request:request('chrome-extension://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa')})).status,403);
+ const preflight=await onRequest({env,request:request(addon,{method:'OPTIONS',headers:{'Access-Control-Request-Method':'PUT','Access-Control-Request-Headers':'authorization,content-type'}})});
+ assert.equal(preflight.status,204);
+ assert.equal(preflight.headers.get('Access-Control-Allow-Origin'),addon);
+ assert.equal(calls.length,0);
+ assert.equal((await onRequest({env,request:new Request(url,{headers:{Origin:addon}})})).status,401);
+ const result=await onRequest({env,request:request(addon)});
+ assert.equal(result.status,200);
+ assert.equal(result.headers.get('Access-Control-Allow-Origin'),addon);
+ assert.match(result.headers.get('Access-Control-Expose-Headers'),/X-XML-SHA256/);
+ assert.deepEqual(calls.map(x=>x.auth),['Bearer fixture-token']);
+ assert.ok(calls[0].url.includes('/production/v1/xml'));
+});

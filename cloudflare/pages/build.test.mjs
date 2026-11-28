@@ -164,9 +164,9 @@ test('Sidebar uses one raised hover layer and keeps original LED',()=>{
  const base=read('web/workspace-tendoo-red-v8.css');
  assert.ok(css.includes('#atSettingsSection:not([open]) > .at-side-submenu'));
  assert.ok(css.includes('#atSidebarEdgeToggle > span.is-pointing-right'));
- assert.ok(css.includes('transform:translateY(var(--at-hover-lift))!important'));
+ assert.ok(read('web/interactive-hover-v1.css').includes('transform:translateY(var(--at-hover-lift))!important'));
  assert.ok(read('web/interactive-hover-v1.css').includes('--at-hover-lift:-2px'));
- assert.ok(css.includes('z-index:501!important'));
+ assert.ok(read('web/interactive-hover-v1.css').includes('z-index:501!important'));
  assert.ok(css.includes('@keyframes atSidebarOriginalLedTravel'));
  assert.ok(base.includes('border-top:0!important'));
  assert.ok(!base.includes('.at-side-logout:hover'));
@@ -823,7 +823,9 @@ test('Supplemental plans and Tendoo share a card factory and one grid',()=>{
 
 test('QA12 Web current MST edit and explicit per-profile permission',()=>{
  const js=read('web/query-controls-v1.js');const hover=read('web/interactive-hover-v1.css');
- for(const html of [root,lite]){assert.match(html,/id="atManageMst"[^>]*>Quản lý MST<\/button><button[^>]*id="atEditCurrentMst"[^>]*>Sửa<\/button>/);assert.match(html,/interactive-hover-v1\.css\?v=20261128-mst-edit/);assert.doesNotMatch(html,/id="autotax-global-button-hover-v121"/)}
+ for(const html of [root,lite]){assert.match(html,/id="atManageMst"[^>]*>Quản lý MST<\/button><button[^>]*id="atEditCurrentMst"[^>]*>Sửa<\/button>/);assert.match(html,/interactive-hover-v1\.css\?v=20261128-raised-hover/);assert.doesNotMatch(html,/id="autotax-global-button-hover-v121"/)}
  assert.match(js,/atEditCurrentMst'\)\.disabled=!owner\(\)\|\|!p\|\|borrowed\(p\)/);
  assert.match(js,/rpc\('autotax_mst_permission_set_v129',\{p_mst:mst,p_grant:grant\}\)/);assert.match(hover,/::picker\(select\)/);new Function(js);
 });
+
+test('Raised hover covers menu rows, summaries, select and pagination',()=>{const h=read('web/interactive-hover-v1.css');for(const token of ['.at-ledger-menu','.at-ledger-choice-pop','summary','#atQueryKind option:hover','#resultPagePrev,#resultPageNext,#clearLocalInvoiceHistory','#at-mini-menu','#at-mini-pdf','--at-hover-lift:-2px'])assert.ok(h.includes(token),token);for(const html of [root,lite])assert.ok(html.includes('at-autotax-hover'));assert.doesNotMatch(h,/hover\{[^}]*transform:none!important/);});

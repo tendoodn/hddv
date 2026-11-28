@@ -458,7 +458,7 @@ assert(hoverCss.includes('transform:translateY(-1px)!important')&&
  hoverCss.includes('transition:background .2s,border-color .2s,transform .2s'),
  'Export buttons lost theme-toggle hover motion');
 assert(hoverSideCss.includes('transform:translateY(-1px)!important') &&
- hoverSideCss.includes('.at-side-nav :is(button,summary,a):hover') &&
+ readFileSync(join(OUTPUT,'web/interactive-hover-v1.css'),'utf8').includes('#atSidebar .at-side-nav :is(button:not(:disabled),summary,a):hover') &&
  hoverSideCss.includes('#atSettingsSection:not([open]) > .at-side-submenu') &&
  hoverSideCss.includes('@keyframes atSidebarOriginalLedTravel'),
  'Sidebar controls must keep the original LED, palette, 1px hover lift and Settings hide behavior');

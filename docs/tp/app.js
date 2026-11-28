@@ -1,10 +1,10 @@
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.57.4?bundle';
 import {initialize as initializeEngine,expiry as calculateExpiry,debt as calculateDebt,daysBetween} from '/tp/engine.js';
 import {customerGroups,customerMatches,customerIds} from '/tp/customers.js?v=1';
-import {createDocumentManager} from '/tp/documents.js?v=mysign33';
+import {createDocumentManager} from '/tp/documents.js?v=mysign34';
 import {createSignatureStore} from '/tp/signature.js?v=scan15';
 import {createSettings} from '/tp/settings.js?v=mysign34';
-import {createMySign} from '/tp/mysign.js?v=mysign33';
+import {createMySign} from '/tp/mysign.js?v=mysign34';
 import {bindPasswords,temporaryPasswordRequest} from '/tp/passwords.js';
 const $=id=>document.getElementById(id);
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

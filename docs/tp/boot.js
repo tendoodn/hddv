@@ -1,4 +1,5 @@
-// Keep a usable retry screen even if an external module or network stalls.
-const panel=document.getElementById('tpBoot'),text=document.getElementById('tpBootText'),retry=document.getElementById('tpBootRetry');
-const timer=setTimeout(()=>{if(!panel.hidden){text.textContent='Kết nối đang chậm. Có thể thử tải lại.';retry.hidden=false}},18000);
-import('/tp/app.js?v=mobile36').catch(()=>{clearTimeout(timer);if(!panel.hidden){text.textContent='Không tải được ứng dụng. Vui lòng kiểm tra mạng và thử lại.';retry.hidden=false}});
+// Silent startup; only show a compact error/retry notice on failure.
+const panel=document.getElementById('tpBoot'),text=document.getElementById('tpBootText');
+function showFailure(message){if(panel.dataset.pending!=='true')return;text.textContent=message;panel.hidden=false}
+const timer=setTimeout(()=>showFailure('Kết nối quá thời gian. Vui lòng thử lại.'),35000);
+import('/tp/app.js?v=silent37').catch(()=>{clearTimeout(timer);showFailure('Không tải được ứng dụng. Vui lòng kiểm tra mạng và thử lại.')});

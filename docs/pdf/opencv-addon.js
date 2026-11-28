@@ -5,8 +5,8 @@
 // - "✨ OpenCV" opens the corner editor with a before/after preview.
 // - The CCCD holder name for the file name is read from the QR code (no OCR, no CDN).
 // - The comparison signature is the member's own one (TP › Cấu hình chữ ký), only while ticked.
-import {createScanner} from '/tp/opencv-scanner.js?v=qr5';
-import {scanDialog} from '/tp/comparison.js?v=scan15';
+import {createScanner} from '/tp/opencv-scanner.js?v=record29';
+import {scanDialog,autoCropDocument} from '/tp/comparison.js?v=mysign33';
 import {recognizeCccdName} from '/tp/cccd-name-ocr.js?v=ocr31';
 const nameOcrLifetime=new AbortController();
 
@@ -53,21 +53,17 @@ async function apply(obj,img,prev,label){
 const orientLabel=r=>({qr:'chiều theo QR',mrz:'chiều theo MRZ'})[r?.orientation?.by]||'';
 
 async function straighten(obj,kind){
- const src=obj.data,sc=use();
+ const src=obj.data;let c=null,url=null,out=null;
  try{
-  await sc.init();
-  const c=await toCanvas(src),{data,s}=imageData(c,1400);
-  const found=await sc.detect(data,kind);
+  c=await toCanvas(src);
+  const input=await new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(Error('Không tạo được ảnh.')),'image/png'));
+  const result=await autoCropDocument(input,kind==='card'?'cccd_front':'gpkd');
   if(obj.data!==src)return;
-  if(found?.corners?.length!==4){setNote(obj,'OpenCV chưa thấy rõ mép — giữ ảnh gốc. Bấm ✨ OpenCV để chỉnh tay.',true);return}
-  const corners=found.corners.map(([x,y])=>[x/s,y/s]);
-  if(kind==='document'&&area(corners)>0.94*c.width*c.height){setNote(obj,'Ảnh đã phẳng — giữ nguyên.');return}
-  const r=await sc.scan(imageData(c).data,corners,{kind,maxWidth:kind==='card'?1600:2400});
-  c.width=c.height=0;
-  if(obj.data!==src)return;
-  await apply(obj,r.image,src,orientLabel(r));
+  if(!result.file){setNote(obj,result.note||'Giữ nguyên ảnh gốc',true);return}
+  url=URL.createObjectURL(result.file);out=await toCanvas(url);
+  if(obj.data===src)await apply(obj,out,src,'');
  }catch(e){setNote(obj,'OpenCV: '+(e?.message||e),true)}
- finally{done()}
+ finally{if(c)c.width=c.height=0;if(out)out.width=out.height=0;if(url)URL.revokeObjectURL(url)}
 }
 function autoProcess(obj){
  if(pending.has(obj))return pending.get(obj);
@@ -186,22 +182,15 @@ function decorate(){
 // Comparison signature: the member's own (TP › Cấu hình chữ ký), never a shared default.
 function applySign(){
  SIGN=state.sign&&state.signURL?state.signURL:TP_NO_SIGN;
- const note=$('tpSignNote');if(note)note.textContent=state.signURL?(state.sign?'PDF sẽ có chữ ký đối chiếu của bạn.':'PDF sẽ không có chữ ký.'):state.signText;
+ const note=$('tpSignNote');if(note)note.textContent=state.signURL?(state.sign?'PDF sẽ có chữ ký đối chiếu.':'PDF sẽ không có chữ ký.'):state.signText;
  const box=$('tpSign');if(box){box.disabled=!state.signURL;box.checked=!!state.signURL&&state.sign}
  if(mode)render();
 }
 async function ownSignature(){
- try{const api=window.parent!==window?window.parent.TP_SIGNATURE:null;if(api?.get){const b=await api.get();return b?new Blob([await b.arrayBuffer()],{type:b.type||'image/png'}):null}}catch{}
- // Opened in its own tab: use the TP session saved by /tp in this browser.
- for(let i=0;i<localStorage.length;i++){
-  const key=localStorage.key(i);if(!/^sb-[a-z0-9]+-auth-token$/.test(key||''))continue;
-  let s;try{s=JSON.parse(localStorage.getItem(key))}catch{continue}
-  if(!s?.access_token||!s?.user?.id||(s.expires_at&&s.expires_at*1000<Date.now()))continue;
-  const res=await fetch('/tp/_files/profile/'+encodeURIComponent(s.user.id)+'/signature',{headers:{Authorization:'Bearer '+s.access_token}});
-  if(res.status===404)return null;
-  if(res.ok)return await res.blob();
- }
- throw Error('Hãy đăng nhập TP Office để dùng chữ ký đối chiếu.');
+ // Public /pdf uses a fixed, explicitly published signature snapshot.
+ // The embedded TP build replaces this function with its member-only signature loader.
+ const bytes=Uint8Array.from(atob(PUBLIC_PDF_SIGN.split(',')[1]),c=>c.charCodeAt(0));
+ return new Blob([bytes],{type:'image/png'});
 }
 async function loadSignature(){
  if(state.signURL){URL.revokeObjectURL(state.signURL);state.signURL=null}
@@ -221,7 +210,7 @@ function banner(){
  const auto=document.createElement('label'),autoBox=document.createElement('input');autoBox.type='checkbox';autoBox.id='tpAuto';autoBox.checked=state.auto;
  autoBox.onchange=()=>{state.auto=autoBox.checked};auto.append(autoBox,'Tự nắn thẳng ảnh mới (CCCD, giấy tờ)');
  const sign=document.createElement('label'),signBox=document.createElement('input');signBox.type='checkbox';signBox.id='tpSign';signBox.disabled=true;
- signBox.onchange=()=>{state.sign=signBox.checked;applySign()};sign.append(signBox,'Gắn chữ ký đối chiếu của tôi');
+ signBox.onchange=()=>{state.sign=signBox.checked;applySign()};sign.append(signBox,'Gắn chữ ký đối chiếu');
  const note=document.createElement('p');note.className='muted';note.id='tpSignNote';note.textContent=state.signText;
  row.append(auto,sign);panel.append(title,row,note);
  document.querySelector('main.wrap')?.prepend(panel);

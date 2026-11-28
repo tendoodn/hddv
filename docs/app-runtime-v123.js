@@ -58,6 +58,17 @@
   bindInternalAccountActions();
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',apply,{once:true});else apply();
- new MutationObserver(()=>{if(document.body){removeEscapedNewlines();if(apk)bindInternalAccountActions()}})
-  .observe(document.documentElement,{childList:true,subtree:true});
+ // R138 gói 3: react only to nodes that can matter, once per frame.
+ const watched='[data-autotax-runtime-artifact],#lic-renew-now,#lic-manage-account';
+ let queued=false;
+ const run=()=>{queued=false;if(document.body){removeEscapedNewlines();if(apk)bindInternalAccountActions()}};
+ new MutationObserver(records=>{
+  if(queued)return;
+  for(const record of records)for(const node of record.addedNodes){
+   if((node.nodeType===3&&node.parentNode===document.body)||
+      (node.nodeType===1&&(node.matches(watched)||node.querySelector(watched)))){
+    queued=true;requestAnimationFrame(run);return;
+   }
+  }
+ }).observe(document.documentElement,{childList:true,subtree:true});
 })();

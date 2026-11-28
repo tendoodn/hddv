@@ -49,8 +49,8 @@ html.at-workspace-route #atSidebar .at-side-greeting.is-long span{
 @media(prefers-reduced-motion:reduce){
   html.at-workspace-route #atSidebar .at-side-greeting.is-long span{animation:none!important}
 }
-/* One geometry source shared with the actual sidebar/rail CSS.
- * No layout polling, delayed JS reposition or initial F5 jump. */
+/* Shared fallback geometry; the controller measures the actual sidebar and
+ * header divider, without polling. The button remains a body-level sibling. */
 html.at-workspace-route{
   --at-side-edge-x:222px;
   --at-side-divider-y:62px;
@@ -61,8 +61,9 @@ html.at-workspace-route[data-at-sidebar="collapsed"]{
 /* One edge chevron for PC/phone; open and close share identical size and hover. */
 html.at-workspace-route body > #atSidebarEdgeToggle{
  display:flex!important;align-items:center!important;justify-content:center!important;
- position:fixed!important;left:var(--at-side-edge-x);top:62px!important;
- transform:translate(-50%,-50%)!important;
+ position:fixed!important;left:var(--at-edge-live-x,var(--at-side-edge-x))!important;
+ top:var(--at-edge-live-y,var(--at-side-divider-y))!important;
+ margin:-15px 0 0 -15px!important;transform:none!important;
  width:30px!important;height:30px!important;min-width:30px!important;min-height:30px!important;
  box-sizing:border-box!important;padding:0!important;z-index:2147480002!important;
  visibility:visible!important;opacity:1!important;pointer-events:auto!important;
@@ -96,7 +97,7 @@ html.at-workspace-route.autotax-auth-gated body > #atSidebarEdgeToggle{display:n
   display:none!important;visibility:hidden!important;pointer-events:none!important;
  }
  html.at-workspace-route[data-at-sidebar="expanded"]:not(.autotax-auth-gated) body > #atSidebarEdgeToggle{
-  left:min(310px,88vw)!important;top:62px!important;display:flex!important;visibility:visible!important;pointer-events:auto!important;
+  left:var(--at-edge-live-x,min(310px,88vw))!important;display:flex!important;visibility:visible!important;pointer-events:auto!important;
  }
 }
 

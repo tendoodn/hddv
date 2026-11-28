@@ -60,10 +60,10 @@
 <meta property="og:image:alt" content="Biểu tượng AutoTax - công cụ tra cứu hóa đơn điện tử độc lập">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"AutoTax Lite","applicationCategory":"BusinessApplication","operatingSystem":"Web","url":"https://tracuuhoadon.top/lite/","description":"Tra cứu hóa đơn mua vào, bán ra và xem PDF nhanh trên điện thoại; không xuất file.","inLanguage":"vi","offers":{"@type":"Offer","url":"https://tracuuhoadon.top/lite/?panel=plans"}}</script>
 <meta name="description" content="AutoTax Lite: tra cứu hóa đơn điện tử mua vào, bán ra trên điện thoại. Xem PDF, ngày ký, tên đối tác, tổng thanh toán; phân trang 10–30 hóa đơn.">
-<link rel="preload" href="../web/hddt-api.js?v=20261127-cloud-xml-web" as="script">
+<link rel="preload" href="../web/hddt-api.js?v=20261128-xml-diagnostic" as="script">
 <link rel="preload" href="../web/vault.js?v=20261126-r130" as="script">
-<link rel="preload" href="../web/invoice-cache-v120.js?v=20261128-manual-xml" as="script">
-<link rel="preload" href="../web/web.js?v=20261128-manual-xml" as="script">
+<link rel="preload" href="../web/invoice-cache-v120.js?v=20261128-xml-diagnostic" as="script">
+<link rel="preload" href="../web/web.js?v=20261128-xml-diagnostic" as="script">
 <link rel="preload" href="../lite/lite.js?v=20261127-range-choose" as="script">
 <link rel="stylesheet" href="../web/web.css?v=20261124-r118a">
 <link rel="preconnect" href="https://img.vietqr.io">
@@ -310,7 +310,7 @@ body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-
 <script defer src="/assets/content-protection-v1.js?v=20261125-r119a"></script>
 <link rel="stylesheet" href="/web/ux-fixes-v132.css?v=20261124-query-clean-v2">
 <link rel="stylesheet" href="/web/account-contrast-r31.css?v=20261124-chat-r97">
-<link rel="stylesheet" href="/web/sidebar-avatar-v24.css?v=20261128-raised-hover">
+<link rel="stylesheet" href="/web/sidebar-avatar-v24.css?v=20261128-sidebar-edge-fix">
 <link rel="stylesheet" href="/web/autotax-splash-r41.css?v=20261123-r41">
 <script defer src="/web/autotax-splash-r41.js?v=20261123-r41"></script>
 <link rel="stylesheet" href="/web/pdf-viewer-center-r45.css?v=20261124-filters-r104">
@@ -393,7 +393,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 </aside>
 <div id="atSidebarBackdrop" class="at-sidebar-backdrop" hidden></div>
 
- <script src="/mobile-sidebar-start-v19.js?v=20261128-r138"></script>
+ <script src="/mobile-sidebar-start-v19.js?v=20261128-sidebar-edge-fix"></script>
 <section id="atAccountPanel" class="at-account-panel" hidden aria-label="Thiết lập tài khoản">
  <div class="at-account-head"><a class="at-panel-heading-logo" aria-label="AutoTax Lite"><img class="at-brand-for-light" src="/assets/autotax-logo-browser-light-v14.png" alt=""><img class="at-brand-for-dark" src="/assets/autotax-logo-browser-dark-v14.png" alt=""></a><h2 id="atAccountPanelTitle">Mua gói sử dụng</h2></div>
  <iframe id="atAccountFrame" title="Thiết lập tài khoản AutoTax" src="about:blank" loading="eager" referrerpolicy="same-origin"></iframe>
@@ -784,24 +784,24 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 
 
 <script src="../web/issuer-portals.js?v=20261118registry9"></script>
-<script src="../web/hddt-api.js?v=20261127-cloud-xml-web"></script>
+<script src="../web/hddt-api.js?v=20261128-xml-diagnostic"></script>
 
 <script src="../web/tendoo-import.js?v=20261124-local-r75"></script>
 <script src="../web/stock-cache.js?v=20261124-local-r75"></script>
 <script src="../mst-sync.js?v=20261126-r131"></script>
 
 <script src="../web/vault.js?v=20261126-r130"></script>
-<script src="../web/invoice-cache-v120.js?v=20261128-manual-xml"></script>
+<script src="../web/invoice-cache-v120.js?v=20261128-xml-diagnostic"></script>
 <script src="../member-cache-reset-v122.js?v=1127cache"></script>
 <script src="/profile-credential.js?v=20261126-r131"></script>
 <script src="/web/query-controls-v1.js?v=20261128-mst-edit"></script>
 <script src="../web/pdf-name-v121.js?v=20261120-test23-pngname"></script>
 <script src="../web/pdf-stack-v1.js?v=20261128-qa11-settings"></script>
 <script src="../web/lazy-modules-v130.js?v=20261128-r138d"></script>
-<script src="../web/manual-xml-repair-v1.js?v=20261128-manual-xml"></script>
-<script src="../web/web.js?v=20261128-manual-xml"></script>
+<script src="../web/manual-xml-repair-v1.js?v=20261128-xml-diagnostic"></script>
+<script src="../web/web.js?v=20261128-xml-diagnostic"></script>
 
-<script src="../web/web-results.js?v=20261128-manual-xml"></script>
+<script src="../web/web-results.js?v=20261128-xml-diagnostic"></script>
 <script src="../dialog-lock-v122.js?v=20261128-r138c"></script>
 <script src="../password-toggle.js?v=20261128-r138"></script>
 <script src="../lite/lite.js?v=20261127-range-choose"></script><script src="../release-notice-v128.js?v=20261111cost1"></script><dialog id="invoicePdfPreviewDialog" aria-labelledby="invoicePdfPreviewTitle">
@@ -813,7 +813,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 </dialog>
 <script src="/site-footer-v124.js?v=20261121-ux23"></script>
 <script src="/autotax-brand-contrast-v126.js?v=20261121-originalkeep-v15"></script>
-<script src="/web/premium-shell-v2.js?v=20261128-sidebar-packages"></script>
+<script src="/web/premium-shell-v2.js?v=20261128-sidebar-edge-fix"></script>
 <script src="/web/pricing-native-v12.js?v=20261124-pricing-r102"></script>
 
 

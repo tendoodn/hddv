@@ -11,6 +11,16 @@
  for(const el of [aside,backdrop,edge,square])
   if(el.parentElement!==document.body)document.body.appendChild(el);
 
+ // The fixed button lives outside the clipped sidebar. Measure the actual
+ // sidebar and header in their own CSS coordinate space (including zoom).
+ const head=aside.querySelector('.at-side-head');
+ const syncEdge=()=>{
+  if(!head||!aside.offsetWidth||!head.offsetHeight)return;
+  const x=aside.offsetLeft+aside.offsetWidth;
+  const y=aside.offsetTop+head.offsetTop+head.offsetHeight;
+  edge.style.setProperty('--at-edge-live-x',x+'px');
+  edge.style.setProperty('--at-edge-live-y',y+'px');
+ };
  const setExpanded=expanded=>{
   const open=Boolean(expanded);
   const onPhone=mobile();
@@ -27,8 +37,12 @@
   const off=onPhone&&!open;aside.inert=off;
   if(off)aside.setAttribute('aria-hidden','true');else aside.removeAttribute('aria-hidden');
   document.body.classList.toggle('at-mobile-drawer-open',onPhone&&open&&!guest());
+  syncEdge();
  };
  window.AutoTaxMobileNav=Object.freeze({setExpanded,mobile});
+ edge.setAttribute('aria-controls','atSidebar');
+ if('ResizeObserver' in window){const observer=new ResizeObserver(syncEdge);observer.observe(aside);if(head)observer.observe(head);}
+ if('MutationObserver' in window)new MutationObserver(syncEdge).observe(root,{attributes:true,attributeFilter:['class']});
 
  square.addEventListener('click',event=>{
   if(!mobile()||guest())return;
@@ -40,7 +54,7 @@
   event.preventDefault();event.stopPropagation();
   setExpanded(root.dataset.atSidebar!=='expanded');
  });
- if(mobile())setExpanded(false);
+ setExpanded(!mobile()&&root.dataset.atSidebar!=='collapsed');
 
  document.addEventListener('click',event=>{
   const target=event.target;
@@ -63,7 +77,7 @@
  let wasMobile=mobile();
  window.addEventListener('resize',()=>{
   const nowMobile=mobile();
-  if(nowMobile===wasMobile)return;
+  if(nowMobile===wasMobile){syncEdge();return;}
   wasMobile=nowMobile;
   setExpanded(!nowMobile);
  },{passive:true});

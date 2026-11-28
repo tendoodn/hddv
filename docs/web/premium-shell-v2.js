@@ -231,8 +231,9 @@
   if(event.key!=='Escape')return;
   if(mobile()&&root.dataset.atSidebar==='expanded'){closeMobile();event.preventDefault()}
  });
- // The single mobile-sidebar controller owns breakpoint transitions.
- setExpanded(!mobile());
+ // The early shared controller owns initial state as well as transitions.
+ // Do not undo a user's click while this later script is still loading.
+ if(!window.AutoTaxMobileNav)setExpanded(!mobile());
  setActive('overview');
  // Direct links now open the relevant account panel within the Web/Lite
  // workspace. Authentication is still verified before the panels can render.

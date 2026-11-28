@@ -792,7 +792,8 @@
 
   // Lấy dữ liệu gốc của 1 hóa đơn: zip "Xuất xml" (invoice.xml + invoice.html) nếu cổng có hồ sơ gốc;
   // hóa đơn không mã (ttxly 6) không có XML gốc ("Không tồn tại hồ sơ gốc của hóa đơn.") → dùng API chi tiết (JSON).
-  async function fetchInvoice(row, shouldStop = () => false, onWait, { metadataOnly = false } = {}) {
+  async function fetchInvoice(row, shouldStop = () => false, onWait, { metadataOnly = false, onXmlTrace = null } = {}) {
+    const trace=(stage,data)=>{try{onXmlTrace?.(stage,data)}catch{}};
     const ep = FORMS[row.form].ep;
     let xmlFallback = null, taxPdf = null;
     let xmlState = Number(row.ttxly) === 6 ? 'not_applicable' : 'not_received';
@@ -802,7 +803,11 @@
         const response = await get(URL_XML(ep, row), action('Xuất xml', row), {
           shouldStop, timeout: FORMS[row.form].timeout, retries: FORMS[row.form].retries, onWait,
         });
+        const contentType=String(response.headers.get('content-type')||'').toLowerCase();
+        const type=/zip/.test(contentType)?'zip':/xml/.test(contentType)?'xml':/pdf/.test(contentType)?'pdf':/json/.test(contentType)?'json':/html/.test(contentType)?'html':'other';
+        trace('tax_response',{status:response.status,type});
         const buf = await readTaxArchive(response);
+        trace('tax_archive',{bytes:buf.length,type:isPdf(buf)?'pdf':buf[0]===0x50&&buf[1]===0x4b?'zip':'other'});
         if (shouldStop()) throw new Error(STOPPED);
         // Portal deployments may deliver signed source XML directly instead
         // of ZIP. Inspect bytes, never re-encode original bytes for export.
@@ -814,10 +819,12 @@
           if(!/^<(?:\?xml\b|HDon\b|[\w-]+:HDon\b)/i.test(rawXml))
             throw new Error('Cổng không trả ZIP hoặc XML hóa đơn hợp lệ');
           const parsed={source:'xml',xml:buf,files:{'invoice.xml':buf},...invoiceFromXml(rawXml)};
-          if(!xmlMatchesRow(parsed.head,row))throw new Error('XML không khớp hóa đơn đang chọn');
+          if(!xmlMatchesRow(parsed.head,row)){trace('tax_xml_mismatch');throw new Error('XML không khớp hóa đơn đang chọn');}
+          trace('tax_xml_match');
           xmlFallback = parsed;
         } else {
           const files = await Zip.readZip(buf, { maxEntries: 150, maxTotalBytes: 48 * 1024 * 1024 });
+          trace('tax_zip',{entries:Object.keys(files).length});
           const xmlNames = Object.keys(files).filter((name) => /\.xml$/i.test(name));
           const preferred = xmlNames.find((name) => /(?:^|\/)(?:invoice|hoadon|hddt|h_don)[^/]*\.xml$/i.test(name));
           const candidates = preferred ? [preferred, ...xmlNames.filter((name) => name !== preferred)] : xmlNames;
@@ -829,12 +836,14 @@
               const parsed = { source: 'xml', xml: files[name], files,
                 ...invoiceFromXml(decodeXmlBytes(files[name])) };
               if (!xmlMatchesRow(parsed.head, row)) {
+                trace('tax_xml_mismatch');
                 otherInvoice ||= Boolean(parsed.head.shdon);
                 continue;
               }
+              trace('tax_xml_match');
               if (!xmlFallback || (!xmlFallback.lines.length && parsed.lines.length)) xmlFallback = parsed;
               if (!hasPdf && (metadataOnly || xmlFallback.lines.length)) break;
-            } catch { /* A separate XML file may only contain export metadata. */ }
+            } catch { trace('tax_parse_error'); /* Separate XML may contain only export metadata. */ }
           }
           if (hasPdf && (xmlFallback || !otherInvoice)) {
             taxPdf = sourcePdfFromInvoiceFiles(files, row, { matchedXml: Boolean(xmlFallback) && !otherInvoice && candidates.length <= 24 });
@@ -850,6 +859,7 @@
         if (metadataOnly && taxPdf)
           return { ...pdfFallback(), diagnostics: { xml: xmlState, detail: 'not_requested' } };
       } catch (e) {
+        trace('tax_request_error',{status:e.status});
         if (shouldStop() || e.status === 401) throw e;
         xmlState=e.status?('HTTP_'+Number(e.status)):'xml_transport_or_parse_error';
         // không có hồ sơ gốc / lỗi khác sau khi đã thử lại → thử API chi tiết

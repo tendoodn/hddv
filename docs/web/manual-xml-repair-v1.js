@@ -49,9 +49,56 @@ async function select(bytes,name,scope,row,{zip=globalThis.Zip?.readZip,decode=g
  if(found.length!==1)throw Error('ZIP chứa nhiều bản XML khác nhau của cùng hóa đơn. Hãy chọn riêng XML cần tải lên.');
  return found[0];
 }
+// A blocked Cloud/local read is not evidence that the Tax portal lacks XML.
+function failureKind(state,attempted=false){
+ const code=String(state||'');
+ if(code==='not_applicable')return 'none';
+ if(/^cloud_(?:denied|identity_unavailable|integrity|source_changed)/.test(code))return 'cloud_blocked';
+ if(code.startsWith('cloud_'))return 'cloud_error';
+ if(code.startsWith('local_'))return 'local_error';
+ if(/^HTTP_(?:401|403)$/.test(code))return 'permission';
+ if(!attempted)return 'unknown';
+ return ['pdf_only','no_matching_invoice_xml'].includes(code)?'tax_missing':'tax_error';
+}
 function missing(row,d){
  if(!row||row.taxPlaceholder||row.cloudPlaceholder||Number(row.ttxly)===6||d?.diagnostics?.xml==='not_applicable'||d?.xmlCached||d?.xml?.length)return false;
- return !!(row.xmlMissing||d?.error||d?.diagnostics?.xml);
+ const state=d?.diagnostics?.xml,blocked=failureKind(state);
+ if(['cloud_blocked','cloud_error','local_error','permission'].includes(blocked))return false;
+ if(row.xmlFailure)return ['tax_missing','tax_error'].includes(row.xmlFailure);
+ return row.xmlMissing===true||failureKind(state,true)==='tax_missing';
+}
+function blockedLabel(row,d){
+ if(!row||row.taxPlaceholder||row.cloudPlaceholder||Number(row.ttxly)===6||d?.xmlCached||d?.xml?.length)return '';
+ if(!row.xmlFailure&&!d?.error&&!d?.diagnostics?.xml)return '';
+ if(missing(row,d))return '';
+ const kind=row.xmlFailure||failureKind(d?.diagnostics?.xml);
+ return ({cloud_blocked:'Lỗi quyền / định danh Cloud',cloud_error:'Lỗi kết nối Cloud',local_error:'Lỗi kho XML cục bộ',permission:'Lỗi quyền tra cứu',unknown:'Chưa xác định lỗi XML'})[kind]||'';
+}
+// Local, bounded, allowlisted diagnostic metadata. Never retain raw responses,
+// identifiers, header strings, errors, tokens, filenames or invoice content.
+const TRACE_STAGES=new Set(['cloud_identity','cloud_lookup','cloud_hit','cloud_miss','cloud_not_enrolled','cloud_error','local_hit','local_miss','local_blocked','tax_requested','tax_response','tax_archive','tax_zip','tax_xml_match','tax_xml_mismatch','tax_parse_error','tax_request_error','local_saved','local_unsaved']);
+const TRACE_TYPES=new Set(['zip','xml','pdf','json','html','other']);
+const TRACE_OUTCOMES=new Set(['unknown','cached','saved','unsaved','not_applicable','tax_missing','tax_error','cloud_blocked','cloud_error','local_error','permission','none']);
+function markFailure(row,state,attempted){
+ const kind=failureKind(state,attempted);row.xmlFailure=kind;
+ if(kind==='tax_missing'||kind==='tax_error')row.xmlMissing=true;else delete row.xmlMissing;
+ return kind;
+}
+function diagnostic(row,position){
+ let started=false;const events=[];
+ const form=['hddt','mtt'].includes(row?.form)?row.form:'unknown';
+ const status=Number(row?.ttxly),ttxly=row?.ttxly!=null&&row.ttxly!==''&&Number.isSafeInteger(status)&&status>=0&&status<=99?status:null;
+ const trace=(stage,data={})=>{
+  if(stage==='tax_requested')started=true;
+  if(!TRACE_STAGES.has(stage)||events.length>=24)return;
+  const entry={stage};
+  if(Number.isInteger(data?.status)&&data.status>=100&&data.status<=599)entry.status=data.status;
+  if(Number.isSafeInteger(data?.bytes)&&data.bytes>=0)entry.bytes=data.bytes;
+  if(Number.isSafeInteger(data?.entries)&&data.entries>=0&&data.entries<=65535)entry.entries=data.entries;
+  if(TRACE_TYPES.has(data?.type))entry.type=data.type;
+  events.push(entry);
+ };
+ return {trace,attempted:()=>started,finish:outcome=>({position:Number.isSafeInteger(position)&&position>0?position:null,form,ttxly,outcome:TRACE_OUTCOMES.has(outcome)?outcome:'unknown',events:events.map(e=>({...e}))})};
 }
 function quantity(v){return v===null||v===undefined||v===''||!Number.isFinite(Number(v))?'—':Number(v).toLocaleString('vi-VN',{maximumFractionDigits:20});}
 const el=(tag,value)=>{const n=document.createElement(tag);if(value!==undefined)n.textContent=value;return n;};
@@ -109,5 +156,5 @@ function warn(items,app=globalThis.WebInvoiceApp){
  const actions=el('div');actions.className='at-query-actions';actions.append(button('Đóng',()=>d.close()));d.append(p,wrap,nav,actions);draw(0);document.body.append(d);d.showModal();
 }
 function uploadButton(row){const b=button('Tải Lên XML từ TCT',()=>open(row));b.className='at-ledger-link';b.style.cssText='display:block;color:#c80029;white-space:normal;font-weight:600;margin:4px auto 0';return b;}
-globalThis.AutoTaxManualXml=Object.freeze({select,matches,equalBytes,missing,quantity,open,warn,warningRows,warningPage,uploadButton,MAX_ZIP});
+globalThis.AutoTaxManualXml=Object.freeze({select,matches,equalBytes,missing,blockedLabel,failureKind,markFailure,diagnostic,quantity,open,warn,warningRows,warningPage,uploadButton,MAX_ZIP});
 })();

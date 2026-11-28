@@ -993,13 +993,13 @@ async function search(e,{forceXml=false}={}){
   if(!isTracuuOnly()&&rows.length){
    xmlSummary=await primeInvoiceXml(rows,cacheScope,{force:forceXml,query:cacheQuery});
    if(stopped||!activeSearchScope())throw Error('Đã dừng theo yêu cầu hoặc phiên đã thay đổi.');
-   if(xmlSummary.failed)xmlWarningRows=rows.filter(r=>r.xmlMissing===true);
+   if(xmlSummary.taxFailed)xmlWarningRows=rows.filter(r=>r.xmlMissing===true);
    if(!result.skipped?.length&&activeSearchScope())await window.AutoTaxInvoiceCache?.putSearch?.(cacheScope,cacheQuery,rows,searchMeta);
   }
   if(quotaExceededDuringSearch)show(QUOTA_MESSAGE);
   else show('Đã tra cứu '+rows.length+' hóa đơn được phép sử dụng.'+
    (result.skipped?.length?' CHƯA ĐỦ DỮ LIỆU: '+result.skipped.join('; '):'')+
-   (xmlSummary?' · XML đã có: '+xmlSummary.cached+' · tải mới: '+xmlSummary.saved+' · chưa lấy được XML: '+xmlSummary.failed+' · không lưu được: '+xmlSummary.unsaved:''),
+   (xmlSummary?' · XML đã có: '+xmlSummary.cached+' · tải mới: '+xmlSummary.saved+' · chưa lấy được XML: '+xmlSummary.taxFailed+' · lỗi quyền/kho: '+xmlSummary.blocked+' · không lưu được: '+xmlSummary.unsaved:''),
    !result.skipped?.length&&(!xmlSummary||!xmlSummary.failed&&!xmlSummary.unsaved));
   scanCompleted=true;
   // After a fully completed search (not a partial batch/cache restore), show
@@ -1037,6 +1037,7 @@ async function search(e,{forceXml=false}={}){
   if(scanCompleted&&xmlWarningRows?.length&&!stopped&&detailEpoch===searchEpoch&&account?.id===searchUser&&currentSearchMst()===mst)window.AutoTaxManualXml?.warn(xmlWarningRows);
  }
 }
+let xmlDiagnosticRun=null;
 const pendingDetails=new Map();
 const pendingCloudXml=new Map();
 const legacyXmlLookup={matchLegacyIdentity:true};
@@ -1356,7 +1357,8 @@ function cloudEnrollmentCheck(cloud,scope,current){
  return ()=>cloudXmlProduction()&&cloud?.neverEnrolled?
   (check??=cloud.neverEnrolled(scope,current,cloudSession).catch(()=>false)):false;
 }
-function syncCloudXml(cloud,scope,row,epoch,current,checkEnrollment){
+function syncCloudXml(cloud,scope,row,epoch,current,checkEnrollment,trace=()=>{}){
+ trace('cloud_identity');
  const key=JSON.stringify([scope.userId,scope.mst,epoch,cloud.identity(scope,row)]);
  let pending=pendingCloudXml.get(key);
  if(!pending){
@@ -1364,14 +1366,17 @@ function syncCloudXml(cloud,scope,row,epoch,current,checkEnrollment){
   const taxCurrent=()=>current()&&!!taxToken&&govtToken===taxToken&&govtMst===scope.mst&&selectedMode===mode;
   pending=(async()=>{
    const cache=window.AutoTaxInvoiceCache;
+   trace('cloud_lookup');
    const checkpoint=await cache?.getCloudCursor?.(scope);
    let restored=null,neverEnrolled=!checkpoint?.source&&await checkEnrollment();
    if(!current())return null;
    try{
     if(!neverEnrolled)restored=await cloud.restore(scope,row,current,cloudSession,HDDT.invoiceFromXml);
+    trace(neverEnrolled?'cloud_not_enrolled':restored?'cloud_hit':'cloud_miss');
    }
    catch(error){
     if(!current())return null;
+    trace('cloud_error',{status:error.status});
     if(error.xmlState==='cloud_never_enrolled'&&cloudXmlProduction()&&!checkpoint?.source){
      neverEnrolled=true;
      restored=null;
@@ -1381,6 +1386,7 @@ function syncCloudXml(cloud,scope,row,epoch,current,checkEnrollment){
      const local=await cache?.getXml?.(scope,row,legacyXmlLookup);
      if(!current())return null;
      if(!validOriginalXml(local))throw error;
+     trace('local_hit');
      return {detail:local,saved:true,fromLocalFallback:true};
     }
    }
@@ -1388,6 +1394,7 @@ function syncCloudXml(cloud,scope,row,epoch,current,checkEnrollment){
    let detail=restored,localOriginal=false;
    if(restored===null){
     const local=await cache?.lookupXml?.(scope,row,legacyXmlLookup);
+    trace(local?.state==='found'?'local_hit':local?.state==='missing'?'local_miss':'local_blocked');
     const active=await cache?.getCloudCursor?.(scope);
     if(!current())return null;
     if(active?.source!==checkpoint?.source||active?.generation!==checkpoint?.generation)
@@ -1395,7 +1402,8 @@ function syncCloudXml(cloud,scope,row,epoch,current,checkEnrollment){
     if(local?.state==='found'&&validOriginalXml(local.detail)){detail=local.detail;localOriginal=true;}
     else if(local?.state==='missing'){
      if(!taxCurrent())throw Error('Phiên cổng Thuế chưa sẵn sàng cho MST này.');
-     detail=await HDDT.fetchInvoice(row,()=>!taxCurrent());
+     trace('tax_requested');
+     detail=await HDDT.fetchInvoice(row,()=>!taxCurrent(),undefined,{onXmlTrace:trace});
      if(!taxCurrent())return null;
     }else if(local?.state==='ambiguous')throw Object.assign(Error('Có nhiều bản XML cục bộ dùng cùng số hóa đơn. Cần xác minh bản gốc.'),{xmlState:'local_ambiguous'});
     else throw Object.assign(Error('Chưa kiểm tra được XML trong bộ nhớ thiết bị. Vui lòng thử lại.'),{xmlState:'local_unavailable'});
@@ -1403,8 +1411,13 @@ function syncCloudXml(cloud,scope,row,epoch,current,checkEnrollment){
    if(!current())return null;
    let persisted=localOriginal?detail:null;
    if(!localOriginal){
-    if(validOriginalXml(detail))persisted=await cache?.saveXml?.(scope,row,detail,checkpoint);
-    else if(await cache?.put(scope,row,detail))persisted=detail;
+    try{
+     if(validOriginalXml(detail))persisted=await cache?.saveXml?.(scope,row,detail,checkpoint);
+     else if(await cache?.put(scope,row,detail))persisted=detail;
+    }catch(error){
+     trace('local_unsaved');
+     throw Object.assign(Error('Chưa lưu được XML cục bộ.'),{xmlState:error?.xmlState||'local_unavailable'});
+    }
    }
    if(!current())return null;
    const cloudUnsynced=!neverEnrolled&&!restored&&(!persisted||persisted===detail)&&validOriginalXml(detail)&&!await uploadCloudXml(cloud,scope,detail,current);
@@ -1463,17 +1476,26 @@ async function primeInvoiceXml(items,scope,{force=false,query=null}={}){
   govtMst===scope.mst&&govtToken===token&&selectedMode===mode;
  const checkEnrollment=cloudEnrollmentCheck(cloud,scope,current);
  const matches=!force&&cloudFirst&&cache?.getXml&&await catalogXmlMatches(cloud,scope,items,query,current);
- const summary={cached:0,saved:0,failed:0,unsaved:0,notApplicable:0,cloudUnsynced:0};let next=0,done=0;
+ const manual=window.AutoTaxManualXml,diagnostics=[];
+ xmlDiagnosticRun={scope:{...scope},epoch,diagnostics};
+ const summary={cached:0,saved:0,failed:0,taxFailed:0,blocked:0,unsaved:0,notApplicable:0,cloudUnsynced:0};let next=0,done=0;
  const summarize=(row,d)=>{const day=invoiceCalendarDay(d?.head?.nlap);if(day)row.issueDay=day;const signed=invoiceCalendarDay(d?.head?.seller?.time)||invoiceCalendarDay(d?.head?.signatureTime);if(signed)row.signedDay=signed;
-  if(validOriginalXml(d)||d?.diagnostics?.xml==='not_applicable')delete row.xmlMissing;
-  else row.xmlMissing=true;
+  if(validOriginalXml(d)||d?.diagnostics?.xml==='not_applicable'){delete row.xmlMissing;delete row.xmlFailure;}
   if(details.get(idOf(row))===d&&validOriginalXml(d))return;
   // Keep the date and XML status in RAM; the full payload is read from IndexedDB on demand.
   details.set(idOf(row),{cachedOnly:true,xmlCached:validOriginalXml(d),head:{nlap:d?.head?.nlap||'',signatureTime:d?.head?.seller?.time||d?.head?.signatureTime||''},diagnostics:d?.diagnostics||{},...(d?.error?{error:d.error}:{})});};
  const worker=async()=>{while(current()){
   const i=next++;if(i>=items.length)return;const row=items[i];
+  const record=manual?.diagnostic(row,i+1),trace=record?.trace||(()=>{});
+  let outcome='unknown';
+  const fail=(state,d)=>{
+   const kind=manual?.markFailure(row,state,record?.attempted()===true)||'unknown';
+   outcome=kind;summary.failed++;
+   if(kind==='tax_missing'||kind==='tax_error')summary.taxFailed++;else summary.blocked++;
+   summarize(row,d);
+  };
   try{
-   if(Number(row.ttxly)===6){summary.notApplicable++;summarize(row,{diagnostics:{xml:'not_applicable'}});continue;}
+   if(Number(row.ttxly)===6){outcome='not_applicable';summary.notApplicable++;summarize(row,{diagnostics:{xml:'not_applicable'}});continue;}
    const match=matches&&matches.get(row);
    const cached=force||(cloudFirst&&!match)?null:await cache?.getXml?.(scope,row,cloud?legacyXmlLookup:undefined);
    if(!current())return;
@@ -1481,8 +1503,8 @@ async function primeInvoiceXml(items,scope,{force=false,query=null}={}){
    // catalog cannot confirm a miss or stand in for downloading a new revision.
    const useLocal=!cloudFirst||(match&&profileAllowedMsts.includes(scope.mst)&&!sharedAllowedMsts.includes(scope.mst)&&
     cached?.diagnostics?.cloudSha256===match.sha256&&String(cached.head?.shdon??'').trim()===match.row.shdon);
-   if(validOriginalXml(cached)&&useLocal){summary.cached++;summarize(row,cached);continue;}
-   let synced=cloud?await syncCloudXml(cloud,scope,row,epoch,current,checkEnrollment):null;
+   if(validOriginalXml(cached)&&useLocal){trace('local_hit');outcome='cached';summary.cached++;summarize(row,cached);continue;}
+   let synced=cloud?await syncCloudXml(cloud,scope,row,epoch,current,checkEnrollment,trace):null;
    if(!current()||(cloud&&!synced))return;
    // "Đồng bộ": also re-download from Tax and replace the Cloud original when the
    // new XML carries at least as much data as the stored one.
@@ -1491,20 +1513,22 @@ async function primeInvoiceXml(items,scope,{force=false,query=null}={}){
     if(!current())return;
     if(replaced)synced={...synced,detail:replaced,saved:true};
    }
-   const fresh=synced?synced.detail:await HDDT.fetchInvoice(row,()=>!current());
+   if(!synced)trace('tax_requested');
+   const fresh=synced?synced.detail:await HDDT.fetchInvoice(row,()=>!current(),undefined,{onXmlTrace:trace});
    if(!current())return;
    if(synced?.fromLocalFallback){
     if(force)throw Object.assign(Error('Chưa kết nối được Cloud để đồng bộ lại XML.'),{xmlState:'cloud_unavailable'});
-    summary.cached++;summarize(row,fresh);continue;
+    outcome='cached';summary.cached++;summarize(row,fresh);continue;
    }
-   if(!validOriginalXml(fresh)){summary.failed++;summarize(row,{...fresh,error:'Cổng Thuế chưa trả XML gốc hợp lệ.'});continue;}
-   const saved=synced?synced.saved:await cache?.put(scope,row,fresh);
+   if(!validOriginalXml(fresh)){const state=fresh?.diagnostics?.xml||'not_received';fail(state,{...fresh,error:'Chưa lấy được XML gốc hợp lệ.',diagnostics:{...fresh?.diagnostics,xml:state}});continue;}
+   let saved=synced?.saved||false;
+   if(!synced)try{saved=await cache?.put(scope,row,fresh);}catch{saved=false;}
    if(!current())return;
-   if(saved){summary.saved++;summarize(row,fresh);}
-   else{summary.unsaved++;delete row.xmlMissing;details.set(idOf(row),fresh);const day=invoiceCalendarDay(fresh?.head?.nlap);if(day)row.issueDay=day;}
+   if(saved){outcome='saved';trace('local_saved');summary.saved++;summarize(row,fresh);}
+   else{outcome='unsaved';trace('local_unsaved');summary.unsaved++;delete row.xmlMissing;delete row.xmlFailure;details.set(idOf(row),fresh);const day=invoiceCalendarDay(fresh?.head?.nlap);if(day)row.issueDay=day;}
    if(synced?.cloudUnsynced)summary.cloudUnsynced++;
-  }catch(error){if(current()){summary.failed++;summarize(row,{error:error.message||String(error),diagnostics:{xml:error.xmlState||'xml_transport_or_parse_error'}});}}
-  finally{done++;if(current()&&(done%5===0||done===items.length))progress('XML '+done+'/'+items.length+' · đã có '+summary.cached+' · tải mới '+summary.saved+' · lỗi '+summary.failed+' · chưa lưu '+summary.unsaved);}
+  }catch(error){if(current()){const state=error.xmlState||(Number.isInteger(error.status)?'HTTP_'+error.status:'xml_transport_or_parse_error');fail(state,{error:error.message||String(error),diagnostics:{xml:state}});}}
+  finally{done++;if(current()){if(record&&diagnostics.length<500)diagnostics.push(record.finish(outcome));if(done%5===0||done===items.length)progress('XML '+done+'/'+items.length+' · đã có '+summary.cached+' · tải mới '+summary.saved+' · lỗi tải XML '+summary.taxFailed+' · lỗi quyền/kho '+summary.blocked+' · chưa lưu '+summary.unsaved);}}
  }};
  await Promise.all(Array.from({length:Math.min(3,items.length)},()=>worker()));
  if(current())document.dispatchEvent(new CustomEvent('autotax-invoice-detail-changed'));
@@ -1758,7 +1782,7 @@ async function importManualXml(row,file,signedDay){
   if(!allowed.includes(target))throw Error('Hóa đơn chưa được cấp quyền sử dụng.');
   const saved=await cache.saveManualXml(scope,target,detail,current);check();
   if(!validOriginalXml(saved)||!manual.equalBytes(saved.xml,detail.xml))throw Error('Không lưu được XML vào bộ nhớ cục bộ hoặc đã có bản khác.');
-  delete target.xmlMissing;details.set(idOf(target),saved);
+  delete target.xmlMissing;delete target.xmlFailure;details.set(idOf(target),saved);
   const issued=invoiceCalendarDay(saved.head?.nlap),signed=invoiceCalendarDay(saved.head?.seller?.time)||invoiceCalendarDay(saved.head?.signatureTime);
   if(issued)target.issueDay=issued;if(signed)target.signedDay=signed;
   document.dispatchEvent(new CustomEvent('autotax-invoice-detail-changed'));
@@ -1797,7 +1821,7 @@ async function resyncInvoices(items){
   const summary=await primeInvoiceXml(targets,scope,{force:true});
   if(!sameScope())throw Error('Đã dừng đồng bộ.');
   success=!summary.failed&&!summary.unsaved&&!summary.cloudUnsynced;
-  show('Đồng bộ XML: '+summary.saved+' đã lưu · '+summary.failed+' lỗi · '+summary.unsaved+' chưa lưu.'+
+  show('Đồng bộ XML: '+summary.saved+' đã lưu · '+summary.taxFailed+' lỗi tải XML · '+summary.blocked+' lỗi quyền/kho · '+summary.unsaved+' chưa lưu.'+
    (summary.cloudUnsynced?' '+summary.cloudUnsynced+' chưa đồng bộ Cloud.':''),success);
  }finally{busyState(false,true,success)}
 }
@@ -1834,6 +1858,7 @@ async function exportInvoicePairs(items){
 // and fetchInvoice() implementation as the extension.
 window.WebInvoiceApp={
  getRows:()=>rows,
+ getXmlDiagnostics:()=>{const r=xmlDiagnosticRun;return paidReady()&&r?.scope.userId===account?.id&&r.scope.mst===normalizedMst(currentSearchMst())&&r.epoch===detailEpoch?JSON.parse(JSON.stringify(r.diagnostics)):[];},
  getMst:()=>govtMst||currentSearchMst(),
  getCloudScope:()=>{
   const scope=localSearchScope(currentSearchMst()||govtMst);

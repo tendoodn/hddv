@@ -284,7 +284,7 @@ function renderVisible(){
   const issuer=document.createElement('button');issuer.type='button';
   issuer.className='table-detail-btn table-issuer-btn';
   issuer.dataset.issuerPopup=keyOf(r);issuer.textContent='PDF Gốc';actionGroup.append(issuer);
-  if(window.AutoTaxManualXml?.missing(r,app()?.peekDetail(r))){const tag=document.createElement('span');tag.textContent='HĐ thiếu XML';tag.style.cssText='display:block;color:#fff;background:#c80029;border-radius:12px;padding:4px 8px';actionGroup.append(tag,window.AutoTaxManualXml.uploadButton(r));}
+  if(window.AutoTaxManualXml?.missing(r,app()?.peekDetail(r))){const tag=document.createElement('span');tag.textContent='HĐ thiếu XML';tag.style.cssText='display:block;color:#fff;background:#c80029;border-radius:12px;padding:4px 8px';actionGroup.append(tag,window.AutoTaxManualXml.uploadButton(r));}else{const label=window.AutoTaxManualXml?.blockedLabel(r,app()?.peekDetail(r));if(label){const tag=document.createElement('small');tag.textContent=label;actionGroup.append(tag);}}
   action.append(actionGroup);tr.append(action);body.append(tr);
  }
  // All filtered rows remain available for ZIP/Excel export; only visible DOM is paged.

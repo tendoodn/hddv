@@ -289,7 +289,7 @@ async function writeDetail(scope,row,detail,checkpoint,manualCurrent=null){
     const req=tx.objectStore(SEARCH_STORE).index('scopeSaved').openCursor(IDBKeyRange.bound([scopeKey(scope),0],[scopeKey(scope),Number.MAX_SAFE_INTEGER]));
     req.onsuccess=()=>{const cur=req.result;if(!cur)return;if(!manualCurrent()){tx.abort();return;}
      const record=cur.value;let changed=false;
-     for(const item of record.rows||[])if(savedRowKey(item)===savedRowKey(row)&&item.xmlMissing){delete item.xmlMissing;changed=true;}
+     for(const item of record.rows||[])if(savedRowKey(item)===savedRowKey(row)&&(item.xmlMissing||item.xmlFailure)){delete item.xmlMissing;delete item.xmlFailure;changed=true;}
      if(changed)cur.update(record);cur.continue();
     };
    };
@@ -529,7 +529,7 @@ async function listSavedPeriod(scope,{from,to,kinds,mode='mst',onPartial=null}={
  await readScopeXmlRows(db,scope,row=>{
   if(byKey.size>=MAX_SEARCH_ROWS||!wanted.includes(row.kind))return;
   const day=savedRowDay(row);if(!day||day<from||day>to)return;
-  const key=savedRowKey(row);if(byKey.has(key)){delete byKey.get(key).xmlMissing;return;}
+  const key=savedRowKey(row);if(byKey.has(key)){delete byKey.get(key).xmlMissing;delete byKey.get(key).xmlFailure;return;}
   const listed=known.get(key);
   // Keep the XML identity/date; take list-only fields (status, processing) from any saved list.
   const merged=listed?{...listed,...row,tthai:(listed.tthai===''||listed.tthai==null)?row.tthai:listed.tthai,ttxly:listed.ttxly,nbten:row.nbten||listed.nbten,

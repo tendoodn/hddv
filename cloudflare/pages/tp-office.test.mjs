@@ -430,13 +430,13 @@ test('TP pagination caps all records at ten after filtering and clamps page',()=
  assert.match(app,/paginate\(rows,'debt'\)/);
 });
 
-test('TP saved crop uses R2 metadata, ETag guard, silent export and collapsed contracts',()=>{
+test('TP saved crop uses R2 metadata, ETag guard, silent export and flat contracts',()=>{
  const api=read('functions/tp/_files/[[path]].js'),doc=read('docs/tp/documents.js'),scan=read('docs/tp/comparison.js'),app=read('docs/tp/app.js');
  assert.match(api,/previous\.httpEtag!==expected/);assert.match(api,/customMetadata:scanned\?\{scan:'v1'\}:\{\}/);
  assert.match(doc,/const silent=prepared\.every\(Boolean\)/);assert.match(doc,/try\{signature=await getSignature\(\)/);
  assert.match(doc,/await writeFile\(r,kinds\[i\],file,'image\/png',\{scanned:true,etag:etags\[i\]\}\)/);
  assert.match(scan,/if\(prepared\[i\]\)/);assert.match(scan,/onScanned\(i,await losslessBlob\(output\)\)/);
- assert.match(app,/<details class="tax-contract" name="tp-contract"><summary>/);assert.match(app,/shown\.map\(contractMarkup\)/);
+ assert.match(app,/class="tax-contract-row"/);assert.match(app,/shown\.map\(contractMarkup\)/);assert.doesNotMatch(app,/<details class="tax-contract"/);
 });
 
 test('R2 crop marker follows the actual object and stale crop is rejected',async t=>{
@@ -476,12 +476,12 @@ test('TP only keeps customer-group view and direct export uses own configured si
  assert.match(settings,/Cấu hình chữ ký/);
 });
 
-test('TP restores persisted session before revealing sign-in and only opens one contract',()=>{
+test('TP restores persisted session before revealing sign-in',()=>{
  const app=read('docs/tp/app.js'),html=read('docs/tp/index.html');
  assert.match(html,/<section id="authPage" class="auth-page" hidden>/);
  assert.doesNotMatch(html,/id="sessionBoot"/);assert.match(app,/auth.getSession\(\)/);assert.match(app,/persistSession:true,autoRefreshToken:true/);assert.match(app,/app.inert=true/);
  assert.match(app,/generation===reloadGeneration/);assert.match(app,/if\(event==='SIGNED_IN'&&session\?\.user\?\.id===state.user\?\.id\)return/);
- assert.match(app,/name="tp-contract"/);assert.match(app,/other.open=false/);
+ assert.doesNotMatch(app,/name="tp-contract"|details\.tax-contract/);
  assert.match(app,/sessionStorage.getItem\('tp-office-view:'/);
 });
 
@@ -494,7 +494,6 @@ test('TP desktop record cards have five columns while mobile grid stays intact',
   ['.record-cccd','3','1/3'],['td[data-label="GPKD"]','3','3'],
   ['.record-pdf','4','1/4'],['.record-status','5','1/3'],['.record-actions','5','3']
  ])assert.ok(desktop.includes('.record-table '+selector+'{grid-column:'+col+';grid-row:'+row+'}'),selector);
- assert.match(desktop,/\.contract-body \.record-table td\[data-label="Dịch vụ"\]\{display:none\}/);
  assert.match(css,/\.record-table \.document-cell::before\{display:none\}/);
  assert.match(css,/\.record-table tr\{display:grid;grid-template-columns:repeat\(6,minmax\(0,1fr\)\)/);
 });
@@ -555,4 +554,18 @@ test('TP sidebar uses an ultra-thin scrollbar and attaches edge control',()=>{
  assert.match(css,/left:calc\(var\(--tp-drawer-width\) - 4px\)/);
  assert.match(app,/view\('cccd_front','CCCD mặt trước','CCCD MT'\)/);
  assert.match(app,/view\('cccd_back','CCCD mặt sau','CCCD MS'\)/);
+});
+
+test('TP customer card has one shared document header and non-expandable contract rows',()=>{
+ const app=read('docs/tp/app.js'),html=read('docs/tp/index.html'),css=read('docs/tp/style.css');
+ assert.match(app,/customerHeaderMarkup\(\{root,mst,cccd\}\)/);
+ assert.match(app,/class="tax-contract-list"/);assert.match(app,/class="tax-contract-row"/);
+ assert.doesNotMatch(app,/<details class="tax-contract"/);
+ assert.match(app,/required\.every\(k=>available\.has\(k\)\)/);
+ assert.match(app,/Xóa toàn bộ hồ sơ/);assert.match(app,/current\.items\.map\(r=>r\.id\+':'\+r\.updated_at\)/);
+ assert.match(html,/<div id="contractFields" class="field-grid">[\s\S]*?Dịch vụ[\s\S]*?id="collectorWrap"[\s\S]*?<details id="customerInfo" class="customer-info">/);
+ assert.match(html,/<summary>Thông tin khách hàng<\/summary>/);
+ assert.match(app,/\$\('customerInfo'\)\.contains\(ev\.target\)/);
+ assert.match(css,/\.tax-customer-header\{display:grid;grid-template-columns:/);
+ assert.match(css,/\.tax-contract-row\{display:grid;grid-template-columns:/);
 });

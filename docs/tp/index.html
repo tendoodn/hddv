@@ -6,9 +6,9 @@
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="theme-color" content="#14213d">
 <title>TP Office — Quản lý hồ sơ nội bộ</title>
-<link rel="stylesheet" href="/tp/style.css?v=23">
+<link rel="stylesheet" href="/tp/style.css?v=24">
 <script defer src="/tp/config.js"></script>
-<script type="module" src="/tp/app.js?v=scan22"></script>
+<script type="module" src="/tp/app.js?v=scan24"></script>
 </head>
 <body>
 <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
@@ -91,22 +91,27 @@
   <form id="recordForm" class="record-form">
     <header class="dialog-top"><div><span class="eyebrow">HỒ SƠ DỊCH VỤ</span><h2 id="recordDialogTitle">Tạo hồ sơ</h2></div><button type="button" class="icon-close" id="closeRecord" aria-label="Đóng">×</button></header>
     <input type="hidden" name="record_id">
-    <section id="customerLookup" class="customer-lookup" aria-label="Tìm khách hàng cũ">
-      <b>Khách hàng cũ</b><div class="customer-search"><input id="customerQuery" inputmode="numeric" maxlength="13" placeholder="Nhập CCCD hoặc MST" aria-label="CCCD hoặc MST khách hàng cũ" autocomplete="off"><button type="button" id="customerFind" class="btn primary">Tìm</button></div>
-      <p id="customerLookupStatus" class="small-note" role="status" aria-live="polite"></p><div id="customerResults"></div>
-    </section>
-    <div class="field-grid">
+    <div id="contractFields" class="field-grid">
       <label class="full">Dịch vụ <select name="product" id="productField" required><option value="tendoo">Tendoo</option><option value="sinvoice">Sinvoice</option><option value="cks">CKS</option></select></label>
-      <label class="full">Mã số thuế (MST / số định danh) <input name="mst" inputmode="numeric" pattern="([0-9]{10}|[0-9]{12}|[0-9]{13})" maxlength="13" placeholder="MST (nếu có)" autocomplete="off"></label>
-      <label>Số điện thoại <input name="phone" type="tel" inputmode="numeric" pattern="[0-9+ .()-]{9,18}" maxlength="18" required placeholder="09xxxxxxxx"></label>
-      <label>CCCD <input name="cccd" type="text" inputmode="numeric" pattern="[0-9]{12}" maxlength="12" minlength="12" placeholder="CCCD (nếu có)"></label>
-      <p class="small-note full">Chỉ cần nhập một trong hai: MST hoặc CCCD.</p>
-      <label class="full">Tên người mua <input name="buyer_name" maxlength="160" required placeholder="Họ và tên khách hàng"></label>
       <label id="durationWrap">Gói cước <select name="duration_years"><option value="1">1 năm</option><option value="2">2 năm</option><option value="3">3 năm</option></select></label>
       <label id="quantityWrap" hidden>Số tờ <select name="invoice_quantity"><option>300</option><option>500</option><option>1000</option><option>2000</option><option>3000</option><option>5000</option><option>10000</option><option>20000</option></select></label>
       <label>Số tiền (VNĐ) <input name="amount" type="number" min="0" step="1" required placeholder="0"></label>
       <label id="paidWrap" hidden>Đã thu (VNĐ) <input name="paid_amount" type="number" min="0" step="1" value="0"></label>
       <label id="collectorWrap" hidden>Giao cho CTV thu tiền <select name="collector_id" id="collectorField"></select></label>
+    </div>
+    <details id="customerInfo" class="customer-info">
+      <summary>Thông tin khách hàng</summary>
+      <div class="customer-info-body">
+    <section id="customerLookup" class="customer-lookup" aria-label="Tìm khách hàng cũ">
+      <b>Khách hàng cũ</b><div class="customer-search"><input id="customerQuery" inputmode="numeric" maxlength="13" placeholder="Nhập CCCD hoặc MST" aria-label="CCCD hoặc MST khách hàng cũ" autocomplete="off"><button type="button" id="customerFind" class="btn primary">Tìm</button></div>
+      <p id="customerLookupStatus" class="small-note" role="status" aria-live="polite"></p><div id="customerResults"></div>
+    </section>
+    <div class="field-grid">
+      <label class="full">Mã số thuế (MST / số định danh) <input name="mst" inputmode="numeric" pattern="([0-9]{10}|[0-9]{12}|[0-9]{13})" maxlength="13" placeholder="MST (nếu có)" autocomplete="off"></label>
+      <label>Số điện thoại <input name="phone" type="tel" inputmode="numeric" pattern="[0-9+ .()-]{9,18}" maxlength="18" required placeholder="09xxxxxxxx"></label>
+      <label>CCCD <input name="cccd" type="text" inputmode="numeric" pattern="[0-9]{12}" maxlength="12" minlength="12" placeholder="CCCD (nếu có)"></label>
+      <p class="small-note full">Chỉ cần nhập một trong hai: MST hoặc CCCD.</p>
+      <label class="full">Tên người mua <input name="buyer_name" maxlength="160" required placeholder="Họ và tên khách hàng"></label>
       <label id="handedWrap" hidden>Đã bàn giao cho trưởng nhóm (VNĐ) <input name="handed_amount" type="number" min="0" max="9007199254740991" step="1" value="0"></label>
       <label id="connectedWrap" hidden>Ngày đấu nối <input name="connected_at" type="date"></label>
       <label class="full">Ghi chú <textarea name="notes" rows="3" maxlength="1000" placeholder="Thông tin bổ sung (không bắt buộc)"></textarea></label>
@@ -133,6 +138,8 @@
       </div>
       <p class="small-note">Dung lượng tối đa 10 MB/tệp. Tài liệu chỉ được tải lên sau khi lưu hồ sơ. CTV không thay đổi giấy tờ sau khi hồ sơ đã đấu nối.</p>
     </section>
+      </div>
+    </details>
     <p class="form-note">CTV gửi hồ sơ ở trạng thái Chờ đấu nối. Ngày đấu nối chỉ được xác nhận hoặc chỉnh sửa bởi trưởng nhóm.</p>
     <footer class="dialog-actions"><button type="button" class="btn ghost" id="cancelRecord">Hủy</button><button class="btn primary" type="submit" id="saveRecord">Lưu hồ sơ</button></footer>
   </form>

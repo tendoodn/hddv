@@ -328,5 +328,5 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox,ge
    if(!MYSIGN_FILES[entity]?.some(doc=>doc.kind===kind))return;
    await r2({entity,id},'DELETE',kind);
  }
- return {bind,refreshLabels,fillExisting,prepare,upload,removeAll,open,view,exportComparison,saveSchoolFile,removeSchoolFile,resetReuse,selectReuse};
+ return {bind,refreshLabels,fillExisting,prepare,upload,removeAll,open,view,exportComparison,listKinds,saveSchoolFile,removeSchoolFile,resetReuse,selectReuse};
 }

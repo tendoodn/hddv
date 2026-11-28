@@ -684,7 +684,7 @@ for(const route of ['index.html','lite/index.html']){
   releaseAsset('premium-shell-v2.js'),
   releaseAsset('mobile-sidebar-start-v19.js'),
   'autotax-splash-r41.css?v=20261123-r41',
-  'autotax-splash-r41.js?v=20261123-r41'])
+  'autotax-splash-r41.js?v=20261128-white-logo'])
   assert(html.includes(asset),'R41 stale asset: '+asset+' on '+route);
  const worker=route==='index.html'?'sw.js':'lite/sw.js';
  const cache=readFileSync(join(OUTPUT,worker),'utf8');
@@ -716,7 +716,7 @@ assert(splashCss.includes('#autotaxLaunchSplash') &&
  splashJs.includes('Tải Hoá Đơn Điện Tử') &&
  splashJs.includes('Hàng Loạt') &&
  splashJs.includes('Phương Thảo Florist. All rights reserved.') &&
- splashJs.includes('/assets/autotax-logo-supplied-dark-v4.svg'),
+ splashJs.includes('/assets/autotax-logo-browser-dark-v14.png'),
  'R41 exact copy or original logo missing from PWA splash');
 const nativeSource=readFileSync(resolve(ROOT,'android-lite/app/src/main/java/top/tracuuhoadon/autotaxlite/MainActivity.java'),'utf8');
 assert(nativeSource.includes('autotax_splash_wordmark') &&

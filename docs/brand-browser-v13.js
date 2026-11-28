@@ -1,11 +1,12 @@
-/* AutoTax original logo set v13: exact user-supplied PNG bytes; do not resize,
- * encode, vectorize, or manipulate pixels. CSS only changes layout dimensions. */
+/* AutoTax logo set: v14 = the user-supplied v13 PNGs downscaled only (Lanczos,
+ * same artwork/aspect; owner approved 28/11/2026 to cut decoded RAM ~4.6 MB per
+ * logo). Never redraw, vectorize or recolour. v13 originals stay for og:image/signin. */
 (()=>{'use strict';
  const files={
-  light:'/assets/autotax-logo-browser-light-v13.png',
-  dark:'/assets/autotax-logo-browser-dark-v13.png',
-  faviconLight:'/assets/autotax-favicon-browser-light-v13.png',
-  faviconDark:'/assets/autotax-favicon-browser-dark-v13.png'
+  light:'/assets/autotax-logo-browser-light-v14.png',
+  dark:'/assets/autotax-logo-browser-dark-v14.png',
+  faviconLight:'/assets/autotax-favicon-browser-light-v14.png',
+  faviconDark:'/assets/autotax-favicon-browser-dark-v14.png'
  };
  const themed=()=>document.documentElement.dataset.atTheme||
     document.documentElement.dataset.atUiTheme||
@@ -49,7 +50,7 @@
    }catch{return false}
   }));
   verified=states.every(Boolean);
-  if(!verified){console.warn('[AutoTax] Exact v13 brand images missing; retaining existing assets.');return}
+  if(!verified){console.warn('[AutoTax] Brand images missing; retaining existing assets.');return}
   apply();
   document.addEventListener('DOMContentLoaded',apply,{once:true});
   const mq=matchMedia('(prefers-color-scheme:dark)');

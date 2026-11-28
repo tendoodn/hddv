@@ -1,5 +1,5 @@
-import {createSchoolPdfWorkspace} from '/tp/school-pdf.js?v=school35';
-import {MYSIGN_FILES} from '/tp/documents.js?v=school35';
+import {createSchoolPdfWorkspace} from '/tp/school-pdf.js?v=mobile36';
+import {MYSIGN_FILES} from '/tp/documents.js?v=mobile36';
 import {autoCropDocument} from '/tp/comparison.js?v=mysign34';
 import {recognizeCccdName,foldName} from '/tp/cccd-name-ocr.js?v=ocr31';
 import {createScanner} from '/tp/opencv-scanner.js?v=record29';

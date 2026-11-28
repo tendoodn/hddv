@@ -1,5 +1,5 @@
 import {createSchoolPdfWorkspace} from '/tp/school-pdf.js?v=school35';
-import {MYSIGN_FILES} from '/tp/documents.js?v=mysign34';
+import {MYSIGN_FILES} from '/tp/documents.js?v=school35';
 import {autoCropDocument} from '/tp/comparison.js?v=mysign34';
 import {recognizeCccdName,foldName} from '/tp/cccd-name-ocr.js?v=ocr31';
 import {createScanner} from '/tp/opencv-scanner.js?v=record29';
@@ -8,7 +8,7 @@ export function createMySign({getContext,documents,request,head,E,toast,fail,con
  const body=document.getElementById('pageBody');
  let currentSchool='';
  let generation=0,job=null;const drafts=new WeakMap();
- let selectedSchool=null,schoolCount=0;const workspace=createSchoolPdfWorkspace({documents,toast,fail,valid:()=>getContext().active});
+ let selectedSchool=null,schoolCount=0,schoolNameDialog=null;const workspace=createSchoolPdfWorkspace({documents,toast,fail,valid:()=>getContext().active});
  const attachments=entity=>MYSIGN_FILES[entity].map(doc=>
   '<label>'+E(doc.label)+'<input type="file" name="'+doc.kind+'" accept="'+(entity==='school'?'application/pdf,.pdf':'image/jpeg,image/png,image/webp')+'"'+(entity==='teacher'?' required':'')+'></label>').join('');
  const buttons=(entity,id,doc)=>'<div class="action-bar">'+
@@ -91,7 +91,7 @@ export function createMySign({getContext,documents,request,head,E,toast,fail,con
   finally{scanner?.close();controller.signal.removeEventListener('abort',stop);urls.forEach(u=>URL.revokeObjectURL(u));if(valid()){draft.busy=false;button.disabled=false}}
  }
  async function save(form){
-  const type=form.dataset.mysignForm;
+  const type=form.dataset.mysignForm;if(type!=='teacher')return;
   const {db,group,user}=getContext();
   const values=new FormData(form);
   const draft=drafts.get(form);
@@ -118,9 +118,9 @@ export function createMySign({getContext,documents,request,head,E,toast,fail,con
  }
 
  function addSchool(){
-  const d=document.createElement('dialog');d.className='school-name-dialog';
+  if(schoolNameDialog?.open)return;const d=document.createElement('dialog');schoolNameDialog=d;d.className='school-name-dialog';
   d.innerHTML='<form class="record-form"><header class="dialog-top"><h2>Thêm trường</h2></header><label>Tên trường<input name="name" required minlength="2" maxlength="160" autocomplete="off"></label><footer class="dialog-actions"><button type="button" class="btn ghost">Đóng</button><button class="btn primary" type="submit">Lưu</button></footer></form>';
-  document.body.append(d);d.addEventListener('close',()=>d.remove(),{once:true});d.querySelector('button[type=button]').onclick=()=>d.close();
+  document.body.append(d);d.addEventListener('close',()=>{d.remove();if(schoolNameDialog===d)schoolNameDialog=null},{once:true});d.querySelector('button[type=button]').onclick=()=>d.close();
   const f=d.querySelector('form');f.onsubmit=async e=>{e.preventDefault();const {db,group,user,active}=getContext();if(!active)return;const name=f.elements.namedItem('name').value.trim();if(name.length<2)return toast('Nhập tên trường.',true);const b=f.querySelector('button[type=submit]');b.disabled=true;
    try{const r=await request(()=>db.from('tp_mysign_schools').insert({name,group_id:group.id,created_by:user.id}).select('id').single());if(!r)return;currentSchool=r.data.id;d.close();if(getContext().active)await render();toast('Đã thêm trường.')}catch(e){fail(e)}finally{b.disabled=false}};
   d.showModal();
@@ -160,5 +160,5 @@ export function createMySign({getContext,documents,request,head,E,toast,fail,con
   const button=event.target.closest('[data-mysign-action]');
   if(button)void Promise.resolve(action(button)).catch(fail);
  });
- return {render,close:()=>{job?.abort();workspace.close()}};
+ return {render,close:()=>{job?.abort();workspace.close();schoolNameDialog?.close()}};
 }

@@ -273,7 +273,8 @@
   const roundVND = (v) => Math.sign(v) * Math.round(Math.abs(v));
   // Bảng thuế suất của hóa đơn (bỏ nhóm không có tiền). Hóa đơn không có thttltsuat → suy từ thuế / chưa thuế.
   function ratesOf(r) {
-    if (r.rates.length) return r.rates.filter((x) => x.thtien || x.tthue).map((x) => ({ ...x, tsuat: pctName(x.tsuat) }));
+    const list = Array.isArray(r.rates) ? r.rates : [];
+    if (list.length) return list.filter((x) => x.thtien || x.tthue).map((x) => ({ ...x, tsuat: pctName(x.tsuat) }));
     const m = money(r), g = m.khongThue ? KXD : guessRate(m);
     return g === KXD ? [] : [{ tsuat: g, thtien: m.cthue, tthue: m.thue }];
   }
@@ -527,7 +528,7 @@
     }
     // Tiền thuế từng thuế suất ≈ thành tiền × thuế suất (mỗi dòng làm tròn có thể lệch ≤ 0,5 đồng)
     if (!foreign(r)) {
-      for (const x of r.rates) {
+      for (const x of (Array.isArray(r.rates) ? r.rates : [])) {
         const p = pctOf(x.tsuat);
         if (!p || x.thtien === null || x.tthue === null) continue;
         const n = d?.lines ? d.lines.filter((l) => pctOf(l.tsuat) === p).length : 0;

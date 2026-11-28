@@ -622,3 +622,16 @@ test('PDF nhanh QR names use both faces and original pixels, with guarded filena
  assert.match(worker,/new BarcodeDetector/);
  assert.match(worker,/function qrHolderName/);
 });
+
+test('TP selected customer document popup remains accessible while customer information is collapsed',()=>{
+ const html=read('docs/tp/index.html'),app=read('docs/tp/app.js'),docs=read('docs/tp/documents.js');
+ const summary=html.match(/<div class="customer-reuse-summary">[\s\S]*?<\/div>/)[0];
+ assert.match(summary,/id="customerLookupStatus"/);
+ assert.match(summary,/id="reuseDocuments"[^>]*hidden>Xem giấy tờ<\/button>/);
+ assert.ok(html.indexOf(summary)<html.indexOf('<details id="customerInfo"'));
+ assert.equal((html.match(/id="reuseDocuments"/g)||[]).length,1);
+ assert.match(app,/\$\('customerInfo'\)\.open=false/);
+ assert.match(docs,/reuseDialog\.showModal\(\)/);
+ assert.match(docs,/view\(reuse\.r,btn\.dataset\.reuseKind,\{readOnly:true\}\)/);
+ assert.match(docs,/if\(list.open\)list.close\(\)/);
+});

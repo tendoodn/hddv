@@ -6,9 +6,9 @@
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="theme-color" content="#14213d">
 <title>TP Office — Quản lý hồ sơ nội bộ</title>
-<link rel="stylesheet" href="/tp/style.css?v=27">
+<link rel="stylesheet" href="/tp/style.css?v=28">
 <script defer src="/tp/config.js"></script>
-<script type="module" src="/tp/app.js?v=qr5"></script>
+<script type="module" src="/tp/app.js?v=reuse28"></script>
 </head>
 <body>
 <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
@@ -99,12 +99,16 @@
       <label id="paidWrap" hidden>Đã thu (VNĐ) <input name="paid_amount" type="number" min="0" step="1" value="0"></label>
       <label id="collectorWrap" hidden>Giao cho CTV thu tiền <select name="collector_id" id="collectorField"></select></label>
     </div>
+    <div class="customer-reuse-summary">
+      <p id="customerLookupStatus" class="small-note" role="status" aria-live="polite"></p>
+      <button type="button" class="btn sm" id="reuseDocuments" aria-haspopup="dialog" aria-controls="reuseDocumentsDialog" hidden>Xem giấy tờ</button>
+    </div>
     <details id="customerInfo" class="customer-info">
       <summary>Thông tin khách hàng</summary>
       <div class="customer-info-body">
     <section id="customerLookup" class="customer-lookup" aria-label="Tìm khách hàng cũ">
       <b>Khách hàng cũ</b><div class="customer-search"><input id="customerQuery" inputmode="numeric" maxlength="13" placeholder="Nhập CCCD hoặc MST" aria-label="CCCD hoặc MST khách hàng cũ" autocomplete="off"><button type="button" id="customerFind" class="btn primary">Tìm</button></div>
-      <p id="customerLookupStatus" class="small-note" role="status" aria-live="polite"></p><div id="customerResults"></div>
+      <div id="customerResults"></div>
     </section>
     <div class="field-grid">
       <label class="full">Mã số thuế (MST / số định danh) <input name="mst" inputmode="numeric" pattern="([0-9]{10}|[0-9]{12}|[0-9]{13})" maxlength="13" placeholder="MST (nếu có)" autocomplete="off"></label>
@@ -118,7 +122,6 @@
     </div>
     <section class="tp-documents" aria-label="Tài liệu xác minh">
       <div class="tp-doc-head"><b>Giấy tờ đính kèm</b><small>Kho riêng tư, chỉ người có quyền được xem</small></div>
-      <button type="button" class="btn sm" id="reuseDocuments" hidden>Xem giấy tờ đã lưu</button>
       <div class="tp-upload-grid">
         <div class="tp-upload-card">
           <strong>1. Tải 2 mặt CCCD</strong>
@@ -151,7 +154,7 @@
     <div id="documentsList"></div>
   </div>
 </dialog>
-<dialog id="reuseDocumentsDialog" class="tp-doc-dialog" aria-labelledby="reuseDocumentsTitle"><div class="record-form"><header class="dialog-top"><h2 id="reuseDocumentsTitle">Giấy tờ khách hàng cũ</h2></header><p class="small-note">Xem giấy tờ gốc. Muốn dùng tệp khác cho gói mới, chọn tệp trong biểu mẫu.</p><div id="reuseDocumentList"></div><footer class="dialog-actions"><button type="button" class="btn ghost" id="closeReuseDocuments">Đóng</button></footer></div></dialog>
+<dialog id="reuseDocumentsDialog" class="tp-doc-dialog" aria-labelledby="reuseDocumentsTitle"><div class="record-form"><header class="dialog-top"><h2 id="reuseDocumentsTitle">Giấy tờ khách hàng cũ</h2></header><p class="small-note">Giấy tờ đã lưu của khách hàng này. Bấm Xem để mở từng tệp. Muốn dùng tệp khác cho gói mới, chọn tệp trong biểu mẫu.</p><div id="reuseDocumentList"></div><footer class="dialog-actions"><button type="button" class="btn ghost" id="closeReuseDocuments">Đóng</button></footer></div></dialog>
 <dialog id="documentPreview" class="document-preview" aria-labelledby="previewTitle">
   <div class="record-form">
     <header class="dialog-top"><h2 id="previewTitle">Giấy tờ</h2></header>

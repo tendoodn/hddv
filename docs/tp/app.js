@@ -1,7 +1,7 @@
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.57.4?bundle';
 import {initialize as initializeEngine,expiry as calculateExpiry,debt as calculateDebt,daysBetween} from '/tp/engine.js';
 import {customerGroups,customerMatches,customerIds} from '/tp/customers.js?v=1';
-import {createDocumentManager} from '/tp/documents.js?v=scan24';
+import {createDocumentManager} from '/tp/documents.js?v=reuse28';
 import {createSignatureStore} from '/tp/signature.js?v=scan15';
 import {createSettings} from '/tp/settings.js?v=qr5';
 import {createMySign} from '/tp/mysign.js?v=scan15';

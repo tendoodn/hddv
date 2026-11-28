@@ -73,7 +73,7 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox,ge
    const remote=usesR2()?await (await r2(r,'GET')).json():[];
    return new Set([...remote,...(data||[]).map(x=>x.name)]);
  }
- function resetReuse(){reuseGeneration++;reuse=null;refreshLabels()}
+ function resetReuse(){reuseGeneration++;reuse=null;const list=$('reuseDocumentsDialog');if(list.open)list.close();$('reuseDocumentList').replaceChildren?.();if(previewTarget?.readOnly){previewRequest++;if(preview.open)preview.close();previewTarget=null;syncReplace();clearPreview()}refreshLabels()}
  async function selectReuse(r){
    const generation=++reuseGeneration;reuse=null;
    const kinds=await listKinds(r);
@@ -95,7 +95,7 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox,ge
    $('cccdFileState').textContent='Mặt trước: '+label(f,'cccd_front')+' | Mặt sau: '+label(b,'cccd_back');
    $('gpkdFileState').textContent='GPKD: '+label(g,'gpkd');
    $('reuseDocuments').hidden=!reuse;
-   $('reuseDocuments').textContent=reuse?'Xem giấy tờ đã lưu ('+TYPES.filter(x=>reuse.kinds.has(x.kind)).length+'/3)':'Xem giấy tờ đã lưu';
+   $('reuseDocuments').textContent='Xem giấy tờ';
  }
  async function fillExisting(r){
    try{

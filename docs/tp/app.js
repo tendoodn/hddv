@@ -98,6 +98,7 @@ async function reload(){
 function reconcileAuthEvent(event,session){
  // Supabase emits SIGNED_IN on tab focus, not just actual login. Never redraw for the same user.
  if(event!=='SIGNED_OUT'&&event!=='SIGNED_IN')return;
+ if(event==='SIGNED_OUT'){clearTimeout(authCheckTimer);showAuth();return}
  if(event==='SIGNED_IN'&&(session?.user?.id===state.user?.id||bootBusy))return;
  clearTimeout(authCheckTimer);
  authCheckTimer=setTimeout(()=>{void reload()},0);
@@ -107,7 +108,7 @@ const newButton=()=>'<button class="btn primary" data-action="new">+ Thêm hồ 
 function totalStats(){
  const rec=state.records, connected=rec.filter(r=>r.status==='connected');
  return '<section class="stats">'+[
- ['Tổng hồ sơ',V(rec.length),'Hồ sơ thuộc quyền xem'],
+ ['Tổng hồ sơ',V(customerGroups(rec).length),'Khách hàng thuộc quyền xem'],
  ['Đã đấu nối',V(connected.length),'Hồ sơ đã xác nhận'],
  ['Giá trị đăng ký',money(rec.reduce((a,r)=>a+Number(r.amount),0)),'Bao gồm hồ sơ đang chờ'],
  ['Công nợ còn lại',money(rec.reduce((a,r)=>a+debt(r),0)),'Số tiền chưa thu đủ']
@@ -133,7 +134,7 @@ function overview(){
 }
 function filtered(){
  const s=state.filters.search.trim().toLocaleLowerCase('vi-VN');
- return state.records.filter(r=>(!s||[r.buyer_name,r.phone,r.cccd,r.mst].some(v=>String(v||'').toLocaleLowerCase('vi-VN').includes(s)))&&(state.filters.product==='all'||r.product===state.filters.product)&&(state.filters.status==='all'||r.status===state.filters.status)&&(state.filters.mst==='all'||r.mst===state.filters.mst)&&(!state.filters.before||new Date(r.created_at).getTime()<Date.parse(state.filters.before+'T00:00:00+07:00')))
+ return state.records.filter(r=>(!s||[r.buyer_name,r.phone,r.cccd,r.mst].some(v=>String(v||'').toLocaleLowerCase('vi-VN').includes(s)))&&(state.filters.product==='all'||r.product===state.filters.product)&&(state.filters.status==='all'||(r.product&&r.status===state.filters.status))&&(state.filters.mst==='all'||r.mst===state.filters.mst)&&(!state.filters.before||new Date(r.created_at).getTime()<Date.parse(state.filters.before+'T00:00:00+07:00')))
 }
 const PAGE_SIZE=10;
 function pageSlice(items,page){

@@ -730,7 +730,7 @@ for(const route of ['index.html','lite/index.html']){
  assert(!html.includes('id="atAccountProfileOpen"') &&
   html.includes('data-at-go="settings-profile"'),
   'Profile setting missing from '+route);
- for(const uri of ['workspace-ui-v11.css?v=20261124-query-clean-v2',
+ for(const uri of [releaseAsset('workspace-ui-v11.css'),
   releaseAsset('sidebar-avatar-v24.css'),
   releaseAsset('sidebar-avatar-v24.js'),
   releaseAsset('premium-shell-v2.js'),

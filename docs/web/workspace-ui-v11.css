@@ -37,30 +37,11 @@ html.at-account-open .at-account-panel iframe{
  height:calc(100% - 58px)!important;min-height:0!important;flex:1!important;
  background:var(--at-card)!important;
 }
-/* Consolidate Extension + App as ONE download symbol only when collapsed. */
-html.at-workspace-route:not(.autotax-auth-gated) #atSideDownloadBundle{
- display:none!important;
-}
-html.at-workspace-route[data-at-sidebar="collapsed"]:not(.autotax-auth-gated)
- #atSidebar .at-side-downloads :is(#extensionHeaderDownloadBtn,#appsHeaderDownloadBtn){
- display:none!important;visibility:hidden!important;
-}
-html.at-workspace-route[data-at-sidebar="collapsed"]:not(.autotax-auth-gated)
- #atSidebar .at-side-downloads #atSideDownloadBundle{
- display:flex!important;visibility:visible!important;pointer-events:auto!important;
- width:30px!important;min-width:30px!important;max-width:30px!important;
- min-height:32px!important;height:32px!important;
- padding:0!important;align-items:center!important;justify-content:center!important;
- background:var(--at-raised)!important;border:1px solid #159d55!important;
- color:var(--at-ink)!important;-webkit-text-fill-color:var(--at-ink)!important;
- border-radius:8px!important;gap:0!important;
-}
-html.at-workspace-route[data-at-sidebar="collapsed"]:not(.autotax-auth-gated)
- #atSidebar .at-side-downloads #atSideDownloadBundle .at-side-copy{display:none!important}
-html.at-workspace-route[data-at-sidebar="collapsed"]:not(.autotax-auth-gated)
- #atSidebar .at-side-downloads #atSideDownloadBundle .at-side-icon{
- color:var(--at-ink)!important;-webkit-text-fill-color:var(--at-ink)!important;font-size:18px!important;
-}
+
+
+
+
+
 /* A compact theme control is accessible even on mobile without a sidebar. */
 
 @media(max-width:900px), (max-width:1100px) and (pointer:coarse){
@@ -68,7 +49,7 @@ html.at-workspace-route[data-at-sidebar="collapsed"]:not(.autotax-auth-gated)
  html.at-pricing-open:not(.autotax-auth-gated) body>main.wrap>.at-pricing-panel:not([hidden]){
   inset:0!important;width:100%!important;
  }
- html.at-workspace-route:not(.autotax-auth-gated) #atSideDownloadBundle{display:none!important}
+
 }
 
 /* Prevent scrolling of the underlying workspace when one self-contained view is open. */

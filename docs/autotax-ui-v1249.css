@@ -1,16 +1,12 @@
 /* AutoTax 1.2.4.10 – shared final UI polish for Web, Lite, PWA and Android WebView. */
 :root{--autotax-gold:#ffea00;--autotax-gold-hover:#fff200}
-/* Preserve the original outlined CTA, use pure fresh yellow instead of amber. */
-.toplinks #extensionHeaderDownloadBtn,.toplinks #appsHeaderDownloadBtn{
+/* Preserve the original outlined CTA{
   background:transparent!important;color:var(--autotax-gold)!important;
   border:1.5px solid var(--autotax-gold)!important;border-radius:11px!important;
   box-shadow:0 0 0 1px rgba(255,234,0,.30)!important;
   text-shadow:none!important;letter-spacing:0!important;
 }
-.toplinks #extensionHeaderDownloadBtn:hover,.toplinks #appsHeaderDownloadBtn:hover{
- background:rgba(255,234,0,.10)!important;color:var(--autotax-gold-hover)!important;
- border-color:var(--autotax-gold-hover)!important;
-}
+
 /* Four account controls: the compact Side Panel button family. */
 #webLoginDialog .autotax-login-actions-grid,
 html.autotax-auth-gated #webLoginDialog .autotax-login-actions-grid{
@@ -129,12 +125,10 @@ html.at-lite-workspace-theme body #results>#localCacheRecoveryLine:not([hidden])
 #accountAvatar:focus-visible{outline:2px solid #fb7185;outline-offset:3px}
 #captchaStatus,#captchaConfidenceLite{font-size:10px!important;line-height:1.35!important;font-weight:400!important}
 @media(hover:hover) and (pointer:fine){
- #stockDownloadBtn:not(:disabled),#stockSingleBtn:not(:disabled),#liteHome,
- .toplinks #extensionHeaderDownloadBtn,.toplinks #appsHeaderDownloadBtn{
+ #stockDownloadBtn:not(:disabled),#stockSingleBtn:not(:disabled),#liteHome{
   transition:background-color .18s,border-color .18s,color .18s,box-shadow .18s,transform .18s!important;cursor:pointer;
  }
- #stockDownloadBtn:not(:disabled):hover,#stockSingleBtn:not(:disabled):hover,#liteHome:hover,
- .toplinks #extensionHeaderDownloadBtn:hover,.toplinks #appsHeaderDownloadBtn:hover{
+ #stockDownloadBtn:not(:disabled):hover,#stockSingleBtn:not(:disabled):hover,#liteHome:hover{
   animation:autotaxHoverWiggle .38s ease-in-out 1!important;
   transform:translateY(-2px)!important;filter:brightness(1.06)!important;box-shadow:0 6px 15px rgba(0,0,0,.19)!important;
  }
@@ -142,8 +136,7 @@ html.at-lite-workspace-theme body #results>#localCacheRecoveryLine:not([hidden])
 }
 @media(prefers-reduced-motion:reduce){
  #accountGreeting{animation:none!important}
- #stockDownloadBtn:hover,#stockSingleBtn:hover,#liteHome:hover,
- .toplinks #extensionHeaderDownloadBtn:hover,.toplinks #appsHeaderDownloadBtn:hover{animation:none!important;transform:none!important}
+ #stockDownloadBtn:hover,#stockSingleBtn:hover,#liteHome:hover{animation:none!important;transform:none!important}
 }
 /* R50: content-sized invoice columns, horizontal scrolling and 3-line seller. */
 @media(min-width:761px){

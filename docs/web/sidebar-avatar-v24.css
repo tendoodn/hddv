@@ -119,12 +119,7 @@ html[data-at-sidebar="collapsed"].at-workspace-route #atSidebar #atSideToggleAva
 html[data-at-sidebar="collapsed"].at-workspace-route #atSidebar .at-side-nav details>.at-side-submenu{
   display:none!important;
 }
-/* Lite/full fills the settings row; theme and logout sit at the bottom. */
-html.at-workspace-route #atSidebar .at-side-quick-actions{
-  display:grid;grid-template-columns:minmax(0,1fr);
-  gap:6px;align-items:stretch;min-width:0;width:100%;
-}
-html.at-workspace-route #atSidebar .at-side-quick-actions #webLiteHeader,
+
 html.at-workspace-route #atSidebar .at-side-bottom #atSidebarThemeToggle{
   display:flex!important;position:relative!important;inset:auto!important;
   justify-content:center!important;align-items:center!important;gap:5px!important;
@@ -140,13 +135,8 @@ html.at-workspace-route #atSidebar .at-side-bottom .at-side-theme-control{
   margin:0!important;padding:0!important;min-width:0;width:100%;
   border:0!important;background:transparent!important;
 }
-/* The original four application/display controls live in the native
-   Settings submenu. Closing Settings (or the entire sidebar) hides them. */
-html.at-workspace-route #atSidebar #atSettingsSection .at-side-settings-tools{
- display:grid;gap:8px;width:100%;min-width:0;margin:8px 0 0;padding:5px 0 1px;
-}
-html.at-workspace-route #atSidebar #atSettingsSection:not([open]) > .at-side-submenu,
-html.at-workspace-route #atSidebar #atSettingsSection:not([open]) .at-side-settings-tools{
+
+html.at-workspace-route #atSidebar #atSettingsSection:not([open]) > .at-side-submenu{
  display:none!important;
 }
 /* One scroll surface for the sidebar. Keep a gutter around every
@@ -196,7 +186,7 @@ html.at-workspace-route #atSidebar .at-side-bottom .at-rail-action{display:none!
   padding:4px 0 8px!important;width:100%!important;
  }
  html.at-workspace-route[data-at-sidebar="collapsed"] #atSidebar .at-side-bottom
- :is(#atSideLogout,#atSideDownloadBundle,#atRailThemeToggle){
+ :is(#atSideLogout,#atRailThemeToggle){
   display:flex!important;position:relative!important;align-items:center!important;
   justify-content:center!important;box-sizing:border-box!important;
   width:28px!important;max-width:100%!important;min-width:0!important;
@@ -207,8 +197,7 @@ html.at-workspace-route #atSidebar .at-side-bottom .at-rail-action{display:none!
   text-decoration:none!important;overflow:hidden!important;font-size:0!important;
   cursor:pointer;isolation:isolate!important;
  }
- html.at-workspace-route[data-at-sidebar="collapsed"] #atSidebar #atSideLogout .at-side-icon,
- html.at-workspace-route[data-at-sidebar="collapsed"] #atSidebar #atSideDownloadBundle span{
+ html.at-workspace-route[data-at-sidebar="collapsed"] #atSidebar #atSideLogout .at-side-icon{
   display:grid!important;place-items:center!important;font-size:18px!important;
   line-height:1!important;color:var(--at-ink)!important;
  }
@@ -241,9 +230,7 @@ html.at-workspace-route:not(.autotax-auth-gated) body
  
  html.at-workspace-route #atSidebar .at-side-nav details[open]>.at-side-submenu{display:grid!important}
  html.at-workspace-route #atSidebar .at-side-greeting{display:block!important}
- html.at-workspace-route #atSidebar .at-side-quick-actions{
-   grid-template-columns:repeat(2,minmax(0,1fr));
- }
+
 
 }
 /* Keep the greeting inside the Lite sidebar (not above search). */
@@ -293,19 +280,15 @@ html.at-workspace-route #atSidebar :is(#atSidebarThemeToggle,#atRailThemeToggle)
    rounded border and 3.8-second clockwise rotation to every other LED.
    The reference selector above is never edited or overridden. */
 html.at-workspace-route #atSidebar :is(
- #atSideLogout,#extensionHeaderDownloadBtn,#appsHeaderDownloadBtn,
- #webLiteHeader,#atSideDownloadBundle),
+ #atSideLogout),
 html.at-workspace-route body #results .exports :is(
  #exportAllZip,#exportExcel,#exportXml,#exportHtml){
  position:relative!important;isolation:isolate!important;
  overflow:hidden!important;--at-copied-led-rgb:239,68,68;
 }
-html.at-workspace-route #atSidebar :is(#webLiteHeader,#atSideDownloadBundle){
- --at-copied-led-rgb:34,197,94;
-}
+
 html.at-workspace-route #atSidebar :is(
- #atSideLogout,#extensionHeaderDownloadBtn,#appsHeaderDownloadBtn,
- #webLiteHeader,#atSideDownloadBundle)::after,
+ #atSideLogout)::after,
 html.at-workspace-route body #results .exports :is(
  #exportAllZip,#exportExcel,#exportXml,#exportHtml)::after{
  content:""!important;display:block!important;
@@ -326,8 +309,7 @@ html.at-workspace-route body #results .exports :is(
  transform:none!important;
 }
 html.at-workspace-route #atSidebar :is(
- #atSideLogout,#extensionHeaderDownloadBtn,#appsHeaderDownloadBtn,
- #webLiteHeader,#atSideDownloadBundle):hover::after,
+ #atSideLogout):hover::after,
 html.at-workspace-route body #results .exports :is(
  #exportAllZip,#exportExcel,#exportXml,#exportHtml):hover::after{
  animation-duration:2.6s!important;
@@ -337,13 +319,11 @@ html.at-workspace-route body #results .exports :is(
 /* Existing LED borders and theme animation stay unchanged. Every migrated
    control lifts one pixel without switching to white/raised hover fill. */
 html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar
- :is(#atSideLogout,
- #extensionHeaderDownloadBtn,#appsHeaderDownloadBtn,#webLiteHeader,#atSidebarThemeToggle){
+ :is(#atSideLogout,#atSidebarThemeToggle){
  transition:transform .18s ease,background-color .18s ease,border-color .18s ease!important;
 }
 html.at-workspace-route:not(.autotax-auth-gated) body #atSidebar
- :is(#atSideLogout,
- #extensionHeaderDownloadBtn,#appsHeaderDownloadBtn,#webLiteHeader,#atSidebarThemeToggle):hover{
+ :is(#atSideLogout,#atSidebarThemeToggle):hover{
  transform:translateY(-1px)!important;filter:none!important;
 }
 
@@ -368,65 +348,28 @@ html.at-workspace-route:not(.autotax-auth-gated) #atSidebar .at-side-nav :is(but
 html.at-workspace-route:not(.autotax-auth-gated) #atSidebar .at-side-nav :is(button,summary,a):focus-visible{
  outline:2px solid var(--at-accent,currentColor);outline-offset:2px;
 }
-/* Extension | Shortcut, then Lite/Full across both columns. */
-html.at-workspace-route:not(.autotax-auth-gated) #atSidebar #atSettingsSection .at-side-settings-tools{
+/* Extension | Shortcut{
   display:grid!important;
   grid-template-columns:repeat(2,minmax(0,1fr))!important;
   gap:8px 7px!important;
   align-items:stretch!important;
   padding:6px 0 2px!important;
 }
-/* When Shortcut is already installed, Extension occupies the freed full row. */
-html.at-workspace-route:not(.autotax-auth-gated) #atSidebar
- #atSettingsSection .at-side-settings-tools:has(#appsHeaderDownloadBtn[hidden])
- #extensionHeaderDownloadBtn{grid-column:1 / -1!important}
+/* When Shortcut is already installed{grid-column:1 / -1!important}
 
-html.at-workspace-route:not(.autotax-auth-gated) #atSidebar #atSettingsSection
- :is(.at-side-downloads,.at-side-quick-actions){
-  display:contents!important;
-}
-html.at-workspace-route:not(.autotax-auth-gated) #atSidebar #atSettingsSection
- :is(#extensionHeaderDownloadBtn,#appsHeaderDownloadBtn,#webLiteHeader){
-  box-sizing:border-box!important;
-  min-width:0!important;width:100%!important;
-  min-height:38px!important;height:38px!important;
-  margin:0!important;padding:6px 5px!important;
-  display:flex!important;gap:4px!important;
-  align-items:center!important;justify-content:center!important;
-  overflow:hidden!important;
-  white-space:nowrap!important;text-align:center!important;
-}
-html.at-workspace-route:not(.autotax-auth-gated) #atSidebar
- :is(#appsHeaderDownloadBtn,#extensionHeaderDownloadBtn)[hidden]{display:none!important}
-html.at-workspace-route:not(.autotax-auth-gated) #atSidebar
- #atSettingsSection .at-side-settings-tools:has(#extensionHeaderDownloadBtn[hidden])
- #appsHeaderDownloadBtn{grid-column:1 / -1!important}
-html.at-workspace-route:not(.autotax-auth-gated) #atSidebar #atSettingsSection #webLiteHeader{grid-column:1/-1!important}
-/* Marquee runs only when JS measures that the visible label overflows. */
-html.at-workspace-route:not(.autotax-auth-gated) #atSidebar
- .at-side-settings-tools .at-side-copy{
-  flex:0 0 auto!important;
-  display:inline-block!important;
-  white-space:nowrap!important;
-  width:max-content!important;max-width:none!important;
-  overflow:visible!important;text-overflow:clip!important;
-}
-html.at-workspace-route:not(.autotax-auth-gated) #atSidebar
- .at-side-settings-tools .is-marquee{
- justify-content:flex-start!important;
-}
-html.at-workspace-route:not(.autotax-auth-gated) #atSidebar
- .at-side-settings-tools .is-marquee .at-side-copy{
-  animation:atSidebarActionTicker 8s ease-in-out infinite alternate;
-}
+
+
+
+
+
+
+
 @keyframes atSidebarActionTicker{
   0%,12%{transform:translate3d(0,0,0)}
   88%,100%{transform:translate3d(var(--at-action-translate,0px),0,0)}
 }
 @media(prefers-reduced-motion:reduce){
- html.at-workspace-route #atSidebar .at-side-settings-tools .is-marquee .at-side-copy{
-  animation:none!important;
- }
+
 }
 html.at-workspace-route #atSidebar #atSettingsSection [data-at-go="settings-share"][hidden]{
  display:none!important;
@@ -435,18 +378,15 @@ html.at-workspace-route #atSidebar .at-side-nav .at-side-submenu [hidden]{
  display:none!important;
 }
 
-/* R80: a folded Settings section must suppress its whole 2x2 grid. */
-html.at-workspace-route:not(.autotax-auth-gated) #atSidebar
- #atSettingsSection:not([open]) .at-side-settings-tools{
- display:none!important;
-}
-html.at-workspace-route:not(.autotax-auth-gated)[data-at-sidebar="collapsed"]
- #atSidebar #atSettingsSection .at-side-settings-tools{
- display:none!important;
-}
+
 
 html.at-workspace-route[data-at-sidebar="expanded"]:not(.autotax-auth-gated) #atSidebar .at-side-bottom{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px!important;align-items:center!important}
 html.at-workspace-route[data-at-sidebar="expanded"]:not(.autotax-auth-gated) #atSidebar .at-side-bottom .at-side-theme-control{grid-column:1;grid-row:1;min-width:0}
 html.at-workspace-route[data-at-sidebar="expanded"]:not(.autotax-auth-gated) #atSidebar #atSideLogout{grid-column:2;grid-row:1;box-sizing:border-box;width:100%!important;max-width:100%!important;min-height:38px!important;height:38px!important;min-width:0!important;padding:6px 5px!important;gap:4px!important;justify-content:center!important;white-space:nowrap!important}
 html.at-workspace-route[data-at-sidebar="expanded"] #atSidebar .at-side-footer{grid-column:1/-1}
 html.at-workspace-route[data-at-sidebar="collapsed"] #atSidebar .at-side-bottom .at-side-theme-control{display:none!important}
+
+/* Single plain account-settings entry, no old CTA border or glow. */
+html.at-workspace-route:not(.autotax-auth-gated) #atSidebar #atSettingsExtensionDownload{border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;animation:none!important}
+html.at-workspace-route:not(.autotax-auth-gated) #atSidebar #atSettingsExtensionDownload:not(:focus-visible):hover{outline:none!important;box-shadow:none!important}
+html.at-workspace-route #atSidebar #atSettingsExtensionDownload::after{content:none!important;display:none!important}

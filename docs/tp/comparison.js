@@ -340,7 +340,7 @@ export function scanDialog(source,{title,kind='card',scanner,signer=null,signal=
 // Each image is embedded once and placed with a matrix (no page rasterisation).
 // Photos are JPEG: quality, then resolution, step down until the file fits the budget.
 // A CCCD QR must still decode to the same payload hash after compression.
-export const PDF_BUDGET=600*1000;
+export const PDF_BUDGET=1000*1000;
 const LADDER=[[1,.86],[1,.78],[.9,.72],[.8,.66],[.7,.6],[.6,.54],[.5,.48],[.42,.42]];
 const MM=72/25.4,A4={w:595.28,h:841.89};
 async function deflate(bytes){
@@ -641,21 +641,23 @@ export function pdfFileName(name,kind){
  return (prefix?prefix+' ':'')+stem+'.pdf';
 }
 export function downloadComparison(blob,name,kind){
- if(blob.size>2000000)throw Error('PDF chưa đạt giới hạn 1,99 MB mà vẫn bảo toàn nội dung. Vui lòng tách tài liệu.');
+ const limit=['cccd','gpkd'].includes(kind)?PDF_BUDGET:2000000;
+ if(blob.size>limit)throw Error('PDF vượt giới hạn '+(limit===PDF_BUDGET?'1 MB':'2 MB')+'. Vui lòng tách tài liệu hoặc chọn ảnh rõ hơn.');
+ if(blob.tpInfo?.qrLost)throw Error('Không thể bảo toàn QR CCCD trong giới hạn dung lượng. Vui lòng chọn ảnh rõ hơn.');
  const url=URL.createObjectURL(blob),a=document.createElement('a');
  a.href=url;a.download=pdfFileName(name,kind);document.body.append(a);a.click();a.remove();
  setTimeout(()=>URL.revokeObjectURL(url),30000);
 }
 // Compress only oversized PDFs. Never rewrite a file with a detectable digital signature.
-export async function compressUploadedPdf(blob,onProgress){
+export async function compressUploadedPdf(blob,onProgress,{maxBytes=2000000,targetBytes=MAX_PDF_BYTES}={}){
  if(!await isPdf(blob))throw Error('Chỉ chấp nhận tệp PDF hợp lệ.');
- if(blob.size<=2000000)return blob;
+ if(blob.size<=maxBytes)return blob;
  if(blob.size>50*1024*1024)throw Error('PDF vượt giới hạn xử lý 50 MB.');
  const raw=new Uint8Array(await blob.arrayBuffer());
  if(/\/ByteRange\s*\[|\/Type\s*\/Sig\b/.test(new TextDecoder('latin1').decode(raw)))throw Error('PDF có chữ ký số; không nén vì sẽ làm mất hiệu lực chữ ký.');
  const lib=await import(PDFJS+'pdf.mjs');lib.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.mjs';
  const task=lib.getDocument({data:raw,isEvalSupported:false,enableXfa:false});
- try{const doc=await task.promise;const fields=await doc.getFieldObjects();if(Object.values(fields||{}).flat().some(f=>f.type==='signature'))throw Error('PDF có chữ ký số; hãy cung cấp bản dưới 2 MB.');}finally{await task.destroy()}
+ try{const doc=await task.promise;const fields=await doc.getFieldObjects();if(Object.values(fields||{}).flat().some(f=>f.type==='signature'))throw Error('PDF có chữ ký số; hãy cung cấp bản đạt giới hạn dung lượng.');}finally{await task.destroy()}
  const masters=[],sizes=[];
  await forEachPdfPage(blob,async(c,i,n,size)=>{onProgress?.('Đang đọc PDF '+i+'/'+n);masters.push(await losslessBlob(c));sizes.push(size)});
  for(const [scale,q] of LADDER){
@@ -663,10 +665,10 @@ export async function compressUploadedPdf(blob,onProgress){
   for(let i=0;i<masters.length;i++){
    const c=await createImageBitmap(masters[i]);
    try{const img=await jpegImage(c,false,scale,q);bytes+=img.bytes.length;pages.push([contain(img,0,0,sizes[i].w/MM,sizes[i].h/MM)]);}finally{c.close()}
-   if(bytes>MAX_PDF_BYTES)break;
+   if(bytes>targetBytes)break;
   }
   if(pages.length!==masters.length)continue;
-  const result=encodePdf(pages,sizes);if(result.size<=MAX_PDF_BYTES)return result;
+  const result=encodePdf(pages,sizes);if(result.size<=targetBytes)return result;
  }
- throw Error('Không thể nén PDF xuống 1,99 MB với chất lượng tối thiểu. Vui lòng tách tệp.');
+ throw Error('Không thể nén PDF xuống giới hạn dung lượng với chất lượng tối thiểu. Vui lòng tách tệp.');
 }

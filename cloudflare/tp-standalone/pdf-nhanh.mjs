@@ -66,9 +66,9 @@ export function transformPdfPage(html, addon) {
   app = once(app, "const PDFJS_WORKER='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.6.82/build/pdf.worker.min.mjs';",
     "const PDFJS_WORKER='/tp/vendor/pdfjs-4.6.82/pdf.worker.mjs';", 'pdf.js worker');
   app = once(app, ' const lib=mod?.default||mod;', ' const lib=tpSafePdfjs(mod?.default||mod);', 'pdf.js eval-free');
-  const signature=app.match(/const SIGN='(data:image\/png;base64,[A-Za-z0-9+/=]+)';/)?.[1];
+  const signature=app.match(/const SIGN='(data:image\/png;base64,(?:[A-Za-z0-9+/=]|\\\n)+)';/)?.[1];
   if(!signature)throw Error('PDF nhanh: public signature missing');
-  app=once(app,/const SIGN='data:image\/png;base64,[A-Za-z0-9+/=]+';/,"const PUBLIC_PDF_SIGN='"+signature+"';let SIGN=PUBLIC_PDF_SIGN;",'public default signature');
+  app=once(app,/const SIGN='data:image\/png;base64,(?:[A-Za-z0-9+/=]|\\\n)+';/,"const PUBLIC_PDF_SIGN='"+signature+"';let SIGN=PUBLIC_PDF_SIGN;",'public default signature');
   app = once(app, "  el.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';",
     "  throw Error('PDF nhanh đọc tên từ mã QR bằng OpenCV.');", 'OCR');
   app = once(app, 'const owner=records.find(r=>r.images[0]===obj);','const owner=records.find(r=>r.images.includes(obj));','QR both faces rotation');
@@ -106,7 +106,7 @@ export function transformPdfPage(html, addon) {
   if(!markup.includes('id="profiles"')||!markup.includes('id="makePdfMode"')||/<iframe\b/i.test(markup))throw Error('PDF nhanh: unexpected embedded markup');
   const styles=[...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)].map(m=>m[1]).join('\n');
   const css=styles.replace(/\bbody(?=\s*\{)/g,':host')+'\n'+addon['tp-addon.css']+'\n:host{display:block;min-width:0}.wrap{max-width:none;margin:0;padding:0}.wrap>.panel:first-child{margin-top:0}.modes{grid-template-columns:repeat(3,minmax(0,1fr))}@media(max-width:600px){.modes{grid-template-columns:1fr}}';
-  let app=once(files['app.js'],/const PUBLIC_PDF_SIGN='data:image\/png;base64,[A-Za-z0-9+/=]+';let SIGN=PUBLIC_PDF_SIGN;/,'let SIGN=TP_NO_SIGN;','isolate member signature');
+  let app=once(files['app.js'],/const PUBLIC_PDF_SIGN='data:image\/png;base64,(?:[A-Za-z0-9+/=]|\\\n)+';let SIGN=PUBLIC_PDF_SIGN;/,'let SIGN=TP_NO_SIGN;','isolate member signature');
   app=once(app,"window.addEventListener('resize',scalePreview);","globalThis.addEventListener('resize',scalePreview,{signal:lifetime.signal});",'embedded resize');
   app=app.replaceAll('window.__dragImage','dragImage');
   app=once(app,'function downloadBlob(blob,name){','function downloadBlob(blob,name){if(disposed)return;','embedded download');

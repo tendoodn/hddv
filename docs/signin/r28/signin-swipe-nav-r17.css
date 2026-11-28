@@ -234,13 +234,16 @@ button#atAuthPinnedBack:focus-visible{
     zoom:.95;
     width:100%;
   }
-  /* Rebalance viewport-height units after zoom so the sticky theatre still
-     fills the actual visible screen instead of leaving a blank 5% band. */
-  html.at-signin-page #story-reel{
-    height:calc(347.368421svh - 66px);
-  }
-  html.at-signin-page #story-reel .story-sticky{
-    height:calc(105.263158svh - 66px);
+  /* Rebalance viewport-height units only for the desktop sticky theatre.
+     Mobile and short landscape use normal document flow; fixed heights
+     would let the third scene spill over the fourth scene. */
+  @media (min-width:820px) and (min-height:580px){
+    html.at-signin-page #story-reel{
+      height:calc(347.368421svh - 66px);
+    }
+    html.at-signin-page #story-reel .story-sticky{
+      height:calc(105.263158svh - 66px);
+    }
   }
 }
 /* Scene 09: keep the red diagonal ribbon wholly aligned to its own card.

@@ -799,3 +799,13 @@ test('R137 quick MST creation is full Web only, with a bounded template and inse
  assert.ok(js.includes("for(const r of rows)r.password=''"));
  new Function(js);new Function(excel);
 });
+
+test('mobile scenes 03 and 04 use natural height; fixed zoom compensation is desktop only',()=>{
+ const css=read('signin/r28/signin-swipe-nav-r17.css');
+ assert.match(css,/@media \(min-width:820px\) and \(min-height:580px\)\s*\{\s*html\.at-signin-page #story-reel\{\s*height:calc\(347\.368421svh - 66px\);\s*\}\s*html\.at-signin-page #story-reel \.story-sticky\{\s*height:calc\(105\.263158svh - 66px\);/);
+ for(const path of ['signin/index.html','gioi-thieu/index.html']){
+  const html=read(path);assert.match(html,/signin-swipe-nav-r17\.css\?v=20261128-mobile34/);
+  assert.match(html,/@media \(max-width:819px\), \(max-height:579px\) \{\s*\.story-reel \{\s*height: auto;/);
+  assert.ok(html.indexOf('id="ai-tendoo"')<html.indexOf('id="tinh-nang"'));
+ }
+});

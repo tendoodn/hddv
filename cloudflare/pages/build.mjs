@@ -274,7 +274,7 @@ for(const page of ['signin/index.html','gioi-thieu/index.html']){
 // R44: restore the COMPLETE R28 Preview a6a1fa4 signin—not only scenes
 // 09/10. R61 changes only the scene-08 mask reset and password reveal;
 // all other historical files remain byte-verified. No invoice code changes.
-const r28Assets=[["desktop-cinematic-scenes-v5.css","afe820886eb60087f890107c828fffd5b6edfe63"],["desktop-cinematic-scenes-v5.js","3850fa9e212797228b891d62efeacf761a121eac"],["scene-navigation-v10.js","21bed534f0b179992ee8b71270869de7cc45bff2"],["landing-pricing-dialog-r11.js","c4584a2028de00dbdecbdfc271dc19c9fcdd0579"],["signin-swipe-nav-r17.css","7168f66c72f065a5d67368593312f81504a24ae8"],["signin-auth-v1.js","bcccc449d1f153c5df9b27a12fc1be1b2ee03bb4"]];
+const r28Assets=[["desktop-cinematic-scenes-v5.css","afe820886eb60087f890107c828fffd5b6edfe63"],["desktop-cinematic-scenes-v5.js","3850fa9e212797228b891d62efeacf761a121eac"],["scene-navigation-v10.js","21bed534f0b179992ee8b71270869de7cc45bff2"],["landing-pricing-dialog-r11.js","c4584a2028de00dbdecbdfc271dc19c9fcdd0579"],["signin-swipe-nav-r17.css","6fc0f7cab4bb1ba4990ed95048b6fbf24c981538"],["signin-auth-v1.js","bcccc449d1f153c5df9b27a12fc1be1b2ee03bb4"]];
 const gitObjectSha=bytes=>createHash('sha1').update('blob '+bytes.byteLength+'\0')
   .update(bytes).digest('hex');
 for(const [name,sha] of r28Assets){
@@ -295,7 +295,7 @@ assert(r62Auth.includes("destination='/?panel=account'") &&
  r62AccountCss.includes('#paymentArea .at-qr-fallback[hidden]'),
  'R62 forced password redirect or QR fallback lost');
 
-const r28UrlRewrites=[["/assets/desktop-cinematic-scenes-v5.css?v=20261122-clean28","/signin/r28/desktop-cinematic-scenes-v5.css?v=20261123-scenes-r61"],["/assets/desktop-cinematic-scenes-v5.js?v=20261122-clean28","/signin/r28/desktop-cinematic-scenes-v5.js?v=a6a1fa4"],["/assets/scene-navigation-v10.js?v=20261122-clean28","/signin/r28/scene-navigation-v10.js?v=a6a1fa4"],["/assets/landing-pricing-dialog-r11.js?v=20261122-r11","/signin/r28/landing-pricing-dialog-r11.js?v=a6a1fa4"],["/assets/signin-swipe-nav-r17.css?v=20261122-compact09-10","/signin/r28/signin-swipe-nav-r17.css?v=a6a1fa4"],["/signin/signin-auth-v1.js?v=20261122-authswipe17-r19","/signin/r28/signin-auth-v1.js?v=20261126-r130"]];
+const r28UrlRewrites=[["/assets/desktop-cinematic-scenes-v5.css?v=20261122-clean28","/signin/r28/desktop-cinematic-scenes-v5.css?v=20261123-scenes-r61"],["/assets/desktop-cinematic-scenes-v5.js?v=20261122-clean28","/signin/r28/desktop-cinematic-scenes-v5.js?v=a6a1fa4"],["/assets/scene-navigation-v10.js?v=20261122-clean28","/signin/r28/scene-navigation-v10.js?v=a6a1fa4"],["/assets/landing-pricing-dialog-r11.js?v=20261122-r11","/signin/r28/landing-pricing-dialog-r11.js?v=a6a1fa4"],["/assets/signin-swipe-nav-r17.css?v=20261122-compact09-10","/signin/r28/signin-swipe-nav-r17.css?v=20261128-mobile34"],["/signin/signin-auth-v1.js?v=20261122-authswipe17-r19","/signin/r28/signin-auth-v1.js?v=20261126-r130"]];
 for(const [,newUrl] of r28UrlRewrites){
  assert(signinR28Html.includes(newUrl),'Missing original R28 script/style '+newUrl);
 }
@@ -851,6 +851,7 @@ const signinHtml=readFileSync(join(OUTPUT,'signin/index.html'),'utf8');
 const r26SceneJs=readFileSync(join(OUTPUT,'signin/r28/desktop-cinematic-scenes-v5.js'),'utf8');
 const r26SceneCss=readFileSync(join(OUTPUT,'signin/r28/desktop-cinematic-scenes-v5.css'),'utf8');
 const r26SigninCss=readFileSync(join(OUTPUT,'signin/r28/signin-swipe-nav-r17.css'),'utf8');
+assert(/@media \(min-width:820px\) and \(min-height:580px\)\s*\{\s*html\.at-signin-page #story-reel\{\s*height:calc\(347\.368421svh - 66px\)/.test(r26SigninCss), 'Sticky story heights must be desktop-only');
 assert(
  r26SceneJs.includes('R26 accepted spec') &&
  r26SceneJs.includes("const r26Cache=panels.map") &&
@@ -884,7 +885,7 @@ assert(r26SigninCss.includes('R26 MST sash:') &&
 );
 assert(signinHtml.includes('/signin/v4-auth-fixed-height-v10.js?v=20261122-bidoors25'),
  'R25 zoom-safe fixed four auth anchors must be loaded');
-assert(signinHtml.includes('/signin/r28/signin-swipe-nav-r17.css?v=a6a1fa4'),
+assert(signinHtml.includes('/signin/r28/signin-swipe-nav-r17.css?v=20261128-mobile34'),
  'Missing R17 full-height auth swipe and link-scroll style');
 assert(signinHtml.includes('/assets/signin-scene2-active-motion-r16.js?v=20261122-gentle17'),
  'Missing live motion controller for PDF / Team / phone');

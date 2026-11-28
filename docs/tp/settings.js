@@ -9,7 +9,7 @@ export function createSettings({signature,head,toast,fail}){
   host=document.createElement('section');host.className='pdf-nhanh-native';$('pageBody').append(host);
   const target=host;target.textContent='Đang tải công cụ PDF…';
   try{
-   const {mountPdfNhanh}=await import('/tp/tp-embedded.mjs?v=ocr31');
+   const {mountPdfNhanh}=await import('/tp/tp-embedded.mjs?v=mysign33');
    if(generation!==mountGeneration||host!==target)return;
    target.replaceChildren();
    pdf=mountPdfNhanh(target,{getSignature:()=>signature.get({fresh:true})});

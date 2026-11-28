@@ -803,8 +803,7 @@ test('mobile scenes 03 and 04 use natural height; fixed zoom compensation is des
  }
 });
 
-test('Ledger dark palette matches the same HTML root and branded routes use one white wordmark',()=>{
+test('Ledger dark selector applies to the root; light/dark wordmarks are restored',()=>{
  const css=read('web/invoice-ledger-v1.css');assert.match(css,/html\[data-at-theme="dark"\]:not\(\.at-lite-workspace-theme\) #results\{--ledger-bg:#1f2229/);assert.doesNotMatch(css,/html\[data-at-theme="dark"\]\s+html/);
- for(const path of ['index.html','lite/index.html','signin/index.html','gioi-thieu/index.html']){const html=read(path);assert.match(html,/autotax-white-wordmark\.css\?v=20261128-white-logo/);assert.match(html,/src="\/assets\/autotax-logo-browser-dark-v14\.png"/);assert.doesNotMatch(html,/<img[^>]*src="[^"]*autotax-logo-browser-light/)}
- assert.match(read('assets/autotax-white-wordmark.css'),/drop-shadow/);new Function(read('brand-browser-v13.js'));
+ const brand=read('brand-browser-v13.js');assert.match(brand,/autotax-logo-browser-light-v14\.png/);assert.match(brand,/autotax-logo-browser-dark-v14\.png/);new Function(brand);
 });

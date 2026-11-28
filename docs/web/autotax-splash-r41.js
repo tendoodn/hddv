@@ -15,7 +15,7 @@
   splash.setAttribute('role','status');
   splash.setAttribute('aria-label','Đang mở AutoTax');
   splash.innerHTML=`<div class="at-launch-center">
-   <img class="at-launch-logo at-unified-wordmark" src="/assets/autotax-logo-browser-dark-v14.png" alt="AutoTax">
+   <img class="at-launch-logo" src="/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4" alt="AutoTax">
    <div class="at-launch-title">Tải Hoá Đơn Điện Tử<br>Hàng Loạt</div>
   </div>
   <div class="at-launch-footer">Copyright © 2026 AutoTax<br>Phương Thảo Florist. All rights reserved.</div>`;

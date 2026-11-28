@@ -194,8 +194,23 @@
   const STOPPED = 'Đã dừng theo yêu cầu';
   // 429 có lượt thử lại riêng (RATE_RETRIES); request kèm captcha (extra) thì ném ngay để searchGet chờ rồi lấy captcha mới.
   // v0.2.9 request scheduling; AutoTax Web gateway and auth are preserved.
-  async function get(url, act, { shouldStop = () => false, timeout = TIMEOUT, retries = RETRIES, onWait, onRetry, auth, extra, endPoint, onXmlTrace } = {}) {
+  // QA13 runs Tax reads sequentially. Keep the shared gap/retry state inside
+  // one FIFO for this document, including backoff. Do not queue credentials
+  // from a previous Tax session into a newer one.
+  let taxRequestTail = Promise.resolve();
+  function get(url, act, options = {}) {
+    const requestedToken = token();
+    const shouldStop = () => options.shouldStop?.() || token() !== requestedToken;
+    const run = taxRequestTail.then(() => {
+      if (shouldStop()) throw new Error(STOPPED);
+      return getSerial(url, act, { ...options, shouldStop });
+    });
+    taxRequestTail = run.then(() => undefined, () => undefined);
+    return run;
+  }
+  async function getSerial(url, act, { shouldStop = () => false, timeout = TIMEOUT, retries = RETRIES, onWait, onRetry, auth, extra, endPoint, onXmlTrace } = {}) {
     for (let i = 0, rated = 0; ; i++) {
+      if (shouldStop()) throw new Error(STOPPED);
       if (auth !== false && !token()) throw new HttpError('Chưa đăng nhập hoadondientu – hãy đăng nhập rồi bấm ↻', 401);
       const wait = lastAt + gap - Date.now();
       if(wait>0)await sleep(wait);
@@ -211,6 +226,7 @@
       }, 1000);
       try {
         const res = await window.WebTaxTransport(url, { headers: headers(act, { auth, extra, endPoint }), signal: ctrl.signal, onXmlTrace });
+        if (shouldStop()) { void res.body?.cancel().catch(() => {}); throw new Error(STOPPED); }
         if (res.ok && !/text\/html/i.test(res.headers.get('content-type') || '')) { recovered(); return res; }
         err = res.ok ? new Error(HTML_PAGE) : await errorOf(res);
       } catch (e) {

@@ -1542,7 +1542,8 @@ async function primeInvoiceXml(items,scope,{force=false,query=null}={}){
   }catch(error){if(current()){const state=error.xmlState||(Number.isInteger(error.status)?'HTTP_'+error.status:'xml_transport_or_parse_error');fail(state,{error:error.message||String(error),diagnostics:{xml:state}});}}
   finally{done++;if(current()){if(record&&diagnostics.length<500)diagnostics.push(record.finish(outcome));if(done%5===0||done===items.length)progress('XML '+done+'/'+items.length+' · đã có '+summary.cached+' · tải mới '+summary.saved+' · lỗi tải XML '+summary.taxFailed+' · lỗi quyền/kho '+summary.blocked+' · chưa lưu '+summary.unsaved);}}
  }};
- await Promise.all(Array.from({length:Math.min(3,items.length)},()=>worker()));
+ // Same sequential invoice processing order as QA13: one complete XML job at a time.
+ await worker();
  if(current())document.dispatchEvent(new CustomEvent('autotax-invoice-detail-changed'));
  return summary;
 }
@@ -1550,7 +1551,8 @@ async function loadDetails(scopeRows=rows,{quiet=false,retryIncomplete=false,inc
  const epoch=detailEpoch;
  const scope=localSearchScope(currentSearchMst()||govtMst),cloud=cloudXml();
  const cloudFirst=!!cloud&&prioritizesCloudXml(scope);
- const current=()=>!stopped&&epoch===detailEpoch&&account?.id===scope.userId&&normalizedMst(currentSearchMst()||govtMst)===scope.mst;
+ const token=govtToken,mode=selectedMode;
+ const current=()=>!stopped&&epoch===detailEpoch&&account?.id===scope.userId&&normalizedMst(currentSearchMst()||govtMst)===scope.mst&&govtToken===token&&selectedMode===mode;
  const checkEnrollment=cloudEnrollmentCheck(cloud,scope,current);
  if(!scopeRows.length)throw Error('Chưa có hóa đơn để xuất.');
  if(cacheOnly){
@@ -1586,8 +1588,8 @@ async function loadDetails(scopeRows=rows,{quiet=false,retryIncomplete=false,inc
       if(canUseCloud)return (await syncCloudXml(cloud,scope,row,epoch,current,checkEnrollment))?.detail;
       const fresh=await HDDT.fetchInvoice(row,()=>!current());
       if(!current())return null;
-      if(!isTracuuOnly())void cache?.put(scope,row,fresh).catch(()=>{});
-      return fresh;
+      if(!isTracuuOnly())try{await cache?.put(scope,row,fresh);}catch{}
+      return current()?fresh:null;
      })().then(
       result=>{if(current()&&result)details.set(id,result);return result},
       error=>{if(current())details.set(id,{error:error.message,errorStatus:Number(error.status)||null,
@@ -1599,10 +1601,11 @@ async function loadDetails(scopeRows=rows,{quiet=false,retryIncomplete=false,inc
    }catch(error){if(current())details.set(id,{error:error.message,errorStatus:Number(error.status)||null,
        diagnostics:{xml:error.xmlState||'unknown',detail:error.status?'HTTP_'+Number(error.status):'transport_error'}})}
    completed++;
-   if(!quiet&&epoch===detailEpoch)progress('Đã đọc '+completed+'/'+queue.length+' chi tiết hóa đơn (tối đa 3 yêu cầu song song)');
+   if(!quiet&&epoch===detailEpoch)progress('Đã đọc '+completed+'/'+queue.length+' chi tiết hóa đơn (tuần tự)');
   }
  };
- await Promise.all(Array.from({length:Math.min(3,queue.length)},()=>worker()));
+ // Wait for each invoice detail and its cache write before advancing.
+ await worker();
  if(!current())return new Map();
  if(queue.length)document.dispatchEvent(new CustomEvent('autotax-invoice-detail-changed'));
  const good=new Map();

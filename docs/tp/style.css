@@ -242,3 +242,12 @@
 @media(max-width:600px){#recordDialog .record-title-row{grid-template-columns:minmax(0,1fr) auto}#recordDialog .record-title-row #customerLookup{grid-column:1/-1;grid-row:2}#recordDialog #closeRecord{grid-column:2;grid-row:1}#recordDialog .record-ocr-line{flex-wrap:wrap}#recordDialog .customer-identity-grid{gap:8px}#recordDialog .customer-identity-grid input{min-width:0;padding-inline:8px}}
 
 #recordDialog #contractFields{grid-template-columns:repeat(2,minmax(0,1fr))}#recordDialog #contractFields input,#recordDialog #contractFields select{min-width:0}#recordDialog #connectedWrap input:disabled{opacity:.75}
+
+#recordDialog .record-upload-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#recordDialog .record-upload-card{display:flex;flex-direction:column;gap:6px;min-width:0;padding:9px}
+#recordDialog .record-upload-card .tp-upload-pair{margin-top:auto;gap:4px}
+#recordDialog .record-upload-card .btn{font-size:11px;padding:6px 8px;min-height:28px}
+#recordDialog .record-upload-card .upload-state{font-size:11px;line-height:1.4;margin:0;overflow-wrap:anywhere}
+#recordDialog .record-doc-thumb{height:75px;min-width:0;border-radius:6px;overflow:hidden;background:#e9eef7}
+#recordDialog .record-doc-thumb img{display:block;width:100%;height:100%;object-fit:contain}
+@media(max-width:480px){#recordDialog .record-upload-grid{gap:4px}#recordDialog .record-upload-card{padding:5px}#recordDialog .record-upload-card .btn{padding:5px 6px}#recordDialog .record-doc-thumb{height:54px}}

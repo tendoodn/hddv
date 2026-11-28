@@ -1,7 +1,7 @@
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.57.4?bundle';
 import {initialize as initializeEngine,expiry as calculateExpiry,debt as calculateDebt,daysBetween} from '/tp/engine.js';
 import {customerGroups,customerMatches,customerIds} from '/tp/customers.js?v=1';
-import {createDocumentManager} from '/tp/documents.js?v=reuse28';
+import {createDocumentManager} from '/tp/documents.js?v=record30';
 import {createSignatureStore} from '/tp/signature.js?v=scan15';
 import {createSettings} from '/tp/settings.js?v=ocr1';
 import {createMySign} from '/tp/mysign.js?v=scan15';
@@ -315,7 +315,7 @@ async function readRecordCccd(){
 }
 
 function resetCustomerLookup(){
- resetRecordOcr();
+ resetRecordOcr();documents.resetDraft();
  lookupGeneration++;lookupRows=[];reuseCustomer=null;customerBusy=false;
  documents.resetReuse();$('customerQuery').value='';$('customerResults').replaceChildren();
  $('customerLookupStatus').textContent='';$('customerFind').disabled=false;
@@ -360,7 +360,7 @@ async function findCustomer(){
 async function selectCustomer(i){
  const r=lookupRows[i],f=$('recordForm');
  if(!r||!$('recordDialog').open||f.elements.namedItem('record_id').value||customerBusy||r.group_id!==state.group?.id||(!isLeader()&&r.created_by!==state.user?.id))return;
- resetRecordOcr();
+ resetRecordOcr();documents.resetDraft();
  const generation=++lookupGeneration;
  customerBusy=true;$('saveRecord').disabled=true;$('customerFind').disabled=true;
  reuseCustomer=null;documents.resetReuse();
@@ -418,6 +418,7 @@ async function saveRecord(ev){
  ev.preventDefault();if(!state.group)return;
  const f=ev.currentTarget, get=n=>f.elements.namedItem(n)?.value?.trim()||'';
  if(customerBusy||recordSaving)return;
+ if(documents.draftBusy())return toast('Hãy hoàn tất chỉnh ảnh trước khi lưu.',true);
  if(recordOcrBusy)return toast('Đang đọc CCCD. Vui lòng kiểm tra thông tin trước khi lưu.',true);
  const id=get('record_id'),record=state.records.find(r=>r.id===id);
  if(id&&!record)return;
@@ -621,7 +622,7 @@ function removeMember(userId,email){
 const signature=createSignatureStore({getDb:()=>state.db});
 window.TP_SIGNATURE=Object.freeze({get:()=>state.user?signature.get():Promise.resolve(null)});
 const profile=createSettings({signature,head,toast,fail});
-const documents=createDocumentManager({getDb:()=>state.db,isEditable,toast,fail,confirmBox,getSignature:()=>signature.get({fresh:true})});
+const documents=createDocumentManager({getDb:()=>state.db,isEditable,toast,fail,confirmBox,getSignature:()=>signature.get({fresh:true}),canStage:()=>!recordSaving&&!customerBusy});
 const mySign=createMySign({
  getContext:()=>({db:state.db,user:state.user,group:state.group,active:state.view==='mysign'&&Boolean(state.group)}),
  documents,request,head,E,toast,fail,confirmBox

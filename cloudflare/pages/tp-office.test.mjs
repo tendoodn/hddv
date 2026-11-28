@@ -670,3 +670,17 @@ test('TP connection date belongs to service card, not customer identity',()=>{
  assert.match(app,/namedItem\('connected_at'\)\.disabled=!\(isLeader\(\)&&record\?\.status==='connected'\)/);
  assert.match(css,/#recordDialog #contractFields\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}/);
 });
+
+test('TP record form uses three local scan slots, saves only confirmed crops',()=>{
+ const html=read('docs/tp/index.html'),docs=read('docs/tp/documents.js'),app=read('docs/tp/app.js');
+ assert.equal((html.match(/data-draft-action="crop"/g)||[]).length,3);
+ assert.match(html,/data-draft-kind="cccd_front"/);
+ assert.match(html,/data-draft-kind="cccd_back"/);
+ assert.match(html,/data-draft-kind="gpkd"/);
+ assert.match(docs,/cropDocument\(source,kind,\{signal:controller.signal\}\)/);
+ assert.match(docs,/crop\?\.source===file\?crop.file:file/);
+ assert.match(docs,/draftCrops.set\(kind,\{source,file\}\)/);
+ assert.match(docs,/const file=draftFile\(x.kind\)/);
+ assert.match(app,/documents.draftBusy\(\)/);
+ assert.match(app,/documents.resetDraft\(\)/);
+});

@@ -1,4 +1,4 @@
-import {buildComparison,downloadComparison,cropDocument} from '/tp/comparison.js?v=scan15';
+import {buildComparison,downloadComparison,cropDocument} from '/tp/comparison.js?v=record30';
 // Isolated TP Office private document manager.
 // No public URLs, no localStorage, no document content in PostgreSQL.
 const TYPES=[
@@ -28,11 +28,14 @@ async function detectMime(file,kind){
  if(!type||(kind.startsWith('cccd_')&&type==='application/pdf'))throw new Error('CCCD chỉ hỗ trợ JPG/PNG/WEBP; GPKD hỗ trợ ảnh hoặc PDF.');
  return type;
 }
-export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox,getSignature=async()=>null}){
+export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox,getSignature=async()=>null,canStage=()=>true}){
  const form=document.getElementById('recordForm');
  const modal=document.getElementById('documentsDialog');
  const $=id=>document.getElementById(id);
  let current=null,reuse=null,reuseGeneration=0;
+ const draftCrops=new Map(),draftUrls=new Map();let draftController=null,draftVersion=0,existingDraft=null;
+ const fileFor=kind=>{const t=TYPES.find(x=>x.kind===kind);return t?form.elements.namedItem(t.input)?.files?.[0]||null:null};
+ const draftFile=kind=>{const file=fileFor(kind),crop=draftCrops.get(kind);return crop?.source===file?crop.file:file};
 
  const storage=()=>getDb().storage.from(BUCKET);
  const usesR2=()=>window.TP_CONFIG?.r2Enabled===true;
@@ -64,7 +67,7 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox,ge
    if(error)throw error;
  }
  const chosen=()=>TYPES.flatMap(x=>{
-   const file=form.elements.namedItem(x.input)?.files?.[0];
+   const file=draftFile(x.kind);
    return file?[{...x,file}]:[];
  });
  async function listKinds(r){
@@ -89,23 +92,67 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox,ge
    return data;
  }
  function refreshLabels(){
-   const list=chosen();
-   const f=list.find(x=>x.kind==='cccd_front'),b=list.find(x=>x.kind==='cccd_back'),g=list.find(x=>x.kind==='gpkd');
-   const label=(item,kind)=>item?item.file.name:reuse?.kinds.has(kind)?'Dùng lại giấy tờ cũ':'chưa chọn';
-   $('cccdFileState').textContent='Mặt trước: '+label(f,'cccd_front')+' | Mặt sau: '+label(b,'cccd_back');
-   $('gpkdFileState').textContent='GPKD: '+label(g,'gpkd');
+   for(const [i,t] of TYPES.entries()){
+     const file=fileFor(t.kind),crop=draftCrops.get(t.kind),edited=Boolean(file&&crop?.source===file),saved=reuse?.kinds.has(t.kind)||existingDraft?.kinds.has(t.kind);
+     const id=['cccdFileState','cccdBackFileState','gpkdFileState'][i];
+     $(id).textContent=file?(edited?'Đã cắt bằng OpenCV':'Đã chọn tệp'):saved?'Đã lưu':'Chưa chọn';
+     const card=$('thumb_'+t.kind)?.closest?.('[data-draft-kind]');
+     if(!card)continue;
+     const pdf=file&&(file.type==='application/pdf'||/\.pdf$/i.test(file.name||''));
+     card.querySelector('[data-draft-action="view"]').disabled=!file&&!saved;
+     card.querySelector('[data-draft-action="crop"]').disabled=!file||Boolean(pdf)||Boolean(draftController);
+     card.querySelector('[data-draft-action="undo"]').hidden=!edited;
+   }
    $('reuseDocuments').hidden=!reuse;
    $('reuseDocuments').textContent='Xem giấy tờ';
+ }
+ function updateDraftThumb(kind){
+   const box=$('thumb_'+kind);if(!box)return;
+   const old=draftUrls.get(kind);if(old){URL.revokeObjectURL(old);draftUrls.delete(kind)}
+   const file=draftFile(kind),img=box.querySelector('img');
+   img.removeAttribute('src');box.hidden=true;
+   if(!file||file.type==='application/pdf'||/\.pdf$/i.test(file.name||''))return;
+   const url=URL.createObjectURL(file);draftUrls.set(kind,url);img.src=url;box.hidden=false;
+ }
+ function resetDraft(){
+   draftVersion++;draftController?.abort();draftController=null;existingDraft=null;draftCrops.clear();
+   for(const [kind,url] of draftUrls){URL.revokeObjectURL(url);const box=$('thumb_'+kind);if(box){box.querySelector('img').removeAttribute('src');box.hidden=true}}
+   draftUrls.clear();refreshLabels();
  }
  async function fillExisting(r){
    try{
      const kinds=await listKinds(r);
      if(!document.getElementById('recordDialog').open||form.elements.namedItem('record_id').value!==r.id)return;
-     if(!form.elements.namedItem('cccd_front_file').files.length&&!form.elements.namedItem('cccd_back_file').files.length)
-       $('cccdFileState').textContent='Đã lưu: '+(kinds.has('cccd_front')?'mặt trước':'thiếu mặt trước')+', '+(kinds.has('cccd_back')?'mặt sau':'thiếu mặt sau');
-     if(!form.elements.namedItem('gpkd_file').files.length)
-       $('gpkdFileState').textContent=kinds.has('gpkd')?'Đã lưu GPKD':'Chưa có GPKD';
+     existingDraft={r,kinds};refreshLabels();
    }catch(e){fail(e)}
+ }
+ async function draftAction(action,kind){
+   if(!canStage()||!$('recordDialog').open||!TYPES.some(t=>t.kind===kind))return;
+   const source=fileFor(kind);
+   if(action==='view'){
+     if(!source){const saved=reuse?.kinds.has(kind)?reuse:existingDraft;if(saved?.kinds.has(kind))await view(saved.r,kind,{readOnly:true});return}
+     const file=draftFile(kind),generation=draftVersion;
+     const type=await detectMime(file,kind);
+     if(generation!==draftVersion||!$('recordDialog').open||fileFor(kind)!==source)return;
+     const request=++previewRequest;previewTarget=null;syncReplace();clearPreview();
+     $('previewTitle').textContent=TYPES.find(t=>t.kind===kind).label;
+     previewUrl=URL.createObjectURL(new Blob([file],{type}));
+     const el=document.createElement(type==='application/pdf'?'a':'img');
+     if(type==='application/pdf'){el.href=previewUrl;el.target='_blank';el.rel='noopener noreferrer';el.textContent='Mở PDF'}else{el.src=previewUrl;el.alt=$('previewTitle').textContent}
+     $('previewBody').replaceChildren(el);if(!preview.open)preview.showModal();return;
+   }
+   if(draftController||!source)return;
+   if(action==='undo'){draftCrops.delete(kind);updateDraftThumb(kind);refreshLabels();return}
+   if(action!=='crop')return;
+   const controller=new AbortController(),generation=draftVersion;draftController=controller;refreshLabels();
+   try{
+     if(!((await detectMime(source,kind)).startsWith('image/')))return;
+     const file=await cropDocument(source,kind,{signal:controller.signal});
+     if(controller.signal.aborted||generation!==draftVersion||!$('recordDialog').open||fileFor(kind)!==source)return;
+     if(file){await detectMime(file,kind);if(controller.signal.aborted||generation!==draftVersion||fileFor(kind)!==source)return;draftCrops.set(kind,{source,file});updateDraftThumb(kind);toast('Đã cắt ảnh. Bấm Lưu hồ sơ để lưu giấy tờ.')}
+     else{draftCrops.delete(kind);updateDraftThumb(kind)}
+   }catch(e){if(!controller.signal.aborted&&e?.message!=='Đã hủy xuất PDF.')fail(e)}
+   finally{if(draftController===controller){draftController=null;refreshLabels()}}
  }
  async function prepare(source=null){
    const arr=chosen(),selected=reuse;
@@ -301,7 +348,8 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox,ge
    $('closePreview').addEventListener('click',()=>preview.close());
    preview.addEventListener('close',()=>{if(!preview.open){previewRequest++;previewTarget=null;syncReplace();clearPreview()}});
    picker.addEventListener('change',()=>void replaceChosen().catch(fail).finally(()=>{picker.value=''}));
-   for(const input of form.querySelectorAll('input[type=file]'))input.addEventListener('change',refreshLabels);
+   for(const input of form.querySelectorAll('input[type=file]'))input.addEventListener('change',()=>{const item=TYPES.find(t=>t.input===input.name);if(item){draftController?.abort();draftController=null;draftCrops.delete(item.kind);updateDraftThumb(item.kind)}refreshLabels()});
+   form.addEventListener('click',e=>{const btn=e.target.closest('[data-draft-action]');if(btn)void draftAction(btn.dataset.draftAction,btn.dataset.kind).catch(fail)});
    const reuseDialog=$('reuseDocumentsDialog');
    $('reuseDocuments').addEventListener('click',()=>{
      if(!reuse)return;
@@ -328,5 +376,5 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox,ge
    if(!MYSIGN_FILES[entity]?.some(doc=>doc.kind===kind))return;
    await r2({entity,id},'DELETE',kind);
  }
- return {bind,refreshLabels,fillExisting,prepare,upload,removeAll,open,view,exportComparison,listKinds,saveSchoolFile,removeSchoolFile,resetReuse,selectReuse};
+ return {bind,refreshLabels,fillExisting,prepare,upload,removeAll,open,view,exportComparison,listKinds,saveSchoolFile,removeSchoolFile,resetReuse,selectReuse,resetDraft,draftBusy:()=>Boolean(draftController)};
 }

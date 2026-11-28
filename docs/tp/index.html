@@ -6,9 +6,9 @@
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="theme-color" content="#14213d">
 <title>TP Office — Quản lý hồ sơ nội bộ</title>
-<link rel="stylesheet" href="/tp/style.css?v=29">
+<link rel="stylesheet" href="/tp/style.css?v=30">
 <script defer src="/tp/config.js"></script>
-<script type="module" src="/tp/app.js?v=record29"></script>
+<script type="module" src="/tp/app.js?v=record30"></script>
 </head>
 <body>
 <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
@@ -113,21 +113,39 @@
       <div class="customer-info-body">
     <section class="tp-documents" aria-label="Tài liệu xác minh">
       <div class="tp-doc-head"><small>Kho riêng tư, chỉ người có quyền được xem</small></div>
-      <div class="tp-upload-grid">
-        <div class="tp-upload-card">
-          <strong>1. Tải 2 mặt CCCD</strong>
-          <p>Chụp đủ 4 góc mặt trước và mặt sau. Dùng nút PDF → CCCD để căn thẳng và làm rõ vùng ngày.</p>
+      <div class="tp-upload-grid record-upload-grid">
+        <div class="tp-upload-card record-upload-card" data-draft-kind="cccd_front">
+          <strong>CCCD mặt trước</strong>
+          <div class="record-doc-thumb" id="thumb_cccd_front" hidden><img alt="CCCD mặt trước"></div>
+          <div class="upload-state" id="cccdFileState" aria-live="polite">Chưa chọn</div>
           <div class="tp-upload-pair">
-            <label class="btn upload-button">Mặt trước <input name="cccd_front_file" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"></label>
-            <label class="btn upload-button">Mặt sau <input name="cccd_back_file" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"></label>
+            <label class="btn upload-button">Chọn ảnh <input name="cccd_front_file" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"></label>
+            <button type="button" class="btn sm ghost" data-draft-action="view" data-kind="cccd_front" disabled>Xem</button>
+            <button type="button" class="btn sm ghost" data-draft-action="crop" data-kind="cccd_front" disabled>OpenCV</button>
+            <button type="button" class="btn sm ghost" data-draft-action="undo" data-kind="cccd_front" hidden>Ảnh gốc</button>
           </div>
-          <div id="cccdFileState" class="upload-state" aria-live="polite">Chưa chọn ảnh</div>
         </div>
-        <div class="tp-upload-card">
-          <strong>2. Tải GPKD</strong>
-          <p>Ảnh hoặc PDF giấy phép kinh doanh</p>
-          <label class="btn upload-button">Chọn GPKD <input name="gpkd_file" type="file" accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf"></label>
-          <div id="gpkdFileState" class="upload-state" aria-live="polite">Chưa chọn tệp</div>
+        <div class="tp-upload-card record-upload-card" data-draft-kind="cccd_back">
+          <strong>CCCD mặt sau</strong>
+          <div class="record-doc-thumb" id="thumb_cccd_back" hidden><img alt="CCCD mặt sau"></div>
+          <div class="upload-state" id="cccdBackFileState" aria-live="polite">Chưa chọn</div>
+          <div class="tp-upload-pair">
+            <label class="btn upload-button">Chọn ảnh <input name="cccd_back_file" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"></label>
+            <button type="button" class="btn sm ghost" data-draft-action="view" data-kind="cccd_back" disabled>Xem</button>
+            <button type="button" class="btn sm ghost" data-draft-action="crop" data-kind="cccd_back" disabled>OpenCV</button>
+            <button type="button" class="btn sm ghost" data-draft-action="undo" data-kind="cccd_back" hidden>Ảnh gốc</button>
+          </div>
+        </div>
+        <div class="tp-upload-card record-upload-card" data-draft-kind="gpkd">
+          <strong>GPKD</strong>
+          <div class="record-doc-thumb" id="thumb_gpkd" hidden><img alt="GPKD"></div>
+          <div class="upload-state" id="gpkdFileState" aria-live="polite">Chưa chọn</div>
+          <div class="tp-upload-pair">
+            <label class="btn upload-button">Chọn tệp <input name="gpkd_file" type="file" accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf"></label>
+            <button type="button" class="btn sm ghost" data-draft-action="view" data-kind="gpkd" disabled>Xem</button>
+            <button type="button" class="btn sm ghost" data-draft-action="crop" data-kind="gpkd" disabled>OpenCV</button>
+            <button type="button" class="btn sm ghost" data-draft-action="undo" data-kind="gpkd" hidden>Ảnh gốc</button>
+          </div>
         </div>
       </div>
       <p class="small-note">Dung lượng tối đa 10 MB/tệp. Tài liệu chỉ được tải lên sau khi lưu hồ sơ. CTV không thay đổi giấy tờ sau khi hồ sơ đã đấu nối.</p>

@@ -511,11 +511,11 @@ async function forEachPdfPage(blob,fn){
 // Returns the PDF Blob; blob.tpInfo = {size, overBudget, qrLost, signed, note}.
 // Scan results are persisted losslessly; never replace a source with an unconfirmed crop.
 const losslessBlob=c=>new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(Error('Không lưu được ảnh đã cắt.')),'image/png'));
-export async function cropDocument(file,kind){
+export async function cropDocument(file,kind,{signal=null}={}){
  if(await isPdf(file))throw Error('GPKD dạng PDF không cần cắt ảnh.');
  const src=await loadImage(file),scanner=createScanner();let output;
  try{
-  const r=await scanDialog(src,{title:kind==='gpkd'?'Scan GPKD':'Scan CCCD '+(kind==='cccd_back'?'mặt sau':'mặt trước'),kind:kind==='gpkd'?'document':'card',scanner});
+  const r=await scanDialog(src,{title:kind==='gpkd'?'Scan GPKD':'Scan CCCD '+(kind==='cccd_back'?'mặt sau':'mặt trước'),kind:kind==='gpkd'?'document':'card',scanner,signal});
   output=r.canvas;
   if(r.meta?.original)return null;
   return await losslessBlob(output);

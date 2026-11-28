@@ -27,7 +27,6 @@ async function detectMime(file,kind){
  else if(bytes(0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a))type='image/png';
  else if(str(0,4)==='RIFF'&&str(8,4)==='WEBP')type='image/webp';
  else if(str(0,5)==='%PDF-')type='application/pdf';
- if(SCHOOL_KINDS.has(kind)&&type!=='application/pdf')throw Error('Giấy tờ trường chỉ chấp nhận PDF.');
  if(!type||(kind.startsWith('cccd_')&&type==='application/pdf'))throw new Error('CCCD chỉ hỗ trợ JPG/PNG/WEBP; GPKD hỗ trợ ảnh hoặc PDF.');
  return type;
 }
@@ -60,6 +59,7 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox,ge
    return response;
  }
  async function writeFile(r,kind,file,contentType,options={}){
+    if(SCHOOL_KINDS.has(kind)&&contentType!=='application/pdf')throw Error('Giấy tờ trường chỉ chấp nhận PDF.');
     if(contentType==='application/pdf'&&file.size>2000000)file=await compressUploadedPdf(file,toast);
    if(usesR2()){await r2(r,'PUT',kind,file,options);return}
    if(r.entity)throw new Error('Kho R2 MySign chưa được cấu hình.');
@@ -252,8 +252,11 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox,ge
          const {data,error}=await storage().download(path(r,key));if(error||!data)throw missing();file=data;
        }
        const type=await detectMime(file,key);
-       files.push(new Blob([file],{type}));
-       prepared.push(type==='application/pdf'||response?.headers.get('X-TP-Scan-State')==='v1');
+       const raw=new Blob([file],{type});
+        const alreadyPrepared=type==='application/pdf'||response?.headers.get('X-TP-Scan-State')==='v1';
+        const crop=r.entity==='teacher'&&!alreadyPrepared?await autoCropDocument(raw,key):null;
+        files.push(crop?.file||raw);
+        prepared.push(alreadyPrepared||r.entity==='teacher');
        etags.push(response?.headers.get('ETag')||null);
      }
      const silent=prepared.every(Boolean);

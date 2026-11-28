@@ -660,3 +660,13 @@ test('TP shared create/edit form and guarded local identity fill',()=>{
  assert.equal(parse('00000000000'),'');
  assert.equal(parse('000000000000\n111111111111'),'');
 });
+
+test('TP connection date belongs to service card, not customer identity',()=>{
+ const html=read('docs/tp/index.html'),app=read('docs/tp/app.js'),css=read('docs/tp/style.css');
+ const service=html.slice(html.indexOf('id="contractCard"'),html.indexOf('id="customerDocuments"'));
+ assert.match(service,/id="connectedWrap"/);
+ assert.match(service,/id="handedWrap"/);
+ assert.doesNotMatch(html.slice(html.indexOf('id="customerInfo"'),html.indexOf('</dialog>',html.indexOf('id="customerInfo"'))),/id="connectedWrap"|id="handedWrap"/);
+ assert.match(app,/namedItem\('connected_at'\)\.disabled=!\(isLeader\(\)&&record\?\.status==='connected'\)/);
+ assert.match(css,/#recordDialog #contractFields\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}/);
+});

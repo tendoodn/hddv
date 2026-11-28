@@ -98,12 +98,14 @@
     </div>
     <section id="contractCard" class="record-section"><h3>Dịch vụ</h3>
     <div id="contractFields" class="field-grid">
-      <label class="full">Dịch vụ <select name="product" id="productField" required><option value="tendoo">Tendoo</option><option value="sinvoice">Sinvoice</option><option value="cks">CKS</option></select></label>
+      <label>Dịch vụ <select name="product" id="productField" required><option value="tendoo">Tendoo</option><option value="sinvoice">Sinvoice</option><option value="cks">CKS</option></select></label>
+      <label id="connectedWrap">Ngày đấu nối <input name="connected_at" type="date" disabled></label>
       <label id="durationWrap">Gói cước <select name="duration_years"><option value="1">1 năm</option><option value="2">2 năm</option><option value="3">3 năm</option></select></label>
       <label id="quantityWrap" hidden>Số tờ <select name="invoice_quantity"><option>300</option><option>500</option><option>1000</option><option>2000</option><option>3000</option><option>5000</option><option>10000</option><option>20000</option></select></label>
       <label>Số tiền (VNĐ) <input name="amount" type="number" min="0" step="1" required placeholder="0"></label>
       <label id="paidWrap" hidden>Đã thu (VNĐ) <input name="paid_amount" type="number" min="0" step="1" value="0"></label>
       <label id="collectorWrap" hidden>Giao cho CTV thu tiền <select name="collector_id" id="collectorField"></select></label>
+      <label id="handedWrap" hidden>Đã bàn giao cho trưởng nhóm (VNĐ) <input name="handed_amount" type="number" min="0" max="9007199254740991" step="1" value="0"></label>
     </div>
     </section>
     <details id="customerDocuments" class="customer-info record-section" open>
@@ -144,8 +146,6 @@
           <p class="small-note full">Chỉ cần nhập một trong hai: MST hoặc CCCD. Kiểm tra thông tin nhận dạng trước khi lưu.</p>
         </div>
         <div class="field-grid record-extra-grid">
-          <label id="handedWrap" hidden>Đã bàn giao cho trưởng nhóm (VNĐ) <input name="handed_amount" type="number" min="0" max="9007199254740991" step="1" value="0"></label>
-          <label id="connectedWrap" hidden>Ngày đấu nối <input name="connected_at" type="date"></label>
           <label class="full">Ghi chú <textarea name="notes" rows="3" maxlength="1000" placeholder="Thông tin bổ sung (không bắt buộc)"></textarea></label>
         </div>
       </div>

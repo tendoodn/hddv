@@ -400,7 +400,7 @@ function openRecord(id,{customerOnly=false}={}){
  $('collectorWrap').hidden=!state.collectionsReady||!isLeader();
  f.elements.namedItem('handed_amount').value=record?.handed_amount||0;f.elements.namedItem('handed_amount').readOnly=Boolean(record);
  updateHandedField();
- $('connectedWrap').hidden=!(isLeader()&&record?.status==='connected');
+ $('connectedWrap').hidden=false;f.elements.namedItem('connected_at').disabled=!(isLeader()&&record?.status==='connected');
  switchProduct();documents.refreshLabels();$('recordDialog').showModal();if(record)void documents.fillExisting(record);
 }
 function updateHandedField(){

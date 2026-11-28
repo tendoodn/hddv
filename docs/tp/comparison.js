@@ -1,4 +1,4 @@
-import {createScanner} from '/tp/opencv-scanner.js?v=scan4';
+import {createScanner} from '/tp/opencv-scanner.js?v=record29';
 // TP comparison export. Original files stay unchanged in private storage.
 // All pixel work runs on this device (OpenCV.js 4.12.0 in a worker, JS fallback).
 // No OCR service, no generative reconstruction, no CDN, no logging of document content.

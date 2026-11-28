@@ -760,8 +760,8 @@ assert(r40Payment.includes('--at-pay-surface:#202127') &&
 for(const page of ['index.html','lite/index.html']){
  const code=readFileSync(join(OUTPUT,page),'utf8');
  assert(code.includes('data-at-go="settings-profile"'),'Missing profile entry on '+page);
- assert(code.includes('not(#atSidebarEdgeToggle):not(#atSidebarToggle)'),
-  'Old global hover translation still controls the sidebar: '+page);
+ assert(code.includes('/web/interactive-hover-v1.css') && readFileSync(join(OUTPUT,'web/interactive-hover-v1.css'),'utf8').includes('not(#atSidebarEdgeToggle):not(#atSidebarToggle)'),
+  'Shared hover must exclude sidebar edge controls: '+page);
  for(const uri of ['/web/'+releaseAsset('web.css'),
    '/web/'+releaseAsset('sidebar-avatar-v24.css'),
    '/web/'+releaseAsset('premium-shell-v2.js')])

@@ -109,6 +109,7 @@ function refresh(){
  const e=$('atSelectedMstText');if(e.textContent!==title)e.textContent=title;$('atSelectedMst').title=title;
  measureMstMarquee();
  $('atDeleteMst').disabled=!owner()||!p||borrowed(p)||working;
+ $('atEditCurrentMst').disabled=!owner()||!p||borrowed(p)||working;
  $('atManageMst').disabled=!owner()||working;
  $('atSelectedMst').disabled=!owner()||working;
  const k=[...document.querySelectorAll('input[name="kind"]:checked')].map(x=>x.value);
@@ -224,7 +225,7 @@ async function saveEdit(e){
  if(editing&&borrowed(profiles().find(p=>p.mst===editing.mst)))return status('atMstEditStatus','Hồ sơ MST chia sẻ không được chỉnh sửa.');
  const currentOwner=owner(),mst=normalize($('atEditMst').value),name=$('atEditName').value.trim(),password=$('atEditPassword').value;
  const grant=$('atEditGrant').checked,old=editing;
- if(grant!==!!old?.mst_allowed&&window.AutoTaxRequirePaid?.()===false)return;
+ if(grant&&!old?.mst_allowed&&window.AutoTaxRequirePaid?.()===false)return;
  if(!valid(mst)||old&&mst!==old.mst)return status('atMstEditStatus','MST phải có 10, 12 hoặc 13 chữ số.');
  if(!old&&profiles().some(p=>p.mst===mst))return status('atMstEditStatus','Hồ sơ đã tồn tại. Bấm Sửa để cập nhật.');
  if(!old&&!password)return status('atMstEditStatus','Nhập mật khẩu cổng Thuế.');
@@ -258,10 +259,8 @@ async function saveEdit(e){
    if(prior!==password||!old?.password_updated_at)await rpc('addon_mark_mst_password_updated',{p_mst:mst});same();
   }
   if(grant!==!!old?.mst_allowed){
-   const rows=await rpc('addon_list_my_mst_assignments');same();
-   const allowed=new Set((rows||[]).filter(x=>x.mst_allowed===true).map(x=>x.mst));
-   if(grant)allowed.add(mst);else allowed.delete(mst);
-   await rpc('addon_set_allowed_msts_v115',{p_msts:[...allowed]});same();
+   const result=await rpc('autotax_mst_permission_set_v129',{p_mst:mst,p_grant:grant});same();
+   if(result?.success!==true||result.allowed!==grant)throw Error('Máy chủ chưa xác nhận thay đổi quyền MST.');
   }
   await window.AutoTaxRefreshWebAccount?.({force:true});same();
   if(active()===mst&&password)await window.GdtVault?.select(mst);
@@ -464,6 +463,7 @@ function init(){
  }
  for(const b of document.querySelectorAll('[data-at-close]'))b.addEventListener('click',()=>{const d=$(b.dataset.atClose);if(!working)d.close()});
  $('atSelectedMst').addEventListener('click',manage);$('atManageMst').addEventListener('click',manage);
+ $('atEditCurrentMst').addEventListener('click',()=>{const p=profiles().find(p=>p.mst===active());if(p)openEdit(p)});
  $('atDeleteMst').addEventListener('click',()=>openDelete(profiles().find(p=>p.mst===active())));
  // Owner 28/11: browsers autofill the AutoTax login name into this search box. Only text the
  // user actually types/pastes is accepted; autofill (an input event with no typing) is cleared.

@@ -6,7 +6,8 @@
 #searchForm .at-query-group>label{display:block;margin:0;font-weight:650;font-size:13px;color:var(--at-query-ink)}
 #searchForm .at-query-control,#searchForm .at-query-submit>button{box-sizing:border-box;width:100%!important;min-width:0!important;height:42px!important;min-height:42px!important;margin:0!important;padding:0 9px!important;border-radius:9px;font:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:relative!important;inset:auto!important}
 #searchForm .at-query-control{background:var(--at-query-input);color:var(--at-query-ink);border:1px solid var(--at-query-line)}
-#searchForm .at-query-pair{display:grid;grid-template-columns:1fr 1fr;gap:6px;min-width:0}
+#searchForm .at-query-pair{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,.65fr) minmax(0,1fr);gap:5px;min-width:0}
+#searchForm .at-query-pair>.at-query-control{padding-inline:3px!important;font-size:clamp(10px,1.05vw,13px)}
 #searchForm #searchBtn,.at-query-red{background:var(--at-query-red)!important;color:#fff!important;border:1px solid var(--at-query-red)!important;font-weight:750!important}
 #atSelectedMst{display:flex!important;align-items:center!important;justify-content:flex-start!important;text-align:left!important;overflow:hidden!important;text-overflow:clip!important}
 #searchForm #atSelectedMst #atSelectedMstClip{display:block!important;min-width:0!important;max-width:100%!important;width:100%!important;flex:1 1 0!important;overflow:hidden!important;overflow-x:hidden!important;overflow-y:hidden!important;text-align:left!important;white-space:nowrap!important;direction:ltr!important;scroll-behavior:auto!important;scroll-snap-type:none!important}
@@ -65,8 +66,8 @@ dialog.at-query-small{width:min(564px,calc(100vw - 24px))}
 #atMstEditForm .at-edit-secret input{grid-area:1/1/2/3;box-sizing:border-box;padding-right:64px!important;margin:0!important}
 #atMstEditForm #atEditPasswordToggle{grid-area:1/2;align-self:stretch;justify-self:stretch;z-index:1;position:static!important;inset:auto!important;transform:none!important;translate:none!important;transition:none!important;animation:none!important;height:auto!important;min-height:0!important;width:54px!important;min-width:54px!important;max-width:54px!important;display:grid!important;place-items:center!important;margin:0!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important;color:var(--at-query-ink)!important;font-size:13px;font-weight:700;white-space:nowrap}
 #atEditPasswordHelp{font-size:13px;line-height:1.55;color:var(--at-query-muted)}
-#atMstEditForm .at-query-grant{display:flex;align-items:center;gap:9px;margin:0;font-size:14px;font-weight:650;color:var(--at-query-ink)}
-#atMstEditForm .at-query-grant input{width:17px;height:17px;min-height:0;padding:0;margin:0;accent-color:var(--at-query-red)}
+#atMstEditForm .at-query-grant{display:flex!important;align-items:center!important;gap:9px;margin:0;font-size:14px;font-weight:650;line-height:1.4;color:var(--at-query-ink);cursor:pointer}
+#atMstEditForm .at-query-grant input[type=checkbox]{appearance:auto!important;box-sizing:border-box!important;flex:0 0 17px!important;width:17px!important;height:17px!important;min-width:17px!important;min-height:17px!important;max-height:17px!important;padding:0!important;margin:0!important;position:static!important;transform:none!important;accent-color:var(--at-query-red)}
 #atMstEditStatus{margin:0;color:var(--at-query-denied);font-size:13px;line-height:1.4}
 #atMstEditStatus:empty{display:none}
 .at-query-actions{justify-content:flex-end;margin:8px 0 0}

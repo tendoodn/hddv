@@ -1,0 +1,47 @@
+/* AutoTax shared interactive hover. Canonical Web/Lite and portable Add-on menu tokens. */
+:root{--at-hover-radius:9px;--at-hover-lift:-2px;--at-hover-shadow:0 6px 16px rgba(0,0,0,.20);--at-menu-hover-bg:var(--at-soft,var(--at-query-hover,var(--field,#edf1f6)))}
+:root[data-at-theme="dark"]{--at-menu-hover-bg:var(--at-soft,#303541)}
+
+@media (hover:hover) and (pointer:fine){
+  button:not(:disabled):not(#atSidebarEdgeToggle):not(#atSidebarToggle),
+  a.web-dialog-button,
+  a.outline,
+  .exports a{
+    transition:transform .16s ease,box-shadow .16s ease,filter .16s ease,background-color .16s ease,border-color .16s ease!important;
+  }
+  button:not(:disabled):not(#atSidebarEdgeToggle):not(#atSidebarToggle):hover,
+  a.web-dialog-button:hover,
+  a.outline:hover,
+  .exports a:hover{
+    transform:translateY(var(--at-hover-lift))!important;
+    box-shadow:var(--at-hover-shadow)!important;
+    filter:brightness(1.08);
+  }
+  button:not(:disabled):not(#atSidebarEdgeToggle):not(#atSidebarToggle):active,
+  a.web-dialog-button:active,
+  a.outline:active,
+  .exports a:active{
+    transform:translateY(0)!important;
+    box-shadow:none!important;
+  }
+  #searchBtn:hover:not(:disabled){
+    background:#16a34a!important;
+    border-color:#22c55e!important;
+    color:#fff!important;
+    filter:none!important;
+    box-shadow:0 8px 20px rgba(22,163,74,.28)!important;
+  }
+}
+
+/* Rounded menu items; no hover movement on checkbox rows or native option lists. */
+:is(.at-ledger-menu,.at-ledger-choice-pop,.at-side-submenu) :is(button,label,a,.at-ledger-choice),.at-menu-item{border-radius:var(--at-hover-radius)!important}
+@media (hover:hover) and (pointer:fine){
+ :is(.at-ledger-menu,.at-ledger-choice-pop) :is(button:not(:disabled),label,.at-ledger-choice):hover,.at-menu-item:not(:disabled):hover{background:var(--at-menu-hover-bg)!important;transform:none!important;box-shadow:none!important;filter:none!important}
+}
+@supports (appearance:base-select){
+ #atQueryKind,#atQueryKind::picker(select){appearance:base-select}
+ #atQueryKind{align-items:center}
+ #atQueryKind::picker(select){margin-top:4px;border:1px solid var(--at-query-line);border-radius:12px;padding:5px;background:var(--at-query-bg);color:var(--at-query-ink);box-shadow:0 8px 22px #0003}
+ #atQueryKind option{border-radius:var(--at-hover-radius);padding:8px 10px;color:var(--at-query-ink);background:transparent}
+ #atQueryKind option:is(:hover,:focus-visible){background:var(--at-menu-hover-bg)}
+}

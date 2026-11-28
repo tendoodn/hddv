@@ -1,6 +1,6 @@
 /* Full Web only. Ledger replaces the old table and export toolbar; Lite is untouched. */
-#results:has(#atLedgerTable){--ledger-bg:#fff;--ledger-alt:#f3f3f5;--ledger-heading:#e9edf3;--ledger-filter:color-mix(in srgb,var(--ledger-heading) 90%,white);--ledger-hover:#fff7be;--ledger-ink:#19232d;--ledger-muted:#777b86;--ledger-line:#dfe1e7;--ledger-action:#cbe1fb;--ledger-action-ink:#095bb9}
-html[data-at-theme="dark"] #results:has(#atLedgerTable){--ledger-bg:#1f2229;--ledger-alt:#292d36;--ledger-heading:#353c49;--ledger-filter:color-mix(in srgb,var(--ledger-heading) 90%,white);--ledger-hover:#393629;--ledger-ink:#f0f2f7;--ledger-muted:#aeb7c8;--ledger-line:#424957;--ledger-action:#223e61;--ledger-action-ink:#a6d3ff}
+html:not(.at-lite-workspace-theme) #results{--ledger-bg:#fff;--ledger-alt:#f3f3f5;--ledger-heading:#e9edf3;--ledger-filter:color-mix(in srgb,var(--ledger-heading) 90%,white);--ledger-hover:#fff7be;--ledger-ink:#19232d;--ledger-muted:#777b86;--ledger-line:#dfe1e7;--ledger-action:#cbe1fb;--ledger-action-ink:#095bb9}
+html[data-at-theme="dark"] html:not(.at-lite-workspace-theme) #results{--ledger-bg:#1f2229;--ledger-alt:#292d36;--ledger-heading:#353c49;--ledger-filter:color-mix(in srgb,var(--ledger-heading) 90%,white);--ledger-hover:#393629;--ledger-ink:#f0f2f7;--ledger-muted:#aeb7c8;--ledger-line:#424957;--ledger-action:#223e61;--ledger-action-ink:#a6d3ff}
 #results .at-ledger-toolbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:12px 0;position:relative;z-index:4}
 #results .at-ledger-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 #results .at-ledger-right{margin-left:auto}

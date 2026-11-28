@@ -2,6 +2,14 @@
 
 Cập nhật cuối mỗi phiên phát triển: đã làm gì, đang vướng gì, bước tiếp theo, kết quả kiểm thử và commit đã xác nhận trên remote.
 
+## 2026-11-28 10:00 — R138 gói 6 (phần CSS) (Claude)
+
+- Bỏ 2 mẫu `:has()` phạm vi rộng (trình duyệt phải kiểm lại cả trang mỗi khi DOM đổi): `body:has(#liteResults)` (19 chỗ, `autotax-ui-v1249.css`) → `html.at-lite-workspace-theme body`; `#results:has(#atLedgerTable)` (2 chỗ, `invoice-ledger-v1.css`) → `html:not(.at-lite-workspace-theme) #results`. Phạm vi áp dụng không đổi (`#liteResults` luôn được tạo trên `/lite/`, bảng sổ chỉ có trên `/`).
+- Đo: 2.000 hóa đơn 0,51–0,56 s, tác vụ dài nhất 73–94 ms (trước 70–98 ms) → không đổi đo được do bảng phân trang; số đo CPU×4 lúc mở trang dao động ±20% giữa các lần.
+- Không gộp 27 file CSS (2.403 rule, 4.510 `!important`): cần so ảnh từng nhóm selector ở 6 khổ, rủi ro đổi giao diện; giao Codex nếu cần.
+- Test cũ: `cloudflare/pages/*.test.mjs` 284 test, 42 lỗi có sẵn (không thêm lỗi mới). Phần lớn ghim số phiên bản/chuỗi CSS của bản cũ hoặc thiết kế đã thay (Zalo ở mép trên, SHA logo v13…). Danh sách giao Codex chuyển sang kiểm hành vi hoặc xóa có lý do.
+- Token `autotax-ui-v1249.css`, `invoice-ledger-v1.css` → `20261128-r138f`; SW v278/v270.
+
 ## 2026-11-28 09:40 — Logo nhẹ hơn (Claude)
 
 - Chủ dự án cho phép giảm dung lượng logo, miễn không vẽ lại/vỡ ảnh. Tạo `autotax-{logo,favicon}-browser-{light,dark}-v14.png` bằng thu nhỏ Lanczos từ v13 (logo 2274×503 → 1000×221, ~250 KB → ~80 KB; favicon 577×503 → 240×209, ~60 KB → ~19 KB). RAM khi hiển thị mỗi logo ~4,6 MB → ~0,9 MB.

@@ -6,7 +6,7 @@
 // - The CCCD holder name for the file name is read from the QR code (no OCR, no CDN).
 // - The comparison signature is the member's own one (TP › Cấu hình chữ ký), only while ticked.
 import {createScanner} from '/tp/opencv-scanner.js?v=record29';
-import {scanDialog,autoCropDocument} from '/tp/comparison.js?v=mysign33';
+import {scanDialog,autoCropDocument} from '/tp/comparison.js?v=mysign34';
 import {recognizeCccdName} from '/tp/cccd-name-ocr.js?v=ocr31';
 const nameOcrLifetime=new AbortController();
 

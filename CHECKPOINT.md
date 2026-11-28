@@ -2,6 +2,14 @@
 
 Cập nhật cuối mỗi phiên phát triển: đã làm gì, đang vướng gì, bước tiếp theo, kết quả kiểm thử và commit đã xác nhận trên remote.
 
+## 2026-11-28 08:00 — R138 gói 2: chèn lấp `/`, `/lite/` (Claude)
+
+- Menu bên trên điện thoại khi đóng: `inert` + `aria-hidden` (không bấm/tab nhầm vào menu đã trượt ra ngoài), gỡ khi mở (`mobile-sidebar-start-v19.js`).
+- Nút Zalo trên điện thoại/máy tính bảng nằm dưới thanh đầu trang thay vì đè lên (`docs/web/r138-layout-v1.css`, nạp cuối trang `/` và `/lite/`).
+- "Tải Extension Chrome": `ui-audit` báo bị cắt nhưng đây là chữ chạy (ticker `.is-marquee`) đã duyệt → giữ nguyên, không đổi giao diện.
+- `/gioi-thieu`: các chỗ chèn lấp nằm trong cảnh minh hoạ; sẽ xử lý bằng gói 7 (`/gioi-thieu` = `/signin` bỏ đăng nhập), không sửa riêng lẻ.
+- Kiểm: `ui-audit` `/`, `/lite/` × 6 khổ: overlaps 0, horizontalOverflow false; build.test + mst 72/72. SW v271/v264.
+
 ## 2026-11-28 07:40 — R138 gói 0 + gói 1 (Claude)
 
 - Đưa báo cáo/prompt/công cụ R138 (`reports/audit-r138-20261127.md`, `reports/codex-prompt-r138.md`, `tools/qa/ui-audit.mjs`, `tools/qa/perf-probe.mjs`) lên main (nhánh PR #163 có lịch sử không liên quan nên chép file).

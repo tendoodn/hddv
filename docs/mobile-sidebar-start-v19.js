@@ -23,6 +23,9 @@
   square.textContent='☰';
   edge.querySelector('span')?.classList.toggle('is-pointing-right',!open);
   backdrop.hidden=!onPhone||!open;
+  // R138 P0: a closed phone drawer is off-screen; keep it out of focus/AT order.
+  const off=onPhone&&!open;aside.inert=off;
+  if(off)aside.setAttribute('aria-hidden','true');else aside.removeAttribute('aria-hidden');
   document.body.classList.toggle('at-mobile-drawer-open',onPhone&&open&&!guest());
  };
  window.AutoTaxMobileNav=Object.freeze({setExpanded,mobile});

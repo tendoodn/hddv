@@ -259,15 +259,17 @@
 .tax-customer-header .link-btn,.tax-contract-actions .link-btn,.mysign-panel .link-btn{border:1px solid #8490a355;border-radius:7px;padding:5px 8px;background:transparent;min-height:29px;white-space:nowrap;font-size:12px}
 .tax-customer-header .link-btn:hover,.tax-contract-actions .link-btn:hover,.mysign-panel .link-btn:hover{background:#8490a31a}
 @media(max-width:780px){
- .tax-customer-header{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;align-items:center}
+ .tax-customer-header{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;align-items:center;padding:8px}
  .tax-customer-header>div{display:contents}
- .tax-customer-header .tax-customer-key{grid-column:1;grid-row:1;font-size:13px}
- .tax-customer-header .tax-document-links button:first-child{grid-column:2;grid-row:1;justify-self:start}
- .tax-customer-header{display:flex;flex-wrap:wrap;justify-content:flex-start}
- .tax-customer-header .tax-customer-key{flex:0 0 49%}
- .tax-customer-header .tax-document-links button:first-child{margin-right:calc(100% - 49% - 110px)}
- .tax-customer-header .tax-edit-links button:first-child{margin-left:0}
- .tax-customer-header .link-btn{font-size:11px;padding:5px 6px}
+ .tax-customer-header .tax-customer-key{grid-column:1/3;grid-row:1;font-size:13px;overflow-wrap:anywhere}
+ .tax-document-links button:nth-child(1){grid-column:3/5;grid-row:1;justify-self:start}
+ .tax-document-links button:nth-child(2){grid-column:1;grid-row:2}
+ .tax-document-links button:nth-child(3){grid-column:2;grid-row:2}
+ .tax-pdf-links button:nth-child(1){grid-column:3;grid-row:2}
+ .tax-pdf-links button:nth-child(2){grid-column:4;grid-row:2}
+ .tax-edit-links button:nth-child(1){grid-column:1;grid-row:3}
+ .tax-edit-links button:nth-child(2){grid-column:2/4;grid-row:3;justify-self:start}
+ .tax-customer-header .link-btn{font-size:clamp(10px,2.8vw,12px);padding:5px 3px;min-width:0;white-space:normal}
 }
 dialog{max-width:calc(100vw - 10px);max-height:calc(100dvh - 10px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
 .dialog-top{margin-bottom:12px;gap:8px}
@@ -287,3 +289,24 @@ dialog{max-width:calc(100vw - 10px);max-height:calc(100dvh - 10px);overflow:auto
 #recordDialog textarea{min-height:56px;max-height:90px}
 #recordDialog[data-mode="contract"] .form-note,#recordDialog:not([data-mode="new"]) .customer-reuse-summary{display:none}
 @media(max-width:600px){#recordDialog[data-mode="new"] .record-title-row{grid-template-columns:minmax(0,1fr) auto}#recordDialog[data-mode="new"] #closeRecord{grid-column:2;grid-row:1}#recordDialog .record-title-row #customerLookup{grid-column:1/-1;grid-row:2}}
+
+.mysign-panel .school-toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:end;gap:8px}
+.mysign-panel .school-toolbar select{min-width:0}
+.school-contract-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;padding:9px 0;border-bottom:1px solid #8490a333}
+.school-contract-row:last-child{border-bottom:0}
+.school-contract-row .btn{white-space:normal;min-width:0}
+.school-dialog{width:calc(100vw - 10px);height:calc(100dvh - 10px);max-width:calc(100vw - 10px);max-height:calc(100dvh - 10px);margin:auto;border-radius:10px;overflow:hidden}
+.school-dialog>section{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100%;padding:10px;gap:8px;min-height:0}
+.school-dialog .dialog-top,.school-dialog .dialog-actions{margin:0}
+.school-dialog .school-scroll{min-height:0;overflow:auto;overscroll-behavior:contain}
+.school-page-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;align-content:start}
+.school-page-card{display:flex;flex-direction:column;gap:5px;min-width:0;border:1px solid #8490a344;border-radius:8px;padding:6px}
+.school-page-card img{display:block;aspect-ratio:210/297;width:100%;object-fit:contain;background:#e9edf4;border-radius:4px}
+.school-page-card .small-note{font-size:11px;margin:0;overflow-wrap:anywhere}
+.school-page-card .btn{min-width:0;white-space:normal;padding:5px;font-size:11px}
+.school-page-add{min-height:100px;aspect-ratio:210/297;display:grid;place-content:center;border:1px dashed #8490a3;border-radius:8px;background:transparent;color:inherit}
+.school-pdf-view{background:#333b48;padding:8px;display:flex;flex-direction:column;align-items:center;gap:8px}
+.school-pdf-view canvas{max-width:100%;height:auto;background:#fff;box-shadow:0 2px 5px #0004}
+.school-name-dialog{width:min(440px,calc(100vw - 10px))}
+.school-name-dialog .record-form{padding:16px}
+@media(max-width:780px){.school-page-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.mysign-panel .school-toolbar{gap:5px}.mysign-panel .school-toolbar .btn{padding:8px 5px;font-size:11px}.school-contract-row{gap:5px}.school-contract-row .btn{font-size:11px;padding:6px 4px}.school-dialog>section{padding:6px}}

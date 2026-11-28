@@ -2,6 +2,11 @@
 
 Ghi theo phiên phát triển, mới nhất ở trên. Mỗi mục ghi commit đã kiểm thử trên remote.
 
+## 2026-11-28 10:20 — R138 gói 8 (phần đồng bộ) + bàn giao Add-on cho Codex (Claude)
+
+- `tax` PR #80 → main `7e68581`: `sync-runtime-core --write` đưa `tax/docs` về đúng bản `official/`; `--check` PASS. Còn lệch phiên bản (manifest 1.3.0.3 vs version.json/README 1.3.0.1) → chốt khi phát hành.
+- Prompt bàn giao: `reports/codex-prompt-addon-official.md` (cũng ở `ai-sync/tasks/ADDON-OFFICIAL.md`): chốt phạm vi PR #72–#79 và số phiên bản (hỏi chủ dự án 1 lần), nạp lười side panel (32 script ≈ 967 KB), đồng bộ hành vi Web 28/11 không gồm Cloud, kiểm thử Chrome thật, đóng gói ZIP/CRX + SHA-256 + link Drive, rồi 42 test cũ của gói 6.
+
 ## 2026-11-28 10:00 — R138 gói 6 (phần CSS) (Claude)
 
 - Bỏ 2 mẫu `:has()` phạm vi rộng (trình duyệt phải kiểm lại cả trang mỗi khi DOM đổi): `body:has(#liteResults)` (19 chỗ, `autotax-ui-v1249.css`) → `html.at-lite-workspace-theme body`; `#results:has(#atLedgerTable)` (2 chỗ, `invoice-ledger-v1.css`) → `html:not(.at-lite-workspace-theme) #results`. Phạm vi áp dụng không đổi (`#liteResults` luôn được tạo trên `/lite/`, bảng sổ chỉ có trên `/`).

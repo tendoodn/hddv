@@ -74,6 +74,8 @@ export function transformPdfPage(html, addon) {
   app = once(app, 'const owner=records.find(r=>r.images[0]===obj);','const owner=records.find(r=>r.images.includes(obj));','QR both faces rotation');
   app = once(app, 'if(owner.images[0]?.data)scanName(owner);','if(owner.images.some(o=>o?.data))scanName(owner);','QR both faces reorder');
   app = once(app, 'if(blob.size<=1000000)break;', 'if(blob.size<=TP_PDF_BUDGET)break;', 'size budget');
+  app=once(app,/\n return blob;\n\}\nasync function exportSingle/,"\n if(blob.size>TP_PDF_BUDGET)throw Error('PDF đối chiếu vượt 1 MB. Vui lòng tách tài liệu hoặc dùng ảnh rõ hơn.');\n return blob;\n}\nasync function exportSingle",'strict comparison size');
+  app=once(app,"function numberedPdfName(r,i){return displayRecordName(r,i)+'.pdf'}", "function numberedPdfName(r,i){const n=(r.name||'hoso').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[đĐ]/g,'d').toLowerCase().replace(/[^a-z0-9]/g,'')||'hoso';return mode==='cccd'?n+'.pdf':mode==='docs'?'gpkd '+n+'.pdf':displayRecordName(r,i)+'.pdf'}",'comparison names');
   app = once(app, '[[1.7,.78],[1.45,.7],[1.2,.6],[1,.52],[.85,.42]]',
     '[[1.7,.78],[1.45,.7],[1.2,.6],[1,.52],[.85,.42],[.72,.38],[.6,.34]]', 'quality ladder');
   // File names may carry a person's name: keep them out of the browser console.

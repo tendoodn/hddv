@@ -57,7 +57,7 @@ export function transformPdfPage(html, addon) {
     "document.querySelectorAll('[data-tp-on]').forEach(el=>{const [type,i]=el.dataset.tpOn.split(':');" +
     "el.addEventListener(type,function(ev){if(window.__tpInline[Number(i)].call(el,ev)===false)ev.preventDefault()})});\n";
 
-  // 4. The /pdf application: same code, local libraries, member signature, 600 KB budget.
+  // 4. The /pdf application: same code, local libraries, public/private signature split, 1 MB budget.
   let app = files['app.js'];
   app = once(app, "const PDFLIB_URL='https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js';",
     "const PDFLIB_URL='/tp/vendor/pdf-lib-1.17.1/pdf-lib.min.js';", 'pdf-lib');
@@ -74,6 +74,9 @@ export function transformPdfPage(html, addon) {
   app = once(app, 'const owner=records.find(r=>r.images[0]===obj);','const owner=records.find(r=>r.images.includes(obj));','QR both faces rotation');
   app = once(app, 'if(owner.images[0]?.data)scanName(owner);','if(owner.images.some(o=>o?.data))scanName(owner);','QR both faces reorder');
   app = once(app, 'if(blob.size<=1000000)break;', 'if(blob.size<=TP_PDF_BUDGET)break;', 'size budget');
+  app=once(app,"if(native)return native","if(native)return boundMergedPdf(native)",'merged native size');
+  app=once(app,"return encodePdf(await makePages(r,1,1));","return boundMergedPdf(encodePdf(await makePages(r,1,1)));",'merged fallback size');
+  app=once(app,"async function buildPdf(r){","async function boundMergedPdf(blob){if(blob.size<=2000000)return blob;const {compressUploadedPdf}=await import('/tp/comparison.js?v=mysign34');return compressUploadedPdf(blob) }\nasync function buildPdf(r){",'merged PDF compression');
   app=once(app,/\n return blob;\n\}\nasync function exportSingle/,"\n if(blob.size>TP_PDF_BUDGET)throw Error('PDF đối chiếu vượt 1 MB. Vui lòng tách tài liệu hoặc dùng ảnh rõ hơn.');\n return blob;\n}\nasync function exportSingle",'strict comparison size');
   app=once(app,"function numberedPdfName(r,i){return displayRecordName(r,i)+'.pdf'}", "function numberedPdfName(r,i){const n=(r.name||'hoso').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[đĐ]/g,'d').toLowerCase().replace(/[^a-z0-9]/g,'')||'hoso';return mode==='cccd'?n+'.pdf':mode==='docs'?'gpkd '+n+'.pdf':displayRecordName(r,i)+'.pdf'}",'comparison names');
   app = once(app, '[[1.7,.78],[1.45,.7],[1.2,.6],[1,.52],[.85,.42]]',

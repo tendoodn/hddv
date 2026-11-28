@@ -2,6 +2,15 @@
 
 Ghi theo phiên phát triển, mới nhất ở trên. Mỗi mục ghi commit đã kiểm thử trên remote.
 
+## 2026-11-28 08:20 — R138 gói 3: bớt việc thừa trên luồng chính (Claude)
+
+- `dialog-lock-v122.js`: bỏ MutationObserver quét toàn trang mỗi lần DOM đổi → bắt `cancel`/`click` ở `document` (capture). Lưu ý: trên `/` bản cũ lẫn bản mới đều không gắn khoá cho `#webLoginDialog` (hành vi không đổi; ghi nhận để kiểm sau).
+- `app-runtime-v123.js`: observer chỉ phản ứng với nút liên quan (`[data-autotax-runtime-artifact]`, `#lic-*`, chữ trực tiếp trong body), gộp 1 lần/khung hình.
+- `password-toggle.js`: đã gộp ở gói 1.
+- Viền LED xoay (5 nút menu bên + 4 nút xuất): chỉ chạy khi hover/focus bằng phím; giữ màu, độ dày 1,5px, chu kỳ 3,8s; tắt hẳn khi `prefers-reduced-motion`. Nền liquid glass giữ nguyên (chỉ dùng transform, đã có reduced-motion).
+- Đo `tools/qa/perf-probe.mjs` CPU ×4 `/`: script 199→186 ms, style 282→247 ms, tổng 1.376→1.292 ms; `/lite/` 1.128→1.329 ms (đo đơn lẻ, dao động máy; cần đo lại nhiều lần).
+- Token `dialog-lock`/`app-runtime`/`r138-layout` → `20261128-r138c`; SW v272/v265. Không đụng `/mst`, `/hddt`.
+
 ## 2026-11-28 08:00 — R138 gói 2: chèn lấp `/`, `/lite/` (Claude)
 
 - Menu bên trên điện thoại khi đóng: `inert` + `aria-hidden` (không bấm/tab nhầm vào menu đã trượt ra ngoài), gỡ khi mở (`mobile-sidebar-start-v19.js`).

@@ -14,8 +14,15 @@
    if(event.target===dialog){event.preventDefault();event.stopImmediatePropagation()}
   },true);
  };
- const scan=()=>document.querySelectorAll(selector).forEach(lock);
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',scan,{once:true});
- else scan();
- new MutationObserver(scan).observe(document.documentElement,{childList:true,subtree:true});
+ // R138 gói 3: event delegation (capture on document) instead of a whole-page
+ // MutationObserver rescan on every DOM change. `cancel` does not bubble but is
+ // still seen in the capture phase.
+ void lock;
+ document.addEventListener('cancel',event=>{
+  if(event.target?.matches?.(selector))event.preventDefault();
+ },true);
+ document.addEventListener('click',event=>{
+  const dialog=event.target;
+  if(dialog?.tagName==='DIALOG'&&dialog.matches(selector)){event.preventDefault();event.stopImmediatePropagation()}
+ },true);
 })();

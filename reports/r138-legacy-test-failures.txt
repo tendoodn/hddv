@@ -1,0 +1,53 @@
+80 percent display density applies only on precise-pointer desktop
+Admin announcements remain dynamic but no longer poll Supabase every 90 seconds
+Admin footer editing UI and client are no longer loaded
+All enabled footer links are frozen in the static source without Supabase read traffic
+Allowlisted beta routes GDT GET to Worker, never moves quota claims
+Both Android APK flavors use generated new launcher and splash
+Cloudflare beta cannot activate by a URL flag without server-side allowlist
+Legacy footer entry points remain static and never re-enable Supabase polling
+MST form, grouping, and private document inputs ship together
+Official Extension folder uses static links without redundant polling or duplicate loaders
+Only safe GETs fallback on 502; denied MST and tax login never retry
+PWA cache assets are version-bumped after layout change
+PWA cache keys and asset URLs updated after mobile CSS changes
+PWA cache version is current, old full-screen gate and old CSS removed
+PWA manifests list precisely square new favicon-derived icons
+PWA static caches invalidate after 1.3.0.1
+Package catalog cache never caches personal rights or determines checkout pricing
+Sign-in privacy and manual theme switch share a single row
+Stock catalog read uses server RLS without redundant entitlement RPC; writes still check paid plan
+Visible, accessible animated glass layer under content on Web, Lite and signin
+Web and Lite PWA caches invalidate route and menu JS
+Web and Lite both initialize the mobile menu immediately after the trigger
+Web and Lite keep native sidebar actions and mobile close
+Web/Addon MST AES-GCM vault coalesces 30 simultaneous reads, caches ciphertext only, invalidates on delete
+Web/User Extension anchors link to the official folder; Lite enables its link via the trusted reader
+account/team/inbox functionality survives inside Web module
+all entry pages and PWA caches reference changed CSS revisions
+all four PNG assets match original user-provided SHA-256 and byte sizes
+all homepage and Lite account links stay inside same workspace
+calendar dropdown follows the focused from/to date field
+cloudflare/pages/desktop-cinematic-v3.test.mjs
+cloudflare/pages/sidebar-avatar-v24.test.mjs
+cloudflare/pages/user-storage-ui-cache.test.mjs
+collapsed sidebar headings show original logo without changing PNG bytes
+collapsed sidebar routes categories directly to their destinations
+embedded account never overwrites parent dark theme with its own saved light
+legacy burgundy CSS removed, control-only CSS retained
+login layout uses a single explicit theme to color left AND right panes
+logo returns workspace, avatar toggles, X explicitly closes
+manual theme persists across pages and is not tied to system media preference
+mobile/PWA has fixed sidebar, two-line centered heading and locked pinch
+password has one wrapper border; Lite desktop first date is narrower
+permissions popup is theme-aware and gear has no circular border
+phone sign-in fits small viewport without outer scroll
+sidebar account, team, inbox reuse one iframe
+sidebar theme is last full-width action and Lite logo is not navigation
+sign-in legal row is reachable, aligned, and not clipped
+single consolidated active stylesheet supplies same purchase/sales palette
+the original theme LED is cloned precisely and the reference is preserved
+three embedded settings routes exist without welcome strip
+top-level Web/Lite uses saved explicit theme and allows user switch
+touch menu has right-hand close and full real viewport height
+viewer is light/dark popup with 2px margin and preserved pdf engine

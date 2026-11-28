@@ -1,10 +1,10 @@
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.57.4?bundle';
 import {initialize as initializeEngine,expiry as calculateExpiry,debt as calculateDebt,daysBetween} from '/tp/engine.js';
 import {customerGroups,customerMatches,customerIds} from '/tp/customers.js?v=1';
-import {createDocumentManager} from '/tp/documents.js?v=mysign34';
+import {createDocumentManager} from '/tp/documents.js?v=school35';
 import {createSignatureStore} from '/tp/signature.js?v=scan15';
-import {createSettings} from '/tp/settings.js?v=mysign34';
-import {createMySign} from '/tp/mysign.js?v=mysign34';
+import {createSettings} from '/tp/settings.js?v=school35';
+import {createMySign} from '/tp/mysign.js?v=school35';
 import {bindPasswords,temporaryPasswordRequest} from '/tp/passwords.js';
 const $=id=>document.getElementById(id);
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -34,7 +34,7 @@ function packageName(r){return r.product==='sinvoice'?V(r.invoice_quantity)+' t�
 function pill(r){return r.status==='connected'?'<span class="pill done">Đã đấu nối</span>':'<span class="pill wait">Chờ đấu nối</span>'}
 function service(r){return '<span class="service '+E(r.product)+'">'+E(services[r.product]||r.product)+'</span>'}
 async function request(fn){try{const result=await fn();if(result?.error)throw result.error;return result}catch(error){fail(error);return null}}
-function showAuth(){clearTimeout(authRetryTimer);if(sidebarMedia.matches)setSidebarExpanded(false,{remember:false});reloadGeneration++;$('appPage').classList.remove('is-auth-pending');$('appPage').inert=false;if($('recordDialog').open)$('recordDialog').close();resetCustomerLookup();profile.reset();state.user=null;state.member=null;state.group=null;state.admin=false;state.canCreateGroup=false;state.records=[];state.members=[];state.invites=[];state.handover=null;state.handoverHistory=[];state.handoverAvailable=[];if($('moneyDialog').open)$('moneyDialog').close();$('pageHead').replaceChildren();$('pageBody').replaceChildren();for(const id of ['userEmail','mobileUserEmail','roleTag'])$(id).textContent='';$('authPage').hidden=false;$('appPage').hidden=true}
+function showAuth(){clearTimeout(authRetryTimer);if(sidebarMedia.matches)setSidebarExpanded(false,{remember:false});reloadGeneration++;$('appPage').classList.remove('is-auth-pending');$('appPage').inert=false;if($('recordDialog').open)$('recordDialog').close();resetCustomerLookup();profile.reset();mySign.close();state.user=null;state.member=null;state.group=null;state.admin=false;state.canCreateGroup=false;state.records=[];state.members=[];state.invites=[];state.handover=null;state.handoverHistory=[];state.handoverAvailable=[];if($('moneyDialog').open)$('moneyDialog').close();$('pageHead').replaceChildren();$('pageBody').replaceChildren();for(const id of ['userEmail','mobileUserEmail','roleTag'])$(id).textContent='';$('authPage').hidden=false;$('appPage').hidden=true}
 function showApp(){clearTimeout(authRetryTimer);$('appPage').classList.remove('is-auth-pending');$('appPage').inert=false;$('authPage').hidden=true;$('appPage').hidden=false;$('userEmail').textContent=state.user?.email||'';$('mobileUserEmail').textContent=state.user?.email||'';$('roleTag').textContent=isAdmin()?'Admin':isLeader()?'Trưởng nhóm':state.member?'Cộng tác viên':'Chưa có nhóm'}
 function showPendingShell(){
  if(state.user||!$('authPage').hidden)return;
@@ -149,9 +149,9 @@ function customerHeaderMarkup(g){
  const edit=isEditable(root)?taxAction('edit-customer',id,'Sửa'):'';
  // A whole-customer delete requires a leader and a separate count-confirmation.
  const remove=isLeader()?taxAction('delete-customer',id,'Xóa hồ sơ','','red'):'';
- return '<div class="tax-customer-header"><div class="tax-customer-identity">'+
- '<span class="tax-customer-key">CCCD: '+E(cccd||'—')+'</span><div>'+taxAction('customer-file',id,'Xem GPKD','gpkd')+'</div>'+
- '</div><div class="tax-customer-links">'+taxAction('customer-file',id,'CCCD MT','cccd_front')+taxAction('customer-file',id,'CCCD MS','cccd_back')+taxAction('customer-pdf',id,'PDF CCCD','cccd')+taxAction('customer-pdf',id,'PDF GPKD','gpkd')+edit+remove+'</div></div>';
+ return '<div class="tax-customer-header"><div class="tax-customer-identity"><span class="tax-customer-key">CCCD: '+E(cccd||'—')+'</span></div>'+
+ '<div class="tax-customer-links tax-document-links">'+taxAction('customer-file',id,'Xem GPKD','gpkd')+taxAction('customer-file',id,'CCCD MT','cccd_front')+taxAction('customer-file',id,'CCCD MS','cccd_back')+'</div>'+
+ '<div class="tax-customer-links tax-pdf-links">'+taxAction('customer-pdf',id,'PDF CCCD','cccd')+taxAction('customer-pdf',id,'PDF GPKD','gpkd')+'</div><div class="tax-customer-links tax-edit-links">'+edit+remove+'</div></div>';
 }
 function contractMarkup(r){
  const owed=debt(r),connected=r.status==='connected',editable=isEditable(r);
@@ -251,7 +251,7 @@ function render(){
  profile.onView(state.view);
  if(state.view==='handover'&&state.collectionsReady)void loadHandover();
 }
-function switchView(view){if(!pages[view]||(!state.member&&view!=='team'))return;state.view=view;try{if(state.user)sessionStorage.setItem('tp-office-view:'+state.user.id,view)}catch{}render()}
+function switchView(view){if(!pages[view]||(!state.member&&view!=='team'))return;if(state.view==='mysign'&&view!=='mysign')mySign.close();state.view=view;try{if(state.user)sessionStorage.setItem('tp-office-view:'+state.user.id,view)}catch{}render()}
 // Read selected CCCD files locally; no changes to images and no automatic database write.
 let recordOcrController=null,recordOcrTimer=null,recordOcrBusy=false;
 const recordFaces=()=>['cccd_front_file','cccd_back_file'].map(n=>$('recordForm').elements.namedItem(n).files[0]||null);
@@ -397,7 +397,8 @@ function openRecord(id,{customerOnly=false}={}){
  const record=id?state.records.find(r=>r.id===id):null;
  if(id&&!record)return;
  if(record&&!isEditable(record))return toast('Hồ sơ đã được đấu nối. CTV không được phép chỉnh sửa.',true);
- const f=$('recordForm');f.reset();resetCustomerLookup();$('customerInfo').open=!record||customerOnly;$('customerDocuments').open=!record;$('contractCard').hidden=customerOnly;$('contractFields').hidden=customerOnly;$('customerLookup').hidden=Boolean(record);$('saveRecord').disabled=false;
+ const f=$('recordForm');f.reset();resetCustomerLookup();$('customerInfo').open=!record||customerOnly;$('customerDocuments').open=!record;$('customerDocuments').hidden=Boolean(record&&!customerOnly);$('customerInfo').hidden=Boolean(record&&!customerOnly);$('recordDialog').dataset.mode=customerOnly?'customer':record?'contract':'new';$('contractCard').hidden=customerOnly;$('contractFields').hidden=customerOnly;$('customerLookup').hidden=Boolean(record);$('saveRecord').disabled=false;
+ for(const section of [$('customerInfo'),$('customerDocuments')])for(const input of section.querySelectorAll('input,select,textarea'))input.disabled=Boolean(record&&!customerOnly);
  const fields=['record_id','product','mst','phone','cccd','buyer_name','duration_years','invoice_quantity','amount','paid_amount','connected_at','notes'];
  for(const k of fields){const node=f.elements.namedItem(k);if(!node)continue;node.value=record?(k==='record_id'?record.id:record[k]??''):(k==='record_id'?'':k==='paid_amount'?'0':k==='product'?'tendoo':k==='duration_years'?'1':'')}
  if(!record){f.elements.namedItem('invoice_quantity').value='300'}
@@ -414,7 +415,7 @@ function openRecord(id,{customerOnly=false}={}){
  f.elements.namedItem('handed_amount').value=record?.handed_amount||0;f.elements.namedItem('handed_amount').readOnly=Boolean(record);
  updateHandedField();
  $('connectedWrap').hidden=false;f.elements.namedItem('connected_at').disabled=!(isLeader()&&record?.status==='connected');
- switchProduct();documents.refreshLabels();$('recordDialog').showModal();if(record)void documents.fillExisting(record);
+ switchProduct();documents.refreshLabels();$('recordDialog').showModal();if(record&&customerOnly)void documents.fillExisting(record);
 }
 function updateHandedField(){
  const enabled=state.collectionsReady&&isLeader()&&Boolean($('collectorField').value);
@@ -435,6 +436,7 @@ async function saveRecord(ev){
  if(recordOcrBusy)return toast('Đang đọc CCCD. Vui lòng kiểm tra thông tin trước khi lưu.',true);
  const id=get('record_id'),record=state.records.find(r=>r.id===id);
  if(id&&!record)return;
+ const contractOnly=Boolean(record&&$('recordDialog').dataset.mode==='contract');
  const amount=Number(get('amount')),paid=Number(get('paid_amount')||0);
  if(!Number.isSafeInteger(amount)||amount<0||isLeader()&&(!Number.isSafeInteger(paid)||paid<0||paid>amount))
   return toast('Số tiền không hợp lệ hoặc đã thu lớn hơn tổng tiền.',true);
@@ -444,9 +446,9 @@ async function saveRecord(ev){
   invoice_quantity:get('product')==='sinvoice'?Number(get('invoice_quantity')):null,
   amount,notes:get('notes')||null
  };
- if(!payload.mst&&!payload.cccd){$('customerInfo').open=true;return toast('Nhập ít nhất một mã: MST hoặc CCCD.',true)}
- if(payload.mst&&!validMst(payload.mst)){$('customerInfo').open=true;return toast('MST/số định danh phải gồm 10, 12 hoặc 13 chữ số.',true)}
- if(payload.cccd&&!validCccd(payload.cccd)){$('customerInfo').open=true;return toast('CCCD phải có đúng 12 chữ số.',true)}
+ if(!contractOnly&&!payload.mst&&!payload.cccd){$('customerInfo').open=true;return toast('Nhập ít nhất một mã: MST hoặc CCCD.',true)}
+ if(!contractOnly&&payload.mst&&!validMst(payload.mst)){$('customerInfo').open=true;return toast('MST/số định danh phải gồm 10, 12 hoặc 13 chữ số.',true)}
+ if(!contractOnly&&payload.cccd&&!validCccd(payload.cccd)){$('customerInfo').open=true;return toast('CCCD phải có đúng 12 chữ số.',true)}
  if(reuseCustomer&&((reuseCustomer.mst||null)!==payload.mst||(reuseCustomer.cccd||null)!==payload.cccd)){
   clearCustomerReuse();return toast('Mã định danh đã đổi. Vui lòng kiểm tra lại giấy tờ trước khi lưu.',true);
  }
@@ -461,6 +463,7 @@ async function saveRecord(ev){
   }
   if(record?.status==='connected')payload.connected_at=get('connected_at')||record.connected_at;
  }else if(!id){payload.paid_amount=0}
+ if(contractOnly){for(const k of ['mst','phone','cccd','buyer_name','notes'])delete payload[k]}
  if(!id){Object.assign(payload,{group_id:state.group.id,created_by:state.user.id,status:'pending'});if(reuseCustomer)payload.customer_source_id=reuseCustomer.id}
  const button=$('saveRecord');button.disabled=true;recordSaving=true;
  try{
@@ -474,7 +477,7 @@ async function saveRecord(ev){
     return toast('Khách hàng đã có hồ sơ. Hãy chọn hồ sơ gốc để thêm gói, không tạo khách hàng trùng.',true);
    }
   }
-  const files=await documents.prepare(!id?reuseCustomer:null);
+  const files=record&&$('recordDialog').dataset.mode==='contract'?[]:await documents.prepare(!id?reuseCustomer:null);
   const result=await (id?state.db.from('tp_records').update(payload).eq('id',id).eq('updated_at',record.updated_at).select('id').maybeSingle():state.db.from('tp_records').insert(payload).select('id').single());
   if(result.error)throw result.error;
   if(!result.data){await reload();return toast('Hồ sơ vừa thay đổi. Đóng biểu mẫu và mở lại để cập nhật.',true)}

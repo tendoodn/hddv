@@ -51,6 +51,7 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox,ge
      const detail=await response.json().catch(()=>null);
      if(detail?.code==='storage_quota_exceeded')
        throw new Error('Đã chạm giới hạn 9,5 GB. Hãy xóa hồ sơ không cần giữ rồi thử lại.');
+     if(detail?.code==='school_has_teachers')throw Error('Trường còn hồ sơ thầy cô. Không xóa để tránh mất dữ liệu.');
      if(detail?.code==='document_changed')throw new Error('Ảnh đã được thay thế ở thiết bị khác. Mở lại giấy tờ trước khi cắt.');
      if(detail?.code==='storage_busy')
        throw new Error('Đang có thao tác với giấy tờ. Vui lòng thử lại sau vài giây.');
@@ -397,6 +398,14 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox,ge
      if(btn)void doAction(btn.dataset.docAction,btn.dataset.kind).catch(fail);
    });
  }
+ async function getSchoolPdf(id,kind){
+   if(!SCHOOL_KINDS.has(kind))throw Error('Loại giấy tờ không hợp lệ.');
+   const response=await r2({entity:'school',id},'GET',kind);
+   if(response.status===404)return null;
+   const file=await response.blob();if(await detectMime(file,kind)!=='application/pdf')throw Error('Giấy tờ cũ không phải PDF. Hãy tải lại PDF hoặc ảnh qua trình ghép.');
+   return file;
+ }
+ async function removeSchool(id){await r2({entity:'school',id},'DELETE')}
  async function downloadSchoolFile(id,kind,name){
    const response=await r2({entity:'school',id},'GET',kind);if(!response.ok)throw Error('Chưa có giấy tờ.');
    const file=await response.blob();await detectMime(file,kind);downloadComparison(await compressUploadedPdf(file,toast),name,kind);
@@ -410,5 +419,5 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox,ge
    if(!MYSIGN_FILES[entity]?.some(doc=>doc.kind===kind))return;
    await r2({entity,id},'DELETE',kind);
  }
- return {bind,refreshLabels,fillExisting,prepare,upload,removeAll,open,view,exportComparison,listKinds,saveSchoolFile,downloadSchoolFile,removeSchoolFile,resetReuse,selectReuse,resetDraft,draftFile,draftBusy:()=>Boolean(draftController)||autoJobs.size>0};
+ return {bind,refreshLabels,fillExisting,prepare,upload,removeAll,open,view,exportComparison,listKinds,saveSchoolFile,downloadSchoolFile,removeSchoolFile,getSchoolPdf,removeSchool,resetReuse,selectReuse,resetDraft,draftFile,draftBusy:()=>Boolean(draftController)||autoJobs.size>0};
 }

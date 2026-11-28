@@ -1,4 +1,5 @@
-import {MYSIGN_FILES} from '/tp/documents.js?v=mysign34';
+import {createSchoolPdfWorkspace} from '/tp/school-pdf.js?v=school35';
+import {MYSIGN_FILES} from '/tp/documents.js?v=school35';
 import {autoCropDocument} from '/tp/comparison.js?v=mysign34';
 import {recognizeCccdName,foldName} from '/tp/cccd-name-ocr.js?v=ocr31';
 import {createScanner} from '/tp/opencv-scanner.js?v=record29';
@@ -7,6 +8,7 @@ export function createMySign({getContext,documents,request,head,E,toast,fail,con
  const body=document.getElementById('pageBody');
  let currentSchool='';
  let generation=0,job=null;const drafts=new WeakMap();
+ let selectedSchool=null,schoolCount=0,schoolNameDialog=null;const workspace=createSchoolPdfWorkspace({documents,toast,fail,valid:()=>getContext().active});
  const attachments=entity=>MYSIGN_FILES[entity].map(doc=>
   '<label>'+E(doc.label)+'<input type="file" name="'+doc.kind+'" accept="'+(entity==='school'?'application/pdf,.pdf':'image/jpeg,image/png,image/webp')+'"'+(entity==='teacher'?' required':'')+'></label>').join('');
  const buttons=(entity,id,doc)=>'<div class="action-bar">'+
@@ -28,17 +30,14 @@ export function createMySign({getContext,documents,request,head,E,toast,fail,con
   if(!result){body.textContent='Không tải được danh sách trường.';return}
   const schools=result.data||[];
   if(!schools.some(s=>s.id===currentSchool))currentSchool=schools[0]?.id||'';
-  const selected=schools.find(s=>s.id===currentSchool);
-  body.innerHTML='<section class="panel"><div class="panel-head"><h3>Danh sách trường</h3></div>'+
-   (schools.length?'<label>Chọn trường<select id="mySignSchool">'+schools.map(s=>'<option value="'+E(s.id)+'">'+E(s.name)+'</option>').join('')+'</select></label>':'<p>Chưa có trường.</p>')+
-   '<details><summary>Thêm trường</summary><form class="field-grid" data-mysign-form="school"><label class="full">Tên trường<input name="name" required minlength="2" maxlength="160"></label>'+attachments('school')+
-   '<div class="full"><button class="btn primary" type="submit">Lưu trường</button></div></form></details></section>';
+  const selected=schools.find(s=>s.id===currentSchool);selectedSchool=selected||null;schoolCount=0;
+  body.innerHTML='<section class="panel mysign-panel"><div class="school-toolbar"><label>Chọn trường<select id="mySignSchool"'+(!schools.length?' disabled':'')+'>'+(!schools.length?'<option>Chưa có trường</option>':schools.map(s=>'<option value="'+E(s.id)+'">'+E(s.name)+'</option>').join(''))+'</select></label><button type="button" class="btn primary" data-mysign-action="add-school">Thêm trường</button><button type="button" class="btn danger" data-mysign-action="delete-school"'+(!selected?' disabled':'')+'>Xóa trường</button></div></section>';
   if(!selected)return;
   document.getElementById('mySignSchool').value=currentSchool;
   const detail=document.createElement('section');
-  detail.className='panel';
+  detail.className='panel mysign-panel';
   detail.innerHTML='<div class="panel-head"><h3>'+E(selected.name)+'</h3></div>'+
-   MYSIGN_FILES.school.map(doc=>'<div class="summary-line"><span>'+doc.label+'</span>'+buttons('school',selected.id,doc)+downloadButton('school',selected.id,doc.kind,selected.name)+'</div>').join('')+
+   [...MYSIGN_FILES.school].sort((a,b)=>['phu_luc','qd_ht','phieu_yeu_cau'].indexOf(a.kind)-['phu_luc','qd_ht','phieu_yeu_cau'].indexOf(b.kind)).map(doc=>'<div class="school-contract-row"><strong>'+E(doc.kind==='phieu_yeu_cau'?'PYC':doc.kind==='qd_ht'?'QĐHT':doc.label)+'</strong><button type="button" class="btn sm" data-mysign-action="school-upload" data-kind="'+doc.kind+'">Tải lên giấy tờ</button><button type="button" class="btn sm" data-mysign-action="school-preview" data-kind="'+doc.kind+'">Tải PDF hoàn chỉnh</button></div>').join('')+
    '<h3>Danh sách thầy cô</h3><details><summary>Thêm thầy cô</summary><form class="field-grid" data-mysign-form="teacher">'+
    '<input type="hidden" name="school_id" value="'+E(selected.id)+'">'+
    '<label class="full">Họ và tên<input name="name" required minlength="2" maxlength="160" autocomplete="off"></label>'+
@@ -49,7 +48,7 @@ export function createMySign({getContext,documents,request,head,E,toast,fail,con
   if(version!==generation||!getContext().active||getContext().user.id!==user.id)return;
   const list=document.getElementById('mySignTeachers');
   if(!teachers){list.textContent='Không tải được danh sách thầy cô.';return}
-  list.innerHTML=teachers.data.length?'<div class="table-scroll"><table class="data-table"><thead><tr><th>Họ và tên</th><th>CCCD mặt trước</th><th>CCCD mặt sau</th><th>PDF</th></tr></thead><tbody>'+
+  schoolCount=teachers.data.length;list.innerHTML=teachers.data.length?'<div class="table-scroll"><table class="data-table"><thead><tr><th>Họ và tên</th><th>CCCD mặt trước</th><th>CCCD mặt sau</th><th>PDF</th></tr></thead><tbody>'+
    teachers.data.map(teacher=>'<tr><td>'+E(teacher.name)+'</td>'+
     MYSIGN_FILES.teacher.map(doc=>'<td>'+buttons('teacher',teacher.id,doc)+'</td>').join('')+'<td>'+downloadButton('teacher',teacher.id,'cccd',teacher.name)+'</td></tr>').join('')+'</tbody></table></div>':
    '<div class="empty">Chưa có hồ sơ thầy cô</div>';
@@ -92,7 +91,7 @@ export function createMySign({getContext,documents,request,head,E,toast,fail,con
   finally{scanner?.close();controller.signal.removeEventListener('abort',stop);urls.forEach(u=>URL.revokeObjectURL(u));if(valid()){draft.busy=false;button.disabled=false}}
  }
  async function save(form){
-  const type=form.dataset.mysignForm;
+  const type=form.dataset.mysignForm;if(type!=='teacher')return;
   const {db,group,user}=getContext();
   const values=new FormData(form);
   const draft=drafts.get(form);
@@ -118,8 +117,19 @@ export function createMySign({getContext,documents,request,head,E,toast,fail,con
   }finally{button.disabled=false}
  }
 
+ function addSchool(){
+  if(schoolNameDialog?.open)return;const d=document.createElement('dialog');schoolNameDialog=d;d.className='school-name-dialog';
+  d.innerHTML='<form class="record-form"><header class="dialog-top"><h2>Thêm trường</h2></header><label>Tên trường<input name="name" required minlength="2" maxlength="160" autocomplete="off"></label><footer class="dialog-actions"><button type="button" class="btn ghost">Đóng</button><button class="btn primary" type="submit">Lưu</button></footer></form>';
+  document.body.append(d);d.addEventListener('close',()=>{d.remove();if(schoolNameDialog===d)schoolNameDialog=null},{once:true});d.querySelector('button[type=button]').onclick=()=>d.close();
+  const f=d.querySelector('form');f.onsubmit=async e=>{e.preventDefault();const {db,group,user,active}=getContext();if(!active)return;const name=f.elements.namedItem('name').value.trim();if(name.length<2)return toast('Nhập tên trường.',true);const b=f.querySelector('button[type=submit]');b.disabled=true;
+   try{const r=await request(()=>db.from('tp_mysign_schools').insert({name,group_id:group.id,created_by:user.id}).select('id').single());if(!r)return;currentSchool=r.data.id;d.close();if(getContext().active)await render();toast('Đã thêm trường.')}catch(e){fail(e)}finally{b.disabled=false}};
+  d.showModal();
+ }
  function action(button){
   const {mysignAction,entity,id,kind}=button.dataset;
+  if(mysignAction==='add-school')return addSchool();
+  if(mysignAction==='delete-school'){const school=selectedSchool;if(!school)return;if(schoolCount)return toast('Trường còn hồ sơ thầy cô. Không xóa để tránh mất dữ liệu.',true);return confirmBox('Xóa trường','Xóa '+school.name+' và toàn bộ giấy tờ của trường này?',async()=>{await documents.removeSchool(school.id);currentSchool='';await render();toast('Đã xóa trường.')})}
+  if(mysignAction==='school-upload'||mysignAction==='school-preview'){const school=selectedSchool,doc=MYSIGN_FILES.school.find(x=>x.kind===kind);if(!school||!doc)return;return workspace[mysignAction==='school-upload'?'edit':'preview']({id:school.id,kind,name:school.name,label:doc.label})}
   if(mysignAction==='download')return entity==='teacher'?documents.exportComparison({entity,id,name:button.dataset.name},'cccd'):documents.downloadSchoolFile(id,kind,button.dataset.name);
   const doc=MYSIGN_FILES[entity]?.find(x=>x.kind===kind);
   if(!doc)return;
@@ -150,5 +160,5 @@ export function createMySign({getContext,documents,request,head,E,toast,fail,con
   const button=event.target.closest('[data-mysign-action]');
   if(button)void Promise.resolve(action(button)).catch(fail);
  });
- return {render};
+ return {render,close:()=>{job?.abort();workspace.close();schoolNameDialog?.close()}};
 }

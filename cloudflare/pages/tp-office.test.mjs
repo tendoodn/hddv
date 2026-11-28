@@ -363,7 +363,7 @@ test('TP document preview shares replacement and close actions across record and
 test('Customer lookup accepts either identifier, keeps ownership and does not inherit the old package',()=>{
  const app=read('docs/tp/app.js'),html=read('docs/tp/index.html'),migration=read('supabase/tp/20261127084100_tp_optional_customer_identifiers.sql');
  for(const name of ['mst','cccd'])assert.doesNotMatch(html.match(new RegExp('<input name="'+name+'"[^>]*>'))[0],/\brequired\b/);
- assert.match(app,/if\(!payload\.mst&&!payload\.cccd\)/);
+ assert.match(app,/if\(!contractOnly&&!payload\.mst&&!payload\.cccd\)/);
  assert.match(app,/mst:get\('mst'\)\|\|null/);assert.match(app,/cccd:get\('cccd'\)\|\|null/);
  assert.match(app,/\.eq\('group_id',groupId\)/);assert.match(app,/r\.created_by===userId/);
  assert.match(app,/customerMatches\(r,next\)/);assert.match(app,/\['mst','cccd','phone','buyer_name'\]/);
@@ -740,4 +740,27 @@ test('TP MySign teacher uses local crop, OCR, both sides and PDF download withou
  assert.match(source,/recognizeCccdName\(sources,valid/);
  assert.match(source,/!draft\.files\[0\]\|\|!draft\.files\[1\]/);
  assert.match(source,/Tải PDF CCCD/);
+});
+
+test('TP customer header has four desktop groups and three mobile rows',()=>{
+ const app=read('docs/tp/app.js'),css=read('docs/tp/style.css'),html=read('docs/tp/index.html');
+ for(const group of ['tax-customer-identity','tax-document-links','tax-pdf-links','tax-edit-links'])assert.ok(app.includes(group));
+ assert.match(css,/grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
+ assert.match(css,/\.tax-pdf-links button:nth-child\(2\)\{grid-column:4;grid-row:2\}/);
+ assert.match(css,/\.tax-edit-links button:nth-child\(2\)\{grid-column:2\/4;grid-row:3/);
+ assert.match(html,/id="closeRecord" aria-label="Đóng">Đóng/);
+ assert.match(app,/customerDocuments'\)\.hidden=Boolean\(record&&!customerOnly\)/);
+ assert.match(app,/if\(contractOnly\)\{for\(const k of \['mst','phone','cccd','buyer_name','notes'\]\)delete payload\[k\]\}/);
+});
+test('TP school workspace supports ordered multiple pages and private preview',()=>{
+ const app=read('docs/tp/mysign.js'),css=read('docs/tp/style.css'),pdf=read('docs/tp/school-pdf.js'),api=read('functions/tp/_files/[[path]].js');
+ for(const label of ['Thêm trường','Xóa trường','Tải lên giấy tờ','Tải PDF hoàn chỉnh'])assert.ok(app.includes(label));
+ assert.match(css,/\.school-page-grid\{display:grid;grid-template-columns:repeat\(6,minmax\(0,1fr\)\)/);
+ assert.match(css,/\.school-page-grid\{grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
+ assert.match(pdf,/autoCropDocument\(file,'gpkd'/);
+ assert.match(pdf,/out\.copyPages\(src,\[p\.index\]\)/);
+ assert.match(pdf,/compressUploadedPdf\(new Blob/);
+ assert.match(pdf,/documents\.getSchoolPdf/);
+ assert.match(pdf,/a\.download=pdfFileName\(name,kind\)/);
+ assert.match(api,/school_has_teachers/);
 });

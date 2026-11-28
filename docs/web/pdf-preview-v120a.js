@@ -23,57 +23,8 @@
   return true;
  };
  window.AutoTaxPdfByteAudit=Object.freeze({getLast:()=>({...pdfByteAudit})});
- const ZOOM_MIN=.1,ZOOM_MAX=5;
- let pdfGestures=null;
- let pdfJsLoader=null;
- async function loadPdfJs(){
-  if(pdfJsLoader)return pdfJsLoader;
-  const locations=[
-   ['https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/build/pdf.mjs',
-    'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/build/pdf.worker.mjs'],
-   ['https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/legacy/build/pdf.mjs',
-    'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/legacy/build/pdf.worker.mjs'],
-   ['https://unpkg.com/pdfjs-dist@6.5.438/legacy/build/pdf.mjs',
-    'https://unpkg.com/pdfjs-dist@6.5.438/legacy/build/pdf.worker.mjs']
-  ];
-  pdfJsLoader=(async()=>{
-   let lastError=null;
-   for(const [script,worker] of locations){
-    try{
-     const pdfjs=await import(script);
-     pdfjs.GlobalWorkerOptions.workerSrc=worker;
-     return pdfjs;
-    }catch(error){lastError=error;console.warn('Đổi nguồn hiển thị PDF:',error.message)}
-   }
-   throw lastError||Error('Không tải được PDF.js.');
-  })();
-  try{return await pdfJsLoader}
-  catch(error){pdfJsLoader=null;throw error}
- }
- function applyZoom(next){
-  zoom=Math.max(ZOOM_MIN,Math.min(ZOOM_MAX,Number(next)||1));
-  const host=$('invoicePdfCanvasPages');
-  host?.querySelectorAll('canvas[data-base-width]').forEach(canvas=>{
-   canvas.style.maxWidth='none';
-   canvas.style.width=(Number(canvas.dataset.baseWidth)*zoom)+'px';
-  });
-  const stage=host?.querySelector('.autotax-pdf-web-stage');
-  if(stage)stage.style.width=Math.ceil(Math.max(1,...[...stage.querySelectorAll('canvas[data-base-width]')].map(c=>Number(c.dataset.baseWidth)*zoom)))+'px';
-  const label=$('invoicePdfZoomValue');if(label)label.textContent=Math.round(zoom*100)+'%';
- }
- function fitToViewer(){
-  const host=$('invoicePdfCanvasPages');
-  if(!host)return;
-  const available=Math.max(1,Math.floor(host.clientWidth-8));
-  zoom=1;
-  host.querySelectorAll('canvas[data-pdf-width]').forEach(canvas=>{
-   const width=Math.min(available,1100);
-   canvas.dataset.baseWidth=String(width);
-   canvas.style.maxWidth='none';
-   canvas.style.width=width+'px';
-  });
-  applyZoom(1);host.scrollLeft=0;host.scrollTop=0;
- }
+ let pdfViewer=null;
+ function fitToViewer(){pdfViewer?.fit();}
  function syncViewerViewport(){
   const dialog=$('invoicePdfPreviewDialog');if(!dialog)return;
   const vv=window.visualViewport;
@@ -113,13 +64,13 @@
   meta.replaceChildren(warning,document.createTextNode(' · '),seller,copy);
  }
  function clear(){
-  generation++;pdfGestures?.reset();
+  generation++;pdfViewer?.dispose();pdfViewer=null;
   document.body?.classList.remove('autotax-pdf-open');
   const frame=$('invoicePdfPreviewFrame');
   if(frame){frame.removeAttribute('src');frame.hidden=true}
   const canvasHost=$('invoicePdfCanvasPages');if(canvasHost){canvasHost.replaceChildren();canvasHost.hidden=true}
   if(url)URL.revokeObjectURL(url);
-  url='';bytes=null;sourceBytes=null;filename='';captureFilename='';zoom=1;applyZoom(1);
+  url='';bytes=null;sourceBytes=null;filename='';captureFilename='';zoom=1;
   Object.assign(pdfByteAudit,{source:'',previewBytes:0,previewMatchesSource:null,
    downloadBytes:0,downloadMatchesPreview:null,sha256:''});
   const download=$('downloadInvoicePdfPreview');if(download)download.disabled=true;
@@ -193,55 +144,17 @@
    frame.hidden=true;
    status.textContent='Đang hiển thị PDF trực tiếp…';
    try{
-    // Do not rely on Android's missing built-in PDF plug-in. Render PDF
-    // pixels with Mozilla PDF.js as canvas inside the current page.
-    const pdfjs=await loadPdfJs();
-    const doc=await pdfjs.getDocument({data:new Uint8Array(bytes),useSystemFonts:true}).promise;
-    for(let n=1;n<=doc.numPages;n++){
-      if(request!==generation||!dialog.open)break;
-      const page=await doc.getPage(n);
-      const viewport=page.getViewport({scale:1});
-      const width=Math.max(1,Math.min(canvasHost.clientWidth||window.innerWidth-30,1100));
-      const renderScale=width/viewport.width;
-      const scaled=page.getViewport({scale:renderScale});
-      // V1.2.2: render sharper text while keeping a per-page memory ceiling.
-      const coarse=window.matchMedia?.('(pointer:coarse)').matches;
-      const pixelBudget=coarse?10000000:16000000;
-      const pixelRatio=Math.max(1,Math.min(window.devicePixelRatio||1,coarse?2.4:3,
-        Math.sqrt(pixelBudget/Math.max(1,scaled.width*scaled.height))));
-      const canvas=document.createElement('canvas');
-      canvas.width=Math.ceil(scaled.width*pixelRatio);
-      canvas.height=Math.ceil(scaled.height*pixelRatio);
-      canvas.dataset.pdfWidth=String(viewport.width);
-      canvas.dataset.baseWidth=String(scaled.width);
-      canvas.style.maxWidth='none';
-      canvas.style.width=(scaled.width*zoom)+'px';canvas.style.height='auto';
-      canvas.setAttribute('aria-label','Trang PDF '+n);
-      stage.append(canvas);
-      const ctx=canvas.getContext('2d',{alpha:false});
-      await page.render({canvasContext:ctx,viewport:scaled,transform:
-        [pixelRatio,0,0,pixelRatio,0,0]}).promise;
-      page.cleanup();
-    }
-    if(request===generation){
-     // At 100%, always fit the PDF to the current viewer width. This also
-     // makes orientation changes/resizes adapt to the user's screen ratio.
-     fitToViewer();
-     doc.cleanup?.();
-     status.hidden=true;
-    }
+    const viewer=globalThis.AutoTaxPdfPan.mount({viewport:canvasHost,stage,output:$('invoicePdfZoomValue'),
+      onError:error=>{if(request===generation&&dialog.open){status.hidden=false;status.textContent='Không hiển thị được PDF: '+error.message}}});
+    pdfViewer=viewer;
+    const opened=await viewer.open(url,bytes);
+    if(request!==generation||!dialog.open||!opened)return;
+    status.hidden=true;
    }catch(pdfError){
-    // On mobile do NOT show a native PDF iframe: it asks users to install a
-    // plugin even though a PDF blob is already available for download.
-    canvasHost.hidden=true;
-    const mobile=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)||
-      window.matchMedia('(pointer:coarse)').matches;
-    if(!mobile&&!freeOnly()){frame.src=url+'#view=FitH';frame.hidden=false;}
-    else{frame.removeAttribute('src');frame.hidden=true;}
+    if(request!==generation||!dialog.open)return;
+    pdfViewer?.dispose();pdfViewer=null;canvasHost.hidden=true;frame.hidden=true;
     status.hidden=false;
-    status.textContent=freeOnly()?'Không tải được bộ xem PDF. Vui lòng thử lại.':mobile?
-      'Chế độ xem PDF chưa tải được. Bạn có thể bấm “Tải PDF” để xem bằng trình đọc tệp trên điện thoại, không cần cài plugin.' :
-      'Bộ xem PDF trực tiếp chưa tải được; đang thử bộ xem tích hợp hoặc tải PDF phía trên.';
+    status.textContent=freeOnly()?'Không tải được bộ xem PDF. Vui lòng thử lại.':'Không tải được bộ xem PDF. Có thể tải tệp PDF để xem.';
     console.warn('PDF.js preview unavailable:',pdfError);
    }
    download.disabled=freeOnly();
@@ -270,7 +183,8 @@
     syncViewPermissions();
     capture.addEventListener('click',async()=>{
      if(freeOnly())return;
-    const pages=[...canvasHost?.querySelectorAll('canvas[data-base-width]')||[]];
+    try{if(!await pdfViewer?.ready())return}catch{return}
+   const pages=[...canvasHost?.querySelectorAll('canvas[data-base-width]')||[]];
     if(!pages.length)return;
     capture.disabled=true;
     const status=$('invoicePdfPreviewStatus');
@@ -314,17 +228,9 @@
    const group=document.createElement('span');group.className='invoice-pdf-zoom';
    group.innerHTML='<button id="invoicePdfZoomOut" type="button" aria-label="Thu nhỏ PDF">−</button><output id="invoicePdfZoomValue" aria-live="polite">100%</output><button id="invoicePdfZoomIn" type="button" aria-label="Phóng to PDF">+</button><button id="invoicePdfZoomReset" type="button">Vừa trang</button>';
    actions.insertBefore(group,download);
-   $('invoicePdfZoomOut').addEventListener('click',()=>applyZoom(zoom-.2));
-   $('invoicePdfZoomIn').addEventListener('click',()=>applyZoom(zoom+.2));
+   $('invoicePdfZoomOut').addEventListener('click',()=>pdfViewer?.change(-20));
+   $('invoicePdfZoomIn').addEventListener('click',()=>pdfViewer?.change(20));
    $('invoicePdfZoomReset').addEventListener('click',fitToViewer);
-  }
-  // Same tested gesture module as the QA10 Add-on and HĐĐT Mini.
-  if(canvasHost&&!pdfGestures&&window.AutoTaxPdfGestures){
-   pdfGestures=window.AutoTaxPdfGestures.mount(canvasHost,{
-    getScale:()=>zoom,setScale:applyZoom,min:ZOOM_MIN,max:ZOOM_MAX,
-    enabled:()=>!!bytes&&!canvasHost.hidden&&!!canvasHost.querySelector('canvas[data-base-width]'),
-    stage:()=>canvasHost.querySelector('.autotax-pdf-web-stage')
-   });
   }
   close.addEventListener('click',()=>dialog.close());
   dialog.addEventListener('close',clear);

@@ -42,8 +42,21 @@
    }
    return rows;
   }
+  // Persist v2 keys in an epoch-specific slot of the existing IndexedDB store.
+  // A late writer for an older epoch cannot overwrite the key for a newer epoch.
+  // Retain the old v1 slot for recovery and installed-client compatibility.
+  const keySlot=(user,generation)=>generation===1?user:user+':vault-v2:'+generation;
+  async function readKey(ctx,s){
+   const key=await keyOp(keySlot(ctx.userId,s.epoch),'get');
+   return key|| (s.epoch>1?await keyOp(ctx.userId,'get'):null);
+  }
+  async function persistKey(ctx,e,generation,key){
+   await current(ctx,e);
+   await keyOp(keySlot(ctx.userId,generation),'set',key);
+   await current(ctx,e);verified.set(ctx.userId,generation);
+  }
   async function requireKey(ctx,e,s){
-   const key=await keyOp(ctx.userId,'get');if(!key)throw locked();
+   const key=await readKey(ctx,s);if(!key)throw locked();
    if(!s.rows.length&&!s.legacy.length&&verified.get(ctx.userId)!==s.epoch)throw locked();
    try{await verify(key,ctx,s);}catch{verified.delete(ctx.userId);throw locked();}
    await current(ctx,e);verified.set(ctx.userId,s.epoch);return key;
@@ -63,7 +76,7 @@
    }
    const result=await replace(ctx,e,s,rows,true);
    // Do not replace the cached key until every encrypted row was committed and verified.
-   await verify(newKey,ctx,result);await current(ctx,e);await keyOp(ctx.userId,'set',newKey);await current(ctx,e);verified.set(ctx.userId,result.epoch);
+   await verify(newKey,ctx,result);await persistKey(ctx,e,result.epoch,newKey);
    return {updated:rows.length};
   }
   function validateMst(value){const m=mstOf(value);if(!valid.test(m))throw Error('MST không hợp lệ.');return m;}
@@ -78,11 +91,11 @@
     const [user,password]=args;if(user!==ctx.userId||typeof password!=='string'||!password)throw Error('Tài khoản không hợp lệ.');
     const next=await derive(user,password);
     try{await verify(next,ctx,s);}catch(error){
-     const old=await keyOp(user,'get');if(!old)throw locked();
+     const old=await readKey(ctx,s);if(!old)throw locked();
      // Existing login/unlock flows already verified the new AutoTax password.
      await rotate(ctx,e,s,old,next);return finish({unlocked:true,needsRekey:false,rekeyed:true});
     }
-    await current(ctx,e);await keyOp(user,'set',next);await current(ctx,e);verified.set(user,s.epoch);return finish({unlocked:true,needsRekey:false});
+    await persistKey(ctx,e,s.epoch,next);return finish({unlocked:true,needsRekey:false});
    }
    if(method==='resume'||method==='unlocked'){
     try{await requireKey(ctx,e,s);return finish(true);}catch{return finish(false);}
@@ -99,7 +112,7 @@
    if(method==='remove'){
     // Explicit profile removal: preserve all other MSTs, including metadata-only rows.
     if(s.epoch===1&&s.legacy.some(r=>r.mst===m))throw Error('Cần đồng bộ kho MST trước khi xóa hồ sơ cũ.');
-    const result=await replace(ctx,e,s,rows.filter(r=>r.mst!==m));verified.set(ctx.userId,result.epoch);return finish(undefined);
+    const result=await replace(ctx,e,s,rows.filter(r=>r.mst!==m));await verify(key,ctx,result);await persistKey(ctx,e,result.epoch,key);return finish(undefined);
    }
    if(!row){row={mst:m,iv:null,ciphertext:null,identity_iv:null,identity_ciphertext:null};rows.push(row);}
    if(method==='saveIdentity'){
@@ -111,7 +124,7 @@
     if(method==='importLocal'&&row.ciphertext){await current(ctx,e);return finish(false);}
     const enc=await crypt(key,password);row.iv=enc.iv;row.ciphertext=enc.ciphertext;
    }else throw Error('vault_method_unsupported');
-   const result=await replace(ctx,e,s,rows);await verify(key,ctx,result);await current(ctx,e);verified.set(ctx.userId,result.epoch);
+   const result=await replace(ctx,e,s,rows);await verify(key,ctx,result);await persistKey(ctx,e,result.epoch,key);
    return finish(method==='save'?{stored:true}:true);
   }
   return Object.freeze({run,lock(){epoch++;verified.clear();}});

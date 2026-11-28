@@ -1,16 +1,14 @@
 import {createSchoolPdfWorkspace} from '/tp/school-pdf.js?v=mobile36';
-import {MYSIGN_FILES} from '/tp/documents.js?v=mobile36';
+import {MYSIGN_FILES} from '/tp/documents.js?v=clean38';
 import {autoCropDocument} from '/tp/comparison.js?v=mysign34';
-import {recognizeCccdName,foldName} from '/tp/cccd-name-ocr.js?v=ocr31';
-import {createScanner} from '/tp/opencv-scanner.js?v=record29';
 
 export function createMySign({getContext,documents,request,head,E,toast,fail,confirmBox}) {
  const body=document.getElementById('pageBody');
  let currentSchool='';
  let generation=0,job=null;const drafts=new WeakMap();
  let selectedSchool=null,schoolCount=0,schoolNameDialog=null;const workspace=createSchoolPdfWorkspace({documents,toast,fail,valid:()=>getContext().active});
- const attachments=entity=>MYSIGN_FILES[entity].map(doc=>
-  '<label>'+E(doc.label)+'<input type="file" name="'+doc.kind+'" accept="'+(entity==='school'?'application/pdf,.pdf':'image/jpeg,image/png,image/webp')+'"'+(entity==='teacher'?' required':'')+'></label>').join('');
+ const attachments=()=>MYSIGN_FILES.teacher.map(doc=>
+  '<label>'+E(doc.label)+'<input type="file" name="'+doc.kind+'" accept="image/jpeg,image/png,image/webp" required></label>').join('');
  const buttons=(entity,id,doc)=>'<div class="action-bar">'+
   ['Xem','Tải lên','Gỡ'].map((label,i)=>'<button type="button" class="link-btn" data-mysign-action="'+
    ['view','put','remove'][i]+'" data-entity="'+entity+'" data-id="'+E(id)+'" data-kind="'+doc.kind+'">'+label+'</button>').join('')+'</div>';
@@ -41,7 +39,7 @@ export function createMySign({getContext,documents,request,head,E,toast,fail,con
    '<h3>Danh sách thầy cô</h3><details><summary>Thêm thầy cô</summary><form class="field-grid" data-mysign-form="teacher">'+
    '<input type="hidden" name="school_id" value="'+E(selected.id)+'">'+
    '<label class="full">Họ và tên<input name="name" required minlength="2" maxlength="160" autocomplete="off"></label>'+
-   attachments('teacher')+'<p class="full small-note" data-ocr-status role="status">Tự cắt ảnh và đọc họ tên từ CCCD.</p>'+
+   attachments()+'<p class="full small-note" data-ocr-status role="status">Tự cắt ảnh và đọc họ tên từ CCCD.</p>'+
    '<div class="full"><button class="btn primary" type="submit">Lưu thầy cô</button></div></form></details><div id="mySignTeachers" aria-live="polite">Đang tải danh sách thầy cô…</div>';
   body.appendChild(detail);
   const teachers=await request(()=>db.from('tp_mysign_teachers').select('id,name').eq('school_id',selected.id).order('name'));
@@ -59,8 +57,7 @@ export function createMySign({getContext,documents,request,head,E,toast,fail,con
   const valid=()=>!controller.signal.aborted&&form.isConnected&&getContext().active&&job===controller;
   const button=form.querySelector('button[type=submit]'),status=form.querySelector('[data-ocr-status]'),name=form.elements.namedItem('name'),oldName=name.value;
   const draft={busy:true,files:[]};drafts.set(form,draft);button.disabled=true;
-  const urls=[],sources=[[],[]];let scanner=null;
-  const stop=()=>scanner?.close();controller.signal.addEventListener('abort',stop,{once:true});
+  const urls=[],sources=[[],[]];
   try{
    for(const [i,doc] of MYSIGN_FILES.teacher.entries()){
     const original=form.elements.namedItem(doc.kind).files[0];if(!original)continue;
@@ -71,49 +68,36 @@ export function createMySign({getContext,documents,request,head,E,toast,fail,con
     for(const file of new Set([draft.files[i],original])){const url=URL.createObjectURL(file);urls.push(url);sources[i].push(url)}
    }
    if(!urls.length)return;
-   let result={};status.textContent='Đang đọc QR CCCD…';
-   try{
-    scanner=createScanner({opTimeout:12000,initTimeout:30000});
-    for(const src of urls){
-     const img=new Image();img.src=src;await img.decode();if(!valid())return;
-     const c=document.createElement('canvas'),scale=Math.min(1,2400/Math.max(img.naturalWidth,img.naturalHeight));c.width=Math.max(1,Math.round(img.naturalWidth*scale));c.height=Math.max(1,Math.round(img.naturalHeight*scale));
-     const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0,c.width,c.height);
-     try{const q=await scanner.qrName(ctx.getImageData(0,0,c.width,c.height));if(q.name&&/^\d{12}$/.test(q.cccd||'')){if(result.name&&(foldName(q.name)!==foldName(result.name)||q.cccd!==result.cccd)){result={conflict:true};break}result={name:q.name,cccd:q.cccd}}}finally{c.width=c.height=0}
-    }
-   }catch{}finally{scanner?.close();scanner=null}
-   if(!valid())return;
-   if(!result.name&&!result.conflict)result=await recognizeCccdName(sources,valid,controller.signal,{readNumber:true,onProgress:s=>{if(valid())status.textContent=s}});
+   const {readCccdIdentity,foldName}=await import('/tp/cccd-identity.js?v=clean38');if(!valid())return;
+   const result=await readCccdIdentity(sources,valid,controller.signal,{onProgress:s=>{if(valid())status.textContent=s}});
    if(!valid())return;
    if(result.conflict||result.numberConflict){status.textContent='Hai mặt CCCD không khớp. Kiểm tra lại ảnh.';draft.files=[];return}
    if(result.name&&name.value===oldName&&(!oldName||foldName(oldName)===foldName(result.name)))name.value=result.name;
    status.textContent=result.name?'Đã đọc CCCD. Kiểm tra họ tên trước khi lưu.':'Chưa đọc được họ tên; nhập thủ công sau khi đối chiếu ảnh.';
   }catch(e){if(valid())status.textContent=e.message||'Không đọc được CCCD.'}
-  finally{scanner?.close();controller.signal.removeEventListener('abort',stop);urls.forEach(u=>URL.revokeObjectURL(u));if(valid()){draft.busy=false;button.disabled=false}}
+  finally{urls.forEach(u=>URL.revokeObjectURL(u));if(valid()){draft.busy=false;button.disabled=false}}
  }
  async function save(form){
-  const type=form.dataset.mysignForm;if(type!=='teacher')return;
-  const {db,group,user}=getContext();
+  if(form.dataset.mysignForm!=='teacher')return;
+  const {db}=getContext();
   const values=new FormData(form);
   const draft=drafts.get(form);
-  if(type==='teacher'&&(!draft||draft.busy||!draft.files[0]||!draft.files[1]))throw Error('Vui lòng chọn đủ hai mặt CCCD và đợi xử lý xong.');
+  if(!draft||draft.busy||!draft.files[0]||!draft.files[1])throw Error('Vui lòng chọn đủ hai mặt CCCD và đợi xử lý xong.');
   const name=String(values.get('name')).trim();
-  const fields=type==='school'?{name,group_id:group.id,created_by:user.id}:
-   {name,school_id:values.get('school_id')};
-  const table=type==='school'?'tp_mysign_schools':'tp_mysign_teachers';
+  const fields={name,school_id:values.get('school_id')};
   const button=form.querySelector('button[type=submit]');
   button.disabled=true;
   try{
-   const result=await request(()=>db.from(table).insert(fields).select('id').single());
+   const result=await request(()=>db.from('tp_mysign_teachers').insert(fields).select('id').single());
    if(!result)return;
-   if(type==='school')currentSchool=result.data.id;
    const errors=[];
-   for(const doc of MYSIGN_FILES[type]){
-    const file=type==='teacher'?draft.files[MYSIGN_FILES.teacher.indexOf(doc)]:values.get(doc.kind);
-    if(file?.size)try{await documents.saveSchoolFile(type,result.data.id,doc.kind,file)}
+   for(const [i,doc] of MYSIGN_FILES.teacher.entries()){
+    const file=draft.files[i];
+    if(file?.size)try{await documents.saveSchoolFile('teacher',result.data.id,doc.kind,file)}
     catch(error){errors.push(doc.label+': '+error.message)}
    }
    if(getContext().active)await render();
-   toast(errors.length?'Đã lưu thông tin. '+errors.join(' · '):'Đã lưu '+(type==='school'?'trường.':'hồ sơ thầy cô.'),Boolean(errors.length));
+   toast(errors.length?'Đã lưu thông tin. '+errors.join(' · '):'Đã lưu hồ sơ thầy cô.',Boolean(errors.length));
   }finally{button.disabled=false}
  }
 
@@ -130,19 +114,21 @@ export function createMySign({getContext,documents,request,head,E,toast,fail,con
   if(mysignAction==='add-school')return addSchool();
   if(mysignAction==='delete-school'){const school=selectedSchool;if(!school)return;if(schoolCount)return toast('Trường còn hồ sơ thầy cô. Không xóa để tránh mất dữ liệu.',true);return confirmBox('Xóa trường','Xóa '+school.name+' và toàn bộ giấy tờ của trường này?',async()=>{await documents.removeSchool(school.id);currentSchool='';await render();toast('Đã xóa trường.')})}
   if(mysignAction==='school-upload'||mysignAction==='school-preview'){const school=selectedSchool,doc=MYSIGN_FILES.school.find(x=>x.kind===kind);if(!school||!doc)return;return workspace[mysignAction==='school-upload'?'edit':'preview']({id:school.id,kind,name:school.name,label:doc.label})}
-  if(mysignAction==='download')return entity==='teacher'?documents.exportComparison({entity,id,name:button.dataset.name},'cccd'):documents.downloadSchoolFile(id,kind,button.dataset.name);
-  const doc=MYSIGN_FILES[entity]?.find(x=>x.kind===kind);
+  if(entity!=='teacher')return;
+  if(mysignAction==='download')return documents.exportComparison({entity,id,name:button.dataset.name},'cccd');
+  const doc=MYSIGN_FILES.teacher.find(x=>x.kind===kind);
   if(!doc)return;
   if(mysignAction==='view')return documents.view({entity,id},kind);
   if(mysignAction==='remove')return confirmBox('Gỡ giấy tờ','Gỡ '+doc.label+' khỏi hồ sơ?',async()=>{
    await documents.removeSchoolFile(entity,id,kind);
    toast('Đã gỡ giấy tờ.');
   });
-  picker.accept=entity==='school'?'application/pdf,.pdf':'image/jpeg,image/png,image/webp';
+  if(mysignAction!=='put')return;
+  picker.accept='image/jpeg,image/png,image/webp';
   picker.value='';
   picker.onchange=async()=>{
    if(!picker.files?.length)return;
-   try{let file=picker.files[0];if(entity==='teacher'){const crop=await autoCropDocument(file,kind);file=crop.file||file}await documents.saveSchoolFile(entity,id,kind,file);toast('Đã tải giấy tờ.')}
+   try{let file=picker.files[0];const crop=await autoCropDocument(file,kind);file=crop.file||file;await documents.saveSchoolFile(entity,id,kind,file);toast('Đã tải giấy tờ.')}
    catch(error){fail(error)}
   };
   picker.click();

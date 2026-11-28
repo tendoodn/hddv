@@ -6,9 +6,9 @@
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="theme-color" content="#14213d">
 <title>TP Office — Quản lý hồ sơ nội bộ</title>
-<link rel="stylesheet" href="/tp/style.css?v=silent37">
+<link rel="stylesheet" href="/tp/style.css?v=clean38">
 <script defer src="/tp/config.js"></script>
-<script type="module" src="/tp/boot.js?v=silent37"></script>
+<script type="module" src="/tp/boot.js?v=clean38"></script>
 </head>
 <body>
 <div id="tpBoot" class="tp-boot" role="alert" data-pending="true" hidden><p id="tpBootText"></p><a id="tpBootRetry" class="btn" href="/tp/">Thử lại</a></div>
@@ -90,13 +90,8 @@
 </dialog>
 <dialog id="recordDialog">
   <form id="recordForm" class="record-form">
-    <header class="dialog-top record-title-row"><div><span class="eyebrow">HỒ SƠ DỊCH VỤ</span><h2 id="recordDialogTitle">Tạo hồ sơ mới</h2></div><section id="customerLookup" class="customer-lookup" aria-label="Tìm khách hàng cũ"><div class="customer-search"><input id="customerQuery" inputmode="numeric" maxlength="13" placeholder="Tìm CCCD hoặc MST" aria-label="CCCD hoặc MST khách hàng cũ" autocomplete="off"><button type="button" id="customerFind" class="btn primary">Tìm hồ sơ</button></div></section><button type="button" class="icon-close" id="closeRecord" aria-label="Đóng">Đóng</button></header>
+    <header class="dialog-top record-title-row"><div><span class="eyebrow">HỒ SƠ DỊCH VỤ</span><h2 id="recordDialogTitle">Tạo hồ sơ mới</h2></div><button type="button" class="icon-close" id="closeRecord" aria-label="Đóng">Đóng</button></header>
     <input type="hidden" name="record_id">
-    <div id="customerResults"></div>
-    <div class="customer-reuse-summary">
-      <p id="customerLookupStatus" class="small-note" role="status" aria-live="polite"></p>
-      <button type="button" class="btn sm" id="reuseDocuments" aria-haspopup="dialog" aria-controls="reuseDocumentsDialog" hidden>Xem giấy tờ</button>
-    </div>
     <section id="contractCard" class="record-section"><h3>Dịch vụ</h3>
     <div id="contractFields" class="field-grid">
       <label>Dịch vụ <select name="product" id="productField" required><option value="tendoo">Tendoo</option><option value="sinvoice">Sinvoice</option><option value="cks">CKS</option></select></label>
@@ -180,7 +175,6 @@
     <div id="documentsList"></div>
   </div>
 </dialog>
-<dialog id="reuseDocumentsDialog" class="tp-doc-dialog" aria-labelledby="reuseDocumentsTitle"><div class="record-form"><header class="dialog-top"><h2 id="reuseDocumentsTitle">Giấy tờ khách hàng cũ</h2></header><p class="small-note">Giấy tờ đã lưu của khách hàng này. Bấm Xem để mở từng tệp. Muốn dùng tệp khác cho gói mới, chọn tệp trong biểu mẫu.</p><div id="reuseDocumentList"></div><footer class="dialog-actions"><button type="button" class="btn ghost" id="closeReuseDocuments">Đóng</button></footer></div></dialog>
 <dialog id="documentPreview" class="document-preview" aria-labelledby="previewTitle">
   <div class="record-form">
     <header class="dialog-top"><h2 id="previewTitle">Giấy tờ</h2></header>

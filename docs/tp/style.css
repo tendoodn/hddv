@@ -97,15 +97,6 @@
 .document-preview .preview-actions .btn{min-width:90px}
 @media(max-width:780px){.document-preview .preview-actions .btn{flex:1;min-width:0} .record-table td{padding:2px 0}.record-table td::before{margin-bottom:2px}.filters{align-items:end}}
 
-.customer-lookup{border:1px solid #8490a344;border-radius:10px;padding:10px;margin-bottom:12px}.customer-search{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin:7px 0}.customer-lookup .small-note{margin:4px 0}.customer-lookup #customerResults{display:grid;gap:5px}.customer-result{display:grid;gap:3px;text-align:left;border:1px solid #8490a344;background:transparent;color:inherit;border-radius:8px;padding:8px;overflow-wrap:anywhere}.customer-result span,.customer-result small{font-size:12px;color:#8490a3}.customer-result b{font-size:14px}
-
-
-.customer-reuse-summary{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;margin:10px 0 0}
-.customer-reuse-summary:has(#customerLookupStatus:empty):has(#reuseDocuments[hidden]){margin:0;display:none}
-.customer-reuse-summary .small-note{flex:1 1 240px;min-width:0;margin:0;overflow-wrap:anywhere}
-#reuseDocuments{margin:0;flex:0 0 auto;white-space:nowrap}
-@media(max-width:480px){.customer-reuse-summary .small-note{flex-basis:100%}}#reuseDocumentList .document-row{gap:8px}#reuseDocumentList .document-row small{display:block}#reuseDocumentList button{flex-shrink:0}#reuseDocumentsDialog{max-width:calc(100vw - 20px)}
-
 .tax-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));align-items:end;gap:8px}
 .tax-filters input,.tax-filters select,.tax-filters label{width:100%;max-width:none;min-width:0}
 .tax-filters input[type=search]{grid-column:span 2}
@@ -113,8 +104,6 @@
 
 /* Shared 10-record pagination, desktop and mobile. */
 .record-pager{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:14px;padding-top:10px;border-top:1px solid #8490a344;font-size:13px}.record-pager>div{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.record-pager .btn{min-height:34px}.record-pager .btn:disabled{opacity:.45;cursor:default}@media(max-width:430px){.record-pager{justify-content:center}.record-pager>div{justify-content:center}}
-
-
 
 /* Desktop: five aligned columns, mobile retains the existing six-track card. */
 @media(min-width:781px){
@@ -221,11 +210,7 @@
 
 /* Shared create/edit form: service, documents, customer identity. */
 #recordDialog{width:min(760px,calc(100% - 18px))}
-#recordDialog .record-title-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(200px,1.2fr) auto;gap:10px;margin-bottom:12px}
-#recordDialog .customer-lookup{border:0;padding:0;margin:0;min-width:0}
-#recordDialog .customer-search{margin:0}
-#recordDialog .customer-search .btn{white-space:nowrap;padding-inline:10px}
-#recordDialog #customerResults{display:grid;gap:5px}
+#recordDialog .record-title-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;margin-bottom:12px}
 #recordDialog .record-section{border:1px solid #8490a344;border-radius:12px;margin-top:10px}
 #recordDialog #contractCard{padding:12px}
 #recordDialog #contractCard h3{margin:0 0 9px;font-size:14px}
@@ -239,7 +224,7 @@
 #recordDialog .record-ocr-line .small-note{margin:0}
 #recordDialog .record-ocr-line button{flex-shrink:0}
 #recordDialog .record-extra-grid{margin-top:10px}
-@media(max-width:600px){#recordDialog .record-title-row{grid-template-columns:minmax(0,1fr) auto}#recordDialog .record-title-row #customerLookup{grid-column:1/-1;grid-row:2}#recordDialog #closeRecord{grid-column:2;grid-row:1}#recordDialog .record-ocr-line{flex-wrap:wrap}#recordDialog .customer-identity-grid{gap:8px}#recordDialog .customer-identity-grid input{min-width:0;padding-inline:8px}}
+@media(max-width:600px){#recordDialog .record-ocr-line{flex-wrap:wrap}#recordDialog .customer-identity-grid{gap:8px}#recordDialog .customer-identity-grid input{min-width:0;padding-inline:8px}}
 
 #recordDialog #contractFields{grid-template-columns:repeat(2,minmax(0,1fr))}#recordDialog #contractFields input,#recordDialog #contractFields select{min-width:0}#recordDialog #connectedWrap input:disabled{opacity:.75}
 
@@ -276,10 +261,7 @@ dialog{max-width:calc(100vw - 10px);max-height:calc(100dvh - 10px);overflow:auto
 .dialog-top h2{font-size:clamp(17px,2.5vw,22px);margin:0;overflow-wrap:anywhere}
 .icon-close{width:auto;height:auto;padding:7px 12px;border:1px solid #8490a355;border-radius:8px;font-size:12px;font-weight:700;flex-shrink:0}
 #recordDialog .record-form{padding:clamp(12px,2vw,20px)}
-#recordDialog .record-title-row{grid-template-columns:minmax(0,1fr) auto}
-#recordDialog[data-mode="new"] .record-title-row{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) auto}
-#recordDialog[data-mode="new"] #closeRecord{grid-column:3;grid-row:1}
-#recordDialog:not([data-mode="new"]) #closeRecord{grid-column:2;grid-row:1}
+#recordDialog #closeRecord{grid-column:2;grid-row:1}
 #recordDialog .record-section{margin-top:8px}
 #recordDialog .form-note{margin:8px 0 0}
 #recordDialog .dialog-actions{margin-top:12px}
@@ -287,8 +269,6 @@ dialog{max-width:calc(100vw - 10px);max-height:calc(100dvh - 10px);overflow:auto
 #recordDialog label{gap:4px}
 #recordDialog input,#recordDialog select,#recordDialog textarea{padding:8px 10px}
 #recordDialog textarea{min-height:56px;max-height:90px}
-#recordDialog[data-mode="contract"] .form-note,#recordDialog:not([data-mode="new"]) .customer-reuse-summary{display:none}
-@media(max-width:600px){#recordDialog[data-mode="new"] .record-title-row{grid-template-columns:minmax(0,1fr) auto}#recordDialog[data-mode="new"] #closeRecord{grid-column:2;grid-row:1}#recordDialog .record-title-row #customerLookup{grid-column:1/-1;grid-row:2}}
 
 .mysign-panel .school-toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:end;gap:8px}
 .mysign-panel .school-toolbar select{min-width:0}
@@ -312,5 +292,5 @@ dialog{max-width:calc(100vw - 10px);max-height:calc(100dvh - 10px);overflow:auto
 @media(max-width:780px){.school-page-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.mysign-panel .school-toolbar{gap:5px}.mysign-panel .school-toolbar .btn{padding:8px 5px;font-size:11px}.school-contract-row{gap:5px}.school-contract-row .btn{font-size:11px;padding:6px 4px}.school-dialog>section{padding:6px}}
 
 .tp-boot{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:100;display:flex;align-items:center;justify-content:center;gap:10px;max-width:calc(100vw - 24px);width:max-content;background:#f5f7fb;color:#243754;border:1px solid #8490a355;border-radius:10px;padding:10px 12px;box-shadow:0 4px 16px #0002}.tp-boot p{margin:0;font-size:13px}.tp-boot a{text-decoration:none;white-space:nowrap}
-#recordDialog[data-mode="customer"] .form-note,#recordDialog[data-mode="package"] .form-note{display:none}
+#recordDialog .form-note{display:none}
 .school-page-card .action-bar{gap:3px}.school-page-card .action-bar .btn{flex:1 1 auto}

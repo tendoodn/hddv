@@ -81,7 +81,7 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox,ge
    const remote=usesR2()?await (await r2(r,'GET')).json():[];
    return new Set([...remote,...(data||[]).map(x=>x.name)]);
  }
- function resetReuse(){reuseGeneration++;reuse=null;const list=$('reuseDocumentsDialog');if(list.open)list.close();$('reuseDocumentList').replaceChildren?.();if(previewTarget?.readOnly){previewRequest++;if(preview.open)preview.close();previewTarget=null;syncReplace();clearPreview()}refreshLabels()}
+ function resetReuse(){reuseGeneration++;reuse=null;if(previewTarget?.readOnly){previewRequest++;if(preview.open)preview.close();previewTarget=null;syncReplace();clearPreview()}refreshLabels()}
  async function selectReuse(r){
    const generation=++reuseGeneration;reuse=null;
    const kinds=await listKinds(r);
@@ -108,8 +108,6 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox,ge
      card.querySelector('[data-draft-action="crop"]').disabled=!file||Boolean(pdf)||Boolean(draftController)||autoJobs.size>0;
      card.querySelector('[data-draft-action="undo"]').hidden=!edited;
    }
-   $('reuseDocuments').hidden=!reuse;
-   $('reuseDocuments').textContent='Xem giấy tờ';
  }
  function updateDraftThumb(kind){
    const box=$('thumb_'+kind);if(!box)return;
@@ -380,17 +378,6 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox,ge
    picker.addEventListener('change',()=>void replaceChosen().catch(fail).finally(()=>{picker.value=''}));
    for(const input of form.querySelectorAll('input[type=file]'))input.addEventListener('change',()=>{const item=TYPES.find(t=>t.input===input.name);if(item){draftController?.abort();draftController=null;autoDraft(item.kind)}});
    form.addEventListener('click',e=>{const btn=e.target.closest('[data-draft-action]');if(btn)void draftAction(btn.dataset.draftAction,btn.dataset.kind).catch(fail)});
-   const reuseDialog=$('reuseDocumentsDialog');
-   $('reuseDocuments').addEventListener('click',()=>{
-     if(!reuse)return;
-     $('reuseDocumentList').innerHTML=TYPES.map(x=>'<div class="summary-line document-row"><span>'+esc(x.label)+'<small>'+(reuse.kinds.has(x.kind)?'Đã lưu':'Chưa có')+'</small></span><button type="button" class="btn sm ghost" data-reuse-kind="'+x.kind+'"'+(reuse.kinds.has(x.kind)?'':' disabled')+'>Xem</button></div>').join('');
-     if(!reuseDialog.open)reuseDialog.showModal();
-   });
-   $('reuseDocumentList').addEventListener('click',e=>{
-     const btn=e.target.closest('[data-reuse-kind]');
-     if(btn&&reuse?.kinds.has(btn.dataset.reuseKind))void view(reuse.r,btn.dataset.reuseKind,{readOnly:true});
-   });
-   $('closeReuseDocuments').addEventListener('click',()=>reuseDialog.close());
    $('closeDocuments').addEventListener('click',()=>modal.close());
    modal.addEventListener('close',()=>{current=null});
    $('documentsList').addEventListener('click',ev=>{
@@ -406,18 +393,13 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox,ge
    return file;
  }
  async function removeSchool(id){await r2({entity:'school',id},'DELETE')}
- async function downloadSchoolFile(id,kind,name){
-   const response=await r2({entity:'school',id},'GET',kind);if(!response.ok)throw Error('Chưa có giấy tờ.');
-   const file=await response.blob();await detectMime(file,kind);downloadComparison(await compressUploadedPdf(file,toast),name,kind);
- }
  async function saveSchoolFile(entity,id,kind,file){
    if(!MYSIGN_FILES[entity]?.some(doc=>doc.kind===kind))return;
-   if(entity==='school'&&file.size>2000000)file=await compressUploadedPdf(file,toast);
    await writeFile({entity,id},kind,file,await detectMime(file,kind));
  }
  async function removeSchoolFile(entity,id,kind){
    if(!MYSIGN_FILES[entity]?.some(doc=>doc.kind===kind))return;
    await r2({entity,id},'DELETE',kind);
  }
- return {bind,refreshLabels,fillExisting,prepare,upload,removeAll,open,view,exportComparison,listKinds,saveSchoolFile,downloadSchoolFile,removeSchoolFile,getSchoolPdf,removeSchool,resetReuse,selectReuse,resetDraft,draftFile,draftBusy:()=>Boolean(draftController)||autoJobs.size>0};
+ return {bind,refreshLabels,fillExisting,prepare,upload,removeAll,open,view,exportComparison,listKinds,saveSchoolFile,removeSchoolFile,getSchoolPdf,removeSchool,resetReuse,selectReuse,resetDraft,draftFile,draftBusy:()=>Boolean(draftController)||autoJobs.size>0};
 }

@@ -11,7 +11,8 @@ const calc=await import('data:text/javascript;base64,'+Buffer.from(engineSource)
 
 test('TP is a self-contained HTML + JavaScript + Rust app',()=>{
  const html=read('docs/tp/index.html');
- assert.match(html,/\/tp\/app\.js/);
+ assert.match(html,/\/tp\/boot\.js/);
+ assert.match(read('docs/tp/boot.js'),/\/tp\/app\.js/);
  assert.match(html,/\/tp\/style\.css/);
  assert.match(html,/\/tp\/config\.js/);
  assert.doesNotMatch(html,/autotax-[\w-]+\.js|\/web\/|\/lite\/|\/assets\/content-protection/);
@@ -360,13 +361,13 @@ test('TP document preview shares replacement and close actions across record and
  assert.match(css,/grid-template-columns:repeat\(6,minmax\(0,1fr\)\)/);
 });
 
-test('Customer lookup accepts either identifier, keeps ownership and does not inherit the old package',()=>{
+test('Customer records accept either identifier and selected package retains ownership checks',()=>{
  const app=read('docs/tp/app.js'),html=read('docs/tp/index.html'),migration=read('supabase/tp/20261127084100_tp_optional_customer_identifiers.sql');
  for(const name of ['mst','cccd'])assert.doesNotMatch(html.match(new RegExp('<input name="'+name+'"[^>]*>'))[0],/\brequired\b/);
  assert.match(app,/if\(!contractOnly&&!payload\.mst&&!payload\.cccd\)/);
  assert.match(app,/mst:get\('mst'\)\|\|null/);assert.match(app,/cccd:get\('cccd'\)\|\|null/);
- assert.match(app,/\.eq\('group_id',groupId\)/);assert.match(app,/r\.created_by===userId/);
- assert.match(app,/customerMatches\(r,next\)/);assert.match(app,/\['mst','cccd','phone','buyer_name'\]/);
+ assert.match(app,/r\.group_id!==state\.group\?\.id/);assert.match(app,/!isLeader\(\)&&r\.created_by!==state\.user\?\.id/);
+ assert.match(app,/\['mst','cccd','phone','buyer_name'\]/);assert.match(app,/if\(packageFor\)void selectCustomer\(packageFor\)/);
  assert.match(migration,/mst drop not null/);assert.match(migration,/cccd drop not null/);assert.match(migration,/check \(mst is not null or cccd is not null\)/);
  assert.doesNotMatch(migration,/disable row level security|drop policy/i);
 });
@@ -397,9 +398,9 @@ test('One customer group retains all packages and supports a CCCD-only customer'
  const groups=customerGroups(rows);assert.equal(groups.length,3);const g=groups.find(g=>g.root.id==='a');assert.equal(g.items.length,3);assert.equal(g.items.reduce((n,r)=>n+r.amount,0),6);
  const app=read('docs/tp/app.js'),doc=read('docs/tp/documents.js'),sql=read('supabase/tp/20261127090000_tp_customer_source_guard.sql');
  assert.match(app,/payload\.customer_source_id=reuseCustomer\.id/);
- assert.match(app,/lookupRows=linked\?\[linked\.root\]:\[\]/);assert.match(app,/\.order\('created_at',\{ascending:true\}\)\.order\('id',\{ascending:true\}\)/);
+ assert.match(app,/async function selectCustomer\(r\)/);assert.match(app,/await documents\.selectReuse\(r\)/);
  assert.match(app,/id="debtCustomer"/);assert.match(app,/id="debtSearch"/);
- assert.match(doc,/view\(reuse\.r,btn\.dataset\.reuseKind,\{readOnly:true\}\)/);
+ assert.match(doc,/async function selectReuse\(r\)/);
  assert.match(sql,/pg_advisory_xact_lock/);assert.match(sql,/src\.created_by is distinct from uid/);assert.match(sql,/errcode='23505'/);
 });
 
@@ -634,17 +635,12 @@ test('PDF nhanh QR names use both faces and original pixels, with guarded filena
  assert.match(worker,/function qrHolderName/);
 });
 
-test('TP selected customer document popup remains accessible while customer information is collapsed',()=>{
- const html=read('docs/tp/index.html'),app=read('docs/tp/app.js'),docs=read('docs/tp/documents.js');
- const summary=html.match(/<div class="customer-reuse-summary">[\s\S]*?<\/div>/)[0];
- assert.match(summary,/id="customerLookupStatus"/);
- assert.match(summary,/id="reuseDocuments"[^>]*hidden>Xem giấy tờ<\/button>/);
- assert.ok(html.indexOf(summary)<html.indexOf('<details id="customerInfo"'));
- assert.equal((html.match(/id="reuseDocuments"/g)||[]).length,1);
- assert.match(app,/\$\('customerInfo'\)\.open=true/);
- assert.match(docs,/reuseDialog\.showModal\(\)/);
- assert.match(docs,/view\(reuse\.r,btn\.dataset\.reuseKind,\{readOnly:true\}\)/);
- assert.match(docs,/if\(list.open\)list.close\(\)/);
+test('TP retired customer lookup UI is absent while source documents remain reusable',()=>{
+ const html=read('docs/tp/index.html'),app=read('docs/tp/app.js'),docs=read('docs/tp/documents.js'),css=read('docs/tp/style.css');
+ for(const source of [html,app,docs,css])assert.doesNotMatch(source,/customerLookup|customerResults|reuseDocumentsDialog|reuseDocumentList|customer-reuse-summary/);
+ assert.match(app,/await documents\.selectReuse\(r\)/);
+ assert.match(app,/payload\.customer_source_id=reuseCustomer\.id/);
+ assert.match(docs,/function resetReuse\(\)/);
 });
 
 test('TP CCCD printed name and MRZ local OCR fallback',async()=>{
@@ -658,7 +654,7 @@ test('TP CCCD printed name and MRZ local OCR fallback',async()=>{
 
 test('TP shared create/edit form and guarded local identity fill',()=>{
  const html=read('docs/tp/index.html'),app=read('docs/tp/app.js'),ocr=read('docs/tp/cccd-name-ocr.js');
- assert.match(html,/<header class="dialog-top record-title-row">[\s\S]*?id="customerLookup"[\s\S]*?<\/header>/);
+ assert.match(html,/<header class="dialog-top record-title-row">[\s\S]*?id="closeRecord"[\s\S]*?<\/header>/);
  assert.ok(html.indexOf('id="contractCard"')<html.indexOf('id="customerDocuments"'));
  assert.ok(html.indexOf('id="customerDocuments"')<html.indexOf('id="customerInfo"'));
  assert.match(html,/class="field-grid customer-identity-grid">[\s\S]*?name="buyer_name"[\s\S]*?name="phone"[\s\S]*?name="cccd"[\s\S]*?name="mst"/);
@@ -737,7 +733,7 @@ test('TP MySign teacher uses local crop, OCR, both sides and PDF download withou
  const source=read('docs/tp/mysign.js');
  assert.doesNotMatch(source,/name="phone"|teacher\.phone/);
  assert.match(source,/autoCropDocument\(original,doc.kind/);
- assert.match(source,/recognizeCccdName\(sources,valid/);
+ assert.match(source,/readCccdIdentity\(sources,valid/);
  assert.match(source,/!draft\.files\[0\]\|\|!draft\.files\[1\]/);
  assert.match(source,/Tải PDF CCCD/);
 });
@@ -778,7 +774,7 @@ test('TP customer-only creation is separate from real packages',()=>{
 test('TP silent startup has a bounded connection and error-only retry notice',()=>{
  const app=read('docs/tp/app.js'),html=read('docs/tp/index.html'),boot=read('docs/tp/boot.js');
  assert.match(html,/id="tpBootRetry"/);
- assert.match(boot,/import\('\/tp\/app.js\?v=silent37'\)/);
+ assert.match(boot,/import\('\/tp\/app.js\?v=clean38'\)/);
  assert.match(app,/if\(!state.user&&bootBusy\)return/);
  assert.match(app,/bounded\(state.db.auth.getSession\(\)\)/);
  assert.match(app,/const \[adminRes,memberRes\]=await Promise.all/);
@@ -799,4 +795,16 @@ test('TP normal startup never displays the connection banner',()=>{
  assert.doesNotMatch(app,/Đang kết nối TP Office/);
  assert.match(boot,/function showFailure/);
  assert.match(app,/function finishBoot/);
+});
+
+test('TP customer and teacher forms use one local identity reader',()=>{
+ const shared=read('docs/tp/cccd-identity.js'),app=read('docs/tp/app.js'),teacher=read('docs/tp/mysign.js');
+ for(const source of [app,teacher]){
+  assert.match(source,/readCccdIdentity\(sources,valid,controller\.signal/);
+  assert.doesNotMatch(source,/scanner\.qrName\(/);
+ }
+ assert.match(shared,/scanner\.qrName\(/);
+ assert.match(shared,/recognizeCccdName\(sources,valid,signal/);
+ assert.match(shared,/scanner\?\.close\(\)/);
+ assert.match(shared,/conflict:true/);
 });

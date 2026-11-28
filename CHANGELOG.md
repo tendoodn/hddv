@@ -2,6 +2,12 @@
 
 Ghi theo phiên phát triển, mới nhất ở trên. Mỗi mục ghi commit đã kiểm thử trên remote.
 
+## 2026-11-28 08:10 — Hiện dần hóa đơn đã lưu; hạn mức Cloud 1 GB theo tài khoản (Claude)
+
+- Đổi MST / chọn kỳ: hóa đơn đã lưu hiện ngay khi đọc được (danh sách trước, rồi hóa đơn chỉ có XML theo lô, tối đa 4 lần/giây), dòng báo "Hóa đơn đã lưu: đang đọc… N hóa đơn". Đo 2.000 hóa đơn (`tools/qa/saved-period-progressive-perf.mjs`): hiện dần 482–534 ms, đọc hết rồi hiện 523–527 ms; tác vụ dài nhất 70–81 ms so với 80–98 ms → không chậm hơn.
+- Hạn mức Cloud: 1 GB là của cả tài khoản AutoTax (mọi MST cộng lại). D1 `013-account-quota.sql`: bảng `cloud_account_limits` (1.000.000.000 byte, đổi được khi mở gói lớn hơn) + trigger `object_account_quota` khi giữ chỗ object mới (file trùng không tính 2 lần); vượt → Worker trả `cloud_quota`. Đã áp staging + production qua MCP (không cần deploy Worker). Tài khoản dùng nhiều nhất hiện 147.405 byte. Test Worker 89/89 (thêm ca 2 MST cùng tài khoản).
+- Cache `web.js`/`invoice-cache-v120.js` → `20261128-progressive`; SW v273/v266.
+
 ## 2026-11-28 08:20 — R138 gói 3: bớt việc thừa trên luồng chính (Claude)
 
 - `dialog-lock-v122.js`: bỏ MutationObserver quét toàn trang mỗi lần DOM đổi → bắt `cancel`/`click` ở `document` (capture). Lưu ý: trên `/` bản cũ lẫn bản mới đều không gắn khoá cho `#webLoginDialog` (hành vi không đổi; ghi nhận để kiểm sau).

@@ -1101,11 +1101,20 @@ async function showSavedPeriod(reason='period',seq=++savedPeriodSeq){
  // Never replace the table of a live search for the same scope and period.
  if(resultsOrigin.kind==='live'&&resultsOrigin.key===key)return false;
  if(reason==='cloud'&&!(resultsOrigin.kind==='saved'&&resultsOrigin.key===key))return false;
- const epoch=detailEpoch,started=performance.now();
+ let epoch=detailEpoch;const started=performance.now();
  const current=()=>seq===savedPeriodSeq&&!busy&&account?.id===userId&&currentSearchMst()===mst&&
   readVnDate('fromDate')===from&&readVnDate('toDate')===to&&selectedMode===mode&&
   savedPeriodKey(localSearchScope(mst),from,to,selected('kind'))===key&&detailEpoch===epoch;
- const saved=await cache.listSavedPeriod(scope,{from,to,kinds,mode});
+ // Progressive: render what is read so far (lists, then XML-only rows in batches).
+ let partialShown=false;
+ const onPartial=({rows:part})=>{
+  if(!current()||!part.length)return;
+  if(!partialShown){partialShown=true;epoch=++detailEpoch;pendingDetails.clear();details.clear();taxScanNote=null;}
+  rows=part.map(r=>({...r}));resultsOrigin={kind:'saved',key};
+  if(window.WebResults?.finish)window.WebResults.finish(rows,[]);else renderResults(rows,[]);
+  show('Hóa đơn đã lưu: đang đọc… '+rows.length+' hóa đơn kỳ '+vn(from)+' – '+vn(to)+'.',true);
+ };
+ const saved=await cache.listSavedPeriod(scope,{from,to,kinds,mode,onPartial});
  if(!current())return false;
  if(!saved){show('Bộ nhớ trên trình duyệt này không khả dụng. Bấm Tra cứu để lấy danh sách từ cổng Thuế.');return false;}
  ++detailEpoch;pendingDetails.clear();details.clear();taxScanNote=null;

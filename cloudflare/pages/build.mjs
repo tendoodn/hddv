@@ -560,8 +560,11 @@ for(const route of ['index.html','lite/index.html']){
 }
 const xmlR63=readFileSync(join(OUTPUT,'web/hddt-api.js'),'utf8');
 assert(xmlR63.includes("signatureXml=signedInfo") &&
- xmlR63.includes("if (xmlState !== 'not_applicable')"),
- 'R63 requires validated original XML before spreadsheet mapping');
+ xmlR63.includes("if (xmlState !== 'not_applicable' && !localXml)") &&
+ xmlR63.includes("xmlMatchesRow(parsed.head,row)") &&
+ xmlR63.includes("AutoTaxManualXml?.matches(localScope,row,parsed.head)") &&
+ xmlR63.includes("AutoTaxManualXml?.matches(localScope,row,headFromDetail(det||{}))"),
+ 'R63 requires validated original XML and matching local/detail identity before spreadsheet mapping');
 const reportR63=readFileSync(join(OUTPUT,'web/report.js'),'utf8');
 const xlsxR63=readFileSync(join(OUTPUT,'web/xlsx.js'),'utf8');
 const expR63=readFileSync(join(OUTPUT,'web/web.js'),'utf8');

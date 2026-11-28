@@ -1,10 +1,10 @@
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.57.4?bundle';
 import {initialize as initializeEngine,expiry as calculateExpiry,debt as calculateDebt,daysBetween} from '/tp/engine.js';
-import {customerGroups,customerMatches,customerIds} from '/tp/customers.js?v=1';
-import {createDocumentManager} from '/tp/documents.js?v=mobile36';
+import {customerGroups,customerIds} from '/tp/customers.js?v=1';
+import {createDocumentManager} from '/tp/documents.js?v=clean38';
 import {createSignatureStore} from '/tp/signature.js?v=scan15';
 import {createSettings} from '/tp/settings.js?v=mobile36';
-import {createMySign} from '/tp/mysign.js?v=mobile36';
+import {createMySign} from '/tp/mysign.js?v=clean38';
 import {bindPasswords,temporaryPasswordRequest} from '/tp/passwords.js';
 const $=id=>document.getElementById(id);
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -14,7 +14,7 @@ const services={tendoo:'Tendoo',sinvoice:'Sinvoice',cks:'CKS'};
 const pages={overview:['Tổng quan','Tổng quan'],tax:['Hồ sơ theo MST','Theo MST'],debts:['Công nợ','Công nợ'],handover:['Bàn giao công nợ','Bàn giao công nợ'],mysign:['MySign trường học','MySign trường học'],expiry:['Thời hạn gói','Thời hạn'],team:['Nhóm & thành viên','Thành viên'],pdfnhanh:['PDF nhanh','PDF nhanh'],settings:['Cấu hình chữ ký','Cấu hình chữ ký']};
 const state={db:null,user:null,member:null,group:null,records:[],members:[],invites:[],handover:null,handoverHistory:[],handoverAvailable:[],collectionsReady:false,admin:false,canCreateGroup:false,view:'overview',filters:{search:'',product:'all',status:'all',mst:'all',before:'',debtSearch:'',debtCustomer:''},authMode:'login',pages:{tax:1,debt:1,expiry:1}};
 let confirmAction=null,noticeTimer=null,passwords,reloadGeneration=0,authCheckTimer=null,authRetryTimer=null;
-let lookupGeneration=0,lookupRows=[],reuseCustomer=null,customerBusy=false,recordSaving=false;
+let lookupGeneration=0,reuseCustomer=null,customerBusy=false,recordSaving=false;
 const validMst=v=>/^(?:[0-9]{10}|[0-9]{12}|[0-9]{13})$/.test(v);
 const validCccd=v=>/^[0-9]{12}$/.test(v);
 const cf=window.TP_CONFIG||{};
@@ -284,8 +284,7 @@ async function readRecordCccd(){
  const controller=new AbortController();recordOcrController=controller;recordOcrBusy=true;
  const valid=()=>!controller.signal.aborted&&recordOcrController===controller&&$('recordDialog').open&&state.user?.id===user&&state.group?.id===group&&recordFaces().every((v,i)=>v===files[i]);
  const name=form.elements.namedItem('buyer_name'),number=form.elements.namedItem('cccd'),oldName=name.value,oldNumber=number.value;
- const urls=[],sources=[[],[]];let scanner=null;
- const stop=()=>scanner?.close();controller.signal.addEventListener('abort',stop,{once:true});
+ const urls=[],sources=[[],[]];
  $('recordOcrStatus').textContent='Đang quét QR, họ tên và số CCCD…';$('recordOcrRead').disabled=true;
  try{
   for(let i=0;i<files.length;i++)if(files[i]){
@@ -293,34 +292,8 @@ async function readRecordCccd(){
    const preferred=documents.draftFile(i?'cccd_back':'cccd_front');
    for(const file of new Set([preferred,files[i]].filter(Boolean))){const u=URL.createObjectURL(file);urls.push(u);sources[i].push(u)}
   }
-  const {recognizeCccdName,foldName}=await import('/tp/cccd-name-ocr.js?v=ocr31');if(!valid())return;
-  let result={};
-  try{
-   const {createScanner}=await import('/tp/opencv-scanner.js?v=record29');if(!valid())return;
-   scanner=createScanner({opTimeout:12000,initTimeout:30000});
-   for(const src of urls){
-    if(!valid())return;
-    const img=new Image();img.src=src;await img.decode();if(!valid())return;
-    const s=Math.min(1,2400/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.naturalWidth*s));c.height=Math.max(1,Math.round(img.naturalHeight*s));
-    const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0,c.width,c.height);
-    try{const q=await scanner.qrName(ctx.getImageData(0,0,c.width,c.height));if(q.name&&/^\d{12}$/.test(q.cccd||'')){if(result.name&&(foldName(result.name)!==foldName(q.name)||result.cccd!==q.cccd)){result={conflict:true};break}result={name:q.name,cccd:q.cccd,source:'mã QR'}}}finally{c.width=c.height=0}
-   }
-  }catch{}finally{scanner?.close();scanner=null}
-  if(!valid())return;
-  if(!result.conflict){
-   const qr=result;
-   if(!qr.name||!qr.cccd){
-    $('recordOcrStatus').textContent='QR chưa đủ thông tin · chuyển sang OCR…';
-    try{
-     const scanned=await recognizeCccdName(sources,valid,controller.signal,{readNumber:true,onProgress:s=>{if(valid())$('recordOcrStatus').textContent=s}});
-     result={...scanned,name:qr.name||scanned.name,cccd:qr.cccd||scanned.cccd};
-    }catch(e){
-     if(!valid())return;
-     $('recordOcrStatus').textContent='OCR không hoàn tất: '+(e?.message==='OCR quá thời gian'?'quá thời gian xử lý':'lỗi khởi tạo hoặc đọc ảnh')+'. Có thể nhập thủ công hoặc đọc lại.';
-     return;
-    }
-   }
-  }
+  const {readCccdIdentity,foldName}=await import('/tp/cccd-identity.js?v=clean38');if(!valid())return;
+  const result=await readCccdIdentity(sources,valid,controller.signal,{onProgress:s=>{if(valid())$('recordOcrStatus').textContent=s}});
   if(!valid())return;
   if(result.conflict||result.numberConflict){$('recordOcrStatus').textContent='Thông tin nhận dạng không khớp. Vui lòng kiểm tra hai mặt và nhập thủ công.';return}
   if((oldNumber&&result.cccd&&oldNumber!==result.cccd)||(oldName&&result.name&&foldName(oldName)!==foldName(result.name))){
@@ -331,75 +304,31 @@ async function readRecordCccd(){
   $('recordOcrStatus').textContent=result.name||result.cccd?'Đã nhận dạng. Kiểm tra họ tên và số CCCD trước khi lưu.':'Chưa đọc được thông tin; hãy chọn ảnh rõ hơn hoặc nhập thủ công.';
  }catch(e){if(valid())$('recordOcrStatus').textContent='Chưa đọc được CCCD. Vui lòng kiểm tra ảnh hoặc nhập thủ công.'}
  finally{
-  controller.signal.removeEventListener('abort',stop);scanner?.close();urls.forEach(u=>URL.revokeObjectURL(u));
+  urls.forEach(u=>URL.revokeObjectURL(u));
   if(recordOcrController===controller){recordOcrBusy=false;recordOcrController=null;$('recordOcrRead').disabled=!recordFaces().some(Boolean)}
  }
 }
 
 function resetCustomerLookup(){
  resetRecordOcr();documents.resetDraft();
- lookupGeneration++;lookupRows=[];reuseCustomer=null;customerBusy=false;
- documents.resetReuse();$('customerQuery').value='';$('customerResults').replaceChildren();
- $('customerLookupStatus').textContent='';$('customerFind').disabled=false;
+ lookupGeneration++;reuseCustomer=null;customerBusy=false;
+ documents.resetReuse();
 }
-function clearCustomerReuse(){
- if(!reuseCustomer)return;
- reuseCustomer=null;documents.resetReuse();$('recordDialogTitle').textContent='Tạo hồ sơ mới';
- $('customerLookupStatus').textContent='Mã định danh đã thay đổi; không dùng lại giấy tờ cũ. Hãy chọn lại khách hàng nếu cần.';
-}
-async function findCustomer(){
- const q=$('customerQuery').value.trim();
- const status=$('customerLookupStatus'),results=$('customerResults');
- if(!state.group||!state.user||!$('recordDialog').open||$('recordForm').elements.namedItem('record_id').value)return;
- if(!validMst(q)&&!validCccd(q)){status.textContent='Nhập đủ MST (10, 12 hoặc 13 số) hoặc CCCD (12 số).';return}
- const generation=++lookupGeneration,userId=state.user.id,groupId=state.group.id;
- lookupRows=[];results.replaceChildren();$('customerFind').disabled=true;status.textContent='Đang tìm khách hàng…';
- try{
-  const visible=r=>r.group_id===groupId&&(isLeader()||r.created_by===userId);
-  const pool=new Map(state.records.filter(visible).map(r=>[r.id,r]));
-  const ids=new Set([q]),queried=new Set();
-  // Follow identifiers already linked by historical registrations, including records outside the loaded list.
-  while(true){
-   const linked=customerGroups([...pool.values()]).find(g=>g.ids.some(v=>ids.has(v)));
-   for(const v of linked?.ids||[])ids.add(v);
-   const next=[...ids].filter(v=>!queried.has(v)&&(validMst(v)||validCccd(v))).slice(0,20);
-   if(!next.length)break;
-   if(queried.size>=100)throw Error('Cần đối chiếu mã định danh');
-   next.forEach(v=>queried.add(v));
-   const clauses=next.flatMap(v=>['cccd.eq.'+v,'mst.eq.'+v]);
-   const {data,error}=await state.db.from('tp_records').select('id,group_id,created_by,created_at,buyer_name,phone,cccd,mst,product,status').eq('group_id',groupId).or(clauses.join(',')).order('created_at',{ascending:true}).order('id',{ascending:true}).limit(2000);
-   if(generation!==lookupGeneration||!$('recordDialog').open||state.user?.id!==userId||state.group?.id!==groupId)return;
-   if(error)throw error;
-   for(const r of data||[])if(visible(r)&&customerMatches(r,next)){pool.set(r.id,r);customerIds(r).forEach(v=>ids.add(v))}
-  }
-  const linked=customerGroups([...pool.values()]).find(g=>g.ids.includes(q));
-  lookupRows=linked?[linked.root]:[];
-  status.textContent=lookupRows.length?'Đã tìm thấy hồ sơ gốc. Chọn để đăng ký thêm gói.':'Không tìm thấy hồ sơ thuộc quyền xem. Có thể nhập thông tin mới.';
-  results.innerHTML=lookupRows.map((r,i)=>'<button type="button" class="customer-result" data-customer-index="'+i+'"><b>'+E(r.buyer_name)+'</b><span>'+E(r.phone)+' · '+E(services[r.product]||r.product)+' · '+D(r.created_at)+'</span><small>MST: '+E(r.mst||'—')+' · CCCD: '+E(r.cccd?'••••'+r.cccd.slice(-4):'—')+'</small></button>').join('');
- }catch{if(generation===lookupGeneration)status.textContent='Không tìm được khách hàng. Vui lòng thử lại.'}
- finally{if(generation===lookupGeneration)$('customerFind').disabled=false}
-}
-async function selectCustomer(i){
- const r=lookupRows[i],f=$('recordForm');
+async function selectCustomer(r){
+ const f=$('recordForm');
  if(!r||!$('recordDialog').open||f.elements.namedItem('record_id').value||customerBusy||r.group_id!==state.group?.id||(!isLeader()&&r.created_by!==state.user?.id))return;
- resetRecordOcr();documents.resetDraft();
  const generation=++lookupGeneration;
- customerBusy=true;$('saveRecord').disabled=true;$('customerFind').disabled=true;
- reuseCustomer=null;documents.resetReuse();
+ customerBusy=true;$('saveRecord').disabled=true;
  for(const k of ['mst','cccd','phone','buyer_name'])f.elements.namedItem(k).value=r[k]||'';
- for(const input of f.querySelectorAll('input[type=file]'))input.value='';
- $('customerResults').replaceChildren();lookupRows=[];
- $('customerLookupStatus').textContent='Đang kiểm tra giấy tờ đã lưu…';
  try{
-  const count=await documents.selectReuse(r);
+  await documents.selectReuse(r);
   if(generation!==lookupGeneration||!$('recordDialog').open)return;
   reuseCustomer=r;
   $('recordDialogTitle').textContent='Thêm gói cho khách hàng cũ';
-  $('customerLookupStatus').textContent='Đã điền khách hàng cũ · '+count+'/3 giấy tờ có sẵn. Chọn dịch vụ, gói và số tiền mới.';$('customerInfo').open=true;$('customerDocuments').open=true;
  }catch{
-  if(generation===lookupGeneration){documents.resetReuse();$('customerLookupStatus').textContent='Đã điền thông tin, nhưng chưa tải được giấy tờ cũ. Hãy tìm và chọn lại hoặc tải giấy tờ mới.'}
+  if(generation===lookupGeneration){documents.resetReuse();toast('Không tải được giấy tờ cũ. Đóng và mở lại Thêm gói để thử lại.',true)}
  }finally{
-  if(generation===lookupGeneration){customerBusy=false;$('saveRecord').disabled=false;$('customerFind').disabled=false}
+  if(generation===lookupGeneration){customerBusy=false;$('saveRecord').disabled=!reuseCustomer}
  }
 }
 function openRecord(id,{customerOnly=!id,packageFor=null}={}){
@@ -412,7 +341,7 @@ function openRecord(id,{customerOnly=!id,packageFor=null}={}){
  $('customerInfo').open=showCustomer;$('customerDocuments').open=showCustomer&&!record;
  $('customerInfo').hidden=!showCustomer;$('customerDocuments').hidden=!showCustomer;
  $('recordDialog').dataset.mode=showCustomer?'customer':record?'contract':'package';
- $('contractCard').hidden=showCustomer;$('contractFields').hidden=showCustomer;$('customerLookup').hidden=true;$('saveRecord').disabled=false;
+ $('contractCard').hidden=showCustomer;$('contractFields').hidden=showCustomer;$('saveRecord').disabled=false;
  for(const section of [$('customerInfo'),$('customerDocuments')])for(const input of section.querySelectorAll('input,select,textarea'))input.disabled=!showCustomer;
  for(const input of $('contractCard').querySelectorAll('input,select,textarea'))input.disabled=showCustomer;
  const fields=['record_id','product','mst','phone','cccd','buyer_name','duration_years','invoice_quantity','amount','paid_amount','connected_at','notes'];
@@ -433,7 +362,7 @@ function openRecord(id,{customerOnly=!id,packageFor=null}={}){
  $('connectedWrap').hidden=false;f.elements.namedItem('connected_at').disabled=!(isLeader()&&record?.status==='connected');
  switchProduct();if(customerOnly)for(const input of $('contractCard').querySelectorAll('input,select,textarea'))input.disabled=true;
  documents.refreshLabels();$('recordDialog').showModal();if(record&&customerOnly)void documents.fillExisting(record);
- if(packageFor){lookupRows=[packageFor];void selectCustomer(0)}
+ if(packageFor)void selectCustomer(packageFor)
 }
 function updateHandedField(){
  const enabled=state.collectionsReady&&isLeader()&&Boolean($('collectorField').value);
@@ -468,7 +397,7 @@ async function saveRecord(ev){
  if(!contractOnly&&payload.mst&&!validMst(payload.mst)){$('customerInfo').open=true;return toast('MST/số định danh phải gồm 10, 12 hoặc 13 chữ số.',true)}
  if(!contractOnly&&payload.cccd&&!validCccd(payload.cccd)){$('customerInfo').open=true;return toast('CCCD phải có đúng 12 chữ số.',true)}
  if(reuseCustomer&&((reuseCustomer.mst||null)!==payload.mst||(reuseCustomer.cccd||null)!==payload.cccd)){
-  clearCustomerReuse();return toast('Mã định danh đã đổi. Vui lòng kiểm tra lại giấy tờ trước khi lưu.',true);
+  reuseCustomer=null;documents.resetReuse();return toast('Mã định danh đã đổi. Vui lòng kiểm tra lại giấy tờ trước khi lưu.',true);
  }
  if(!customerOnly&&isLeader()){
   if(!id)payload.paid_amount=paid;
@@ -491,7 +420,7 @@ async function saveRecord(ev){
    const existing=await state.db.from('tp_records').select('id,cccd,mst').eq('group_id',state.group.id).or(clauses.join(',')).limit(1);
    if(existing.error)throw existing.error;
    if(existing.data?.length){
-    $('customerInfo').open=true;$('customerQuery').value=ids.find(v=>customerMatches(existing.data[0],[v]))||ids[0];
+    $('customerInfo').open=true;
     return toast('Khách hàng đã có hồ sơ. Tìm trong danh sách để chỉnh sửa hoặc thêm gói.',true);
    }
   }
@@ -775,10 +704,6 @@ function bind(){
  $('recordForm').addEventListener('invalid',ev=>{if($('customerInfo').contains(ev.target))$('customerInfo').open=true},true);
  $('recordForm').addEventListener('submit',saveRecord);
  $('recordOcrRead').addEventListener('click',()=>void readRecordCccd());
- $('customerFind').addEventListener('click',()=>{if(!recordSaving)void findCustomer()});
- $('customerQuery').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();if(!recordSaving)void findCustomer()}});
- $('customerResults').addEventListener('click',e=>{const b=e.target.closest('[data-customer-index]');if(b&&!recordSaving)void selectCustomer(Number(b.dataset.customerIndex))});
- $('recordForm').addEventListener('input',e=>{if(['cccd','mst'].includes(e.target.name)&&reuseCustomer)clearCustomerReuse()});
  $('recordDialog').addEventListener('close',()=>{resetCustomerLookup();$('saveRecord').disabled=false});
  $('productField').addEventListener('change',switchProduct);
  $('closeRecord').addEventListener('click',()=>$('recordDialog').close());

@@ -2,6 +2,13 @@
 
 Ghi theo phiên phát triển, mới nhất ở trên. Mỗi mục ghi commit đã kiểm thử trên remote.
 
+## 2026-11-28 07:40 — R138 gói 0 + gói 1 (Claude)
+
+- Đưa báo cáo/prompt/công cụ R138 (`reports/audit-r138-20261127.md`, `reports/codex-prompt-r138.md`, `tools/qa/ui-audit.mjs`, `tools/qa/perf-probe.mjs`) lên main (nhánh PR #163 có lịch sử không liên quan nên chép file).
+- Gói 0 — Tạo nhanh hồ sơ MST: cột D trống = Không kích hoạt; chỉ cấp tối đa số MST còn lại của gói theo thứ tự dòng (dòng vượt vẫn tạo hồ sơ, không cấp); dòng trùng/lỗi không tiêu hạn mức; máy chủ báo `mst_capacity_reached` thì dừng cấp, giữ hồ sơ; báo từng dòng + "Đã cấp quyền X · Chưa cấp Y"; chữ hộp thoại cập nhật. Hàm thuần `createGrantBudget`/`planQuickGrants` + test `tests/mst-quick-grants.test.mjs` 4/4.
+- Gói 1 — `password-toggle.js`: sửa TypeError (DOMContentLoaded truyền Event), không thêm nút mắt thứ hai khi trang đã có nút riêng, observer gộp theo khung hình. Kiểm: mỗi ô mật khẩu đúng 1 nút mắt trên `/`, `/lite/`, `/signin/`, `account-embedded`; 0 pageerror; `ui-audit` 24 lượt không còn TypeError (chỉ ERR_FAILED do chặn mạng ngoài trong môi trường test).
+- Bump token: `query-controls-v1.js/.css` (trước đó đổi mà chưa bump), `mst-quick-excel-v1.js`, `password-toggle.js` → `20261128-r138`; SW v270/v263.
+
 ## 2026-11-28 07:15 — Dung lượng Cloud trong danh sách MST (Claude)
 
 - Popup "Dung lượng lưu trữ đám mây" dùng chung khung với popup Danh sách MST (tiêu đề + nút Đóng).

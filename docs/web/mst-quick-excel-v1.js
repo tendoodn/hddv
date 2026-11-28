@@ -54,11 +54,29 @@ async function read(file){
   else if(!/^(?:\d{10}|\d{12}|\d{13})$/.test(m)||!['inlineStr','s','str'].includes(types[1]))error='MST phải là văn bản gồm 10, 12 hoặc 13 chữ số.';
   else if(!password.trim()||password.length>256||!['inlineStr','s','str'].includes(types[2]))error='Mật khẩu phải là văn bản, không được bỏ trống.';
   else if(name.trim().length>120)error='Tên MST vượt quá 120 ký tự.';
-  else if(![YES,NO].includes(grant.trim()))error='Chọn Kích hoạt MST hoặc Không kích hoạt.';
+  // Owner rule 27/11/2026: empty column D = "Không kích hoạt" (no grant).
+  else if(![YES,NO,''].includes(grant.trim()))error='Cột Kích hoạt MST chỉ nhận "Kích hoạt MST", "Không kích hoạt" hoặc để trống.';
   out.push({line:rn,mst:m,name:name.trim(),password,grant:grant.trim()===YES,error});
  }
  if(!header)throw Error('Thiếu hàng tiêu đề.');
  return out.sort((a,b)=>a.line-b.line);
 }
-window.AutoTaxMstQuickExcel=Object.freeze({template,read,LIMIT});
+// Grant budget for one import (pure, shared by Web and a future Add-on import).
+// Rows are visited in file order; only rows asking for a grant consume the remaining MST
+// quota, and only once the grant is confirmed (skipped/failed rows give it back).
+function createGrantBudget(remaining){
+ let left=Math.max(0,Math.floor(Number(remaining)||0));const total=left;
+ return {
+  total,
+  get left(){return left},
+  take(row){if(!row?.grant)return 'not_requested';if(left<=0)return 'over_quota';left--;return 'grant';},
+  refund(){if(left<total)left++;},
+  exhaust(){left=0;},
+ };
+}
+function planQuickGrants(rows,remaining){
+ const budget=createGrantBudget(remaining);
+ return rows.map(row=>({line:row.line,decision:row.error?'error':budget.take(row)}));
+}
+window.AutoTaxMstQuickExcel=Object.freeze({template,read,LIMIT,createGrantBudget,planQuickGrants});
 })();

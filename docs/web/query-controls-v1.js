@@ -369,6 +369,11 @@ async function importQuick(){
   const existing=await rpc('addon_list_my_mst_assignments');same();
   if(!Array.isArray(existing))throw Error('catalog_unavailable');
   const known=new Set([...profiles(),...existing].map(p=>p.mst)),seen=new Set();
+  // Owner rule 27/11/2026: never grant more MSTs than the package still allows (file order).
+  const ent=await rpc('autotax_my_entitlements_v118').catch(()=>null);same();
+  const bought=Number(ent?.packages?.mst?.active_quantity||0);
+  const budget=window.AutoTaxMstQuickExcel.createGrantBudget(bought-existing.filter(p=>p.mst_allowed===true).length);
+  let granted=0,ungranted=0;
   // Preflight skips duplicates before considering validation errors.
   const queue=[];
   for(const r of rows){
@@ -387,10 +392,9 @@ async function importQuick(){
    $('atMstQuickUnlock').hidden=true;
   }
   for(const r of queue){
-   same();let created=false;
+   same();let created=false,pendingGrant=false;
    try{
     statusEl.textContent='Đang tạo '+(processed+1)+'/'+queue.length+'…';
-    if(r.grant&&window.AutoTaxRequirePaid?.()===false){failed++;show(r.line,'Tài khoản chưa có quyền kích hoạt MST.');continue;}
     const found=await vault.get(r.mst);same();
     if(found!==null){skipped++;show(r.line,'Bỏ qua vì đã có mật khẩu trong kho.');continue;}
     const result=await rpc('addon_add_mst_profile_v33',{p_mst:r.mst});same();
@@ -402,21 +406,35 @@ async function importQuick(){
     if(!inserted||await vault.get(r.mst)!==r.password)throw Error('vault_unconfirmed');same();
     if(r.name){await rpc('addon_set_mst_profile_name',{p_mst:r.mst,p_display_name:r.name});same();}
     await rpc('addon_mark_mst_password_updated',{p_mst:r.mst});same();
-    if(r.grant){
-     const grants=await rpc('addon_list_my_mst_assignments');same();
-     if(!Array.isArray(grants))throw Error('grant_unconfirmed');
-     const allowed=new Set(grants.filter(p=>p.mst_allowed===true).map(p=>p.mst));allowed.add(r.mst);
-     await rpc('addon_set_allowed_msts_v115',{p_msts:[...allowed]});same();
+    let decision=budget.take(r);
+    if(decision==='grant'&&window.AutoTaxRequirePaid?.()===false){budget.refund();decision='over_quota';}
+    if(decision==='grant'){
+     pendingGrant=true;
+     try{
+      const grants=await rpc('addon_list_my_mst_assignments');same();
+      if(!Array.isArray(grants))throw Error('grant_unconfirmed');
+      const allowed=new Set(grants.filter(p=>p.mst_allowed===true).map(p=>p.mst));allowed.add(r.mst);
+      await rpc('addon_set_allowed_msts_v115',{p_msts:[...allowed]});same();
+     }catch(error){
+      // Server is the last guard: package changed mid-import -> stop granting, keep profiles.
+      if(!/mst_capacity_reached/.test(String(error?.message||'')))throw error;
+      budget.exhaust();decision='over_quota';
+     }
+     pendingGrant=false;
     }
-    added++;show(r.line,'Đã tạo hồ sơ.');
+    added++;
+    if(decision==='grant'){granted++;show(r.line,'Đã tạo hồ sơ, đã cấp quyền.');}
+    else if(decision==='over_quota'){ungranted++;show(r.line,'Đã tạo hồ sơ, không cấp quyền vì đã dùng hết '+bought+' MST của gói.');}
+    else{ungranted++;show(r.line,'Đã tạo hồ sơ, không cấp quyền (để trống hoặc chọn Không kích hoạt).');}
    }catch(error){
+    if(pendingGrant)budget.refund();
     if(requestedOwner!==owner()||!dialog.open)throw Error('account_changed');
     if(created){partial++;show(r.line,'Đã tạo hồ sơ nhưng chưa hoàn tất mật khẩu hoặc quyền. Kiểm tra bằng nút Sửa.');}
     else{failed++;show(r.line,'Không tạo được hồ sơ. Kiểm tra quyền và thử lại.');}
    }finally{r.password='';processed++;}
   }
   same();await window.AutoTaxRefreshWebAccount?.({force:true});same();
-  statusEl.textContent='Đã tạo '+added+' · Bỏ qua '+skipped+' · Lỗi '+failed+' · Chưa hoàn tất '+partial;
+  statusEl.textContent='Đã tạo '+added+' · Bỏ qua '+skipped+' · Lỗi '+failed+' · Chưa hoàn tất '+partial+' · Đã cấp quyền '+granted+' · Chưa cấp '+ungranted;
  }catch(error){
   const messages={empty_file:'File không có hồ sơ.',vault_locked:'Nhập mật khẩu AutoTax hiện tại, sau đó chọn lại file.',vault_unavailable:'Kho mật khẩu chưa sẵn sàng.',catalog_unavailable:'Không đọc được danh sách MST.',account_changed:'Tài khoản đã thay đổi. Đã dừng nhập.'};
   statusEl.textContent=messages[error.message]||'Không xử lý được file. Kiểm tra file mẫu, kho MST và thử lại.';

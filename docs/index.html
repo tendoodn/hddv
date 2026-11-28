@@ -305,7 +305,7 @@ body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-
 <link rel="stylesheet" href="/web/autotax-splash-r41.css?v=20261123-r41">
 <script defer src="/web/autotax-splash-r41.js?v=20261123-r41"></script>
 <link rel="stylesheet" href="/web/pdf-viewer-center-r45.css?v=20261124-filters-r104">
-<link rel="stylesheet" href="/web/query-controls-v1.css?v=20261126-r137">
+<link rel="stylesheet" href="/web/query-controls-v1.css?v=20261128-r138">
 <link rel="stylesheet" href="/web/invoice-ledger-v1.css?v=20261128-cloudusage">
 </head>
 <body class="autotax-web-main">
@@ -522,7 +522,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
     </dialog>
     <dialog id="atMstQuick" class="at-query-dialog at-query-small" aria-labelledby="atMstQuickTitle">
  <div class="at-query-dialog-head"><h2 id="atMstQuickTitle">Tạo nhanh hồ sơ</h2><button id="atMstQuickClose" type="button">Đóng</button></div>
- <p>Tải file mẫu, nhập MST, mật khẩu và chọn kích hoạt. Tên MST có thể để trống. Hồ sơ trùng sẽ được bỏ qua, không cập nhật.</p>
+ <p>Tải file mẫu, nhập MST, mật khẩu và chọn kích hoạt. Tên MST có thể để trống. Hồ sơ trùng sẽ được bỏ qua, không cập nhật. Để trống cột Kích hoạt MST = Không kích hoạt. Chỉ kích hoạt tối đa số MST còn lại trong gói; MST chưa kích hoạt có thể cấp quyền sau khi đăng nhập.</p>
  <div class="at-query-actions"><button id="atMstQuickTemplate" type="button">Tải file mẫu Excel</button></div>
  <label for="atMstQuickFile">Tải file Excel lên</label><input id="atMstQuickFile" type="file" accept=".xlsx">
  <div id="atMstQuickUnlock" hidden><label for="atMstQuickSecret">Mật khẩu AutoTax hiện tại</label><input id="atMstQuickSecret" type="password" autocomplete="off" data-lpignore="true" data-1p-ignore="true" maxlength="128"></div>
@@ -854,8 +854,8 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 <script src="./web/invoice-cache-v120.js?v=20261128-cloudusage"></script>
 <script src="./member-cache-reset-v122.js?v=1127cache"></script>
 <script src="/profile-credential.js?v=20261126-r131"></script>
-<script src="/web/mst-quick-excel-v1.js?v=20261126-r137"></script>
-<script src="/web/query-controls-v1.js?v=20261127-cloud-grace"></script>
+<script src="/web/mst-quick-excel-v1.js?v=20261128-r138"></script>
+<script src="/web/query-controls-v1.js?v=20261128-r138"></script>
 <script src="./issuer-reference-v1.js?v=20261106footer134"></script>
 <script src="./web/web.js?v=20261128-cloudusage"></script>
 
@@ -868,7 +868,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 <script src="./web/issuer-pdf.js?v=20261120-web-standalone"></script>
 <script src="./web/audit.js?v=20261108audit1"></script>
 <script src="./dialog-lock-v122.js?v=1220"></script>
-<script src="./password-toggle.js?v=20261125-r126"></script>
+<script src="./password-toggle.js?v=20261128-r138"></script>
 <script src="/site-footer-v124.js?v=20261121-ux23"></script>
 <script src="./release-notice-v128.js?v=20261111cost1"></script><dialog id="invoicePdfPreviewDialog" aria-labelledby="invoicePdfPreviewTitle">
  <div class="invoice-pdf-toolbar"><h2 id="invoicePdfPreviewTitle">Xem PDF hóa đơn</h2><div class="invoice-pdf-actions"><button id="downloadInvoicePdfPreview" type="button" disabled>Tải PDF</button><button id="closeInvoicePdfPreview" type="button">Đóng</button></div></div>

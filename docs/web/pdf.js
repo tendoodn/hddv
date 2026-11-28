@@ -291,7 +291,7 @@
     return {
       title: v(tc, 'THDon'), stk: [v(nb, 'STKNHang'), v(nb, 'TNHang')].filter(Boolean).join(' – '), nbsdt: v(nb, 'SDThoai'), nbemail: v(nb, 'DCTDTu'),
       nmhvt: v(nm, 'HVTNMHang'), nmstk: [v(nm, 'STKNHang'), v(nm, 'TNHang')].filter(Boolean).join(' – '),
-      chu: v(tt, 'TgTTTBChu'), ttcktmai: nz(v(tt, 'TTCKTMai')),
+      chu: v(tt, 'TgTTTBChu'), ttcktmai: nz(v(tt, 'TTCKTMai')), tlck: v(tt, 'TLCK'),
       rates: [...(one('THTTLTSuat', tt)?.children || [])].map((x) => ({ tsuat: v(x, 'TSuat'), thtien: nz(v(x, 'ThTien')), tthue: nz(v(x, 'TThue')) })),
       msttcgp: v(tc, 'MSTTCGP'), nganhang: v(nb, 'TNHang'),
       nmsdt: v(nm, 'SDThoai'), nmcccd: v(nm, 'CCCD'), orderNo: v(tc, 'SoDonHang'),
@@ -301,7 +301,7 @@
     return {
       title: d.thdon || '', stk: [d.nbstkhoan, d.nbtnhang].filter(Boolean).join(' – '), nbsdt: d.nbsdthoai || '', nbemail: d.nbdctdtu || '',
       nmhvt: d.nmtnmua || '', nmstk: [d.nmstkhoan, d.nmtnhang].filter(Boolean).join(' – '),
-      chu: d.tgtttbchu || '', ttcktmai: nz(d.ttcktmai),
+      chu: d.tgtttbchu || '', ttcktmai: nz(d.ttcktmai), tlck: d.tlck ?? '',
       rates: (d.thttltsuat || []).map((x) => ({ tsuat: x.tsuat, thtien: nz(x.thtien), tthue: nz(x.tthue) })), msttcgp: d.msttcgp || '', nganhang: d.nbtnhang || '',
       nmsdt: d.nmsdthoai || '', nmcccd: d.nmcccd || '', orderNo: d.sodonhang || '',
     };
@@ -312,6 +312,29 @@
   const MUTED = '0.35 0.35 0.35', RED = '0.75 0.1 0.1', BLUE = '0.1 0.2 0.55', HEAD_FILL = '0.94 0.94 0.94', LIGHT = '0.75 0.75 0.75';
   const X0 = M + 8, CW = W - 2 * M - 16; // vùng nội dung trong khung
   const rateKey = (t) => String(t || '').trim();
+  function vatSummaryRows(rates) {
+    const keys=['KKKNT','KCT','0%','5%','8%','10%','OTHER'];
+    const labels=['Không kê khai thuế GTGT:','Không chịu thuế GTGT:','Thuế suất 0%:','Thuế suất 5%:','Thuế suất 8%:','Thuế suất 10%:','Thuế suất KHÁC:'];
+    const groups=keys.map(()=>({a:0,t:0,hasA:false,hasT:false,missingA:false,missingT:false,count:0}));
+    const numeric=v=>v!==null&&v!==undefined&&String(v).trim()!==''&&Number.isFinite(Number(v));
+    for(const r of rates){
+      const rate=String(r.tsuat??'').trim().toUpperCase().replace(/\s+/g,'');
+      if(!rate)continue;
+      const normalized=/^(0|5|8|10)(?:[.,]0+)?%?$/.exec(rate);
+      const key=normalized?normalized[1]+'%':rate==='KKKNT'||rate==='KKK'||rate==='KHÔNGKÊKHAITHUẾGTGT'? 'KKKNT':rate==='KCT'||rate==='KHÔNGCHỊUTHUẾGTGT'?'KCT':'OTHER';
+      const g=groups[keys.indexOf(key)];
+      if(!numeric(r.thtien)&&!numeric(r.tthue))continue;
+      g.count++;
+      if(numeric(r.thtien)){g.a+=Number(r.thtien);g.hasA=true}else g.missingA=true;
+      if(numeric(r.tthue)){g.t+=Number(r.tthue);g.hasT=true}
+      else if(!['KKKNT','KCT','0%'].includes(key))g.missingT=true;
+    }
+    return groups.map((g,i)=>{
+      const a=g.hasA&&!g.missingA?g.a:null,t=g.hasT&&!g.missingT?g.t:null;
+      const payment=a!==null&&!g.missingT&&(g.hasT||['KKKNT','KCT','0%'].includes(keys[i]))?a+g.t:null;
+      return [labels[i],a,t,payment];
+    });
+  }
 
 
   // Layer 2: unmodified-color green tick from the user's actual PNG image,
@@ -500,60 +523,83 @@
     }
 
     // --- Phần tổng ---
-    const rates = (x.rates.length ? x.rates : row.rates || []).filter((r) => r.thtien || r.tthue);
     const cthue = h.tgtcthue ?? row.tgtcthue, thue = h.tgtthue ?? row.tgtthue;
     const tong = h.tgtttbso ?? row.tgtttbso;
     const has = (v) => v !== null && v !== undefined && v !== '';
-    // Mỗi dòng: [nhãn, tiền trước thuế, tiền thuế, tiền sau thuế, in đậm].
-    const sums = [];
-    const L = (vn, en, bold) => [{ t: vn + ' ', bold }, { t: '(' + en + ')', italic: true }, { t: ':', bold }];
-    if (vatColumns) {
-      for (const r of rates) {
-        const before = Number(r.thtien), vat = Number(r.tthue || 0);
-        sums.push([L('Tổng tiền chịu thuế suất ' + r.tsuat, 'Amount at VAT rate ' + r.tsuat),
-          fmt(r.thtien, 2), fmt(r.tthue, 2),
-          Number.isFinite(before) && Number.isFinite(vat) ? fmt(before + vat, 2) : '']);
-      }
-      if (has(cthue) || has(thue) || has(tong))
-        sums.push([L('Tổng cộng tiền thanh toán', 'Total payment', true),
-          fmt(cthue, 2), fmt(thue, 2), fmt(tong, 2), true]);
-    } else {
-      // Mẫu hóa đơn bán hàng/MTT không tự chèn hàng thuế GTGT.
-      if (has(tong))
-        sums.push([L('Cộng tiền hàng hóa, dịch vụ', 'Goods and services total', true),
-          fmt(tong, 2), '', '', true]);
-    }
     const chu = x.chu || (has(tong) ? moneyWords(tong, unit) : '');
-    const wordsLines = chu ? doc.wrap(chu, CW - 200, 9.5, 1) : [];
-    const sumH = sums.length * 16 + (chu ? wordsLines.length * 12.5 + 6 : 0);
     const signH = 160;
-
-    // Dòng trống cho kín khung như bản giấy (chỉ khi còn chỗ cho phần tổng + chữ ký trên cùng trang)
-    for (let k = 0; k < 10 && doc.y + 15 + sumH + signH <= BOTTOM; k++) bodyRow([], 15);
-    if (doc.y + sumH + signH > BOTTOM) { doc.line(X0, doc.y, X0 + CW, doc.y); newPage(); }
-    doc.line(X0, doc.y, X0 + CW, doc.y);
-    const amtX = colX[5], amtW = cols[5][2];
-    for (const [label, a, t, payment, bold] of sums) {
-      doc.rect(X0, doc.y, CW, 16);
-      doc.runs(X0 + 4, doc.y + 4, label, { size: vatColumns ? 8.6 : 9.5 });
-      doc.line(amtX, doc.y, amtX, doc.y + 16);
-      doc.text(amtX + 3, doc.y + 4, a, { size: 9, bold, w: amtW - 6, align: 'right' });
-      if (vatColumns) {
-        const vatX = colX[7], grossX = colX[8];
-        doc.line(vatX, doc.y, vatX, doc.y + 16);
-        doc.line(grossX, doc.y, grossX, doc.y + 16);
-        doc.text(vatX + 2, doc.y + 4, t || '', { size: 8.6, bold, w: cols[7][2] - 4, align: 'right' });
-        doc.text(grossX + 2, doc.y + 4, payment || '', { size: 8.6, bold, w: cols[8][2] - 4, align: 'right' });
+    if (vatColumns) {
+      // Exactly eleven rows: discount, four-column header, seven tax groups,
+      // grand total, and the amount in words. Keep issuer totals authoritative.
+      const rates = x.rates.length ? x.rates : row.rates || [];
+      const sums = vatSummaryRows(rates);
+      sums.push(['Tổng cộng:', cthue, thue, tong]);
+      const widths = [CW * 0.25, CW * 0.25, CW * 0.25, CW * 0.25];
+      const xs = widths.map((_,i)=>X0 + i * CW / 4);
+      const rh = 13, headerH = 15;
+      const wordsLabel = 'Số tiền viết bằng chữ: ';
+      const lw = doc.width(wordsLabel, 9);
+      const wordsLines = doc.wrap(chu, CW - lw - 10, 9, 1);
+      const wordsH = Math.max(rh, wordsLines.length * 11 + 5);
+      const sumH = rh * 9 + headerH + wordsH;
+      for (let k=0;k<10&&doc.y+15+sumH+signH<=BOTTOM;k++) bodyRow([],15);
+      if(doc.y+sumH+signH>BOTTOM){doc.line(X0,doc.y,X0+CW,doc.y);newPage();}
+      const fitText=(x0,y,t,w,{bold=false,align='right',size=8.6}={})=>{
+        const measured=doc.width(t,size,bold?1:0);
+        const fontSize=measured>w-6?size*(w-6)/measured:size;
+        doc.text(x0+3,y,t,{size:fontSize,bold,w:w-6,align});
+      };
+      const ck=x.ttcktmai ?? h.ttcktmai ?? row.ttcktmai;
+      const ratio=x.tlck!==''&&x.tlck!=null?x.tlck:h.tlck ?? row.tlck;
+      const ratioText=has(ratio)&&Number.isFinite(Number(String(ratio).replace('%','').trim()))?fmt(String(ratio).replace('%','').trim(),4)+'%':'';
+      doc.rect(X0,doc.y,CW,rh);
+      doc.text(X0+4,doc.y+3,'Tỷ lệ CK:',{size:8.6});
+      fitText(X0+CW/4,doc.y+3,ratioText,CW/4,{bold:true});
+      doc.text(X0+CW/2+4,doc.y+3,'Số tiền chiết khấu:',{size:8.6});
+      fitText(X0+CW*3/4,doc.y+3,has(ck)&&Number(ck)!==0?fmt(ck,2):'',CW/4,{bold:true});
+      doc.y+=rh;
+      ['Tổng hợp','Thành tiền trước thuế GTGT','Tiền thuế GTGT','Cộng tiền thanh toán'].forEach((label,i)=>{
+        doc.rect(xs[i],doc.y,widths[i],headerH,{fill:HEAD_FILL});
+        fitText(xs[i],doc.y+3,label,widths[i],{bold:true,align:'center',size:8.5});
+      });
+      doc.y+=headerH;
+      sums.forEach(([label,a,t,payment],i)=>{
+        const bold=i===sums.length-1;
+        [label,fmt(a,2),fmt(t,2),fmt(payment,2)].forEach((value,j)=>{
+          doc.rect(xs[j],doc.y,widths[j],rh);
+          fitText(xs[j],doc.y+3,value,widths[j],{bold,align:j===0?'left':'right'});
+        });
+        doc.y+=rh;
+      });
+      doc.rect(X0,doc.y,CW,wordsH);
+      doc.text(X0+4,doc.y+3,wordsLabel,{size:9});
+      wordsLines.forEach((t,k)=>doc.text(X0+4+lw,doc.y+3+k*11,t,{size:9,bold:true}));
+      doc.y+=wordsH;
+    } else {
+      // Preserve existing sales / MTT summary.
+      const sums=[];
+      const L=(vn,en,bold)=>[{t:vn+' ',bold},{t:'('+en+')',italic:true},{t:':',bold}];
+      if(has(tong))sums.push([L('Cộng tiền hàng hóa, dịch vụ','Goods and services total',true),fmt(tong,2),'','',true]);
+      const wordsLines=chu?doc.wrap(chu,CW-200,9.5,1):[];
+      const sumH=sums.length*16+(chu?wordsLines.length*12.5+6:0);
+      for(let k=0;k<10&&doc.y+15+sumH+signH<=BOTTOM;k++)bodyRow([],15);
+      if(doc.y+sumH+signH>BOTTOM){doc.line(X0,doc.y,X0+CW,doc.y);newPage();}
+      doc.line(X0,doc.y,X0+CW,doc.y);
+      const amtX=colX[5],amtW=cols[5][2];
+      for(const [label,a,t,payment,bold] of sums){
+        doc.rect(X0,doc.y,CW,16);
+        doc.runs(X0+4,doc.y+4,label,{size:9.5});
+        doc.line(amtX,doc.y,amtX,doc.y+16);
+        doc.text(amtX+3,doc.y+4,a,{size:9,bold,w:amtW-6,align:'right'});
+        doc.y+=16;
       }
-      doc.y += 16;
-    }
-    if (chu) {
-      const rh = wordsLines.length * 12.5 + 6;
-      doc.rect(X0, doc.y, CW, rh);
-      const moneyLabel=vatColumns?[{t:'Tổng số tiền viết bằng chữ'}]:[{t:'Số tiền viết bằng chữ'}];
-      const lw=doc.runs(X0+4,doc.y+4,[...moneyLabel,{t:': '}],{size:9.5});
-      wordsLines.forEach((t, k) => doc.text(X0 + 4 + lw, doc.y + 4 + k * 12.5, t, { size: 9.5, bold: true, italic: false }));
-      doc.y += rh;
+      if(chu){
+        const rh=wordsLines.length*12.5+6;
+        doc.rect(X0,doc.y,CW,rh);
+        const lw=doc.runs(X0+4,doc.y+4,[{t:'Số tiền viết bằng chữ'},{t:': '}],{size:9.5});
+        wordsLines.forEach((t,k)=>doc.text(X0+4+lw,doc.y+4+k*12.5,t,{size:9.5,bold:true,italic:false}));
+        doc.y+=rh;
+      }
     }
     doc.y += 12;
 

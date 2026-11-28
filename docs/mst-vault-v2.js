@@ -68,8 +68,11 @@
   }
   function validateMst(value){const m=mstOf(value);if(!valid.test(m))throw Error('MST không hợp lệ.');return m;}
   async function run(method,args){
+   // Capture the generation before the first await, not after the provider resolves.
+   const e=epoch;
    let ctx;try{ctx=await context();}catch(error){if(method==='unlocked')return {handled:true,value:false};throw error;}
-   const e=epoch,s=await snapshot(ctx,e);if(s===null)return {handled:false};
+   if(e!==epoch)throw Error('Tài khoản AutoTax đã thay đổi.');
+   const s=await snapshot(ctx,e);if(s===null)return {handled:false};
    const finish=value=>({handled:true,value});
    if(method==='unlock'){
     const [user,password]=args;if(user!==ctx.userId||typeof password!=='string'||!password)throw Error('Tài khoản không hợp lệ.');

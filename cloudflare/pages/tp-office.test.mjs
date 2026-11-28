@@ -491,7 +491,7 @@ test('TP restores persisted session before revealing sign-in',()=>{
  const app=read('docs/tp/app.js'),html=read('docs/tp/index.html');
  assert.match(html,/<section id="authPage" class="auth-page" hidden>/);
  assert.doesNotMatch(html,/id="sessionBoot"/);assert.match(app,/auth.getSession\(\)/);assert.match(app,/persistSession:true,autoRefreshToken:true/);assert.match(app,/app.inert=true/);
- assert.match(app,/generation===reloadGeneration/);assert.match(app,/if\(event==='SIGNED_IN'&&session\?\.user\?\.id===state.user\?\.id\)return/);
+ assert.match(app,/generation===reloadGeneration/);assert.match(app,/if\(event==='SIGNED_IN'&&\(session\?\.user\?\.id===state.user\?\.id\|\|bootBusy\)\)return/);
  assert.doesNotMatch(app,/name="tp-contract"|details\.tax-contract/);
  assert.match(app,/sessionStorage.getItem\('tp-office-view:'/);
 });
@@ -543,7 +543,7 @@ test('TP AutoTax-style sidebar uses one controller, icon rail and mobile drawer'
  assert.match(css,/prefers-reduced-motion:reduce/);
 });
 
-test('TP silent restore has no intermediate session screen and keeps authenticated data protected',()=>{
+test('TP restore exposes retry feedback without showing unverified data',()=>{
  const html=read('docs/tp/index.html'),app=read('docs/tp/app.js'),css=read('docs/tp/style.css');
  assert.doesNotMatch(html,/sessionBoot|sessionStatus|sessionRetry|Đang khôi phục phiên đăng nhập/);
  assert.doesNotMatch(app,/sessionBoot|sessionStatus|sessionRetry/);
@@ -551,7 +551,7 @@ test('TP silent restore has no intermediate session screen and keeps authenticat
  assert.match(app,/function showPendingShell\(\)/);
  assert.match(app,/app\.inert=true/);
  assert.match(app,/auth.getSession\(\)/);assert.match(app,/auth.getUser\(\)/);
- assert.match(app,/authRetryTimer=setTimeout\(\(\)=>\{void reload\(\)\},5000\)/);
+ assert.match(app,/bootStatus\('Không tải được dữ liệu\. Kiểm tra mạng và thử lại\.',true\)/);
  assert.match(app,/persistSession:true,autoRefreshToken:true/);
 });
 
@@ -662,7 +662,7 @@ test('TP shared create/edit form and guarded local identity fill',()=>{
  assert.ok(html.indexOf('id="contractCard"')<html.indexOf('id="customerDocuments"'));
  assert.ok(html.indexOf('id="customerDocuments"')<html.indexOf('id="customerInfo"'));
  assert.match(html,/class="field-grid customer-identity-grid">[\s\S]*?name="buyer_name"[\s\S]*?name="phone"[\s\S]*?name="cccd"[\s\S]*?name="mst"/);
- assert.match(app,/\$\('customerDocuments'\)\.open=!record/);
+ assert.match(app,/\$\('customerDocuments'\)\.open=showCustomer&&!record/);
  assert.match(app,/name\.value===oldName/);
  assert.match(app,/number\.value===oldNumber/);
  assert.match(app,/recordOcrController\?\.abort/);
@@ -749,7 +749,7 @@ test('TP customer header has four desktop groups and three mobile rows',()=>{
  assert.match(css,/\.tax-pdf-links button:nth-child\(2\)\{grid-column:4;grid-row:2\}/);
  assert.match(css,/\.tax-edit-links button:nth-child\(2\)\{grid-column:2\/4;grid-row:3/);
  assert.match(html,/id="closeRecord" aria-label="Đóng">Đóng/);
- assert.match(app,/customerDocuments'\)\.hidden=Boolean\(record&&!customerOnly\)/);
+ assert.match(app,/customerDocuments'\)\.hidden=!showCustomer/);
  assert.match(app,/if\(contractOnly\)\{for\(const k of \['mst','phone','cccd','buyer_name','notes'\]\)delete payload\[k\]\}/);
 });
 test('TP school workspace supports ordered multiple pages and private preview',()=>{
@@ -763,4 +763,31 @@ test('TP school workspace supports ordered multiple pages and private preview',(
  assert.match(pdf,/documents\.getSchoolPdf/);
  assert.match(pdf,/a\.download=pdfFileName\(name,kind\)/);
  assert.match(api,/school_has_teachers/);
+});
+
+test('TP customer-only creation is separate from real packages',()=>{
+ const app=read('docs/tp/app.js'),sql=read('supabase/tp/20261128104856_tp_customer_only_records.sql');
+ assert.match(app,/function openRecord\(id,\{customerOnly=!id,packageFor=null\}=\{\}\)/);
+ assert.match(app,/contractCard'\)\.hidden=showCustomer/);
+ assert.match(app,/product:null,duration_years:null,invoice_quantity:null,amount:0,paid_amount:0/);
+ assert.match(app,/shown\.filter\(r=>r\.product\)\.map\(contractMarkup\)/);
+ assert.match(app,/openRecord\(null,\{packageFor:r\}\)/);
+ assert.match(sql,/product drop not null/);
+ assert.match(sql,/amount=0 and paid_amount=0 and handed_amount=0/);
+});
+test('TP startup has a bounded connection and visible retry screen',()=>{
+ const app=read('docs/tp/app.js'),html=read('docs/tp/index.html'),boot=read('docs/tp/boot.js');
+ assert.match(html,/id="tpBootRetry"/);
+ assert.match(boot,/import\('\/tp\/app.js\?v=mobile36'\)/);
+ assert.match(app,/if\(!state.user&&bootBusy\)return/);
+ assert.match(app,/bounded\(state.db.auth.getSession\(\)\)/);
+ assert.match(app,/const \[adminRes,memberRes\]=await Promise.all/);
+});
+test('TP school pages have the shared OpenCV editor and recoverable originals',()=>{
+ const pdf=read('docs/tp/school-pdf.js');
+ assert.match(pdf,/btn\('OpenCV','btn sm'\)/);
+ assert.match(pdf,/await cropDocument\(image,'gpkd'/);
+ assert.match(pdf,/await autoCropDocument\(file,'gpkd'/);
+ assert.match(pdf,/original:p.original\|\|p/);
+ assert.match(pdf,/PDF đã ký số/);
 });

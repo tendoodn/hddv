@@ -330,42 +330,96 @@
   const formatBytes = bytes => bytes >= 1e9 ? amount.format(bytes / 1e9) + ' GB' :
     bytes >= 1e6 ? amount.format(bytes / 1e6) + ' MB' :
     bytes >= 1e3 ? amount.format(bytes / 1e3) + ' KB' : amount.format(bytes) + ' B';
+  // Per-account usage cache (5 min) shared by the MST list label and the usage popup.
+  const usageCache = new Map(), USAGE_TTL = 5 * 60000;
+  const usageKey = (userId, mst) => userId + '|' + mst;
+  const appScope = () => window.WebInvoiceApp?.getCloudScope?.() || null;
+  const appSession = async () => (await window.WebInvoiceApp.getClient().auth.getSession()).data?.session;
+  function peekUsage(mst) {
+    const userId = appScope()?.userId;
+    const hit = userId && usageCache.get(usageKey(userId, mst));
+    return hit && Date.now() - hit.at < USAGE_TTL ? hit.data : null;
+  }
+  let usageQueue = Promise.resolve();
+  function requestUsage(msts) {
+    const userId = appScope()?.userId;
+    if (!userId || !window.WebInvoiceApp?.getClient) return usageQueue;
+    const wanted = [...new Set(msts)].filter(mst => mstPattern.test(mst) && !peekUsage(mst));
+    if (!wanted.length) return usageQueue;
+    usageQueue = usageQueue.then(async () => {
+      let changed = false;
+      for (const mst of wanted) {
+        if (appScope()?.userId !== userId || peekUsage(mst)) continue;
+        try {
+          const data = await usage({userId, mst}, () => appScope()?.userId === userId, appSession);
+          usageCache.set(usageKey(userId, mst), {at: Date.now(), data});
+          changed = true;
+        } catch { /* label keeps the entitlement text */ }
+      }
+      if (changed) document.dispatchEvent(new CustomEvent('autotax-cloud-status'));
+    });
+    return usageQueue;
+  }
   let usageRequest = 0;
-  function openUsage() {
+  // openUsage() = current MST; openUsage(msts) = whole account (owner 28/11/2026: Cloud is per account).
+  function openUsage(msts) {
     const app = window.WebInvoiceApp;
     const dialog = document.getElementById('autotaxCloudUsageDialog');
     if (!app?.getCloudScope || !dialog?.showModal) return false;
     const scope = app.getCloudScope();
     if (!scope) return false;
+    const account = Array.isArray(msts);
+    const list = account ? [...new Set(msts)].filter(mst => mstPattern.test(mst)) : [scope.mst];
     const mstLabel = document.getElementById('autotaxCloudUsageMst');
     const meter = document.getElementById('autotaxCloudUsageMeter');
     const status = document.getElementById('autotaxCloudUsageStatus');
+    const rowsBox = document.getElementById('autotaxCloudUsageRows');
     const requestId = ++usageRequest;
     meter.hidden = true;
-    mstLabel.textContent = scope.mst ? 'MST ' + scope.mst : '';
-    status.textContent = scope.userId ? 'Đang kiểm tra dung lượng…' : 'Đăng nhập để xem dung lượng Cloud.';
+    if (rowsBox) { rowsBox.replaceChildren(); rowsBox.hidden = !account; }
+    mstLabel.textContent = account ? 'Tài khoản · ' + list.length + ' MST có Cloud' : (scope.mst ? 'MST ' + scope.mst : '');
+    status.textContent = !scope.userId ? 'Đăng nhập để xem dung lượng Cloud.' :
+      list.length ? 'Đang kiểm tra dung lượng…' : 'Chưa có MST nào đang dùng Cloud.';
     if (!dialog.open) dialog.showModal();
-    if (!scope.userId) return true;
-    const current = () => {
-      const active = app.getCloudScope();
-      return dialog.open && requestId === usageRequest &&
-        active?.userId === scope.userId && active.mst === scope.mst;
-    };
-    const getSession = async () => (await app.getClient().auth.getSession()).data?.session;
-    void usage(scope, current, getSession).then(({allocatedBytes, limitBytes, warning}) => {
-      if (!current()) return;
-      if (limitBytes > 0) {
-        meter.max = limitBytes;
-        meter.value = allocatedBytes;
-        meter.hidden = false;
+    if (!scope.userId || !list.length) return true;
+    const current = () => dialog.open && requestId === usageRequest && app.getCloudScope()?.userId === scope.userId &&
+      (account || app.getCloudScope()?.mst === scope.mst);
+    void (async () => {
+      const results = [];
+      for (const mst of list) {
+        if (!current()) return;
+        try {
+          const data = peekUsage(mst) || await usage({userId: scope.userId, mst}, current, appSession);
+          usageCache.set(usageKey(scope.userId, mst), {at: Date.now(), data});
+          results.push({mst, data});
+        } catch (cause) {
+          results.push({mst, error: cause?.xmlState ? cause.message : 'Chưa đọc được'});
+        }
       }
-      status.textContent = 'Đã dùng ' + formatBytes(allocatedBytes) + ' / ' + formatBytes(limitBytes) +
-        (warning ? ' · Dung lượng gần đầy.' : '');
-    }, cause => {
-      if (current()) status.textContent = cause.xmlState ? cause.message : 'Chưa đọc được dung lượng Cloud. Vui lòng thử lại.';
-    });
+      if (!current()) return;
+      const ok = results.filter(r => r.data);
+      if (!ok.length) { status.textContent = results[0]?.error || 'Chưa đọc được dung lượng Cloud. Vui lòng thử lại.'; return; }
+      const used = ok.reduce((n, r) => n + r.data.allocatedBytes, 0);
+      // Package size: the storage limit the Worker reports (1 GB today; larger plans later).
+      const limit = Math.max(...ok.map(r => r.data.limitBytes));
+      if (limit > 0) { meter.max = limit; meter.value = Math.min(used, limit); meter.hidden = false; }
+      status.textContent = (account ? 'Tổng đã dùng ' : 'Đã dùng ') + formatBytes(used) + ' / ' + formatBytes(limit) +
+        ' (gói Cloud)' + (used >= limit * 0.9 ? ' · Dung lượng gần đầy.' : '');
+      if (account && rowsBox) {
+        for (const r of results) {
+          const line = document.createElement('div');
+          line.className = 'at-cloud-usage-row';
+          const id = document.createElement('span'), value = document.createElement('span');
+          id.textContent = r.mst;
+          value.textContent = r.data ? formatBytes(r.data.allocatedBytes) : r.error;
+          line.append(id, value);
+          rowsBox.append(line);
+        }
+      }
+      document.dispatchEvent(new CustomEvent('autotax-cloud-status'));
+    })();
     return true;
   }
   const identity = (scope, row) => JSON.stringify(invoiceKey(row, scope.mst));
-  window.AutoTaxCloudXml = Object.freeze({identity, restore, upload, replace, recover, catalog, putMeta, usage, openUsage, neverEnrolled});
+  window.AutoTaxCloudXml = Object.freeze({identity, restore, upload, replace, recover, catalog, putMeta, usage, openUsage, peekUsage, requestUsage, formatBytes, neverEnrolled});
 })();

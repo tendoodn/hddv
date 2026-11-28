@@ -135,7 +135,12 @@ function cloudLabel(profile){
    const day=Number.isSafeInteger(status.deleteAt)?new Intl.DateTimeFormat('vi-VN',{day:'2-digit',month:'2-digit',year:'numeric',timeZone:'Asia/Ho_Chi_Minh'}).format(status.deleteAt):'';
    return ['Đã huỷ quyền: tự xoá Cloud'+(day?' ngày '+day:' sau 7 ngày')+' (cấp lại để giữ)','grace'];
   }
-  case 'active':return ['Có quyền Cloud'+(until?' đến '+until:''),'synced'];
+  case 'active':{
+   // Owner 28/11: with Cloud, show the storage already used instead of the expiry date.
+   const cloudXml=globalThis.AutoTaxCloudXml,used=cloudXml?.peekUsage?.(profile.mst);
+   if(used&&cloudXml.formatBytes)return ['Cloud: đã dùng '+cloudXml.formatBytes(used.allocatedBytes),'synced'];
+   return ['Có quyền Cloud'+(until?' đến '+until:''),'synced'];
+  }
   case 'expired':return ['Cloud đã hết hạn'+(until?' ('+until+')':''),'grace'];
   case 'revoked':return ['Quyền Cloud đã bị thu hồi','grace'];
   case 'ineligible':return ['Có gói Cloud, cần cấp quyền gói MST','unsynced'];
@@ -153,6 +158,12 @@ function measureCloudListNames(){
   inner.style.setProperty('--at-mst-duration',Math.max(5,travel/24+2)+'s');
   inner.classList.toggle('at-query-scroll',travel>1&&clip.clientWidth>0);
  }
+}
+let filterTyped=false;
+function guardMstFilter(){
+ const f=$('atMstFilter');if(!f)return;
+ filterTyped=false;f.value='';f.setAttribute('readonly','');
+ setTimeout(()=>{if(!filterTyped&&f.value){f.value='';page=1;renderList()}},500);
 }
 function renderList(){
  const q=$('atMstFilter').value.trim().toLocaleLowerCase('vi-VN');
@@ -178,13 +189,16 @@ function renderList(){
  }
  if(!filtered.length){const t=document.createElement('p');t.textContent='Không có hồ sơ MST.';target.append(t)}
  // Only the visible personal rows are checked (max 10 per page, cached 5 minutes).
- window.AutoTaxCloudStatus?.request(filtered.slice((page-1)*10,page*10).filter(p=>!borrowed(p)).map(p=>p.mst));
+ const visible=filtered.slice((page-1)*10,page*10).filter(p=>!borrowed(p)).map(p=>p.mst);
+ window.AutoTaxCloudStatus?.request(visible);
+ const activeCloud=visible.filter(mst=>window.AutoTaxCloudStatus?.peek?.(mst)?.state==='active');
+ if(activeCloud.length)window.AutoTaxCloudXml?.requestUsage?.(activeCloud);
  requestAnimationFrame(measureCloudListNames);
  $('atMstPage').textContent=page+' / '+pages;$('atMstPrev').disabled=page===1;$('atMstNext').disabled=page===pages;
 }
 function manage(){
  if(!owner()||$('atMstEdit').open||$('atMstDelete').open)return;
- page=1;$('atMstFilter').value='';status('atMstListStatus','');renderList();
+ page=1;guardMstFilter();status('atMstListStatus','');renderList();
  if(!$('atMstList').open)$('atMstList').showModal();
 }
 function choose(mst){
@@ -418,6 +432,12 @@ function init(){
  mstDialogs=createMstDialogFlow($('atMstList'),[$('atMstEdit'),$('atMstDelete'),$('atMstQuick')].filter(Boolean),owner,renderList);
  if($('atMstQuick')){
   $('atMstQuickOpen').addEventListener('click',()=>void openQuick());
+  // Account-wide Cloud usage (all personal MSTs with an active Cloud right).
+  $('atCloudUsageOpen')?.addEventListener('click',async()=>{
+   const msts=profiles().filter(p=>!borrowed(p)).map(p=>p.mst);
+   await window.AutoTaxCloudStatus?.request?.(msts);await window.AutoTaxCloudStatus?.request?.(msts);
+   window.AutoTaxCloudXml?.openUsage?.(msts.filter(mst=>window.AutoTaxCloudStatus?.peek?.(mst)?.state==='active'));
+  });
   $('atMstQuickClose').addEventListener('click',()=>{if(!quickBusy)$('atMstQuick').close()});
   $('atMstQuickTemplate').addEventListener('click',downloadQuickTemplate);
   $('atMstQuickImport').addEventListener('click',()=>void importQuick());
@@ -427,7 +447,14 @@ function init(){
  for(const b of document.querySelectorAll('[data-at-close]'))b.addEventListener('click',()=>{const d=$(b.dataset.atClose);if(!working)d.close()});
  $('atSelectedMst').addEventListener('click',manage);$('atManageMst').addEventListener('click',manage);
  $('atDeleteMst').addEventListener('click',()=>openDelete(profiles().find(p=>p.mst===active())));
- $('atMstFilter').addEventListener('input',()=>{page=1;renderList()});
+ // Owner 28/11: browsers autofill the AutoTax login name into this search box. Only text the
+ // user actually types/pastes is accepted; autofill (an input event with no typing) is cleared.
+ {const f=$('atMstFilter');
+  const unlock=()=>f.removeAttribute('readonly');
+  const typed=()=>{filterTyped=true};
+  f.addEventListener('focus',unlock);f.addEventListener('pointerdown',unlock);
+  f.addEventListener('keydown',typed);f.addEventListener('beforeinput',typed);f.addEventListener('paste',typed);
+  f.addEventListener('input',()=>{if(!filterTyped&&f.value){f.value='';}page=1;renderList()});}
  $('atMstPrev').addEventListener('click',()=>{page--;renderList()});$('atMstNext').addEventListener('click',()=>{page++;renderList()});
  $('atMstAdd').addEventListener('click',()=>openEdit());$('atMstEditForm').addEventListener('submit',saveEdit);
  $('autotaxTaxCredentialSilo')?.addEventListener('submit',e=>e.preventDefault());

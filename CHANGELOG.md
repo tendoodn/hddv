@@ -2,6 +2,15 @@
 
 Ghi theo phiên phát triển, mới nhất ở trên. Mỗi mục ghi commit đã kiểm thử trên remote.
 
+## 2026-11-28 07:15 — Dung lượng Cloud trong danh sách MST (Claude)
+
+- Popup "Dung lượng lưu trữ đám mây" dùng chung khung với popup Danh sách MST (tiêu đề + nút Đóng).
+- Nút "Kiểm tra dung lượng" cạnh "Tạo nhanh hồ sơ": tổng đã dùng của mọi MST có Cloud / dung lượng gói (Worker báo, hiện 1 GB) + từng MST.
+- Nhãn Cloud trong danh sách MST: "Cloud: đã dùng xx KB/MB" thay cho "Có quyền Cloud đến …" (bộ nhớ đệm 5 phút; chưa đọc được thì giữ nhãn cũ).
+- Ô "Tìm nhanh MST hoặc tên" chặn trình duyệt tự điền tên tài khoản (readonly đến khi chạm, chỉ nhận chữ người dùng gõ/dán).
+- Lưu ý: giới hạn 1 GB hiện đặt theo từng MST ở Worker (cap_bytes mỗi vault); popup hiển thị tổng tài khoản so với 1 GB.
+- Kiểm thử: E2E `tools/qa/cloud-usage-e2e.mjs` (nhãn 11,41 KB, popup tổng 11,41 KB / 1 GB, tự điền bị xoá, gõ tay giữ nguyên, nút Đóng; desktop + 390 px); 132/132. Cache `20261128-cloudusage`, SW v269/v262.
+
 ## 2026-11-28 07:00 — "Chọn" quét nhanh danh sách cổng Thuế + tag đỏ (Claude)
 
 - Theo chủ dự án: bấm "Chọn" → hiện ngay hóa đơn đã lưu (máy/Cloud), rồi quét nhanh **chỉ danh sách** trên cổng Thuế (tối đa 20 giây, không tải XML/chi tiết, không trừ lượt). Hóa đơn chưa lưu chỉ hiện ký hiệu + số, ô người bán "HĐ mới chưa đồng bộ từ TCT. Bấm Tra Cứu để tải lại" và tag đỏ "HĐ lỗi, tải lại" (bấm = Tra cứu cả kỳ). Các ô khác "—".

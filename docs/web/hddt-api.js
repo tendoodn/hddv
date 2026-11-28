@@ -921,16 +921,51 @@
         xmlFields:xmlFallback.xmlFields}:{})};
   }
 
-  // QA13 remote engine; Web callers own the entitlement, quota, IndexedDB and Cloud generation fences.
-  // Do not install an additional cache writer or read outside those fences.
+  // QA13 detail reader: check both sessions, then prefer the verified local original.
+  // Web's existing caller owns persistence and Cloud revision fences.
   async function fetchInvoice(row, shouldStop = () => false, onWait, options = {}) {
+    const platform=window.AutoTaxQA13Platform;
+    const {scope=platform?.scope(), metadataOnly=false, requireXml=false, requireHtml=false,
+      cacheOnly=false, cachePolicy='network-only', onSource, onXmlTrace, localXml:providedLocal=null, localScope=scope}=options;
+    const cache=window.AutoTaxInvoiceCache;
+    const owner=String(scope?.mst||'').replace(/-/g,'');
     const taxToken=token();
-    const stop=()=>shouldStop()||token()!==taxToken;
-    if(stop())throw new Error(STOPPED);
-    if(!taxToken)throw new HttpError('Chưa đăng nhập hoadondientu – hãy đăng nhập rồi bấm ↻',401);
-    const result=await fetchInvoiceRemote(row,stop,onWait,options);
-    if(stop())throw new Error(STOPPED);
-    return result;
+    const stop=()=>shouldStop()||token()!==taxToken||!platform?.current(scope);
+    const check=async()=>{
+      if(stop())throw Error(STOPPED);
+      const session=await platform.session();
+      const info=tokenInfo();
+      if(!scope?.userId||session?.user?.id!==scope.userId||!session?.access_token||
+         !taxToken||token()!==taxToken||!info||!Number.isFinite(info.exp)||info.exp<=Date.now()||
+         String(info.mst||'').replace(/-/g,'')!==owner)
+        throw new HttpError('Phiên AutoTax/MST đã thay đổi hoặc hết hạn. Hãy quét lại.',401);
+      if(stop())throw Error(STOPPED);
+    };
+    await check();
+    let localXml=providedLocal;
+    if((cachePolicy==='local-first'||cacheOnly)&&!providedLocal){
+      const lookup=await cache?.lookupXml?.(scope,row);
+      await check();
+      if(lookup?.state==='ambiguous')throw Object.assign(Error('Có nhiều bản XML cục bộ cho cùng hóa đơn.'),{xmlState:'local_ambiguous'});
+      const cached=lookup?.state==='found'?lookup.detail:await cache?.get?.(scope,row);
+      await check();
+      const signed=cached?.xml instanceof Uint8Array&&cached.xml.length>0;
+      const sufficient=cached&&!cached.error&&cached.head&&
+        (!signed||window.AutoTaxManualXml?.matches(scope,row,cached.head))&&
+        (!requireXml||Number(row.ttxly)===6||signed)&&
+        (!requireHtml||Object.keys(cached.files||{}).some(n=>/\.html?$/i.test(n)))&&
+        (metadataOnly||cached.lines?.length>0);
+      if(sufficient){onSource?.('local');return cached;}
+      if(cacheOnly)return null;
+      if(signed&&!requireHtml&&window.AutoTaxManualXml?.matches(scope,row,cached.head))localXml=cached;
+    }
+    if(cacheOnly)return null;
+    const started=Date.now();
+    try{
+      const result=await fetchInvoiceRemote(row,stop,onWait,{metadataOnly,localXml,localScope,onXmlTrace});
+      await check();
+      return result;
+    }finally{onSource?.('tax',Date.now()-started);}
   }
 
   // Hóa đơn gốc có thể thuộc hình thức khác với HĐ thay thế/điều chỉnh.

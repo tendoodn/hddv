@@ -221,6 +221,13 @@ const busyState=(value,keepLog=false,success=false)=>{busy=!!value;refreshXmlDia
   for(const id of ['exportAllZip','exportExcel','exportExcelExpense','exportExcelFull','exportXml','exportHtml','exportPdf','resyncInvoices','exportPdfXmlPairs'])if($(id))$(id).disabled=!!value;};
 const govSession={get token(){return govtToken}};
 window.WebTaxState=govSession;
+// QA13 platform: use the existing Web session only; no Chrome storage or new credentials.
+window.AutoTaxQA13Platform=Object.freeze({
+ scope:()=>localSearchScope(currentSearchMst()||govtMst),
+ current:scope=>!!scope?.userId&&account?.id===scope.userId&&!!scope.mst&&
+  normalizedMst(currentSearchMst()||govtMst)===scope.mst&&govtMst===scope.mst,
+ session:async()=>(await client.auth.getSession()).data?.session||null
+});
 const showGatewayHelp=visible=>{$('gdtConnectionHelp').hidden=!visible;};
 function resetCaptchaImage(){
  if(captchaUrl){URL.revokeObjectURL(captchaUrl);captchaUrl='';}
@@ -1393,13 +1400,22 @@ function syncCloudXml(cloud,scope,row,epoch,current,checkEnrollment,trace=()=>{}
      neverEnrolled=true;
      restored=null;
     }else{
-     // A transient Cloud outage can use a verified local original.
+     // QA13 retrieval is independent from a transient Cloud connection failure.
+     // Never bypass Cloud denial/integrity/conflict, and never write a new Cloud/local
+     // revision when the Cloud checkpoint could not be verified.
      if(error.xmlState!=='cloud_unavailable'||(error.status&&error.status<500))throw error;
-     const local=await cache?.getXml?.(scope,row,legacyXmlLookup);
+     const local=await cache?.lookupXml?.(scope,row,legacyXmlLookup);
      if(!current())return null;
-     if(!validOriginalXml(local))throw error;
-     trace('local_hit');
-     return {detail:local,saved:true,fromLocalFallback:true};
+     if(local?.state==='found'&&validOriginalXml(local.detail)){
+      trace('local_hit');
+      return {detail:local.detail,saved:true,fromLocalFallback:true};
+     }
+     if(local?.state!=='missing'||!taxCurrent())throw error;
+     trace('local_miss');trace('tax_requested');
+     const detail=await HDDT.fetchInvoice(row,()=>!taxCurrent(),undefined,{scope,metadataOnly,requireXml:true,onXmlTrace:trace});
+     if(!taxCurrent())return null;
+     if(!validOriginalXml(detail)||!window.AutoTaxManualXml?.matches(scope,row,detail.head))throw error;
+     return {detail,saved:false,cloudUnsynced:true,readOnlyTaxFallback:true};
     }
    }
    if(!current())return null;
@@ -1526,7 +1542,8 @@ async function primeInvoiceXml(items,scope,{force=false,query=null}={}){
     if(replaced)synced={...synced,detail:replaced,saved:true};
    }
    if(!synced)trace('tax_requested');
-   const fresh=synced?synced.detail:await HDDT.fetchInvoice(row,()=>!current(),undefined,{metadataOnly:true,onXmlTrace:trace});
+   const fresh=synced?synced.detail:await HDDT.fetchInvoice(row,()=>!current(),undefined,{
+    scope,metadataOnly:true,requireXml:true,cachePolicy:force?'network-only':'local-first',onXmlTrace:trace});
    if(!current())return;
    if(synced?.fromLocalFallback){
     if(force)throw Object.assign(Error('Chưa kết nối được Cloud để đồng bộ lại XML.'),{xmlState:'cloud_unavailable'});
@@ -1598,14 +1615,15 @@ async function loadDetails(scopeRows=rows,{quiet=false,retryIncomplete=false,inc
       };
       const readCloud=async()=>{
        const result=await syncCloudXml(cloud,scope,row,epoch,current,checkEnrollment,undefined,{metadataOnly:true});
-       return enrich(result?.detail,!result?.fromLocalFallback);
+       return enrich(result?.detail,!result?.fromLocalFallback&&!result?.readOnlyTaxFallback);
       };
       if(canUseCloud&&cloudFirst)return readCloud();
       const cached=canUseCloud?await cache?.getXml?.(scope,row,legacyXmlLookup):await cache?.get(scope,row);
       if(!current())return null;
       if(cached&&(validOriginalXml(cached)||(!requireXml&&!canUseCloud&&!(retryIncomplete&&Number(row.tgtcthue||0)>0&&!cached.lines?.length))))return enrich(cached);
       if(canUseCloud)return readCloud();
-      const fresh=await HDDT.fetchInvoice(row,()=>!current(),undefined,{metadataOnly:requireXml});
+      const fresh=await HDDT.fetchInvoice(row,()=>!current(),undefined,{scope,metadataOnly:requireXml,requireXml,
+        cachePolicy:retryIncomplete?'network-only':'local-first'});
       if(!current())return null;
       if(!isTracuuOnly())try{await cache?.put(scope,row,fresh);}catch{}
       return current()?fresh:null;

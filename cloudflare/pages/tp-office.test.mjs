@@ -322,7 +322,11 @@ test('PDF nhanh is generated from /pdf with local libraries and the TP add-on', 
  assert.doesNotMatch(html,/<script>(?!<\/script>)|\son(click|change|input)="/,'no inline script or handler (CSP)');
  assert.doesNotMatch(html+files['app.js'],/https?:\/\/(?!www\.w3)/,'no CDN');
  assert.match(files['app.js'],/PDFLIB_URL='\/tp\/vendor\/pdf-lib-1\.17\.1\/pdf-lib\.min\.js'/);
- assert.match(files['app.js'],/let SIGN=TP_NO_SIGN;/,'no shared signature: the member\'s own one only');
+ assert.match(files['app.js'],/let SIGN=PUBLIC_PDF_SIGN;/,'public PDF default signature');
+ assert.match(files['tp-embedded.mjs'],/let SIGN=TP_NO_SIGN;/,'TP uses member signature only');
+ assert.doesNotMatch(files['tp-embedded.mjs'],/PUBLIC_PDF_SIGN/);
+ assert.match(addon['opencv-addon.js'],/await autoCropDocument\(input/);
+ assert.doesNotMatch(addon['opencv-addon.js'],/localStorage|auth-token|Đăng nhập TP Office/);
  assert.match(files['app.js'],/blob\.size<=TP_PDF_BUDGET/);
  assert.ok(html.indexOf('prelude.js')<html.indexOf('jszip.js')&&html.indexOf('app.js')<html.indexOf('opencv-addon.js'));
  // The /pdf code itself is otherwise unchanged.
@@ -612,7 +616,7 @@ test('TP native PDF artifacts are served by both TP builds',()=>{
  const worker=read('cloudflare/tp-standalone/build.mjs'),pages=read('cloudflare/pages/build.mjs'),settings=read('docs/tp/settings.js');
  assert.match(worker,/name\.startsWith\('tp-embedded'\) \? tp : pdfNhanh/);
  assert.match(pages,/name\.startsWith\('tp-embedded'\)\?join\(OUTPUT,'tp'\):dir/);
- assert.match(settings,/import\('\/tp\/tp-embedded\.mjs\?v=ocr31'\)/);
+ assert.match(settings,/import\('/tp/tp-embedded\.mjs\?v=mysign33'\)/);
 });
 
 test('PDF nhanh QR names use both faces and original pixels, with guarded filename updates',()=>{

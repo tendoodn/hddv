@@ -1,5 +1,5 @@
-import {MYSIGN_FILES} from '/tp/documents.js?v=mysign33';
-import {autoCropDocument} from '/tp/comparison.js?v=mysign33';
+import {MYSIGN_FILES} from '/tp/documents.js?v=mysign34';
+import {autoCropDocument} from '/tp/comparison.js?v=mysign34';
 import {recognizeCccdName,foldName} from '/tp/cccd-name-ocr.js?v=ocr31';
 import {createScanner} from '/tp/opencv-scanner.js?v=record29';
 

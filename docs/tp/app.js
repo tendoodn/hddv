@@ -34,7 +34,7 @@ function packageName(r){return r.product==='sinvoice'?V(r.invoice_quantity)+' t�
 function pill(r){return r.status==='connected'?'<span class="pill done">Đã đấu nối</span>':'<span class="pill wait">Chờ đấu nối</span>'}
 function service(r){return '<span class="service '+E(r.product)+'">'+E(services[r.product]||r.product)+'</span>'}
 async function request(fn){try{const result=await fn();if(result?.error)throw result.error;return result}catch(error){fail(error);return null}}
-function showAuth(){clearTimeout(authRetryTimer);if(sidebarMedia.matches)setSidebarExpanded(false,{remember:false});reloadGeneration++;$('appPage').classList.remove('is-auth-pending');$('appPage').inert=false;if($('recordDialog').open)$('recordDialog').close();resetCustomerLookup();profile.reset();state.user=null;state.member=null;state.group=null;state.admin=false;state.canCreateGroup=false;state.records=[];state.members=[];state.invites=[];state.handover=null;state.handoverHistory=[];state.handoverAvailable=[];if($('moneyDialog').open)$('moneyDialog').close();$('pageHead').replaceChildren();$('pageBody').replaceChildren();for(const id of ['userEmail','mobileUserEmail','roleTag'])$(id).textContent='';$('authPage').hidden=false;$('appPage').hidden=true}
+function showAuth(){clearTimeout(authRetryTimer);if(sidebarMedia.matches)setSidebarExpanded(false,{remember:false});reloadGeneration++;$('appPage').classList.remove('is-auth-pending');$('appPage').inert=false;if($('recordDialog').open)$('recordDialog').close();resetCustomerLookup();profile.reset();mySign.close();state.user=null;state.member=null;state.group=null;state.admin=false;state.canCreateGroup=false;state.records=[];state.members=[];state.invites=[];state.handover=null;state.handoverHistory=[];state.handoverAvailable=[];if($('moneyDialog').open)$('moneyDialog').close();$('pageHead').replaceChildren();$('pageBody').replaceChildren();for(const id of ['userEmail','mobileUserEmail','roleTag'])$(id).textContent='';$('authPage').hidden=false;$('appPage').hidden=true}
 function showApp(){clearTimeout(authRetryTimer);$('appPage').classList.remove('is-auth-pending');$('appPage').inert=false;$('authPage').hidden=true;$('appPage').hidden=false;$('userEmail').textContent=state.user?.email||'';$('mobileUserEmail').textContent=state.user?.email||'';$('roleTag').textContent=isAdmin()?'Admin':isLeader()?'Trưởng nhóm':state.member?'Cộng tác viên':'Chưa có nhóm'}
 function showPendingShell(){
  if(state.user||!$('authPage').hidden)return;
@@ -251,7 +251,7 @@ function render(){
  profile.onView(state.view);
  if(state.view==='handover'&&state.collectionsReady)void loadHandover();
 }
-function switchView(view){if(!pages[view]||(!state.member&&view!=='team'))return;state.view=view;try{if(state.user)sessionStorage.setItem('tp-office-view:'+state.user.id,view)}catch{}render()}
+function switchView(view){if(!pages[view]||(!state.member&&view!=='team'))return;if(state.view==='mysign'&&view!=='mysign')mySign.close();state.view=view;try{if(state.user)sessionStorage.setItem('tp-office-view:'+state.user.id,view)}catch{}render()}
 // Read selected CCCD files locally; no changes to images and no automatic database write.
 let recordOcrController=null,recordOcrTimer=null,recordOcrBusy=false;
 const recordFaces=()=>['cccd_front_file','cccd_back_file'].map(n=>$('recordForm').elements.namedItem(n).files[0]||null);
@@ -398,6 +398,7 @@ function openRecord(id,{customerOnly=false}={}){
  if(id&&!record)return;
  if(record&&!isEditable(record))return toast('Hồ sơ đã được đấu nối. CTV không được phép chỉnh sửa.',true);
  const f=$('recordForm');f.reset();resetCustomerLookup();$('customerInfo').open=!record||customerOnly;$('customerDocuments').open=!record;$('customerDocuments').hidden=Boolean(record&&!customerOnly);$('customerInfo').hidden=Boolean(record&&!customerOnly);$('recordDialog').dataset.mode=customerOnly?'customer':record?'contract':'new';$('contractCard').hidden=customerOnly;$('contractFields').hidden=customerOnly;$('customerLookup').hidden=Boolean(record);$('saveRecord').disabled=false;
+ for(const section of [$('customerInfo'),$('customerDocuments')])for(const input of section.querySelectorAll('input,select,textarea'))input.disabled=Boolean(record&&!customerOnly);
  const fields=['record_id','product','mst','phone','cccd','buyer_name','duration_years','invoice_quantity','amount','paid_amount','connected_at','notes'];
  for(const k of fields){const node=f.elements.namedItem(k);if(!node)continue;node.value=record?(k==='record_id'?record.id:record[k]??''):(k==='record_id'?'':k==='paid_amount'?'0':k==='product'?'tendoo':k==='duration_years'?'1':'')}
  if(!record){f.elements.namedItem('invoice_quantity').value='300'}
@@ -445,9 +446,9 @@ async function saveRecord(ev){
   invoice_quantity:get('product')==='sinvoice'?Number(get('invoice_quantity')):null,
   amount,notes:get('notes')||null
  };
- if(!payload.mst&&!payload.cccd){$('customerInfo').open=true;return toast('Nhập ít nhất một mã: MST hoặc CCCD.',true)}
- if(payload.mst&&!validMst(payload.mst)){$('customerInfo').open=true;return toast('MST/số định danh phải gồm 10, 12 hoặc 13 chữ số.',true)}
- if(payload.cccd&&!validCccd(payload.cccd)){$('customerInfo').open=true;return toast('CCCD phải có đúng 12 chữ số.',true)}
+ if(!contractOnly&&!payload.mst&&!payload.cccd){$('customerInfo').open=true;return toast('Nhập ít nhất một mã: MST hoặc CCCD.',true)}
+ if(!contractOnly&&payload.mst&&!validMst(payload.mst)){$('customerInfo').open=true;return toast('MST/số định danh phải gồm 10, 12 hoặc 13 chữ số.',true)}
+ if(!contractOnly&&payload.cccd&&!validCccd(payload.cccd)){$('customerInfo').open=true;return toast('CCCD phải có đúng 12 chữ số.',true)}
  if(reuseCustomer&&((reuseCustomer.mst||null)!==payload.mst||(reuseCustomer.cccd||null)!==payload.cccd)){
   clearCustomerReuse();return toast('Mã định danh đã đổi. Vui lòng kiểm tra lại giấy tờ trước khi lưu.',true);
  }

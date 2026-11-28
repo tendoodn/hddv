@@ -68,3 +68,10 @@ html.at-workspace-route:not(.autotax-auth-gated) body #atLedgerExcelDialog[open]
 #invoicePdfPreviewDialog :is(#invoicePdfCanvasPages,#invoicePdfPreviewFrame)[hidden]{
  display:none!important;
 }
+
+/* QA10: shared gestures own pointer events within the PDF surface only. */
+#invoicePdfCanvasPages.autotax-pdf-gestures,#invoicePdfCanvasPages.autotax-pdf-gestures *{touch-action:none!important}
+#invoicePdfCanvasPages.autotax-pdf-gestures{cursor:grab;user-select:none}
+#invoicePdfCanvasPages.autotax-pdf-gestures.is-dragging{cursor:grabbing}
+#invoicePdfCanvasPages .autotax-pdf-web-stage{display:block;box-sizing:border-box;min-width:0;max-width:none;margin-inline:auto}
+#invoicePdfCanvasPages .autotax-pdf-web-stage canvas{max-width:none!important;height:auto;display:block}

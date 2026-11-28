@@ -1556,7 +1556,7 @@ async function primeInvoiceXml(items,scope,{force=false,query=null}={}){
    if(saved){outcome='saved';trace('local_saved');summary.saved++;summarize(row,fresh);}
    else{outcome='unsaved';trace('local_unsaved');summary.unsaved++;delete row.xmlMissing;delete row.xmlFailure;details.set(idOf(row),fresh);const day=invoiceCalendarDay(fresh?.head?.nlap);if(day)row.issueDay=day;}
    if(synced?.cloudUnsynced)summary.cloudUnsynced++;
-  }catch(error){if(current()){const state=error.xmlState||(Number.isInteger(error.status)?'HTTP_'+error.status:'xml_transport_or_parse_error');fail(state,{error:error.message||String(error),diagnostics:{xml:state}});}}
+  }catch(error){if(current()){const state=error.xmlState||(Number.isInteger(error.status)?'HTTP_'+error.status:'xml_transport_or_parse_error');fail(state,{error:error.message||String(error),diagnostics:{xml:state}});if(error.status===429)throw error;}}
   finally{done++;if(current()){if(record&&diagnostics.length<500)diagnostics.push(record.finish(outcome));if(done%5===0||done===items.length)progress('XML '+done+'/'+items.length+' · đã có '+summary.cached+' · tải mới '+summary.saved+' · lỗi tải XML '+summary.taxFailed+' · lỗi quyền/kho '+summary.blocked+' · chưa lưu '+summary.unsaved);}}
  }};
  // Same sequential invoice processing order as QA13: one complete XML job at a time.
@@ -2074,9 +2074,9 @@ function init(){
  $('stopBtn').addEventListener('click',()=>{if(!busy){$('progress').hidden=true;return}stopped=true;progress('Đang dừng sau yêu cầu hiện tại…')});
  $('reloadCaptcha').addEventListener('click',getCaptcha);
  $('retryConnectionBtn').addEventListener('click',async()=>{
-  // A user-requested retry tries a different supported Supabase Edge region once.
-  gatewayRegion=GATEWAY_REGIONS[(GATEWAY_REGIONS.indexOf(gatewayRegion)+1)%GATEWAY_REGIONS.length];
-  $('captchaStatus').textContent='Đang thử kết nối qua tuyến máy chủ khác…';
+  // Keep the same configured region; do not rotate gateways on errors.
+  gatewayRegion=GATEWAY_REGIONS[0];
+  $('captchaStatus').textContent='Đang thử lại kết nối máy chủ…';
   const ok=await getCaptcha();
   if(ok)show('Đã lấy CAPTCHA thành công. Nhấn Tra cứu để tiếp tục.',true);
  });

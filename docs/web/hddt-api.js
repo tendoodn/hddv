@@ -129,7 +129,7 @@
   let gap = DELAY, lastAt = 0, okRun = 0;
   const slowDown = () => { gap = Math.min(gap * 2, MAX_GAP); okRun = 0; };
   const recovered = () => { if (++okRun >= RECOVER && gap > DELAY) { gap = Math.max(DELAY, gap / 2); okRun = 0; } };
-  const rateWait = (e, n) => Math.min(e.retryAfter ? e.retryAfter * 1000 : RATE_WAITS[Math.min(n, RATE_WAITS.length) - 1], 120000);
+  const rateWait = (e, n) => Math.max(1000, e.retryAfter ? e.retryAfter * 1000 : RATE_WAITS[Math.min(n, RATE_WAITS.length) - 1]);
   const pad = (n) => String(n).padStart(2, '0');
   const vn = (d) => `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
   const ym = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
@@ -182,7 +182,10 @@
     let msg = '';
     try { const j = JSON.parse(await res.text()); msg = j.message || j.error || ''; } catch { /* không phải JSON */ }
     const e = new HttpError(res.status !== 503 && VIET.test(msg) ? msg : statusText(res.status), res.status, msg);
-    e.retryAfter = Number(res.headers.get('retry-after')) || 0; // giây; dạng ngày giờ → 0 (dùng RATE_WAIT)
+    const rawRetry = res.headers.get('retry-after');
+    const seconds = rawRetry && /^\d+$/.test(rawRetry.trim()) ? Number(rawRetry) :
+      rawRetry ? Math.ceil((Date.parse(rawRetry) - Date.now()) / 1000) : 0;
+    e.retryAfter = Number.isFinite(seconds) ? Math.max(0, seconds) : 0;
     return e;
   }
 
@@ -239,7 +242,7 @@
       }
       if (err.status === 429) {
         slowDown();
-        if (extra || rated >= RATE_RETRIES || shouldStop()) throw err;
+        if (extra || rated >= RATE_RETRIES || shouldStop() || err.retryAfter > 120) throw err;
         const ms = rateWait(err, ++rated);
         onRetry?.({ err: new Error(`${err.message} – chờ ${Math.round(ms / 1000)} giây`), attempt: rated + 1, max: RATE_RETRIES + 1 });
         await pause(ms, shouldStop, (left) => onWait?.({ secs: left, rate: true, attempt: rated + 1, max: RATE_RETRIES + 1 }));
@@ -343,14 +346,14 @@
       try {
         return await get(`${url}&${new URLSearchParams(c)}`, act, { ...opts, extra: c });
       } catch (e) {
-        if (e.status === 429 && rated < RATE_RETRIES && !opts.shouldStop()) {
+        if (e.status === 429 && rated < RATE_RETRIES && !opts.shouldStop() && !(e.retryAfter > 120)) {
           const ms = rateWait(e, ++rated);
           opts.onRetry?.({ err: new Error(`${e.message} – chờ ${Math.round(ms / 1000)} giây`), attempt: rated + 1, max: RATE_RETRIES + 1 });
           await pause(ms, opts.shouldStop, (left) => opts.onWait?.({ secs: left, rate: true, attempt: rated + 1, max: RATE_RETRIES + 1 }));
           i--;
           continue;
         }
-        if (!captchaError(e) || opts.shouldStop()) throw e;
+        if (e.status === 429 || !captchaError(e) || opts.shouldStop()) throw e;
         if (i >= CAPTCHA_TRIES) throw new HttpError(`Không qua được captcha của cổng sau ${CAPTCHA_TRIES} lần thử (${e.message.replace(/\.+$/, '')})`, e.status, e.raw);
         opts.onRetry?.({ err: new Error('Giải captcha sai'), attempt: i + 1, max: CAPTCHA_TRIES });
       }
@@ -439,7 +442,7 @@
           onRetry: ({ err, attempt, max }) => onWarn(`${label}: ${err.message.replace(/\.+$/, '')} – đang thử lại (lần ${attempt}/${max})…`) });
       } catch (e) {
         if (shouldStop()) return { rows, stopped: true };
-        if (e.status === 401) throw e;
+        if (e.status === 401 || e.status === 429) throw e;
         listComplete=false;
         const why=String(e?.message||e||'Lỗi không xác định').replace(/\.+$/,'');
         skipped.push(label+': '+why);
@@ -890,7 +893,7 @@
           return { ...pdfFallback(), diagnostics: { xml: xmlState, detail: 'not_requested' } };
       } catch (e) {
         trace('tax_request_error',{status:e.status});
-        if (shouldStop() || e.status === 401) throw e;
+        if (shouldStop() || e.status === 401 || e.status === 429) throw e;
         xmlState=e.status?('HTTP_'+Number(e.status)):'xml_transport_or_parse_error';
         // không có hồ sơ gốc / lỗi khác sau khi đã thử lại → thử API chi tiết
       }

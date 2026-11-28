@@ -126,7 +126,7 @@ export async function onRequestPost({request}){
     return reply(filterFreePage(data,quota.allowed_indexes,quota.remaining));
    }
    return new Response(invoice.body,{status:invoice.status,headers:{
-    ...JSON_HEADERS,'content-type':invoice.headers.get('content-type')||'application/octet-stream'
+    ...JSON_HEADERS,'content-type':invoice.headers.get('content-type')||'application/octet-stream',...(invoice.headers.get('retry-after')?{'Retry-After':invoice.headers.get('retry-after')}:{})
    }});
   }
   const endpoint=op==='captcha'?'/tra-cuu/tra-cuu-hoa-don':'/dang-nhap';
@@ -159,6 +159,7 @@ export async function onRequestPost({request}){
     username:input.username,password:input.password,ckey:input.ckey,cvalue:input.cvalue})}:{}),
    redirect:'manual',signal:AbortSignal.timeout(op==='captcha'?12000:20000)
   });
+  if(r.status===429){const out=reply({error:'gdt_rate_limited'},429);if(r.headers.get('retry-after'))out.headers.set('Retry-After',r.headers.get('retry-after'));return out;}
   const text=await r.text();
   const json=(()=>{try{return JSON.parse(text)}catch{return null}})();
   if(op==='captcha'){

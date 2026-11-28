@@ -1,8 +1,8 @@
 /* AutoTax Lite PWA static accelerator v1.2.4.
    Cache only public static runtime assets. Never cache invoice/API responses,
    credentials, Supabase requests, GDT requests, or HTML navigation responses. */
-const STATIC_CACHE='autotax-lite-static-v283-qa13-engine';
-const STATIC_ASSETS=['/web/interactive-hover-v1.css?v=20261128-raised-hover','/web/workspace-theme-v1.css?v=20261124-r117b','/web/query-controls-v1.css?v=20261128-mst-edit','/profile-credential.js?v=20261126-r131','/web/cta-led-mobile-r25.css?v=20261123-clean-r33','/web/mobile-display-r25.js?v=20261123-r25','/assets/content-protection-v1.js?v=20261125-r119a','/web/manual-xml-repair-v1.js?v=20261128-qa13-enrich','/web/web.js?v=20261129-qa13-engine','/web/pdf-stack-v1.js?v=20261128-qa11-settings','/web/ux-fixes-v132.css?v=20261124-query-clean-v2','/web/account-contrast-r31.css?v=20261124-chat-r97','/web/autotax-splash-r41.css?v=20261123-r41','/web/autotax-splash-r41.js?v=20261123-r41','/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4','/web/pdf-viewer-center-r45.css?v=20261124-filters-r104','/web/sidebar-avatar-v24.css?v=20261128-sidebar-edge-fix','/web/sidebar-avatar-v24.js?v=20261128-qa11-settings','/app-runtime-v123.js?v=20261128-r138c',
+const STATIC_CACHE='autotax-lite-static-v284-qa13-rate-fix';
+const STATIC_ASSETS=['/web/interactive-hover-v1.css?v=20261128-raised-hover','/web/workspace-theme-v1.css?v=20261124-r117b','/web/query-controls-v1.css?v=20261128-mst-edit','/profile-credential.js?v=20261126-r131','/web/cta-led-mobile-r25.css?v=20261123-clean-r33','/web/mobile-display-r25.js?v=20261123-r25','/assets/content-protection-v1.js?v=20261125-r119a','/web/manual-xml-repair-v1.js?v=20261128-qa13-enrich','/web/web.js?v=20261129-qa13-rate-fix','/web/pdf-stack-v1.js?v=20261128-qa11-settings','/web/ux-fixes-v132.css?v=20261124-query-clean-v2','/web/account-contrast-r31.css?v=20261124-chat-r97','/web/autotax-splash-r41.css?v=20261123-r41','/web/autotax-splash-r41.js?v=20261123-r41','/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4','/web/pdf-viewer-center-r45.css?v=20261124-filters-r104','/web/sidebar-avatar-v24.css?v=20261128-sidebar-edge-fix','/web/sidebar-avatar-v24.js?v=20261128-qa11-settings','/app-runtime-v123.js?v=20261128-r138c',
  '/web/liquid-glass-v17.css?v=20261121-glass-login-v17',
  '/web/auth-glass-contrast-v18.css?v=20261124-ledger-v3',
  '/auth-start-v19.js?v=20261121-account-routes20',
@@ -18,7 +18,7 @@ const STATIC_ASSETS=['/web/interactive-hover-v1.css?v=20261128-raised-hover','/w
  '/web/account-modal.js?v=20261125-r126',
 
 
- '/web/hddt-api.js?v=20261129-qa13-engine',
+ '/web/hddt-api.js?v=20261129-qa13-rate-fix',
  '/web/zip.js?v=20261118zip12',
  '/mst-sync.js?v=20261126-r131',
 

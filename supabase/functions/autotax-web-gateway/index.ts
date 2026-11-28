@@ -16,7 +16,7 @@ const BROWSER_UA='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (
 const headersFor = (origin) => ({
   ...JSON_HEADERS,'Access-Control-Allow-Origin':ALLOWED_ORIGINS.has(origin)?origin:'null',
   'Access-Control-Allow-Headers':'authorization, apikey, content-type, x-client-info',
-  'Access-Control-Allow-Methods':'POST, OPTIONS','Vary':'Origin',
+  'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Expose-Headers':'Retry-After','Vary':'Origin',
   'X-Content-Type-Options':'nosniff',
 });
 const response = (data, status, origin) => new Response(JSON.stringify(data), {status,headers:headersFor(origin)});
@@ -98,13 +98,13 @@ async function primeGdt(){
 }
 async function getCaptchaFromGdt(seedCookie=''){
   const cookie=mergeCookieStrings(seedCookie,await primeGdt());
-  let lastStatus=502,lastType='',lastText='';
+  let lastStatus=502,lastType='',lastText='',retryAfter='';
   for(let attempt=0;attempt<2;attempt++){
     const headers=baseBrowserHeaders('/tra-cuu/tra-cuu-hoa-don');
     if(cookie) headers['Cookie']=cookie;
     headers['request-id']=crypto.randomUUID();
     const r=await upstream(GDT_BASE+'/api/captcha',{headers},20000);
-    lastStatus=r.status;lastType=r.headers.get('content-type')||'';
+    lastStatus=r.status;lastType=r.headers.get('content-type')||'';retryAfter=r.headers.get('retry-after')||'';
     const text=await r.text();
     lastText=text;
     const nextCookie=mergeCookieStrings(cookie,cookiePairs(r.headers).join('; '));
@@ -114,11 +114,11 @@ async function getCaptchaFromGdt(seedCookie=''){
       return {data:{...data,session:nextCookie||undefined},status:200};
     }
     // One fresh warm-up is useful for a blocked/stale anti-bot session; do not spin.
-    if(attempt===0 && [401,403,429,502,503].includes(r.status)) continue;
+    if(attempt===0 && [502,503].includes(r.status)) continue;
     break;
   }
   return {data:{error:lastStatus===429?'gdt_rate_limited':'gdt_captcha_unavailable',
-    upstreamStatus:lastStatus,upstreamType:lastType.slice(0,120)},status:lastStatus===429?429:502};
+    upstreamStatus:lastStatus,upstreamType:lastType.slice(0,120)},status:lastStatus===429?429:502,retryAfter};
 }
 Deno.serve(async(req) => {
   const origin=req.headers.get('origin')||'';
@@ -142,7 +142,9 @@ Deno.serve(async(req) => {
     if(op==='captcha'){
       stage='gdt_captcha';
       const result=await getCaptchaFromGdt(validSessionCookie(input.session));
-      return response(result.data,result.status,origin);
+      const out=response(result.data,result.status,origin);
+      if(result.retryAfter)out.headers.set('Retry-After',result.retryAfter);
+      return out;
     }
     if(op==='authenticate'){
       const username=String(input.username||'').trim();
@@ -160,7 +162,9 @@ Deno.serve(async(req) => {
       const r=await upstream(GDT_BASE+'/api/security-taxpayer/authenticate',{
         method:'POST',headers,body:JSON.stringify({username,password,ckey,cvalue})},30000);
       const payload=await r.text();
-      return new Response(payload,{status:r.status,headers:headersFor(origin)});
+      const out=new Response(payload,{status:r.status,headers:headersFor(origin)});
+      if(r.headers.get('retry-after'))out.headers.set('Retry-After',r.headers.get('retry-after'));
+      return out;
     }
     if(op!=='get') return response({error:'unsupported_operation'},400,origin);
     const url=new URL(String(input.url||''));
@@ -227,7 +231,7 @@ Deno.serve(async(req) => {
       return response(filterFreePage(data,quota.allowed_indexes,quota.remaining),200,origin);
      }
      const ct=r.headers.get('content-type')||'application/octet-stream';
-    return new Response(r.body,{status:r.status,headers:{...headersFor(origin),'Content-Type':ct,'Cache-Control':'no-store'}});
+    return new Response(r.body,{status:r.status,headers:{...headersFor(origin),'Content-Type':ct,'Cache-Control':'no-store',...(r.headers.get('retry-after')?{'Retry-After':r.headers.get('retry-after')}:{})}});
   }catch(e){
     const status=e?.name==='TimeoutError'?504:502;
     console.warn('[autotax-web-gateway]',stage,status);

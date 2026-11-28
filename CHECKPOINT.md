@@ -2,6 +2,15 @@
 
 Cập nhật cuối mỗi phiên phát triển: đã làm gì, đang vướng gì, bước tiếp theo, kết quả kiểm thử và commit đã xác nhận trên remote.
 
+## 2026-11-28 — Password leak guard (ChatGPT, candidate only)
+
+- Supabase AutoTax organization Free: native leaked password protection unavailable; no paid upgrade or Auth configuration change.
+- Isolated branch feat/password-leak-guard-20261128, base a4cbb54ac5bcbed04c9c130acd0bc45e12ca7cbb. Code commits 56c4daa46ccbfc5eca984e22a1d6aab7b5ee3e92, f4338034cc0908ff1d7ced4afde316273091fd67, route 2349791cb652e7e993ad0c84ae0069941b6e212e. Four test/source blobs verified against local git hash-object.
+- HIBP SHA-1 prefix-only with padding, zero count ignored, no password logging, timeout and malformed/oversize fail closed. Staging-only account-password mutation gateway, no production, refuses incorrect origin/project/key; signup, update, forced password completion. Source and tests in cloudflare/pages/password-*.mjs; route functions/api/account-password.js.
+- Local Node 22.16.0: node --test cloudflare/pages/password-leak-guard.test.mjs cloudflare/pages/password-mutation-gateway.test.mjs equivalent in isolated working folder: 9/9 PASS, mocked upstream. Route and real SDK/browser/Add-on/staging E2E not tested. Cloudflare check at route commit in_progress; Vercel autotax-apk-build failure points to team invitation, cause not independently confirmed. No production deployment or merge.
+- BLOCKED for go-live: wire every AutoTax password mutation path to guarded endpoint, stage credentials and redirects (existing preview may use production), preserve SDK/OTP/session/rekey and admin authorization; inspect actual admin-reset Edge Function and remove shared temporary default in favor of per-user random checked password, then test rate limits/CAPTCHA and direct Auth bypass. Origin is not authentication. Direct Supabase API can bypass custom gate; native Security Advisor warning remains. Do not change tax/MST passwords, PDF, UI, or project plans. No new secrets committed.
+- Handoff: private tendoodn/backup branch ai-memory-sync, task PASSWORD-LEAK-GUARD-20261128. Review with Claude/Codex before release.
+
 ## 2026-11-28 09:25 — R138 gói 9: chỉ mục khóa ngoại Supabase (Claude)
 
 - `supabase/migrations/20261128100000_r138_fk_indexes.sql`: 9 chỉ mục cho khóa ngoại thiếu chỉ mục (chat_messages_v1.recipient, sepay_one_time_trial_v204.user_id, các bảng tendoo_*_v125/v126/v127). Chỉ thêm, bảng không có ở môi trường nào thì bỏ qua; hoàn tác bằng `drop index if exists`.

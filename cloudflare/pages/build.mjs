@@ -771,8 +771,15 @@ for(const page of ['index.html','lite/index.html']){
   assert(code.includes(uri),'Stale R39 asset on '+page+': '+uri);
 }
 const edgeCss=readFileSync(join(OUTPUT,'web/sidebar-avatar-v24.css'),'utf8');
-assert(edgeCss.includes('transform:translate(-50%,-50%)!important'),
- 'Sidebar chevron must keep its anchor on hover');
+const edgeAnchor=edgeCss.match(/html\.at-workspace-route body > #atSidebarEdgeToggle\{([^}]+)\}/)?.[1]||'';
+const edgeHover=edgeCss.match(/#atSidebarEdgeToggle:is\(:hover,:focus-visible\)\{([^}]+)\}/)?.[1]||'';
+assert(edgeAnchor.includes('left:var(--at-edge-live-x,var(--at-side-edge-x))!important') &&
+ edgeAnchor.includes('top:var(--at-edge-live-y,var(--at-side-divider-y))!important') &&
+ edgeAnchor.includes('margin:-15px 0 0 -15px!important;transform:none!important') &&
+ edgeAnchor.includes('width:30px!important;height:30px!important') &&
+ edgeHover.includes('border-color:var(--at-accent)!important') &&
+ !/(?:^|[;{}\n])\s*(?:transform|translate|margin(?:-\w+)?|left|top|width|height)\s*:/.test(edgeHover),
+ 'Sidebar chevron must keep its measured center and anchor on hover');
 const navigation=readFileSync(join(OUTPUT,'web/premium-shell-v2.js'),'utf8');
 assert(navigation.includes("type==='settings-profile'") &&
  navigation.includes('window.AutoTaxWebAccount?.openProfile?.()'),

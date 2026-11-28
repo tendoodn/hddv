@@ -3,7 +3,7 @@ import {initialize as initializeEngine,expiry as calculateExpiry,debt as calcula
 import {customerGroups,customerMatches,customerIds} from '/tp/customers.js?v=1';
 import {createDocumentManager} from '/tp/documents.js?v=mysign33';
 import {createSignatureStore} from '/tp/signature.js?v=scan15';
-import {createSettings} from '/tp/settings.js?v=mysign33';
+import {createSettings} from '/tp/settings.js?v=mysign34';
 import {createMySign} from '/tp/mysign.js?v=mysign33';
 import {bindPasswords,temporaryPasswordRequest} from '/tp/passwords.js';
 const $=id=>document.getElementById(id);
@@ -634,7 +634,7 @@ function removeMember(userId,email){
 // The member's own comparison signature (Cấu hình chữ ký). PDF nhanh (same-origin frame) reads it here.
 const signature=createSignatureStore({getDb:()=>state.db});
 window.TP_SIGNATURE=Object.freeze({get:()=>state.user?signature.get():Promise.resolve(null)});
-const profile=createSettings({signature,head,toast,fail});
+const profile=createSettings({signature,head,toast,fail,openSignature:()=>switchView('settings')});
 const documents=createDocumentManager({getDb:()=>state.db,isEditable,toast,fail,confirmBox,getSignature:()=>signature.get({fresh:true}),canStage:()=>!recordSaving&&!customerBusy,onDraftChanged:kind=>{if(kind.startsWith('cccd_')||recordOcrBusy)scheduleRecordOcr()}});
 const mySign=createMySign({
  getContext:()=>({db:state.db,user:state.user,group:state.group,active:state.view==='mysign'&&Boolean(state.group)}),

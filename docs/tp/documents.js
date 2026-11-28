@@ -1,4 +1,4 @@
-import {buildComparison,downloadComparison,cropDocument,autoCropDocument,compressUploadedPdf} from '/tp/comparison.js?v=mysign33';
+import {buildComparison,downloadComparison,cropDocument,autoCropDocument,compressUploadedPdf} from '/tp/comparison.js?v=mysign34';
 // Isolated TP Office private document manager.
 // No public URLs, no localStorage, no document content in PostgreSQL.
 const TYPES=[

@@ -13,10 +13,10 @@
  }
  function create({context,derive,crypt,uncrypt,keyOp,rpc,identityRecord=validIdentity}){
   const verified=new Map();let epoch=0,missingUntil=0;
-  async function current(ctx,e){if(e!==epoch||(await context()).userId!==ctx.userId)throw Error('Tài khoản AutoTax đã thay đổi.');}
+  async function current(ctx,e){if(e!==epoch||(await context()).userId!==ctx.userId||e!==epoch)throw Error('Tài khoản AutoTax đã thay đổi.');}
   async function snapshot(ctx,e){
-   if(Date.now()<missingUntil)return null;
-   let s;try{s=await rpc(ctx,'autotax_vault_snapshot_v2',{});}catch(err){if(err?.status===404&&err?.code==='PGRST202'){missingUntil=Date.now()+30000;return null;}throw err;}
+   if(Date.now()<missingUntil){await current(ctx,e);return null;}
+   let s;try{s=await rpc(ctx,'autotax_vault_snapshot_v2',{});}catch(err){if(err?.status===404&&err?.code==='PGRST202'){await current(ctx,e);missingUntil=Date.now()+30000;return null;}throw err;}
    await current(ctx,e);
    if(!Number.isSafeInteger(s?.epoch)||s.epoch<1||!Array.isArray(s.rows)||!Array.isArray(s.legacy))throw Error('Kho MST trả dữ liệu không hợp lệ.');
    return s;
@@ -63,7 +63,7 @@
    }
    const result=await replace(ctx,e,s,rows,true);
    // Do not replace the cached key until every encrypted row was committed and verified.
-   await verify(newKey,ctx,result);await current(ctx,e);await keyOp(ctx.userId,'set',newKey);verified.set(ctx.userId,result.epoch);
+   await verify(newKey,ctx,result);await current(ctx,e);await keyOp(ctx.userId,'set',newKey);await current(ctx,e);verified.set(ctx.userId,result.epoch);
    return {updated:rows.length};
   }
   function validateMst(value){const m=mstOf(value);if(!valid.test(m))throw Error('MST không hợp lệ.');return m;}
@@ -79,7 +79,7 @@
      // Existing login/unlock flows already verified the new AutoTax password.
      await rotate(ctx,e,s,old,next);return finish({unlocked:true,needsRekey:false,rekeyed:true});
     }
-    await current(ctx,e);await keyOp(user,'set',next);verified.set(user,s.epoch);return finish({unlocked:true,needsRekey:false});
+    await current(ctx,e);await keyOp(user,'set',next);await current(ctx,e);verified.set(user,s.epoch);return finish({unlocked:true,needsRekey:false});
    }
    if(method==='resume'||method==='unlocked'){
     try{await requireKey(ctx,e,s);return finish(true);}catch{return finish(false);}
@@ -91,8 +91,8 @@
    if(expected&&expected!==ctx.userId)throw Error('Tài khoản MST đã thay đổi.');
    if(['getIdentity','saveIdentity'].includes(method)&&expected!==ctx.userId)throw Error('Tài khoản MST đã thay đổi.');
    const rows=await merged(key,ctx,s);let row=rows.find(r=>r.mst===m);
-   if(method==='get')return finish(row?.ciphertext?await uncrypt(key,row):null);
-   if(method==='getIdentity')return finish(row?.identity_ciphertext?await decodeIdentity(key,ctx,m,row):null);
+   if(method==='get'){const value=row?.ciphertext?await uncrypt(key,row):null;await current(ctx,e);return finish(value);}
+   if(method==='getIdentity'){const value=row?.identity_ciphertext?await decodeIdentity(key,ctx,m,row):null;await current(ctx,e);return finish(value);}
    if(method==='remove'){
     // Explicit profile removal: preserve all other MSTs, including metadata-only rows.
     if(s.epoch===1&&s.legacy.some(r=>r.mst===m))throw Error('Cần đồng bộ kho MST trước khi xóa hồ sơ cũ.');
@@ -100,15 +100,15 @@
    }
    if(!row){row={mst:m,iv:null,ciphertext:null,identity_iv:null,identity_ciphertext:null};rows.push(row);}
    if(method==='saveIdentity'){
-    if(args[3]?.insertOnly&&row.identity_ciphertext)return finish(true);
+    if(args[3]?.insertOnly&&row.identity_ciphertext){await current(ctx,e);return finish(true);}
     const record=identityRecord(args[1]);const enc=await crypt(key,JSON.stringify({kind:'tendoo_identity_v1',userId:ctx.userId,mst:m,record}));
     row.identity_iv=enc.iv;row.identity_ciphertext=enc.ciphertext;
    }else if(method==='save'||method==='importLocal'){
     const password=args[1];if(typeof password!=='string'||!password||password.length>256){if(method==='importLocal')return finish(false);throw Error('Mật khẩu Thuế không hợp lệ.');}
-    if(method==='importLocal'&&row.ciphertext)return finish(false);
+    if(method==='importLocal'&&row.ciphertext){await current(ctx,e);return finish(false);}
     const enc=await crypt(key,password);row.iv=enc.iv;row.ciphertext=enc.ciphertext;
    }else throw Error('vault_method_unsupported');
-   const result=await replace(ctx,e,s,rows);await verify(key,ctx,result);verified.set(ctx.userId,result.epoch);
+   const result=await replace(ctx,e,s,rows);await verify(key,ctx,result);await current(ctx,e);verified.set(ctx.userId,result.epoch);
    return finish(method==='save'?{stored:true}:true);
   }
   return Object.freeze({run,lock(){epoch++;verified.clear();}});

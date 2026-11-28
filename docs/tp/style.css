@@ -311,6 +311,6 @@ dialog{max-width:calc(100vw - 10px);max-height:calc(100dvh - 10px);overflow:auto
 .school-name-dialog .record-form{padding:16px}
 @media(max-width:780px){.school-page-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.mysign-panel .school-toolbar{gap:5px}.mysign-panel .school-toolbar .btn{padding:8px 5px;font-size:11px}.school-contract-row{gap:5px}.school-contract-row .btn{font-size:11px;padding:6px 4px}.school-dialog>section{padding:6px}}
 
-.tp-boot{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#f5f7fb;color:#243754;padding:16px;text-align:center}.tp-boot b{font-size:20px}.tp-boot p{margin:0}.tp-boot a{text-decoration:none}
+.tp-boot{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:100;display:flex;align-items:center;justify-content:center;gap:10px;max-width:calc(100vw - 24px);width:max-content;background:#f5f7fb;color:#243754;border:1px solid #8490a355;border-radius:10px;padding:10px 12px;box-shadow:0 4px 16px #0002}.tp-boot p{margin:0;font-size:13px}.tp-boot a{text-decoration:none;white-space:nowrap}
 #recordDialog[data-mode="customer"] .form-note,#recordDialog[data-mode="package"] .form-note{display:none}
 .school-page-card .action-bar{gap:3px}.school-page-card .action-bar .btn{flex:1 1 auto}

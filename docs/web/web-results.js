@@ -284,6 +284,7 @@ function renderVisible(){
   const issuer=document.createElement('button');issuer.type='button';
   issuer.className='table-detail-btn table-issuer-btn';
   issuer.dataset.issuerPopup=keyOf(r);issuer.textContent='PDF Gốc';actionGroup.append(issuer);
+  if(window.AutoTaxManualXml?.missing(r,app()?.peekDetail(r))){const tag=document.createElement('span');tag.textContent='HĐ thiếu XML';tag.style.cssText='display:block;color:#fff;background:#c80029;border-radius:12px;padding:4px 8px';actionGroup.append(tag,window.AutoTaxManualXml.uploadButton(r));}
   action.append(actionGroup);tr.append(action);body.append(tr);
  }
  // All filtered rows remain available for ZIP/Excel export; only visible DOM is paged.
@@ -292,7 +293,7 @@ function renderVisible(){
 function appendCells(row,values){
  for(const [i,v] of values.entries()){
   const td=document.createElement('td');td.textContent=String(v??'—');
-  if(i>=7)td.className='money';row.append(td);
+  if(i>=8)td.className='money';row.append(td);
  }
 }
 function lineAmount(line){
@@ -337,10 +338,10 @@ async function showDetail(row){
   for(const [i,line] of lines.entries()){
    const tr=document.createElement('tr'),m=lineAmount(line);
    appendCells(tr,[i+1,sellerMst,sellerName,line.ma||'—',line.ten||'—',
-    line.dvt||'—',line.tsuat||'—',money(m.pretax),money(m.total)]);body.append(tr);
+    line.dvt||'—',window.AutoTaxManualXml.quantity(line.sl),line.tsuat||'—',money(m.pretax),money(m.total)]);body.append(tr);
   }
   if(!lines.length){
-   const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=9;
+   const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=10;
    td.textContent='Cổng Thuế chưa cung cấp dòng hàng hóa cho hóa đơn này.';tr.append(td);body.append(tr);
   }
   $('detailTax').textContent=money(source.tgtthue??row.tgtthue);

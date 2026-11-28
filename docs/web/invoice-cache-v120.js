@@ -270,7 +270,7 @@ function preferCloudRecord(preferred,other){
  if(!version)return alternate?other:null;
  return alternate&&alternate.cloudSource===version.cloudSource&&alternate.cloudSeq>version.cloudSeq?other:preferred;
 }
-async function writeDetail(scope,row,detail,checkpoint){
+async function writeDetail(scope,row,detail,checkpoint,manualCurrent=null){
  if(!validScope(scope)||!row||!detail||detail.error||!['xml','detail'].includes(detail.source))return null;
  const size=measure(detail);if(!Number.isFinite(size)||size>MAX_ITEM_BYTES)return null;
  const durableXml=hasXml(detail),exactKey=durableXml?xmlKey(scope,row):detailKey(scope,row),now=Date.now();
@@ -278,11 +278,21 @@ async function writeDetail(scope,row,detail,checkpoint){
  // Verified versions share one key so manifest and Tax list spellings can use one transaction fence.
  const key=version&&canonical?canonical:exactKey;
  let record={key,savedAt:now,expiresAt:durableXml?0:now+TTL_MS,durableXml,detail};
- const db=await open();if(!db)return null;
+ const db=await open();if(!db||manualCurrent&&!manualCurrent())return null;
  let sourceChanged=false;
  try{
   const saved=await new Promise(resolve=>{
-   const tx=db.transaction(DETAIL_STORE,'readwrite'),store=tx.objectStore(DETAIL_STORE);
+   const tx=db.transaction(manualCurrent?[DETAIL_STORE,SEARCH_STORE]:DETAIL_STORE,'readwrite'),store=tx.objectStore(DETAIL_STORE);
+   const updateMissing=()=>{
+    if(!manualCurrent)return;
+    if(!manualCurrent()){tx.abort();return;}
+    const req=tx.objectStore(SEARCH_STORE).index('scopeSaved').openCursor(IDBKeyRange.bound([scopeKey(scope),0],[scopeKey(scope),Number.MAX_SAFE_INTEGER]));
+    req.onsuccess=()=>{const cur=req.result;if(!cur)return;if(!manualCurrent()){tx.abort();return;}
+     const record=cur.value;let changed=false;
+     for(const item of record.rows||[])if(savedRowKey(item)===savedRowKey(row)&&item.xmlMissing){delete item.xmlMissing;changed=true;}
+     if(changed)cur.update(record);cur.continue();
+    };
+   };
    const writeXml=()=>{
     const current=store.get(canonical||exactKey);
     current.onsuccess=()=>{
@@ -291,10 +301,12 @@ async function writeDetail(scope,row,detail,checkpoint){
       return previous&&(!version||(previous.cloudSource===version.cloudSource&&previous.cloudSeq>=version.cloudSeq))?prior:null;
      };
      const finish=exact=>{
+      if(manualCurrent&&(!manualCurrent()||[current.result,exact].some(prior=>hasXml(prior?.detail)&&!sameXml(prior.detail.xml,detail.xml)))){tx.abort();return;}
       const prior=preferCloudRecord(retained(current.result),retained(exact));
-      if(!prior){store.put(record);return;}
+      if(!prior){store.put(record);updateMissing();return;}
       record=prior;
       if(version&&prior.key!==key){record={...prior,key};store.put(record);}
+      updateMissing();
      };
      if(!canonical||canonical===exactKey){finish(null);return;}
      const existing=store.get(exactKey);
@@ -326,6 +338,14 @@ async function writeDetail(scope,row,detail,checkpoint){
 }
 async function put(scope,row,detail,checkpoint){return !!await writeDetail(scope,row,detail,checkpoint);}
 async function saveXml(scope,row,detail,checkpoint){return hasXml(detail)?writeDetail(scope,row,detail,checkpoint):null;}
+async function saveManualXml(scope,row,detail,current){
+ if(!hasXml(detail)||typeof current!=='function'||!current())return null;
+ if(!window.AutoTaxManualXml?.matches(scope,row,detail.head))return null;
+ const existing=await lookupXml(scope,row,{matchLegacyIdentity:true});
+ if(!current()||existing.state==='unavailable'||existing.state==='ambiguous')return null;
+ if(existing.state==='found'&&!sameXml(existing.detail.xml,detail.xml))throw Error('Đã có XML khác của hóa đơn này; không ghi đè bản đang lưu.');
+ return writeDetail(scope,row,detail,undefined,current);
+}
 function verifiedTaxListAt(record){
  const proof=record?.meta?.taxList,rows=record?.rows;
  return proof?.version===1&&Number.isSafeInteger(proof.verifiedAt)&&proof.verifiedAt>0&&proof.verifiedAt<=Date.now()&&
@@ -509,7 +529,7 @@ async function listSavedPeriod(scope,{from,to,kinds,mode='mst',onPartial=null}={
  await readScopeXmlRows(db,scope,row=>{
   if(byKey.size>=MAX_SEARCH_ROWS||!wanted.includes(row.kind))return;
   const day=savedRowDay(row);if(!day||day<from||day>to)return;
-  const key=savedRowKey(row);if(byKey.has(key))return;
+  const key=savedRowKey(row);if(byKey.has(key)){delete byKey.get(key).xmlMissing;return;}
   const listed=known.get(key);
   // Keep the XML identity/date; take list-only fields (status, processing) from any saved list.
   const merged=listed?{...listed,...row,tthai:(listed.tthai===''||listed.tthai==null)?row.tthai:listed.tthai,ttxly:listed.ttxly,nbten:row.nbten||listed.nbten,
@@ -554,6 +574,6 @@ async function clearForAccount(userId,mst=''){
 function stats(){return {hits,misses,searchHits,searchMisses,memoryItems:memory.size,
  persistent:!!('indexedDB' in globalThis),retentionDays:RETENTION_DAYS}}
 window.AutoTaxInvoiceCache=Object.freeze({
- get,getXml,lookupXml,put,saveXml,putSearch,getSearch,getLatestSearch,listSavedPeriod,savedRowKey,verifiedTaxListAt,getCloudCursor,putCloudCursor,stats,identity,fingerprint,clearForAccount
+ get,getXml,lookupXml,put,saveXml,saveManualXml,putSearch,getSearch,getLatestSearch,listSavedPeriod,savedRowKey,verifiedTaxListAt,getCloudCursor,putCloudCursor,stats,identity,fingerprint,clearForAccount
 });
 })();

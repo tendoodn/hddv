@@ -169,7 +169,7 @@ function drawTags(){
 }
 function link(text,data,key,cls=''){const b=btn(text,'at-ledger-link '+cls);b.dataset[data]=key;return b}
 const originalXml=d=>d?.xml instanceof Uint8Array&&d.xml.length?d.xml:null;
-const xmlFailed=d=>!!d&&(!!d.error||(!d.xmlCached&&!originalXml(d)&&!!d.diagnostics?.xml&&d.diagnostics.xml!=='not_applicable'));
+const xmlFailed=(r,d)=>window.AutoTaxManualXml?.missing(r,d)===true;
 function comingSoon(title){if(window.AutoTaxRequirePaid?.()===false)return;$('atLedgerComingTitle').textContent=title;$('atLedgerComingText').textContent='Tính năng đang phát triển.';$('atLedgerComingSoon').showModal()}
 async function rowTask(row,button,kind){
  const a=api.app();if(!a||a.busy()||window.AutoTaxRequirePaid?.()===false)return;
@@ -201,12 +201,12 @@ function render(rows,ctx){
   if(showInvoiceType)td(invoiceType(r),'at-ledger-center');
   td(r.khhdon||'—','at-ledger-center').append(link('Tra cứu','issuerPopup',key,'at-ledger-lookup'));
   td(String(r.shdon||'—'),'at-ledger-center').append(link('Xem','previewPdf',key));
-  const day=td(date(r),'at-ledger-center');day.append(element('small','Ký: '+signed(r),'at-ledger-sign-day'));if(xmlFailed(api.app()?.peekDetail(r))){const retry=chip('HĐ thiếu XML','#c80029',()=>void rowTask(r,retry,'sync'));day.append(element('br'),retry)}
+  const day=td(date(r),'at-ledger-center');day.append(element('small','Ký: '+signed(r),'at-ledger-sign-day'));if(xmlFailed(r,api.app()?.peekDetail(r))){const retry=chip('HĐ thiếu XML','#c80029',()=>void rowTask(r,retry,'sync'));day.append(element('br'),retry)}
   const seller=r.taxPlaceholder?td((r.sellerName||'—')+(r.nbmst?' ('+r.nbmst+')':'')):
    td(r.cloudPlaceholder?r.nbten:(r.nbten||'—')+(r.nbmst?' ('+r.nbmst+')':''),r.cloudPlaceholder?'at-ledger-cloud-unsynced':undefined);
   // Quick-scan rows (symbol + number + seller, XML missing): warning + red tag that runs "Tra cứu" for the period.
   if(r.taxPlaceholder){seller.append(element('br'),element('span',r.nbten,'at-ledger-cloud-unsynced'));const load=chip('HĐ thiếu XML','#c80029',()=>{if(api.app()?.busy?.())return;document.getElementById('searchBtn')?.click()});seller.append(element('br'),load)}
-  const status=td(type(r),'at-ledger-center');const xb=btn('XML','at-ledger-link at-ledger-xml',()=>void xml(r,xb));status.append(xb);if(fromCloud(r)){const cloudMark=element('span','☁','at-ledger-cloud');cloudMark.title='XML lấy từ Cloud';cloudMark.setAttribute('aria-label','XML lấy từ Cloud');status.append(cloudMark)}
+  const status=td(type(r),'at-ledger-center');const xb=btn('XML','at-ledger-link at-ledger-xml',()=>void xml(r,xb));status.append(xb);if(xmlFailed(r,api.app()?.peekDetail(r)))status.append(window.AutoTaxManualXml.uploadButton(r));if(fromCloud(r)){const cloudMark=element('span','☁','at-ledger-cloud');cloudMark.title='XML lấy từ Cloud';cloudMark.setAttribute('aria-label','XML lấy từ Cloud');status.append(cloudMark)}
   td(money(r.tgtcthue),'at-ledger-num');td(money(r.tgtthue),'at-ledger-num');
   const total=td(money(r.tgtttbso),'at-ledger-num');
   if(showTags){const bar=element('div',undefined,'at-ledger-tagbar');const selected=(Array.isArray(record(r).tags)?record(r).tags:[]).filter(t=>tags.some(x=>x[0]===t));if(selected.length){const first=tags.find(t=>t[0]===selected[0]);bar.append(chip(first[0],first[1],()=>openTags(r)));if(selected.length>1)bar.append(chip('+'+(selected.length-1),null,()=>openTags(r),'at-ledger-gray'))}else bar.append(chip('Gắn tag',null,()=>openTags(r),'at-ledger-gray'));total.append(bar)}

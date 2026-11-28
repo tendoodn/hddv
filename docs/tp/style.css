@@ -190,7 +190,7 @@
 .app-page.is-auth-pending .workspace{min-height:calc(100dvh - 54px)}
 
 /* Customer-level identity and documents, with permanently compact package rows. */
-.tax-customer-header{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) minmax(0,1.25fr);gap:8px 14px;padding:12px 10px;border:1px solid #8490a344;border-radius:10px;margin-bottom:10px;align-items:center}
+.tax-customer-header{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:8px 14px;padding:12px 10px;border:1px solid #8490a344;border-radius:10px;margin-bottom:10px;align-items:center}
 .tax-customer-identity{font-size:14px;line-height:1.55;overflow-wrap:anywhere}
 .tax-customer-key{font-weight:800;color:#223b64}
 .tax-separator{color:#8490a3}

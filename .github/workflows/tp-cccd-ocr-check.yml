@@ -1,0 +1,25 @@
+name: TP CCCD local OCR browser verification
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/tp/cccd-name-ocr.js'
+      - 'cloudflare/tp-standalone/bundle-cccd-ocr.mjs'
+      - 'tests/tp-scanner/ocr-smoke.mjs'
+      - '.github/workflows/tp-cccd-ocr-check.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ocr:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node cloudflare/tp-standalone/build.mjs
+      - run: npm install --no-save --ignore-scripts playwright@1.51.1
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/tp-scanner/ocr-smoke.mjs cloudflare/tp-standalone/dist

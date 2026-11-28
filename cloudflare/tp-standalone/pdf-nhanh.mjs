@@ -57,7 +57,7 @@ export function transformPdfPage(html, addon) {
     "document.querySelectorAll('[data-tp-on]').forEach(el=>{const [type,i]=el.dataset.tpOn.split(':');" +
     "el.addEventListener(type,function(ev){if(window.__tpInline[Number(i)].call(el,ev)===false)ev.preventDefault()})});\n";
 
-  // 4. The /pdf application: same code, local libraries, member signature, 600 KB budget.
+  // 4. The /pdf application: same code, local libraries, public/private signature split, 1 MB budget.
   let app = files['app.js'];
   app = once(app, "const PDFLIB_URL='https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js';",
     "const PDFLIB_URL='/tp/vendor/pdf-lib-1.17.1/pdf-lib.min.js';", 'pdf-lib');
@@ -66,12 +66,19 @@ export function transformPdfPage(html, addon) {
   app = once(app, "const PDFJS_WORKER='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.6.82/build/pdf.worker.min.mjs';",
     "const PDFJS_WORKER='/tp/vendor/pdfjs-4.6.82/pdf.worker.mjs';", 'pdf.js worker');
   app = once(app, ' const lib=mod?.default||mod;', ' const lib=tpSafePdfjs(mod?.default||mod);', 'pdf.js eval-free');
-  app = once(app, /const SIGN='data:image\/png;base64,[A-Za-z0-9+/=]+';/, 'let SIGN=TP_NO_SIGN;', 'signature');
+  const signature=app.match(/const SIGN='(data:image\/png;base64,(?:[A-Za-z0-9+/=]|\\\n)+)';/)?.[1];
+  if(!signature)throw Error('PDF nhanh: public signature missing');
+  app=once(app,/const SIGN='data:image\/png;base64,(?:[A-Za-z0-9+/=]|\\\n)+';/,"const PUBLIC_PDF_SIGN='"+signature+"';let SIGN=PUBLIC_PDF_SIGN;",'public default signature');
   app = once(app, "  el.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';",
     "  throw Error('PDF nhanh đọc tên từ mã QR bằng OpenCV.');", 'OCR');
   app = once(app, 'const owner=records.find(r=>r.images[0]===obj);','const owner=records.find(r=>r.images.includes(obj));','QR both faces rotation');
   app = once(app, 'if(owner.images[0]?.data)scanName(owner);','if(owner.images.some(o=>o?.data))scanName(owner);','QR both faces reorder');
   app = once(app, 'if(blob.size<=1000000)break;', 'if(blob.size<=TP_PDF_BUDGET)break;', 'size budget');
+  app=once(app,"if(native)return native","if(native)return boundMergedPdf(native)",'merged native size');
+  app=once(app,"return encodePdf(await makePages(r,1,1));","return boundMergedPdf(encodePdf(await makePages(r,1,1)));",'merged fallback size');
+  app=once(app,"async function buildPdf(r){","async function boundMergedPdf(blob){if(blob.size<=2000000)return blob;const {compressUploadedPdf}=await import('/tp/comparison.js?v=mysign34');return compressUploadedPdf(blob) }\nasync function buildPdf(r){",'merged PDF compression');
+  app=once(app,/\n return blob;\n\}\nasync function exportSingle/,"\n if(blob.size>TP_PDF_BUDGET)throw Error('PDF đối chiếu vượt 1 MB. Vui lòng tách tài liệu hoặc dùng ảnh rõ hơn.');\n return blob;\n}\nasync function exportSingle",'strict comparison size');
+  app=once(app,"function numberedPdfName(r,i){return displayRecordName(r,i)+'.pdf'}", "function numberedPdfName(r,i){const n=(r.name||'hoso').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[đĐ]/g,'d').toLowerCase().replace(/[^a-z0-9]/g,'')||'hoso';return mode==='cccd'?n+'.pdf':mode==='docs'?'gpkd '+n+'.pdf':displayRecordName(r,i)+'.pdf'}",'comparison names');
   app = once(app, '[[1.7,.78],[1.45,.7],[1.2,.6],[1,.52],[.85,.42]]',
     '[[1.7,.78],[1.45,.7],[1.2,.6],[1,.52],[.85,.42],[.72,.38],[.6,.34]]', 'quality ladder');
   // File names may carry a person's name: keep them out of the browser console.
@@ -104,7 +111,7 @@ export function transformPdfPage(html, addon) {
   if(!markup.includes('id="profiles"')||!markup.includes('id="makePdfMode"')||/<iframe\b/i.test(markup))throw Error('PDF nhanh: unexpected embedded markup');
   const styles=[...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)].map(m=>m[1]).join('\n');
   const css=styles.replace(/\bbody(?=\s*\{)/g,':host')+'\n'+addon['tp-addon.css']+'\n:host{display:block;min-width:0}.wrap{max-width:none;margin:0;padding:0}.wrap>.panel:first-child{margin-top:0}.modes{grid-template-columns:repeat(3,minmax(0,1fr))}@media(max-width:600px){.modes{grid-template-columns:1fr}}';
-  let app=files['app.js'];
+  let app=once(files['app.js'],/const PUBLIC_PDF_SIGN='data:image\/png;base64,(?:[A-Za-z0-9+/=]|\\\n)+';let SIGN=PUBLIC_PDF_SIGN;/,'let SIGN=TP_NO_SIGN;','isolate member signature');
   app=once(app,"window.addEventListener('resize',scalePreview);","globalThis.addEventListener('resize',scalePreview,{signal:lifetime.signal});",'embedded resize');
   app=app.replaceAll('window.__dragImage','dragImage');
   app=once(app,'function downloadBlob(blob,name){','function downloadBlob(blob,name){if(disposed)return;','embedded download');
@@ -121,6 +128,7 @@ export function transformPdfPage(html, addon) {
   cv=once(cv,'const blob=await ownSignature();','const blob=await ownSignature();if(disposed||revision!==signatureRevision)return;','embedded signature lifetime');
   cv=once(cv,"}catch(e){state.signText=(e?.message||'Không tải được chữ ký.')","}catch(e){if(disposed||revision!==signatureRevision)return;state.signText=(e?.message||'Không tải được chữ ký.')",'embedded signature errors');
   cv=once(cv,'window.tpReloadSignature=()=>loadSignature();','', 'embedded signature hook');
+  cv=once(cv,/function banner\(\)\{[\s\S]*?\n\}/,"function banner(){const b=document.createElement('button');b.type='button';b.className='btn';b.textContent='Thêm chữ ký';b.addEventListener('click',openSignature);document.querySelector('main.wrap')?.prepend(b);}",'embedded signature shortcut');
   cv=once(cv,"const valid=()=>mode==='cccd'", "const valid=()=>!disposed&&mode==='cccd'",'embedded QR lifetime');
   cv=once(cv,'function use(){clearTimeout(idleTimer);','function use(){if(disposed)throw Error("PDF nhanh đã đóng.");clearTimeout(idleTimer);','embedded scanner lifetime');
   cv=once(cv,"if(e?.message!=='Đã hủy xuất PDF.')alert", "if(!disposed&&e?.message!=='Đã hủy xuất PDF.')alert",'embedded scanner alert');
@@ -129,7 +137,7 @@ export function transformPdfPage(html, addon) {
   cv=once(cv,'function autoProcess(obj){','function autoProcess(obj){if(disposed)return null;','embedded auto lifetime');
   cv=once(cv,'render=function(){const out=baseRender.apply(this,arguments);','render=function(){if(disposed)return;const out=baseRender.apply(this,arguments);','embedded render lifetime');
   const inline=files['inline-handlers.js'].replaceAll('window.__tpInline','inlineHandlers').replace('inlineHandlers=[];','const inlineHandlers=[];');
-  const module=imports.join('\n')+'\nimport "./tp-embedded-zip.js";\nexport function mountPdfNhanh(host,{getSignature}){\n'+
+  const module=imports.join('\n')+'\nimport "./tp-embedded-zip.js";\nexport function mountPdfNhanh(host,{getSignature,openSignature=()=>{}}){\n'+
    'const root=host.attachShadow({mode:"open"}),lifetime=new AbortController(),urls=new Set();let disposed=false,active=true,signatureRevision=0,dragImage=null;\n'+
    'const realDocument=globalThis.document,NativeURL=globalThis.URL;\n'+
    'const URL=class extends NativeURL{static createObjectURL(blob){const u=NativeURL.createObjectURL(blob);if(disposed)NativeURL.revokeObjectURL(u);else urls.add(u);return u}static revokeObjectURL(u){urls.delete(u);NativeURL.revokeObjectURL(u)}};\n'+

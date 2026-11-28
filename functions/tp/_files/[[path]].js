@@ -179,7 +179,8 @@ export async function onRequest({request, env, params}) {
     const bytes = await boundedBody(request);
     if (!bytes || (entity === 'profile' && bytes.byteLength > MAX_SIGNATURE_BYTES)) return reply(413);
     const type = bytes.length >= 8 ? fileType(bytes) : undefined;
-    if (!type || (type === 'application/pdf' && (slot.startsWith('cccd_') || entity === 'profile'))) return reply(415);
+    if (!type || (entity === 'school' && type !== 'application/pdf') || (type === 'application/pdf' && (slot.startsWith('cccd_') || entity === 'profile'))) return reply(415);
+    if (type === 'application/pdf' && bytes.byteLength > (slot === 'gpkd' ? 1000000 : 2000000)) return reply(413);
     return await withWriteLock(bucket, async () => {
       const objectKey = prefix + slot;
       const scanned=request.headers.get('X-TP-Scan-State')==='v1';

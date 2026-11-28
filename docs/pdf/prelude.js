@@ -2,8 +2,8 @@
 // Classic-script globals shared with the inherited /pdf application.
 // Transparent 1×1 PNG: no signature until the member's own one is loaded and ticked.
 const TP_NO_SIGN='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGBgAAAABQABpfZFQAAAAABJRU5ErkJggg==';
-// Each exported file aims at 600 KB (the /pdf quality ladder keeps stepping down).
-const TP_PDF_BUDGET=600000;
+// Each exported file aims at 1 MB (the /pdf quality ladder keeps stepping down).
+const TP_PDF_BUDGET=1000000;
 // PDF.js without eval: TP's CSP has no 'unsafe-eval', so fonts use the eval-free path.
 function tpSafePdfjs(lib){
  if(!lib||lib.__tpSafe)return lib;

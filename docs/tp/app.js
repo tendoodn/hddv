@@ -1,10 +1,10 @@
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.57.4?bundle';
 import {initialize as initializeEngine,expiry as calculateExpiry,debt as calculateDebt,daysBetween} from '/tp/engine.js';
 import {customerGroups,customerMatches,customerIds} from '/tp/customers.js?v=1';
-import {createDocumentManager} from '/tp/documents.js?v=auto32';
+import {createDocumentManager} from '/tp/documents.js?v=mysign34';
 import {createSignatureStore} from '/tp/signature.js?v=scan15';
-import {createSettings} from '/tp/settings.js?v=ocr31';
-import {createMySign} from '/tp/mysign.js?v=scan15';
+import {createSettings} from '/tp/settings.js?v=mysign34';
+import {createMySign} from '/tp/mysign.js?v=mysign34';
 import {bindPasswords,temporaryPasswordRequest} from '/tp/passwords.js';
 const $=id=>document.getElementById(id);
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -150,8 +150,8 @@ function customerHeaderMarkup(g){
  // A whole-customer delete requires a leader and a separate count-confirmation.
  const remove=isLeader()?taxAction('delete-customer',id,'Xóa hồ sơ','','red'):'';
  return '<div class="tax-customer-header"><div class="tax-customer-identity">'+
- [mst,cccd,root.buyer_name].filter(Boolean).map((value,i)=>'<span'+(i===0?' class="tax-customer-key"':'')+'>'+E(value)+'</span>').join('<span class="tax-separator" aria-hidden="true"> | </span>')+
- '</div><div class="tax-customer-links">'+taxAction('customer-file',id,'CCCD MT','cccd_front')+taxAction('customer-file',id,'CCCD MS','cccd_back')+taxAction('customer-file',id,'Xem GPKD','gpkd')+'</div><div class="tax-customer-links">'+taxAction('customer-pdf',id,'PDF CCCD','cccd')+taxAction('customer-pdf',id,'PDF GPKD','gpkd')+edit+remove+'</div></div>';
+ '<span class="tax-customer-key">CCCD: '+E(cccd||'—')+'</span><div>'+taxAction('customer-file',id,'Xem GPKD','gpkd')+'</div>'+
+ '</div><div class="tax-customer-links">'+taxAction('customer-file',id,'CCCD MT','cccd_front')+taxAction('customer-file',id,'CCCD MS','cccd_back')+taxAction('customer-pdf',id,'PDF CCCD','cccd')+taxAction('customer-pdf',id,'PDF GPKD','gpkd')+edit+remove+'</div></div>';
 }
 function contractMarkup(r){
  const owed=debt(r),connected=r.status==='connected',editable=isEditable(r);
@@ -634,7 +634,7 @@ function removeMember(userId,email){
 // The member's own comparison signature (Cấu hình chữ ký). PDF nhanh (same-origin frame) reads it here.
 const signature=createSignatureStore({getDb:()=>state.db});
 window.TP_SIGNATURE=Object.freeze({get:()=>state.user?signature.get():Promise.resolve(null)});
-const profile=createSettings({signature,head,toast,fail});
+const profile=createSettings({signature,head,toast,fail,openSignature:()=>switchView('settings')});
 const documents=createDocumentManager({getDb:()=>state.db,isEditable,toast,fail,confirmBox,getSignature:()=>signature.get({fresh:true}),canStage:()=>!recordSaving&&!customerBusy,onDraftChanged:kind=>{if(kind.startsWith('cccd_')||recordOcrBusy)scheduleRecordOcr()}});
 const mySign=createMySign({
  getContext:()=>({db:state.db,user:state.user,group:state.group,active:state.view==='mysign'&&Boolean(state.group)}),

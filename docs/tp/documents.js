@@ -1,4 +1,4 @@
-import {buildComparison,downloadComparison,cropDocument,autoCropDocument} from '/tp/comparison.js?v=auto32';
+import {buildComparison,downloadComparison,cropDocument,autoCropDocument,compressUploadedPdf} from '/tp/comparison.js?v=mysign34';
 // Isolated TP Office private document manager.
 // No public URLs, no localStorage, no document content in PostgreSQL.
 const TYPES=[
@@ -12,6 +12,8 @@ export const MYSIGN_FILES={
 };
 const BUCKET='tp-private-files';
 const MAX_SIZE=10*1024*1024;
+const SCHOOL_KINDS=new Set(MYSIGN_FILES.school.map(x=>x.kind));
+const acceptFor=kind=>SCHOOL_KINDS.has(kind)?'application/pdf,.pdf':'image/jpeg,image/png,image/webp'+(kind.startsWith('cccd_')?'':',application/pdf');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const path=(r,kind)=>r.group_id+'/'+r.id+'/'+kind;
 
@@ -57,6 +59,8 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox,ge
    return response;
  }
  async function writeFile(r,kind,file,contentType,options={}){
+    if(SCHOOL_KINDS.has(kind)&&contentType!=='application/pdf')throw Error('Giấy tờ trường chỉ chấp nhận PDF.');
+    if(contentType==='application/pdf'){const maxBytes=kind==='gpkd'?1000000:2000000;if(file.size>maxBytes)file=await compressUploadedPdf(file,toast,{maxBytes,targetBytes:kind==='gpkd'?990000:1990000});}
    if(usesR2()){await r2(r,'PUT',kind,file,options);return}
    if(r.entity)throw new Error('Kho R2 MySign chưa được cấu hình.');
    const {error}=await storage().upload(path(r,kind),file,{upsert:true,contentType,cacheControl:'0'});
@@ -248,8 +252,11 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox,ge
          const {data,error}=await storage().download(path(r,key));if(error||!data)throw missing();file=data;
        }
        const type=await detectMime(file,key);
-       files.push(new Blob([file],{type}));
-       prepared.push(type==='application/pdf'||response?.headers.get('X-TP-Scan-State')==='v1');
+       const raw=new Blob([file],{type});
+        const alreadyPrepared=type==='application/pdf'||response?.headers.get('X-TP-Scan-State')==='v1';
+        const crop=r.entity==='teacher'&&!alreadyPrepared?await autoCropDocument(raw,key):null;
+        files.push(crop?.file||raw);
+        prepared.push(alreadyPrepared||r.entity==='teacher');
        etags.push(response?.headers.get('ETag')||null);
      }
      const silent=prepared.every(Boolean);
@@ -265,7 +272,7 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox,ge
      }:undefined});
      // Persist confirmed crops before download; each is conditional on the original ETag.
      for(const {i,file} of pending)await writeFile(r,kinds[i],file,'image/png',{scanned:true,etag:etags[i]});
-     downloadComparison(blob,r.mst||r.cccd,kind);
+     downloadComparison(blob,r.buyer_name||r.name||r.mst||r.cccd,kind);
      const info=blob.tpInfo;
      toast('Đã tạo PDF đối chiếu'+(info?' ('+info.note+(info.signed?', có chữ ký':'')+')':'')+'.'+(!signature?' Chưa có chữ ký — vào Cấu hình chữ ký để thiết lập.':''),Boolean(!signature||info?.overBudget||info?.qrLost));
    }catch(e){if(e?.message==='Đã hủy xuất PDF.')toast(e.message);else fail(e)}finally{comparisonBusy=false}
@@ -345,7 +352,7 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox,ge
  function pickFile(r,kind,request=null){
    if(replacing||!canReplace(r,kind))return;
    pickTarget={r,kind,request};
-   picker.accept='image/jpeg,image/png,image/webp'+(kind.startsWith('cccd_')?'':',application/pdf');
+   picker.accept=acceptFor(kind);
    picker.value='';picker.click();
  }
  async function replaceChosen(){
@@ -390,13 +397,18 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox,ge
      if(btn)void doAction(btn.dataset.docAction,btn.dataset.kind).catch(fail);
    });
  }
+ async function downloadSchoolFile(id,kind,name){
+   const response=await r2({entity:'school',id},'GET',kind);if(!response.ok)throw Error('Chưa có giấy tờ.');
+   const file=await response.blob();await detectMime(file,kind);downloadComparison(await compressUploadedPdf(file,toast),name,kind);
+ }
  async function saveSchoolFile(entity,id,kind,file){
    if(!MYSIGN_FILES[entity]?.some(doc=>doc.kind===kind))return;
+   if(entity==='school'&&file.size>2000000)file=await compressUploadedPdf(file,toast);
    await writeFile({entity,id},kind,file,await detectMime(file,kind));
  }
  async function removeSchoolFile(entity,id,kind){
    if(!MYSIGN_FILES[entity]?.some(doc=>doc.kind===kind))return;
    await r2({entity,id},'DELETE',kind);
  }
- return {bind,refreshLabels,fillExisting,prepare,upload,removeAll,open,view,exportComparison,listKinds,saveSchoolFile,removeSchoolFile,resetReuse,selectReuse,resetDraft,draftFile,draftBusy:()=>Boolean(draftController)||autoJobs.size>0};
+ return {bind,refreshLabels,fillExisting,prepare,upload,removeAll,open,view,exportComparison,listKinds,saveSchoolFile,downloadSchoolFile,removeSchoolFile,resetReuse,selectReuse,resetDraft,draftFile,draftBusy:()=>Boolean(draftController)||autoJobs.size>0};
 }

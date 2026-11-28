@@ -1,6 +1,6 @@
 // "Cấu hình chữ ký" (comparison signature) and the "PDF nhanh" tab.
 // PDF nhanh is mounted directly in the workspace; its state stays alive while switching tabs.
-export function createSettings({signature,head,toast,fail}){
+export function createSettings({signature,head,toast,fail,openSignature}){
  const $=id=>document.getElementById(id);
  let host=null,pdf=null,previewURL=null,mountGeneration=0,viewNow=null;
  async function showPdf(){
@@ -9,10 +9,10 @@ export function createSettings({signature,head,toast,fail}){
   host=document.createElement('section');host.className='pdf-nhanh-native';$('pageBody').append(host);
   const target=host;target.textContent='Đang tải công cụ PDF…';
   try{
-   const {mountPdfNhanh}=await import('/tp/tp-embedded.mjs?v=ocr31');
+   const {mountPdfNhanh}=await import('/tp/tp-embedded.mjs?v=mysign34');
    if(generation!==mountGeneration||host!==target)return;
    target.replaceChildren();
-   pdf=mountPdfNhanh(target,{getSignature:()=>signature.get({fresh:true})});
+   pdf=mountPdfNhanh(target,{getSignature:()=>signature.get({fresh:true}),openSignature});
    pdf.setActive(viewNow==='pdfnhanh');
   }catch(e){if(generation===mountGeneration&&host===target){target.remove();host=null;fail(e)}}
  }

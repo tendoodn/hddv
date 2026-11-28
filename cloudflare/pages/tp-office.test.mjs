@@ -276,7 +276,7 @@ test('TP scanner libraries are self-hosted, pinned and integrity-checked', async
  assert.match(read('docs/tp/comparison.js'),/'\/tp\/vendor\/pdfjs-4\.6\.82\/'/);
  const comparison=read('docs/tp/comparison.js');
  assert.doesNotMatch(comparison,/ctx\.filter/,'grey copy without canvas filters');
- assert.match(comparison,/PDF_BUDGET=600\*1000/,'each comparison PDF aims at 600 KB');
+ assert.match(comparison,/PDF_BUDGET=1000\*1000/,'each comparison PDF is bounded by 1 MB');
  assert.match(comparison,/qrSurvives[\s\S]*r\.hash===hash/,'QR must survive compression');
  assert.match(comparison,/signer\.has&&signer\.on/,'signature only when ticked');
 });
@@ -326,6 +326,11 @@ test('PDF nhanh is generated from /pdf with local libraries and the TP add-on', 
  assert.match(files['tp-embedded.mjs'],/let SIGN=TP_NO_SIGN;/,'TP uses member signature only');
  assert.doesNotMatch(files['tp-embedded.mjs'],/PUBLIC_PDF_SIGN/);
  assert.match(addon['opencv-addon.js'],/await autoCropDocument\(input/);
+ assert.match(files['tp-embedded.mjs'],/Thêm chữ ký/);
+ assert.match(files['tp-embedded.mjs'],/addEventListener\('click',openSignature\)/);
+ assert.doesNotMatch(addon['opencv-addon.js'],/tp-banner|tpSignNote|tpAuto/);
+ assert.match(files['app.js'],/blob\.size>TP_PDF_BUDGET/);
+ assert.match(files['app.js'],/boundMergedPdf/);
  assert.doesNotMatch(addon['opencv-addon.js'],/localStorage|auth-token|Đăng nhập TP Office/);
  assert.match(files['app.js'],/blob\.size<=TP_PDF_BUDGET/);
  assert.ok(html.indexOf('prelude.js')<html.indexOf('jszip.js')&&html.indexOf('app.js')<html.indexOf('opencv-addon.js'));
@@ -616,7 +621,7 @@ test('TP native PDF artifacts are served by both TP builds',()=>{
  const worker=read('cloudflare/tp-standalone/build.mjs'),pages=read('cloudflare/pages/build.mjs'),settings=read('docs/tp/settings.js');
  assert.match(worker,/name\.startsWith\('tp-embedded'\) \? tp : pdfNhanh/);
  assert.match(pages,/name\.startsWith\('tp-embedded'\)\?join\(OUTPUT,'tp'\):dir/);
- assert.match(settings,/import\('\/tp\/tp-embedded\.mjs\?v=mysign33'\)/);
+ assert.match(settings,/import\('\/tp\/tp-embedded\.mjs\?v=mysign34'\)/);
 });
 
 test('PDF nhanh QR names use both faces and original pixels, with guarded filename updates',()=>{

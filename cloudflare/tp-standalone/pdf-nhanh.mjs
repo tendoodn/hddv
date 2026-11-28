@@ -123,6 +123,7 @@ export function transformPdfPage(html, addon) {
   cv=once(cv,'const blob=await ownSignature();','const blob=await ownSignature();if(disposed||revision!==signatureRevision)return;','embedded signature lifetime');
   cv=once(cv,"}catch(e){state.signText=(e?.message||'Không tải được chữ ký.')","}catch(e){if(disposed||revision!==signatureRevision)return;state.signText=(e?.message||'Không tải được chữ ký.')",'embedded signature errors');
   cv=once(cv,'window.tpReloadSignature=()=>loadSignature();','', 'embedded signature hook');
+  cv=once(cv,/function banner\(\)\{[\s\S]*?\n\}/,"function banner(){const b=document.createElement('button');b.type='button';b.className='btn';b.textContent='Thêm chữ ký';b.addEventListener('click',openSignature);document.querySelector('main.wrap')?.prepend(b);}",'embedded signature shortcut');
   cv=once(cv,"const valid=()=>mode==='cccd'", "const valid=()=>!disposed&&mode==='cccd'",'embedded QR lifetime');
   cv=once(cv,'function use(){clearTimeout(idleTimer);','function use(){if(disposed)throw Error("PDF nhanh đã đóng.");clearTimeout(idleTimer);','embedded scanner lifetime');
   cv=once(cv,"if(e?.message!=='Đã hủy xuất PDF.')alert", "if(!disposed&&e?.message!=='Đã hủy xuất PDF.')alert",'embedded scanner alert');
@@ -131,7 +132,7 @@ export function transformPdfPage(html, addon) {
   cv=once(cv,'function autoProcess(obj){','function autoProcess(obj){if(disposed)return null;','embedded auto lifetime');
   cv=once(cv,'render=function(){const out=baseRender.apply(this,arguments);','render=function(){if(disposed)return;const out=baseRender.apply(this,arguments);','embedded render lifetime');
   const inline=files['inline-handlers.js'].replaceAll('window.__tpInline','inlineHandlers').replace('inlineHandlers=[];','const inlineHandlers=[];');
-  const module=imports.join('\n')+'\nimport "./tp-embedded-zip.js";\nexport function mountPdfNhanh(host,{getSignature}){\n'+
+  const module=imports.join('\n')+'\nimport "./tp-embedded-zip.js";\nexport function mountPdfNhanh(host,{getSignature,openSignature=()=>{}}){\n'+
    'const root=host.attachShadow({mode:"open"}),lifetime=new AbortController(),urls=new Set();let disposed=false,active=true,signatureRevision=0,dragImage=null;\n'+
    'const realDocument=globalThis.document,NativeURL=globalThis.URL;\n'+
    'const URL=class extends NativeURL{static createObjectURL(blob){const u=NativeURL.createObjectURL(blob);if(disposed)NativeURL.revokeObjectURL(u);else urls.add(u);return u}static revokeObjectURL(u){urls.delete(u);NativeURL.revokeObjectURL(u)}};\n'+

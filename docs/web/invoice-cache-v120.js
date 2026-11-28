@@ -469,7 +469,7 @@ function readScopeXmlRows(db,scope,visit){
   }catch{resolve(false)}
  });
 }
-async function listSavedPeriod(scope,{from,to,kinds,mode='mst'}={}){
+async function listSavedPeriod(scope,{from,to,kinds,mode='mst',onPartial=null}={}){
  const wanted=[...new Set((kinds||[]).map(String))].filter(k=>k==='purchase'||k==='sold');
  if(!validScope(scope)||!isPeriodDay(from)||!isPeriodDay(to)||from>to||!wanted.length)return null;
  const db=await open();if(!db)return null;
@@ -495,6 +495,17 @@ async function listSavedPeriod(scope,{from,to,kinds,mode='mst'}={}){
    if(byKey.size>=MAX_SEARCH_ROWS)break;
   }
  }
+ // Owner 28/11: show rows as they are read (lists first, then XML-only rows in
+ // throttled batches) instead of only after the whole scope was scanned.
+ const sorted=()=>[...byKey.values()].sort((a,b)=>(savedRowDay(b)||'').localeCompare(savedRowDay(a)||''));
+ let lastPartial=0,partialSize=-1;
+ const partial=(force=false)=>{
+  if(typeof onPartial!=='function'||byKey.size===partialSize)return;
+  const now=Date.now();if(!force&&now-lastPartial<250)return;
+  lastPartial=now;partialSize=byKey.size;
+  try{onPartial({rows:sorted(),listCount,xmlOnlyCount,cloudCount})}catch{}
+ };
+ partial(true);
  await readScopeXmlRows(db,scope,row=>{
   if(byKey.size>=MAX_SEARCH_ROWS||!wanted.includes(row.kind))return;
   const day=savedRowDay(row);if(!day||day<from||day>to)return;
@@ -504,8 +515,9 @@ async function listSavedPeriod(scope,{from,to,kinds,mode='mst'}={}){
   const merged=listed?{...listed,...row,tthai:(listed.tthai===''||listed.tthai==null)?row.tthai:listed.tthai,ttxly:listed.ttxly,nbten:row.nbten||listed.nbten,
    tgtcthue:row.tgtcthue??listed.tgtcthue,tgtthue:row.tgtthue??listed.tgtthue,tgtttbso:row.tgtttbso??listed.tgtttbso}:row;
   byKey.set(key,merged);xmlOnlyCount++;if(row.savedSource==='cloud')cloudCount++;
+  partial();
  });
- const rows=[...byKey.values()].sort((a,b)=>(savedRowDay(b)||'').localeCompare(savedRowDay(a)||''));
+ const rows=sorted();
  return {rows,listCount,xmlOnlyCount,cloudCount,undated,verifiedAt:verifiedAt||null,
   coverage:verifiedAt&&!xmlOnlyCount?'tax_verified':verifiedAt?'tax_verified_plus_xml':'partial'};
 }

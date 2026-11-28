@@ -10,7 +10,7 @@ const xml='<HDon><DLHDon><TTChung><SHDon>001</SHDon></TTChung></DLHDon></HDon>';
 const sql=p=>readFileSync(new URL(p,import.meta.url),'utf8');
 function harness(t){
  const db=new DatabaseSync(':memory:');t.after(()=>db.close());
- db.exec(sql('./001-schema.sql'));db.exec(sql('./002-grants.sql'));db.exec(sql('./003-operation-budget.sql'));db.exec(sql('./004-reconciliation.sql'));db.exec(sql('./005-shared-grants.sql'));db.exec(sql('./006-resource-budget.sql'));db.exec(sql('./007-vault-lifecycle.sql'));db.exec(sql('./010-issue-date-index.sql'));db.exec(sql('./012-revision-meta.sql'));
+ db.exec(sql('./001-schema.sql'));db.exec(sql('./002-grants.sql'));db.exec(sql('./003-operation-budget.sql'));db.exec(sql('./004-reconciliation.sql'));db.exec(sql('./005-shared-grants.sql'));db.exec(sql('./006-resource-budget.sql'));db.exec(sql('./007-vault-lifecycle.sql'));db.exec(sql('./010-issue-date-index.sql'));db.exec(sql('./012-revision-meta.sql'));db.exec(sql('./013-account-quota.sql'));
  db.exec('UPDATE cloud_resource_limits SET max_requests=1000,max_auth_calls=10000,max_r2_reads=10000,max_r2_writes=10000,max_work_bytes=100000000000,max_d1_calls=100000');
  db.exec('UPDATE cloud_operation_limits SET max_reads=100,max_writes=100,max_r2_reads=200,max_r2_writes=100');
  db.exec("UPDATE cloud_budget SET cap_bytes=100000; INSERT INTO vaults(vault_id,mst,enabled,cap_bytes) VALUES('vault-a','0123456789',1,100000)");
@@ -377,4 +377,18 @@ test('metadata write accepts at most 40 items per request (D1 query budget)',asy
   body:JSON.stringify({items:Array.from({length:n},()=>({identity:created.identity,taxStatus:1}))})}),h.env);
  assert.equal((await meta(40)).status,200);
  assert.equal((await meta(41)).status,400);
+});
+
+test('account quota: all MSTs of one account share the account cap',async t=>{
+ const h=harness(t),user='00000000-0000-0000-0000-000000000001';
+ h.db.exec("INSERT INTO cloud_grants(subject,mst,vault_id,active,can_read,can_write,expires_at) VALUES('"+user+"','"+mst+"','vault-a',1,1,1,9999999999999)");
+ // Another MST vault of the same account already holds almost the whole package.
+ h.db.exec("INSERT INTO vaults(vault_id,mst,cap_bytes,allocated_bytes,enabled) SELECT 'vault-b','0399999999',cap_bytes,0,1 FROM vaults WHERE vault_id='vault-a'");
+ h.db.exec("INSERT INTO cloud_grants(subject,mst,vault_id,active,can_read,can_write,expires_at) VALUES('"+user+"','0399999999','vault-b',1,1,1,9999999999999)");
+ h.db.exec("UPDATE cloud_account_limits SET account_cap_bytes=5000");
+ h.db.exec("UPDATE vaults SET allocated_bytes=4990 WHERE vault_id='vault-b'");
+ const res=await h.send('PUT','xml',xml,0);
+ assert.equal(res.status,409);assert.equal((await res.json()).error,'cloud_quota');
+ h.db.exec("UPDATE cloud_account_limits SET account_cap_bytes=1000000000");
+ assert.equal((await h.send('PUT','xml',xml,0)).status,201);
 });

@@ -1,4 +1,0 @@
-/* AutoTax original white/red wordmark; thin dark outline for light surfaces. */
-html body img.at-unified-wordmark[src*="autotax-logo-browser-dark-v14.png"]{
- filter:drop-shadow(.55px 0 0 #394453) drop-shadow(-.55px 0 0 #394453) drop-shadow(0 .55px 0 #394453) drop-shadow(0 -.55px 0 #394453) drop-shadow(0 1px 1px #26324166)!important;
-}

@@ -587,7 +587,7 @@ test('R117c all three illustrated guides live inside settings',()=>{for(const ht
 
 test('R117d only explicit resync bypasses XML cache and preserves date controls',()=>{
  const web=read('web/web.js'),sync=web.slice(web.indexOf('async function resyncInvoices('),web.indexOf('async function resyncInvoice('));
- assert.match(web,/if\(validOriginalXml\(cached\)&&useLocal\)\{summary.cached\+\+;summarize\(row,cached\);continue;\}/);
+ assert.match(web,/if\(validOriginalXml\(cached\)&&useLocal\)\{trace\('local_hit'\);outcome='cached';summary.cached\+\+;summarize\(row,cached\);continue;\}/);
  assert.doesNotMatch(sync,/setVnDate|await search\(/);assert.match(sync,/await ensurePermission\(mst\)/);assert.match(sync,/primeInvoiceXml\(targets,scope,\{force:true\}\)/);assert.match(sync,/day>=range.from&&day<=range.to/);
 });
 

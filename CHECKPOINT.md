@@ -2,6 +2,10 @@
 
 Cập nhật cuối mỗi phiên phát triển: đã làm gì, đang vướng gì, bước tiếp theo, kết quả kiểm thử và commit đã xác nhận trên remote.
 
+## 2026-11-28 08:15 — Ô ngày mở lịch khi bấm (Claude)
+
+- Hộp "Khoảng thời gian": bấm vào bất kỳ chỗ nào trên ô Từ ngày / Đến ngày là mở lịch chọn ngày của trình duyệt (`showPicker`), không cần gõ tay; vẫn gõ được như cũ. Kiểm: bấm 2 ô gọi lịch đúng ô, 0 lỗi. Cache `query-controls-v1.js` → `20261128-datepick`, SW v274/v267.
+
 ## 2026-11-28 08:10 — Hiện dần hóa đơn đã lưu; hạn mức Cloud 1 GB theo tài khoản (Claude)
 
 - Đổi MST / chọn kỳ: hóa đơn đã lưu hiện ngay khi đọc được (danh sách trước, rồi hóa đơn chỉ có XML theo lô, tối đa 4 lần/giây), dòng báo "Hóa đơn đã lưu: đang đọc… N hóa đơn". Đo 2.000 hóa đơn (`tools/qa/saved-period-progressive-perf.mjs`): hiện dần 482–534 ms, đọc hết rồi hiện 523–527 ms; tác vụ dài nhất 70–81 ms so với 80–98 ms → không chậm hơn.

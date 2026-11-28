@@ -494,6 +494,11 @@ function init(){
  $('atLedgerDateRange')?.addEventListener('click',()=>openRange('display'));
  // "Chọn" opens saved invoices (device/Cloud) for the period at once; "Tra cứu" is the live Tax search.
  $('atRangeApply').addEventListener('click',()=>setRange($('atRangeFrom').value,$('atRangeTo').value,false));
+ // Owner 28/11: clicking anywhere in a date box opens the calendar (no typing needed).
+ for(const id of ['atRangeFrom','atRangeTo']){
+  const input=$(id);if(!input)continue;
+  input.addEventListener('click',()=>{try{input.showPicker?.()}catch{}});
+ }
  document.addEventListener('autotax-query-profiles',refresh);
  document.addEventListener('autotax-cloud-status',()=>{if($('atMstList').open)renderList()});
  document.addEventListener('autotax-tier-change',refresh);

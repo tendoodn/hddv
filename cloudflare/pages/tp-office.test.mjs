@@ -593,3 +593,15 @@ test('TP payment and handover separate customer debt from collected cash',()=>{
  assert.match(sql,/revoke all on tp_private.tp_money_permits from public,anon,authenticated/);
  assert.match(sql,/p.actor=auth.uid\(\)/);
 });
+
+test('TP PDF nhanh mounts the entire /pdf application directly, without iframe',async()=>{
+ const {transformPdfPage}=await import('../tp-standalone/pdf-nhanh.mjs');
+ const addon={'prelude.js':read('docs/pdf/prelude.js'),'tp-addon.css':read('docs/pdf/tp-addon.css'),'opencv-addon.js':read('docs/pdf/opencv-addon.js')};
+ const files=transformPdfPage(read('docs/pdf/index.html'),addon),module=files['tp-embedded.mjs'];
+ assert.match(module,/export function mountPdfNhanh/);
+ assert.match(module,/attachShadow/);assert.match(module,/async function buildPdfNative/);
+ assert.match(module,/function manual\(/);assert.match(module,/getSignature\(\)/);
+ assert.match(module,/lifetime.abort\(\)/);
+ assert.doesNotMatch(read('docs/tp/settings.js'),/createElement\('iframe'\)|contentWindow/);
+ assert.match(read('docs/tp/settings.js'),/mountPdfNhanh\(target/);
+});

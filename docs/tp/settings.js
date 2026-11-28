@@ -1,27 +1,29 @@
 // "Cấu hình chữ ký" (comparison signature) and the "PDF nhanh" tab.
-// PDF nhanh is /pdf/ (built from /pdf); its frame stays alive while switching tabs.
+// PDF nhanh is mounted directly in the workspace; its state stays alive while switching tabs.
 export function createSettings({signature,head,toast,fail}){
  const $=id=>document.getElementById(id);
- let frame=null,previewURL=null;
-
- function showFrame(on){
-  if(on&&!frame){
-   frame=document.createElement('iframe');
-   frame.className='pdf-nhanh-frame';frame.title='PDF nhanh';frame.src='/pdf/';
-   $('pageBody').after(frame);
-  }
-  if(frame)frame.hidden=!on;
+ let host=null,pdf=null,previewURL=null,mountGeneration=0,viewNow=null;
+ async function showPdf(){
+  if(host){$('pageBody').append(host);pdf?.setActive(true);return}
+  const generation=++mountGeneration;
+  host=document.createElement('section');host.className='pdf-nhanh-native';$('pageBody').append(host);
+  const target=host;target.textContent='Đang tải công cụ PDF…';
+  try{
+   const {mountPdfNhanh}=await import('/pdf/tp-embedded.mjs?v=native1');
+   if(generation!==mountGeneration||host!==target)return;
+   target.replaceChildren();
+   pdf=mountPdfNhanh(target,{getSignature:()=>signature.get({fresh:true})});
+   pdf.setActive(viewNow==='pdfnhanh');
+  }catch(e){if(generation===mountGeneration&&host===target){target.remove();host=null;fail(e)}}
  }
- // Called after every view render: the frame is visible only on the PDF nhanh tab.
- function onView(view){showFrame(view==='pdfnhanh')}
- function reset(){if(frame){frame.remove();frame=null}signature.reset()}
- function refreshFrame(){try{frame?.contentWindow?.tpReloadSignature?.()}catch{}}
-
+ function onView(view){viewNow=view;if(view!=='pdfnhanh')pdf?.setActive(false)}
+ function reset(){mountGeneration++;pdf?.dispose();pdf=null;host?.remove();host=null;viewNow=null;if(previewURL)URL.revokeObjectURL(previewURL);previewURL=null;signature.reset()}
+ function refreshPdf(){void pdf?.refreshSignature()}
  function pdfNhanh(){
-  head('PDF nhanh','Toàn bộ chức năng trang /pdf (đối chiếu CCCD, giấy tờ, tạo & ghép PDF); ảnh chụp được nắn thẳng bằng OpenCV ngay trên máy.',
-   '<a class="btn ghost" href="/pdf/" target="_blank" rel="noopener">Mở tab riêng</a>');
+  viewNow='pdfnhanh';
+  head('PDF nhanh','Đối chiếu CCCD, giấy tờ, tạo và ghép PDF ngay trên thiết bị.');
   $('pageBody').replaceChildren();
-  showFrame(true);
+  void showPdf();
  }
 
  async function paint(){
@@ -50,11 +52,11 @@ export function createSettings({signature,head,toast,fail}){
    const file=ev.target.files?.[0];ev.target.value='';if(!file)return;
    $('signaturePreview').textContent='Đang xử lý và lưu chữ ký…';
    try{await signature.save(file);toast('Đã lưu chữ ký đối chiếu.')}catch(e){fail(e)}
-   await paint();refreshFrame();
+   await paint();refreshPdf();
   });
   $('signatureRemove').addEventListener('click',async()=>{
    try{await signature.remove();toast('Đã xóa chữ ký đối chiếu.')}catch(e){fail(e)}
-   await paint();refreshFrame();
+   await paint();refreshPdf();
   });
   void paint();
  }

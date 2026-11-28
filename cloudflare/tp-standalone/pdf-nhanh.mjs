@@ -89,5 +89,50 @@ export function transformPdfPage(html, addon) {
     '<script type="module" src="' + v('opencv-addon.js') + '"></script></body>', 'body');
   if (/(?:src|href)="https?:\/\//.test(html)) throw new Error('PDF nhanh: remote resource left in page');
   files['index.html'] = html;
+  Object.assign(files, embeddedPdfFiles(html, files, addon));
   return files;
 }
+
+ // Build a real in-page component from the same transformed /pdf source.
+ // The shadow root isolates DOM IDs/styles; the factory isolates all editing state.
+ function embeddedPdfFiles(html,files,addon){
+  const body=html.match(/<body[^>]*>([\s\S]*?)<\/body>/i)?.[1];
+  if(!body)throw Error('PDF nhanh: missing body');
+  const markup=body.replace(/<script\b[\s\S]*?<\/script>/gi,'').trim();
+  if(!markup.includes('id="profiles"')||!markup.includes('id="makePdfMode"')||/<iframe\b/i.test(markup))throw Error('PDF nhanh: unexpected embedded markup');
+  const styles=[...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)].map(m=>m[1]).join('\n');
+  const css=styles.replace(/\bbody(?=\s*\{)/g,':host')+'\n'+addon['tp-addon.css']+'\n:host{display:block;min-width:0}.wrap{max-width:none;margin:0;padding:0}.wrap>.panel:first-child{margin-top:0}.modes{grid-template-columns:repeat(3,minmax(0,1fr))}@media(max-width:600px){.modes{grid-template-columns:1fr}}';
+  let app=files['app.js'];
+  app=once(app,"window.addEventListener('resize',scalePreview);","globalThis.addEventListener('resize',scalePreview,{signal:lifetime.signal});",'embedded resize');
+  app=app.replaceAll('window.__dragImage','dragImage');
+  app=once(app,'function downloadBlob(blob,name){','function downloadBlob(blob,name){if(disposed)return;','embedded download');
+  let cv=addon['opencv-addon.js'];
+  const imports=cv.match(/^import .+;$/gm)||[];
+  if(imports.length!==2)throw Error('PDF nhanh: OpenCV imports changed');
+  cv=cv.replace(/^import .+;\s*$/gm,'');
+  cv=once(cv,'const $=id=>document.getElementById(id);','','embedded selector');
+  cv=once(cv,'window.scanName=async function(r){','scanName=async function(r){','embedded scan hook');
+  cv=cv.replaceAll('window.scanName(r)','scanName(r)');
+  cv=once(cv,'const baseChange=window.changeImage,baseAdd=window.addRecord,baseRender=window.render;','const baseChange=changeImage,baseAdd=addRecord,baseRender=render;','embedded base hooks');
+  for(const name of ['changeImage','addRecord','render'])cv=once(cv,'window.'+name+'=',''+name+'=','embedded hook '+name);
+  cv=once(cv,/async function ownSignature\(\)\{[\s\S]*?\n\}\nasync function loadSignature\(\)\{/,'async function ownSignature(){return getSignature()}\nasync function loadSignature(){const revision=++signatureRevision;','embedded signature');
+  cv=once(cv,'const blob=await ownSignature();','const blob=await ownSignature();if(disposed||revision!==signatureRevision)return;','embedded signature lifetime');
+  cv=once(cv,"}catch(e){state.signText=(e?.message||'Không tải được chữ ký.')","}catch(e){if(disposed||revision!==signatureRevision)return;state.signText=(e?.message||'Không tải được chữ ký.')",'embedded signature errors');
+  cv=once(cv,'window.tpReloadSignature=()=>loadSignature();','', 'embedded signature hook');
+  cv=once(cv,'function use(){clearTimeout(idleTimer);','function use(){if(disposed)throw Error("PDF nhanh đã đóng.");clearTimeout(idleTimer);','embedded scanner lifetime');
+  cv=once(cv,'async function apply(obj,img,prev,label){','async function apply(obj,img,prev,label){if(disposed)return;','embedded scan lifetime');
+  cv=once(cv,'function autoProcess(obj){','function autoProcess(obj){if(disposed)return null;','embedded auto lifetime');
+  cv=once(cv,'render=function(){const out=baseRender.apply(this,arguments);','render=function(){if(disposed)return;const out=baseRender.apply(this,arguments);','embedded render lifetime');
+  const inline=files['inline-handlers.js'].replaceAll('window.__tpInline','inlineHandlers').replace('inlineHandlers=[];','const inlineHandlers=[];');
+  const module=imports.join('\n')+'\nimport "./jszip.js";\nexport function mountPdfNhanh(host,{getSignature}){\n'+
+   'const root=host.attachShadow({mode:"open"}),lifetime=new AbortController(),urls=new Set();let disposed=false,active=true,signatureRevision=0,dragImage=null;\n'+
+   'const realDocument=globalThis.document,NativeURL=globalThis.URL;\n'+
+   'const URL=class extends NativeURL{static createObjectURL(blob){const u=NativeURL.createObjectURL(blob);if(disposed)NativeURL.revokeObjectURL(u);else urls.add(u);return u}static revokeObjectURL(u){urls.delete(u);NativeURL.revokeObjectURL(u)}};\n'+
+   'const document={getElementById:id=>root.getElementById(id),querySelectorAll:s=>root.querySelectorAll(s),querySelector:s=>root.querySelector(s),createElement:(...args)=>realDocument.createElement(...args),body:root,head:realDocument.head,addEventListener:(type,fn)=>realDocument.addEventListener(type,e=>{if(active&&!disposed)fn(e)},{signal:lifetime.signal})};\n'+
+   'root.innerHTML='+JSON.stringify(markup)+';\nconst style=realDocument.createElement("link");style.rel="stylesheet";style.href="/pdf/tp-embedded.css?v='+hash(css)+'";root.prepend(style);\n'+
+   'const JSZip=globalThis.JSZip;\n'+addon['prelude.js']+'\n'+app+'\n'+inline+'\n'+cv+'\n'+
+   'root.addEventListener("dragover",e=>{if(e.dataTransfer?.types?.includes("Files"))e.preventDefault()},{signal:lifetime.signal});\n'+
+   'root.addEventListener("drop",e=>{if(e.dataTransfer?.files?.length)e.preventDefault()},{signal:lifetime.signal});\n'+
+   'return {setActive(on){active=Boolean(on);if(active&&!disposed){scalePreview();void loadSignature()}else activePasteSlot=null},refreshSignature(){if(!disposed)return loadSignature()},dispose(){disposed=true;active=false;signatureRevision++;lifetime.abort();clearTimeout(idleTimer);scanner?.close();scanner=null;previewFitObserver?.disconnect();records=[];for(const u of urls)NativeURL.revokeObjectURL(u);urls.clear();root.replaceChildren()}};\n}\n';
+  return {'tp-embedded.mjs':module,'tp-embedded.css':css};
+ }

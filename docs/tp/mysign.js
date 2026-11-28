@@ -1,7 +1,6 @@
 import {createSchoolPdfWorkspace} from '/tp/school-pdf.js?v=mobile36';
 import {MYSIGN_FILES} from '/tp/documents.js?v=clean38';
 import {autoCropDocument} from '/tp/comparison.js?v=mysign34';
-import {readCccdIdentity,foldName} from '/tp/cccd-identity.js?v=clean38';
 
 export function createMySign({getContext,documents,request,head,E,toast,fail,confirmBox}) {
  const body=document.getElementById('pageBody');
@@ -69,6 +68,7 @@ export function createMySign({getContext,documents,request,head,E,toast,fail,con
     for(const file of new Set([draft.files[i],original])){const url=URL.createObjectURL(file);urls.push(url);sources[i].push(url)}
    }
    if(!urls.length)return;
+   const {readCccdIdentity,foldName}=await import('/tp/cccd-identity.js?v=clean38');if(!valid())return;
    const result=await readCccdIdentity(sources,valid,controller.signal,{onProgress:s=>{if(valid())status.textContent=s}});
    if(!valid())return;
    if(result.conflict||result.numberConflict){status.textContent='Hai mặt CCCD không khớp. Kiểm tra lại ảnh.';draft.files=[];return}

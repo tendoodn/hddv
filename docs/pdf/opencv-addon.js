@@ -7,6 +7,8 @@
 // - The comparison signature is the member's own one (TP › Cấu hình chữ ký), only while ticked.
 import {createScanner} from '/tp/opencv-scanner.js?v=qr5';
 import {scanDialog} from '/tp/comparison.js?v=scan15';
+import {recognizeCccdName} from '/tp/cccd-name-ocr.js?v=ocr1';
+const nameOcrLifetime=new AbortController();
 
 const $=id=>document.getElementById(id);
 const state={auto:true,sign:true,signURL:null,signText:'Đang tải chữ ký…'};
@@ -100,7 +102,7 @@ function undo(r,i){
  if(mode==='cccd')window.scanName(r);
 }
 
-// File name from the CCCD QR code (replaces /pdf's Tesseract OCR from a CDN).
+// Local name recognition: QR first; printed name and MRZ OCR when QR is unreadable.
 window.scanName=async function(r){
  if(mode!=='cccd'||!r?.images?.some(o=>o?.data))return;
  const id=r.ocrRequestId=(r.ocrRequestId||0)+1,initialName=r.name,faces=r.images.slice();
@@ -136,6 +138,15 @@ window.scanName=async function(r){
     }catch{error=true}
     finally{if(c)c.width=c.height=0}
    }
+   if(valid()){
+    r.ocrStatus='QR chưa đọc được · đang quét Họ và tên và dòng MRZ…';render();
+    try{
+     const result=await recognizeCccdName(faces.map(o=>[...new Set([o?.data,original.get(o)?.data].filter(Boolean))]),valid,nameOcrLifetime.signal);
+     if(!valid())return;
+     if(result.name){if(r.name===initialName)r.name=compactPdfName(result.name);r.ocrStatus='Đã đọc tên từ '+result.source+' — đã chuyển không dấu.';return}
+     if(result.conflict){r.ocrStatus='Tên mặt trước và MRZ không khớp. Vui lòng kiểm tra và nhập tên.';return}
+    }catch{if(valid()){r.ocrStatus='Không đọc được QR/OCR; kiểm tra ảnh hoặc nhập tên.';return}}
+   }
    if(valid())r.ocrStatus=decoded?'Mã QR không chứa họ tên hợp lệ; vui lòng nhập tên.':error?'Chưa đọc được mã QR; thử ảnh rõ hơn hoặc nhập tên.':'Không đọc được mã QR; vui lòng nhập tên.';
   }catch{if(valid())r.ocrStatus='Không khởi tạo được bộ đọc QR; vui lòng nhập tên.'}
   finally{if(sc)done();if(valid())render()}
@@ -159,7 +170,7 @@ function decorate(){
  const root=$('profiles');if(!root||!mode)return;
  [...root.children].forEach((card,ri)=>{
   const r=records[ri],list=mode==='cccd'?card._faces:card._pages;if(!r||!list)return;
-  if(mode==='cccd'&&r.images.some(o=>o?.data)&&card._info)card._info.append(button('Đọc lại QR','Đọc họ tên từ cả hai mặt CCCD',()=>window.scanName(r)));
+  if(mode==='cccd'&&r.images.some(o=>o?.data)&&card._info)card._info.append(button('Đọc lại QR / tên','Đọc QR, Họ và tên mặt trước và MRZ mặt sau',()=>window.scanName(r)));
   [...list.children].forEach((block,i)=>{
    const obj=r.images[i],box=block.querySelector('.cropbox');if(!obj?.data||!box)return;
    const busy=pending.has(obj);

@@ -110,7 +110,7 @@ export function transformPdfPage(html, addon) {
   app=once(app,'function downloadBlob(blob,name){','function downloadBlob(blob,name){if(disposed)return;','embedded download');
   let cv=addon['opencv-addon.js'];
   const imports=cv.match(/^import .+;$/gm)||[];
-  if(imports.length!==2)throw Error('PDF nhanh: OpenCV imports changed');
+  if(imports.length!==3)throw Error('PDF nhanh: OpenCV imports changed');
   cv=cv.replace(/^import .+;\s*$/gm,'');
   cv=once(cv,'const $=id=>document.getElementById(id);','','embedded selector');
   cv=once(cv,'window.scanName=async function(r){','scanName=async function(r){','embedded scan hook');
@@ -138,6 +138,6 @@ export function transformPdfPage(html, addon) {
    'const JSZip=globalThis.JSZip;\n'+addon['prelude.js']+'\n'+app+'\n'+inline+'\n'+cv+'\n'+
    'root.addEventListener("dragover",e=>{if(e.dataTransfer?.types?.includes("Files"))e.preventDefault()},{signal:lifetime.signal});\n'+
    'root.addEventListener("drop",e=>{if(e.dataTransfer?.files?.length)e.preventDefault()},{signal:lifetime.signal});\n'+
-   'return {setActive(on){active=Boolean(on);if(active&&!disposed){scalePreview();void loadSignature()}else activePasteSlot=null},refreshSignature(){if(!disposed)return loadSignature()},dispose(){disposed=true;active=false;signatureRevision++;lifetime.abort();clearTimeout(idleTimer);scanner?.close();scanner=null;previewFitObserver?.disconnect();records=[];for(const u of urls)NativeURL.revokeObjectURL(u);urls.clear();root.replaceChildren()}};\n}\n';
+   'return {setActive(on){active=Boolean(on);if(active&&!disposed){scalePreview();void loadSignature()}else activePasteSlot=null},refreshSignature(){if(!disposed)return loadSignature()},dispose(){disposed=true;active=false;signatureRevision++;lifetime.abort();nameOcrLifetime.abort();clearTimeout(idleTimer);scanner?.close();scanner=null;previewFitObserver?.disconnect();records=[];for(const u of urls)NativeURL.revokeObjectURL(u);urls.clear();root.replaceChildren()}};\n}\n';
   return {'tp-embedded.mjs':module,'tp-embedded.css':css,'tp-embedded-zip.js':files['jszip.js']};
  }

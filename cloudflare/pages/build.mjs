@@ -13,6 +13,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {generateAutoTaxIcons} from '../../scripts/build-brand-icons-v17.mjs';
 import {transformPdfPage} from '../tp-standalone/pdf-nhanh.mjs';
+import {bundleCccdOcr} from '../tp-standalone/bundle-cccd-ocr.mjs';
 const ROOT=resolve(fileURLToPath(new URL('../../',import.meta.url)));
 const SOURCE=join(ROOT,'docs');
 const OUTPUT=join(ROOT,'.cloudflare-pages-dist');
@@ -70,6 +71,7 @@ visit(SOURCE);
   writeFileSync(target,text);stats.bytes+=Buffer.byteLength(text);
  }
 }
+for(const asset of bundleCccdOcr(join(OUTPUT,'tp/vendor/cccd-ocr-v5'))){stats.files++;stats.bytes+=asset.bytes}
 // R125: prune retired versioned static assets only after checking every other
 // served text asset for references. Historical source fixtures stay in Git.
 const retiredCandidates=['site-footer-v123d.js','site-footer.js','extension-link-v120.js','signin/auth-paper-v6.js','signin/auth-paper-v6.css','signin/signin-panels-v2.css'];

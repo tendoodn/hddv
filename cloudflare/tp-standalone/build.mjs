@@ -1,5 +1,7 @@
 import {cp, mkdir, readFile, rm, writeFile} from 'node:fs/promises';
 import {transformPdfPage} from './pdf-nhanh.mjs';
+import {bundleCccdOcr} from './bundle-cccd-ocr.mjs';
+import {fileURLToPath} from 'node:url';
 
 const dist = new URL('./dist/', import.meta.url);
 const tp = new URL('tp/', dist);
@@ -19,6 +21,8 @@ for (const name of ['prelude.js', 'tp-addon.css', 'opencv-addon.js']) {
 }
 const generated = transformPdfPage(await readFile(new URL('../../docs/pdf/index.html', import.meta.url), 'utf8'), addon);
 for (const [name, text] of Object.entries(generated)) await writeFile(new URL(name, name.startsWith('tp-embedded') ? tp : pdfNhanh), text);
+
+bundleCccdOcr(fileURLToPath(new URL('vendor/cccd-ocr-v5/',tp)));
 
 // Use the same /tp header rules as the current Pages deployment.
 const build = await readFile(new URL('../pages/build.mjs', import.meta.url), 'utf8');

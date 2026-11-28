@@ -610,7 +610,7 @@ test('TP native PDF artifacts are served by both TP builds',()=>{
  const worker=read('cloudflare/tp-standalone/build.mjs'),pages=read('cloudflare/pages/build.mjs'),settings=read('docs/tp/settings.js');
  assert.match(worker,/name\.startsWith\('tp-embedded'\) \? tp : pdfNhanh/);
  assert.match(pages,/name\.startsWith\('tp-embedded'\)\?join\(OUTPUT,'tp'\):dir/);
- assert.match(settings,/import\('\/tp\/tp-embedded\.mjs\?v=qr5'\)/);
+ assert.match(settings,/import\('\/tp\/tp-embedded\.mjs\?v=ocr1'\)/);
 });
 
 test('PDF nhanh QR names use both faces and original pixels, with guarded filename updates',()=>{
@@ -634,4 +634,13 @@ test('TP selected customer document popup remains accessible while customer info
  assert.match(docs,/reuseDialog\.showModal\(\)/);
  assert.match(docs,/view\(reuse\.r,btn\.dataset\.reuseKind,\{readOnly:true\}\)/);
  assert.match(docs,/if\(list.open\)list.close\(\)/);
+});
+
+test('TP CCCD printed name and MRZ local OCR fallback',async()=>{
+ const {parseFrontName,parseMrzName,chooseOcrName}=new Function(read('docs/tp/cccd-name-ocr.js').replace(/^export /gm,'')+';return {parseFrontName,parseMrzName,chooseOcrName}')();
+ assert.equal(parseFrontName('Họ và tên / Full name\nNGUYỄN VĂN MẪU\nNgày sinh / Date of birth'),'NGUYỄN VĂN MẪU');
+ assert.equal(parseMrzName('NGUYEN<<VAN<MAU<<<<<<<<'),'NGUYEN VAN MAU');
+ assert.equal(chooseOcrName('NGUYỄN VĂN MẪU','NGUYEN VAN MAU').name,'NGUYỄN VĂN MẪU');
+ assert.equal(chooseOcrName('NGUYỄN VĂN MẪU','TRAN VAN MAU').conflict,true);
+ assert.equal(parseMrzName('123456789012<<<<<<<<'),'');
 });

@@ -18,8 +18,12 @@ let lookupGeneration=0,lookupRows=[],reuseCustomer=null,customerBusy=false,recor
 const validMst=v=>/^(?:[0-9]{10}|[0-9]{12}|[0-9]{13})$/.test(v);
 const validCccd=v=>/^[0-9]{12}$/.test(v);
 const cf=window.TP_CONFIG||{};
+let bootBusy=false;
+function bootStatus(message,retry=false){const b=$('tpBoot');b.hidden=false;$('tpBootText').textContent=message;$('tpBootRetry').hidden=!retry}
+function bounded(p,ms=25000){let timer;return Promise.race([p,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Kết nối quá thời gian. Vui lòng thử lại.')),ms)})]).finally(()=>clearTimeout(timer))}
+async function timedFetch(input,init={}){const c=new AbortController(),signal=init.signal,abort=()=>c.abort(signal?.reason);if(signal?.aborted)abort();else signal?.addEventListener('abort',abort,{once:true});const timer=setTimeout(()=>c.abort(),30000);try{return await fetch(input,{...init,signal:c.signal})}finally{clearTimeout(timer);signal?.removeEventListener('abort',abort)}}
 const configured=/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/.test(cf.url||'') && typeof cf.publishableKey==='string'&&cf.publishableKey.length>15;
-if(configured){state.db=createClient(cf.url,cf.publishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}})}
+if(configured){state.db=createClient(cf.url,cf.publishableKey,{global:{fetch:timedFetch},auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}})}
 else{$('authHint').textContent='Trang TP chưa được kết nối với dự án Supabase riêng. Cần cấu hình /tp/config.js trước khi sử dụng.';$('authSubmit').disabled=true}
 function toast(msg,error=false){const el=$('notice');el.textContent=msg;el.className='notice'+(error?' error':'');el.hidden=false;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>el.hidden=true,5200)}
 function fail(err){console.error('[TP] Yêu cầu không thành công',err?.code||err?.message||'');toast(err?.message||'Thao tác không thành công. Vui lòng thử lại.',true)}
@@ -34,8 +38,8 @@ function packageName(r){return r.product==='sinvoice'?V(r.invoice_quantity)+' t�
 function pill(r){return r.status==='connected'?'<span class="pill done">Đã đấu nối</span>':'<span class="pill wait">Chờ đấu nối</span>'}
 function service(r){return '<span class="service '+E(r.product)+'">'+E(services[r.product]||r.product)+'</span>'}
 async function request(fn){try{const result=await fn();if(result?.error)throw result.error;return result}catch(error){fail(error);return null}}
-function showAuth(){clearTimeout(authRetryTimer);if(sidebarMedia.matches)setSidebarExpanded(false,{remember:false});reloadGeneration++;$('appPage').classList.remove('is-auth-pending');$('appPage').inert=false;if($('recordDialog').open)$('recordDialog').close();resetCustomerLookup();profile.reset();mySign.close();state.user=null;state.member=null;state.group=null;state.admin=false;state.canCreateGroup=false;state.records=[];state.members=[];state.invites=[];state.handover=null;state.handoverHistory=[];state.handoverAvailable=[];if($('moneyDialog').open)$('moneyDialog').close();$('pageHead').replaceChildren();$('pageBody').replaceChildren();for(const id of ['userEmail','mobileUserEmail','roleTag'])$(id).textContent='';$('authPage').hidden=false;$('appPage').hidden=true}
-function showApp(){clearTimeout(authRetryTimer);$('appPage').classList.remove('is-auth-pending');$('appPage').inert=false;$('authPage').hidden=true;$('appPage').hidden=false;$('userEmail').textContent=state.user?.email||'';$('mobileUserEmail').textContent=state.user?.email||'';$('roleTag').textContent=isAdmin()?'Admin':isLeader()?'Trưởng nhóm':state.member?'Cộng tác viên':'Chưa có nhóm'}
+function showAuth(){$('tpBoot').hidden=true;bootBusy=false;clearTimeout(authRetryTimer);if(sidebarMedia.matches)setSidebarExpanded(false,{remember:false});reloadGeneration++;$('appPage').classList.remove('is-auth-pending');$('appPage').inert=false;if($('recordDialog').open)$('recordDialog').close();resetCustomerLookup();profile.reset();mySign.close();state.user=null;state.member=null;state.group=null;state.admin=false;state.canCreateGroup=false;state.records=[];state.members=[];state.invites=[];state.handover=null;state.handoverHistory=[];state.handoverAvailable=[];if($('moneyDialog').open)$('moneyDialog').close();$('pageHead').replaceChildren();$('pageBody').replaceChildren();for(const id of ['userEmail','mobileUserEmail','roleTag'])$(id).textContent='';$('authPage').hidden=false;$('appPage').hidden=true}
+function showApp(){$('tpBoot').hidden=true;clearTimeout(authRetryTimer);$('appPage').classList.remove('is-auth-pending');$('appPage').inert=false;$('authPage').hidden=true;$('appPage').hidden=false;$('userEmail').textContent=state.user?.email||'';$('mobileUserEmail').textContent=state.user?.email||'';$('roleTag').textContent=isAdmin()?'Admin':isLeader()?'Trưởng nhóm':state.member?'Cộng tác viên':'Chưa có nhóm'}
 function showPendingShell(){
  if(state.user||!$('authPage').hidden)return;
  const app=$('appPage');app.hidden=false;app.classList.add('is-auth-pending');app.inert=true;
@@ -44,18 +48,20 @@ function showPendingShell(){
 function bootError(){
  if(state.user)return;
  showPendingShell();
- clearTimeout(authRetryTimer);authRetryTimer=setTimeout(()=>{void reload()},5000);
+ clearTimeout(authRetryTimer);bootStatus('Không tải được dữ liệu. Kiểm tra mạng và thử lại.',true);
 }
 async function reload(){
  if(!state.db){showAuth();return}
+ if(!state.user&&bootBusy)return;
+ bootBusy=true;clearTimeout(authCheckTimer);if(!state.user)bootStatus('Đang kết nối TP Office…');
  const generation=++reloadGeneration,active=()=>generation===reloadGeneration;
  clearTimeout(authRetryTimer);showPendingShell();
  try{
   // getSession waits for Supabase's persisted-session initialization/refresh.
-  const session=await state.db.auth.getSession();if(!active())return;
+  const session=await bounded(state.db.auth.getSession());if(!active())return;
   if(session.error){if(session.error.name==='AuthSessionMissingError'){showAuth();return}throw session.error}
   if(!session.data?.session){showAuth();return}
-  const userRes=await state.db.auth.getUser();if(!active())return;
+  const userRes=await bounded(state.db.auth.getUser());if(!active())return;
   if(userRes.error){
    if(userRes.error.name==='AuthSessionMissingError'||['session_not_found','refresh_token_not_found','refresh_token_already_used','user_not_found'].includes(userRes.error.code)){showAuth();return}
    throw userRes.error;
@@ -87,11 +93,12 @@ async function reload(){
   else if(first){try{const saved=sessionStorage.getItem('tp-office-view:'+user.id);if(saved&&pages[saved])state.view=saved}catch{}}
   showApp();render();
  }catch(error){if(active()){fail(error);bootError()}}
+ finally{if(active())bootBusy=false}
 }
 function reconcileAuthEvent(event,session){
  // Supabase emits SIGNED_IN on tab focus, not just actual login. Never redraw for the same user.
  if(event!=='SIGNED_OUT'&&event!=='SIGNED_IN')return;
- if(event==='SIGNED_IN'&&session?.user?.id===state.user?.id)return;
+ if(event==='SIGNED_IN'&&(session?.user?.id===state.user?.id||bootBusy))return;
  clearTimeout(authCheckTimer);
  authCheckTimer=setTimeout(()=>{void reload()},0);
 }
@@ -791,5 +798,5 @@ if(state.db){
  });
  window.addEventListener('hashchange',()=>void passwords.acceptRecoveryLink());
  showPendingShell();
- void passwords.acceptRecoveryLink().finally(reload);
-}else{$('forgotPassword').disabled=true;$('authPage').hidden=false;}
+ void bounded(passwords.acceptRecoveryLink()).catch(fail).finally(reload);
+}else{$('tpBoot').hidden=true;$('forgotPassword').disabled=true;$('authPage').hidden=false;}

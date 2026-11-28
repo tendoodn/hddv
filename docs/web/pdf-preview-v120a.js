@@ -23,7 +23,8 @@
   return true;
  };
  window.AutoTaxPdfByteAudit=Object.freeze({getLast:()=>({...pdfByteAudit})});
- const ZOOM_MIN=.4,ZOOM_MAX=5;
+ const ZOOM_MIN=.1,ZOOM_MAX=5;
+ let pdfGestures=null;
  let pdfJsLoader=null;
  async function loadPdfJs(){
   if(pdfJsLoader)return pdfJsLoader;
@@ -56,6 +57,8 @@
    canvas.style.maxWidth='none';
    canvas.style.width=(Number(canvas.dataset.baseWidth)*zoom)+'px';
   });
+  const stage=host?.querySelector('.autotax-pdf-web-stage');
+  if(stage)stage.style.width=Math.ceil(Math.max(1,...[...stage.querySelectorAll('canvas[data-base-width]')].map(c=>Number(c.dataset.baseWidth)*zoom)))+'px';
   const label=$('invoicePdfZoomValue');if(label)label.textContent=Math.round(zoom*100)+'%';
  }
  function fitToViewer(){
@@ -69,8 +72,7 @@
    canvas.style.maxWidth='none';
    canvas.style.width=width+'px';
   });
-  host.scrollLeft=0;
-  const label=$('invoicePdfZoomValue');if(label)label.textContent='100%';
+  applyZoom(1);host.scrollLeft=0;host.scrollTop=0;
  }
  function syncViewerViewport(){
   const dialog=$('invoicePdfPreviewDialog');if(!dialog)return;
@@ -111,7 +113,7 @@
   meta.replaceChildren(warning,document.createTextNode(' · '),seller,copy);
  }
  function clear(){
-  generation++;
+  generation++;pdfGestures?.reset();
   document.body?.classList.remove('autotax-pdf-open');
   const frame=$('invoicePdfPreviewFrame');
   if(frame){frame.removeAttribute('src');frame.hidden=true}
@@ -186,7 +188,8 @@
    // with PDF.js onto HTML canvas so it also works in Android browsers.
    const canvasHost=$('invoicePdfCanvasPages');
    if(!canvasHost)throw Error('Chưa tải được bộ xem PDF.');
-   canvasHost.replaceChildren();canvasHost.hidden=false;
+   const stage=document.createElement('div');stage.className='autotax-pdf-web-stage';
+   canvasHost.replaceChildren(stage);canvasHost.hidden=false;
    frame.hidden=true;
    status.textContent='Đang hiển thị PDF trực tiếp…';
    try{
@@ -214,7 +217,7 @@
       canvas.style.maxWidth='none';
       canvas.style.width=(scaled.width*zoom)+'px';canvas.style.height='auto';
       canvas.setAttribute('aria-label','Trang PDF '+n);
-      canvasHost.append(canvas);
+      stage.append(canvas);
       const ctx=canvas.getContext('2d',{alpha:false});
       await page.render({canvasContext:ctx,viewport:scaled,transform:
         [pixelRatio,0,0,pixelRatio,0,0]}).promise;
@@ -315,76 +318,13 @@
    $('invoicePdfZoomIn').addEventListener('click',()=>applyZoom(zoom+.2));
    $('invoicePdfZoomReset').addEventListener('click',fitToViewer);
   }
-  // PDF-only touch gestures: two fingers zoom; one finger pans its document.
-  // The dialog and the underlying Web/PWA page retain their fixed dimensions.
-  if(canvasHost&&!canvasHost.dataset.pinchReady){
-   canvasHost.dataset.pinchReady='1';
-   let pinch=null,pan=null;
-   const distance=t=>Math.hypot(t[1].clientX-t[0].clientX,t[1].clientY-t[0].clientY);
-   const midpoint=t=>({x:(t[0].clientX+t[1].clientX)/2,y:(t[0].clientY+t[1].clientY)/2});
-   const beginPan=t=>{pan={x:t.clientX,y:t.clientY,left:canvasHost.scrollLeft,top:canvasHost.scrollTop}};
-   const beginPinch=t=>{
-    const p=midpoint(t),rect=canvasHost.getBoundingClientRect();
-    pan=null;
-    pinch={dist:Math.max(1,distance(t)),initialZoom:zoom,
-     x:(canvasHost.scrollLeft+p.x-rect.left)/Math.max(.01,zoom),
-     y:(canvasHost.scrollTop+p.y-rect.top)/Math.max(.01,zoom)};
-   };
-   canvasHost.addEventListener('touchstart',event=>{
-    if(event.touches.length>=2)beginPinch(event.touches);
-    else if(event.touches.length===1&&!pinch)beginPan(event.touches[0]);
-    if(event.cancelable)event.preventDefault();
-    event.stopPropagation();
-   },{passive:false});
-   canvasHost.addEventListener('touchmove',event=>{
-    if(event.touches.length>=2){
-     if(!pinch)beginPinch(event.touches);
-     applyZoom(pinch.initialZoom*distance(event.touches)/pinch.dist);
-     const rect=canvasHost.getBoundingClientRect(),p=midpoint(event.touches);
-     canvasHost.scrollLeft=Math.max(0,pinch.x*zoom-(p.x-rect.left));
-     canvasHost.scrollTop=Math.max(0,pinch.y*zoom-(p.y-rect.top));
-    }else if(event.touches.length===1){
-     if(pinch){pinch=null;beginPan(event.touches[0])}
-     if(!pan)beginPan(event.touches[0]);
-     canvasHost.scrollLeft=pan.left+pan.x-event.touches[0].clientX;
-     canvasHost.scrollTop=pan.top+pan.y-event.touches[0].clientY;
-    }
-    if(event.cancelable)event.preventDefault();
-    event.stopPropagation();
-   },{passive:false});
-   const endTouch=event=>{
-    if(event.touches?.length>=2)beginPinch(event.touches);
-    else{
-     pinch=null;
-     if(event.touches?.length===1)beginPan(event.touches[0]);
-     else pan=null;
-    }
-    event.stopPropagation();
-   };
-   canvasHost.addEventListener('touchend',endTouch,{passive:false});
-   canvasHost.addEventListener('touchcancel',endTouch,{passive:false});
-   let gestureStartZoom=1;
-   canvasHost.addEventListener('gesturestart',event=>{
-    gestureStartZoom=zoom;event.preventDefault();event.stopPropagation();
-   },{passive:false});
-   canvasHost.addEventListener('gesturechange',event=>{
-    applyZoom(gestureStartZoom*(Number(event.scale)||1));
-    event.preventDefault();event.stopPropagation();
-   },{passive:false});
-   canvasHost.addEventListener('gestureend',event=>{
-    event.preventDefault();event.stopPropagation();
-   },{passive:false});
-   canvasHost.addEventListener('wheel',event=>{
-    if(!event.ctrlKey)return;
-    const rect=canvasHost.getBoundingClientRect();
-    const localX=event.clientX-rect.left,localY=event.clientY-rect.top;
-    const contentX=(canvasHost.scrollLeft+localX)/Math.max(.01,zoom);
-    const contentY=(canvasHost.scrollTop+localY)/Math.max(.01,zoom);
-    applyZoom(zoom*Math.exp(-Number(event.deltaY||0)*.0022));
-    canvasHost.scrollLeft=Math.max(0,contentX*zoom-localX);
-    canvasHost.scrollTop=Math.max(0,contentY*zoom-localY);
-    event.preventDefault();event.stopPropagation();
-   },{passive:false});
+  // Same tested gesture module as the QA10 Add-on and HĐĐT Mini.
+  if(canvasHost&&!pdfGestures&&window.AutoTaxPdfGestures){
+   pdfGestures=window.AutoTaxPdfGestures.mount(canvasHost,{
+    getScale:()=>zoom,setScale:applyZoom,min:ZOOM_MIN,max:ZOOM_MAX,
+    enabled:()=>!!bytes&&!canvasHost.hidden&&!!canvasHost.querySelector('canvas[data-base-width]'),
+    stage:()=>canvasHost.querySelector('.autotax-pdf-web-stage')
+   });
   }
   close.addEventListener('click',()=>dialog.close());
   dialog.addEventListener('close',clear);

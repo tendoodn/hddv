@@ -69,6 +69,8 @@ export function transformPdfPage(html, addon) {
   app = once(app, /const SIGN='data:image\/png;base64,[A-Za-z0-9+/=]+';/, 'let SIGN=TP_NO_SIGN;', 'signature');
   app = once(app, "  el.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';",
     "  throw Error('PDF nhanh đọc tên từ mã QR bằng OpenCV.');", 'OCR');
+  app = once(app, 'const owner=records.find(r=>r.images[0]===obj);','const owner=records.find(r=>r.images.includes(obj));','QR both faces rotation');
+  app = once(app, 'if(owner.images[0]?.data)scanName(owner);','if(owner.images.some(o=>o?.data))scanName(owner);','QR both faces reorder');
   app = once(app, 'if(blob.size<=1000000)break;', 'if(blob.size<=TP_PDF_BUDGET)break;', 'size budget');
   app = once(app, '[[1.7,.78],[1.45,.7],[1.2,.6],[1,.52],[.85,.42]]',
     '[[1.7,.78],[1.45,.7],[1.2,.6],[1,.52],[.85,.42],[.72,.38],[.6,.34]]', 'quality ladder');
@@ -119,6 +121,7 @@ export function transformPdfPage(html, addon) {
   cv=once(cv,'const blob=await ownSignature();','const blob=await ownSignature();if(disposed||revision!==signatureRevision)return;','embedded signature lifetime');
   cv=once(cv,"}catch(e){state.signText=(e?.message||'Không tải được chữ ký.')","}catch(e){if(disposed||revision!==signatureRevision)return;state.signText=(e?.message||'Không tải được chữ ký.')",'embedded signature errors');
   cv=once(cv,'window.tpReloadSignature=()=>loadSignature();','', 'embedded signature hook');
+  cv=once(cv,"const valid=()=>mode==='cccd'", "const valid=()=>!disposed&&mode==='cccd'",'embedded QR lifetime');
   cv=once(cv,'function use(){clearTimeout(idleTimer);','function use(){if(disposed)throw Error("PDF nhanh đã đóng.");clearTimeout(idleTimer);','embedded scanner lifetime');
   cv=once(cv,"if(e?.message!=='Đã hủy xuất PDF.')alert", "if(!disposed&&e?.message!=='Đã hủy xuất PDF.')alert",'embedded scanner alert');
   cv=once(cv,'async function apply(obj,img,prev,label){','async function apply(obj,img,prev,label){if(disposed)return;','embedded scan lifetime');

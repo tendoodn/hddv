@@ -610,5 +610,15 @@ test('TP native PDF artifacts are served by both TP builds',()=>{
  const worker=read('cloudflare/tp-standalone/build.mjs'),pages=read('cloudflare/pages/build.mjs'),settings=read('docs/tp/settings.js');
  assert.match(worker,/name\.startsWith\('tp-embedded'\) \? tp : pdfNhanh/);
  assert.match(pages,/name\.startsWith\('tp-embedded'\)\?join\(OUTPUT,'tp'\):dir/);
- assert.match(settings,/import\('\/tp\/tp-embedded\.mjs\?v=native1'\)/);
+ assert.match(settings,/import\('\/tp\/tp-embedded\.mjs\?v=qr5'\)/);
+});
+
+test('PDF nhanh QR names use both faces and original pixels, with guarded filename updates',()=>{
+ const cv=read('docs/pdf/opencv-addon.js'),worker=read('docs/tp/scan-worker.js');
+ assert.match(cv,/faces.flatMap\(o=>\[o\?\.data,original.get\(o\)\?\.data\]\)/);
+ assert.match(cv,/r.name===initialName/);
+ assert.match(cv,/r.ocrRequestId===id/);
+ assert.match(cv,/Đọc lại QR/);
+ assert.match(worker,/new BarcodeDetector/);
+ assert.match(worker,/function qrHolderName/);
 });

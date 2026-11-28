@@ -5,7 +5,7 @@
 // - "✨ OpenCV" opens the corner editor with a before/after preview.
 // - The CCCD holder name for the file name is read from the QR code (no OCR, no CDN).
 // - The comparison signature is the member's own one (TP › Cấu hình chữ ký), only while ticked.
-import {createScanner} from '/tp/opencv-scanner.js?v=scan4';
+import {createScanner} from '/tp/opencv-scanner.js?v=qr5';
 import {scanDialog} from '/tp/comparison.js?v=scan15';
 
 const $=id=>document.getElementById(id);
@@ -89,7 +89,7 @@ async function manual(r,i){
   if(obj.data!==src)return;
   if(res.meta?.original){if(original.has(obj))undo(r,i);else{setNote(obj,'Giữ ảnh gốc.');render()}return}
   await apply(obj,res.canvas,src,'chỉnh tay');render();
-  if(mode==='cccd'&&i===0)window.scanName(r);
+  if(mode==='cccd')window.scanName(r);
  }catch(e){if(e?.message!=='Đã hủy xuất PDF.')alert('OpenCV: '+(e?.message||e))}
  finally{done()}
 }
@@ -97,37 +97,59 @@ function undo(r,i){
  const obj=r.images[i],snap=original.get(obj);if(!snap)return;
  for(const k of FIELDS)obj[k]=snap[k];
  original.delete(obj);setNote(obj,'Đã trả về ảnh gốc.');render();
- if(mode==='cccd'&&i===0)window.scanName(r);
+ if(mode==='cccd')window.scanName(r);
 }
 
 // File name from the CCCD QR code (replaces /pdf's Tesseract OCR from a CDN).
 window.scanName=async function(r){
- if(mode!=='cccd'||!r?.images?.[0]?.data)return;
- await new Promise(ok=>setTimeout(ok,0)); // let automatic straightening register first
- const obj=r.images[0];
- if(pending.has(obj)){r.ocrStatus='Đang chờ OpenCV nắn thẳng mặt trước…';render();await pending.get(obj).catch(()=>{})}
- const src=obj.data;if(!src||r.images[0]!==obj||!records.includes(r))return;
- const id=r.ocrRequestId=(r.ocrRequestId||0)+1;
+ if(mode!=='cccd'||!r?.images?.some(o=>o?.data))return;
+ const id=r.ocrRequestId=(r.ocrRequestId||0)+1,initialName=r.name,faces=r.images.slice();
+ const valid=()=>mode==='cccd'&&records.includes(r)&&r.ocrRequestId===id&&faces.every((o,i)=>r.images[i]===o);
  r.ocrStatus='Đang đọc tên từ mã QR (OpenCV)…';render();
- const sc=use();
- try{
-  await sc.init();
-  const c=await toCanvas(src),{data}=imageData(c,1800);c.width=c.height=0;
-  const q=await sc.qrName(data);
-  if(r.images[0]!==obj||obj.data!==src||!records.includes(r)||r.ocrRequestId!==id)return;
-  if(q.name)r.name=compactPdfName(q.name);
-  r.ocrStatus=q.name?'Đã đọc tên từ mã QR (OpenCV) — đã chuyển không dấu.':q.decoded?'Mã QR không có họ tên; vui lòng nhập tên.':'Không đọc được mã QR; vui lòng nhập tên.';
- }catch(e){if(r.ocrRequestId===id)r.ocrStatus='Không đọc được mã QR: '+(e?.message||'hãy nhập tên thủ công')}
- finally{done()}
- render();
+ // The base upload schedules this before the auto-crop hook. Let it register first.
+ await new Promise(ok=>setTimeout(ok,0));
+ if(!valid())return;
+ // Serialize name detection with automatic cropping so two jobs do not race the same worker.
+ const job=queue.catch(()=>{}).then(async()=>{
+  if(!valid())return;
+  let sc=null,decoded=false,error=false;
+  try{
+   const sources=[...new Set(faces.flatMap(o=>[o?.data,original.get(o)?.data]).filter(Boolean))];
+   sc=use();await sc.init();
+   for(const src of sources){
+    if(!valid())return;
+    let c=null;
+    try{
+     c=await toCanvas(src);
+     for(const max of [2000,3200]){
+      if(!valid())return;
+      const q=await sc.qrName(imageData(c,max).data);
+      decoded=decoded||q.decoded;
+      if(q.name){
+       if(!valid())return;
+       if(r.name===initialName)r.name=compactPdfName(q.name);
+       r.ocrStatus='Đã đọc tên từ mã QR (OpenCV) — đã chuyển không dấu.';
+       return;
+      }
+      if(Math.max(c.width,c.height)<=max)break;
+     }
+    }catch{error=true}
+    finally{if(c)c.width=c.height=0}
+   }
+   if(valid())r.ocrStatus=decoded?'Mã QR không chứa họ tên hợp lệ; vui lòng nhập tên.':error?'Chưa đọc được mã QR; thử ảnh rõ hơn hoặc nhập tên.':'Không đọc được mã QR; vui lòng nhập tên.';
+  }catch{if(valid())r.ocrStatus='Không khởi tạo được bộ đọc QR; vui lòng nhập tên.'}
+  finally{if(sc)done();if(valid())render()}
+ });
+ queue=job;
+ await job;
 };
 
 // Hooks on the inherited /pdf functions (global function declarations).
 const baseChange=window.changeImage,baseAdd=window.addRecord,baseRender=window.render;
-window.changeImage=async function(r,i,file){await baseChange(r,i,file);autoProcess(r.images[i])};
+window.changeImage=async function(r,i,file){await baseChange(r,i,file);autoProcess(r.images[i]);if(mode==='cccd'&&i!==0)window.scanName(r)};
 window.addRecord=function(images=[]){
  const out=baseAdd(images);
- if(images.some(Boolean))for(const obj of records.at(-1)?.images||[])autoProcess(obj);
+ if(images.some(Boolean)){const r=records.at(-1);for(const obj of r?.images||[])autoProcess(obj);if(mode==='cccd'&&!r?.images?.[0]?.data)window.scanName(r)}
  return out;
 };
 window.render=function(){const out=baseRender.apply(this,arguments);try{decorate()}catch{}return out};
@@ -137,6 +159,7 @@ function decorate(){
  const root=$('profiles');if(!root||!mode)return;
  [...root.children].forEach((card,ri)=>{
   const r=records[ri],list=mode==='cccd'?card._faces:card._pages;if(!r||!list)return;
+  if(mode==='cccd'&&r.images.some(o=>o?.data)&&card._info)card._info.append(button('Đọc lại QR','Đọc họ tên từ cả hai mặt CCCD',()=>window.scanName(r)));
   [...list.children].forEach((block,i)=>{
    const obj=r.images[i],box=block.querySelector('.cropbox');if(!obj?.data||!box)return;
    const busy=pending.has(obj);

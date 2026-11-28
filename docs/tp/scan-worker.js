@@ -259,9 +259,17 @@ async function hashText(text){
 // withName (PDF nhanh file naming only): also the holder's name field of a CCCD QR
 // ("số|CMND|Họ tên|ngày sinh|…"), as /pdf previously derived from OCR. Nothing else leaves.
 function qrHolderName(text){
- const parts=String(text||'').split('|');
- const name=(parts.length>=4?parts[2]:'').normalize('NFC').replace(/\s+/g,' ').trim();
- return /^[\p{L}' -]{3,80}$/u.test(name)&&/\s/.test(name)?name:'';
+ const parts=String(text||'').replace(/^\uFEFF/,'').split('|').map(s=>s.trim());
+ // Accept the standard CCCD payload (old ID may be empty), and the variant without old ID.
+ if(!/^\d{12}$/.test(parts[0]||''))return '';
+ const i=/^\d{9,12}$/.test(parts[1]||'')||parts[1]===''?2:1;
+ if(parts.length<i+3||!/^\d{8}$/.test((parts[i+1]||'').replace(/[\/.-]/g,'')))return '';
+ let name=(parts[i]||'').normalize('NFC').replace(/\s+/g,' ').trim();
+ // Some decoder builds expose UTF-8 bytes as Latin-1 code points. Repair only if strictly valid UTF-8.
+ if(/[\u0080-\u00ff]/.test(name)&&[...name].every(ch=>ch.codePointAt(0)<=255)){
+  try{const repaired=new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(name,ch=>ch.charCodeAt(0)));if(repaired!==name)name=repaired.normalize('NFC')}catch{}
+ }
+ return /^[\p{L}\p{M}' -]{3,80}$/u.test(name)&&/\s/.test(name)?name:'';
 }
 async function readQr(cv,image,withName=false){
  return scopeAsync(async keep=>{
@@ -448,7 +456,29 @@ const OPS={
   return {image:res.image,applied:res.applied,qr:after};
  },
  async qr({image}){const cv=await getCv();return readQr(cv,image)},
- async qrName({image}){const cv=await getCv();const r=await readQr(cv,image,true);return {decoded:r.decoded,name:r.name}},
+ async qrName({image}){
+  // Local browser decoder, when available; OpenCV remains the offline fallback.
+  let decoded=false;
+  if(typeof BarcodeDetector==='function'&&typeof OffscreenCanvas==='function'){
+   try{
+    const canvas=new OffscreenCanvas(image.width,image.height);canvas.getContext('2d').putImageData(image,0,0);
+    const hits=await new BarcodeDetector({formats:['qr_code']}).detect(canvas);canvas.width=canvas.height=1;
+    for(const hit of hits){decoded=true;const name=qrHolderName(hit.rawValue);if(name)return {decoded:true,name}}
+   }catch{}
+  }
+  const cv=await getCv(),r=await readQr(cv,image,true);
+  if(r.name)return {decoded:true,name:r.name};
+  // Crop a detected QR with a quiet zone, without changing the source image.
+  if(r.box&&!r.decoded){
+   const b=r.box,pad=Math.ceil(Math.max(b.w,b.h)*.25),x=Math.max(0,b.x-pad),y=Math.max(0,b.y-pad),w=Math.min(image.width-x,b.x+b.w+pad-x),h=Math.min(image.height-y,b.y+b.h+pad-y);
+   if(w>8&&h>8){
+    const data=new Uint8ClampedArray(w*h*4);
+    for(let j=0;j<h;j++)data.set(image.data.subarray(((y+j)*image.width+x)*4,((y+j)*image.width+x+w)*4),j*w*4);
+    const crop=await readQr(cv,new ImageData(data,w,h),true);if(crop.name)return {decoded:true,name:crop.name};decoded=decoded||crop.decoded;
+   }
+  }
+  return {decoded:decoded||r.decoded,name:''};
+ },
  // WASM heap size only (used by the memory-leak test); no document data.
  async stats(){const cv=await getCv();return {heap:cv.HEAPU8.length}}
 };

@@ -697,3 +697,16 @@ test('TP name OCR: targeted name lines, verified MRZ identity number, scan after
  assert.match(docs,/onDraftChanged\(kind\)/);
  assert.match(src,/rejectPending/);
 });
+
+test('TP attachment selection automatically straightens before OCR',()=>{
+ const docs=read('docs/tp/documents.js'),cmp=read('docs/tp/comparison.js'),app=read('docs/tp/app.js');
+ assert.match(docs,/autoDraft\(item.kind\)/);
+ assert.match(docs,/autoCropDocument\(source,kind,\{signal:controller.signal\}\)/);
+ assert.match(docs,/autoQueue=autoQueue.catch/);
+ assert.match(docs,/autoJobs.size>0/);
+ assert.match(cmp,/scanner.detect\(pixels\(small\),scanKind\)/);
+ assert.match(cmp,/scanner.scan\(pixels\(source\),corners/);
+ assert.match(cmp,/result.qr.hash!==originalQr.hash/);
+ assert.match(app,/OCR sẽ tự đọc sau khi cắt/);
+ assert.doesNotMatch(app,/addEventListener\('change',scheduleRecordOcr\)/);
+});

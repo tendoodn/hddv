@@ -1,7 +1,7 @@
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.57.4?bundle';
 import {initialize as initializeEngine,expiry as calculateExpiry,debt as calculateDebt,daysBetween} from '/tp/engine.js';
 import {customerGroups,customerMatches,customerIds} from '/tp/customers.js?v=1';
-import {createDocumentManager} from '/tp/documents.js?v=ocr31';
+import {createDocumentManager} from '/tp/documents.js?v=auto32';
 import {createSignatureStore} from '/tp/signature.js?v=scan15';
 import {createSettings} from '/tp/settings.js?v=ocr31';
 import {createMySign} from '/tp/mysign.js?v=scan15';
@@ -263,6 +263,7 @@ function scheduleRecordOcr(){
  clearTimeout(recordOcrTimer);recordOcrController?.abort();recordOcrController=null;recordOcrBusy=false;
  const files=recordFaces();$('recordOcrRead').disabled=!files.some(Boolean);
  if(!files.some(Boolean)){ $('recordOcrStatus').textContent='Tự đọc họ tên và số CCCD khi chọn ảnh.';return}
+ if(documents.draftBusy()){$('recordOcrStatus').textContent='OpenCV đang cắt ảnh · OCR sẽ tự đọc sau khi cắt.';recordOcrBusy=true;$('recordOcrRead').disabled=true;return}
  $('recordOcrStatus').textContent='Đang chuẩn bị đọc CCCD…';recordOcrBusy=true;
  recordOcrTimer=setTimeout(()=>void readRecordCccd(),200);
 }
@@ -270,6 +271,7 @@ async function readRecordCccd(){
  clearTimeout(recordOcrTimer);recordOcrController?.abort();
  const files=recordFaces(),form=$('recordForm'),user=state.user?.id,group=state.group?.id;
  if(!files.some(Boolean)||!$('recordDialog').open||customerBusy||recordSaving){recordOcrBusy=false;return}
+ if(documents.draftBusy()){scheduleRecordOcr();return}
  const controller=new AbortController();recordOcrController=controller;recordOcrBusy=true;
  const valid=()=>!controller.signal.aborted&&recordOcrController===controller&&$('recordDialog').open&&state.user?.id===user&&state.group?.id===group&&recordFaces().every((v,i)=>v===files[i]);
  const name=form.elements.namedItem('buyer_name'),number=form.elements.namedItem('cccd'),oldName=name.value,oldNumber=number.value;
@@ -633,7 +635,7 @@ function removeMember(userId,email){
 const signature=createSignatureStore({getDb:()=>state.db});
 window.TP_SIGNATURE=Object.freeze({get:()=>state.user?signature.get():Promise.resolve(null)});
 const profile=createSettings({signature,head,toast,fail});
-const documents=createDocumentManager({getDb:()=>state.db,isEditable,toast,fail,confirmBox,getSignature:()=>signature.get({fresh:true}),canStage:()=>!recordSaving&&!customerBusy,onDraftChanged:kind=>{if(kind.startsWith('cccd_'))scheduleRecordOcr()}});
+const documents=createDocumentManager({getDb:()=>state.db,isEditable,toast,fail,confirmBox,getSignature:()=>signature.get({fresh:true}),canStage:()=>!recordSaving&&!customerBusy,onDraftChanged:kind=>{if(kind.startsWith('cccd_')||recordOcrBusy)scheduleRecordOcr()}});
 const mySign=createMySign({
  getContext:()=>({db:state.db,user:state.user,group:state.group,active:state.view==='mysign'&&Boolean(state.group)}),
  documents,request,head,E,toast,fail,confirmBox
@@ -751,7 +753,6 @@ function bind(){
  $('pageBody').addEventListener('submit',ev=>{if(ev.target.id==='createGroupForm')makeGroup(ev);if(ev.target.id==='inviteForm')makeInvite(ev)});
  $('recordForm').addEventListener('invalid',ev=>{if($('customerInfo').contains(ev.target))$('customerInfo').open=true},true);
  $('recordForm').addEventListener('submit',saveRecord);
- for(const n of ['cccd_front_file','cccd_back_file'])$('recordForm').elements.namedItem(n).addEventListener('change',scheduleRecordOcr);
  $('recordOcrRead').addEventListener('click',()=>void readRecordCccd());
  $('customerFind').addEventListener('click',()=>{if(!recordSaving)void findCustomer()});
  $('customerQuery').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();if(!recordSaving)void findCustomer()}});

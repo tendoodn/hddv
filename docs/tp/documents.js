@@ -1,4 +1,4 @@
-import {buildComparison,downloadComparison,cropDocument} from '/tp/comparison.js?v=record30';
+import {buildComparison,downloadComparison,cropDocument,autoCropDocument} from '/tp/comparison.js?v=auto32';
 // Isolated TP Office private document manager.
 // No public URLs, no localStorage, no document content in PostgreSQL.
 const TYPES=[
@@ -33,7 +33,7 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox,ge
  const modal=document.getElementById('documentsDialog');
  const $=id=>document.getElementById(id);
  let current=null,reuse=null,reuseGeneration=0;
- const draftCrops=new Map(),draftUrls=new Map();let draftController=null,draftVersion=0,existingDraft=null;
+ const draftCrops=new Map(),draftUrls=new Map(),autoJobs=new Map(),draftNotes=new Map();let draftController=null,draftVersion=0,existingDraft=null,autoQueue=Promise.resolve();
  const fileFor=kind=>{const t=TYPES.find(x=>x.kind===kind);return t?form.elements.namedItem(t.input)?.files?.[0]||null:null};
  const draftFile=kind=>{const file=fileFor(kind),crop=draftCrops.get(kind);return crop?.source===file?crop.file:file};
 
@@ -95,12 +95,12 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox,ge
    for(const [i,t] of TYPES.entries()){
      const file=fileFor(t.kind),crop=draftCrops.get(t.kind),edited=Boolean(file&&crop?.source===file),saved=reuse?.kinds.has(t.kind)||existingDraft?.kinds.has(t.kind);
      const id=['cccdFileState','cccdBackFileState','gpkdFileState'][i];
-     $(id).textContent=file?(edited?'Đã cắt bằng OpenCV':'Đã chọn tệp'):saved?'Đã lưu':'Chưa chọn';
+     $(id).textContent=file?(autoJobs.has(t.kind)?'OpenCV đang tự cắt…':draftNotes.get(t.kind)||(edited?'Đã cắt bằng OpenCV':'Đã chọn tệp')):saved?'Đã lưu':'Chưa chọn';
      const card=$('thumb_'+t.kind)?.closest?.('[data-draft-kind]');
      if(!card)continue;
      const pdf=file&&(file.type==='application/pdf'||/\.pdf$/i.test(file.name||''));
      card.querySelector('[data-draft-action="view"]').disabled=!file&&!saved;
-     card.querySelector('[data-draft-action="crop"]').disabled=!file||Boolean(pdf)||Boolean(draftController);
+     card.querySelector('[data-draft-action="crop"]').disabled=!file||Boolean(pdf)||Boolean(draftController)||autoJobs.size>0;
      card.querySelector('[data-draft-action="undo"]').hidden=!edited;
    }
    $('reuseDocuments').hidden=!reuse;
@@ -115,9 +115,31 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox,ge
    const url=URL.createObjectURL(file);draftUrls.set(kind,url);img.src=url;box.hidden=false;
  }
  function resetDraft(){
-   draftVersion++;draftController?.abort();draftController=null;existingDraft=null;draftCrops.clear();
+   draftVersion++;draftController?.abort();draftController=null;for(const job of autoJobs.values())job.controller.abort();autoJobs.clear();draftNotes.clear();existingDraft=null;draftCrops.clear();
    for(const [kind,url] of draftUrls){URL.revokeObjectURL(url);const box=$('thumb_'+kind);if(box){box.querySelector('img').removeAttribute('src');box.hidden=true}}
    draftUrls.clear();refreshLabels();
+ }
+ function autoDraft(kind){
+   const source=fileFor(kind),generation=draftVersion;
+   autoJobs.get(kind)?.controller.abort();autoJobs.delete(kind);
+   draftCrops.delete(kind);draftNotes.delete(kind);updateDraftThumb(kind);
+   if(!source||!canStage()||!$('recordDialog').open){refreshLabels();onDraftChanged(kind);return}
+   if(kind==='gpkd'&&(source.type==='application/pdf'||/\.pdf$/i.test(source.name||''))){draftNotes.set(kind,'PDF gốc');refreshLabels();onDraftChanged(kind);return}
+   const controller=new AbortController(),job={controller,source};
+   const valid=()=>!controller.signal.aborted&&generation===draftVersion&&autoJobs.get(kind)===job&&fileFor(kind)===source&&$('recordDialog').open;
+   autoJobs.set(kind,job);refreshLabels();onDraftChanged(kind);
+   autoQueue=autoQueue.catch(()=>{}).then(async()=>{
+     if(!valid())return;
+     try{
+       const mime=await detectMime(source,kind);if(!valid())return;
+       if(mime==='application/pdf'){draftNotes.set(kind,'PDF gốc');return}
+       const result=await autoCropDocument(source,kind,{signal:controller.signal});
+       if(!valid())return;
+       if(result.file){await detectMime(result.file,kind);if(!valid())return;draftCrops.set(kind,{source,file:result.file});updateDraftThumb(kind)}
+       draftNotes.set(kind,result.note||'Giữ ảnh gốc');
+     }catch(e){if(valid())draftNotes.set(kind,'Không tự cắt được · dùng OpenCV chỉnh tay')}
+     finally{if(autoJobs.get(kind)===job){autoJobs.delete(kind);refreshLabels();onDraftChanged(kind)}}
+   });
  }
  async function fillExisting(r){
    try{
@@ -141,18 +163,18 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox,ge
      if(type==='application/pdf'){el.href=previewUrl;el.target='_blank';el.rel='noopener noreferrer';el.textContent='Mở PDF'}else{el.src=previewUrl;el.alt=$('previewTitle').textContent}
      $('previewBody').replaceChildren(el);if(!preview.open)preview.showModal();return;
    }
-   if(draftController||!source)return;
-   if(action==='undo'){draftCrops.delete(kind);updateDraftThumb(kind);refreshLabels();onDraftChanged(kind);return}
+   if(draftController||autoJobs.size||!source)return;
+   if(action==='undo'){draftCrops.delete(kind);draftNotes.set(kind,'Đã trả về ảnh gốc');updateDraftThumb(kind);refreshLabels();onDraftChanged(kind);return}
    if(action!=='crop')return;
    const controller=new AbortController(),generation=draftVersion;draftController=controller;refreshLabels();
    try{
      if(!((await detectMime(source,kind)).startsWith('image/')))return;
      const file=await cropDocument(source,kind,{signal:controller.signal});
      if(controller.signal.aborted||generation!==draftVersion||!$('recordDialog').open||fileFor(kind)!==source)return;
-     if(file){await detectMime(file,kind);if(controller.signal.aborted||generation!==draftVersion||fileFor(kind)!==source)return;draftCrops.set(kind,{source,file});updateDraftThumb(kind);toast('Đã cắt ảnh. Bấm Lưu hồ sơ để lưu giấy tờ.');onDraftChanged(kind)}
-     else{draftCrops.delete(kind);updateDraftThumb(kind);onDraftChanged(kind)}
+     if(file){await detectMime(file,kind);if(controller.signal.aborted||generation!==draftVersion||fileFor(kind)!==source)return;draftCrops.set(kind,{source,file});draftNotes.set(kind,'Đã cắt bằng OpenCV');updateDraftThumb(kind);toast('Đã cắt ảnh. Bấm Lưu hồ sơ để lưu giấy tờ.');onDraftChanged(kind)}
+     else{draftCrops.delete(kind);draftNotes.set(kind,'Giữ ảnh gốc');updateDraftThumb(kind);onDraftChanged(kind)}
    }catch(e){if(!controller.signal.aborted&&e?.message!=='Đã hủy xuất PDF.')fail(e)}
-   finally{if(draftController===controller){draftController=null;refreshLabels()}}
+   finally{if(draftController===controller){draftController=null;refreshLabels();onDraftChanged(kind)}}
  }
  async function prepare(source=null){
    const arr=chosen(),selected=reuse;
@@ -348,7 +370,7 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox,ge
    $('closePreview').addEventListener('click',()=>preview.close());
    preview.addEventListener('close',()=>{if(!preview.open){previewRequest++;previewTarget=null;syncReplace();clearPreview()}});
    picker.addEventListener('change',()=>void replaceChosen().catch(fail).finally(()=>{picker.value=''}));
-   for(const input of form.querySelectorAll('input[type=file]'))input.addEventListener('change',()=>{const item=TYPES.find(t=>t.input===input.name);if(item){draftController?.abort();draftController=null;draftCrops.delete(item.kind);updateDraftThumb(item.kind)}refreshLabels()});
+   for(const input of form.querySelectorAll('input[type=file]'))input.addEventListener('change',()=>{const item=TYPES.find(t=>t.input===input.name);if(item){draftController?.abort();draftController=null;autoDraft(item.kind)}});
    form.addEventListener('click',e=>{const btn=e.target.closest('[data-draft-action]');if(btn)void draftAction(btn.dataset.draftAction,btn.dataset.kind).catch(fail)});
    const reuseDialog=$('reuseDocumentsDialog');
    $('reuseDocuments').addEventListener('click',()=>{
@@ -376,5 +398,5 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox,ge
    if(!MYSIGN_FILES[entity]?.some(doc=>doc.kind===kind))return;
    await r2({entity,id},'DELETE',kind);
  }
- return {bind,refreshLabels,fillExisting,prepare,upload,removeAll,open,view,exportComparison,listKinds,saveSchoolFile,removeSchoolFile,resetReuse,selectReuse,resetDraft,draftFile,draftBusy:()=>Boolean(draftController)};
+ return {bind,refreshLabels,fillExisting,prepare,upload,removeAll,open,view,exportComparison,listKinds,saveSchoolFile,removeSchoolFile,resetReuse,selectReuse,resetDraft,draftFile,draftBusy:()=>Boolean(draftController)||autoJobs.size>0};
 }

@@ -511,6 +511,41 @@ async function forEachPdfPage(blob,fn){
 // Returns the PDF Blob; blob.tpInfo = {size, overBudget, qrLost, signed, note}.
 // Scan results are persisted losslessly; never replace a source with an unconfirmed crop.
 const losslessBlob=c=>new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(Error('Không lưu được ảnh đã cắt.')),'image/png'));
+// Automatic corner detection / perspective correction, using the same OpenCV
+// detect + scan path as PDF nhanh. No user dialog, no synthesized text.
+export async function autoCropDocument(file,kind,{signal=null}={}){
+ if(await isPdf(file))return {file:null,note:'PDF gốc'};
+ const cancelled=()=>{if(signal?.aborted)throw Error('Đã hủy xử lý ảnh.')};
+ cancelled();
+ const source=await loadImage(file),scanner=createScanner();
+ const stop=()=>scanner.close();
+ signal?.addEventListener('abort',stop,{once:true});
+ let small=null,output=null,qrSource=null;
+ try{
+  cancelled();await scanner.init();cancelled();
+  const card=kind!=='gpkd',scanKind=card?'card':'document';
+  const reduced=scaled(source,1400);small=reduced.c;
+  const found=await scanner.detect(pixels(small),scanKind);cancelled();
+  if(found?.corners?.length!==4)return {file:null,note:'Chưa rõ mép · giữ ảnh gốc'};
+  const corners=found.corners.map(([x,y])=>[x/reduced.s,y/reduced.s]);
+  if(!validQuad(corners))return {file:null,note:'Chưa rõ mép · giữ ảnh gốc'};
+  const area=Math.abs(corners.reduce((sum,[x,y],i)=>{const [nx,ny]=corners[(i+1)%4];return sum+x*ny-y*nx},0))/2;
+  if(!card&&area>.94*source.width*source.height)return {file:null,note:'Ảnh đã phẳng · giữ nguyên'};
+  // If a QR is readable on the input, do not replace it with a crop losing that QR.
+  qrSource=scaled(source,2400).c;
+  const originalQr=await scanner.qr(pixels(qrSource));cancelled();
+  const result=await scanner.scan(pixels(source),corners,{kind:scanKind,maxWidth:card?1600:2400});cancelled();
+  if(originalQr?.decoded&&(!result.qr?.decoded||result.qr.hash!==originalQr.hash))return {file:null,note:'Giữ ảnh gốc để bảo toàn QR'};
+  output=toCanvas(result.image);
+  const cropped=await losslessBlob(output);cancelled();
+  if(cropped.size>10*1024*1024)return {file:null,note:'Ảnh cắt vượt 10 MB · giữ ảnh gốc'};
+  return {file:cropped,note:'Đã tự cắt bằng OpenCV'};
+ }finally{
+  signal?.removeEventListener('abort',stop);scanner.close();
+  release(...new Set([source,small,output,qrSource]));
+ }
+}
+
 export async function cropDocument(file,kind,{signal=null}={}){
  if(await isPdf(file))throw Error('GPKD dạng PDF không cần cắt ảnh.');
  const src=await loadImage(file),scanner=createScanner();let output;

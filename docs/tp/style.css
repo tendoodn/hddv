@@ -190,7 +190,7 @@
 .app-page.is-auth-pending .workspace{min-height:calc(100dvh - 54px)}
 
 /* Customer-level identity and documents, with permanently compact package rows. */
-.tax-customer-header{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:8px 14px;padding:12px 10px;border:1px solid #8490a344;border-radius:10px;margin-bottom:10px;align-items:center}
+.tax-customer-header{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.65fr) minmax(0,1.25fr) minmax(0,1fr);gap:0;padding:8px;border:1px solid #8490a344;border-radius:10px;margin-bottom:10px;align-items:stretch}
 .tax-customer-identity{font-size:14px;line-height:1.55;overflow-wrap:anywhere}
 .tax-customer-key{font-weight:800;color:#223b64}
 .tax-separator{color:#8490a3}
@@ -251,3 +251,39 @@
 #recordDialog .record-doc-thumb{height:75px;min-width:0;border-radius:6px;overflow:hidden;background:#e9eef7}
 #recordDialog .record-doc-thumb img{display:block;width:100%;height:100%;object-fit:contain}
 @media(max-width:480px){#recordDialog .record-upload-grid{gap:4px}#recordDialog .record-upload-card{padding:5px}#recordDialog .record-upload-card .btn{padding:5px 6px}#recordDialog .record-doc-thumb{height:54px}}
+
+/* Customer header: four separated areas on desktop; three compact rows on mobile. */
+.tax-customer-header>div{min-width:0;display:flex;align-items:center;justify-content:center;gap:5px;padding:6px 8px}
+.tax-customer-header>div+div{border-inline-start:1px solid #8490a344}
+.tax-customer-header .tax-customer-identity{justify-content:flex-start}
+.tax-customer-header .link-btn,.tax-contract-actions .link-btn,.mysign-panel .link-btn{border:1px solid #8490a355;border-radius:7px;padding:5px 8px;background:transparent;min-height:29px;white-space:nowrap;font-size:12px}
+.tax-customer-header .link-btn:hover,.tax-contract-actions .link-btn:hover,.mysign-panel .link-btn:hover{background:#8490a31a}
+@media(max-width:780px){
+ .tax-customer-header{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;align-items:center}
+ .tax-customer-header>div{display:contents}
+ .tax-customer-header .tax-customer-key{grid-column:1;grid-row:1;font-size:13px}
+ .tax-customer-header .tax-document-links button:first-child{grid-column:2;grid-row:1;justify-self:start}
+ .tax-customer-header{display:flex;flex-wrap:wrap;justify-content:flex-start}
+ .tax-customer-header .tax-customer-key{flex:0 0 49%}
+ .tax-customer-header .tax-document-links button:first-child{margin-right:calc(100% - 49% - 110px)}
+ .tax-customer-header .tax-edit-links button:first-child{margin-left:0}
+ .tax-customer-header .link-btn{font-size:11px;padding:5px 6px}
+}
+dialog{max-width:calc(100vw - 10px);max-height:calc(100dvh - 10px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.dialog-top{margin-bottom:12px;gap:8px}
+.dialog-top h2{font-size:clamp(17px,2.5vw,22px);margin:0;overflow-wrap:anywhere}
+.icon-close{width:auto;height:auto;padding:7px 12px;border:1px solid #8490a355;border-radius:8px;font-size:12px;font-weight:700;flex-shrink:0}
+#recordDialog .record-form{padding:clamp(12px,2vw,20px)}
+#recordDialog .record-title-row{grid-template-columns:minmax(0,1fr) auto}
+#recordDialog[data-mode="new"] .record-title-row{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) auto}
+#recordDialog[data-mode="new"] #closeRecord{grid-column:3;grid-row:1}
+#recordDialog:not([data-mode="new"]) #closeRecord{grid-column:2;grid-row:1}
+#recordDialog .record-section{margin-top:8px}
+#recordDialog .form-note{margin:8px 0 0}
+#recordDialog .dialog-actions{margin-top:12px}
+#recordDialog .field-grid{gap:8px 12px}
+#recordDialog label{gap:4px}
+#recordDialog input,#recordDialog select,#recordDialog textarea{padding:8px 10px}
+#recordDialog textarea{min-height:56px;max-height:90px}
+#recordDialog[data-mode="contract"] .form-note,#recordDialog:not([data-mode="new"]) .customer-reuse-summary{display:none}
+@media(max-width:600px){#recordDialog[data-mode="new"] .record-title-row{grid-template-columns:minmax(0,1fr) auto}#recordDialog[data-mode="new"] #closeRecord{grid-column:2;grid-row:1}#recordDialog .record-title-row #customerLookup{grid-column:1/-1;grid-row:2}}

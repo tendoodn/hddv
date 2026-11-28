@@ -2,6 +2,12 @@
 
 Cập nhật cuối mỗi phiên phát triển: đã làm gì, đang vướng gì, bước tiếp theo, kết quả kiểm thử và commit đã xác nhận trên remote.
 
+## 2026-11-28 09:10 — R138 gói 5 (thu gọn) + gói 7; hộp thoại đăng nhập (Claude)
+
+- Hộp thoại tài khoản trên `/`: đã kiểm với phiên đăng nhập giả — bấm ra ngoài hoặc Esc không đóng (`webLoginDialog`, `webSignupDialog`), nhờ chặn ở `document` (gói 3). Lần kiểm trước sai vì trang chưa đăng nhập bị chuyển sang `/signin`. Trên `/signin`, khung đăng nhập là khung cố định (không phải hộp nổi) nên không đóng được.
+- Gói 5 (thu gọn, ưu tiên nhẹ máy): bỏ 2 ảnh demo PDF của `/signin` (~885 KB) khỏi bộ lưu sẵn của service worker trang chính (SW v276). Không gộp file/đổi cache dài hạn: SW đã lưu sẵn file, HTTP/2 tải song song, ích lợi RAM gần như không có mà rủi ro cao (thứ tự script, 168 kiểm tra chuỗi trong build). Logo 2274×503 px (~4,6 MB RAM mỗi ảnh khi hiển thị) có thể thu nhỏ nhưng trái quy tắc "giữ nguyên byte logo gốc" → chờ chủ dự án quyết.
+- Gói 7: `/gioi-thieu` = `/signin` bỏ phần đăng nhập, sinh bằng `scripts/gen-gioi-thieu.mjs` (thay khung đăng nhập bằng thẻ "Bắt đầu với AutoTax" + nút Đăng nhập → `/signin/`; bỏ supabase-js, account-flow, auth-extension-bridge, mst-sync, signin-auth-v1, v4-auth-fixed-height). `--check` báo khi bản sinh cũ. Build kiểm: có dấu GENERATED, có link `/signin/`, không nạp auth. HTML 380 KB → 234 KB; `ui-audit` `/gioi-thieu/` 6 khổ: overlaps 0 (trước 3–8), clipped 0, lỗi 0. CPU ×4 tổng 1.299 → 1.907 ms vì cảnh `/signin` nặng hơn bản cũ (theo quyết định dùng chung cảnh).
+
 ## 2026-11-28 08:40 — R138 gói 4: nạp lười bộ PDF (Claude)
 
 - 9 file bộ PDF / tra nhà phát hành (~630 KB: `pdf.js`, `issuer-reference-provider-registry.js`, `issuer-reference-core.js`, `issuer-standalone.js`, `issuer-archive.js`, `vinvoice-bridge.js`, `pdf-preview-v120a.js`, `pdf-source.js`, `issuer-pdf.js`) không còn nạp lúc mở `/` và `/lite/`. `web/pdf-stack-v1.js` nạp đúng thứ tự cũ khi: bấm Xem PDF (`WebPdfPreview`), PDF gốc (`IssuerPdf`), xuất PDF/ZIP (`AutoTaxHeavy.ensureExport`); và tự nạp sẵn khi trang rảnh (2,5 s sau load).

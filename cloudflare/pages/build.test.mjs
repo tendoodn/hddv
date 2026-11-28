@@ -310,7 +310,7 @@ test('R87 mobile drawer only resets on breakpoint transitions',()=>{
  const mobile=read('mobile-sidebar-start-v19.js');
  const shell=read('web/premium-shell-v2.js');
  const account=read('web/account-embedded.html');
- assert.match(mobile,/if\(nowMobile===wasMobile\)return/);
+ assert.match(mobile,/if\(nowMobile===wasMobile\)\{syncEdge\(\);return;\}/);
  assert.doesNotMatch(shell,/addEventListener\('resize',\(\)=>setExpanded/);
  assert.match(account,/autotax:account-panel-change/);
  assert.doesNotMatch(account,/getElementById\('atShareTab'\)\?\.click\(\)/);
@@ -442,9 +442,18 @@ test('Ledger numeric operators, single invoice tasks and 52-column configuration
 });
 
 test('XML fault tag distinguishes unavailable original from unknown or non-applicable',()=>{
+ const helper=read('web/manual-xml-repair-v1.js'),globals={};
+ new Function('globalThis',helper)(globals);
  const js=read('web/invoice-ledger-v1.js');const start=js.indexOf('const originalXml='),end=js.indexOf('function comingSoon',start);
- const fault=new Function(js.slice(start,end)+';return xmlFailed')();
- assert.equal(fault(null),false);assert.equal(fault({diagnostics:{xml:'not_applicable'}}),false);assert.equal(fault({diagnostics:{xml:'HTTP_404'}}),true);assert.equal(fault({xml:new Uint8Array([1]),diagnostics:{xml:'lines'}}),false);assert.equal(fault({xml:new Uint8Array([1]),error:'retry failed'}),true);
+ const fault=new Function('window',js.slice(start,end)+';return xmlFailed')(globals);
+ assert.equal(fault(null,null),false);
+ assert.equal(fault({},null),false);
+ assert.equal(fault({xmlMissing:true},{diagnostics:{xml:'not_applicable'}}),false);
+ assert.equal(fault({xmlMissing:true},{diagnostics:{xml:'HTTP_404'}}),true);
+ assert.equal(fault({xmlMissing:true},{diagnostics:{xml:'cloud_unavailable'}}),false);
+ assert.equal(fault({xmlFailure:'permission'},{diagnostics:{xml:'HTTP_403'}}),false);
+ assert.equal(fault({xmlMissing:true},{xml:new Uint8Array([1]),error:'retry failed'}),false);
+ assert.equal(fault({}, {diagnostics:{xml:'no_matching_invoice_xml'}}),true);
 });
 
 test('R94 account share stylesheet honors base URL; feedback and quote-only catalog',()=>{
@@ -464,7 +473,7 @@ test('Ledger v3 menu order, import guard, full-screen dialogs and mobile close c
  assert.match(root,/<dialog id="openingStockControl"/);assert.match(root,/Thêm giá trị tồn kho/);assert.doesNotMatch(root,/id="openingStockEditor"/);assert.match(read('web/web-results.js'),/bindOpeningStockDialog/);
  assert.match(read('web/invoice-ledger-v1.js'),/if\(imported\)importedCell.append/);
  const pdf=read('web/pdf-viewer-center-r45.css');assert.match(pdf,/height:calc\(var\(--autotax-pdf-vh,100dvh\) - 10px\)/);
- assert.match(read('web/sidebar-avatar-v24.css'),/left:min\(310px,88vw\)!important/);
+ assert.match(read('web/sidebar-avatar-v24.css'),/left:var\(--at-edge-live-x,min\(310px,88vw\)\)!important/);
  assert.match(read('mobile-sidebar-start-v19.js'),/if\(guest\(\)\|\|\(mobile\(\)&&root.dataset.atSidebar!=='expanded'\)\)return/);
 });
 

@@ -610,7 +610,7 @@ test('TP native PDF artifacts are served by both TP builds',()=>{
  const worker=read('cloudflare/tp-standalone/build.mjs'),pages=read('cloudflare/pages/build.mjs'),settings=read('docs/tp/settings.js');
  assert.match(worker,/name\.startsWith\('tp-embedded'\) \? tp : pdfNhanh/);
  assert.match(pages,/name\.startsWith\('tp-embedded'\)\?join\(OUTPUT,'tp'\):dir/);
- assert.match(settings,/import\('\/tp\/tp-embedded\.mjs\?v=ocr1'\)/);
+ assert.match(settings,/import\('\/tp\/tp-embedded\.mjs\?v=ocr31'\)/);
 });
 
 test('PDF nhanh QR names use both faces and original pixels, with guarded filename updates',()=>{
@@ -683,4 +683,17 @@ test('TP record form uses three local scan slots, saves only confirmed crops',()
  assert.match(docs,/const file=draftFile\(x.kind\)/);
  assert.match(app,/documents.draftBusy\(\)/);
  assert.match(app,/documents.resetDraft\(\)/);
+});
+
+test('TP name OCR: targeted name lines, verified MRZ identity number, scan after crop',()=>{
+ const src=read('docs/tp/cccd-name-ocr.js'),app=read('docs/tp/app.js'),docs=read('docs/tp/documents.js');
+ const p=new Function(src.replace(/^export /gm,'')+';return {parseNameLine,parseMrzNumber,parseFrontNumber}')();
+ assert.equal(p.parseNameLine('NGUYỄN VĂN MẪU'),'NGUYỄN VĂN MẪU');
+ assert.equal(p.parseNameLine('NGÀY SINH'),'');
+ assert.equal(p.parseNameLine('NGUYỄN VĂN MẪU\nNGÀY SINH'),'');
+ assert.equal(p.parseMrzNumber('IDVNM0000000000000000000000<<0'),'000000000000');
+ assert.equal(p.parseMrzNumber('IDVNM0000000001000000000000<<0'),'');
+ assert.match(app,/documents\.draftFile/);
+ assert.match(docs,/onDraftChanged\(kind\)/);
+ assert.match(src,/rejectPending/);
 });

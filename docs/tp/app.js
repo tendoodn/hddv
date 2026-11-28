@@ -1,9 +1,9 @@
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.57.4?bundle';
 import {initialize as initializeEngine,expiry as calculateExpiry,debt as calculateDebt,daysBetween} from '/tp/engine.js';
 import {customerGroups,customerMatches,customerIds} from '/tp/customers.js?v=1';
-import {createDocumentManager} from '/tp/documents.js?v=record30';
+import {createDocumentManager} from '/tp/documents.js?v=ocr31';
 import {createSignatureStore} from '/tp/signature.js?v=scan15';
-import {createSettings} from '/tp/settings.js?v=ocr1';
+import {createSettings} from '/tp/settings.js?v=ocr31';
 import {createMySign} from '/tp/mysign.js?v=scan15';
 import {bindPasswords,temporaryPasswordRequest} from '/tp/passwords.js';
 const $=id=>document.getElementById(id);
@@ -279,9 +279,10 @@ async function readRecordCccd(){
  try{
   for(let i=0;i<files.length;i++)if(files[i]){
    if(files[i].size>10*1024*1024)throw Error('Ảnh CCCD vượt 10 MB.');
-   const u=URL.createObjectURL(files[i]);urls.push(u);sources[i].push(u);
+   const preferred=documents.draftFile(i?'cccd_back':'cccd_front');
+   for(const file of new Set([preferred,files[i]].filter(Boolean))){const u=URL.createObjectURL(file);urls.push(u);sources[i].push(u)}
   }
-  const {recognizeCccdName,foldName}=await import('/tp/cccd-name-ocr.js?v=record29');if(!valid())return;
+  const {recognizeCccdName,foldName}=await import('/tp/cccd-name-ocr.js?v=ocr31');if(!valid())return;
   let result={};
   try{
    const {createScanner}=await import('/tp/opencv-scanner.js?v=record29');if(!valid())return;
@@ -295,9 +296,19 @@ async function readRecordCccd(){
    }
   }catch{}finally{scanner?.close();scanner=null}
   if(!valid())return;
-  if(!result.name&&!result.conflict){
-   $('recordOcrStatus').textContent='Đang đọc họ tên mặt trước, MRZ và số định danh…';
-   result=await recognizeCccdName(sources,valid,controller.signal,{readNumber:true});
+  if(!result.conflict){
+   const qr=result;
+   if(!qr.name||!qr.cccd){
+    $('recordOcrStatus').textContent='QR chưa đủ thông tin · chuyển sang OCR…';
+    try{
+     const scanned=await recognizeCccdName(sources,valid,controller.signal,{readNumber:true,onProgress:s=>{if(valid())$('recordOcrStatus').textContent=s}});
+     result={...scanned,name:qr.name||scanned.name,cccd:qr.cccd||scanned.cccd};
+    }catch(e){
+     if(!valid())return;
+     $('recordOcrStatus').textContent='OCR không hoàn tất: '+(e?.message==='OCR quá thời gian'?'quá thời gian xử lý':'lỗi khởi tạo hoặc đọc ảnh')+'. Có thể nhập thủ công hoặc đọc lại.';
+     return;
+    }
+   }
   }
   if(!valid())return;
   if(result.conflict||result.numberConflict){$('recordOcrStatus').textContent='Thông tin nhận dạng không khớp. Vui lòng kiểm tra hai mặt và nhập thủ công.';return}
@@ -622,7 +633,7 @@ function removeMember(userId,email){
 const signature=createSignatureStore({getDb:()=>state.db});
 window.TP_SIGNATURE=Object.freeze({get:()=>state.user?signature.get():Promise.resolve(null)});
 const profile=createSettings({signature,head,toast,fail});
-const documents=createDocumentManager({getDb:()=>state.db,isEditable,toast,fail,confirmBox,getSignature:()=>signature.get({fresh:true}),canStage:()=>!recordSaving&&!customerBusy});
+const documents=createDocumentManager({getDb:()=>state.db,isEditable,toast,fail,confirmBox,getSignature:()=>signature.get({fresh:true}),canStage:()=>!recordSaving&&!customerBusy,onDraftChanged:kind=>{if(kind.startsWith('cccd_'))scheduleRecordOcr()}});
 const mySign=createMySign({
  getContext:()=>({db:state.db,user:state.user,group:state.group,active:state.view==='mysign'&&Boolean(state.group)}),
  documents,request,head,E,toast,fail,confirmBox

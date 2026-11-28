@@ -7,7 +7,7 @@
 // - The comparison signature is the member's own one (TP › Cấu hình chữ ký), only while ticked.
 import {createScanner} from '/tp/opencv-scanner.js?v=qr5';
 import {scanDialog} from '/tp/comparison.js?v=scan15';
-import {recognizeCccdName} from '/tp/cccd-name-ocr.js?v=ocr1';
+import {recognizeCccdName} from '/tp/cccd-name-ocr.js?v=ocr31';
 const nameOcrLifetime=new AbortController();
 
 const $=id=>document.getElementById(id);

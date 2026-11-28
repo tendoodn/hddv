@@ -28,7 +28,7 @@ async function detectMime(file,kind){
  if(!type||(kind.startsWith('cccd_')&&type==='application/pdf'))throw new Error('CCCD chỉ hỗ trợ JPG/PNG/WEBP; GPKD hỗ trợ ảnh hoặc PDF.');
  return type;
 }
-export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox,getSignature=async()=>null,canStage=()=>true}){
+export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox,getSignature=async()=>null,canStage=()=>true,onDraftChanged=()=>{}}){
  const form=document.getElementById('recordForm');
  const modal=document.getElementById('documentsDialog');
  const $=id=>document.getElementById(id);
@@ -142,15 +142,15 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox,ge
      $('previewBody').replaceChildren(el);if(!preview.open)preview.showModal();return;
    }
    if(draftController||!source)return;
-   if(action==='undo'){draftCrops.delete(kind);updateDraftThumb(kind);refreshLabels();return}
+   if(action==='undo'){draftCrops.delete(kind);updateDraftThumb(kind);refreshLabels();onDraftChanged(kind);return}
    if(action!=='crop')return;
    const controller=new AbortController(),generation=draftVersion;draftController=controller;refreshLabels();
    try{
      if(!((await detectMime(source,kind)).startsWith('image/')))return;
      const file=await cropDocument(source,kind,{signal:controller.signal});
      if(controller.signal.aborted||generation!==draftVersion||!$('recordDialog').open||fileFor(kind)!==source)return;
-     if(file){await detectMime(file,kind);if(controller.signal.aborted||generation!==draftVersion||fileFor(kind)!==source)return;draftCrops.set(kind,{source,file});updateDraftThumb(kind);toast('Đã cắt ảnh. Bấm Lưu hồ sơ để lưu giấy tờ.')}
-     else{draftCrops.delete(kind);updateDraftThumb(kind)}
+     if(file){await detectMime(file,kind);if(controller.signal.aborted||generation!==draftVersion||fileFor(kind)!==source)return;draftCrops.set(kind,{source,file});updateDraftThumb(kind);toast('Đã cắt ảnh. Bấm Lưu hồ sơ để lưu giấy tờ.');onDraftChanged(kind)}
+     else{draftCrops.delete(kind);updateDraftThumb(kind);onDraftChanged(kind)}
    }catch(e){if(!controller.signal.aborted&&e?.message!=='Đã hủy xuất PDF.')fail(e)}
    finally{if(draftController===controller){draftController=null;refreshLabels()}}
  }
@@ -376,5 +376,5 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox,ge
    if(!MYSIGN_FILES[entity]?.some(doc=>doc.kind===kind))return;
    await r2({entity,id},'DELETE',kind);
  }
- return {bind,refreshLabels,fillExisting,prepare,upload,removeAll,open,view,exportComparison,listKinds,saveSchoolFile,removeSchoolFile,resetReuse,selectReuse,resetDraft,draftBusy:()=>Boolean(draftController)};
+ return {bind,refreshLabels,fillExisting,prepare,upload,removeAll,open,view,exportComparison,listKinds,saveSchoolFile,removeSchoolFile,resetReuse,selectReuse,resetDraft,draftFile,draftBusy:()=>Boolean(draftController)};
 }

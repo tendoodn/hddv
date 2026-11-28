@@ -190,6 +190,7 @@
   }
   const btn=event.target.closest('[data-at-go]');
   if(btn&&aside.contains(btn)){
+   if(btn.dataset.atGo==='settings-extension'){window.open('https://drive.google.com/drive/folders/1q8l5pDqb0UzxFF2ma7Nm6KQyGX9UB0WF','_blank','noopener,noreferrer');return;}
    const parent=btn.closest('.at-side-nav > details');
    for(const section of sections)if(section!==parent)section.open=false;
    const type=btn.dataset.atGo;
@@ -198,7 +199,6 @@
    else if(type==='settings-share')showView('settings','share');
    else if(type==='settings-inbox')showView('settings','inbox');
    else if(type==='settings-guide')showView('settings','guide');
-   else if(type==='settings-extension')window.open('https://drive.google.com/drive/folders/1q8l5pDqb0UzxFF2ma7Nm6KQyGX9UB0WF','_blank','noopener,noreferrer');
    else if(type==='pricing')showView('pricing');
    else if(type==='profile')showView('settings','mst');
    else if(type==='purchase'){goResults('purchase');setActive('purchase')}

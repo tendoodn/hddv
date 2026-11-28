@@ -279,7 +279,7 @@ async function refresh(){
   }
   // Background/transient failures should not blank the existing dashboard.
   if(!state){
-   $("packageList").replaceChildren();
+   $("packageList").replaceChildren(...(tendooPackageCard?[tendooPackageCard]:[]));
   }
   if(isPendingV32Backend(error)){
    if(!state)$("licenseTitle").textContent="Đang chuyển đổi sang AutoTax V3.2";
@@ -363,35 +363,40 @@ async function packageCatalogForUi(){
  packageCatalogUiPending=pending;
  return pending;
 }
+// One presentation factory for all purchasable catalog cards; payment remains server-specific.
+const tendooPackageCard=$('tendoo365SaleContainer');
+function packageCard({card=document.createElement('article'),title,description,price,note='',label='Chọn mua',disabled=false,onBuy}){
+ card.classList.add('plan');card.replaceChildren();
+ addText(card,'h3',title);addText(card,'p',description,'muted');
+ const priceEl=addText(card,'strong',price,'price');
+ const noteEl=addText(card,'p',note,'muted package-note');noteEl.hidden=!note;
+ const button=addText(card,'button',label);button.type='button';button.disabled=disabled;
+ if(onBuy)button.addEventListener('click',()=>onBuy(button));
+ return {card,price:priceEl,note:noteEl,button};
+}
+window.AutoTaxPackageCard=packageCard;
 const mstPackageMeta=new Map();
 async function loadPackages(userId){
  const rows=await packageCatalogForUi();
- const list=$("packageList");list.replaceChildren();
+ const list=$('packageList'),fragment=document.createDocumentFragment();
  const defaults=['MST1','MST5','MST10','MST20','MST50','T100','T200','T500','T1000','T5000'];
- const sorted=[...defaults.map(code=>(rows||[]).find(p=>p.code===code)).filter(Boolean),
-   ...(rows||[]).filter(p=>p.code!=='TRACUU'&&!defaults.includes(p.code)&&p.family!=='storage')];
- let customHeadingAdded=false;
- for(const item of sorted){
-  if(!defaults.includes(item.code)&&!customHeadingAdded){
-   const heading=document.createElement('h3');
-   heading.textContent='Các gói mới · danh sách bổ sung';
-   heading.style.cssText='grid-column:1/-1;margin:12px 0 0;color:#9f1239';
-   list.append(heading);customHeadingAdded=true;
-  }
-  if(item.family==='mst')mstPackageMeta.set(item.code,{quantity:item.quantity,validity_days:item.validity_days,
-   is_combo:!!item.is_combo});
-  const card=document.createElement("div");card.className="plan";
-  addText(card,"h3",item.name);
-  addText(card,"p",item.family==="invoice"
-   ? item.quantity+" lượt hóa đơn (cộng dồn khi mua thêm)"+(item.validity_days?" · hiệu lực "+item.validity_days+" ngày.": " · không hết hạn.")+" Không giới hạn MST tra cứu theo số lượt đã mua; tối đa 100 hồ sơ MST lưu cùng lúc."
-   : item.quantity+" MST · "+(item.validity_days?item.validity_days+" ngày":"Chưa mở thời hạn")+". Không giới hạn số hóa đơn tra cứu trong phạm vi MST được quản lý.","muted");
-  addText(card,"strong",vnMoney(item.price_vnd),"price");
-  const b=addText(card,"button","Chọn mua");
-  b.type="button";b.disabled=item.family==="mst"&&!item.validity_days;
-  b.addEventListener("click",()=>buy(item.code,b));
-  list.append(card);
+ const standard=defaults.map(code=>rows.find(p=>p.code===code)).filter(Boolean);
+ const additional=rows.filter(p=>p.code!=='TRACUU'&&p.code!=='TENDOO365'&&!defaults.includes(p.code)&&p.family!=='storage');
+ function append(item){
+  if(item.family==='mst')mstPackageMeta.set(item.code,{quantity:item.quantity,validity_days:item.validity_days,is_combo:!!item.is_combo});
+  const description=item.family==="invoice"
+   ? item.quantity+" lượt hóa đơn (cộng dồn khi mua thêm)"+(item.validity_days?" · hiệu lực "+item.validity_days+" ngày.":" · không hết hạn.")+" Không giới hạn MST tra cứu theo số lượt đã mua; tối đa 100 hồ sơ MST lưu cùng lúc."
+   : item.quantity+" MST · "+(item.validity_days?item.validity_days+" ngày":"Chưa mở thời hạn")+". Không giới hạn số hóa đơn tra cứu trong phạm vi MST được quản lý.";
+  fragment.append(packageCard({title:item.name,description,price:vnMoney(item.price_vnd),disabled:item.family==='mst'&&!item.validity_days,onBuy:b=>buy(item.code,b)}).card);
  }
- if(!list.children.length)addText(list,"p","Hiện chưa mở bán gói nào.","muted");
+ standard.forEach(append);
+ if(tendooPackageCard||additional.length){
+  addText(fragment,'h3','Các gói bổ sung','package-group-title');
+  if(tendooPackageCard)fragment.append(tendooPackageCard);
+  additional.forEach(append);
+ }
+ if(!fragment.childNodes.length)addText(fragment,'p','Hiện chưa mở bán gói nào.','muted');
+ list.replaceChildren(fragment);
 }
 // Bank QR is valid for ten minutes, based on the server-issued deadline.
 // A transfer cannot be technically revoked at the bank; late confirmation

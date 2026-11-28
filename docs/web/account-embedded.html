@@ -58,7 +58,10 @@ h1{font-size:26px;margin:10px 0}h2{font-size:18px;margin:0 0 14px}h3{font-size:1
 .package-grid .plan h3{font-size:15px;margin:0 0 8px}
 .package-grid .plan p{font-size:12px;line-height:1.5;flex:1}
 .package-grid .plan .price{font-size:19px;margin:10px 0}
-.package-grid .plan button{width:100%;padding:9px 7px}
+.package-grid .plan button{width:100%;padding:9px 7px;margin-top:auto}
+.package-grid .plan[hidden]{display:none!important}
+.package-grid .package-group-title{grid-column:1/-1;margin:12px 0 0;color:var(--at-account-modal-ink)}
+.package-grid .plan .package-note{flex:0 0 auto;margin:0 0 8px}
 @media(max-width:900px){.package-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:600px){.package-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:360px){.package-grid{grid-template-columns:1fr}} .muted,small{color:#64748b}.price{font-size:21px;display:block;margin:12px 0}
@@ -517,8 +520,7 @@ html.at-user-embed .portal-account-head {margin-top:0!important}
  </dialog>
  <div class="panel" id="planSection">
   <div class="row"><h2>Mua gói sử dụng</h2></div>
-  <div id="packageList" class="grid package-grid"></div>
-  <div id="tendoo365SaleContainer" class="grid package-grid" hidden aria-label="Gói TENDOO365 đồng bộ nhập hàng"></div>
+  <div id="packageList" class="grid package-grid"><article id="tendoo365SaleContainer" class="plan" hidden aria-label="Gói TENDOO365 đồng bộ nhập hàng"></article></div>
   <article id="cloudPackagePanel" class="plan" hidden>
    <h3>Gói Cloud XML</h3>
    <p>Một gói cho cả tài khoản, không giới hạn số MST: mọi MST đã được cấp quyền sử dụng đều được lưu XML gốc và khôi phục trên thiết bị khác. Huỷ quyền hoặc xoá MST khỏi danh sách thì dữ liệu Cloud của MST đó tự xoá sau 7 ngày.</p>
@@ -587,8 +589,8 @@ html.at-user-embed .portal-account-head {margin-top:0!important}
 <script src="./profile-credential.js?v=20261108password12454"></script>
 
 <script src="./account-flow.js?v=20261125-r125"></script>
-<script src="./customer.js?v=20261128-cloud-offers&amp;payment=20261124-session-r69&amp;success=20261116autoclose1&amp;gift=off&amp;ui=manualv15&amp;auth=forcechange-r62"></script>
- <script src="/tendoo365-checkout-v126.js?v=20261124-unified-r76" defer></script>
+<script src="./customer.js?v=20261128-sidebar-packages&amp;payment=20261124-session-r69&amp;success=20261116autoclose1&amp;gift=off&amp;ui=manualv15&amp;auth=forcechange-r62"></script>
+ <script src="/tendoo365-checkout-v126.js?v=20261128-sidebar-packages" defer></script>
 <script src="./account-settings-v120.js?v=20261123-avatar-r28"></script>
 <script src="./combo-portal-v118.js?v=1118combo3"></script>
 <link rel="stylesheet" href="/web/mst-share-v1.css?v=20261124-share-r94">

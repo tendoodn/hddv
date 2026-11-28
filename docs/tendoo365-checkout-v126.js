@@ -5,18 +5,11 @@ if(window.__AutoTaxTendooCheckoutV126)return;
 window.__AutoTaxTendooCheckoutV126=true;
 const client=window.AutoTaxSharedClient,root=document.getElementById('tendoo365SaleContainer');
 if(!client||!root)return;
-// The .grid author CSS must not override the HTML hidden attribute.
-root.style.display='none';
-const elem=(tag,content)=>{const e=document.createElement(tag);if(content!==undefined)e.textContent=content;return e};
+const factory=window.AutoTaxPackageCard;
+if(!factory)return;
 const allowedMst=s=>/^(?:\d{10}|\d{12}|\d{13})$/.test(String(s||''));
 const money=n=>Number(n).toLocaleString('vi-VN')+'đ';
-const card=elem('div');card.className='plan';
-const title=elem('h3','TENDOO365 · Đồng bộ nhập kho Tendoo');
-const price=elem('strong','Đang đọc giá…');price.className='price';
-const note=elem('p','Đang kiểm tra điều kiện mở bán…');note.className='muted';
-const button=elem('button','Chưa mở thanh toán');button.type='button';button.disabled=true;
-card.append(title,elem('p','Gói theo MST, thời hạn 365 ngày. Chỉ được cấp quyền sau khi máy chủ xác minh thanh toán.'),price,note,button);
-root.append(card);
+const {price,note,button}=factory({card:root,title:'TENDOO365 · Đồng bộ nhập kho Tendoo',description:'Gói theo MST, thời hạn 365 ngày. Chỉ được cấp quyền sau khi máy chủ xác minh thanh toán.',price:'Đang đọc giá…',note:'Đang kiểm tra điều kiện mở bán…',label:'Chưa mở thanh toán',disabled:true});
 const chooseDialog=document.getElementById('tendoo365MstDialog');
 const select=document.getElementById('tendoo365CheckoutMst');
 const buy=document.getElementById('tendoo365ChooseBuy');
@@ -67,7 +60,6 @@ async function refresh(){
   const {data:{session}}=await client.auth.getSession();
   if(i!==generation)return;
   root.hidden=!session;
-  root.style.display=session?'grid':'none';
   if(!session){active=false;chooseDialog.close();if(ownsDialog()&&dialog.open)close();return}
   const data=await catalog();if(i!==generation)return;
   price.textContent=money(data.price_vnd)+' / 365 ngày';

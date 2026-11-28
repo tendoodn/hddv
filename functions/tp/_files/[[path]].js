@@ -155,6 +155,10 @@ export async function onRequest({request, env, params}) {
 
       const paths = slots.map(kind => prefix + kind);
       const auth = {apikey: key, Authorization: request.headers.get('Authorization')};
+      const financial = await fetch(HSTP + '/rest/v1/tp_records?id=eq.' + id + '&select=paid_amount', {headers:auth});
+      if (!financial.ok) return reply(502);
+      const [balance] = await financial.json();
+      if (!balance || Number(balance.paid_amount)>0) return reply(409,{code:'record_has_payment'});
       const legacy = await fetch(HSTP + '/storage/v1/object/tp-private-files', {
         method: 'DELETE',
         headers: {...auth, 'Content-Type': 'application/json'},

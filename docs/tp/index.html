@@ -6,9 +6,9 @@
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="theme-color" content="#14213d">
 <title>TP Office — Quản lý hồ sơ nội bộ</title>
-<link rel="stylesheet" href="/tp/style.css?v=24">
+<link rel="stylesheet" href="/tp/style.css?v=26">
 <script defer src="/tp/config.js"></script>
-<script type="module" src="/tp/app.js?v=scan25"></script>
+<script type="module" src="/tp/app.js?v=scan26"></script>
 </head>
 <body>
 <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
@@ -159,6 +159,7 @@
     <footer class="dialog-actions preview-actions"><button type="button" class="btn sm" id="cropPreview" disabled>Cắt / OpenCV</button><button type="button" class="btn primary" id="replacePreview">Thay thế</button><button type="button" class="btn ghost" id="closePreview">Đóng</button></footer>
   </div>
 </dialog>
+<dialog id="moneyDialog" class="confirm-dialog"><form id="moneyForm" class="confirm-inner"><h2 id="moneyTitle">Thanh toán</h2><p id="moneyLimit"></p><label>Số tiền (VNĐ)<input id="moneyAmount" type="number" min="1" step="1" required inputmode="numeric"></label><button type="button" class="btn sm ghost" id="moneyAll">Trả hết</button><p id="moneyHint" class="small-note"></p><div class="dialog-actions"><button type="button" class="btn ghost" id="moneyCancel">Hủy</button><button class="btn primary" id="moneySave" type="submit">Xác nhận</button></div></form></dialog>
 <dialog id="confirmDialog" class="confirm-dialog"><div class="confirm-inner"><h2 id="confirmTitle">Xác nhận</h2><p id="confirmText"></p><div class="dialog-actions"><button type="button" class="btn ghost" id="confirmNo">Hủy</button><button type="button" class="btn danger" id="confirmYes">Xác nhận</button></div></div></dialog>
 </body>
 </html>

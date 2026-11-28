@@ -579,3 +579,17 @@ test('TP admin grants group creation only through guarded server RPC',()=>{
  assert.match(sql,/revoke all on tp_private.tp_admins,tp_private.tp_leader_grants from public,anon,authenticated/);
  assert.match(sql,/Account already belongs to a group/);
 });
+
+test('TP payment and handover separate customer debt from collected cash',()=>{
+ const app=read('docs/tp/app.js'),sql=read('supabase/tp/20261128080000_tp_payments_and_handovers.sql'),html=read('docs/tp/index.html');
+ assert.match(app,/taxAction\('payment',r.id,'Thanh toán'\)/);
+ assert.match(app,/tp_record_payment/);assert.match(app,/tp_request_handover/);assert.match(app,/tp_decide_handover/);
+ assert.match(app,/Tổng tiền CTV đã thu/);assert.match(app,/Còn phải bàn giao/);
+ assert.match(html,/id="moneyAmount"/);assert.match(html,/id="moneyAll"/);
+ assert.match(sql,/p_amount>r.amount-r.paid_amount/);
+ assert.match(sql,/p_amount>available-reserved/);
+ assert.match(sql,/actor.role='leader' then perform tp_private.post_handover/);
+ assert.match(sql,/order by created_at,id for update/);
+ assert.match(sql,/revoke all on tp_private.tp_money_permits from public,anon,authenticated/);
+ assert.match(sql,/p.actor=auth.uid\(\)/);
+});

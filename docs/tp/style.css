@@ -212,3 +212,5 @@
  .tax-contract-row .tax-contract-actions{justify-content:flex-end}
  .tax-body{padding:0 8px 12px}
 }
+
+#moneyForm{display:grid;gap:10px}#moneyAll{justify-self:start}.tax-contract-actions{flex-wrap:wrap}

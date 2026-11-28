@@ -7,6 +7,7 @@
  const edge=document.getElementById('atSidebarEdgeToggle');
  const square=document.getElementById('atSidebarTrigger');
  const backdrop=document.getElementById('atSidebarBackdrop');
+ const avatar=document.getElementById('atSidebarToggle');
  if(!aside||!edge||!square||!backdrop)return;
  for(const el of [aside,backdrop,edge,square])
   if(el.parentElement!==document.body)document.body.appendChild(el);
@@ -25,7 +26,7 @@
   const open=Boolean(expanded);
   const onPhone=mobile();
   root.dataset.atSidebar=open?'expanded':'collapsed';
-  for(const element of [edge,square]){
+  for(const element of [edge,square,avatar].filter(Boolean)){
    element.setAttribute('aria-expanded',String(open));
    element.setAttribute('aria-label',open?'Đóng menu AutoTax':'Mở menu AutoTax');
    element.title=open?'Đóng menu AutoTax':'Mở menu AutoTax';
@@ -38,6 +39,7 @@
   if(off)aside.setAttribute('aria-hidden','true');else aside.removeAttribute('aria-hidden');
   document.body.classList.toggle('at-mobile-drawer-open',onPhone&&open&&!guest());
   syncEdge();
+  window.requestAnimationFrame?.(syncEdge);
  };
  window.AutoTaxMobileNav=Object.freeze({setExpanded,mobile});
  edge.setAttribute('aria-controls','atSidebar');
@@ -54,6 +56,12 @@
   event.preventDefault();event.stopPropagation();
   setExpanded(root.dataset.atSidebar!=='expanded');
  });
+ avatar?.addEventListener('click',event=>{
+  if(guest())return;
+  event.preventDefault();event.stopPropagation();
+  setExpanded(root.dataset.atSidebar!=='expanded');
+ });
+ aside.addEventListener('transitionend',syncEdge);
  setExpanded(!mobile()&&root.dataset.atSidebar!=='collapsed');
 
  document.addEventListener('click',event=>{

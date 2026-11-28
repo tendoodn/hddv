@@ -274,7 +274,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
  <button type="button" id="atSidebarTrigger" class="at-sidebar-trigger" aria-controls="atSidebar" aria-label="Mở menu AutoTax" aria-expanded="false">☰</button>
 <main class="wrap">
 <aside id="atSidebar" class="at-premium-sidebar" aria-label="Thanh menu AutoTax">
- <div class="at-side-head"><div class="at-side-identity"><a class="at-side-brand-link" href="/" aria-label="AutoTax - Trang chủ"><picture><source media="(prefers-color-scheme: light)" srcset="/assets/autotax-logo-supplied-light-v4.svg?v=20261121v4"><img src="/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4" alt="AutoTax" width="135" height="30"></picture></a><div id="atSideGreeting" class="at-side-greeting" aria-live="polite"><span id="atSideGreetingText">Xin chào bạn</span></div></div><span class="at-side-toggle" id="atSidebarToggle" title="Ảnh đại diện"><img id="atSideToggleAvatar" src="/assets/autotax-favicon-browser-light-v14.png?v=20261123-avatar-r28" width="28" height="28" alt=""></span></div>
+ <div class="at-side-head"><div class="at-side-identity"><a class="at-side-brand-link" href="/" aria-label="AutoTax - Trang chủ"><picture><source media="(prefers-color-scheme: light)" srcset="/assets/autotax-logo-supplied-light-v4.svg?v=20261121v4"><img src="/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4" alt="AutoTax" width="135" height="30"></picture></a><div id="atSideGreeting" class="at-side-greeting" aria-live="polite"><span id="atSideGreetingText">Xin chào bạn</span></div></div><button type="button" class="at-side-toggle" id="atSidebarToggle" aria-controls="atSidebar" aria-label="Mở hoặc thu gọn thanh bên" title="Mở hoặc thu gọn thanh bên"><img id="atSideToggleAvatar" src="/assets/autotax-favicon-browser-light-v14.png?v=20261123-avatar-r28" width="28" height="28" alt=""></button></div>
  <div id="modeSection" class="at-side-usage" hidden><label for="usageMode" class="at-side-usage-label">Chế độ sử dụng</label><select id="usageMode" disabled aria-label="Chế độ sử dụng"><option value="mst">Chỉ sử dụng MST</option><option value="invoice">Chỉ sử dụng số tờ</option></select></div>
 
  <nav class="at-side-nav" aria-label="Điều hướng công việc">
@@ -309,7 +309,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 </aside>
 <div id="atSidebarBackdrop" class="at-sidebar-backdrop" hidden></div>
 
- <script src="/mobile-sidebar-start-v19.js?v=20261128-sidebar-edge-fix"></script>
+ <script src="/mobile-sidebar-start-v19.js?v=20261129-sidebar-toggle"></script>
 <section id="atAccountPanel" class="at-account-panel" hidden aria-label="Thiết lập tài khoản">
  <div class="at-account-head"><a class="at-panel-heading-logo" href="/" aria-label="Về trang chủ AutoTax"><img class="at-brand-for-light" src="/assets/autotax-logo-browser-light-v14.png" alt=""><img class="at-brand-for-dark" src="/assets/autotax-logo-browser-dark-v14.png" alt=""></a><h2 id="atAccountPanelTitle">Mua gói sử dụng</h2></div>
  <iframe id="atAccountFrame" title="Thiết lập tài khoản AutoTax" src="about:blank" loading="eager" referrerpolicy="same-origin"></iframe>

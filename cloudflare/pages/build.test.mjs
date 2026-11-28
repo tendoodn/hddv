@@ -128,10 +128,12 @@ test('all package checkout scripts use one QR dialog and one template',()=>{
  assert.doesNotMatch(tendoo,/cloneNode\(false\)/);
  assert.doesNotMatch(account,/id="tendoo365CheckoutDialog"/);
 });
-test('admin controls stay wired to one-click account deletion and package administration',()=>{
+test('admin controls stay wired to confirmed account deletion and package administration',()=>{
  const admin=read('admin/index.html');
  const discounts=read('admin-discounts-v119.js');
  assert.match(admin,/p_confirmation:email,p_execute:true/);
+ assert.ok(admin.indexOf("if(!window.confirm('Xóa vĩnh viễn tài khoản")<admin.indexOf('p_confirmation:email,p_execute:true'));
+ assert.match(admin,/if\(!window\.confirm\('Xóa vĩnh viễn tài khoản[^\n]+\)\)return;/);
  assert.doesNotMatch(admin,/Nhập ok để xóa/);
  assert.match(admin,/data\.temporary_password!=='123@aA'/);
  assert.match(admin,/autotax_admin_set_tendoo_price_v126/);
@@ -148,12 +150,14 @@ test('Settings has one borderless Extension entry after Guide, no retired contro
   assert.doesNotMatch(html,/id="(?:extensionHeaderDownloadBtn|appsHeaderDownloadBtn|webLiteHeader|atSideDownloadBundle)"/);
   assert.doesNotMatch(section,/id="atSidebarThemeToggle"/);
   assert.match(footer,/id="atSideLogout"/);assert.match(footer,/id="atSidebarThemeToggle"/);
-  assert.equal((footer.match(/id="atRailThemeToggle"/g)||[]).length,1);
+  assert.equal((html.match(/data-at-theme-toggle/g)||[]).length,1);
+  assert.match(footer,/id="atRailExtensionDownload"/);
+  assert.doesNotMatch(footer,/id="atRailThemeToggle"/);
  }
  const css=read('web/sidebar-avatar-v24.css');
- assert.match(css,/#atSettingsExtensionDownload\{border:0!important;border-radius:0!important;box-shadow:none!important/);
+ assert.match(css,/#atSettingsExtensionDownload\{border:0!important;border-radius:10px!important/);
  assert.match(css,/#atSettingsExtensionDownload::after\{content:none!important;display:none!important\}/);
- assert.match(read('web/premium-shell-v2.js'),/type==='settings-extension'\)window\.open\('https:\/\/drive\.google\.com\/drive\/folders\/1q8l5pDqb0UzxFF2ma7Nm6KQyGX9UB0WF'/);
+ assert.match(read('web/premium-shell-v2.js'),/btn\.dataset\.atGo==='settings-extension'\)\{window\.open\('https:\/\/drive\.google\.com\/drive\/folders\/1q8l5pDqb0UzxFF2ma7Nm6KQyGX9UB0WF'/);
 });
 test('Sidebar uses one raised hover layer and keeps original LED',()=>{
  const css=read('web/sidebar-avatar-v24.css');
@@ -806,4 +810,12 @@ test('mobile scenes 03 and 04 use natural height; fixed zoom compensation is des
 test('Ledger dark selector applies to the root; light/dark wordmarks are restored',()=>{
  const css=read('web/invoice-ledger-v1.css');assert.match(css,/html\[data-at-theme="dark"\]:not\(\.at-lite-workspace-theme\) #results\{--ledger-bg:#1f2229/);assert.doesNotMatch(css,/html\[data-at-theme="dark"\]\s+html/);
  const brand=read('brand-browser-v13.js');assert.match(brand,/autotax-logo-browser-light-v14\.png/);assert.match(brand,/autotax-logo-browser-dark-v14\.png/);new Function(brand);
+});
+
+test('Supplemental plans and Tendoo share a card factory and one grid',()=>{
+ const c=read('customer.js'),t=read('tendoo365-checkout-v126.js');
+ assert.match(account,/id="packageList"[^>]*><article id="tendoo365SaleContainer" class="plan"/);
+ assert.match(c,/window\.AutoTaxPackageCard=packageCard/);assert.match(t,/factory\(\{card:root/);
+ assert.match(c,/fragment\.append\(tendooPackageCard\);\s*additional\.forEach\(append\)/);
+ assert.doesNotMatch(t,/root\.style\.display/);new Function(c);new Function(t);
 });

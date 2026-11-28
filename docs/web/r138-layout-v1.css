@@ -8,15 +8,15 @@
 /* R138 gói 3: the rotating LED borders repaint a conic-gradient every frame.
    Keep colour, 1.5px thickness and the 3.8s cycle, but only run while the
    control is hovered or keyboard-focused; reduced motion never runs them. */
-html.at-workspace-route:root body #atSidebar :is(#atSideLogout,#atSidebarThemeToggle,#atRailThemeToggle)::after,
+html.at-workspace-route:root body #atSidebar :is(#atSideLogout,#atSidebarThemeToggle)::after,
 html.at-workspace-route:root body #results .exports :is(#exportAllZip,#exportExcel,#exportXml,#exportHtml)::after{
  animation-play-state:paused!important;
 }
-html.at-workspace-route:root body #atSidebar :is(#atSideLogout,#atSidebarThemeToggle,#atRailThemeToggle):is(:hover,:focus-visible)::after,
+html.at-workspace-route:root body #atSidebar :is(#atSideLogout,#atSidebarThemeToggle):is(:hover,:focus-visible)::after,
 html.at-workspace-route:root body #results .exports :is(#exportAllZip,#exportExcel,#exportXml,#exportHtml):is(:hover,:focus-visible)::after{
  animation-play-state:running!important;
 }
 @media (prefers-reduced-motion:reduce){
- html.at-workspace-route:root body #atSidebar :is(#atSideLogout,#atSidebarThemeToggle,#atRailThemeToggle)::after,
+ html.at-workspace-route:root body #atSidebar :is(#atSideLogout,#atSidebarThemeToggle)::after,
  html.at-workspace-route:root body #results .exports :is(#exportAllZip,#exportExcel,#exportXml,#exportHtml)::after{animation:none!important}
 }

@@ -1174,11 +1174,12 @@ async function permanentlyDeleteAccount(target,button){
  if(!/^[0-9a-f-]{36}$/i.test(id)||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
   msg("msg","Tài khoản không có ID/email hợp lệ để xóa vĩnh viễn.",true);return;
  }
+ if(!window.confirm('Xóa vĩnh viễn tài khoản '+email+' và dữ liệu liên quan? Thao tác này không thể hoàn tác.\n\nChọn Đồng ý để xóa hoặc Hủy để giữ nguyên.'))return;
  button.disabled=true;
  try{
   const {data:{session},error:sessionError}=await client.auth.getSession();
   if(sessionError||!session?.user?.id)throw Error("Hết phiên quản trị. Hãy đăng nhập lại.");
-  // A single click is the explicit admin instruction. The server validates the
+  // Only an affirmative confirmation authorizes deletion. The server validates the
   // target ID/email, admin role, pending payments, team and storage constraints.
   const {data:done,error:deleteError}=await client.rpc("autotax_admin_permanent_delete_v213",{
    p_target:id,p_expected_email:email,p_confirmation:email,p_execute:true

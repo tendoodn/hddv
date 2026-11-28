@@ -1034,6 +1034,14 @@ async function search(e,{forceXml=false}={}){
  }
 }
 const pendingDetails=new Map();
+// 29/11 (owner): XML retrieval works like the Add-on QA13 — device store, then
+// the Tax portal, then save on the device. Cloud is not consulted before or
+// instead of Tax while its flow is being repaired ("cloud tính sau"); it is only
+// used when no Tax session for this MST exists. A Cloud failure can no longer
+// stop downloading or reading XML. Cloud-first returns only through the page
+// marker <meta name="autotax-xml-order" content="cloud-first">.
+const taxFirstXml=()=>!document.querySelector('meta[name="autotax-xml-order"][content="cloud-first"]');
+const taxReadyFor=scope=>!!govtToken&&!!scope?.mst&&govtMst===scope.mst;
 const pendingCloudXml=new Map();
 const legacyXmlLookup={matchLegacyIdentity:true};
 let detailEpoch=0;
@@ -1473,11 +1481,13 @@ async function catalogXmlMatches(cloud,scope,items,query,current){
  return matches;
 }
 async function primeInvoiceXml(items,scope,{force=false,query=null}={}){
- const epoch=detailEpoch,cache=window.AutoTaxInvoiceCache,cloud=cloudXml();
+ const epoch=detailEpoch,cache=window.AutoTaxInvoiceCache,cloud=taxFirstXml()?null:cloudXml();
  const cloudFirst=!!cloud&&prioritizesCloudXml(scope);
  const token=govtToken,mode=selectedMode;
  const current=()=>!stopped&&epoch===detailEpoch&&account?.id===scope.userId&&normalizedMst(currentSearchMst())===scope.mst&&
   govtMst===scope.mst&&govtToken===token&&selectedMode===mode;
+ // Cloud accounts keep reading their verified device originals (legacy identity match).
+ const cloudAccount=taxFirstXml()&&!!(()=>{try{return cloudXml(scope)}catch{return null}})();
  const checkEnrollment=cloudEnrollmentCheck(cloud,scope,current);
  const matches=!force&&cloudFirst&&cache?.getXml&&await catalogXmlMatches(cloud,scope,items,query,current);
  const manual=window.AutoTaxManualXml,diagnostics=[];
@@ -1501,7 +1511,7 @@ async function primeInvoiceXml(items,scope,{force=false,query=null}={}){
   try{
    if(Number(row.ttxly)===6){outcome='not_applicable';summary.notApplicable++;summarize(row,{diagnostics:{xml:'not_applicable'}});continue;}
    const match=matches&&matches.get(row);
-   const cached=force||(cloudFirst&&!match)?null:await cache?.getXml?.(scope,row,cloud?legacyXmlLookup:undefined);
+   const cached=force||(cloudFirst&&!match)?null:await cache?.getXml?.(scope,row,cloud||cloudAccount?legacyXmlLookup:undefined);
    if(!current())return;
    // A listed digest can only confirm a previously verified local original. The
    // catalog cannot confirm a miss or stand in for downloading a new revision.
@@ -1546,7 +1556,7 @@ function needsOriginalEnrichment(d){
 async function loadDetails(scopeRows=rows,{quiet=false,retryIncomplete=false,includeErrors=false,cacheOnly=false,requireXml=false}={}){
  const epoch=detailEpoch;
  const scope=localSearchScope(currentSearchMst()||govtMst),cloud=cloudXml();
- const cloudFirst=!!cloud&&prioritizesCloudXml(scope);
+ const cloudFirst=!taxFirstXml()&&!!cloud&&prioritizesCloudXml(scope);
  const token=govtToken,mode=selectedMode;
  const current=()=>!stopped&&epoch===detailEpoch&&account?.id===scope.userId&&normalizedMst(currentSearchMst()||govtMst)===scope.mst&&govtToken===token&&selectedMode===mode;
  const checkEnrollment=cloudEnrollmentCheck(cloud,scope,current);
@@ -1597,7 +1607,8 @@ async function loadDetails(scopeRows=rows,{quiet=false,retryIncomplete=false,inc
       const cached=canUseCloud?await cache?.getXml?.(scope,row,legacyXmlLookup):await cache?.get(scope,row);
       if(!current())return null;
       if(cached&&(validOriginalXml(cached)||(!requireXml&&!canUseCloud&&!(retryIncomplete&&Number(row.tgtcthue||0)>0&&!cached.lines?.length))))return enrich(cached);
-      if(canUseCloud)return readCloud();
+      // Tax first, like the Add-on; Cloud only when no Tax session for this MST.
+      if(canUseCloud&&(!taxFirstXml()||!taxReadyFor(scope)))return readCloud();
       const fresh=await HDDT.fetchInvoice(row,()=>!current(),undefined,{scope,metadataOnly:requireXml,requireXml,
         cachePolicy:retryIncomplete?'network-only':'local-first'});
       if(!current())return null;

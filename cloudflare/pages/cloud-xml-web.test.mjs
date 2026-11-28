@@ -20,7 +20,7 @@ const cloudHit = (sha = digest) => new Response(original, {
 const missing = () => Response.json({error: 'not_found'}, {status: 404});
 
 function fixture({enabled = true, respond = () => cloudHit(), cached = null, wrongHead = false,
-  source = 'local', preferenceOwner = scope.userId, production = false, rollout = [scope.mst]} = {}) {
+  source = 'local', preferenceOwner = scope.userId, production = false, rollout = [scope.mst], cloudFirstOrder = true} = {}) {
   const calls = [], saved = [], events = new Map();
   const window = {navigator:{onLine:true},location:{origin:production?'https://tracuuhoadon.top':'https://preview.invalid'},
     addEventListener:(name,handler)=>events.set(name,handler)};
@@ -44,7 +44,8 @@ function fixture({enabled = true, respond = () => cloudHit(), cached = null, wro
     profileAllowedMsts: [scope.mst], sharedAllowedMsts: [],
     client: {auth: {getSession: async () => ({data: {session: {user: {id: scope.userId}, access_token: 'fixture-token'}}})}},
     $: id => sourceControls[id],
-    document: {querySelector: selector => enabled && selector.includes(production?'"production"':'"staging"') ? {} : null,
+    // These cases cover the Cloud-first mode (page marker autotax-xml-order=cloud-first).
+    document: {querySelector: selector => enabled && (selector.includes(production?'"production"':'"staging"')||(cloudFirstOrder&&selector.includes('"cloud-first"'))) ? {} : null,
       dispatchEvent: () => {}, addEventListener: () => {},
       getElementById: id => id==='cloudXmlRestoreStatus'?restoreStatus:null},
     localStorage: {getItem: key => key === 'autotax-cloud-xml-source-v1:' + preferenceOwner ? source : null},
@@ -1191,4 +1192,30 @@ test('production Cloud XML allows fixed Add-on origin, preserves bearer and Work
  assert.match(result.headers.get('Access-Control-Expose-Headers'),/X-XML-SHA256/);
  assert.deepEqual(calls.map(x=>x.auth),['Bearer fixture-token']);
  assert.ok(calls[0].url.includes('/production/v1/xml'));
+});
+
+// 29/11 owner: XML retrieval is Tax-first like the Add-on QA13 while Cloud is
+// repaired. A Cloud account must still download and read XML from Tax, and a
+// broken Cloud must never be contacted first or stop the run.
+for (const flow of ['primeInvoiceXml', 'loadDetails']) {
+  const run = (f, options) => flow === 'primeInvoiceXml'
+    ? f.api.primeInvoiceXml([row], scope, options) : f.api.loadDetails([row]);
+  test(`${flow} Tax-first: Cloud account downloads XML from Tax and saves it on the device`, async () => {
+    const f = fixture({cloudFirstOrder: false, source: 'cloud', respond: () => new Response(null, {status: 503})});
+    await run(f);
+    assert.deepEqual(f.calls, ['Tax']);
+    assert.equal(f.saved.length, 1);
+    assert.deepEqual(f.saved[0].detail.xml, original);
+  });
+  test(`${flow} Tax-first: a verified device original is reused without Tax or Cloud`, async () => {
+    const f = fixture({cloudFirstOrder: false, source: 'cloud', cached: {source: 'xml', xml: original, head: {...row}, lines: [{ten: 'A'}]}});
+    await run(f);
+    assert.deepEqual(f.calls, []);
+  });
+}
+test('loadDetails Tax-first: without a Tax session the Cloud copy is still readable', async () => {
+  const f = fixture({cloudFirstOrder: false});
+  f.context.govtToken = '';
+  await f.api.loadDetails([row]);
+  assert.deepEqual(f.calls.filter(c => c === 'Tax'), []);
 });

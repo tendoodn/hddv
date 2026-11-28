@@ -125,7 +125,7 @@ export async function onRequest({request, env, params}) {
   if (!UUID.test(id) || extra !== undefined || (slot && !slots.includes(slot))) return reply(404);
   const {method} = request;
   if (!['GET', 'PUT', 'DELETE'].includes(method) || (method === 'PUT' && !slot) ||
-      (method === 'DELETE' && !slot && entity !== 'record')) return reply(405);
+      (method === 'DELETE' && !slot && !['record','school'].includes(entity))) return reply(405);
   if (env.TP_R2_READ_ONLY === 'true' && method !== 'GET') {
     return reply(503, {code: 'storage_migration'});
   }
@@ -153,6 +153,21 @@ export async function onRequest({request, env, params}) {
         return reply(204);
       }
 
+      if (entity === 'school') {
+        const auth = {apikey: key, Authorization: request.headers.get('Authorization')};
+        const teachers = await fetch(HSTP + '/rest/v1/tp_mysign_teachers?school_id=eq.' + id + '&select=id&limit=1', {headers:auth});
+        if (!teachers.ok) return reply(502);
+        if ((await teachers.json()).length) return reply(409,{code:'school_has_teachers'});
+        // FK restrict and RLS recheck concurrent inserts/authorization before removing documents.
+        const removed = await fetch(HSTP + '/rest/v1/tp_mysign_schools?id=eq.' + id + '&select=id', {
+          method:'DELETE',headers:{...auth,Prefer:'return=representation'}
+        });
+        if (removed.status===409) return reply(409,{code:'school_has_teachers'});
+        if (!removed.ok) return reply(502);
+        if (!(await removed.json()).length) return reply(409,{code:'school_has_teachers'});
+        await bucket.delete(slots.map(kind=>current+kind));
+        return reply(204);
+      }
       const paths = slots.map(kind => prefix + kind);
       const auth = {apikey: key, Authorization: request.headers.get('Authorization')};
       const financial = await fetch(HSTP + '/rest/v1/tp_records?id=eq.' + id + '&select=paid_amount', {headers:auth});

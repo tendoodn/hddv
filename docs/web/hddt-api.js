@@ -1,4 +1,4 @@
-// AutoTax Web adapter — copied from the extension's invoice engine; only token and fetch transport differ.
+// AutoTax QA13 engine port — source 83a7859e; Web-specific transport, quota, signed metadata and local/Cloud fences retained.
 // Mọi URL + tham số API của hoadondientu.gdt.gov.vn nằm ở đây.
 // Khi Tổng cục Thuế đổi API, chỉ cần sửa file này.
 (() => {
@@ -358,7 +358,7 @@
   }
 
   // Đọc các trang theo state của máy chủ. Tổng số là chỉ báo chứ không phải điều kiện dừng.
-  // Local v0.2.9: cursor pagination + bounded total retries, with AutoTax incremental onBatch.
+  // v0.2.9: traverse all cursor states and retry underreported page totals; AutoTax keeps onBatch.
   async function readMonth(kind, form, chunk, filters, { onPage, onBatch=()=>{}, shouldStop, onWait, onRetry }) {
     const search=searchString(kind,form,chunk,filters),ep=FORMS[form].ep,map=new Map();
     const act='Tìm kiếm ('+FORMS[form].act+' '+KINDS[kind].act+')';
@@ -808,7 +808,7 @@
 
   // Lấy dữ liệu gốc của 1 hóa đơn: zip "Xuất xml" (invoice.xml + invoice.html) nếu cổng có hồ sơ gốc;
   // hóa đơn không mã (ttxly 6) không có XML gốc ("Không tồn tại hồ sơ gốc của hóa đơn.") → dùng API chi tiết (JSON).
-  async function fetchInvoice(row, shouldStop = () => false, onWait, { metadataOnly = false, onXmlTrace = null, localXml = null, localScope = null } = {}) {
+  async function fetchInvoiceRemote(row, shouldStop = () => false, onWait, { metadataOnly = false, localXml = null, localScope = null, onXmlTrace = null } = {}) {
     const trace=(stage,data)=>{try{onXmlTrace?.(stage,data)}catch{}};
     const ep = FORMS[row.form].ep;
     let xmlFallback = null, taxPdf = null;
@@ -873,7 +873,7 @@
               trace('tax_xml_match');
               if (!xmlFallback || (!xmlFallback.lines.length && parsed.lines.length)) xmlFallback = parsed;
               if (!hasPdf && (metadataOnly || xmlFallback.lines.length)) break;
-            } catch { trace('tax_parse_error'); /* Separate XML may contain only export metadata. */ }
+            } catch { trace('tax_parse_error'); /* A separate XML file may only contain export metadata. */ }
           }
           if (hasPdf && (xmlFallback || !otherInvoice)) {
             taxPdf = sourcePdfFromInvoiceFiles(files, row, { matchedXml: Boolean(xmlFallback) && !otherInvoice && candidates.length <= 24 });
@@ -901,8 +901,7 @@
       det=await json(await get(URL_DETAIL(ep,row),action('Xem hóa đơn',row),
         {shouldStop,timeout:FORMS[row.form].timeout,retries:FORMS[row.form].retries,onWait}));
       if (shouldStop()) throw new Error(STOPPED);
-      if (localXml && !window.AutoTaxManualXml?.matches(localScope,row,headFromDetail(det||{})))
-        throw new Error('Chi tiết Thuế không khớp định danh hóa đơn.');
+      if (localXml && !window.AutoTaxManualXml?.matches(localScope,row,headFromDetail(det||{}))) throw new Error('Chi tiết Thuế không khớp định danh hóa đơn.');
     }catch(error){
       if ((xmlFallback || taxPdf) && !shouldStop() && error.status !== 401)
         return { ...(xmlFallback || pdfFallback()), diagnostics: { ...localXml?.diagnostics, xml: xmlState,
@@ -920,6 +919,18 @@
       taxPdf,
       ...(xmlFallback?{xml:xmlFallback.xml,files:xmlFallback.files,
         xmlFields:xmlFallback.xmlFields}:{})};
+  }
+
+  // QA13 remote engine; Web callers own the entitlement, quota, IndexedDB and Cloud generation fences.
+  // Do not install an additional cache writer or read outside those fences.
+  async function fetchInvoice(row, shouldStop = () => false, onWait, options = {}) {
+    const taxToken=token();
+    const stop=()=>shouldStop()||token()!==taxToken;
+    if(stop())throw new Error(STOPPED);
+    if(!taxToken)throw new HttpError('Chưa đăng nhập hoadondientu – hãy đăng nhập rồi bấm ↻',401);
+    const result=await fetchInvoiceRemote(row,stop,onWait,options);
+    if(stop())throw new Error(STOPPED);
+    return result;
   }
 
   // Hóa đơn gốc có thể thuộc hình thức khác với HĐ thay thế/điều chỉnh.
@@ -955,11 +966,12 @@
   // của người dùng). Mỗi lần chạy (quá BHP_FRESH kể từ lần kiểm trước): 1 request lấy bản ghi mới cập nhật nhất + tổng số làm
   // "chữ ký" của danh sách; khác lần trước → bỏ cache. MST chưa có trong cache tra gộp BHP_BATCH MST / request.
   // MST có trong danh sách → tải thêm DS hóa đơn không hợp pháp của MST đó (để biết đúng hóa đơn nào bị nêu tên).
+  let publicBhpCache = null;
   const BHP_KEY = 'bhp', BHP_BATCH = 40, BHP_FRESH = 24 * 3600e3, BHP_MAX = 5000;
   const bhpGet = async (url, act, shouldStop) => json(await get(url, act, { shouldStop, auth: false, endPoint: BHP_END_POINT }));
   async function illegalCheck(msts, { shouldStop = () => false, onStatus = () => {} } = {}) {
     msts = [...new Set(msts)].filter((m) => MST_RE.test(m));
-    const store = (await chrome.storage.local.get(BHP_KEY))[BHP_KEY] || { sig: '', checkedAt: 0, msts: {} };
+    const store = publicBhpCache || { sig: '', checkedAt: 0, msts: {} };
     try {
       if (Date.now() - store.checkedAt > BHP_FRESH) {
         onStatus('Kiểm tra danh sách công khai hóa đơn không hợp pháp có cập nhật mới…');
@@ -1006,7 +1018,7 @@
     } finally {
       const keys = Object.keys(store.msts);
       for (const k of keys.slice(0, Math.max(0, keys.length - BHP_MAX))) delete store.msts[k];
-      await chrome.storage.local.set({ [BHP_KEY]: store });
+      publicBhpCache = store;
     }
     // { mst: { recs: [...], invs?: [...] } } – MST chưa tra được (dừng giữa chừng) không có trong kết quả
     return Object.fromEntries(msts.filter((m) => store.msts[m]).map((m) => [m, store.msts[m]]));

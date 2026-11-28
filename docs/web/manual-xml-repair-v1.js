@@ -76,7 +76,9 @@ function blockedLabel(row,d){
 }
 // Local, bounded, allowlisted diagnostic metadata. Never retain raw responses,
 // identifiers, header strings, errors, tokens, filenames or invoice content.
-const TRACE_STAGES=new Set(['cloud_identity','cloud_lookup','cloud_hit','cloud_miss','cloud_not_enrolled','cloud_error','local_hit','local_miss','local_blocked','tax_requested','tax_response','tax_archive','tax_zip','tax_xml_match','tax_xml_mismatch','tax_parse_error','tax_request_error','local_saved','local_unsaved']);
+const TRACE_STAGES=new Set(['cloud_identity','cloud_lookup','cloud_hit','cloud_miss','cloud_not_enrolled','cloud_error','local_hit','local_miss','local_blocked','tax_requested','tax_response','tax_archive','tax_zip','tax_xml_match','tax_xml_mismatch','tax_parse_error','tax_request_error','local_saved','local_unsaved','gateway_request','gateway_response','gateway_error']);
+const TRACE_ROUTES=new Set(['web','pages','beta']);
+const TRACE_REGIONS=new Set(['ap-southeast-1','ap-northeast-1','ap-southeast-2']);
 const TRACE_TYPES=new Set(['zip','xml','pdf','json','html','other']);
 const TRACE_OUTCOMES=new Set(['unknown','cached','saved','unsaved','not_applicable','tax_missing','tax_error','cloud_blocked','cloud_error','local_error','permission','none']);
 function markFailure(row,state,attempted){
@@ -96,9 +98,37 @@ function diagnostic(row,position){
   if(Number.isSafeInteger(data?.bytes)&&data.bytes>=0)entry.bytes=data.bytes;
   if(Number.isSafeInteger(data?.entries)&&data.entries>=0&&data.entries<=65535)entry.entries=data.entries;
   if(TRACE_TYPES.has(data?.type))entry.type=data.type;
+  if(TRACE_ROUTES.has(data?.route))entry.route=data.route;
+  if(entry.route==='web'&&TRACE_REGIONS.has(data?.region))entry.region=data.region;
   events.push(entry);
  };
  return {trace,attempted:()=>started,finish:outcome=>({position:Number.isSafeInteger(position)&&position>0?position:null,form,ttxly,outcome:TRACE_OUTCOMES.has(outcome)?outcome:'unknown',events:events.map(e=>({...e}))})};
+}
+// Observe the existing request without changing its response or retry policy.
+async function observeGateway(route,region,send,trace){
+ const record=(stage,status)=>{try{trace?.(stage,{route,region,status})}catch{}};
+ record('gateway_request');
+ try{const response=await send();record('gateway_response',response.status);return response;}
+ catch(error){record('gateway_error');throw error;}
+}
+// Re-apply the allowlist at export. Do not export account or invoice identifiers.
+function diagnosticReport(rows){
+ const entries=[];
+ for(const row of Array.isArray(rows)?rows.slice(0,500):[]){
+  if(!row||!Number.isSafeInteger(row.position)||row.position<1)continue;
+  const d=diagnostic(row,row.position);
+  for(const event of Array.isArray(row.events)?row.events.slice(0,24):[])d.trace(event?.stage,event);
+  entries.push(d.finish(row.outcome));
+ }
+ entries.sort((a,b)=>a.position-b.position);
+ return {schema:1,source:'AutoTax Web XML',coverage:'bounded',rows:entries};
+}
+async function exportDiagnostics(app=globalThis.WebInvoiceApp){
+ if(!app||app.busy()||globalThis.AutoTaxPaidReady?.()!==true)return false;
+ const report=diagnosticReport(app.getXmlDiagnostics());
+ if(!report.rows.length)return false;
+ await app.download('AutoTax_XML_Diagnostic.json',JSON.stringify(report,null,2),'application/json');
+ return true;
 }
 function quantity(v){return v===null||v===undefined||v===''||!Number.isFinite(Number(v))?'—':Number(v).toLocaleString('vi-VN',{maximumFractionDigits:20});}
 const el=(tag,value)=>{const n=document.createElement(tag);if(value!==undefined)n.textContent=value;return n;};
@@ -156,5 +186,5 @@ function warn(items,app=globalThis.WebInvoiceApp){
  const actions=el('div');actions.className='at-query-actions';actions.append(button('Đóng',()=>d.close()));d.append(p,wrap,nav,actions);draw(0);document.body.append(d);d.showModal();
 }
 function uploadButton(row){const b=button('Tải Lên XML từ TCT',()=>open(row));b.className='at-ledger-link';b.style.cssText='display:block;color:#c80029;white-space:normal;font-weight:600;margin:4px auto 0';return b;}
-globalThis.AutoTaxManualXml=Object.freeze({select,matches,equalBytes,missing,blockedLabel,failureKind,markFailure,diagnostic,quantity,open,warn,warningRows,warningPage,uploadButton,MAX_ZIP});
+globalThis.AutoTaxManualXml=Object.freeze({select,matches,equalBytes,missing,blockedLabel,failureKind,markFailure,diagnostic,observeGateway,diagnosticReport,exportDiagnostics,quantity,open,warn,warningRows,warningPage,uploadButton,MAX_ZIP});
 })();

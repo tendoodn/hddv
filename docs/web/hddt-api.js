@@ -194,7 +194,7 @@
   const STOPPED = 'Đã dừng theo yêu cầu';
   // 429 có lượt thử lại riêng (RATE_RETRIES); request kèm captcha (extra) thì ném ngay để searchGet chờ rồi lấy captcha mới.
   // v0.2.9 request scheduling; AutoTax Web gateway and auth are preserved.
-  async function get(url, act, { shouldStop = () => false, timeout = TIMEOUT, retries = RETRIES, onWait, onRetry, auth, extra, endPoint } = {}) {
+  async function get(url, act, { shouldStop = () => false, timeout = TIMEOUT, retries = RETRIES, onWait, onRetry, auth, extra, endPoint, onXmlTrace } = {}) {
     for (let i = 0, rated = 0; ; i++) {
       if (auth !== false && !token()) throw new HttpError('Chưa đăng nhập hoadondientu – hãy đăng nhập rồi bấm ↻', 401);
       const wait = lastAt + gap - Date.now();
@@ -210,7 +210,7 @@
         else if (secs >= 5) onWait?.({ secs, attempt: i + 1, max });
       }, 1000);
       try {
-        const res = await window.WebTaxTransport(url, { headers: headers(act, { auth, extra, endPoint }), signal: ctrl.signal });
+        const res = await window.WebTaxTransport(url, { headers: headers(act, { auth, extra, endPoint }), signal: ctrl.signal, onXmlTrace });
         if (res.ok && !/text\/html/i.test(res.headers.get('content-type') || '')) { recovered(); return res; }
         err = res.ok ? new Error(HTML_PAGE) : await errorOf(res);
       } catch (e) {
@@ -801,7 +801,7 @@
     if (xmlState !== 'not_applicable') {
       try {
         const response = await get(URL_XML(ep, row), action('Xuất xml', row), {
-          shouldStop, timeout: FORMS[row.form].timeout, retries: FORMS[row.form].retries, onWait,
+          shouldStop, timeout: FORMS[row.form].timeout, retries: FORMS[row.form].retries, onWait, onXmlTrace:trace,
         });
         const contentType=String(response.headers.get('content-type')||'').toLowerCase();
         const type=/zip/.test(contentType)?'zip':/xml/.test(contentType)?'xml':/pdf/.test(contentType)?'pdf':/json/.test(contentType)?'json':/html/.test(contentType)?'html':'other';

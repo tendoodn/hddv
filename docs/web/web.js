@@ -25,6 +25,7 @@ window.AutoTaxSharedMstVault?.setAuthProvider(async()=>{
  return {userId:session?.user?.id,token:session?.access_token};
 });
 let account=null,govtToken='',govtMst='',captchaKey='',captchaValue='',captchaUrl='',captchaMode='pending',captchaIssuedAt=0,captchaSession='',captchaRecognitionScore=null,rows=[],details=new Map();
+let xmlDiagnosticRun=null;
 let modePending=false,modeOptions=[];
 let busy=false,stopped=false,selectedMode='mst',profileMsts=[],profileAllowedMsts=[],sharedAllowedMsts=[],searchedBothKinds=false;
 let mstGrantReturnPending=false;
@@ -206,7 +207,12 @@ const progress=msg=>{
  log.scrollTop=log.scrollHeight;
  document.dispatchEvent(new CustomEvent('autotax-lite-progress',{detail:{message:String(msg||'Đang xử lý…')}}));
 };
-const busyState=(value,keepLog=false,success=false)=>{busy=!!value;document.dispatchEvent(new CustomEvent('autotax-lite-busy',{detail:{busy,success}}));
+function activeXmlDiagnosticRun(){
+ const r=xmlDiagnosticRun;
+ return !busy&&paidReady()&&r&&r.scope.userId===account?.id&&r.scope.mst===normalizedMst(currentSearchMst())&&r.scope.mst===govtMst&&!!govtToken&&r.epoch===detailEpoch&&r.mode===selectedMode?r:null;
+}
+function refreshXmlDiagnosticControl(){const b=$('exportXmlDiagnostic');if(b)b.hidden=!activeXmlDiagnosticRun()?.diagnostics.length;}
+const busyState=(value,keepLog=false,success=false)=>{busy=!!value;refreshXmlDiagnosticControl();document.dispatchEvent(new CustomEvent('autotax-lite-busy',{detail:{busy,success}}));
   const indicator=$('downloadConsoleDone'),spinner=$('downloadConsoleSpinner');
   if(indicator)indicator.hidden=!!value||!success;
   if(spinner)spinner.hidden=!value;
@@ -223,6 +229,7 @@ function resetCaptchaImage(){
  img.hidden=true;
 }
 function clearGov(){
+ xmlDiagnosticRun=null;refreshXmlDiagnosticControl();
  govtToken='';govtMst='';details=new Map();rows=[];$('gdtPassword').value='';$('gdtStatus').textContent='Chưa có phiên đăng nhập cổng Thuế.';
  captchaKey='';captchaValue='';captchaMode='pending';captchaIssuedAt=0;captchaSession='';captchaRecognitionScore=null;
  resetCaptchaImage();
@@ -245,21 +252,27 @@ async function cfBetaAllowed(token,user,signal){
  }
  return cfBetaStatusPromise;
 }
-async function authedRequest(op,data={},signal){
+async function authedRequest(op,data={},signal,onXmlTrace=null){
  const {data:sessionData}=await client.auth.getSession();
  const token=sessionData?.session?.access_token;
  if(!token)throw Error('Phiên AutoTax đã hết hạn. Vui lòng đăng nhập lại ở trang tài khoản.');
  const useBeta=!isTracuuOnly()&&await cfBetaAllowed(token,sessionData?.session?.user?.id,signal);
- const request=beta=>fetch(beta?CF_BETA_ENDPOINT:gatewayUrl(),{
-  method:'POST',signal,headers:{'Content-Type':'application/json',
-   apikey:PUBLIC_KEY,Authorization:'Bearer '+token},
-  body:JSON.stringify({op:beta?'beta_'+op:op,...data,appSurface:isLiteSurface()?'lite':'full'})
- });
- const pagesRequest=()=>fetch(CF_GDT_AUTH,{
+ // Trace only the XML request; preserve the existing gateway/fallback policy.
+ const observe=(route,region,send)=>onXmlTrace&&window.AutoTaxManualXml?.observeGateway
+  ?window.AutoTaxManualXml.observeGateway(route,region,send,onXmlTrace):send();
+ const request=beta=>{
+  const region=gatewayRegion,url=beta?CF_BETA_ENDPOINT:gatewayUrl();
+  return observe(beta?'beta':'web',beta?null:region,()=>fetch(url,{
+   method:'POST',signal,headers:{'Content-Type':'application/json',
+    apikey:PUBLIC_KEY,Authorization:'Bearer '+token},
+   body:JSON.stringify({op:beta?'beta_'+op:op,...data,appSurface:isLiteSurface()?'lite':'full'})
+  }));
+ };
+ const pagesRequest=()=>observe('pages',null,()=>fetch(CF_GDT_AUTH,{
   method:'POST',signal,cache:'no-store',
   headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
   body:JSON.stringify({op,...data,appSurface:isLiteSurface()?'lite':'full'})
- });
+ }));
  if(op==='authenticate'&&captchaGateway==='cloudflare')return pagesRequest();
  if(op==='get'&&!useBeta){
   // Invoice reads keep working when the Supabase GDT egress times out.
@@ -320,7 +333,7 @@ window.WebTaxTransport=async function(url,init={}){
  const res=await authedRequest(captcha?'captcha':'get',captcha?{}:{
    url:target.toString(),gdtToken:govtToken,mst:govtMst,
    headers:init.headers||{}
- },init.signal);
+ },init.signal,/\/invoices\/export-xml$/.test(target.pathname)?init.onXmlTrace:null);
  // Preserve upstream status/content-type for the extension's existing parser.
  return res;
 };
@@ -1037,7 +1050,6 @@ async function search(e,{forceXml=false}={}){
   if(scanCompleted&&xmlWarningRows?.length&&!stopped&&detailEpoch===searchEpoch&&account?.id===searchUser&&currentSearchMst()===mst)window.AutoTaxManualXml?.warn(xmlWarningRows);
  }
 }
-let xmlDiagnosticRun=null;
 const pendingDetails=new Map();
 const pendingCloudXml=new Map();
 const legacyXmlLookup={matchLegacyIdentity:true};
@@ -1477,7 +1489,7 @@ async function primeInvoiceXml(items,scope,{force=false,query=null}={}){
  const checkEnrollment=cloudEnrollmentCheck(cloud,scope,current);
  const matches=!force&&cloudFirst&&cache?.getXml&&await catalogXmlMatches(cloud,scope,items,query,current);
  const manual=window.AutoTaxManualXml,diagnostics=[];
- xmlDiagnosticRun={scope:{...scope},epoch,diagnostics};
+ xmlDiagnosticRun={scope:{...scope},epoch,mode,diagnostics};
  const summary={cached:0,saved:0,failed:0,taxFailed:0,blocked:0,unsaved:0,notApplicable:0,cloudUnsynced:0};let next=0,done=0;
  const summarize=(row,d)=>{const day=invoiceCalendarDay(d?.head?.nlap);if(day)row.issueDay=day;const signed=invoiceCalendarDay(d?.head?.seller?.time)||invoiceCalendarDay(d?.head?.signatureTime);if(signed)row.signedDay=signed;
   if(validOriginalXml(d)||d?.diagnostics?.xml==='not_applicable'){delete row.xmlMissing;delete row.xmlFailure;}
@@ -1858,7 +1870,7 @@ async function exportInvoicePairs(items){
 // and fetchInvoice() implementation as the extension.
 window.WebInvoiceApp={
  getRows:()=>rows,
- getXmlDiagnostics:()=>{const r=xmlDiagnosticRun;return paidReady()&&r?.scope.userId===account?.id&&r.scope.mst===normalizedMst(currentSearchMst())&&r.epoch===detailEpoch?JSON.parse(JSON.stringify(r.diagnostics)):[];},
+ getXmlDiagnostics:()=>{const r=activeXmlDiagnosticRun();return r?JSON.parse(JSON.stringify(r.diagnostics)):[];},
  getMst:()=>govtMst||currentSearchMst(),
  getCloudScope:()=>{
   const scope=localSearchScope(currentSearchMst()||govtMst);
@@ -1961,6 +1973,7 @@ function init(){
   if(!account?.id||!/^(?:\d{10}|\d{12}|\d{13})$/.test(mst))
    return show('Đăng nhập và chọn MST hợp lệ trước khi xóa lịch sử.');
   if(!confirm('Xóa toàn bộ lịch sử và XML hóa đơn đã lưu cục bộ cho MST '+mst+' trên thiết bị này?\nThao tác không thể hoàn tác. Quyền sử dụng và lượt trên Supabase vẫn giữ nguyên.'))return;
+  xmlDiagnosticRun=null;refreshXmlDiagnosticControl();
   const button=$('clearLocalInvoiceHistory');button.disabled=true;
   const userId=account.id;
   const cloudFlight=cloudRestoreRun?.flight;
@@ -1999,6 +2012,13 @@ function init(){
   if(busy){stopped=true;progress('Đã yêu cầu dừng tra cứu…');return}
   $('searchBtn').closest('form').requestSubmit();
  });
+ $('exportXmlDiagnostic')?.addEventListener('click',async()=>{
+  try{if(!await window.AutoTaxManualXml?.exportDiagnostics())show('Chưa có nhật ký XML của phiên tra cứu hiện tại.');}
+  catch(error){show('Không xuất được nhật ký XML.');}
+  finally{refreshXmlDiagnosticControl();}
+ });
+ for(const event of ['autotax-web-user-ready','autotax-plan-status','autotax-invoice-detail-changed'])document.addEventListener(event,refreshXmlDiagnosticControl);
+ for(const id of ['mst','mstFree','usageMode','fromDate','toDate'])$(id)?.addEventListener('change',refreshXmlDiagnosticControl);
  $('stopBtn').addEventListener('click',()=>{if(!busy){$('progress').hidden=true;return}stopped=true;progress('Đang dừng sau yêu cầu hiện tại…')});
  $('reloadCaptcha').addEventListener('click',getCaptcha);
  $('retryConnectionBtn').addEventListener('click',async()=>{
@@ -2032,7 +2052,7 @@ function init(){
   $(id).addEventListener('click',()=>exportFile(kind));
  $('exportExcelExpense')?.addEventListener('click',()=>exportFile('excel','expense'));
  $('exportExcelFull')?.addEventListener('click',()=>exportFile('excel','full'));
- window.addEventListener('pagehide',()=>{govtToken='';govtMst='';$('gdtPassword').value='';window.GdtVault?.lock()});
+ window.addEventListener('pagehide',()=>{xmlDiagnosticRun=null;refreshXmlDiagnosticControl();govtToken='';govtMst='';$('gdtPassword').value='';window.GdtVault?.lock()});
  refreshAccount();
 }
 // A TRACUU activation from the same-origin embedded account panel

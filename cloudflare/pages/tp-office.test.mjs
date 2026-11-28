@@ -775,10 +775,10 @@ test('TP customer-only creation is separate from real packages',()=>{
  assert.match(sql,/product drop not null/);
  assert.match(sql,/amount=0 and paid_amount=0 and handed_amount=0/);
 });
-test('TP startup has a bounded connection and visible retry screen',()=>{
+test('TP silent startup has a bounded connection and error-only retry notice',()=>{
  const app=read('docs/tp/app.js'),html=read('docs/tp/index.html'),boot=read('docs/tp/boot.js');
  assert.match(html,/id="tpBootRetry"/);
- assert.match(boot,/import\('\/tp\/app.js\?v=mobile36'\)/);
+ assert.match(boot,/import\('\/tp\/app.js\?v=silent37'\)/);
  assert.match(app,/if\(!state.user&&bootBusy\)return/);
  assert.match(app,/bounded\(state.db.auth.getSession\(\)\)/);
  assert.match(app,/const \[adminRes,memberRes\]=await Promise.all/);
@@ -790,4 +790,13 @@ test('TP school pages have the shared OpenCV editor and recoverable originals',(
  assert.match(pdf,/await autoCropDocument\(file,'gpkd'/);
  assert.match(pdf,/original:p.original\|\|p/);
  assert.match(pdf,/PDF đã ký số/);
+});
+
+test('TP normal startup never displays the connection banner',()=>{
+ const html=read('docs/tp/index.html'),app=read('docs/tp/app.js'),boot=read('docs/tp/boot.js');
+ assert.match(html,/id="tpBoot"[^>]*data-pending="true" hidden/);
+ assert.doesNotMatch(html,/Đang tải ứng dụng…/);
+ assert.doesNotMatch(app,/Đang kết nối TP Office/);
+ assert.match(boot,/function showFailure/);
+ assert.match(app,/function finishBoot/);
 });

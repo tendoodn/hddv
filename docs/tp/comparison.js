@@ -14,12 +14,13 @@ const copy=im=>new ImageData(new Uint8ClampedArray(im.data),im.width,im.height);
 function toCanvas(im){const c=canvas(im.width,im.height);ctx2d(c).putImageData(im,0,0);return c}
 function release(...cs){for(const c of cs)if(c instanceof HTMLCanvasElement){c.width=0;c.height=0}}
 
-async function loadImage(blob){
+async function loadImage(blob,maxDimension=Infinity){
  const u=URL.createObjectURL(blob);
  try{
   const im=new Image();im.src=u;await im.decode();
   if(im.naturalWidth*im.naturalHeight>32000000)throw Error('Ảnh quá lớn; vui lòng chọn ảnh nhỏ hơn 32 MP.');
-  const c=canvas(im.naturalWidth,im.naturalHeight);ctx2d(c).drawImage(im,0,0);return c;
+  const scale=Math.min(1,maxDimension/Math.max(im.naturalWidth,im.naturalHeight));
+  const c=canvas(Math.max(1,Math.round(im.naturalWidth*scale)),Math.max(1,Math.round(im.naturalHeight*scale)));ctx2d(c).drawImage(im,0,0,c.width,c.height);return c;
  }finally{URL.revokeObjectURL(u)}
 }
 function scaled(source,max){
@@ -517,7 +518,7 @@ export async function autoCropDocument(file,kind,{signal=null}={}){
  if(await isPdf(file))return {file:null,note:'PDF gốc'};
  const cancelled=()=>{if(signal?.aborted)throw Error('Đã hủy xử lý ảnh.')};
  cancelled();
- const source=await loadImage(file),scanner=createScanner();
+ const source=await loadImage(file,matchMedia('(max-width:780px)').matches?2800:Infinity),scanner=createScanner();
  const stop=()=>scanner.close();
  signal?.addEventListener('abort',stop,{once:true});
  let small=null,output=null,qrSource=null;
@@ -548,7 +549,7 @@ export async function autoCropDocument(file,kind,{signal=null}={}){
 
 export async function cropDocument(file,kind,{signal=null}={}){
  if(await isPdf(file))throw Error('GPKD dạng PDF không cần cắt ảnh.');
- const src=await loadImage(file),scanner=createScanner();let output;
+ const src=await loadImage(file,matchMedia('(max-width:780px)').matches?2800:Infinity),scanner=createScanner();let output;
  try{
   const r=await scanDialog(src,{title:kind==='gpkd'?'Scan GPKD':'Scan CCCD '+(kind==='cccd_back'?'mặt sau':'mặt trước'),kind:kind==='gpkd'?'document':'card',scanner,signal});
   output=r.canvas;

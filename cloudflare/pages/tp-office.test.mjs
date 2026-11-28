@@ -569,3 +569,13 @@ test('TP customer card has one shared document header and non-expandable contrac
  assert.match(css,/\.tax-customer-header\{display:grid;grid-template-columns:/);
  assert.match(css,/\.tax-contract-row\{display:grid;grid-template-columns:/);
 });
+
+test('TP admin grants group creation only through guarded server RPC',()=>{
+ const app=read('docs/tp/app.js'),sql=read('supabase/tp/20261128073000_tp_admin_leader_grants.sql');
+ assert.match(app,/rpc\('tp_admin_status'\)/);assert.match(app,/rpc\('tp_admin_accounts'\)/);assert.match(app,/rpc\('tp_admin_grant_leader'/);
+ assert.match(app,/if\(!state.canCreateGroup\)return/);
+ assert.match(sql,/if not tp_private.is_tp_admin\(\) then raise exception 'Admin only'/);
+ assert.match(sql,/if not tp_private.can_create_group\(\) then raise exception/);
+ assert.match(sql,/revoke all on tp_private.tp_admins,tp_private.tp_leader_grants from public,anon,authenticated/);
+ assert.match(sql,/Account already belongs to a group/);
+});

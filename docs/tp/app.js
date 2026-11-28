@@ -12,7 +12,7 @@ const V=n=>new Intl.NumberFormat('vi-VN').format(Number(n)||0);
 const D=s=>s?new Date(String(s).slice(0,10)+'T12:00:00Z').toLocaleDateString('vi-VN',{timeZone:'UTC'}):'—';
 const services={tendoo:'Tendoo',sinvoice:'Sinvoice',cks:'CKS'};
 const pages={overview:['Tổng quan','Tổng quan'],tax:['Hồ sơ theo MST','Theo MST'],debts:['Công nợ','Công nợ'],handover:['Bàn giao công nợ','Bàn giao công nợ'],mysign:['MySign trường học','MySign trường học'],expiry:['Thời hạn gói','Thời hạn'],team:['Nhóm & thành viên','Thành viên'],pdfnhanh:['PDF nhanh','PDF nhanh'],settings:['Cấu hình chữ ký','Cấu hình chữ ký']};
-const state={db:null,user:null,member:null,group:null,records:[],members:[],invites:[],handover:null,collectionsReady:false,view:'overview',filters:{search:'',product:'all',status:'all',mst:'all',before:'',debtSearch:'',debtCustomer:''},authMode:'login',pages:{tax:1,debt:1,expiry:1}};
+const state={db:null,user:null,member:null,group:null,records:[],members:[],invites:[],handover:null,collectionsReady:false,admin:false,canCreateGroup:false,view:'overview',filters:{search:'',product:'all',status:'all',mst:'all',before:'',debtSearch:'',debtCustomer:''},authMode:'login',pages:{tax:1,debt:1,expiry:1}};
 let confirmAction=null,noticeTimer=null,passwords,reloadGeneration=0,authCheckTimer=null,authRetryTimer=null;
 let lookupGeneration=0,lookupRows=[],reuseCustomer=null,customerBusy=false,recordSaving=false;
 const validMst=v=>/^(?:[0-9]{10}|[0-9]{12}|[0-9]{13})$/.test(v);
@@ -24,6 +24,7 @@ else{$('authHint').textContent='Trang TP chưa được kết nối với dự �
 function toast(msg,error=false){const el=$('notice');el.textContent=msg;el.className='notice'+(error?' error':'');el.hidden=false;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>el.hidden=true,5200)}
 function fail(err){console.error('[TP] Yêu cầu không thành công',err?.code||err?.message||'');toast(err?.message||'Thao tác không thành công. Vui lòng thử lại.',true)}
 function isLeader(){return state.member?.role==='leader'}
+function isAdmin(){return state.admin===true}
 function todayVN(){return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())}
 function expiryOf(r){if(!r.connected_at||!r.duration_years||r.status!=='connected')return null;return calculateExpiry(r.connected_at,r.duration_years)}
 function daysUntil(s){return s?daysBetween(todayVN(),s):null}
@@ -33,8 +34,8 @@ function packageName(r){return r.product==='sinvoice'?V(r.invoice_quantity)+' t�
 function pill(r){return r.status==='connected'?'<span class="pill done">Đã đấu nối</span>':'<span class="pill wait">Chờ đấu nối</span>'}
 function service(r){return '<span class="service '+E(r.product)+'">'+E(services[r.product]||r.product)+'</span>'}
 async function request(fn){try{const result=await fn();if(result?.error)throw result.error;return result}catch(error){fail(error);return null}}
-function showAuth(){clearTimeout(authRetryTimer);if(sidebarMedia.matches)setSidebarExpanded(false,{remember:false});reloadGeneration++;$('appPage').classList.remove('is-auth-pending');$('appPage').inert=false;if($('recordDialog').open)$('recordDialog').close();resetCustomerLookup();profile.reset();state.user=null;state.member=null;state.group=null;state.records=[];state.members=[];state.invites=[];state.handover=null;$('pageHead').replaceChildren();$('pageBody').replaceChildren();for(const id of ['userEmail','mobileUserEmail','roleTag'])$(id).textContent='';$('authPage').hidden=false;$('appPage').hidden=true}
-function showApp(){clearTimeout(authRetryTimer);$('appPage').classList.remove('is-auth-pending');$('appPage').inert=false;$('authPage').hidden=true;$('appPage').hidden=false;$('userEmail').textContent=state.user?.email||'';$('mobileUserEmail').textContent=state.user?.email||'';$('roleTag').textContent=isLeader()?'Trưởng nhóm':state.member?'Cộng tác viên':'Chưa có nhóm'}
+function showAuth(){clearTimeout(authRetryTimer);if(sidebarMedia.matches)setSidebarExpanded(false,{remember:false});reloadGeneration++;$('appPage').classList.remove('is-auth-pending');$('appPage').inert=false;if($('recordDialog').open)$('recordDialog').close();resetCustomerLookup();profile.reset();state.user=null;state.member=null;state.group=null;state.admin=false;state.canCreateGroup=false;state.records=[];state.members=[];state.invites=[];state.handover=null;$('pageHead').replaceChildren();$('pageBody').replaceChildren();for(const id of ['userEmail','mobileUserEmail','roleTag'])$(id).textContent='';$('authPage').hidden=false;$('appPage').hidden=true}
+function showApp(){clearTimeout(authRetryTimer);$('appPage').classList.remove('is-auth-pending');$('appPage').inert=false;$('authPage').hidden=true;$('appPage').hidden=false;$('userEmail').textContent=state.user?.email||'';$('mobileUserEmail').textContent=state.user?.email||'';$('roleTag').textContent=isAdmin()?'Admin':isLeader()?'Trưởng nhóm':state.member?'Cộng tác viên':'Chưa có nhóm'}
 function showPendingShell(){
  if(state.user||!$('authPage').hidden)return;
  const app=$('appPage');app.hidden=false;app.classList.add('is-auth-pending');app.inert=true;
@@ -62,6 +63,8 @@ async function reload(){
   const user=userRes.data?.user;if(!user){showAuth();return}
   if(user.app_metadata?.tp_password_reset_required===true){showAuth();passwords.requireNewPassword(user);return}
   if(state.user&&state.user.id!==user.id){showAuth();return void reload()}
+  const adminRes=await state.db.rpc('tp_admin_status');if(!active())return;if(adminRes.error)throw adminRes.error;
+  const admin=adminRes.data?.admin===true,canCreateGroup=adminRes.data?.can_create_group===true;
   const memberRes=await state.db.from('tp_members').select('*').eq('user_id',user.id).maybeSingle();if(!active())return;if(memberRes.error)throw memberRes.error;
   const member=memberRes.data;let group=null,records=[],members=[],invites=[],collectionsReady=false;
   if(member){
@@ -80,7 +83,7 @@ async function reload(){
   }
   if(!active())return;
   const first=state.user?.id!==user.id;
-  Object.assign(state,{user,member,group,records,members,invites,collectionsReady,handover:null});
+  Object.assign(state,{user,member,group,records,members,invites,collectionsReady,admin,canCreateGroup,handover:null});
   if(!member)state.view='team';
   else if(first){try{const saved=sessionStorage.getItem('tp-office-view:'+user.id);if(saved&&pages[saved])state.view=saved}catch{}}
   showApp();render();
@@ -222,9 +225,10 @@ function expiry(){
 function team(){
  head('Nhóm & thành viên','Quản lý quyền truy cập và cộng tác viên.');
  if(!state.member){
-   $('pageBody').innerHTML='<div class="group-card"><h3>Tham gia không gian làm việc</h3><p>Chấp nhận lời mời trưởng nhóm đã gửi đến email của bạn, hoặc tạo nhóm mới nếu bạn là trưởng nhóm.</p>'+(state.invites.length?state.invites.map(i=>'<div class="summary-line"><span>Lời mời tham gia nhóm · '+E(i.email)+'</span><button class="btn primary sm" data-action="accept" data-id="'+E(i.id)+'">Tham gia</button></div>').join(''):'<p class="small-note">Chưa có lời mời đang chờ cho email này.</p>')+'<form id="createGroupForm" class="inline-form"><label>Tên nhóm mới<input required maxlength="100" name="name" placeholder="Ví dụ: Nhóm kinh doanh"></label><button class="btn primary" type="submit">Tạo nhóm</button></form></div>';return;
+   $('pageBody').innerHTML='<div class="group-card"><h3>Tham gia không gian làm việc</h3><p>Chấp nhận lời mời cộng tác viên hoặc chờ Admin cấp quyền trưởng nhóm.</p>'+(state.invites.length?state.invites.map(i=>'<div class="summary-line"><span>Lời mời tham gia nhóm · '+E(i.email)+'</span><button class="btn primary sm" data-action="accept" data-id="'+E(i.id)+'">Tham gia</button></div>').join(''):'<p class="small-note">Chưa có lời mời đang chờ cho email này.</p>')+ (state.canCreateGroup?'<form id="createGroupForm" class="inline-form"><label>Tên nhóm mới<input required maxlength="100" name="name" placeholder="Ví dụ: Nhóm kinh doanh"></label><button class="btn primary" type="submit">Tạo nhóm</button></form>':'<p class="small-note">Chưa được cấp quyền tạo nhóm. Liên hệ Admin.</p>')+'</div>';if(isAdmin())void loadAdminAccounts();return;
  }
- $('pageBody').innerHTML='<div class="panels-grid"><div class="panel"><div class="panel-head"><h3>Thông tin nhóm</h3></div><div class="summary-line"><span>Tên nhóm</span><strong>'+E(state.group.name)+'</strong></div><div class="summary-line"><span>Thành viên</span><strong>'+V(state.members.length)+'</strong></div><div class="summary-line"><span>Vai trò của bạn</span><strong>'+(isLeader()?'Trưởng nhóm':'Cộng tác viên')+'</strong></div></div><div class="panel"><div class="panel-head"><h3>Thành viên</h3></div>'+(state.members.map(m=>'<div class="summary-line"><span>'+E(m.email||m.user_id)+'</span><span class="action-bar"><span class="pill '+(m.role==='leader'?'done':'neutral')+'">'+(m.role==='leader'?'Trưởng nhóm':'CTV')+'</span>'+(isLeader()&&m.role==='collaborator'?'<button class="btn sm ghost" data-action="issue-member-password" data-id="'+E(m.user_id)+'">Cấp mật khẩu tạm</button><button class="btn sm danger" data-action="remove-member" data-id="'+E(m.user_id)+'" data-label="'+E(m.email||'')+'">Gỡ</button>':'')+'</span></div>').join('')||'<div class="empty">Không có thành viên</div>')+'</div></div>'+(isLeader()?'<div class="panel"><div class="panel-head"><div><h3>Mời cộng tác viên</h3><p>CTV tạo tài khoản với đúng email được mời, sau đó chấp nhận lời mời.</p></div></div><form id="inviteForm" class="inline-form"><label>Email cộng tác viên<input name="email" type="email" required placeholder="ctv@congty.vn" maxlength="254"></label><button type="submit" class="btn primary">Gửi lời mời</button></form><div style="margin-top:20px">'+state.invites.map(i=>'<div class="summary-line"><span>'+E(i.email)+'</span><span class="action-bar"><span class="pill '+(i.status==='accepted'?'done':i.status==='revoked'?'neutral':'wait')+'">'+(i.status==='accepted'?'Đã tham gia':i.status==='revoked'?'Đã thu hồi':'Đang chờ')+'</span>'+(i.status==='pending'?'<button class="btn sm ghost" data-action="revoke-invite" data-id="'+E(i.id)+'" data-label="'+E(i.email)+'">Thu hồi</button>':'')+'</span></div>').join('')+'</div></div>':'');
+ $('pageBody').innerHTML='<div class="panels-grid"><div class="panel"><div class="panel-head"><h3>Thông tin nhóm</h3></div><div class="summary-line"><span>Tên nhóm</span><strong>'+E(state.group.name)+'</strong></div><div class="summary-line"><span>Thành viên</span><strong>'+V(state.members.length)+'</strong></div><div class="summary-line"><span>Vai trò của bạn</span><strong>'+(isAdmin()?'Admin':isLeader()?'Trưởng nhóm':'Cộng tác viên')+'</strong></div></div><div class="panel"><div class="panel-head"><h3>Thành viên</h3></div>'+(state.members.map(m=>'<div class="summary-line"><span>'+E(m.email||m.user_id)+'</span><span class="action-bar"><span class="pill '+(m.role==='leader'?'done':'neutral')+'">'+(m.role==='leader'?'Trưởng nhóm':'CTV')+'</span>'+(isLeader()&&m.role==='collaborator'?'<button class="btn sm ghost" data-action="issue-member-password" data-id="'+E(m.user_id)+'">Cấp mật khẩu tạm</button><button class="btn sm danger" data-action="remove-member" data-id="'+E(m.user_id)+'" data-label="'+E(m.email||'')+'">Gỡ</button>':'')+'</span></div>').join('')||'<div class="empty">Không có thành viên</div>')+'</div></div>'+(isLeader()?'<div class="panel"><div class="panel-head"><div><h3>Mời cộng tác viên</h3><p>CTV tạo tài khoản với đúng email được mời, sau đó chấp nhận lời mời.</p></div></div><form id="inviteForm" class="inline-form"><label>Email cộng tác viên<input name="email" type="email" required placeholder="ctv@congty.vn" maxlength="254"></label><button type="submit" class="btn primary">Gửi lời mời</button></form><div style="margin-top:20px">'+state.invites.map(i=>'<div class="summary-line"><span>'+E(i.email)+'</span><span class="action-bar"><span class="pill '+(i.status==='accepted'?'done':i.status==='revoked'?'neutral':'wait')+'">'+(i.status==='accepted'?'Đã tham gia':i.status==='revoked'?'Đã thu hồi':'Đang chờ')+'</span>'+(i.status==='pending'?'<button class="btn sm ghost" data-action="revoke-invite" data-id="'+E(i.id)+'" data-label="'+E(i.email)+'">Thu hồi</button>':'')+'</span></div>').join('')+'</div></div>':'');
+ if(isAdmin())void loadAdminAccounts();
 }
 function render(){
  if(!state.user)return;
@@ -468,8 +472,31 @@ async function actionRecord(action,id,kind){
   });
  }
 }
+async function loadAdminAccounts(){
+ if(!isAdmin()||state.view!=='team')return;
+ const userId=state.user.id,container=document.createElement('section');
+ container.className='panel';container.id='tpAdminPanel';
+ container.innerHTML='<div class="panel-head"><div><h3>Quản trị tài khoản</h3><p>Chỉ Admin cấp quyền trưởng nhóm. Tài khoản đã được duyệt có thể tạo nhóm riêng.</p></div></div><div id="tpAdminAccounts">Đang tải…</div>';
+ $('tpAdminPanel')?.remove();$('pageBody').append(container);
+ const result=await request(()=>state.db.rpc('tp_admin_accounts'));
+ if(!isAdmin()||state.user?.id!==userId||state.view!=='team'||!container.isConnected)return;
+ const list=container.querySelector('#tpAdminAccounts');if(!result){list.textContent='Không tải được danh sách tài khoản.';return}
+ list.innerHTML=(result.data||[]).map(u=>{
+  const role=u.is_admin?'Admin':u.role==='leader'?'Trưởng nhóm':u.role==='collaborator'?'CTV':u.approved?'Đã cấp quyền trưởng nhóm':u.verified?'Chưa có quyền':'Chưa xác minh email';
+  const grant=u.verified&&!u.role&&!u.approved&&!u.is_admin?'<button type="button" class="btn sm primary" data-action="grant-leader" data-id="'+E(u.user_id)+'" data-label="'+E(u.email)+'">Cấp quyền trưởng nhóm</button>':'';
+  return '<div class="summary-line"><div><strong>'+E(u.email)+'</strong>'+(u.group_name?'<p class="small-note">'+E(u.group_name)+'</p>':'')+'</div><div class="action-bar"><span class="pill '+(u.role==='leader'||u.approved||u.is_admin?'done':'neutral')+'">'+E(role)+'</span>'+grant+'</div></div>';
+ }).join('')||'<div class="empty">Chưa có tài khoản.</div>';
+}
+function grantLeader(id,email){
+ if(!isAdmin())return;
+ confirmBox('Cấp quyền trưởng nhóm','Cho phép '+email+' tạo và quản lý nhóm riêng? Không cấp quyền Admin hoặc quyền xem nhóm khác.',async()=>{
+  if(!isAdmin())return;
+  const result=await request(()=>state.db.rpc('tp_admin_grant_leader',{p_user_id:id}));
+  if(result){toast('Đã cấp quyền trưởng nhóm.');await loadAdminAccounts()}
+ });
+}
 async function makeGroup(ev){
- ev.preventDefault();const name=ev.currentTarget.elements.namedItem('name').value.trim();if(!name)return;
+ ev.preventDefault();if(!state.canCreateGroup)return toast('Cần Admin cấp quyền trưởng nhóm.',true);const name=ev.currentTarget.elements.namedItem('name').value.trim();if(!name)return;
  const result=await request(()=>state.db.from('tp_groups').insert({name,owner_id:state.user.id}));
  if(result){toast('Đã tạo nhóm.');await reload()}
 }
@@ -575,6 +602,7 @@ function bind(){
   const btn=ev.target.closest('[data-action]');if(!btn)return;
   if(btn.dataset.action==='new')return openRecord();
   if(btn.dataset.action==='new-for-customer'){const r=state.records.find(x=>x.id===btn.dataset.id);if(!r)return;openRecord();lookupRows=[r];return void selectCustomer(0)}
+  if(btn.dataset.action==='grant-leader')return grantLeader(btn.dataset.id,btn.dataset.label);
   if(btn.dataset.action==='accept')return acceptInvite(btn.dataset.id);
   if(btn.dataset.action==='revoke-invite')return revokeInvite(btn.dataset.id,btn.dataset.label);
   if(btn.dataset.action==='issue-member-password')return issueMemberPassword(btn.dataset.id);

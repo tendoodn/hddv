@@ -218,3 +218,25 @@
 #moneyForm{display:grid;gap:10px}#moneyAll{justify-self:start}.tax-contract-actions{flex-wrap:wrap}
 
 .pdf-nhanh-native{display:block;width:100%;min-width:0}
+
+/* Shared create/edit form: service, documents, customer identity. */
+#recordDialog{width:min(760px,calc(100% - 18px))}
+#recordDialog .record-title-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(200px,1.2fr) auto;gap:10px;margin-bottom:12px}
+#recordDialog .customer-lookup{border:0;padding:0;margin:0;min-width:0}
+#recordDialog .customer-search{margin:0}
+#recordDialog .customer-search .btn{white-space:nowrap;padding-inline:10px}
+#recordDialog #customerResults{display:grid;gap:5px}
+#recordDialog .record-section{border:1px solid #8490a344;border-radius:12px;margin-top:10px}
+#recordDialog #contractCard{padding:12px}
+#recordDialog #contractCard h3{margin:0 0 9px;font-size:14px}
+#recordDialog .field-grid{gap:10px 14px}
+#recordDialog .customer-identity-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+#recordDialog .customer-identity-grid .full{grid-column:1/-1}
+#recordDialog .tp-documents{border:0;margin:0;padding:0}
+#recordDialog .tp-upload-card{padding:10px}
+#recordDialog .tp-upload-card p{margin:4px 0 8px}
+#recordDialog .record-ocr-line{display:flex;align-items:center;gap:8px;justify-content:space-between;margin-bottom:10px}
+#recordDialog .record-ocr-line .small-note{margin:0}
+#recordDialog .record-ocr-line button{flex-shrink:0}
+#recordDialog .record-extra-grid{margin-top:10px}
+@media(max-width:600px){#recordDialog .record-title-row{grid-template-columns:minmax(0,1fr) auto}#recordDialog .record-title-row #customerLookup{grid-column:1/-1;grid-row:2}#recordDialog #closeRecord{grid-column:2;grid-row:1}#recordDialog .record-ocr-line{flex-wrap:wrap}#recordDialog .customer-identity-grid{gap:8px}#recordDialog .customer-identity-grid input{min-width:0;padding-inline:8px}}

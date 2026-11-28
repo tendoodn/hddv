@@ -295,7 +295,7 @@ async function readQr(cv,image,withName=false){
    if(text)break;
   }
   const result={found:!!box||!!text,decoded:!!text,box,hash:text?await hashText(text):null};
-  if(withName)result.name=qrHolderName(text);
+  if(withName){result.name=qrHolderName(text);result.cccd=result.name?String(text).replace(/^\uFEFF/,'').split('|')[0].trim():''}
   text='';
   return result;
  });
@@ -463,18 +463,18 @@ const OPS={
    try{
     const canvas=new OffscreenCanvas(image.width,image.height);canvas.getContext('2d').putImageData(image,0,0);
     const hits=await new BarcodeDetector({formats:['qr_code']}).detect(canvas);canvas.width=canvas.height=1;
-    for(const hit of hits){decoded=true;const name=qrHolderName(hit.rawValue);if(name)return {decoded:true,name}}
+    for(const hit of hits){decoded=true;const name=qrHolderName(hit.rawValue);if(name)return {decoded:true,name,cccd:String(hit.rawValue).replace(/^\uFEFF/,'').split('|')[0].trim()}}
    }catch{}
   }
   const cv=await getCv(),r=await readQr(cv,image,true);
-  if(r.name)return {decoded:true,name:r.name};
+  if(r.name)return {decoded:true,name:r.name,cccd:r.cccd};
   // Crop a detected QR with a quiet zone, without changing the source image.
   if(r.box&&!r.decoded){
    const b=r.box,pad=Math.ceil(Math.max(b.w,b.h)*.25),x=Math.max(0,b.x-pad),y=Math.max(0,b.y-pad),w=Math.min(image.width-x,b.x+b.w+pad-x),h=Math.min(image.height-y,b.y+b.h+pad-y);
    if(w>8&&h>8){
     const data=new Uint8ClampedArray(w*h*4);
     for(let j=0;j<h;j++)data.set(image.data.subarray(((y+j)*image.width+x)*4,((y+j)*image.width+x+w)*4),j*w*4);
-    const crop=await readQr(cv,new ImageData(data,w,h),true);if(crop.name)return {decoded:true,name:crop.name};decoded=decoded||crop.decoded;
+    const crop=await readQr(cv,new ImageData(data,w,h),true);if(crop.name)return {decoded:true,name:crop.name,cccd:crop.cccd};decoded=decoded||crop.decoded;
    }
   }
   return {decoded:decoded||r.decoded,name:''};

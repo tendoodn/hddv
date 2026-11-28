@@ -563,7 +563,7 @@ test('TP customer card has one shared document header and non-expandable contrac
  assert.doesNotMatch(app,/<details class="tax-contract"/);
  assert.match(app,/required\.every\(k=>available\.has\(k\)\)/);
  assert.match(app,/Xóa toàn bộ hồ sơ/);assert.match(app,/current\.items\.map\(r=>r\.id\+':'\+r\.updated_at\)/);
- assert.match(html,/<div id="contractFields" class="field-grid">[\s\S]*?Dịch vụ[\s\S]*?id="collectorWrap"[\s\S]*?<details id="customerInfo" class="customer-info">/);
+ assert.match(html,/<div id="contractFields" class="field-grid">[\s\S]*?Dịch vụ[\s\S]*?id="collectorWrap"[\s\S]*?<details id="customerInfo" class="customer-info record-section"/);
  assert.match(html,/<summary>Thông tin khách hàng<\/summary>/);
  assert.match(app,/\$\('customerInfo'\)\.contains\(ev\.target\)/);
  assert.match(css,/\.tax-customer-header\{display:grid;grid-template-columns:/);
@@ -630,7 +630,7 @@ test('TP selected customer document popup remains accessible while customer info
  assert.match(summary,/id="reuseDocuments"[^>]*hidden>Xem giấy tờ<\/button>/);
  assert.ok(html.indexOf(summary)<html.indexOf('<details id="customerInfo"'));
  assert.equal((html.match(/id="reuseDocuments"/g)||[]).length,1);
- assert.match(app,/\$\('customerInfo'\)\.open=false/);
+ assert.match(app,/\$\('customerInfo'\)\.open=true/);
  assert.match(docs,/reuseDialog\.showModal\(\)/);
  assert.match(docs,/view\(reuse\.r,btn\.dataset\.reuseKind,\{readOnly:true\}\)/);
  assert.match(docs,/if\(list.open\)list.close\(\)/);
@@ -643,4 +643,20 @@ test('TP CCCD printed name and MRZ local OCR fallback',async()=>{
  assert.equal(chooseOcrName('NGUYỄN VĂN MẪU','NGUYEN VAN MAU').name,'NGUYỄN VĂN MẪU');
  assert.equal(chooseOcrName('NGUYỄN VĂN MẪU','TRAN VAN MAU').conflict,true);
  assert.equal(parseMrzName('123456789012<<<<<<<<'),'');
+});
+
+test('TP shared create/edit form and guarded local identity fill',()=>{
+ const html=read('docs/tp/index.html'),app=read('docs/tp/app.js'),ocr=read('docs/tp/cccd-name-ocr.js');
+ assert.match(html,/<header class="dialog-top record-title-row">[\s\S]*?id="customerLookup"[\s\S]*?<\/header>/);
+ assert.ok(html.indexOf('id="contractCard"')<html.indexOf('id="customerDocuments"'));
+ assert.ok(html.indexOf('id="customerDocuments"')<html.indexOf('id="customerInfo"'));
+ assert.match(html,/class="field-grid customer-identity-grid">[\s\S]*?name="buyer_name"[\s\S]*?name="phone"[\s\S]*?name="cccd"[\s\S]*?name="mst"/);
+ assert.match(app,/\$\('customerDocuments'\)\.open=!record/);
+ assert.match(app,/name\.value===oldName/);
+ assert.match(app,/number\.value===oldNumber/);
+ assert.match(app,/recordOcrController\?\.abort/);
+ const parse=new Function(ocr.replace(/^export /gm,'')+';return parseFrontNumber')();
+ assert.equal(parse('000000000000'),'000000000000');
+ assert.equal(parse('00000000000'),'');
+ assert.equal(parse('000000000000\n111111111111'),'');
 });

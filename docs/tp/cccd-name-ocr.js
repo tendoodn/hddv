@@ -39,6 +39,11 @@ export function parseMrzName(raw){
  }
  return '';
 }
+export function parseFrontNumber(raw){
+ const lines=String(raw||'').split(/\r?\n/);
+ const candidates=lines.map(l=>l.trim().replace(/\s/g,'')).filter(l=>/^\d{12}$/.test(l));
+ return new Set(candidates).size===1?candidates[0]||'':'';
+}
 export function chooseOcrName(front,back){
  if(front&&back&&foldName(front)!==foldName(back))return {name:'',conflict:true};
  return front?{name:front,source:'dòng Họ và tên mặt trước'}:back?{name:back,source:'dòng MRZ mặt sau'}:{name:''};
@@ -52,7 +57,7 @@ async function crop(src,box){
  ctx.filter='grayscale(1) contrast(1.25)';ctx.drawImage(im,im.naturalWidth*x,im.naturalHeight*y,sw,sh,0,0,c.width,c.height);
  return c;
 }
-export async function recognizeCccdName(faces,valid,signal){
+export async function recognizeCccdName(faces,valid,signal,{readNumber=false}={}){
  let worker=null,closed=false,timer=null;
  const stop=()=>{closed=true;clearTimeout(timer);if(worker)void worker.terminate().catch(()=>{})};
  signal?.addEventListener('abort',stop,{once:true});
@@ -65,7 +70,7 @@ export async function recognizeCccdName(faces,valid,signal){
   ensure();const lib=await bounded(loadLibrary());ensure();
   worker=await bounded(lib.createWorker('vie+eng',1,{workerPath:ROOT+'worker.min.js',corePath:ROOT+'core',langPath:ROOT+'lang',workerBlobURL:false,logger:()=>{},errorHandler:()=>{}}).then(w=>{if(closed){void w.terminate();throw Error('OCR đã hủy')}return w}));
   const read=async(sources,side)=>{
-   const boxes=side==='back'?[[0,.56,1,.44],[0,0,1,1]]:[[.20,.29,.79,.53],[0,0,1,1]];
+   const boxes=side==='back'?[[.025,.80,.95,.13],[0,.56,1,.44],[0,0,1,1]]:[[.27,.48,.69,.23],[.27,.54,.69,.18],[.20,.29,.79,.53],[0,0,1,1]];
    await worker.setParameters({tessedit_pageseg_mode:'6',tessedit_char_whitelist:side==='back'?'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789< ':''});
    for(const src of sources)for(const box of boxes){
     ensure();const c=await crop(src,box);
@@ -77,9 +82,20 @@ export async function recognizeCccdName(faces,valid,signal){
    }
    return '';
   };
+  async function readFrontNumber(sources){
+   await worker.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:'0123456789 '});
+   const found=new Set();
+   for(const src of sources){for(const box of [[.36,.38,.42,.12],[.28,.445,.45,.105]]){
+    ensure();const c=await crop(src,box);
+    try{const {data}=await bounded(worker.recognize(c));ensure();const n=parseFrontNumber(data.text);if(n&&Number(data.confidence)>=65)found.add(n)}finally{c.width=c.height=0}
+   }if(found.size)break}
+   return {cccd:found.size===1?[...found][0]:'',numberConflict:found.size>1};
+  }
   // MRZ uses a constrained alphabet; also read the printed Vietnamese name and compare.
   const back=await read(faces[1]||[],'back');
   const front=await read(faces[0]||[],'front');
-  return chooseOcrName(front,back);
+  const result=chooseOcrName(front,back);
+  if(readNumber&&!result.conflict)Object.assign(result,await readFrontNumber(faces[0]||[]));
+  return result;
  }finally{signal?.removeEventListener('abort',stop);stop()}
 }

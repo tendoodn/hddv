@@ -252,7 +252,70 @@ function render(){
  if(state.view==='handover'&&state.collectionsReady)void loadHandover();
 }
 function switchView(view){if(!pages[view]||(!state.member&&view!=='team'))return;state.view=view;try{if(state.user)sessionStorage.setItem('tp-office-view:'+state.user.id,view)}catch{}render()}
+// Read selected CCCD files locally; no changes to images and no automatic database write.
+let recordOcrController=null,recordOcrTimer=null,recordOcrBusy=false;
+const recordFaces=()=>['cccd_front_file','cccd_back_file'].map(n=>$('recordForm').elements.namedItem(n).files[0]||null);
+function resetRecordOcr(){
+ clearTimeout(recordOcrTimer);recordOcrController?.abort();recordOcrController=null;recordOcrBusy=false;
+ $('recordOcrRead').disabled=true;$('recordOcrStatus').textContent='Tự đọc họ tên và số CCCD khi chọn ảnh.';
+}
+function scheduleRecordOcr(){
+ clearTimeout(recordOcrTimer);recordOcrController?.abort();recordOcrController=null;recordOcrBusy=false;
+ const files=recordFaces();$('recordOcrRead').disabled=!files.some(Boolean);
+ if(!files.some(Boolean)){ $('recordOcrStatus').textContent='Tự đọc họ tên và số CCCD khi chọn ảnh.';return}
+ $('recordOcrStatus').textContent='Đang chuẩn bị đọc CCCD…';recordOcrBusy=true;
+ recordOcrTimer=setTimeout(()=>void readRecordCccd(),200);
+}
+async function readRecordCccd(){
+ clearTimeout(recordOcrTimer);recordOcrController?.abort();
+ const files=recordFaces(),form=$('recordForm'),user=state.user?.id,group=state.group?.id;
+ if(!files.some(Boolean)||!$('recordDialog').open||customerBusy||recordSaving){recordOcrBusy=false;return}
+ const controller=new AbortController();recordOcrController=controller;recordOcrBusy=true;
+ const valid=()=>!controller.signal.aborted&&recordOcrController===controller&&$('recordDialog').open&&state.user?.id===user&&state.group?.id===group&&recordFaces().every((v,i)=>v===files[i]);
+ const name=form.elements.namedItem('buyer_name'),number=form.elements.namedItem('cccd'),oldName=name.value,oldNumber=number.value;
+ const urls=[],sources=[[],[]];let scanner=null;
+ const stop=()=>scanner?.close();controller.signal.addEventListener('abort',stop,{once:true});
+ $('recordOcrStatus').textContent='Đang quét QR, họ tên và số CCCD…';$('recordOcrRead').disabled=true;
+ try{
+  for(let i=0;i<files.length;i++)if(files[i]){
+   if(files[i].size>10*1024*1024)throw Error('Ảnh CCCD vượt 10 MB.');
+   const u=URL.createObjectURL(files[i]);urls.push(u);sources[i].push(u);
+  }
+  const {recognizeCccdName,foldName}=await import('/tp/cccd-name-ocr.js?v=record29');if(!valid())return;
+  let result={};
+  try{
+   const {createScanner}=await import('/tp/opencv-scanner.js?v=record29');if(!valid())return;
+   scanner=createScanner({opTimeout:12000,initTimeout:30000});
+   for(const src of urls){
+    if(!valid())return;
+    const img=new Image();img.src=src;await img.decode();if(!valid())return;
+    const s=Math.min(1,2400/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.naturalWidth*s));c.height=Math.max(1,Math.round(img.naturalHeight*s));
+    const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0,c.width,c.height);
+    try{const q=await scanner.qrName(ctx.getImageData(0,0,c.width,c.height));if(q.name&&/^\d{12}$/.test(q.cccd||'')){if(result.name&&(foldName(result.name)!==foldName(q.name)||result.cccd!==q.cccd)){result={conflict:true};break}result={name:q.name,cccd:q.cccd,source:'mã QR'}}}finally{c.width=c.height=0}
+   }
+  }catch{}finally{scanner?.close();scanner=null}
+  if(!valid())return;
+  if(!result.name&&!result.conflict){
+   $('recordOcrStatus').textContent='Đang đọc họ tên mặt trước, MRZ và số định danh…';
+   result=await recognizeCccdName(sources,valid,controller.signal,{readNumber:true});
+  }
+  if(!valid())return;
+  if(result.conflict||result.numberConflict){$('recordOcrStatus').textContent='Thông tin nhận dạng không khớp. Vui lòng kiểm tra hai mặt và nhập thủ công.';return}
+  if((oldNumber&&result.cccd&&oldNumber!==result.cccd)||(oldName&&result.name&&foldName(oldName)!==foldName(result.name))){
+   $('recordOcrStatus').textContent='Thông tin ảnh khác thông tin đã nhập. Vui lòng tự đối chiếu, hệ thống không ghi đè.';return;
+  }
+  if(result.name&&!oldName&&name.value===oldName)name.value=result.name;
+  if(result.cccd&&!oldNumber&&number.value===oldNumber&&!reuseCustomer)number.value=result.cccd;
+  $('recordOcrStatus').textContent=result.name||result.cccd?'Đã nhận dạng. Kiểm tra họ tên và số CCCD trước khi lưu.':'Chưa đọc được thông tin; hãy chọn ảnh rõ hơn hoặc nhập thủ công.';
+ }catch(e){if(valid())$('recordOcrStatus').textContent='Chưa đọc được CCCD. Vui lòng kiểm tra ảnh hoặc nhập thủ công.'}
+ finally{
+  controller.signal.removeEventListener('abort',stop);scanner?.close();urls.forEach(u=>URL.revokeObjectURL(u));
+  if(recordOcrController===controller){recordOcrBusy=false;recordOcrController=null;$('recordOcrRead').disabled=!recordFaces().some(Boolean)}
+ }
+}
+
 function resetCustomerLookup(){
+ resetRecordOcr();
  lookupGeneration++;lookupRows=[];reuseCustomer=null;customerBusy=false;
  documents.resetReuse();$('customerQuery').value='';$('customerResults').replaceChildren();
  $('customerLookupStatus').textContent='';$('customerFind').disabled=false;
@@ -297,6 +360,7 @@ async function findCustomer(){
 async function selectCustomer(i){
  const r=lookupRows[i],f=$('recordForm');
  if(!r||!$('recordDialog').open||f.elements.namedItem('record_id').value||customerBusy||r.group_id!==state.group?.id||(!isLeader()&&r.created_by!==state.user?.id))return;
+ resetRecordOcr();
  const generation=++lookupGeneration;
  customerBusy=true;$('saveRecord').disabled=true;$('customerFind').disabled=true;
  reuseCustomer=null;documents.resetReuse();
@@ -309,7 +373,7 @@ async function selectCustomer(i){
   if(generation!==lookupGeneration||!$('recordDialog').open)return;
   reuseCustomer=r;
   $('recordDialogTitle').textContent='Thêm gói cho khách hàng cũ';
-  $('customerLookupStatus').textContent='Đã điền khách hàng cũ · '+count+'/3 giấy tờ có sẵn. Chọn dịch vụ, gói và số tiền mới.';$('customerInfo').open=false;
+  $('customerLookupStatus').textContent='Đã điền khách hàng cũ · '+count+'/3 giấy tờ có sẵn. Chọn dịch vụ, gói và số tiền mới.';$('customerInfo').open=true;$('customerDocuments').open=true;
  }catch{
   if(generation===lookupGeneration){documents.resetReuse();$('customerLookupStatus').textContent='Đã điền thông tin, nhưng chưa tải được giấy tờ cũ. Hãy tìm và chọn lại hoặc tải giấy tờ mới.'}
  }finally{
@@ -320,7 +384,7 @@ function openRecord(id,{customerOnly=false}={}){
  const record=id?state.records.find(r=>r.id===id):null;
  if(id&&!record)return;
  if(record&&!isEditable(record))return toast('Hồ sơ đã được đấu nối. CTV không được phép chỉnh sửa.',true);
- const f=$('recordForm');f.reset();resetCustomerLookup();$('customerInfo').open=customerOnly;$('contractFields').hidden=customerOnly;$('customerLookup').hidden=Boolean(record);$('saveRecord').disabled=false;
+ const f=$('recordForm');f.reset();resetCustomerLookup();$('customerInfo').open=!record||customerOnly;$('customerDocuments').open=!record;$('contractCard').hidden=customerOnly;$('contractFields').hidden=customerOnly;$('customerLookup').hidden=Boolean(record);$('saveRecord').disabled=false;
  const fields=['record_id','product','mst','phone','cccd','buyer_name','duration_years','invoice_quantity','amount','paid_amount','connected_at','notes'];
  for(const k of fields){const node=f.elements.namedItem(k);if(!node)continue;node.value=record?(k==='record_id'?record.id:record[k]??''):(k==='record_id'?'':k==='paid_amount'?'0':k==='product'?'tendoo':k==='duration_years'?'1':'')}
  if(!record){f.elements.namedItem('invoice_quantity').value='300'}
@@ -354,6 +418,7 @@ async function saveRecord(ev){
  ev.preventDefault();if(!state.group)return;
  const f=ev.currentTarget, get=n=>f.elements.namedItem(n)?.value?.trim()||'';
  if(customerBusy||recordSaving)return;
+ if(recordOcrBusy)return toast('Đang đọc CCCD. Vui lòng kiểm tra thông tin trước khi lưu.',true);
  const id=get('record_id'),record=state.records.find(r=>r.id===id);
  if(id&&!record)return;
  const amount=Number(get('amount')),paid=Number(get('paid_amount')||0);
@@ -674,6 +739,8 @@ function bind(){
  $('pageBody').addEventListener('submit',ev=>{if(ev.target.id==='createGroupForm')makeGroup(ev);if(ev.target.id==='inviteForm')makeInvite(ev)});
  $('recordForm').addEventListener('invalid',ev=>{if($('customerInfo').contains(ev.target))$('customerInfo').open=true},true);
  $('recordForm').addEventListener('submit',saveRecord);
+ for(const n of ['cccd_front_file','cccd_back_file'])$('recordForm').elements.namedItem(n).addEventListener('change',scheduleRecordOcr);
+ $('recordOcrRead').addEventListener('click',()=>void readRecordCccd());
  $('customerFind').addEventListener('click',()=>{if(!recordSaving)void findCustomer()});
  $('customerQuery').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();if(!recordSaving)void findCustomer()}});
  $('customerResults').addEventListener('click',e=>{const b=e.target.closest('[data-customer-index]');if(b&&!recordSaving)void selectCustomer(Number(b.dataset.customerIndex))});

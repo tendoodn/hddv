@@ -78,9 +78,7 @@ test('R86 mobile uses original square while desktop owns one chevron handler',()
 test('R86 marquee uses direct negative pixel transforms rather than unsupported multiplication',()=>{
  const css=read('web/sidebar-avatar-v24.css');
  const js=read('web/sidebar-avatar-v24.js');
- assert.match(css,/var\(--at-action-translate,0px\)/);
  assert.match(css,/var\(--at-side-greet-translate,0px\)/);
- assert.match(js,/'--at-action-translate'/);
  assert.match(js,/'--at-side-greet-translate'/);
 });
 test('R86 entitlement gate does not hide sharing menu on each focus/token refresh',()=>{
@@ -140,26 +138,22 @@ test('admin controls stay wired to one-click account deletion and package admini
  assert.match(discounts,/autotax_admin_delete_discount_v12304/);
 });
 
-test('Settings owns exactly the four legacy tool controls on Web and Lite',()=>{
+test('Settings has one borderless Extension entry after Guide, no retired controls',()=>{
  for(const page of ['index.html','lite/index.html']){
-  const html=read(page);
-  const begin=html.indexOf('<details id="atSettingsSection"');
-  const end=html.indexOf('</details>',begin);
-  const bottom=html.indexOf('<div class="at-side-bottom"',end);
+  const html=read(page),begin=html.indexOf('<details id="atSettingsSection"'),end=html.indexOf('</details>',begin),bottom=html.indexOf('<div class="at-side-bottom"',end);
   assert.ok(begin>=0&&end>begin&&bottom>end,page+' missing Settings structure');
-  const section=html.slice(begin,end);
-  const footer=html.slice(bottom,html.indexOf('</aside>',bottom));
-  assert.match(section,/class="at-side-settings-tools"/);
-  for(const id of ['extensionHeaderDownloadBtn','appsHeaderDownloadBtn',
-   'webLiteHeader']){
-   assert.ok(section.includes('id="'+id+'"'),page+' '+id+' not in Settings');
-   assert.equal((html.match(new RegExp('id="'+id+'"','g'))||[]).length,1);
-   assert.ok(!footer.includes('id="'+id+'"'),page+' duplicate footer control');
-  }
-  assert.match(footer,/id="atSideLogout"/);assert.match(footer,/id="atSidebarThemeToggle"/);assert.doesNotMatch(section,/id="atSidebarThemeToggle"/);
-  assert.equal((footer.match(/id="atSideDownloadBundle"/g)||[]).length,1);
+  const section=html.slice(begin,end),footer=html.slice(bottom,html.indexOf('</aside>',bottom));
+  assert.match(section,/data-at-go="settings-guide"[\s\S]*?id="atSettingsExtensionDownload"/);
+  assert.equal((html.match(/id="atSettingsExtensionDownload"/g)||[]).length,1);
+  assert.doesNotMatch(html,/id="(?:extensionHeaderDownloadBtn|appsHeaderDownloadBtn|webLiteHeader|atSideDownloadBundle)"/);
+  assert.doesNotMatch(section,/id="atSidebarThemeToggle"/);
+  assert.match(footer,/id="atSideLogout"/);assert.match(footer,/id="atSidebarThemeToggle"/);
   assert.equal((footer.match(/id="atRailThemeToggle"/g)||[]).length,1);
  }
+ const css=read('web/sidebar-avatar-v24.css');
+ assert.match(css,/#atSettingsExtensionDownload\{border:0!important;border-radius:0!important;box-shadow:none!important/);
+ assert.match(css,/#atSettingsExtensionDownload::after\{content:none!important;display:none!important\}/);
+ assert.match(read('web/premium-shell-v2.js'),/type==='settings-extension'\)window\.open\('https:\/\/drive\.google\.com\/drive\/folders\/1q8l5pDqb0UzxFF2ma7Nm6KQyGX9UB0WF'/);
 });
 test('Sidebar uses one raised hover layer and keeps original LED',()=>{
  const css=read('web/sidebar-avatar-v24.css');
@@ -172,27 +166,21 @@ test('Sidebar uses one raised hover layer and keeps original LED',()=>{
  assert.ok(base.includes('border-top:0!important'));
  assert.ok(!base.includes('.at-side-logout:hover'));
 });
-test('Sidebar geometry and 2x2 controls have one definition, no icon glyphs',()=>{
- const css=read('web/sidebar-avatar-v24.css');
- const js=read('web/sidebar-avatar-v24.js');
+test('Sidebar geometry retains single text-only Extension entry and original controls',()=>{
+ const css=read('web/sidebar-avatar-v24.css'),js=read('web/sidebar-avatar-v24.js');
  for(const page of ['index.html','lite/index.html']){
-  const html=read(page);
-  assert.equal((html.match(/id="atSideDownloadBundle"/g)||[]).length,1);
-  assert.ok(html.includes('sidebar-avatar-v24.css?v=20261126-r133'));
+  const html=read(page),index=html.indexOf('id="atSettingsExtensionDownload"'),end=html.indexOf('</button>',index);
+  assert.ok(index>=0&&end>index);
+  assert.ok(!html.slice(index,end).includes('at-side-icon'));
+  assert.ok(html.includes(releaseAsset('sidebar-avatar-v24.css')));
   assert.ok(html.includes(releaseAsset('sidebar-avatar-v24.js')));
   assert.ok(html.includes('title="Mua gói sử dụng"'));
-  assert.ok(html.includes('>Tạo Shortcut</span>'));
-  for(const id of ['extensionHeaderDownloadBtn','appsHeaderDownloadBtn','webLiteHeader']){
-   const index=html.indexOf('id="'+id+'"',html.indexOf('<aside id="atSidebar"'));
-   const end=html.indexOf('</a>',index);
-   assert.ok(index>=0&&end>index,page+' missing '+id);
-   assert.ok(!html.slice(index,end).includes('at-side-icon'),page+' extraneous icon in '+id);
-  }
+  assert.doesNotMatch(html,/>Tạo Shortcut<|>Bản Rút Gọn<|>Bản Đầy Đủ</);
  }
  assert.ok(css.includes('grid-template-columns:repeat(2,minmax(0,1fr))'));
  assert.equal(css.split('Single source for Sidebar navigation layers').length-1,1);
  assert.equal(css.split('height:43px!important').length-1,0);
- assert.ok(js.includes('ensureThemeLabel'));
+ assert.doesNotMatch(js,/appsHeaderDownloadBtn|extensionHeaderDownloadBtn/);
 });
 test('Greeting retains original size with no appended override',()=>{
  const css=read('web/sidebar-avatar-v24.css');
@@ -207,7 +195,7 @@ test('Greeting retains original size with no appended override',()=>{
  assert.ok(!css.includes('margin:10px 0 4px!important'));
  assert.equal(css.split('html.at-workspace-route:not(.autotax-auth-gated) #atSidebar .at-side-greeting{').length-1,0);
  for(const page of ['index.html','lite/index.html'])
-  assert.ok(read(page).includes('sidebar-avatar-v24.css?v=20261126-r133'));
+  assert.ok(read(page).includes(releaseAsset('sidebar-avatar-v24.css')));
 });
 
 test('R85a one chevron only, no retired inner hamburger',()=>{
@@ -751,14 +739,19 @@ test('R131 shared vault uses AutoTax account password and isolates tax inputs',(
  assert.equal(status({})[1],'unknown');assert.equal(status({cloud_status:{code:'synced'}})[1],'synced');assert.equal(status({cloud_status:{code:'grace'}})[1],'grace');assert.equal(status({cloud_status:{code:'unsynced'}})[1],'unsynced');new Function(js);
  });
 
- test('R133 device controls and explicit bulk selection',()=>{
+ test('QA11 retired device controls removed; PDF wheel scroll and touch zoom; explicit bulk selection',()=>{
  const js=read('web/sidebar-avatar-v24.js'),css=read('web/sidebar-avatar-v24.css'),ledger=read('web/invoice-ledger-v1.js');
- assert.ok(js.includes('extension.hidden=mobileDevice()||extensionInstalled'));
- assert.ok(js.includes('autotax-issuer-external-ping'));
- assert.ok(js.includes('shortcut&&pwa()'));
- assert.ok(css.includes('#extensionHeaderDownloadBtn)[hidden]'));
+ assert.doesNotMatch(js+css,/appsHeaderDownloadBtn|extensionHeaderDownloadBtn|webLiteHeader|atSideDownloadBundle/);
+ const pwa=read('pwa-install-v120.js'),pdf=read('web/pdf-preview-v120a.js');
+ assert.match(pwa,/navigator\.serviceWorker\.register/);
+ assert.doesNotMatch(pwa,/autotaxShortcutHelp|beforeinstallprompt|appsHeaderDownloadBtn/);
+ const wheel=pdf.slice(pdf.indexOf("canvasHost.addEventListener('wheel'"),pdf.indexOf("let drag=null"));
+ assert.match(wheel,/scrollTop\+=event\.deltaY/);
+ assert.doesNotMatch(wheel,/applyZoom\(/);
+ assert.match(pdf,/applyZoom\(pinch\.initialZoom\*/);
+ assert.match(pdf,/canvasHost\.setPointerCapture/);
  assert.equal(ledger.split('Vui lòng chọn ít nhất 1 hóa đơn trước.').length-1,2);
- new Function(js);new Function(ledger);
+ new Function(js);new Function(ledger);new Function(pdf);new Function(pwa);
  });
 
 test('R136 one selected MST native scroll controller, with no CSS animation dependency',()=>{

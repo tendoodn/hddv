@@ -419,7 +419,7 @@ async function signatureImage(blob){
   const blobJ=await jpegBlob(flat,.9);return {w:flat.width,h:flat.height,jpeg:true,bytes:new Uint8Array(await blobJ.arrayBuffer())};
  }finally{release(flat)}
 }
-export function encodePdf(pages){
+export function encodePdf(pages,pageSizes=[]){
  const enc=new TextEncoder(),chunks=[],offsets=[0];let len=0;
  const put=v=>{const b=typeof v==='string'?enc.encode(v):v;chunks.push(b);len+=b.length};
  const objects=new Map();let next=3;
@@ -431,11 +431,11 @@ export function encodePdf(pages){
  obj(2,'<< /Type /Pages /Count '+pages.length+' /Kids ['+pageIds.map(id=>id+' 0 R').join(' ')+'] >>');
  const f=n=>Number(n.toFixed(3));
  pages.forEach((p,i)=>{
-  const id=pageIds[i],names=new Map();
+  const id=pageIds[i],names=new Map(),size=pageSizes[i]||A4;
   for(const it of p)if(!names.has(it.img))names.set(it.img,'Im'+names.size);
   const xo=[...names].map(([img,name])=>'/'+name+' '+objects.get(img)+' 0 R').join(' ');
-  obj(id,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+A4.w+' '+A4.h+'] /Resources << /XObject << '+xo+' >> >> /Contents '+(id+1)+' 0 R >>');
-  const cmd=p.map(it=>'q '+f(it.w*MM)+' 0 0 '+f(it.h*MM)+' '+f(it.x*MM)+' '+f(A4.h-(it.y+it.h)*MM)+' cm /'+names.get(it.img)+' Do Q').join('\n')+'\n';
+  obj(id,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+size.w+' '+size.h+'] /Resources << /XObject << '+xo+' >> >> /Contents '+(id+1)+' 0 R >>');
+  const cmd=p.map(it=>'q '+f(it.w*MM)+' 0 0 '+f(it.h*MM)+' '+f(it.x*MM)+' '+f(size.h-(it.y+it.h)*MM)+' cm /'+names.get(it.img)+' Do Q').join('\n')+'\n';
   obj(id+1,'<< /Length '+enc.encode(cmd).length+' >>\nstream\n'+cmd+'endstream');
  });
  for(const [img,n] of objects){
@@ -503,7 +503,7 @@ async function forEachPdfPage(blob,fn){
    const v=page.getViewport({scale:Math.min(150/72,1754/Math.max(v0.width,v0.height))});
    const c=canvas(Math.ceil(v.width),Math.ceil(v.height)),x=ctx2d(c);x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
    await page.render({canvasContext:x,viewport:v}).promise;page.cleanup();
-   await fn(c,i,doc.numPages);release(c);
+   try{await fn(c,i,doc.numPages,{w:v0.width,h:v0.height})}finally{release(c)};
   }
  }finally{await task.destroy()}
 }
@@ -633,8 +633,40 @@ export async function buildComparison(kind,files,{onProgress,signature=null,prep
  for(const m of masters)if(m.canvas)release(m.canvas);
  return finish(result,signed);
 }
-export function downloadComparison(blob,mst,kind){
- const name=String(mst||'hoso').replace(/[^a-zA-Z0-9_-]/g,'_'),url=URL.createObjectURL(blob),a=document.createElement('a');
- a.href=url;a.download=name+'_doi_chieu_'+kind.toUpperCase()+'.pdf';document.body.append(a);a.click();a.remove();
+export const MAX_PDF_BYTES=1990000;
+export function pdfFileName(name,kind){
+ const clean=String(name||'hoso').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[đĐ]/g,c=>c==='đ'?'d':'D').toLowerCase().replace(/[^a-z0-9 ]/g,' ').trim().replace(/\s+/g,' ');
+ const prefix={phu_luc:'pl',phieu_yeu_cau:'pyc',qd_ht:'qdht',gpkd:'gpkd'}[kind];
+ const stem=(['cccd','gpkd'].includes(kind)?clean.replace(/ /g,''):clean)||'hoso';
+ return (prefix?prefix+' ':'')+stem+'.pdf';
+}
+export function downloadComparison(blob,name,kind){
+ if(blob.size>2000000)throw Error('PDF chưa đạt giới hạn 1,99 MB mà vẫn bảo toàn nội dung. Vui lòng tách tài liệu.');
+ const url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download=pdfFileName(name,kind);document.body.append(a);a.click();a.remove();
  setTimeout(()=>URL.revokeObjectURL(url),30000);
+}
+// Compress only oversized PDFs. Never rewrite a file with a detectable digital signature.
+export async function compressUploadedPdf(blob,onProgress){
+ if(!await isPdf(blob))throw Error('Chỉ chấp nhận tệp PDF hợp lệ.');
+ if(blob.size<=2000000)return blob;
+ if(blob.size>50*1024*1024)throw Error('PDF vượt giới hạn xử lý 50 MB.');
+ const raw=new Uint8Array(await blob.arrayBuffer());
+ if(/\/ByteRange\s*\[|\/Type\s*\/Sig\b/.test(new TextDecoder('latin1').decode(raw)))throw Error('PDF có chữ ký số; không nén vì sẽ làm mất hiệu lực chữ ký.');
+ const lib=await import(PDFJS+'pdf.mjs');lib.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.mjs';
+ const task=lib.getDocument({data:raw,isEvalSupported:false,enableXfa:false});
+ try{const doc=await task.promise;const fields=await doc.getFieldObjects();if(Object.values(fields||{}).flat().some(f=>f.type==='signature'))throw Error('PDF có chữ ký số; hãy cung cấp bản dưới 2 MB.');}finally{await task.destroy()}
+ const masters=[],sizes=[];
+ await forEachPdfPage(blob,async(c,i,n,size)=>{onProgress?.('Đang đọc PDF '+i+'/'+n);masters.push(await losslessBlob(c));sizes.push(size)});
+ for(const [scale,q] of LADDER){
+  const pages=[];let bytes=0;
+  for(let i=0;i<masters.length;i++){
+   const c=await createImageBitmap(masters[i]);
+   try{const img=await jpegImage(c,false,scale,q);bytes+=img.bytes.length;pages.push([contain(img,0,0,sizes[i].w/MM,sizes[i].h/MM)]);}finally{c.close()}
+   if(bytes>MAX_PDF_BYTES)break;
+  }
+  if(pages.length!==masters.length)continue;
+  const result=encodePdf(pages,sizes);if(result.size<=MAX_PDF_BYTES)return result;
+ }
+ throw Error('Không thể nén PDF xuống 1,99 MB với chất lượng tối thiểu. Vui lòng tách tệp.');
 }

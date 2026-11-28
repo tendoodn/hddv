@@ -198,6 +198,7 @@
    else if(type==='settings-share')showView('settings','share');
    else if(type==='settings-inbox')showView('settings','inbox');
    else if(type==='settings-guide')showView('settings','guide');
+   else if(type==='settings-extension')window.open('https://drive.google.com/drive/folders/1q8l5pDqb0UzxFF2ma7Nm6KQyGX9UB0WF','_blank','noopener,noreferrer');
    else if(type==='pricing')showView('pricing');
    else if(type==='profile')showView('settings','mst');
    else if(type==='purchase'){goResults('purchase');setActive('purchase')}

@@ -213,9 +213,8 @@ html.autotax-auth-gated #webLoginDialog .autotax-login-actions-grid>button,html.
  }
 }
 </style>
-<script defer src="/pwa-install-v120.js?v=20261124-clean-r89"></script>
+<script defer src="/pwa-install-v120.js?v=20261128-qa11-settings"></script>
 <script defer src="/app-runtime-v123.js?v=20261128-r138c"></script>
-<style id="autotax-install-visibility-v123">#appsHeaderDownloadBtn[hidden]{display:none!important}</style>
 <style id="autotax-polish-v124f">
 #webLoginDialog .autotax-login-actions-grid > #webLoginToSignup,
 #webLoginDialog .autotax-login-actions-grid > #webLoginToForgot,
@@ -234,37 +233,8 @@ html.autotax-auth-gated #webLoginDialog .autotax-login-actions-grid > a.web-dial
 html.autotax-auth-gated #webLoginDialog .autotax-login-actions-grid > a.web-dialog-button:hover{
  background:#797e89!important;border-color:transparent!important;
 }
-.toplinks #extensionHeaderDownloadBtn,.toplinks #appsHeaderDownloadBtn{
- background:#facc15!important;color:#24200c!important;border:1px solid #eab308!important;
- font-weight:800!important;border-radius:9px!important;text-shadow:none!important;
- box-shadow:0 0 0 1px rgba(234,179,8,.28)!important;
- animation:autotaxGoldRing 2.1s ease-in-out infinite!important;
-}
-.toplinks #extensionHeaderDownloadBtn:hover,.toplinks #appsHeaderDownloadBtn:hover{
- background:#fde047!important;color:#1c1917!important;border-color:#fef08a!important;
-}
-.toplinks #extensionHeaderDownloadBtn:focus-visible,.toplinks #appsHeaderDownloadBtn:focus-visible{
- outline:3px solid #fde68a!important;outline-offset:3px!important;
-}
-@keyframes autotaxGoldRing{
- 0%,65%,100%{box-shadow:0 0 0 1px rgba(234,179,8,.28)}
- 80%{box-shadow:0 0 0 4px rgba(250,204,21,.22)}
-}
-@media(prefers-reduced-motion:reduce){
- .toplinks #extensionHeaderDownloadBtn,.toplinks #appsHeaderDownloadBtn{animation:none!important}
-}
-/* Both download CTAs reuse the original transparent outline style in gold. */
-.toplinks #extensionHeaderDownloadBtn,.toplinks #appsHeaderDownloadBtn{
- background:transparent!important;color:#facc15!important;
- border:1px solid #eab308!important;
- box-shadow:0 0 0 1px rgba(234,179,8,.28)!important;
-}
-.toplinks #extensionHeaderDownloadBtn:hover,.toplinks #appsHeaderDownloadBtn:hover{
- background:rgba(250,204,21,.10)!important;
- color:#fde047!important;border-color:#fde047!important;
-}
 </style>
-<link rel="stylesheet" href="/autotax-ui-v1249.css?v=20261128-r138f">
+<link rel="stylesheet" href="/autotax-ui-v1249.css?v=20261128-qa11-settings">
 
 <style id="autotax-integrated-wordmark-v12418">
 body .topbar a.logo,body header a.brand{display:inline-flex!important;align-items:center!important;gap:8px!important;min-width:0;white-space:nowrap!important}
@@ -284,8 +254,8 @@ body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-
  </style>
 <link rel="stylesheet" href="./web/workspace-refine-v6.css?v=20261123-cssr35">
 <link rel="stylesheet" href="./web/ui-clean-v10.css?v=20261124-query-clean-v2">
-<link rel="stylesheet" href="./web/workspace-tendoo-red-v8.css?v=20261124-sidebar-r90">
-<link rel="stylesheet" href="./web/workspace-ui-v11.css?v=20261124-query-clean-v2">
+<link rel="stylesheet" href="./web/workspace-tendoo-red-v8.css?v=20261128-qa11-settings">
+<link rel="stylesheet" href="./web/workspace-ui-v11.css?v=20261128-qa11-settings">
 <link rel="stylesheet" href="/web/theme-unified-v12.css?v=20261124-query-clean-v2">
 <link rel="stylesheet" href="/web/sidebar-pricing-v14.css?v=20261124-pricing-r102">
 <script defer src="/brand-browser-v13.js?v=20261128-logo14"></script>
@@ -301,7 +271,7 @@ body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-
 <script defer src="/assets/content-protection-v1.js?v=20261125-r119a"></script>
 <link rel="stylesheet" href="/web/ux-fixes-v132.css?v=20261124-query-clean-v2">
 <link rel="stylesheet" href="/web/account-contrast-r31.css?v=20261124-chat-r97">
-<link rel="stylesheet" href="/web/sidebar-avatar-v24.css?v=20261126-r133">
+<link rel="stylesheet" href="/web/sidebar-avatar-v24.css?v=20261128-qa11-settings">
 <link rel="stylesheet" href="/web/autotax-splash-r41.css?v=20261123-r41">
 <script defer src="/web/autotax-splash-r41.js?v=20261123-r41"></script>
 <link rel="stylesheet" href="/web/pdf-viewer-center-r45.css?v=20261124-filters-r104">
@@ -354,19 +324,11 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
     <button type="button" data-at-go="settings-share" title="Chia sẻ MST" hidden><span class="at-side-copy">Chia sẻ MST</span></button>
     <button type="button" data-at-go="settings-inbox" title="Tin nhắn"><span class="at-side-copy">Tin nhắn</span></button>
     <button type="button" data-at-go="settings-guide" title="Hướng dẫn"><span class="at-side-copy">Hướng dẫn</span></button>
-   <div class="at-side-settings-tools" aria-label="Tải ứng dụng và giao diện">
-  <nav class="at-side-downloads" aria-label="Tải và mở AutoTax">
-   <a class="at-side-link web-search-blink autotax-extension-cta" id="extensionHeaderDownloadBtn" href="https://drive.google.com/drive/folders/1q8l5pDqb0UzxFF2ma7Nm6KQyGX9UB0WF" title="Tải Extension Chrome từ Google Drive AutoTax" target="_blank" rel="noopener noreferrer"><span class="at-side-copy">Tải Extension Chrome</span></a>
-   <a class="at-side-link web-search-blink autotax-extension-cta" id="appsHeaderDownloadBtn" href="#" role="button"><span class="at-side-copy">Tạo Shortcut</span></a>
-  </nav>
-  <div class="at-side-quick-actions" aria-label="Giao diện và phiên bản">
-    <a class="at-side-link" id="webLiteHeader" href="/lite/" title="Mở bản rút gọn AutoTax"><span class="at-side-copy">Bản Rút Gọn</span></a>
-  </div>
-   </div>
+    <button type="button" id="atSettingsExtensionDownload" data-at-go="settings-extension" title="Tải Extension Chrome"><span class="at-side-copy">Tải Extension</span></button>
    </div></details>
  </nav>
  <div class="at-side-bottom" aria-label="Ứng dụng và tài khoản">
-  <a id="atSideDownloadBundle" class="at-rail-action" href="https://drive.google.com/drive/u/3/folders/1q8l5pDqb0UzxFF2ma7Nm6KQyGX9UB0WF" target="_blank" rel="noopener noreferrer" title="Tải xuống AutoTax" aria-label="Tải xuống AutoTax"><span aria-hidden="true">⬇</span></a>
+
   <button type="button" id="atRailThemeToggle" class="at-rail-action" data-at-theme-toggle title="Chế độ sáng/tối" aria-label="Chế độ sáng/tối">Chế độ tối</button>
 
     <div class="at-side-theme-control at-side-theme-bottom"><button type="button" data-at-theme-toggle id="atSidebarThemeToggle">Chế độ tối</button></div>
@@ -839,7 +801,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 <script src="./web/stock-cache.js?v=20261124-settings-r92"></script>
 <script src="./web/download-folder.js?v=1230release"></script>
 <script src="./web/pdf-name-v121.js?v=20261120-test23-pngname"></script>
-<script src="./web/pdf-stack-v1.js?v=20261128-r138d"></script>
+<script src="./web/pdf-stack-v1.js?v=20261128-qa11-settings"></script>
 <script src="./web/lazy-modules-v130.js?v=20261128-r138d"></script>
 <script src="./mst-sync.js?v=20261126-r131"></script>
 
@@ -853,8 +815,6 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 <script src="/web/query-controls-v1.js?v=20261128-datepick"></script>
 <script src="./issuer-reference-v1.js?v=20261106footer134"></script>
 <script src="./web/web.js?v=20261128-progressive"></script>
-
-<script src="./extension-link-v118.js?v=20261116folder12302"></script>
 
 <script src="/web/invoice-ledger-v1.js?v=20261128-cloudusage"></script>
 <script src="./web/web-results.js?v=20261125-r127"></script>
@@ -870,11 +830,11 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
  <iframe id="invoicePdfPreviewFrame" title="Bản xem PDF hóa đơn" hidden></iframe>
 </dialog>
 <script src="/autotax-brand-contrast-v126.js?v=20261121-originalkeep-v15"></script>
-<script src="./web/premium-shell-v2.js?v=20261125-r121a"></script>
+<script src="./web/premium-shell-v2.js?v=20261128-qa11-settings"></script>
 <script src="./web/pricing-native-v12.js?v=20261124-pricing-r102"></script>
 
 
  
- <script src="/web/sidebar-avatar-v24.js?v=20261126-r133"></script>
-<link rel="stylesheet" href="/web/r138-layout-v1.css?v=20261128-r138c">
+ <script src="/web/sidebar-avatar-v24.js?v=20261128-qa11-settings"></script>
+<link rel="stylesheet" href="/web/r138-layout-v1.css?v=20261128-qa11-settings">
 </body></html>

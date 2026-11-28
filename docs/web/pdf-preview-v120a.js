@@ -374,17 +374,29 @@
    canvasHost.addEventListener('gestureend',event=>{
     event.preventDefault();event.stopPropagation();
    },{passive:false});
+   // Desktop wheel scrolls; never changes PDF or browser zoom inside the viewer.
    canvasHost.addEventListener('wheel',event=>{
-    if(!event.ctrlKey)return;
-    const rect=canvasHost.getBoundingClientRect();
-    const localX=event.clientX-rect.left,localY=event.clientY-rect.top;
-    const contentX=(canvasHost.scrollLeft+localX)/Math.max(.01,zoom);
-    const contentY=(canvasHost.scrollTop+localY)/Math.max(.01,zoom);
-    applyZoom(zoom*Math.exp(-Number(event.deltaY||0)*.0022));
-    canvasHost.scrollLeft=Math.max(0,contentX*zoom-localX);
-    canvasHost.scrollTop=Math.max(0,contentY*zoom-localY);
-    event.preventDefault();event.stopPropagation();
+    if(event.ctrlKey&&window.matchMedia('(pointer:fine)').matches){
+     event.preventDefault();event.stopPropagation();
+     if(event.shiftKey)canvasHost.scrollLeft+=event.deltaY;else canvasHost.scrollTop+=event.deltaY;
+    }
    },{passive:false});
+   // Mouse drag uses the same scroll viewport as the existing touch gestures.
+   let drag=null;
+   const stopDrag=event=>{if(drag&&(!event||event.pointerId===drag.id)){drag=null;canvasHost.style.cursor='grab'}};
+   canvasHost.style.cursor='grab';
+   canvasHost.addEventListener('pointerdown',event=>{
+    if(event.pointerType!=='mouse'||event.button!==0||!event.target.closest('canvas'))return;
+    drag={id:event.pointerId,x:event.clientX,y:event.clientY,left:canvasHost.scrollLeft,top:canvasHost.scrollTop};
+    canvasHost.setPointerCapture(event.pointerId);canvasHost.style.cursor='grabbing';event.preventDefault();
+   });
+   canvasHost.addEventListener('pointermove',event=>{
+    if(!drag||drag.id!==event.pointerId)return;
+    if(!(event.buttons&1)){stopDrag(event);return}
+    canvasHost.scrollLeft=drag.left+drag.x-event.clientX;canvasHost.scrollTop=drag.top+drag.y-event.clientY;event.preventDefault();
+   });
+   for(const name of ['pointerup','pointercancel','lostpointercapture'])canvasHost.addEventListener(name,stopDrag);
+
   }
   close.addEventListener('click',()=>dialog.close());
   dialog.addEventListener('close',clear);

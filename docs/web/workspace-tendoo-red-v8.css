@@ -8,11 +8,8 @@ html:not(.autotax-auth-gated) .at-premium-sidebar .at-side-bottom {
   border-top:0!important;
   min-width:0!important;
 }
-html:not(.autotax-auth-gated) .at-premium-sidebar .at-side-downloads {
-  display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:5px!important;
-  min-width:0!important;
-}
-html:not(.autotax-auth-gated) .at-premium-sidebar :is(.at-side-logout,.at-side-downloads a) {
+
+html:not(.autotax-auth-gated) .at-premium-sidebar :is(.at-side-logout) {
   display:flex!important;align-items:center!important;justify-content:flex-start!important;
   min-height:38px!important;min-width:0!important;width:100%!important;
   padding:8px 10px!important;gap:10px!important;
@@ -29,22 +26,16 @@ html:not(.autotax-auth-gated) .at-premium-sidebar .at-side-logout {
   background:#e00024!important;border-color:#e00024!important;
   color:#fff!important;-webkit-text-fill-color:#fff!important;font-weight:800!important;
 }
-html:not(.autotax-auth-gated) .at-premium-sidebar :is(.at-side-logout,.at-side-downloads a) .at-side-icon {
+html:not(.autotax-auth-gated) .at-premium-sidebar :is(.at-side-logout) .at-side-icon {
   display:grid!important;place-items:center!important;
   color:inherit!important;-webkit-text-fill-color:inherit!important;
   flex:0 0 20px!important;width:20px!important;font-size:16px!important;
 }
-html:not(.autotax-auth-gated) .at-premium-sidebar #extensionHeaderDownloadBtn[aria-disabled="true"] {
-  opacity:.65!important;cursor:not-allowed!important;pointer-events:none!important;
-}
-html:not(.autotax-auth-gated) .at-premium-sidebar #appsHeaderDownloadBtn[hidden] {
-  display:none!important;
-}
-html:not(.autotax-auth-gated) .at-premium-sidebar .at-side-downloads a::before {
-  display:none!important;content:none!important;animation:none!important;
-}
+
+
+
 html[data-at-sidebar="collapsed"]:not(.autotax-auth-gated) .at-premium-sidebar
- :is(.at-side-logout,.at-side-downloads a) {
+ :is(.at-side-logout) {
   width:32px!important;min-width:0!important;height:34px!important;min-height:34px!important;
   justify-content:center!important;padding:5px 2px!important;gap:0!important;
 }
@@ -56,18 +47,5 @@ html[data-at-sidebar="collapsed"]:not(.autotax-auth-gated) .at-premium-sidebar
   }
 }
 
-/* Supersede legacy ID selectors that positioned download controls in the header. */
-html:not(.autotax-auth-gated) .at-premium-sidebar :is(#webLiteHeader,#extensionHeaderDownloadBtn,#appsHeaderDownloadBtn):not([hidden]) {
-  display:flex!important;position:relative!important;inset:auto!important;
-  margin:0!important;
-  color:var(--at-ink)!important;-webkit-text-fill-color:var(--at-ink)!important;
-  background:var(--at-raised)!important;border:1px solid var(--at-border)!important;
-  box-shadow:none!important;animation:none!important;
-  text-decoration:none!important;opacity:1!important;
-}
-html:not(.autotax-auth-gated) .at-premium-sidebar #extensionHeaderDownloadBtn[aria-disabled="true"] {
-  opacity:.55!important;pointer-events:none!important;
-}
-html:not(.autotax-auth-gated) .at-premium-sidebar #appsHeaderDownloadBtn[hidden] {
-  display:none!important;
-}
+
+

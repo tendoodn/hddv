@@ -212,11 +212,9 @@ assert(avatarCss.includes('border:1.5px solid #fa4663!important') &&
  avatarCss.includes('#atSideToggleAvatar {display:block!important}'),
  'New glowing sidebar avatar unavailable on desktop/mobile');
 assert(avatarCss.includes('@keyframes atSidebarOriginalLedTravel') &&
- avatarCss.includes('#extensionHeaderDownloadBtn') &&
- avatarCss.includes('#appsHeaderDownloadBtn') &&
  avatarCss.includes('#atSidebarThemeToggle') &&
- avatarCss.includes('#webLiteHeader'),
- 'Missing consolidated sidebar CTA LED borders');
+ avatarCss.includes('#atSettingsExtensionDownload'),
+ 'Missing theme LED or borderless Extension settings action');
 for(const token of ['#webProfileDialog','#paymentArea']){
  assert(contrastCss.includes(token),'R31 contrast rule missing: '+token);
 }
@@ -424,8 +422,7 @@ for(const token of ['@property --at-original-led-angle',
  assert(reference.includes(token),'Original LED changed: '+token);
 }
 const copied=referenceLED.slice(referenceLED.indexOf('/* R53: COPY'));
-for(const token of ['#atSideLogout','#extensionHeaderDownloadBtn',
- '#appsHeaderDownloadBtn','#webLiteHeader',
+for(const token of ['#atSideLogout',
  '#exportAllZip','#exportExcel','#exportXml','#exportHtml',
  'rgba(var(--at-copied-led-rgb),.13) 0deg',
  'rgba(var(--at-copied-led-rgb),.25) 230deg',
@@ -613,11 +610,8 @@ for(const file of ['index.html','lite/index.html']){
  assert(workspace.includes('class="at-side-section--settings" open') ||
   workspace.includes('id="atSettingsSection" class="at-side-section--settings" open'),
   label+' Settings menu must be expanded initially');
- assert(workspace.includes('class="at-side-quick-actions"') &&
-  workspace.includes('class="at-side-settings-tools"') &&
-  workspace.indexOf('class="at-side-settings-tools"')>workspace.indexOf('id="atSettingsSection"') &&
-  workspace.indexOf('class="at-side-settings-tools"')<workspace.indexOf('class="at-side-bottom"'),
-  label+' Extension/App/Lite must be nested within Settings');
+ const extensionPos=workspace.indexOf('id="atSettingsExtensionDownload"');
+ assert(extensionPos>workspace.indexOf('data-at-go="settings-guide"') && extensionPos<workspace.indexOf('class="at-side-bottom"') && (workspace.match(/id="atSettingsExtensionDownload"/g)||[]).length===1 && !/id="(?:extensionHeaderDownloadBtn|appsHeaderDownloadBtn|webLiteHeader|atSideDownloadBundle)"/.test(workspace),label+' requires one Extension action below Guide and no retired buttons');
 }
 const sideCss=readFileSync(join(OUTPUT,'web/sidebar-avatar-v24.css'),'utf8');
 const sideJs=readFileSync(join(OUTPUT,'web/sidebar-avatar-v24.js'),'utf8');
@@ -629,7 +623,7 @@ const mobileJs=readFileSync(join(OUTPUT,'mobile-sidebar-start-v19.js'),'utf8');
 assert(sideCss.includes('--at-side-edge-x:222px') &&
  sideCss.includes('--at-side-edge-x:36px') &&
  sideCss.includes('--at-side-divider-y:62px') &&
- sideCss.includes('#atSidebar .at-side-quick-actions') &&
+ sideCss.includes('#atSettingsExtensionDownload') &&
  !sideCss.includes('.at-inbox-dialog') &&
  sideCss.includes('@keyframes atSidebarOriginalLedTravel') &&
  sideJs.includes("document.addEventListener('autotax-sidebar-profile-changed'") &&
@@ -748,8 +742,8 @@ const railCss=readFileSync(join(OUTPUT,'web/sidebar-avatar-v24.css'),'utf8');
 assert(railCss.includes('z-index:2147480002!important') &&
  railCss.includes('#atSidebar #atSideLogout') &&
  railCss.includes('#atSettingsSection:not([open]) > .at-side-submenu') &&
- railCss.includes('#atSidebar #atSettingsSection .at-side-settings-tools') &&
- railCss.includes('--at-copied-led-rgb:34,197,94') &&
+ railCss.includes('#atSettingsExtensionDownload') &&
+ railCss.includes('border:0!important') &&
  railCss.includes('rgba(234,179,8,1)'),
  'Collapsed rail must retain logout LED and Settings auto-hide without obsolete download button');
 const r40Shell=readFileSync(join(OUTPUT,'web/premium-shell-v2.js'),'utf8');

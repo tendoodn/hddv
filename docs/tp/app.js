@@ -19,7 +19,8 @@ const validMst=v=>/^(?:[0-9]{10}|[0-9]{12}|[0-9]{13})$/.test(v);
 const validCccd=v=>/^[0-9]{12}$/.test(v);
 const cf=window.TP_CONFIG||{};
 let bootBusy=false;
-function bootStatus(message,retry=false){const b=$('tpBoot');b.hidden=false;$('tpBootText').textContent=message;$('tpBootRetry').hidden=!retry}
+function bootStatus(message,retry=false){const b=$('tpBoot');b.hidden=!retry;$('tpBootText').textContent=message;$('tpBootRetry').hidden=!retry}
+function finishBoot(){const b=$('tpBoot');b.hidden=true;b.dataset.pending='false'}
 function bounded(p,ms=25000){let timer;return Promise.race([p,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Kết nối quá thời gian. Vui lòng thử lại.')),ms)})]).finally(()=>clearTimeout(timer))}
 async function timedFetch(input,init={}){const c=new AbortController(),signal=init.signal,abort=()=>c.abort(signal?.reason);if(signal?.aborted)abort();else signal?.addEventListener('abort',abort,{once:true});const timer=setTimeout(()=>c.abort(),30000);try{return await fetch(input,{...init,signal:c.signal})}finally{clearTimeout(timer);signal?.removeEventListener('abort',abort)}}
 const configured=/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/.test(cf.url||'') && typeof cf.publishableKey==='string'&&cf.publishableKey.length>15;
@@ -38,8 +39,8 @@ function packageName(r){return r.product==='sinvoice'?V(r.invoice_quantity)+' t�
 function pill(r){return r.status==='connected'?'<span class="pill done">Đã đấu nối</span>':'<span class="pill wait">Chờ đấu nối</span>'}
 function service(r){return '<span class="service '+E(r.product)+'">'+E(services[r.product]||r.product)+'</span>'}
 async function request(fn){try{const result=await fn();if(result?.error)throw result.error;return result}catch(error){fail(error);return null}}
-function showAuth(){$('tpBoot').hidden=true;bootBusy=false;clearTimeout(authRetryTimer);if(sidebarMedia.matches)setSidebarExpanded(false,{remember:false});reloadGeneration++;$('appPage').classList.remove('is-auth-pending');$('appPage').inert=false;if($('recordDialog').open)$('recordDialog').close();resetCustomerLookup();profile.reset();mySign.close();state.user=null;state.member=null;state.group=null;state.admin=false;state.canCreateGroup=false;state.records=[];state.members=[];state.invites=[];state.handover=null;state.handoverHistory=[];state.handoverAvailable=[];if($('moneyDialog').open)$('moneyDialog').close();$('pageHead').replaceChildren();$('pageBody').replaceChildren();for(const id of ['userEmail','mobileUserEmail','roleTag'])$(id).textContent='';$('authPage').hidden=false;$('appPage').hidden=true}
-function showApp(){$('tpBoot').hidden=true;clearTimeout(authRetryTimer);$('appPage').classList.remove('is-auth-pending');$('appPage').inert=false;$('authPage').hidden=true;$('appPage').hidden=false;$('userEmail').textContent=state.user?.email||'';$('mobileUserEmail').textContent=state.user?.email||'';$('roleTag').textContent=isAdmin()?'Admin':isLeader()?'Trưởng nhóm':state.member?'Cộng tác viên':'Chưa có nhóm'}
+function showAuth(){finishBoot();bootBusy=false;clearTimeout(authRetryTimer);if(sidebarMedia.matches)setSidebarExpanded(false,{remember:false});reloadGeneration++;$('appPage').classList.remove('is-auth-pending');$('appPage').inert=false;if($('recordDialog').open)$('recordDialog').close();resetCustomerLookup();profile.reset();mySign.close();state.user=null;state.member=null;state.group=null;state.admin=false;state.canCreateGroup=false;state.records=[];state.members=[];state.invites=[];state.handover=null;state.handoverHistory=[];state.handoverAvailable=[];if($('moneyDialog').open)$('moneyDialog').close();$('pageHead').replaceChildren();$('pageBody').replaceChildren();for(const id of ['userEmail','mobileUserEmail','roleTag'])$(id).textContent='';$('authPage').hidden=false;$('appPage').hidden=true}
+function showApp(){finishBoot();clearTimeout(authRetryTimer);$('appPage').classList.remove('is-auth-pending');$('appPage').inert=false;$('authPage').hidden=true;$('appPage').hidden=false;$('userEmail').textContent=state.user?.email||'';$('mobileUserEmail').textContent=state.user?.email||'';$('roleTag').textContent=isAdmin()?'Admin':isLeader()?'Trưởng nhóm':state.member?'Cộng tác viên':'Chưa có nhóm'}
 function showPendingShell(){
  if(state.user||!$('authPage').hidden)return;
  const app=$('appPage');app.hidden=false;app.classList.add('is-auth-pending');app.inert=true;
@@ -53,7 +54,7 @@ function bootError(){
 async function reload(){
  if(!state.db){showAuth();return}
  if(!state.user&&bootBusy)return;
- bootBusy=true;clearTimeout(authCheckTimer);if(!state.user)bootStatus('Đang kết nối TP Office…');
+ bootBusy=true;clearTimeout(authCheckTimer);if(!state.user){$('tpBoot').dataset.pending='true';$('tpBoot').hidden=true;}
  const generation=++reloadGeneration,active=()=>generation===reloadGeneration;
  clearTimeout(authRetryTimer);showPendingShell();
  try{
@@ -800,4 +801,4 @@ if(state.db){
  window.addEventListener('hashchange',()=>void passwords.acceptRecoveryLink());
  showPendingShell();
  void bounded(passwords.acceptRecoveryLink()).catch(fail).finally(reload);
-}else{$('tpBoot').hidden=true;$('forgotPassword').disabled=true;$('authPage').hidden=false;}
+}else{finishBoot();$('forgotPassword').disabled=true;$('authPage').hidden=false;}

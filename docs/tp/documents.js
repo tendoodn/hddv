@@ -60,7 +60,7 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox,ge
  }
  async function writeFile(r,kind,file,contentType,options={}){
     if(SCHOOL_KINDS.has(kind)&&contentType!=='application/pdf')throw Error('Giấy tờ trường chỉ chấp nhận PDF.');
-    if(contentType==='application/pdf'&&file.size>2000000)file=await compressUploadedPdf(file,toast);
+    if(contentType==='application/pdf'){const maxBytes=kind==='gpkd'?1000000:2000000;if(file.size>maxBytes)file=await compressUploadedPdf(file,toast,{maxBytes,targetBytes:kind==='gpkd'?990000:1990000});}
    if(usesR2()){await r2(r,'PUT',kind,file,options);return}
    if(r.entity)throw new Error('Kho R2 MySign chưa được cấu hình.');
    const {error}=await storage().upload(path(r,kind),file,{upsert:true,contentType,cacheControl:'0'});

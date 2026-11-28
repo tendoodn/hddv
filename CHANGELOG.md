@@ -2,6 +2,11 @@
 
 Ghi theo phiên phát triển, mới nhất ở trên. Mỗi mục ghi commit đã kiểm thử trên remote.
 
+## 2026-11-28 09:40 — Logo nhẹ hơn (Claude)
+
+- Chủ dự án cho phép giảm dung lượng logo, miễn không vẽ lại/vỡ ảnh. Tạo `autotax-{logo,favicon}-browser-{light,dark}-v14.png` bằng thu nhỏ Lanczos từ v13 (logo 2274×503 → 1000×221, ~250 KB → ~80 KB; favicon 577×503 → 240×209, ~60 KB → ~19 KB). RAM khi hiển thị mỗi logo ~4,6 MB → ~0,9 MB.
+- `/`, `/lite/`, `account-embedded.html`, `brand-browser-v13.js` (script đổi logo theo giao diện sáng/tối) và SW dùng v14; giữ v13 gốc cho og:image/twitter, `/signin`, `/gioi-thieu` và danh sách bắt buộc của build. SW v277/v269.
+
 ## 2026-11-28 09:25 — R138 gói 9: chỉ mục khóa ngoại Supabase (Claude)
 
 - `supabase/migrations/20261128100000_r138_fk_indexes.sql`: 9 chỉ mục cho khóa ngoại thiếu chỉ mục (chat_messages_v1.recipient, sepay_one_time_trial_v204.user_id, các bảng tendoo_*_v125/v126/v127). Chỉ thêm, bảng không có ở môi trường nào thì bỏ qua; hoàn tác bằng `drop index if exists`.

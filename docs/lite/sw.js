@@ -1,7 +1,7 @@
 /* AutoTax Lite PWA static accelerator v1.2.4.
    Cache only public static runtime assets. Never cache invoice/API responses,
    credentials, Supabase requests, GDT requests, or HTML navigation responses. */
-const STATIC_CACHE='autotax-lite-static-v268-r138d';
+const STATIC_CACHE='autotax-lite-static-v269-logo14';
 const STATIC_ASSETS=['/web/workspace-theme-v1.css?v=20261124-r117b','/web/query-controls-v1.css?v=20261128-r138','/profile-credential.js?v=20261126-r131','/web/cta-led-mobile-r25.css?v=20261123-clean-r33','/web/mobile-display-r25.js?v=20261123-r25','/assets/content-protection-v1.js?v=20261125-r119a','/web/web.js?v=20261128-progressive','/web/pdf-stack-v1.js?v=20261128-r138d','/web/ux-fixes-v132.css?v=20261124-query-clean-v2','/web/account-contrast-r31.css?v=20261124-chat-r97','/web/autotax-splash-r41.css?v=20261123-r41','/web/autotax-splash-r41.js?v=20261123-r41','/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4','/web/pdf-viewer-center-r45.css?v=20261124-filters-r104','/web/sidebar-avatar-v24.css?v=20261126-r133','/web/sidebar-avatar-v24.js?v=20261126-r133','/app-runtime-v123.js?v=20261128-r138c',
  '/web/liquid-glass-v17.css?v=20261121-glass-login-v17',
  '/web/auth-glass-contrast-v18.css?v=20261124-ledger-v3',
@@ -29,11 +29,11 @@ const STATIC_ASSETS=['/web/workspace-theme-v1.css?v=20261124-r117b','/web/query-
  '/mobile-rules-v126.js?v=20261121-v1301',
  '/web/theme-unified-v12.css?v=20261124-query-clean-v2',
  '/theme-browser-v13.js?v=20261124-inbox-r95',
- '/brand-browser-v13.js?v=20261121-brand-icon17',
- '/assets/autotax-logo-browser-light-v13.png',
- '/assets/autotax-logo-browser-dark-v13.png',
- '/assets/autotax-favicon-browser-light-v13.png',
- '/assets/autotax-favicon-browser-dark-v13.png',
+ '/brand-browser-v13.js?v=20261128-logo14',
+ '/assets/autotax-logo-browser-light-v14.png',
+ '/assets/autotax-logo-browser-dark-v14.png',
+ '/assets/autotax-favicon-browser-light-v14.png',
+ '/assets/autotax-favicon-browser-dark-v14.png',
  '/web/pricing-native-v12.js?v=20261124-pricing-r102',
  '/web/premium-shell-v2.js?v=20261125-r121a',
  '/mobile-sidebar-start-v19.js?v=20261128-r138',

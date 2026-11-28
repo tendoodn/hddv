@@ -18,7 +18,18 @@ export async function onRequest({request, env}) {
     return reply('cloud_web_disabled', 503);
   }
   const origin = request.headers.get('Origin');
-  if (origin && origin !== url.origin) return reply('origin_not_allowed', 403);
+  // The bundled Add-on has the fixed public manifest key / Chrome ID.
+  // Origin is only a browser-surface filter; the Worker still verifies the
+  // bearer, MST entitlement, identity, size, quotas and revision on every call.
+  const addonOrigin = 'chrome-extension://mkiaplokedmdchiblhfgjgopbfnibhij';
+  const addon = production && origin === addonOrigin;
+  if (origin && origin !== url.origin && !addon) return reply('origin_not_allowed', 403);
+  if (request.method === 'OPTIONS' && addon) {
+    const requested = request.headers.get('Access-Control-Request-Method') || '';
+    const names = (request.headers.get('Access-Control-Request-Headers') || '').toLowerCase().split(',').map(x => x.trim()).filter(Boolean);
+    if (!['GET','PUT'].includes(requested) || names.some(x => !['authorization','content-type','x-expected-revision'].includes(x))) return reply('origin_not_allowed', 403);
+    return new Response(null, {status: 204, headers: {'Access-Control-Allow-Origin': addonOrigin, 'Access-Control-Allow-Methods':'GET, PUT', 'Access-Control-Allow-Headers':'Authorization, Content-Type, X-Expected-Revision', 'Cache-Control':'no-store', 'Vary':'Origin'}});
+  }
   const method = request.method;
   if (method !== 'GET' && method !== 'PUT' && method !== 'POST') return reply('method_not_allowed', 405);
   const authorization = request.headers.get('Authorization') || '';
@@ -106,6 +117,11 @@ export async function onRequest({request, env}) {
     for (const name of ['Content-Type', 'X-XML-SHA256', 'X-XML-Sequence', 'X-XML-Source']) {
       const value = response.headers.get(name);
       if (value) output.set(name, value);
+    }
+    if (addon) {
+      output.set('Access-Control-Allow-Origin', addonOrigin);
+      output.set('Access-Control-Expose-Headers','X-XML-SHA256, X-XML-Sequence, X-XML-Source');
+      output.set('Vary','Origin');
     }
     return new Response(response.body, {status: response.status, headers: output});
   } catch {

@@ -156,6 +156,8 @@ test('MySign R2 routes enforce inherited school access and attachment types', as
  const pdf=new TextEncoder().encode('%PDF-1.6');
  const png=new Uint8Array([137,80,78,71,13,10,26,10,0]);
  assert.equal((await call('PUT','school','phu_luc',pdf)).status,204);
+ assert.equal((await call('PUT','school','phu_luc',png)).status,415);
+ const large=new Uint8Array(2000001);large.set(pdf);assert.equal((await call('PUT','school','phu_luc',large)).status,413);
  assert.equal((await call('PUT','teacher','cccd_front',pdf)).status,415);
  assert.equal((await call('PUT','teacher','cccd_front',png)).status,204);
  assert.equal((await call('PUT','teacher','qd_ht',png)).status,404);
@@ -709,4 +711,24 @@ test('TP attachment selection automatically straightens before OCR',()=>{
  assert.match(cmp,/result.qr.hash!==originalQr.hash/);
  assert.match(app,/OCR sẽ tự đọc sau khi cắt/);
  assert.doesNotMatch(app,/addEventListener\('change',scheduleRecordOcr\)/);
+});
+
+test('TP PDF filenames use spaces only where specified',()=>{
+ const source=read('docs/tp/comparison.js');
+ const start=source.indexOf('export function pdfFileName('),end=source.indexOf('export function downloadComparison(',start);
+ const name=new Function(source.slice(start,end).replace('export ','')+'\nreturn pdfFileName;')();
+ assert.equal(name('Trường Tiểu học Nguyễn Du','phu_luc'),'pl truong tieu hoc nguyen du.pdf');
+ assert.equal(name('Trường Tiểu học Nguyễn Du','phieu_yeu_cau'),'pyc truong tieu hoc nguyen du.pdf');
+ assert.equal(name('Trường Tiểu học Nguyễn Du','qd_ht'),'qdht truong tieu hoc nguyen du.pdf');
+ assert.equal(name('Đặng Văn An','gpkd'),'gpkd dangvanan.pdf');
+ assert.equal(name('Đặng Văn An','cccd'),'dangvanan.pdf');
+ assert.match(source,/MAX_PDF_BYTES=1990000/);
+});
+test('TP MySign teacher uses local crop, OCR, both sides and PDF download without phone',()=>{
+ const source=read('docs/tp/mysign.js');
+ assert.doesNotMatch(source,/name="phone"|teacher\.phone/);
+ assert.match(source,/autoCropDocument\(original,doc.kind/);
+ assert.match(source,/recognizeCccdName\(sources,valid/);
+ assert.match(source,/!draft\.files\[0\]\|\|!draft\.files\[1\]/);
+ assert.match(source,/Tải PDF CCCD/);
 });

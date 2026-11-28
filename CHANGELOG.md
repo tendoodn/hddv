@@ -2,6 +2,13 @@
 
 Ghi theo phiên phát triển, mới nhất ở trên. Mỗi mục ghi commit đã kiểm thử trên remote.
 
+## 2026-11-28 09:25 — R138 gói 9: chỉ mục khóa ngoại Supabase (Claude)
+
+- `supabase/migrations/20261128100000_r138_fk_indexes.sql`: 9 chỉ mục cho khóa ngoại thiếu chỉ mục (chat_messages_v1.recipient, sepay_one_time_trial_v204.user_id, các bảng tendoo_*_v125/v126/v127). Chỉ thêm, bảng không có ở môi trường nào thì bỏ qua; hoàn tác bằng `drop index if exists`.
+- Áp staging (`vzunqerkttcctnxzmfot`, 7/9 bảng có) → advisor không còn `unindexed_foreign_keys` → áp production (`lggtdlxztweyyzdcjkbg`): còn 0 khóa ngoại thiếu chỉ mục.
+- Không xóa chỉ mục "chưa dùng" (INFO) và không xóa Edge Function trùng: cần chắc chắn trước khi xóa.
+- Việc của chủ dự án: bật "Leaked password protection" trong Supabase Dashboard → Authentication.
+
 ## 2026-11-28 09:10 — R138 gói 5 (thu gọn) + gói 7; hộp thoại đăng nhập (Claude)
 
 - Hộp thoại tài khoản trên `/`: đã kiểm với phiên đăng nhập giả — bấm ra ngoài hoặc Esc không đóng (`webLoginDialog`, `webSignupDialog`), nhờ chặn ở `document` (gói 3). Lần kiểm trước sai vì trang chưa đăng nhập bị chuyển sang `/signin`. Trên `/signin`, khung đăng nhập là khung cố định (không phải hộp nổi) nên không đóng được.

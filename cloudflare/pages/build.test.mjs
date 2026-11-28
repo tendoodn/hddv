@@ -677,7 +677,7 @@ test('R123 display date uses existing date dialog without starting a search',()=
 test('Ordinary search skips valid cached XML before requesting source details',()=>{
  const web=read('web/web.js');
  assert.match(web,/async function search\(e,\{forceXml=false\}/);
- const cache=web.indexOf('if(validOriginalXml(cached)&&useLocal){summary.cached++');
+ const cache=web.indexOf("if(validOriginalXml(cached)&&useLocal){trace('local_hit');outcome='cached';summary.cached++");
  const fetch=web.indexOf('await HDDT.fetchInvoice(row',cache);
  assert.ok(cache>=0&&fetch>cache);
 });

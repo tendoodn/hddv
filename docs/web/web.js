@@ -932,66 +932,42 @@ async function search(e,{forceXml=false}={}){
   const activeSearchScope=()=>!stopped&&account?.id===searchUser&&cacheScope.userId===searchUser&&
    detailEpoch===searchEpoch&&currentSearchMst()===mst&&govtMst===mst&&govtToken===searchToken&&
    selectedMode===cacheQuery.mode;
-  let restoredFromCache=0;
-  if(!forceXml)try{
-   const cached=await window.AutoTaxInvoiceCache?.getSearch?.(cacheScope,cacheQuery);
-   if(cached?.rows?.length){
-    const accepted=await claimRows(cached.rows,mst);
-    for(const row of accepted)authorized.set(idOf(row),row);
-    if(accepted.length){
-     rows=[...authorized.values()];restoredFromCache=rows.length;
-     if(window.WebResults?.finish)window.WebResults.finish(rows,cached.meta?.skipped||[]);
-     else renderResults(rows,cached.meta?.skipped||[]);
-     progress('Đã khôi phục '+rows.length+' hóa đơn từ bộ nhớ cục bộ; đang kiểm tra dữ liệu mới trên cổng Thuế…');
-    }
-   }
-  }catch(error){console.warn('Không đọc được clipboard hóa đơn cục bộ:',error.message)}
-  let claimTail=Promise.resolve(),claimFailure=null;
-  const onBatch=batch=>{
-   claimTail=claimTail.then(async()=>{
-    if(stopped||claimFailure)return;
-    const unseen=batch.filter(row=>!authorized.has(idOf(row)));
-    if(!unseen.length)return;
-    const accepted=await claimRows(unseen,mst);
-    if(stopped)return;
-    for(const row of accepted)authorized.set(idOf(row),row);
-    if(accepted.length){
-     rows=[...authorized.values()];
-     window.WebResults?.append?.(accepted);
-    }
-   }).catch(error=>{claimFailure=error;stopped=true});
-  };
-  let result;
+  // QA13 native-runner: take a complete scoped snapshot under five minutes,
+  // otherwise perform one sequential list scan, then authorize the result.
+  // The current Web permission/quota RPC remains authoritative.
+  let restoredFromCache=0,result=null;
   const portalStarted=timingNow();
-  // Owner 28/11: right after "Chọn", reuse its complete quick-scan list (≤5 min, same scope/period)
-  // instead of scanning the list again; only invoices without XML (red tag) are then downloaded.
   const quick=!forceXml&&lastQuickScan&&lastQuickScan.key===savedPeriodKey(cacheScope,start,end,cacheQuery.kinds)&&
    lastQuickScan.forms===JSON.stringify([...cacheQuery.forms].sort())&&Date.now()-lastQuickScan.at<5*60000?lastQuickScan:null;
   lastQuickScan=null;
   if(quick)result={rows:quick.rows.map(row=>({...row})),skipped:[],listComplete:true,reusedQuickScan:true};
-  else try{
+  if(!result&&!forceXml)try{
+   const cached=await window.AutoTaxInvoiceCache?.getSearch?.(cacheScope,cacheQuery,{maxAgeMs:5*60*1000});
+   if(cached?.rows?.length&&!cached.meta?.skipped?.length){
+    result={rows:cached.rows,skipped:[],cached:true,listComplete:false};
+    restoredFromCache=cached.rows.length;
+    progress('Đã dùng danh sách '+restoredFromCache+' hóa đơn lưu cục bộ dưới 5 phút.');
+   }
+  }catch(error){console.warn('Không đọc được danh sách lưu cục bộ:',error.message)}
+  if(!activeSearchScope())throw Error('Phiên tra cứu đã thay đổi.');
+  if(!result){
    result=await HDDT.search({tuNgay:vn(start),denNgay:vn(end),
-    kinds:cacheQuery.kinds,forms:cacheQuery.forms,shouldStop:()=>stopped,
-    onBatch,onProgress:p=>progress(p.label+' · '+p.count+' hóa đơn'),
+    kinds:cacheQuery.kinds,forms:cacheQuery.forms,shouldStop:()=>!activeSearchScope(),
+    onProgress:p=>progress(p.label+' · '+p.count+' hóa đơn'),
     onWarn:msg=>show(msg),onWait:w=>progress(w.label+' · đang đợi cổng Thuế '+(w.secs||0)+' giây')});
-  }finally{await claimTail}
-  const portalMs=Math.round(timingNow()-portalStarted);
-  if(claimFailure)throw claimFailure;
-  if(stopped)throw Error('Đã dừng theo yêu cầu.');
-  // Reconcile with the FULL live result: never retain a partial/removed invoice
-  // if a source failed or changed its page contents during the scan.
-  const outstanding=result.rows.filter(row=>!authorized.has(idOf(row)));
-  if(outstanding.length){
-   const accepted=await claimRows(outstanding,mst);
-   for(const row of accepted)authorized.set(idOf(row),row);
   }
+  const portalMs=Math.round(timingNow()-portalStarted);
+  if(!activeSearchScope())throw Error('Đã dừng theo yêu cầu hoặc phiên đã thay đổi.');
+  const accepted=await claimRows(result.rows,mst);
+  if(!activeSearchScope())throw Error('Phiên tra cứu đã thay đổi.');
+  for(const row of accepted)authorized.set(idOf(row),row);
   rows=result.rows.filter(row=>authorized.has(idOf(row)));
   details.clear();
   if(!profileVerifiedNames.has(mst)&&!profileDisplayNames.get(mst))
    await assignAutoMstName(mst,nameFromMatchedInvoices(rows,mst),
     'tên người mua/người bán khớp MST trên hóa đơn');
   searchedBothKinds=cacheQuery.kinds.includes('purchase')&&cacheQuery.kinds.includes('sold');
-  resultsOrigin={kind:'live',key:savedPeriodKey(cacheScope,start,end,cacheQuery.kinds)};
+  resultsOrigin={kind:result.cached?'saved':'live',key:savedPeriodKey(cacheScope,start,end,cacheQuery.kinds)};
   if(window.WebResults?.finish)window.WebResults.finish(rows,result.skipped||[]);
   else renderResults(rows,result.skipped||[]);
   const verifiedAt=Date.now();
@@ -1004,7 +980,7 @@ async function search(e,{forceXml=false}={}){
   }
   // If sold or machine-cashier source failed, preserve the previous complete
   // cache instead of replacing it with an incomplete result.
-  if(!result.skipped?.length&&activeSearchScope())void window.AutoTaxInvoiceCache?.putSearch?.(cacheScope,cacheQuery,rows,searchMeta)
+  if(!result.cached&&!result.skipped?.length&&activeSearchScope())void window.AutoTaxInvoiceCache?.putSearch?.(cacheScope,cacheQuery,rows,searchMeta)
    .catch(error=>console.warn('Không lưu được bộ nhớ hóa đơn cục bộ:',error.message));
   const listReadyMs=Math.round(timingNow()-scanStarted);
   // Authorized rows appear first; the bounded local XML scan is part of this same search.
@@ -1014,10 +990,10 @@ async function search(e,{forceXml=false}={}){
    xmlSummary=await primeInvoiceXml(rows,cacheScope,{force:forceXml,query:cacheQuery});
    if(stopped||!activeSearchScope())throw Error('Đã dừng theo yêu cầu hoặc phiên đã thay đổi.');
    if(xmlSummary.taxFailed)xmlWarningRows=rows.filter(r=>r.xmlMissing===true);
-   if(!result.skipped?.length&&activeSearchScope())await window.AutoTaxInvoiceCache?.putSearch?.(cacheScope,cacheQuery,rows,searchMeta);
+   if(!result.cached&&!result.skipped?.length&&activeSearchScope())await window.AutoTaxInvoiceCache?.putSearch?.(cacheScope,cacheQuery,rows,searchMeta);
   }
   if(quotaExceededDuringSearch)show(QUOTA_MESSAGE);
-  else show('Đã tra cứu '+rows.length+' hóa đơn được phép sử dụng.'+
+  else show((result.cached?'Đã đọc danh sách lưu cục bộ: ':'Đã tra cứu ')+rows.length+' hóa đơn được phép sử dụng.'+
    (result.skipped?.length?' CHƯA ĐỦ DỮ LIỆU: '+result.skipped.join('; '):'')+
    (xmlSummary?' · XML đã có: '+xmlSummary.cached+' · tải mới: '+xmlSummary.saved+' · chưa lấy được XML: '+xmlSummary.taxFailed+' · lỗi quyền/kho: '+xmlSummary.blocked+' · không lưu được: '+xmlSummary.unsaved:''),
    !result.skipped?.length&&(!xmlSummary||!xmlSummary.failed&&!xmlSummary.unsaved));

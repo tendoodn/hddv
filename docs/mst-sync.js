@@ -191,7 +191,7 @@
    const {data}=await client.auth.getSession();
    return {userId:data?.session?.user?.id,token:data?.session?.access_token};
   });
-  const result=await unlock(session.user.id,password);
+  const result=await window.AutoTaxSharedMstVault.unlock(session.user.id,password);
   if(!result?.unlocked||result.needsRekey)throw Error('Kho mật khẩu MST cần được khôi phục trên thiết bị cũ.');
   document.dispatchEvent(new CustomEvent('autotax-vault-unlocked',{detail:{userId:session.user.id}}));
   return true;
@@ -244,5 +244,11 @@
  }
  async function unlocked(){try{const ctx=await context();return !!await keyOp(ctx.userId,'get')}catch{return false}}
  function lock(){invalidateRowCache()}
- window.AutoTaxSharedMstVault=Object.freeze({setAuthProvider,unlock,lock,get,save,remove,importLocal,rekey,unlocked,unlockForLogin,unlockCurrentAccount});
+ const v2=globalThis.AutoTaxMstVaultV2?.create({context,derive,crypt,uncrypt,keyOp,rpc:async(ctx,name,params)=>{
+  const r=await fetch(new URL('/rest/v1/rpc/'+name,BASE),{method:'POST',headers:headers(ctx.token),cache:'no-store',body:JSON.stringify(params)});
+  const data=await r.json().catch(()=>null);if(!r.ok)throw Object.assign(Error(data?.message||'Không đồng bộ được kho MST.'),{status:r.status,code:data?.code});return data;
+ }});
+ const wrap=(name,legacy)=>async(...args)=>{const result=await v2?.run(name,args);return result?.handled?result.value:legacy(...args);};
+ const unsupported=()=>{throw Error('Kho liên kết MST cần phiên bản mới.')};
+ window.AutoTaxSharedMstVault=Object.freeze({setAuthProvider,lock(){v2?.lock();lock()},unlock:wrap('unlock',unlock),get:wrap('get',get),save:wrap('save',save),remove:wrap('remove',remove),importLocal:wrap('importLocal',importLocal),rekey:wrap('rekey',rekey),unlocked:wrap('unlocked',unlocked),getIdentity:wrap('getIdentity',unsupported),saveIdentity:wrap('saveIdentity',unsupported),unlockForLogin,unlockCurrentAccount});
 })();

@@ -605,3 +605,10 @@ test('TP PDF nhanh mounts the entire /pdf application directly, without iframe',
  assert.doesNotMatch(read('docs/tp/settings.js'),/createElement\('iframe'\)|contentWindow/);
  assert.match(read('docs/tp/settings.js'),/mountPdfNhanh\(target/);
 });
+
+test('TP native PDF artifacts are served by both TP builds',()=>{
+ const worker=read('cloudflare/tp-standalone/build.mjs'),pages=read('cloudflare/pages/build.mjs'),settings=read('docs/tp/settings.js');
+ assert.match(worker,/name\.startsWith\('tp-embedded'\) \? tp : pdfNhanh/);
+ assert.match(pages,/name\.startsWith\('tp-embedded'\)\?join\(OUTPUT,'tp'\):dir/);
+ assert.match(settings,/import\('\/tp\/tp-embedded\.mjs\?v=native1'\)/);
+});

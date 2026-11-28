@@ -98,8 +98,9 @@ function el(tag,attrs={},...kids){const e=document.createElement(tag);for(const 
 
 // signer (optional): {has,on}. When the member has a signature in "Cấu hình chữ ký",
 // the dialog shows an explicit checkbox; the PDF is signed only while it stays ticked.
-export function scanDialog(source,{title,kind='card',scanner,signer=null}){
+export function scanDialog(source,{title,kind='card',scanner,signer=null,signal=null}){
  return new Promise((resolve,reject)=>{
+  if(signal?.aborted){reject(Error('Đã hủy xuất PDF.'));return}
   const card=kind!=='document';
   let stage='corners',corners=[],engine='',detected=false,done=false;
   let base=null,result=null,final=null,rotation=null,boxes=[],adding=null,marking=false,warnings=[],qrAfter=null,busy=false,engineInfo=null;
@@ -305,8 +306,8 @@ export function scanDialog(source,{title,kind='card',scanner,signer=null}){
    markBtn.hidden=plainBtn.hidden=next!=='review'||!card;
    rotateBtn.textContent=card?'Xoay 180°':'Xoay 90°';
   }
-  function finish(value){if(done)return;done=true;wideReview.removeEventListener('change',updateReviewLayout);dlg.close();dlg.remove();release(view,before,after);resolve(value)}
-  function abort(){if(done)return;done=true;wideReview.removeEventListener('change',updateReviewLayout);dlg.close();dlg.remove();release(view,before,after);reject(Error('Đã hủy xuất PDF.'))}
+  function finish(value){if(done)return;done=true;signal?.removeEventListener('abort',abort);wideReview.removeEventListener('change',updateReviewLayout);dlg.close();dlg.remove();release(view,before,after);resolve(value)}
+  function abort(){if(done)return;done=true;signal?.removeEventListener('abort',abort);wideReview.removeEventListener('change',updateReviewLayout);dlg.close();dlg.remove();release(view,before,after);reject(Error('Đã hủy xuất PDF.'))}
 
   const detectBtn=btn('Tự nhận diện lại',autoDetect);
   const frameBtn=btn('Đặt khung theo mép ảnh',()=>{corners=frameCorners();drawCorners()});
@@ -322,7 +323,7 @@ export function scanDialog(source,{title,kind='card',scanner,signer=null}){
   const useBtn=btn('Dùng ảnh này',()=>{const img=final||base;finish({canvas:toCanvas(img),meta:{engine,orientation:result?.orientation?.by,qr:result?.qr?{found:result.qr.found,decoded:result.qr.decoded,hash:result.qr.hash,after:qrAfter?{decoded:qrAfter.decoded,same:qrAfter.hash===result.qr.hash}:null}:null,sharpness:result?.sharpness,enhanced:boxes.filter(b=>b.on).length}})},'btn sm primary');
   const cancelBtn=btn('Hủy',abort,'btn sm ghost');
   dlg.addEventListener('cancel',e=>{e.preventDefault();abort()});
-  document.body.append(dlg);dlg.showModal();show('corners');drawCorners();
+  document.body.append(dlg);dlg.showModal();signal?.addEventListener('abort',abort,{once:true});show('corners');drawCorners();
 
   (async()=>{
    setBusy(true,'Đang khởi động OpenCV.js (lần đầu tải khoảng 11 MB)…');

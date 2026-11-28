@@ -66,7 +66,7 @@ visit(SOURCE);
  const dir=join(OUTPUT,'pdf'),addon={};
  for(const name of ['prelude.js','tp-addon.css','opencv-addon.js'])addon[name]=readFileSync(join(dir,name),'utf8');
  for(const [name,text] of Object.entries(transformPdfPage(readFileSync(join(SOURCE,'pdf/index.html'),'utf8'),addon))){
-  const target=join(dir,name);if(existsSync(target)){stats.bytes-=lstatSync(target).size}else stats.files++;
+  const target=join(name.startsWith('tp-embedded')?join(OUTPUT,'tp'):dir,name);if(existsSync(target)){stats.bytes-=lstatSync(target).size}else stats.files++;
   writeFileSync(target,text);stats.bytes+=Buffer.byteLength(text);
  }
 }

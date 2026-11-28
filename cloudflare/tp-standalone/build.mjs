@@ -18,7 +18,7 @@ for (const name of ['prelude.js', 'tp-addon.css', 'opencv-addon.js']) {
   await writeFile(new URL(name,pdfNhanh),addon[name]);
 }
 const generated = transformPdfPage(await readFile(new URL('../../docs/pdf/index.html', import.meta.url), 'utf8'), addon);
-for (const [name, text] of Object.entries(generated)) await writeFile(new URL(name, pdfNhanh), text);
+for (const [name, text] of Object.entries(generated)) await writeFile(new URL(name, name.startsWith('tp-embedded') ? tp : pdfNhanh), text);
 
 // Use the same /tp header rules as the current Pages deployment.
 const build = await readFile(new URL('../pages/build.mjs', import.meta.url), 'utf8');

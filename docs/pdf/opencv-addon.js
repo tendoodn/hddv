@@ -57,7 +57,7 @@ async function straighten(obj,kind){
  try{
   c=await toCanvas(src);
   const input=await new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(Error('Không tạo được ảnh.')),'image/png'));
-  const result=await autoCropDocument(input,kind==='card'?'cccd_front':'gpkd');
+  const result=await autoCropDocument(input,kind==='card'?'cccd_front':'gpkd',{signal:nameOcrLifetime.signal});
   if(obj.data!==src)return;
   if(!result.file){setNote(obj,result.note||'Giữ nguyên ảnh gốc',true);return}
   url=URL.createObjectURL(result.file);out=await toCanvas(url);
@@ -182,8 +182,7 @@ function decorate(){
 // Comparison signature: the member's own (TP › Cấu hình chữ ký), never a shared default.
 function applySign(){
  SIGN=state.sign&&state.signURL?state.signURL:TP_NO_SIGN;
- const note=$('tpSignNote');if(note)note.textContent=state.signURL?(state.sign?'PDF sẽ có chữ ký đối chiếu.':'PDF sẽ không có chữ ký.'):state.signText;
- const box=$('tpSign');if(box){box.disabled=!state.signURL;box.checked=!!state.signURL&&state.sign}
+ 
  if(mode)render();
 }
 async function ownSignature(){
@@ -203,17 +202,7 @@ async function loadSignature(){
 }
 
 function banner(){
- const panel=document.createElement('div');panel.className='panel tp-banner';
- const title=document.createElement('div');
- title.innerHTML='<b>TP Office · PDF nhanh</b> — giữ nguyên các chức năng của trang /pdf; ảnh chụp được nắn thẳng bằng <b>OpenCV.js 4.12.0</b> ngay trên máy, không gửi ảnh đi.';
- const row=document.createElement('div');row.className='tp-row';
- const auto=document.createElement('label'),autoBox=document.createElement('input');autoBox.type='checkbox';autoBox.id='tpAuto';autoBox.checked=state.auto;
- autoBox.onchange=()=>{state.auto=autoBox.checked};auto.append(autoBox,'Tự nắn thẳng ảnh mới (CCCD, giấy tờ)');
- const sign=document.createElement('label'),signBox=document.createElement('input');signBox.type='checkbox';signBox.id='tpSign';signBox.disabled=true;
- signBox.onchange=()=>{state.sign=signBox.checked;applySign()};sign.append(signBox,'Gắn chữ ký đối chiếu');
- const note=document.createElement('p');note.className='muted';note.id='tpSignNote';note.textContent=state.signText;
- row.append(auto,sign);panel.append(title,row,note);
- document.querySelector('main.wrap')?.prepend(panel);
+ // Public /pdf has no settings banner. TP's embedded build supplies only a signature shortcut.
 }
 banner();
 applySign();

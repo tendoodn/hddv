@@ -1,4 +1,4 @@
-import {autoCropDocument,compressUploadedPdf,pdfFileName} from '/tp/comparison.js?v=mysign34';
+import {autoCropDocument,cropDocument,compressUploadedPdf,pdfFileName} from '/tp/comparison.js?v=mysign34';
 const ROOT='/tp/vendor/pdfjs-4.6.82/';
 const LIMIT=30;
 let libraryLoading;
@@ -61,12 +61,24 @@ export function createSchoolPdfWorkspace({documents,toast,fail,valid}){
   const makeUrl=b=>{const url=URL.createObjectURL(b);urls.add(url);return url};
   function render(){
    grid.replaceChildren();
-   pages.forEach((p,i)=>{const card=el('div','school-page-card'),img=el('img');img.src=p.url;img.alt='Tờ '+(i+1);const info=el('p','small-note','Tờ '+(i+1)+' · '+p.note),remove=btn('Gỡ','btn sm ghost'),up=btn('↑','btn sm ghost'),down=btn('↓','btn sm ghost');
-    remove.disabled=busy;up.disabled=busy||i===0;down.disabled=busy||i===pages.length-1;
-    remove.onclick=()=>{pages.splice(i,1);render()};up.onclick=()=>{[pages[i-1],pages[i]]=[pages[i],pages[i-1]];render()};down.onclick=()=>{[pages[i+1],pages[i]]=[pages[i],pages[i+1]];render()};const actions=el('div','action-bar');actions.append(up,down,remove);card.append(img,info,actions);grid.append(card)});
+   pages.forEach((p,i)=>{const card=el('div','school-page-card'),img=el('img');img.src=p.url;img.loading='lazy';img.decoding='async';img.alt='Tờ '+(i+1);const info=el('p','small-note','Tờ '+(i+1)+' · '+p.note),remove=btn('Gỡ','btn sm ghost'),up=btn('↑','btn sm ghost'),down=btn('↓','btn sm ghost'),cv=btn('OpenCV','btn sm'),original=btn('Ảnh gốc','btn sm ghost');
+    remove.disabled=busy;up.disabled=busy||i===0;down.disabled=busy||i===pages.length-1;cv.disabled=busy;original.disabled=busy;original.hidden=!p.original;
+    remove.onclick=()=>{pages.splice(i,1);render()};up.onclick=()=>{[pages[i-1],pages[i]]=[pages[i],pages[i-1]];render()};down.onclick=()=>{[pages[i+1],pages[i]]=[pages[i],pages[i+1]];render()};const actions=el('div','action-bar');cv.onclick=()=>void manualCrop(p,i);original.onclick=()=>{pages[i]=p.original;render()};actions.append(cv,original,up,down,remove);card.append(img,info,actions);grid.append(card)});
    add.disabled=busy||pages.length>=LIMIT;grid.append(add);save.disabled=busy||!pages.length;exit.disabled=busy;
   }
   function check(){if(disposed||!valid())throw Error('Đã đóng hoặc quyền truy cập thay đổi.')}
+  async function manualCrop(p,i){
+   if(busy)return;busy=true;render();
+   try{
+    check();let image=p.file;
+    if(p.source){
+     if(await signedPdf(p.source))throw Error('PDF đã ký số: giữ nguyên trang để bảo toàn chữ ký.');
+     const task=await openPdf(p.source);try{const doc=await task.promise,c=await renderPage(doc,p.index,1754);try{image=await canvasBlob(c)}finally{c.width=c.height=0}}finally{await task.destroy()}
+    }
+    const result=await cropDocument(image,'gpkd',{signal:controller.signal});check();
+    if(result&&pages[i]===p){pages[i]={file:result,url:makeUrl(result),note:'Đã chỉnh bằng OpenCV',original:p.original||p};status.textContent='Đã chỉnh tờ '+(i+1)}
+   }catch(e){if(!disposed&&e.message!=='Đã hủy xuất PDF.')fail(e)}finally{busy=false;if(!disposed)render()}
+  }
   async function append(file){
    check();if(!file.size||file.size>10*1024*1024)throw Error('Mỗi tệp tối đa 10 MB.');
    const bytes=new Uint8Array(await file.slice(0,8).arrayBuffer()),isPdf=String.fromCharCode(...bytes.slice(0,5))==='%PDF-';
@@ -79,7 +91,8 @@ export function createSchoolPdfWorkspace({documents,toast,fail,valid}){
    }
    if(!['image/jpeg','image/png','image/webp'].includes(file.type))throw Error('Chỉ nhận PDF hoặc ảnh JPG/PNG/WEBP.');
    if(pages.length>=LIMIT)throw Error('Tối đa 30 tờ.');
-   const crop=await autoCropDocument(file,'gpkd',{signal:controller.signal});check();const final=crop.file||file;pages.push({file:final,url:makeUrl(final),note:crop.note});
+   const original={file,url:makeUrl(file),note:'Ảnh gốc'};
+   let crop;try{crop=await autoCropDocument(file,'gpkd',{signal:controller.signal})}catch(e){check();crop={file:null,note:'OpenCV chưa xử lý được · giữ ảnh gốc'}}check();const final=crop.file||file;pages.push(crop.file?{file:final,url:makeUrl(final),note:crop.note,original}:{...original,note:crop.note});
   }
   async function ingest(list){
    busy=true;render();try{for(const file of list){status.textContent='Đang nhận diện và xử lý tờ…';await append(file);render()}status.textContent=pages.length+' tờ'}catch(e){if(!disposed)fail(e)}finally{busy=false;if(!disposed)render()}

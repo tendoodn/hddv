@@ -1,0 +1,15 @@
+const fs=require('fs'),vm=require('vm');
+const src=fs.readFileSync(process.argv[2],'utf8');
+const HDDT={KINDS:{purchase:{label:'Mua'}},FORMS:{x:{label:'x'}},TTHAI:{1:'Mới'},TTXLY:{5:'Đã cấp mã'},originalLookup:()=>({link:'https://x/l',code:'C',url:'https://x/l'})};
+const window={HDDT};
+vm.runInNewContext(src,{window,HDDT,Intl,Date,Math,Number,String,Map,Set,Array,Object,Error,JSON,console});
+const r={key:'k',kind:'purchase',form:'x',khhdon:'C26',shdon:1,tdlap:'2026-11-01',rates:[],tthai:1,ttxly:5,tgtttbso:300,tgtphi:0};
+const details=new Map([['k',{source:'xml',head:{ttcktmai:5},lines:[{ten:'A',thtien:100,tsuat:'8%',tthue:8},{ten:'B',thtien:200,tsuat:'8%',tthue:16}]}]]);
+const sheets=window.Report.buildSheets([r],details,{withLines:true,sheets:{reduction:false,risk:false,seller:false,adjust:false}});
+const s=sheets.find(x=>/Chi tiết mua/.test(x.name));
+const [a,b]=s.rows;
+const from=38,to=48;
+console.log('row1',a.slice(from,to+1));console.log('row2',b.slice(from,to+1));
+if(b.slice(from,to+1).some(v=>v!==''&&v!=null))process.exit(1);
+if(a[41]!=='Mới')process.exit(2);
+console.log('PASS');

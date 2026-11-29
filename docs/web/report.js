@@ -125,6 +125,8 @@
     return out;
   };
   const SUMMARY_WIDTHS=templateWidths(42,[[1,5,16],[6,6,60],[7,8,16],[9,9,35],[10,10,25],[11,11,16],[12,12,40],[13,13,16],[14,14,20],[15,15,25],[16,16,40],[17,18,16],[19,19,25],[20,21,16],[22,22,20],[23,29,16],[30,30,20],[31,31,40],[32,32,60],[33,33,25],[34,34,45],[35,36,16],[37,37,35],[38,38,40],[39,39,30],[40,40,16],[41,41,20],[42,42,22]]);
+  const DETAIL_ONCE_FROM=DETAIL_TEMPLATE_HEADERS.indexOf('Tổng tiền chiết khấu thương mại');
+  const DETAIL_ONCE_TO=DETAIL_TEMPLATE_HEADERS.indexOf('Thông tin thêm');
   const DETAIL_WIDTHS=templateWidths(52,[[1,9,16],[10,10,35],[11,11,25],[12,13,16],[14,14,40],[15,15,35],[16,16,25],[17,17,16],[18,19,40],[20,23,16],[24,24,20],[25,25,25],[26,28,16],[29,29,40],[30,30,24],[31,41,16],[42,42,20],[43,43,16],[44,44,60],[45,45,25],[46,46,45],[47,49,16],[50,50,30],[51,52,16]]);
   const absent=value=>value===null||value===undefined||value==='';
   const firstPresent=(...values)=>values.find(v=>!absent(v))??null;
@@ -271,7 +273,8 @@
   const roundVND = (v) => Math.sign(v) * Math.round(Math.abs(v));
   // Bảng thuế suất của hóa đơn (bỏ nhóm không có tiền). Hóa đơn không có thttltsuat → suy từ thuế / chưa thuế.
   function ratesOf(r) {
-    if (r.rates.length) return r.rates.filter((x) => x.thtien || x.tthue).map((x) => ({ ...x, tsuat: pctName(x.tsuat) }));
+    const list = Array.isArray(r.rates) ? r.rates : [];
+    if (list.length) return list.filter((x) => x.thtien || x.tthue).map((x) => ({ ...x, tsuat: pctName(x.tsuat) }));
     const m = money(r), g = m.khongThue ? KXD : guessRate(m);
     return g === KXD ? [] : [{ tsuat: g, thtien: m.cthue, tthue: m.thue }];
   }
@@ -370,6 +373,9 @@
           idx===0?amounts[0]:null,idx===0?amounts[1]:null
         ];
         if(values.length!==DETAIL_TEMPLATE_HEADERS.length)throw Error('Sai số cột chi tiết mẫu');
+        // Invoice-level columns (Tổng tiền chiết khấu thương mại → Thông tin thêm)
+        // are written once, on the invoice's first line row only.
+        if(idx>0)for(let i=DETAIL_ONCE_FROM;i<=DETAIL_ONCE_TO;i++)values[i]=SOURCE_DETAIL_NUM.has(i)?null:'';
         out.push(values);rowFills.push(rowColor(r));
       }
     }
@@ -522,7 +528,7 @@
     }
     // Tiền thuế từng thuế suất ≈ thành tiền × thuế suất (mỗi dòng làm tròn có thể lệch ≤ 0,5 đồng)
     if (!foreign(r)) {
-      for (const x of r.rates) {
+      for (const x of (Array.isArray(r.rates) ? r.rates : [])) {
         const p = pctOf(x.tsuat);
         if (!p || x.thtien === null || x.tthue === null) continue;
         const n = d?.lines ? d.lines.filter((l) => pctOf(l.tsuat) === p).length : 0;

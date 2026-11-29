@@ -324,6 +324,8 @@
       const key=normalized?normalized[1]+'%':rate==='KKKNT'||rate==='KKK'||rate==='KHÔNGKÊKHAITHUẾGTGT'? 'KKKNT':rate==='KCT'||rate==='KHÔNGCHỊUTHUẾGTGT'?'KCT':'OTHER';
       const g=groups[keys.indexOf(key)];
       if(!numeric(r.thtien)&&!numeric(r.tthue))continue;
+      // A zero-only prefilled rate is not an incurred tax group.
+      if((!numeric(r.thtien)||Number(r.thtien)===0)&&(!numeric(r.tthue)||Number(r.tthue)===0))continue;
       g.count++;
       if(numeric(r.thtien)){g.a+=Number(r.thtien);g.hasA=true}else g.missingA=true;
       if(numeric(r.tthue)){g.t+=Number(r.tthue);g.hasT=true}
@@ -531,7 +533,7 @@
     if (vatColumns) {
       // Exactly eleven rows: discount, four-column header, seven tax groups,
       // grand total, and the amount in words. Keep issuer totals authoritative.
-      const rates = x.rates.length ? x.rates : row.rates || [];
+      const rates = x.rates.length ? x.rates : Array.isArray(row.rates) ? row.rates : [];
       const sums = vatSummaryRows(rates);
       sums.push(['Tổng cộng:', cthue, thue, tong]);
       const widths = [CW * 0.25, CW * 0.25, CW * 0.25, CW * 0.25];
@@ -539,11 +541,16 @@
       const rh = 13, headerH = 15;
       const wordsLabel = 'Số tiền viết bằng chữ: ';
       const lw = doc.width(wordsLabel, 9);
-      const wordsLines = doc.wrap(chu, CW - lw - 10, 9, 1);
+      const wordsLines = doc.wrap(x.chu, CW - lw - 10, 9, 1);
       const wordsH = Math.max(rh, wordsLines.length * 11 + 5);
       const sumH = rh * 9 + headerH + wordsH;
-      for (let k=0;k<10&&doc.y+15+sumH+signH<=BOTTOM;k++) bodyRow([],15);
-      if(doc.y+sumH+signH>BOTTOM){doc.line(X0,doc.y,X0+CW,doc.y);newPage();}
+      // Reserve the actual signature box height, including a long signer name.
+      const sigName=h.seller?.name||h.seller?.subject||h.nbten||row.nbten||'Chưa có thông tin người bán';
+      const sigWidth=Math.min(242,CW/2-5)-62;
+      const sigLines=doc.wrap('Được ký bởi: '+sigName,sigWidth,9).length+2;
+      const vatSignH=Math.max(signH,90+Math.max(58,30+sigLines*12));
+      for (let k=0;k<10&&doc.y+15+sumH+vatSignH<=BOTTOM;k++) bodyRow([],15);
+      if(doc.y+sumH+vatSignH>BOTTOM){doc.line(X0,doc.y,X0+CW,doc.y);newPage();}
       const fitText=(x0,y,t,w,{bold=false,align='right',size=8.6}={})=>{
         const measured=doc.width(t,size,bold?1:0);
         const fontSize=measured>w-6?size*(w-6)/measured:size;
@@ -555,7 +562,8 @@
       doc.rect(X0,doc.y,CW,rh);
       doc.text(X0+4,doc.y+3,'Tỷ lệ CK:',{size:8.6});
       fitText(X0+CW/4,doc.y+3,ratioText,CW/4,{bold:true});
-      doc.text(X0+CW/2+4,doc.y+3,'Số tiền chiết khấu:',{size:8.6});
+      doc.line(X0+CW/2,doc.y,X0+CW/2,doc.y+rh);
+      doc.text(X0+CW/2+4,doc.y+3,'Số tiền CK:',{size:8.6});
       fitText(X0+CW*3/4,doc.y+3,has(ck)&&Number(ck)!==0?fmt(ck,2):'',CW/4,{bold:true});
       doc.y+=rh;
       ['Tổng hợp','Thành tiền trước thuế GTGT','Tiền thuế GTGT','Cộng tiền thanh toán'].forEach((label,i)=>{

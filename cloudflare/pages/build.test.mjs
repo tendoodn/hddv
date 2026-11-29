@@ -430,13 +430,14 @@ test('R93 one sidebar mode selector and no retired account toolbar',()=>{
  assert.doesNotMatch(read('autotax-ui-v1249.css'),/#mstProfilesWeb/);
 });
 
-test('Ledger numeric operators, single invoice tasks and 52-column configuration',()=>{
+test('Ledger numeric operators, single invoice tasks and 62 full / 45 default column configuration',()=>{
  const js=read('web/invoice-ledger-v1.js'),web=read('web/web.js'),report=read('web/report.js');
  const fn=new Function(js.slice(js.indexOf('function numericMatch('),js.indexOf('function filter(list)'))+';return numericMatch')();
  for(const [v,op,q,expected] of [[20,'=',20,true],[20,'>',20,false],[20,'≥',20,true],[20,'<',21,true],[20,'≤',19,false],[null,'=',0,false]])assert.equal(fn(v,{op,value:String(q)}),expected);
- const win={};new Function('window',report)(win);const R=win.Report;assert.equal(R.detailHeaders().length,52);
+ const win={};new Function('window',report)(win);const R=win.Report;assert.equal(R.detailHeaders().length,62);assert.equal(R.detailDefaultColumns().length,45);assert.equal(R.detailHeaders()[48],'Tổng chiết khấu thương mại');assert.equal(R.detailDefaultColumns()[31].name,'Tổng chiết khấu thương mại');
  const original=R.detailHeaders().map(header=>({header,type:'text'}));const data=[{name:'Chi tiết mua vào',columns:original,rows:[original.map((_,i)=>i)]},{name:'Mua vào',columns:original,rows:[]}];
- R.projectDetailColumns(data,[{id:12,name:'MST bán'},{id:2,name:'Số HĐ'}]);assert.deepEqual(data[0].rows,[[12,2]]);assert.equal(data[0].columns[0].header,'MST bán');assert.equal(data[1].columns.length,52);
+ R.projectDetailColumns(data,[{id:12,name:'MST bán'},{id:2,name:'Số HĐ'}]);assert.deepEqual(data[0].rows,[[12,2]]);assert.equal(data[0].columns[0].header,'MST bán');assert.equal(data[1].columns.length,62);
+ const standard=[{name:'Chi tiết bán ra',columns:original,rows:[original.map((_,i)=>i)]}];R.projectDetailColumns(standard,null);assert.equal(standard[0].columns.length,45);assert.equal(standard[0].rows[0][31],48);
  assert.match(web,/await HDDT.fetchInvoice\(row,\(\)=>!current\(\)\)/);assert.match(web,/primeInvoiceXml\(targets,scope,\{force:true\}\)/);assert.match(web,/Zip.writeZip\(\[\{name:p.name/);
  assert.match(root,/id="atLedgerExcelDialog"/);assert.doesNotMatch(lite,/id="atLedgerExcelDialog"/);assert.doesNotMatch(root,/id="atLedgerAudit"/);
 });
@@ -838,3 +839,7 @@ test('QA12 Web current MST edit and explicit per-profile permission',()=>{
 });
 
 test('Raised hover covers menu rows, summaries, select and pagination',()=>{const h=read('web/interactive-hover-v1.css');for(const token of ['.at-ledger-menu','.at-ledger-choice-pop','summary','#atQueryKind option:hover','#resultPagePrev,#resultPageNext,#clearLocalInvoiceHistory','#at-mini-menu','#at-mini-pdf','--at-hover-lift:-2px'])assert.ok(h.includes(token),token);for(const html of [root,lite])assert.ok(html.includes('at-autotax-hover'));assert.doesNotMatch(h,/hover\{[^}]*transform:none!important/);});
+
+test('MST Cloud row does not expose expiry date; usage remains read only',()=>{
+ const source=read('web/query-controls-v1.js');const scope={AutoTaxCloudStatus:{peek:()=>({state:'active',expiresAt:Date.now()+86400000})}};const fn=new Function('globalThis',source.slice(source.indexOf('function cloudLabel('),source.indexOf('function measureCloudListNames('))+';return cloudLabel')(scope);assert.equal(fn({mst:'fixture'})[0],'Có quyền Cloud · Chưa xác định dung lượng');scope.AutoTaxCloudXml={peekUsage:()=>({allocatedBytes:1024}),formatBytes:()=> '1 KB'};assert.equal(fn({mst:'fixture'})[0],'Cloud: đã dùng 1 KB');scope.AutoTaxCloudStatus.peek=()=>({state:'grace'});assert.match(fn({mst:'fixture'})[0],/tự xoá Cloud/);
+});

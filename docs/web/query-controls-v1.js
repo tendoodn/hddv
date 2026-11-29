@@ -130,7 +130,6 @@ function cloudLabel(profile){
   return ['Cloud: không áp dụng cho hồ sơ chia sẻ','unknown'];
  const status=profile?.mst?globalThis.AutoTaxCloudStatus?.peek?.(profile.mst):null;
  if(!status)return ['Chưa xác minh Cloud','unknown'];
- const until=Number.isSafeInteger(status.expiresAt)?new Intl.DateTimeFormat('vi-VN',{day:'2-digit',month:'2-digit',year:'numeric',timeZone:'Asia/Ho_Chi_Minh'}).format(status.expiresAt):'';
  switch(status.state){
   case 'grace':{
    const day=Number.isSafeInteger(status.deleteAt)?new Intl.DateTimeFormat('vi-VN',{day:'2-digit',month:'2-digit',year:'numeric',timeZone:'Asia/Ho_Chi_Minh'}).format(status.deleteAt):'';
@@ -140,9 +139,9 @@ function cloudLabel(profile){
    // Owner 28/11: with Cloud, show the storage already used instead of the expiry date.
    const cloudXml=globalThis.AutoTaxCloudXml,used=cloudXml?.peekUsage?.(profile.mst);
    if(used&&cloudXml.formatBytes)return ['Cloud: đã dùng '+cloudXml.formatBytes(used.allocatedBytes),'synced'];
-   return ['Có quyền Cloud'+(until?' đến '+until:''),'synced'];
+   return ['Có quyền Cloud · Chưa xác định dung lượng','unknown'];
   }
-  case 'expired':return ['Cloud đã hết hạn'+(until?' ('+until+')':''),'grace'];
+  case 'expired':return ['Cloud đã hết hạn','grace'];
   case 'revoked':return ['Quyền Cloud đã bị thu hồi','grace'];
   case 'ineligible':return ['Có gói Cloud, cần cấp quyền gói MST','unsynced'];
   case 'never_enrolled':return ['Chưa đăng ký Cloud','unsynced'];
@@ -452,7 +451,7 @@ function init(){
   // Account-wide Cloud usage (all personal MSTs with an active Cloud right).
   $('atCloudUsageOpen')?.addEventListener('click',async()=>{
    const msts=profiles().filter(p=>!borrowed(p)).map(p=>p.mst);
-   await window.AutoTaxCloudStatus?.request?.(msts);await window.AutoTaxCloudStatus?.request?.(msts);
+   await window.AutoTaxCloudStatus?.request?.(msts);
    window.AutoTaxCloudXml?.openUsage?.(msts.filter(mst=>window.AutoTaxCloudStatus?.peek?.(mst)?.state==='active'));
   });
   $('atMstQuickClose').addEventListener('click',()=>{if(!quickBusy)$('atMstQuick').close()});

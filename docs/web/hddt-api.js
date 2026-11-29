@@ -570,6 +570,15 @@
       hasCert: !!byName(sig, 'X509Certificate')[0] };
   }
   function headFromXml(doc) {
+    if(doc.documentElement?.localName==='BLai'){
+      const root=doc.documentElement,dl=kid(root,'DLBLai'),tc=kid(dl,'TTChung'),nd=kid(dl,'NDBLai'),nb=kid(nd,'TCTPhi'),nm=kid(nd,'TCNBLai'),tt=kid(nd,'TToan'),ck=kid(root,'DSCKS');
+      const v=(el,tag)=>txt(kid(el,tag)),seller=signerOf(kid(ck,'TCTPhi'));
+      const providerInvoiceId=(dl?.getAttribute('Id')||'').trim();
+      return {receipt:true,khmshdon:v(tc,'KHSCTu'),khhdon:v(tc,'KHCTu'),shdon:v(tc,'SCTu'),nlap:v(tc,'NLap'),
+        dvtte:v(tc,'DVTTe'),tgia:num(v(tc,'TGia')),httt:v(tc,'HTTToan'),nbmst:v(nb,'MST'),nbten:v(nb,'TTCThu'),nbdchi:v(nb,'DChi'),nmmst:v(nm,'MST'),nmten:v(nm,'TNNop'),nmdchi:v(nm,'DChi'),tgtttbso:num(v(tt,'STien')),
+        seller,signatureTime:seller?.time||'',hasSignBox:!!ck,lookup:lookupOf(tc),
+        ...(/^[A-Z0-9_.\/-]{6,160}$/i.test(providerInvoiceId)?{providerInvoiceId}:{})};
+    }
     const tc = byName(doc, 'TTChung')[0], nb = byName(doc, 'NBan')[0], nm = byName(doc, 'NMua')[0], tt = byName(doc, 'TToan')[0];
     const ck = byName(doc, 'DSCKS')[0], lq = kid(tc, 'TTHDLQuan');
     const signedInfo=byName(kid(ck,'NBan'),'SignedInfo')[0];
@@ -697,6 +706,13 @@
         sl: num(t(h, 'SLuong')), dgia: signed(tc, num(t(h, 'DGia'))), ck: num(t(h, 'STCKhau')), thtien, tsuat,
         tthue: ghi ?? tinh, tthueTinh: ghi === null && tinh !== null };
     });
+    if(doc.documentElement?.localName==='BLai'&&!lines.length){
+      const nd=kid(kid(doc.documentElement,'DLBLai'),'NDBLai'),fees=kid(nd,'DSTPhi');
+      for(const p of Array.from(fees?.children||[]).filter(x=>x.localName==='TPhi')){
+        const ten=t(p,'TLPhi'),thtien=num(t(p,'TPhi'));
+        if(ten&&thtien!==null)lines.push({tchat:'',ma:'',ten,dvt:'',sl:null,dgia:null,ck:null,thtien,tsuat:'',tthue:null,tthueTinh:false});
+      }
+    }
     // Phí, lệ phí ngoài hàng hóa (vd lệ phí đăng kiểm, thuế/phí khác của vé máy bay)
     const fees = byName(doc, 'LPhi')
       .map((p) => ({ ten: t(p, 'TLPhi'), tien: num(t(p, 'TPhi')) }))
@@ -733,6 +749,11 @@
     const number=v=>String(v??'').trim().replace(/^0+(?=\d)/,'');
     const code=v=>String(v??'').trim().toUpperCase();
     const mst=v=>String(v??'').replace(/\D/g,'');
+    if(head.receipt===true){
+      // Receipt identity is exact; never guess a numeric invoice form from KHSCTu.
+      return !!head.khmshdon&&!!head.khhdon&&!!head.nbmst&&!!row.khmshdon&&!!row.khhdon&&!!row.nbmst&&
+        number(head.shdon)===number(row.shdon)&&code(head.khhdon)===code(row.khhdon)&&code(head.khmshdon)===code(row.khmshdon)&&mst(head.nbmst)===mst(row.nbmst)&&mst(head.nmmst)===mst(row.nmmst);
+    }
     return number(head.shdon)===number(row.shdon)&&
       (!head.khhdon||!row.khhdon||code(head.khhdon)===code(row.khhdon))&&
       (!head.khmshdon||!row.khmshdon||number(head.khmshdon)===number(row.khmshdon))&&
@@ -849,7 +870,7 @@
           xmlState = taxPdf ? 'pdf_only' : 'oversized_pdf';
         } else if (buf[0] !== 0x50 || buf[1] !== 0x4b) {
           const rawXml=decodeXmlBytes(buf).replace(/^\uFEFF/,'').trim();
-          if(!/^<(?:\?xml\b|HDon\b|[\w-]+:HDon\b)/i.test(rawXml))
+          if(!/^<(?:\?xml\b|(?:[\w-]+:)?(?:HDon|BLai)\b)/i.test(rawXml))
             throw new Error('Cổng không trả ZIP hoặc XML hóa đơn hợp lệ');
           const parsed={source:'xml',xml:buf,files:{'invoice.xml':buf},...invoiceFromXml(rawXml)};
           if(!xmlMatchesRow(parsed.head,row)){trace('tax_xml_mismatch');throw new Error('XML không khớp hóa đơn đang chọn');}

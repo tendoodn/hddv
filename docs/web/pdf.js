@@ -117,7 +117,8 @@
   const num = (v) => (Math.round(v * 100) / 100).toString();
 
   class Doc {
-    constructor(fonts) {
+    constructor(fonts, page = {}) {
+      this.W=page.W||W; this.H=page.H||H; this.compactDrum=page.compactDrum||false; this.redTick=page.redTick===true;
       this.fonts = fonts.map((f) => ({ f, used: new Map() })); // used: glyph → ký tự (cho ToUnicode)
       this.pages = []; this.newPage();
     }
@@ -137,7 +138,7 @@
       for (const { g, ch } of gs) if (!F.used.has(g)) F.used.set(g, ch);
       const tw = this.width(s, size, st);
       const tx = align === 'right' ? x + w - tw : align === 'center' ? x + (w - tw) / 2 : x;
-      this.ops.push(`BT${color ? ` ${color} rg` : ''} /F${st + 1} ${size} Tf 1 0 0 1 ${num(tx)} ${num(H - y - size * 0.8)} Tm <${gs.map((x) => hex4(x.g)).join('')}> Tj ET${color ? ' 0 g' : ''}`);
+      this.ops.push(`BT${color ? ` ${color} rg` : ''} /F${st + 1} ${size} Tf 1 0 0 1 ${num(tx)} ${num(this.H - y - size * 0.8)} Tm <${gs.map((x) => hex4(x.g)).join('')}> Tj ET${color ? ' 0 g' : ''}`);
       return tw;
     }
     // Nhiều đoạn chữ khác kiểu trên 1 dòng: [{ t, bold, italic, color }]
@@ -174,11 +175,12 @@
       return lines.length * lh;
     }
     rect(x, y, w, h, { fill, stroke = true, color, lw = 0.6 } = {}) {
-      this.ops.push(`${fill ? `${fill} rg ` : ''}${color ? `${color} RG ` : ''}${lw} w ${num(x)} ${num(H - y - h)} ${num(w)} ${num(h)} re ${fill && stroke ? 'B' : fill ? 'f' : 'S'}${fill ? ' 0 g' : ''}${color ? ' 0 G' : ''}`);
+      this.ops.push(`${fill ? `${fill} rg ` : ''}${color ? `${color} RG ` : ''}${lw} w ${num(x)} ${num(this.H - y - h)} ${num(w)} ${num(h)} re ${fill && stroke ? 'B' : fill ? 'f' : 'S'}${fill ? ' 0 g' : ''}${color ? ' 0 G' : ''}`);
     }
-    line(x1, y1, x2, y2, color, lw = 0.6) { this.ops.push(`${color ? `${color} RG ` : ''}${lw} w ${num(x1)} ${num(H - y1)} m ${num(x2)} ${num(H - y2)} l S${color ? ' 0 G' : ''}`); }
+    line(x1, y1, x2, y2, color, lw = 0.6) { this.ops.push(`${color ? `${color} RG ` : ''}${lw} w ${num(x1)} ${num(this.H - y1)} m ${num(x2)} ${num(this.H - y2)} l S${color ? ' 0 G' : ''}`); }
 
     async build(title) {
+      const {W,H}=this;
       const objs = [];
       const add = (body) => { objs.push(body); return objs.length; };
       const stream = (dict, data) => ({ dict, data });
@@ -202,9 +204,10 @@
         fontRefs.push(add(`<< /Type /Font /Subtype /Type0 /BaseFont /${name} /Encoding /Identity-H /DescendantFonts [${cid} 0 R] /ToUnicode ${uni} 0 R >>`));
       }
       const drum=PDF_DECORATION.drum,tick=PDF_DECORATION.tick;
+      const tickRgb=this.redTick?binary64('eJztwgEJAAAAAqD+n64hKTapqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqHh+IOWTv'):binary64(tick.rgb);
       const drumRef=add(stream(`/Type /XObject /Subtype /Image /Width ${drum.width} /Height ${drum.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Length ${binary64(drum.rgb).length} /Filter /FlateDecode`,binary64(drum.rgb)));
       const tickMask=add(stream(`/Type /XObject /Subtype /Image /Width ${tick.width} /Height ${tick.height} /ColorSpace /DeviceGray /BitsPerComponent 8 /Length ${binary64(tick.alpha).length} /Filter /FlateDecode`,binary64(tick.alpha)));
-      const tickRef=add(stream(`/Type /XObject /Subtype /Image /Width ${tick.width} /Height ${tick.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /SMask ${tickMask} 0 R /Length ${binary64(tick.rgb).length} /Filter /FlateDecode`,binary64(tick.rgb)));
+      const tickRef=add(stream(`/Type /XObject /Subtype /Image /Width ${tick.width} /Height ${tick.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /SMask ${tickMask} 0 R /Length ${tickRgb.length} /Filter /FlateDecode`,tickRgb));
       const alphaRef=add('<< /Type /ExtGState /ca 0.40 /CA 0.40 >>');
       const pagesId = add(null), kids = []; // điền sau khi biết các trang
       for (const ops of this.pages) {
@@ -214,8 +217,18 @@
         const layoutScale=1.055;
         const contentOffsetX=(W*(1-layoutScale))/2;
         const contentOffsetY=(H*(1-layoutScale))/2;
+        const drumOps=()=>{
+          if(!this.compactDrum)return [`q /GSwm gs ${num(W)} 0 0 ${num(H)} 0 0 cm /ImDrum Do Q`];
+          // Reuse the exact embedded watermark and frame, keeping the drum proportional.
+          const dw=drum.width,dh=drum.height,edge=12,ew=edge*W/dw;
+          const contentH=H/W<1.2?H:H*(this.compactDrum==='ticketsale'?0.74:0.88);
+          const k=Math.min((W-2*ew)/(dw-2*edge),(contentH-2*ew)/(dh-2*edge));
+          const region=(sx,sy,sw,sh,x,y,w,h)=>`q /GSwm gs ${num(x)} ${num(y)} ${num(w)} ${num(h)} re W n ${num(dw*w/sw)} 0 0 ${num(dh*h/sh)} ${num(x-sx*w/sw)} ${num(y-sy*h/sh)} cm /ImDrum Do Q`;
+          const iw=(dw-2*edge)*k,ih=(dh-2*edge)*k;
+          return [region(0,0,dw,edge,0,0,W,ew),region(0,dh-edge,dw,edge,0,H-ew,W,ew),region(0,edge,edge,dh-2*edge,0,ew,ew,H-2*ew),region(dw-edge,edge,edge,dh-2*edge,W-ew,ew,ew,H-2*ew),region(edge,edge,dw-2*edge,dh-2*edge,(W-iw)/2,H-contentH/2-ih/2,iw,ih)];
+        };
         const pageOps=[
-          `q /GSwm gs ${num(W)} 0 0 ${num(H)} 0 0 cm /ImDrum Do Q`,
+          ...drumOps(),
           `q ${num(layoutScale)} 0 0 ${num(layoutScale)} ${num(contentOffsetX)} ${num(contentOffsetY)} cm`,
           ...ops,'Q'
         ];
@@ -281,6 +294,88 @@
     return `${s[0].toUpperCase()}${s.slice(1)} ${unit === 'VND' ? 'đồng' : unit}.`;
   }
 
+  // Read subject display data only; no cryptographic verification.
+  function certificateName(subject) {
+    const parts=String(subject||'').trim();
+    return (/(?:^|,)\s*CN=([^,]+)/i.exec(parts)?.[1]||/(?:^|,)\s*O=([^,]+)/i.exec(parts)?.[1]||'').trim();
+  }
+  // Bounded DER subject metadata reader. No signature verification or network access.
+  // Keep an in-memory cache per renderer; do not persist certificates or customer data.
+  const derSubjectCache = new Map();
+  function derCertificateName(raw) {
+    if (typeof raw !== 'string' || !raw || raw.length > 32768) return '';
+    const key = raw.replace(/\s/g, '');
+    if (!key || key.length > 21848 || !/^[A-Za-z0-9+/]+={0,2}$/.test(key)) return '';
+    if (derSubjectCache.has(key)) return derSubjectCache.get(key);
+    let name = '';
+    try {
+      const bytes = Uint8Array.from(atob(key), c => c.charCodeAt(0));
+      if (bytes.length > 16384) throw Error('DER size');
+      // Read a single definite-length TLV; never recurse through untrusted input.
+      function tlv(p, limit, tag) {
+        if (p + 2 > limit) throw Error('DER header');
+        const type = bytes[p++];
+        if ((type & 31) === 31 || (tag !== undefined && type !== tag)) throw Error('DER tag');
+        let len = bytes[p++];
+        if (len & 128) {
+          const n = len & 127;
+          if (!n || n > 3 || p + n > limit || bytes[p] === 0) throw Error('DER length');
+          len = 0;
+          for (let i=0; i<n; i++) len = len * 256 + bytes[p++];
+          if (len < 128) throw Error('DER nonminimal length');
+        }
+        if (p + len > limit) throw Error('DER bounds');
+        return {type, start:p, end:p+len};
+      }
+      const cert = tlv(0, bytes.length, 0x30);
+      if (cert.end !== bytes.length) throw Error('DER trailing data');
+      const tbs = tlv(cert.start, cert.end, 0x30);
+      const alg = tlv(tbs.end, cert.end, 0x30);
+      if (tlv(alg.end, cert.end, 0x03).end !== cert.end) throw Error('DER certificate');
+      let p = tbs.start;
+      if (bytes[p] === 0xa0) p = tlv(p,tbs.end,0xa0).end; // optional version
+      for (const tag of [0x02,0x30,0x30,0x30]) p = tlv(p,tbs.end,tag).end; // serial, algorithm, issuer, validity
+      const subject = tlv(p,tbs.end,0x30);
+      tlv(subject.end,tbs.end,0x30); // subjectPublicKeyInfo, not used
+      function decode(v) {
+        const a = bytes.subarray(v.start,v.end);
+        if (!a.length || a.length > 2048) return '';
+        try {
+          let s;
+          if (v.type === 0x0c) s = new TextDecoder('utf-8',{fatal:true}).decode(a);
+          else if (v.type === 0x1e && a.length % 2 === 0) s = new TextDecoder('utf-16be',{fatal:true}).decode(a);
+          else if (v.type === 0x1c && a.length % 4 === 0) {
+            s=''; for (let i=0;i<a.length;i+=4) { const cp=a[i]*16777216+a[i+1]*65536+a[i+2]*256+a[i+3]; if (cp>0x10ffff || (cp>=0xd800&&cp<=0xdfff)) return ''; s+=String.fromCodePoint(cp); }
+          } else if ([0x13,0x16,0x14].includes(v.type) && a.every(c=>c>=32&&c<127)) s=String.fromCharCode(...a);
+          else return '';
+          return /[\x00-\x1f\x7f]/.test(s) ? '' : s.trim();
+        } catch { return ''; }
+      }
+      let cn='', org='';
+      for (let i=subject.start;i<subject.end;) {
+        const set=tlv(i,subject.end,0x31); i=set.end;
+        for (let j=set.start;j<set.end;) {
+          const attr=tlv(j,set.end,0x30); j=attr.end;
+          const oid=tlv(attr.start,attr.end,0x06), val=tlv(oid.end,attr.end);
+          if (val.end!==attr.end) throw Error('DER attribute');
+          if (oid.end-oid.start===3 && bytes[oid.start]===0x55 && bytes[oid.start+1]===4) {
+            const k=bytes[oid.start+2];
+            if (k===3 && !cn) cn=decode(val);
+            if (k===10 && !org) org=decode(val);
+          }
+        }
+      }
+      name=cn||org;
+    } catch { /* Invalid or unsupported certificate: use the seller name. */ }
+    if (derSubjectCache.size>=32) derSubjectCache.delete(derSubjectCache.keys().next().value);
+    derSubjectCache.set(key,name);
+    return name;
+  }
+  function xmlCertificateName(signatureBox) {
+    if (!signatureBox) return '';
+    return certificateName(signatureBox.getElementsByTagNameNS('*','X509SubjectName')[0]?.textContent) ||
+      derCertificateName(signatureBox.getElementsByTagNameNS('*','X509Certificate')[0]?.textContent);
+  }
   // Phần thông tin cần cho bản thể hiện, từ XML gốc (TT78) hoặc JSON chi tiết
   function fromXml(xmlBytes) {
     const doc = new DOMParser().parseFromString(Zip.text(xmlBytes), 'application/xml');
@@ -288,7 +383,11 @@
     const kid = (el, tag) => (el ? [...el.children].find((c) => c.localName === tag) : undefined);
     const v = (el, tag) => kid(el, tag)?.textContent?.trim() ?? '';
     const tc = one('TTChung'), nb = one('NBan'), nm = one('NMua'), tt = one('TToan');
+    const signatureBox=kid(one('DSCKS'),'NBan');
     return {
+      signatureSellerName: v(kid(one('NDHDon'),'NBan'), 'Ten'),
+      signatureCertificateName: xmlCertificateName(signatureBox),
+      signatureSigningTime: signatureBox ? ['SigningTime','TgKy','NgayKy'].map(k=>one(k,signatureBox)?.textContent?.trim()).find(Boolean)||'' : '',
       title: v(tc, 'THDon'), stk: [v(nb, 'STKNHang'), v(nb, 'TNHang')].filter(Boolean).join(' – '), nbsdt: v(nb, 'SDThoai'), nbemail: v(nb, 'DCTDTu'),
       nmhvt: v(nm, 'HVTNMHang'), nmstk: [v(nm, 'STKNHang'), v(nm, 'TNHang')].filter(Boolean).join(' – '),
       chu: v(tt, 'TgTTTBChu'), ttcktmai: nz(v(tt, 'TTCKTMai')), tlck: v(tt, 'TLCK'),
@@ -343,12 +442,250 @@
   // positioned inside the signature panel; text remains the topmost layer.
   function drawSignatureTick(doc,x,y,w,h){
     const tw=Math.min(47,w*0.18),th=tw*PDF_DECORATION.tick.height/PDF_DECORATION.tick.width;
-    const left=x+(w-tw)/2-6,top=y+h-th-2; // Low-right within signature box
-    doc.ops.push(`q ${num(tw)} 0 0 ${num(th)} ${num(left)} ${num(H-top-th)} cm /ImTick Do Q`);
+    const left=x+(w-tw)/2-6,top=y+h-th-2; // Center tick under Seller column, near lower edge of signature box
+    doc.ops.push(`q ${num(tw)} 0 0 ${num(th)} ${num(left)} ${num(doc.H-top-th)} cm /ImTick Do Q`);
+  }
+
+  // Reference layouts: source PDF paper sizes (pt). All rendering stays in AutoTax Doc.
+  const REF_SIZES = {vat:[566.929,813.543],vatm:[566.929,813.543],sale:[566.929,813.543],salem:[566.929,813.543],receipt:[566.929,411.023],agent:[566.929,813.543],stock:[566.929,813.543],ticketsale:[566.929,819.212],ticketvat:[566.929,813.543]};
+  const refNumber = v => {
+    if(v==null)return null;
+    const q=String(v).trim();
+    return /^[+-]?\d+(?:\.\d+)?$/.test(q)?q:null;
+  };
+  const refSum = (a,b) => {
+    a=refNumber(a);b=refNumber(b);if(a===null||b===null)return null;
+    const scale=Math.max((a.split('.')[1]||'').length,(b.split('.')[1]||'').length);
+    const int=q=>{const [w,f='']=q.replace(/^[+-]/,'').split('.');return (q.startsWith('-')?-1n:1n)*BigInt(w+f.padEnd(scale,'0'));};
+    const v=int(a)+int(b),raw=(v<0n?-v:v).toString().padStart(scale+1,'0');
+    return (v<0n?'-':'')+(scale?raw.slice(0,-scale)+'.'+raw.slice(-scale):raw);
+  };
+  const refFmt = v => {
+    const q=refNumber(v);if(q===null)return '';
+    const [w,f='']=q.replace(/^[+-]/,'').split('.');
+    return (q.startsWith('-')?'-':'')+w.replace(/\B(?=(\d{3})+(?!\d))/g,'.')+(f.replace(/0+$/,'')?','+f.replace(/0+$/,''):'');
+  };
+  const refText = (el,tag) => [...(el?.children || [])].find(c=>c.localName===tag)?.textContent?.trim() || '';
+  const refChild = (el,tag) => [...(el?.children || [])].find(c=>c.localName===tag);
+  const refExtra = el => Object.fromEntries([...(refChild(el,'TTKhac')?.children || [])].filter(e=>e.localName==='TTin').map(e=>[refText(e,'TTruong'),refText(e,'DLieu')]));
+  function refData(bytes){
+    const b=bytes instanceof Uint8Array?bytes:new Uint8Array(bytes);
+    let charset='utf-8';
+    if(b[0]===255&&b[1]===254)charset='utf-16le';else if(b[0]===254&&b[1]===255)charset='utf-16be';
+    else {const declared=/^\s*<\?xml[^>]*encoding=["']([^"']+)["']/i.exec(new TextDecoder('ascii').decode(b.subarray(0,180)));if(declared&&/^(utf-8|utf8|utf-16(?:le|be)?|windows-1258|iso-8859-1)$/i.test(declared[1]))charset=declared[1];}
+    const xml=new DOMParser().parseFromString(new TextDecoder(charset).decode(b),'application/xml');
+    if(xml.querySelector('parsererror'))return null;
+    const root=xml.documentElement;
+    if(root?.localName==='BLai'||root?.localName==='DLBLai'){
+      const dl=root.localName==='DLBLai'?root:refChild(root,'DLBLai'),tc=refChild(dl,'TTChung'),nd=refChild(dl,'NDBLai');
+      const collector=refChild(nd,'TCTPhi'),payer=refChild(nd,'TCNBLai'),tt=refChild(nd,'TToan');
+      const common={KHMSHDon:refText(tc,'KHSCTu'),KHHDon:refText(tc,'KHCTu'),SHDon:refText(tc,'SCTu'),NLap:refText(tc,'NLap'),THDon:refText(tc,'TLCTu'),DVTTe:refText(tc,'DVTTe'),HTTToan:refText(tc,'HTTToan')};
+      const seller={Ten:refText(collector,'TTCThu'),MST:refText(collector,'MST'),DChi:refText(collector,'DChi')},buyer={Ten:refText(payer,'TNNop'),MST:refText(payer,'MST'),DChi:refText(payer,'DChi')};
+      const total={TgTTTBSo:refText(tt,'STien'),TgTTTBChu:refText(tt,'STBChu')};
+      const items=[...(refChild(nd,'DSTPhi')?.children||[])].filter(e=>e.localName==='TPhi').map(e=>({THHDVu:refText(e,'TLPhi'),ThTien:refText(e,'TPhi')}));
+      if(!common.KHMSHDon||!common.KHHDon||!common.SHDon||!seller.Ten||!items.length||items.some(i=>!i.THHDVu||refNumber(i.ThTien)===null)||refNumber(total.TgTTTBSo)===null)throw Error('Biên lai XML thiếu trường dữ liệu bắt buộc');
+      const sig=refChild(refChild(root,'DSCKS'),'TCTPhi'),sigTime=['SigningTime','TgKy','NgayKy'].map(k=>sig?.getElementsByTagNameNS('*',k)[0]?.textContent?.trim()).find(Boolean)||'';
+      const extra=refExtra(tc);
+      return {receipt:true,common,seller,buyer,total,extra,sellerExtra:{},totalExtra:{},ndExtra:{},items,rates:[],related:{},signer:xmlCertificateName(sig),sigTime,lookup:extra['Mã số bí mật']||extra['Mã tra cứu']||''};
+    }
+    const dl=root?.localName==='DLHDon'?root:refChild(root,'DLHDon'); if(!dl)return null;
+    const tc=refChild(dl,'TTChung'),nd=refChild(dl,'NDHDon'),nb=refChild(nd,'NBan'),nm=refChild(nd,'NMua'),tt=refChild(nd,'TToan');
+    const map=e=>Object.fromEntries([...(e?.children||[])].filter(c=>!c.children.length).map(c=>[c.localName,c.textContent.trim()]));
+    const common=map(tc),seller=map(nb),buyer=map(nm),total=map(tt),extra=refExtra(tc),sellerExtra=refExtra(nb),totalExtra=refExtra(tt);
+    const items=[...(refChild(nd,'DSHHDVu')?.children||[])].filter(e=>e.localName==='HHDVu').map(e=>({...map(e),extra:refExtra(e)}));
+    const rates=[...(refChild(tt,'THTTLTSuat')?.children||[])].map(map);
+    const sig=refChild(refChild(root,'DSCKS'),'NBan'),sigTime=['SigningTime','TgKy','NgayKy'].map(k=>sig?.getElementsByTagNameNS('*',k)[0]?.textContent?.trim()).find(Boolean)||'';
+    const signer=xmlCertificateName(sig);
+    const related=map(refChild(tc,'TTHDLQuan'));
+    return {common,seller,buyer,total,extra,sellerExtra,totalExtra,ndExtra:refExtra(nd),items,rates,related,signer,mccqt:refText(root,'MCCQT'),sigTime,lookup:refExtra(dl).TransactionID||extra['Mã số bí mật']||extra['Mã tra cứu']||''};
+  }
+  function refDetail(inv) {
+    const d=inv.json;if(!d||typeof d!=='object')return null;
+    const sources=[d,d.data,d.ndhdon,d.data?.ndhdon,d.hdon,d.data?.hdon].filter(v=>v&&typeof v==='object');
+    const get=(...keys)=>{for(const o of sources)for(const k of keys)if(o[k]!=null&&String(o[k]).trim()!=='')return o[k];return '';};
+    const list=sources.flatMap(o=>[o.hdhhdvu,o.hhdvu,o.dshhdvu]).find(a=>Array.isArray(a)&&a.length);
+    if(!list||!get('khmshdon')||!get('khhdon')||!get('shdon')||get('tgtttbso')==='')return null;
+    const common={KHMSHDon:get('khmshdon'),KHHDon:get('khhdon'),SHDon:get('shdon'),NLap:get('tdlap','nlap'),THDon:get('thdon'),DVTTe:get('dvtte'),HTTToan:get('thtttoan'),MSTTCGP:get('msttcgp')};
+    const seller={Ten:get('nbten'),MST:get('nbmst'),DChi:get('nbdchi'),SDThoai:get('nbsdthoai'),DCTDTu:get('nbdctdtu'),STKNHang:get('nbstkhoan'),TNHang:get('nbtnhang')};
+    const buyer={Ten:get('nmten'),MST:get('nmmst'),DChi:get('nmdchi'),HVTNMHang:get('nmtnmua'),STKNHang:get('nmstkhoan'),TNHang:get('nmtnhang'),CCCD:get('nmcccd'),SDThoai:get('nmsdthoai')};
+    const total={TgTCThue:get('tgtcthue'),TgTThue:get('tgtthue'),TgTTTBSo:get('tgtttbso'),TTCKTMai:get('ttcktmai'),TgTTTBChu:get('tgtttbchu')};
+    const rate=v=>{if(v==null||v==='')return '';const s=String(v).trim();if(s.includes('%')||!/^\d+(?:\.\d+)?$/.test(s))return s;const n=Number(s);return (n>0&&n<1?n*100:n)+'%';};
+    const items=list.filter(h=>h&&typeof h==='object').map(h=>({STT:h.stt,THHDVu:h.ten??h.thhdvu??h.tenhh??h.tenHangHoa,DVTinh:h.dvtinh??h.dvt??h.donvitinh,SLuong:h.sluong??h.sl,DGia:h.dgia??h.dongia,ThTien:h.thtien??h.thanhTien,STCKhau:h.stckhau??h.chietkhau,TLCKhau:h.tlckhau,TSuat:h.ltsuat||rate(h.tsuat),TThue:h.tthue??h.tienThue,TChat:h.tchat,MHHDVu:h.mhhdvu,extra:{}}));
+    if(items.length!==list.length)return null;
+    const rs=sources.map(o=>o.thttltsuat).find(a=>Array.isArray(a)&&a.length)||[];
+    const rates=rs.map(x=>({TSuat:x.ltsuat||rate(x.tsuat),ThTien:x.thtien,TThue:x.tthue}));
+    return {common,seller,buyer,total,extra:{},sellerExtra:{},totalExtra:{},ndExtra:{},items,rates,related:{},signer:inv.head?.seller?.name||certificateName(inv.head?.seller?.subject),sigTime:inv.head?.signatureTime||inv.head?.seller?.time||'',mccqt:get('mhdon'),lookup:''};
+  }
+  function refKind(d){
+    if(!d)return '';
+    if(d.receipt===true)return 'receipt';
+    const m=String(d.common.KHMSHDon),k=String(d.common.KHHDon||'').replace(/^\d(?=[CK])/i,''),t=k.charAt(3).toUpperCase();
+    if(m==='1')return t==='M'?'vatm':'vat';
+    if(m==='2')return t==='M'?'salem':'sale';
+    if(m==='6')return t==='N'?'stock':t==='B'?'agent':'';
+    if(m==='5')return t==='G'?'ticketvat':t==='H'?'ticketsale':'';
+    return '';
+  }
+  async function buildReferencePdf(d,kind,lookup={},tallReceipt=false){
+    if(!REF_SIZES[kind])throw Error('Unsupported reference layout');
+    const [W,H]=kind==='receipt'&&tallReceipt?[566.929,813.543]:REF_SIZES[kind],M=28,TOP=34,BOTTOM=H-M-30,X0=M+8,CW=W-2*M-16;
+    const compact=['receipt','ticketsale','ticketvat'].includes(kind)?kind:false,stock=kind==='stock'||kind==='agent',vat=kind==='vat'||kind==='vatm',sale=kind==='sale'||kind==='salem',ticket=kind==='ticketvat'||kind==='ticketsale',mtt=kind==='vatm'||kind==='salem';
+    const doc=new Doc(await loadFonts(),{W,H,compactDrum:compact,redTick:true});
+    const {common:c,seller:s,buyer:b,total:t,extra:e,sellerExtra:se,totalExtra:te,items,rates}=d;
+    const date=dmy(c.NLap),dateStr=date?date.join('/'):'',dateLong=date?`Ngày (Date) ${date[0]} tháng (month) ${date[1]} năm (year) ${date[2]}`:'';
+    const symbol=c.KHHDon||'',invoiceNo=c.SHDon||'',unit=c.DVTTe||'VND';
+    const brightRed='1 0 0',receiptDate=date?`Ngày ${date[0]} tháng ${date[1]} năm ${date[2]}`:'';
+    const titles={vat:'HÓA ĐƠN GIÁ TRỊ GIA TĂNG',vatm:'HÓA ĐƠN GIÁ TRỊ GIA TĂNG',sale:'HÓA ĐƠN BÁN HÀNG',salem:'HÓA ĐƠN BÁN HÀNG',receipt:'BIÊN LAI THU TIỀN PHÍ, LỆ PHÍ',agent:'PHIẾU XUẤT KHO',stock:'PHIẾU XUẤT KHO',ticketsale:'TEM VÉ BÁN HÀNG',ticketvat:'TEM VÉ GIÁ TRỊ GIA TĂNG'};
+    const heading=(txt,size=14,bold=true)=>{doc.y+=doc.para(X0,doc.y,txt,CW,{size,bold,align:'center',color:bold?brightRed:undefined});};
+    const fit=(x,y,w,txt,size=9,opt={})=>{let st=opt.bold?1:opt.italic?2:0;let q=doc.width(txt,size,st);if(q>w-4)size*=Math.max(0.01,(w-4)/q);doc.text(x+2,y,txt,{size,w:w-4,...opt});};
+    const EN={
+      'Tên người bán':'Seller','Đơn vị bán hàng':'Seller','Mã số thuế':'Tax code','Địa chỉ':'Address','Điện thoại':'Tel','Số Fax':'Fax','Số tài khoản':'Account No.','Ngân hàng':'Bank','Mã cửa hàng':'Store code','Tên cửa hàng':'Store name','Người mua hàng':'Buyer','Họ tên người mua hàng':'Buyer’s name','Tên khách hàng':'Customer','Tên đơn vị':'Company name','Mã đơn vị quan hệ ngân sách':'Budget code','Căn cước công dân':'ID','Hình thức thanh toán':'Payment method','Đơn vị tiền tệ':'Currency','Mã bệnh nhân':'Patient ID','Đơn vị thu':'Collector','Tên đơn vị hoặc người nộp tiền':'Payer','Số tiền':'Amount','Viết bằng chữ':'Amount in words','Mẫu số':'Form','Ký hiệu':'Serial No.','Căn cứ hợp đồng kinh tế số':'Contract No.','Căn cứ lệnh điều động số':'Transfer order No.','Ngày/tháng/năm':'Date','Của':'Issued by','Về việc':'Purpose','Họ và tên người vận chuyển':'Carrier’s name','Hợp đồng số':'Contract No.','Phương tiện vận chuyển':'Vehicle','Xuất tại kho':'Dispatch warehouse','Nhập tại kho':'Receiving warehouse'
+    };
+    const field=(x,y,w,label,val,size=9.4)=>{
+      const en=kind==='receipt'?'':EN[label],v=String(val??''),parts=[{t:label,bold:true},...(en?[{t:' ('+en+')',italic:true}]:[]),{t:': '}];
+      const measure=z=>parts.reduce((a,p)=>a+doc.width(p.t,z,p.bold?1:p.italic?2:0),0);
+      let fs=size,lw=measure(fs);
+      // Keep label and English gloss on the original line whenever the available width permits.
+      if(lw>w*.61&&lw*7.5/size<=w*.70){fs=Math.max(7.5,size*w*.61/lw);lw=measure(fs);}
+      if(lw>w*.70){fs=Math.min(fs,(w-2)*fs/lw);doc.runs(x,y,parts,{size:fs});return size*1.3+(v?doc.para(x,y+size*1.3,v,w,{size}):0);}
+      doc.runs(x,y,parts,{size:fs});return Math.max(size*1.3,doc.para(x+lw,y,v,w-lw,{size}));
+    };
+    const line=(l,v,size=9.4)=>{doc.y+=field(X0,doc.y,CW,l,v,size)+2;};
+    const pair=(l,v,l2,v2,size=9.4)=>{const w=(CW-10)/2;doc.y+=Math.max(field(X0,doc.y,w,l,v,size),field(X0+w+10,doc.y,w,l2,v2,size))+2;};
+    const rule=()=>{doc.y+=2;doc.line(X0,doc.y,X0+CW,doc.y);doc.y+=5;};
+    const f=refFmt,n=refFmt,val=(...a)=>a.find(z=>z!=null&&String(z).trim()!=='')??'';
+    const phone=val(s.SDThoai,se['Số điện thoại người bán']),bank=val(s.TNHang,se['Tên ngân hàng người bán'],e['Tại ngân hàng']),acct=val(s.STKNHang,se['Tài khoản ngân hàng người bán'],e['STK bên bán']),mail=val(s.DCTDTu,se['Email người bán']);
+    const sellerName=s.Ten||'',buyerName=val(b.HVTNMHang,b.HVTNNHang,b.Ten,e['Tên người mua']);
+    const provider=lookup.name||({'0101243150':'MISA meInvoice','0100109106':'Viettel S-Invoice'}[c.MSTTCGP])||(c.MSTTCGP?'MST '+c.MSTTCGP:'');
+    const continuation=()=>{doc.newPage();doc.text(X0,doc.y,`${stock?'Phiếu xuất kho':ticket?'Tem vé':'Hóa đơn'} ký hiệu ${symbol} số ${invoiceNo} (tiếp theo)`,{size:8.5,italic:true,color:MUTED});doc.y+=14;};
+    const identifier=(top,form=false)=>{const x=X0+CW-108,w=108;let y=top;if(form)y+=field(x,y,w,'Mẫu số',c.KHMSHDon,8.1)+1;y+=field(x,y,w,'Ký hiệu',symbol,8.1)+1;fit(x,y,w,(kind==='receipt'?'Số: ':'Số (No.): ')+invoiceNo,9.5,{bold:true,color:brightRed});};
+    if(kind==='receipt'){
+      const y=doc.y,w=155;
+      const used=field(X0,y,w,'Đơn vị thu',sellerName,8);
+      const mstH=field(X0,y+used+2,w,'Mã số thuế',s.MST,8);
+      fit(X0+w,y,CW-2*w,'CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM',8.2,{align:'center',bold:true});fit(X0+w,y+11,CW-2*w,'Độc lập - Tự do - Hạnh phúc',8.2,{align:'center',bold:true});identifier(y,true);
+      doc.y=y+Math.max(40,used+mstH+8);heading(titles[kind],13);heading(c.THDon,8,false);heading('Bản thể hiện của biên lai điện tử',8,false);doc.y+=3;
+      line('Địa chỉ đơn vị thu',s.DChi,8);
+      pair('Tên đơn vị hoặc người nộp tiền',buyerName,'Mã số thuế',b.MST,8);line('Địa chỉ',b.DChi,8);
+      for(const item of items)line('Tên loại phí, lệ phí',item.THHDVu+' — '+n(item.ThTien)+' '+unit,8);
+      line('Số tiền',n(t.TgTTTBSo)+' '+unit,8);line('Viết bằng chữ',t.TgTTTBChu,8);line('Hình thức thanh toán',c.HTTToan,8);
+    }else if(stock){
+      // The stock forms place the issuing entity before the document title.
+      const sx=X0+CW*.23,ww=CW*.77;doc.y+=doc.para(sx,doc.y,sellerName,ww,{size:10.5,bold:true})+2;for(const [l,v] of [['Mã số thuế',s.MST],['Địa chỉ',s.DChi]])doc.y+=field(sx,doc.y,ww,l,v)+2;const hw=(ww-8)/2;doc.y+=Math.max(field(sx,doc.y,hw,'Tel',phone),field(sx+hw+8,doc.y,hw,'Fax',se['Số fax người bán']))+2;doc.y+=field(sx,doc.y,ww,'Số tài khoản',acct)+2;
+      const y=doc.y+4;doc.y=y;heading(titles[kind]);heading(kind==='agent'?'HÀNG GỬI BÁN ĐẠI LÝ':'KIÊM VẬN CHUYỂN NỘI BỘ',12);heading(kind==='agent'?'(CONSIGNMENT GOODS ISSUE NOTE)':'(INTERNAL TRANSFER NOTE)',9,false);heading('Bản thể hiện của phiếu xuất kho điện tử (Electronic goods issue note)',9,false);heading(dateLong,9,false);identifier(y);doc.y+=5;
+      pair(kind==='agent'?'Căn cứ hợp đồng kinh tế số':'Căn cứ lệnh điều động số',val(s.LDDNBo,d.contract),'Ngày/tháng/năm',d.contractDate);pair('Của',s.HVTNXHang,'Về việc',e['Về việc']);pair('Họ và tên người vận chuyển',s.TNVChuyen,'Hợp đồng số',s.HDSo);line('Phương tiện vận chuyển',s.PTVChuyen);line('Xuất tại kho',e['Xuất tại kho']);line('Nhập tại kho',e['Nhập tại kho']);
+    }else{
+      const y=doc.y;
+      // Keep the title centred on the page; reserve identifier width on both sides.
+      const tw=CW-2*106,tx=X0+106;
+      doc.y+=doc.para(tx,doc.y,titles[kind],tw,{size:14,bold:true,align:'center',color:brightRed});
+      if(mtt){heading('KHỞI TẠO TỪ MÁY TÍNH TIỀN',10);heading('(CASH REGISTER INVOICE)',8.5,false);}
+      if(vat)heading('(VAT INVOICE)',9,false);else if(sale)heading('(SALES INVOICE)',9,false);else heading(kind==='ticketvat'?'(VAT TICKET)':'(SALES TICKET)',9,false);
+      heading('Bản thể hiện của hóa đơn điện tử',9,false);heading('(Electronic invoice display)',8.5,false);heading(dateLong,9,false);identifier(y,ticket);if(d.mccqt)heading('Mã của CQT (Tax authority code): '+d.mccqt,8.4,false);rule();
+      // Field order follows each supplied provider form, not one generic header.
+      line(vat?'Tên người bán':'Đơn vị bán hàng',sellerName,10);line('Mã số thuế',s.MST);line('Địa chỉ',s.DChi);
+      if(sale){pair('Số tài khoản',acct,'Ngân hàng',bank);pair('Điện thoại',phone,'Số Fax',se['Số fax người bán']);line('Website',s.Website);}
+      else{pair('Điện thoại',phone,vat?'Email':'Fax',vat?mail:se['Số fax người bán']);if(kind!=='ticketsale')pair('Số tài khoản',acct,'Ngân hàng',bank);}
+      if(vat||sale){line('Mã cửa hàng',val(s.MDDKDoanh,s.MaCH));line('Tên cửa hàng',val(s.TDDKDoanh,s.TenCH));}
+      rule();
+      if(kind==='ticketsale')pair('Người mua hàng',buyerName,'Mã bệnh nhân',b.MaBN);else line(vat?'Tên khách hàng':'Họ tên người mua hàng',buyerName);
+      line('Tên đơn vị',b.Ten);if(kind==='ticketsale')pair('Mã số thuế',b.MST,'Số tài khoản',b.STKNHang);else line('Mã số thuế',b.MST);
+      if(vat||sale)line('Mã đơn vị quan hệ ngân sách',b.MDVQHNS);line('Địa chỉ',b.DChi);
+      if(vat||sale)line('Căn cước công dân',val(b.CCCD,b.SoCCCD));
+      if(sale){pair('Số tài khoản',b.STKNHang,'Ngân hàng',b.TNHang);pair('Hình thức thanh toán',c.HTTToan,'Đơn vị tiền tệ',unit);}
+      else if(vat||kind==='ticketvat')pair('Hình thức thanh toán',c.HTTToan,'Số tài khoản',b.STKNHang);else line('Hình thức thanh toán',c.HTTToan);
+      if(mtt&&[e['POS NO'],e['BILL NO'],e['Table No'],e.CASHIER].some(Boolean)){pair('POS NO',e['POS NO'],'BILL NO',e['BILL NO']);pair('Table No',e['Table No'],'CASHIER',e.CASHIER);}
+    }
+    // Reuse original signature panel, tick asset, typefaces and footer. Only role headings vary by form.
+    const signName=d.signer||s.Ten||'Chưa có thông tin người bán';
+    const signW=Math.min(242,CW/2-5),sigTime=d.sigTime||'',dt=sigTime?dmy(sigTime):null,clock=sigTime?/(?:T| )(\d{2}:\d{2})(?::\d{2})?/.exec(sigTime)?.[1]:'';
+    const signDate=dt?dt.join('/')+(clock?' '+clock:''):'';
+    const details=['Được ký bởi: '+signName,'Ký ngày: '+(signDate||'Không có ngày ký')];
+    const wrapped=details.flatMap(z=>doc.wrap(z,signW-62,9));const bh=Math.max(58,24+wrapped.length*12+6),signH=42+bh+8+12;
+    if(kind!=='receipt'){
+      doc.y+=4;
+      const columns=vat?[
+       ['STT','No.',23,'center','1'],['Tên hàng hóa, dịch vụ','Description',0,'left','2'],['Đơn vị tính','Unit',33,'center','3'],['Số lượng','Qty',34,'center','4'],['Đơn giá','Unit price',55,'right','5'],['Tỷ lệ CK','Disc. %',30,'center','6'],['Tiền CK','Discount',43,'right','7'],['Thuế suất','VAT rate',38,'center','8'],['Thành tiền chưa thuế GTGT','Before VAT',63,'right','9=4×5−7'],['Tiền thuế GTGT','VAT amount',49,'right','10=8×9'],['Thành tiền có thuế GTGT','With VAT',62,'right','11=9+10']]
+       :sale?[
+       ['STT','No.',25,'center','1'],['Tên hàng hóa, dịch vụ','Description',0,'left','2'],['ĐVT','Unit',40,'center','3'],['Số lượng','Quantity',43,'center','4'],['Đơn giá','Unit price',65,'right','5'],['Tỉ lệ CK (%)','Disc. %',38,'center','6'],['Chiết khấu','Discount',63,'right','7'],['Thành tiền','Amount',75,'right','8=4×5−7']]
+       :stock?[
+       ['Số TT','No.',23,'center','1'],['Tên nhãn hiệu, quy cách, phẩm chất vật tư (sản phẩm, hàng hóa)','Description',0,'left','2'],['Mã số','Item code',69,'center','3'],['Đơn vị tính','Unit',37,'center','4'],['Thực xuất','Issued',45,'center','5'],['Thực nhập','Received',45,'center','6'],['Đơn giá','Unit price',60,'right','7'],['Thành tiền','Amount',67,'right','8']]
+       :[['STT','No.',26,'center','1'],['Tên hàng hóa, dịch vụ','Description',0,'left','2'],['Đơn vị tính','Unit',54,'center','3'],['Số lượng','Quantity',52,'center','4'],['Đơn giá','Unit price',72,'right','5'],['Thành tiền','Amount',80,'right','6=4×5']];
+      // Make numeric cells wide enough for their actual content; wrap description, not a monetary value.
+      const sourceTax=l=>{if(l.extra.VATAmount!=null&&l.extra.VATAmount!=='')return refNumber(l.extra.VATAmount);if(l.TThue!=null&&l.TThue!=='')return refNumber(l.TThue);const rate=String(l.TSuat||'');if(['KCT','KKKNT'].includes(rate))return null;const g=rates.find(r=>r.TSuat===rate);if(g&&items.filter(a=>a.TSuat===rate).length===1)return refNumber(g.TThue);return null;};
+      const rows=items.map((raw,i)=>{const negative=v=>{const q=refNumber(v);return q===null?v:'-'+q.replace(/^[+-]/,'');};const l=String(raw.TChat)==='3'?{...raw,DGia:negative(raw.DGia),ThTien:negative(raw.ThTien),TThue:negative(raw.TThue),extra:{...raw.extra,VATAmount:negative(raw.extra.VATAmount)}}:raw;const tax=sourceTax(l),net=refNumber(l.ThTien),gross=net!==null?(tax!==null?refSum(net,tax):['KCT','KKKNT'].includes(l.TSuat)?net:null):null;const rate=l.TLCKhau!==undefined&&l.TLCKhau!==''?f(l.TLCKhau)+'%':'';
+        return vat?[l.STT||String(i+1),l.THHDVu,l.DVTinh,f(l.SLuong),f(l.DGia),rate,n(l.STCKhau),l.TSuat||'',n(l.ThTien),n(tax),n(gross)]
+          :sale?[l.STT||String(i+1),l.THHDVu,l.DVTinh,f(l.SLuong),f(l.DGia),rate,n(l.STCKhau),n(l.ThTien)]
+          :stock?[l.STT||String(i+1),l.THHDVu,l.MHHDVu,l.DVTinh,f(l.SLuong),f(l.SLuongNhap),f(l.DGia),n(l.ThTien)]
+          :[l.STT||String(i+1),l.THHDVu,l.DVTinh,f(l.SLuong),f(l.DGia),n(l.ThTien)];});
+      const baseSize=vat?8:9;
+      for(let i=0;i<columns.length;i++){if(i===1||columns[i][3]==='left'||i===2||stock&&i===2)continue;const need=Math.max(0,...rows.map(r=>doc.width(r[i]||'',baseSize)))+6;columns[i][2]=Math.max(columns[i][2],Math.min(82,need));}
+      let remain=CW-columns.reduce((sum,z)=>sum+z[2],0);const minDesc=vat?130:120;
+      if(remain<minDesc){const factor=(CW-minDesc)/(CW-remain);for(let i=0;i<columns.length;i++)if(i!==1)columns[i][2]*=factor;remain=minDesc;}
+      columns[1][2]=remain;
+      const xs=[];columns.reduce((x,col)=>{xs.push(x);return x+col[2];},X0);
+      const header=()=>{const hh=vat?56:stock?52:39;columns.forEach(([vn,en,w,a,no],i)=>{if(stock&&(i===4||i===5)){if(i===4){doc.rect(xs[4],doc.y,columns[4][2]+columns[5][2],hh/2,{fill:HEAD_FILL});fit(xs[4],doc.y+hh/4-4,columns[4][2]+columns[5][2],'Số lượng',8,{bold:true,align:'center'});fit(xs[4],doc.y+hh/4+5,columns[4][2]+columns[5][2],'(Quantity)',7,{italic:true,align:'center'});}doc.rect(xs[i],doc.y+hh/2,w,hh/2,{fill:HEAD_FILL});fit(xs[i],doc.y+hh*.75-7,w,vn,8,{bold:true,align:'center'});fit(xs[i],doc.y+hh*.75+3,w,'('+en+')',7,{italic:true,align:'center'});return;}doc.rect(xs[i],doc.y,w,hh,{fill:HEAD_FILL});let a1=doc.wrap(vn,w-4,vat?7.4:8,1),a2=en?doc.wrap('('+en+')',w-4,6.9,2):[],all=[...a1.map(z=>[z,true]),...a2.map(z=>[z,false])],lh=Math.min(vat?8.2:9,(hh-4)/Math.max(1,all.length));all.forEach(([z,bold],j)=>doc.text(xs[i]+2,doc.y+(hh-all.length*lh)/2+j*lh,z,{size:Math.min(bold?(vat?7.4:8):6.9,lh*.9),bold,italic:!bold,w:w-4,align:'center'}));});doc.y+=hh;if(!stock){columns.forEach(([vn,en,w,a,no],i)=>{doc.rect(xs[i],doc.y,w,12);fit(xs[i],doc.y+2,w,no,7.3,{italic:true,align:'center'});});doc.y+=12;}};
+      const prepare=r=>r.map((z,i)=>i===1||stock&&i===2?doc.wrap(z||'',columns[i][2]-6,baseSize):[z||'']);
+      const draw=(cells,rh)=>{columns.forEach(([vn,en,w,a],i)=>{doc.line(xs[i],doc.y,xs[i],doc.y+rh);const p=cells[i]||[];p.forEach((z,j)=>fit(xs[i]+1,doc.y+(rh-p.length*(baseSize+3))/2+j*(baseSize+3),w-2,z,baseSize,{align:a}));});doc.line(X0+CW,doc.y,X0+CW,doc.y+rh);doc.y+=rh;doc.line(X0,doc.y,X0+CW,doc.y,LIGHT,.4);};
+      const rowBottom=BOTTOM-13;
+      const net=refNumber(t.TgTCThue),discount=refNumber(t.TTCKTMai),tax=refNumber(t.TgTThue),payment=refNumber(t.TgTTTBSo),grossBefore=refNumber(te.TotalSaleAmount)??(net!==null&&discount!==null?refSum(net,discount):null);
+      let totals=[];
+      if(vat)totals=[['Cộng tiền chưa có thuế GTGT (Total amount without VAT):',n(grossBefore)],['Cộng tiền chiết khấu (Total amount discount):',n(discount)],['Tổng tiền trước thuế (Total before tax):',n(net)],['Cộng tiền thuế (VAT amount):',n(tax)],['Tổng tiền thanh toán đã có thuế GTGT (Total amount with VAT):',n(payment)]];
+      else if(sale)totals=[['Tổng cộng (Total):',n(payment)],['Cộng tiền hàng hóa, dịch vụ (Total payment):',n(payment)]];
+      else if(stock)totals=[['Tổng cộng (Total):',n(val(t.TgTTTBSo,d.ndExtra['Tổng tiền thanh toán bằng số']))]];
+      else if(kind==='ticketvat')totals=[['Cộng tiền hàng (Total amount):',n(net)],['Thuế suất GTGT: '+(rates.length===1?rates[0].TSuat:'')+'   Tiền thuế GTGT (VAT Amount):',n(tax)],['Tổng cộng tiền thanh toán (Total payment):',n(payment)]];
+      else totals=[['Tổng cộng tiền thanh toán (Total payment):',n(payment)]];
+      const words=stock?'':val(t.TgTTTBChu,d.ndExtra['Tổng tiền thanh toán bằng chữ']);const wordLines=words?doc.wrap('Số tiền viết bằng chữ (Amount in words): '+words,CW-8,9):[];
+      const totalH=totals.length*16+(wordLines.length?wordLines.length*12+6:0),reserve=totalH+signH+12;
+      // Keep the final row, totals and signature on the same page when possible. Never cross the footer.
+      header();
+      for(let i=0;i<rows.length;i++){
+        const cells=prepare(rows[i]);let offset=0,count=Math.max(1,...cells.map(z=>z.length));
+        while(offset<count){let capacity=Math.floor((rowBottom-doc.y-5)/(baseSize+3));if(capacity<1){continuation();header();capacity=Math.floor((rowBottom-doc.y-5)/(baseSize+3));}if(capacity<1)throw Error('Dòng hàng vượt chiều cao trang');
+          const left=count-offset,rh=Math.max(16,left*(baseSize+3)+5);
+          if(offset===0&&left<=capacity&&i===rows.length-1&&doc.y+rh+reserve>rowBottom){continuation();header();capacity=Math.floor((rowBottom-doc.y-5)/(baseSize+3));}
+          const take=Math.min(left,capacity);if(take<1)throw Error('Dòng hàng vượt chiều cao trang');
+          draw(cells.map(a=>a.slice(offset,offset+take)),Math.max(16,take*(baseSize+3)+5));offset+=take;if(offset<count){continuation();header();}
+        }
+      }
+      if(doc.y+reserve>rowBottom){continuation();header();}if(doc.y+reserve>rowBottom)throw Error('Không đủ chỗ cho tổng tiền và chữ ký');
+      const fillTarget=kind==='ticketsale'?H*.46:kind==='ticketvat'?H*.64:stock?H*.57:H*.60;
+      for(let k=0;k<8&&doc.y+15+reserve<=rowBottom&&doc.y+15<fillTarget;k++)draw([],15);
+      const amountW=Math.max(76,columns.at(-1)[2]);
+      for(let i=0;i<totals.length;i++){const [label,value]=totals[i];doc.rect(X0,doc.y,CW,16);
+        if(stock){const sumQty=tag=>items.length&&items.every(l=>l[tag]!=null&&String(l[tag]).trim()!=='')?f(items.reduce((a,l)=>refSum(a,l[tag]),'0')):'';fit(X0+2,doc.y+4,xs[4]-X0-4,label,9,{bold:true,align:'right'});for(let j=4;j<columns.length;j++)doc.line(xs[j],doc.y,xs[j],doc.y+16);fit(xs[4],doc.y+4,columns[4][2],sumQty('SLuong'),9,{bold:true,align:'right'});fit(xs[5],doc.y+4,columns[5][2],sumQty('SLuongNhap'),9,{bold:true,align:'right'});fit(xs[7],doc.y+4,columns[7][2],value,9,{bold:true,align:'right'});}
+        else if(sale&&i===0){fit(X0+2,doc.y+4,xs[6]-X0-4,label,9,{bold:true,align:'left'});doc.line(xs[6],doc.y,xs[6],doc.y+16);doc.line(xs[7],doc.y,xs[7],doc.y+16);fit(xs[6],doc.y+4,columns[6][2],n(discount),9,{bold:true,align:'right'});fit(xs[7],doc.y+4,columns[7][2],value,9,{bold:true,align:'right'});}
+        else if(kind==='ticketvat'&&i===1){const split=X0+CW*.52;doc.line(split,doc.y,split,doc.y+16);doc.line(X0+CW-amountW,doc.y,X0+CW-amountW,doc.y+16);fit(X0+2,doc.y+4,split-X0-4,'Thuế suất GTGT (VAT rate): '+(rates.length===1?rates[0].TSuat:''),8.8,{bold:true});fit(split,doc.y+4,X0+CW-amountW-split,'Tiền thuế GTGT (VAT Amount):',8.8,{bold:true,align:'right'});fit(X0+CW-amountW,doc.y+4,amountW,value,9,{bold:true,align:'right'});}
+        else {doc.line(X0+CW-amountW,doc.y,X0+CW-amountW,doc.y+16);fit(X0+2,doc.y+4,CW-amountW-4,label,9,{bold:true,align:'right'});fit(X0+CW-amountW,doc.y+4,amountW,value,9,{bold:true,align:'right'});}doc.y+=16;}
+      if(wordLines.length){const rh=wordLines.length*12+6;doc.rect(X0,doc.y,CW,rh);wordLines.forEach((z,i)=>doc.text(X0+4,doc.y+3+12*i,z,{size:9,bold:true}));doc.y+=rh;}
+    }
+    doc.y+=12;
+    if(kind==='receipt'){doc.text(X0+CW/2,doc.y-11,receiptDate,{size:9,w:CW/2,align:'center'});}
+    if(doc.y+signH>BOTTOM-9){if(kind==='receipt'){if(!tallReceipt)return buildReferencePdf(d,kind,lookup,true);throw Error('Biên lai vượt chiều cao hỗ trợ');}continuation();}
+    const sw=CW/2;
+    const roles=stock?['Thủ kho xuất','Người vận chuyển','Thủ kho nhập','Duyệt bởi']:kind==='receipt'?['','Người thu tiền']:['Người mua hàng','Người bán hàng'];
+    const rw=CW/roles.length;
+    roles.forEach((name,i)=>{if(!name)return;const sx=X0+i*rw;const en=stock?['Dispatch keeper','Carrier','Receiving keeper','Approved by'][i]:kind==='receipt'?'Collector':i?'Seller':'Buyer';if(stock||kind==='receipt')fit(sx,doc.y,rw,kind==='receipt'?name:name+' ('+en+')',10,{bold:true,align:'center'});else doc.runs(sx,doc.y,[{t:name+' ',bold:true},{t:'('+en+')',italic:true}],{size:10,w:rw,align:'center'});doc.text(sx,doc.y+13,'(Ký, ghi rõ họ tên)',{size:8.5,italic:true,w:rw,align:'center'});if(kind!=='receipt')doc.text(sx,doc.y+24,'(Signature & full name)',{size:8,italic:true,w:rw,align:'center',color:MUTED});});
+    let sy=doc.y+42;
+    const bw=signW,bx=X0+sw+(sw-bw)/2,markColor='0.0 0.62 0.12';
+    doc.rect(bx,sy,bw,bh,{color:markColor,lw:1.1});drawSignatureTick(doc,bx,sy,bw,bh);doc.text(bx+7,sy+5,'Signature valid',{size:11.5,bold:true,color:markColor});wrapped.forEach((z,k)=>doc.text(bx+7,sy+23+k*12,z,{size:9,bold:true,color:markColor}));
+    sy+=bh+8;doc.text(X0,sy,'(Cần kiểm tra, đối chiếu khi lập, giao, nhận hóa đơn)',{size:8.5,italic:true,w:CW,align:'center'});
+    const look=[(lookup.code||d.lookup)&&`Mã tra cứu: ${lookup.code||d.lookup}`,lookup.link&&`Tra cứu tại: ${lookup.link}`,provider&&`Nhà cung cấp HĐĐT: ${provider}`].filter(Boolean).join('   ·   ');
+    doc.pages.forEach((ops,i)=>{doc.ops=ops;fit(X0,BOTTOM-4,CW,'Bản thể hiện dựng từ dữ liệu trên hoadondientu.gdt.gov.vn – không phải bản PDF gốc của nhà cung cấp hóa đơn điện tử',7.3,{bold:true,color:brightRed,align:'center'});doc.line(M,BOTTOM+4,W-M,BOTTOM+4,LIGHT,.4);if(look)doc.para(X0,BOTTOM+8,look,CW-60,{size:7.5,color:MUTED});doc.text(X0,BOTTOM+8,`Trang ${i+1}/${doc.pages.length}`,{size:7.5,italic:true,color:MUTED,w:CW,align:'right'});});
+    return doc.build(`${titles[kind]} ${symbol} số ${invoiceNo}`);
   }
 
   // row: dòng danh sách của cổng; inv: kết quả HDDT.fetchInvoice; lookup: { name, link, code } nhà cung cấp + tra cứu
   async function buildInvoicePdf(row, inv, lookup = {}) {
+    if(lookup.referenceLayout!==false){
+      const xmlData=inv.xml?refData(inv.xml):null;
+      const data=xmlData?.items?.length?xmlData:inv.source==='detail'?refDetail(inv):xmlData;
+      const kind=refKind(data);
+      // Adjustment/replacement, additional fees, and unverified stock JSON remain on the legacy renderer until reviewed.
+      const related=inv.head?.related?.shdon||data?.related?.SHDCLQuan;
+      if(kind==='receipt')return buildReferencePdf(data,kind,lookup);
+      if(kind&&data.items.length&&data.common.SHDon&&data.common.KHHDon&&!related&&!inv.fees?.length&&!(inv.source==='detail'&&['stock','agent'].includes(kind)))return buildReferencePdf(data,kind,lookup);
+    }
     const doc = new Doc(await loadFonts());
     const h = inv.head || {}, x = inv.source === 'xml' ? fromXml(inv.xml) : fromDetail(inv.json || {});
     const unit = h.dvtte || row.dvtte || 'VND', mau = String(h.khmshdon || row.khmshdon || '');
@@ -545,7 +882,7 @@
       const wordsH = Math.max(rh, wordsLines.length * 11 + 5);
       const sumH = rh * 9 + headerH + wordsH;
       // Reserve the actual signature box height, including a long signer name.
-      const sigName=h.seller?.name||h.seller?.subject||h.nbten||row.nbten||'Chưa có thông tin người bán';
+      const sigName=(inv.source==='xml'?(x.signatureCertificateName||x.signatureSellerName):(h.seller?.name||certificateName(h.seller?.subject)||h.nbten||inv.json?.nbten||row.nbten))||'Chưa có thông tin người bán';
       const sigWidth=Math.min(242,CW/2-5)-62;
       const sigLines=doc.wrap('Được ký bởi: '+sigName,sigWidth,9).length+2;
       const vatSignH=Math.max(signH,90+Math.max(58,30+sigLines*12));
@@ -627,17 +964,16 @@
     const GREEN = '0.0 0.62 0.12';
     const markColor = GREEN;
     const bw = Math.min(242, sw - 5), bx = X0 + sw + (sw - bw) / 2;
-    const sourceTime = sg?.time || h.signatureTime || '';
-    const displayedDate = sourceTime || h.nlap || row.tdlap || '';
-    const dateOfSign = displayedDate ? dmy(displayedDate) : null;
+    const sourceTime = inv.source === 'xml' ? x.signatureSigningTime : (h.signatureTime || sg?.time || '');
+    const dateOfSign = sourceTime ? dmy(sourceTime) : null;
     const clock = sourceTime ? /(?:T| )(\d{2}:\d{2})(?::\d{2})?/.exec(String(sourceTime))?.[1] : '';
     const signedAt = dateOfSign ? dateOfSign.join('/') + (clock ? ' ' + clock : '') : '';
-    const name = sg?.name || sg?.subject || h.nbten || row.nbten || '';
+    const name = inv.source === 'xml' ? (x.signatureCertificateName || x.signatureSellerName) : (sg?.name || certificateName(sg?.subject) || h.nbten || inv.json?.nbten || row.nbten || '');
     const details = [
       'Được ký bởi: ' + (name || 'Chưa có thông tin người bán'),
-      (sourceTime ? 'Ký ngày: ' : 'Ngày hóa đơn: ') + (signedAt || 'Không có ngày')
+      'Ký ngày: ' + (signedAt || 'Không có ngày ký')
     ];
-    const tw = bw - 62; // Keep adequate room for the always-visible tick
+    const tw = bw - 62; // Reserve room for the always-visible tick
     const wrapped = details.flatMap((s) => doc.wrap(s, tw, 9));
     const bh = Math.max(58, 24 + wrapped.length * 12 + 6);
     doc.rect(bx, sy, bw, bh, { color: markColor, lw: 1.1 });

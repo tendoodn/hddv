@@ -72,24 +72,29 @@ html[data-at-theme="dark"]:not(.at-lite-workspace-theme) #results{--ledger-bg:#1
 #results #atLedgerTable .at-ledger-amount-pop select{min-width:0;width:100%;background:var(--ledger-alt);color:var(--ledger-ink);border:1px solid var(--ledger-line);border-radius:8px;padding:7px;font-size:13px!important;font-weight:400!important}
 #results #atLedgerTable .at-ledger-funnel.is-filtered::before{background:#1677db}
 
-#atLedgerExcelDialog .at-excel-head{display:flex;justify-content:space-between;align-items:flex-start;padding:16px 22px;border-bottom:1px solid var(--at-query-line)}
-#atLedgerExcelDialog h2{margin:0 0 8px}
-#atLedgerExcelDialog p{color:var(--at-query-muted);margin:6px 0}
-#atLedgerExcelDialog .at-excel-content{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;padding:14px 20px;overflow:auto}
-#atLedgerExcelDialog .at-excel-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-#atLedgerExcelDialog .at-excel-tools input{flex:1;min-width:150px}
-#atLedgerExcelDialog .at-excel-columns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);flex:1;min-height:0;border:1px solid var(--at-query-line);border-radius:12px;overflow:hidden}
-#atLedgerExcelDialog .at-excel-columns>section{display:flex;flex-direction:column;min-height:0;min-width:0;padding:12px 16px;overflow:hidden}
-#atLedgerExcelDialog .at-excel-columns>section+section{background:var(--at-query-alt);border-left:1px solid var(--at-query-line)}
-#atLedgerExcelDialog .at-excel-columns h3{font-size:14px;margin:0}
-#atLedgerExcelDialog .at-excel-list{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:7px;padding:5px}
-#atLedgerExcelDialog .at-excel-item{display:flex;align-items:center;gap:5px;flex:0 0 auto;border:1px solid var(--at-query-line);border-radius:9px;padding:4px 7px;background:var(--at-query-bg);color:var(--at-query-ink);text-align:left;cursor:grab}
-#atLedgerExcelDialog .at-excel-item input{flex:1;min-width:0;border:0;background:transparent;padding:5px;font-size:14px}
-#atLedgerExcelDialog .at-excel-item button{min-width:0;padding:4px 6px;min-height:28px}
-#atLedgerExcelDialog .at-excel-footer{display:flex;align-items:center;gap:10px;padding:14px 20px;border-top:1px solid var(--at-query-line)}
-#atLedgerExcelDialog .at-excel-footer span{margin-right:auto;color:var(--at-query-muted)}
+#atLedgerExcelDialog .at-excel-head{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid var(--at-query-line)}
+#atLedgerExcelDialog h2{margin:0 0 2px;font-size:17px}
+#atLedgerExcelDialog p{color:var(--at-query-muted);margin:3px 0;font-size:12px}
+#atLedgerExcelDialog .at-excel-content{flex:1;min-height:0;display:flex;flex-direction:column;gap:6px;padding:8px 12px;overflow:hidden}
+#atLedgerExcelDialog .at-excel-tools{display:grid;grid-template-columns:minmax(100px,1fr) auto auto auto;align-items:center;gap:5px}
+#atLedgerExcelDialog .at-excel-tools input{width:100%;min-width:0;min-height:32px;padding:5px 8px;font-size:13px}
+#atLedgerExcelDialog .at-excel-tools button{min-width:0;min-height:32px;padding:5px 8px;font-size:12px}
+#atLedgerExcelDialog .at-excel-columns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:8px;flex:1;min-height:0;overflow:hidden}
+#atLedgerExcelDialog .at-excel-columns>section{display:flex;flex-direction:column;min-height:0;min-width:0;padding:5px 7px;border:1px solid var(--at-query-line);border-radius:7px;overflow:hidden}
+#atLedgerExcelDialog .at-excel-columns h3{font-size:12px;margin:0}
+#atLedgerExcelDialog .at-excel-list{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:0;padding:0;scrollbar-width:thin;scrollbar-color:var(--at-query-muted) transparent}
+#atLedgerExcelDialog .at-excel-item{display:flex;align-items:center;gap:4px;flex:0 0 auto;min-height:29px;border:0;border-bottom:1px solid var(--at-query-line);border-radius:0;padding:2px 4px;background:var(--at-query-bg);color:var(--at-query-ink);text-align:left;cursor:grab;font-size:13px}
+#atLedgerExcelDialog .at-excel-item:nth-child(even){background:var(--at-query-alt)}
+#atLedgerExcelDialog .at-excel-item:hover{background:var(--at-query-hover);transform:none!important;box-shadow:none!important}
+#atLedgerExcelDialog .at-excel-item input{flex:1;min-width:0;min-height:0;border:0;background:transparent;padding:2px;font-size:13px}
+#atLedgerExcelDialog .at-excel-item button{min-width:22px;width:22px;padding:0;min-height:23px;font-size:12px;line-height:1;border-radius:4px}
+#atLedgerExcelDialog .at-excel-num{min-width:22px;text-align:right;font-size:10px;color:var(--at-query-muted)}
+#atLedgerExcelDialog .at-excel-grip{color:var(--at-query-muted)}
+#atLedgerExcelDialog .at-excel-footer{display:flex;align-items:center;gap:6px;padding:8px 12px;border-top:1px solid var(--at-query-line)}
+#atLedgerExcelDialog .at-excel-footer span{margin-right:auto;color:var(--at-query-muted);font-size:11px}
 #atExcelSave{background:#1677db!important;color:#fff!important}
-@media(max-width:600px){#atLedgerExcelDialog .at-excel-content{padding:8px}#atLedgerExcelDialog .at-excel-columns{grid-template-columns:1fr;grid-template-rows:minmax(100px,.65fr) minmax(160px,1fr);min-height:340px}#atLedgerExcelDialog .at-excel-columns>section{padding:8px}#atLedgerExcelDialog .at-excel-footer span{display:none}#atLedgerExcelDialog .at-excel-footer{justify-content:flex-end}}
+@media(max-width:600px){#atLedgerExcelDialog .at-excel-content{padding:6px}#atLedgerExcelDialog .at-excel-tools{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}#atLedgerExcelDialog .at-excel-tools input{grid-column:1/-1}#atLedgerExcelDialog .at-excel-tools button{width:100%;padding:4px 2px;white-space:nowrap;font-size:clamp(10px,3vw,12px)}#atLedgerExcelDialog .at-excel-columns{grid-template-columns:1fr;grid-template-rows:minmax(0,.75fr) minmax(0,1fr);min-height:0;gap:5px}#atLedgerExcelDialog .at-excel-columns>section{padding:4px}#atLedgerExcelDialog .at-excel-footer span{display:none}#atLedgerExcelDialog .at-excel-footer{justify-content:flex-end}}
+
 
 #results .at-ledger-chip.at-ledger-import-delete{margin-left:4px}
 #results .at-k-options{display:flex;flex-direction:column;align-items:flex-end;gap:2px;min-width:0}

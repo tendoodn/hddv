@@ -228,9 +228,9 @@ let excelDraft=[],excelHeaders=[],excelOwner='',excelDrag=null;
 const configKey=()=>{const id=api?.app()?.getAccount?.()?.id;return id?'autotax-excel-detail-v2:'+id:''};
 function savedExcelColumns(){
  const key=configKey();if(!key)return null;
- try{return JSON.parse(localStorage.getItem(key)||'null')}catch{return null}
+ try{const saved=JSON.parse(localStorage.getItem(key)||'null');if(!Array.isArray(saved))return null;const previous=[0,1,2,3,4,5,6,7,8,9,10,13,14,19,20,21,31,33,34,35,36,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61];const headers=window.Report?.detailHeaders?.()||[];if(saved.length===45&&saved.every((x,i)=>x.id===previous[i]&&[headers[x.id],x.id===5?'Ngày người bán ký số':x.id===38?'Đơn vị tính':headers[x.id]].includes(x.name)))return null;return saved.map(x=>({...x,name:x.id===5&&x.name==='Ngày người bán ký số'?'Ngày ký':x.id===38&&x.name==='Đơn vị tính'?'ĐVT':x.name}));}catch{return null}
 }
-function allExcel(){return excelHeaders.map((name,id)=>({id,name}))}
+function allExcel(){return window.Report.detailFullColumns()}
 function defaultExcel(){return window.Report.detailDefaultColumns()}
 function cleanExcel(raw){const seen=new Set();return (Array.isArray(raw)?raw:defaultExcel()).filter(x=>Number.isInteger(x?.id)&&x.id>=0&&x.id<excelHeaders.length&&!seen.has(x.id)&&seen.add(x.id)).map(x=>({id:x.id,name:String(x.name||excelHeaders[x.id]).trim().slice(0,200)||excelHeaders[x.id]}))}
 function syncExcelViewport(){
@@ -252,12 +252,13 @@ function moveExcel(id,before=null){
 }
 function drawExcel(){
  const selected=$('atExcelSelected'),available=$('atExcelUnselected'),q=normalized($('atExcelSearch').value);
+ const leftScroll=available.scrollTop,rightScroll=selected.scrollTop;
  selected.replaceChildren();available.replaceChildren();
  $('atExcelCount').textContent='Đã chọn '+excelDraft.length+'/'+excelHeaders.length+' cột · áp dụng Chi tiết mua vào và Chi tiết bán ra';
  $('atExcelSelectedTitle').textContent='CỘT ĐÃ CHỌN ('+excelDraft.length+')';$('atExcelUnselectedTitle').textContent='CỘT CHƯA CHỌN ('+(excelHeaders.length-excelDraft.length)+')';$('atExcelSave').disabled=!excelDraft.length;
- for(const [id,name] of excelHeaders.entries()){
+ for(const {id,name} of allExcel()){
   if(excelDraft.some(x=>x.id===id)||!normalized(name).includes(q))continue;
-  const item=btn(name,'at-excel-item',()=>moveExcel(id));item.draggable=true;item.addEventListener('dragstart',e=>{excelDrag=id;e.dataTransfer.setData('text/plain',String(id))});available.append(item);
+  const item=btn(name+'  +','at-excel-item',()=>moveExcel(id));item.title=name;item.draggable=true;item.addEventListener('dragstart',e=>{excelDrag=id;e.dataTransfer.setData('text/plain',String(id))});available.append(item);
  }
  if(!available.children.length)available.append(element('p',excelDraft.length===excelHeaders.length?'Tất cả cột đã được chọn':'Không có cột phù hợp'));
  for(const x of excelDraft){
@@ -268,8 +269,9 @@ function drawExcel(){
   row.addEventListener('dragstart',e=>{if(!name.readOnly){e.preventDefault();return}excelDrag=x.id;e.dataTransfer.setData('text/plain',String(x.id))});row.addEventListener('dragover',e=>e.preventDefault());row.addEventListener('drop',e=>{e.preventDefault();e.stopPropagation();if(excelDrag!==null&&excelDrag!==x.id)moveExcel(excelDrag,x.id);excelDrag=null});
   const shift=delta=>{const i=excelDraft.indexOf(x),to=i+delta;if(to>=0&&to<excelDraft.length){[excelDraft[i],excelDraft[to]]=[excelDraft[to],excelDraft[i]];drawExcel()}};
   const up=btn('↑','',()=>shift(-1)),down=btn('↓','',()=>shift(1)),remove=btn('×','',()=>{excelDraft=excelDraft.filter(y=>y.id!==x.id);drawExcel()});up.setAttribute('aria-label','Dịch cột lên');down.setAttribute('aria-label','Dịch cột xuống');remove.setAttribute('aria-label','Bỏ chọn '+x.name);
-  row.append(element('span','⠿'),name,up,down,remove);selected.append(row);
+  row.append(element('span',String(excelDraft.indexOf(x)+1).padStart(2,'0'),'at-excel-num'),element('span','⠿','at-excel-grip'),name,up,down,remove);selected.append(row);
  }
+ available.scrollTop=leftScroll;selected.scrollTop=rightScroll;
 }
 function bindExcel(){
  $('atExcelSearch').addEventListener('input',drawExcel);

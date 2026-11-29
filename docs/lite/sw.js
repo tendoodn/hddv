@@ -13,7 +13,6 @@ const STATIC_ASSETS=['/auth-extension-bridge.js?v=20261129-session-fast','/web/i
  '/icons/pwa-maskable-512-v17.png',
  '/web/web.css?v=20261124-r118a','/web/premium-workspace-v2.css?v=20261125-r124',
  '/lite/lite.css?v=20261124-r117b',
- '/auth-extension-bridge.js?v=20261107sync121b',
  '/account-flow.js?v=20261125-r125',
  '/web/account-modal.js?v=20261129-session-fast',
 

@@ -29,17 +29,31 @@
   let cachedToken=false;
   try{cachedToken=!!localStorage.getItem(tokenKey)}catch{}
   if(!cachedToken){signIn();return}
-  // A stale cached token is not proof of authentication. Existing Supabase
-  // session listeners alone grant access. Fallback to a usable sign-in form
-  // when a network/script failure leaves the root's auth gate unresolved.
-  // A successful sign-in can be followed by a cold 40+ script reload. Give
-  // that first navigation time to initialize instead of bouncing back to login.
-  let freshLogin=false;
-  try{freshLogin=Date.now()-Number(sessionStorage.getItem('autotax_auth_login_grace_v19')||0)<20000}catch{}
-  const hardLimit=freshLogin?16000:7000;
-  setTimeout(()=>{
-   if(document.documentElement.classList.contains('autotax-auth-gated'))signIn(true);
-  },hardLimit);
+  // A cached token never grants access. On slow/offline startup keep the gate
+  // closed, but provide recovery instead of an automatic redirect/login loop.
+  let timer;
+  const recoveryId='atWorkspaceSessionRecovery';
+  function clearRecovery(){clearTimeout(timer);timer=null;document.getElementById(recoveryId)?.remove()}
+  function showRecovery(){
+   if(!document.documentElement.classList.contains('autotax-auth-gated')||!document.body)return;
+   if(document.getElementById(recoveryId))return;
+   const box=document.createElement('section');box.id=recoveryId;box.setAttribute('role','status');
+   box.style.cssText='position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px;padding:24px;background:#f5f7fa;color:#19232d;text-align:center;font:16px system-ui';
+   const title=document.createElement('strong');title.textContent='Chưa kết nối được AutoTax';
+   const info=document.createElement('p');info.textContent='Kiểm tra mạng rồi thử lại. Dữ liệu hóa đơn và phiên lưu trên thiết bị không bị xóa.';
+   const retry=document.createElement('button');retry.type='button';retry.textContent='Thử lại';retry.addEventListener('click',()=>location.reload());
+   const login=document.createElement('button');login.type='button';login.textContent='Mở trang đăng nhập';login.addEventListener('click',()=>signIn(true));
+   box.append(title,info,retry,login);document.body.append(box);
+  }
+  function checkGate(){
+   if(!document.documentElement.classList.contains('autotax-auth-gated')){clearRecovery();return}
+   if(!timer)timer=setTimeout(()=>{timer=null;showRecovery()},10000);
+  }
+  const watch=new MutationObserver(checkGate);
+  watch.observe(document.documentElement,{attributes:true,attributeFilter:['class']});
+  document.addEventListener('DOMContentLoaded',checkGate,{once:true});
+  window.addEventListener('pageshow',checkGate);
+  checkGate();
  }
  function resetLocalSession(){
   for(const store of [localStorage,sessionStorage]){

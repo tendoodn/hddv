@@ -368,7 +368,8 @@ client.auth.onAuthStateChange((event,session)=>{
      .catch(error=>console.warn('Không đồng bộ được phiên AutoTax:',error.message||error));
  });
 });
-client.auth.getSession().then(({data:{session}})=>{
+client.auth.getSession().then(({data:{session},error})=>{
+ if(error){console.warn('Chưa xác minh được phiên AutoTax:',error.message);return;}
  // The startup getSession() promise may resolve after signInWithPassword().
  // Never replace a newer authenticated user with that older null snapshot.
  if((loginSubmitting||account?.id)&&!session?.user?.id)return;

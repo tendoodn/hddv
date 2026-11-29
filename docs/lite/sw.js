@@ -1,13 +1,13 @@
 /* AutoTax Lite PWA static accelerator v1.2.4.
    Cache only public static runtime assets. Never cache invoice/API responses,
    credentials, Supabase requests, GDT requests, or HTML navigation responses. */
-const STATIC_CACHE='autotax-lite-static-v291-pager-hover';
-const STATIC_ASSETS=['/web/interactive-hover-v1.css?v=20261129-pager-hover','/web/workspace-theme-v1.css?v=20261129-pager-hover','/web/query-controls-v1.css?v=20261129-cloudsummary','/profile-credential.js?v=20261126-r131','/web/cta-led-mobile-r25.css?v=20261123-clean-r33','/web/mobile-display-r25.js?v=20261123-r25','/assets/content-protection-v1.js?v=20261125-r119a','/web/manual-xml-repair-v1.js?v=20261128-qa13-enrich','/web/web.js?v=20261129-cloudsummary','/web/pdf-stack-v1.js?v=20261128-qa11-settings','/web/ux-fixes-v132.css?v=20261124-query-clean-v2','/web/account-contrast-r31.css?v=20261124-chat-r97','/web/autotax-splash-r41.css?v=20261123-r41','/web/autotax-splash-r41.js?v=20261123-r41','/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4','/web/pdf-viewer-center-r45.css?v=20261124-filters-r104','/web/sidebar-avatar-v24.css?v=20261128-sidebar-edge-fix','/web/sidebar-avatar-v24.js?v=20261128-qa11-settings','/app-runtime-v123.js?v=20261128-r138c',
+const STATIC_CACHE='autotax-lite-static-v292-pwa-resume';
+const STATIC_ASSETS=['/web/interactive-hover-v1.css?v=20261129-pwa-resume','/web/workspace-theme-v1.css?v=20261129-pager-hover','/web/query-controls-v1.css?v=20261129-cloudsummary','/profile-credential.js?v=20261126-r131','/web/cta-led-mobile-r25.css?v=20261123-clean-r33','/web/mobile-display-r25.js?v=20261123-r25','/assets/content-protection-v1.js?v=20261125-r119a','/web/manual-xml-repair-v1.js?v=20261128-qa13-enrich','/web/web.js?v=20261129-pwa-resume','/web/pdf-stack-v1.js?v=20261128-qa11-settings','/web/ux-fixes-v132.css?v=20261124-query-clean-v2','/web/account-contrast-r31.css?v=20261124-chat-r97','/web/autotax-splash-r41.css?v=20261123-r41','/web/autotax-splash-r41.js?v=20261123-r41','/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4','/web/pdf-viewer-center-r45.css?v=20261124-filters-r104','/web/sidebar-avatar-v24.css?v=20261128-sidebar-edge-fix','/web/sidebar-avatar-v24.js?v=20261128-qa11-settings','/app-runtime-v123.js?v=20261128-r138c',
  '/web/liquid-glass-v17.css?v=20261121-glass-login-v17',
  '/web/auth-glass-contrast-v18.css?v=20261124-ledger-v3',
- '/auth-start-v19.js?v=20261121-account-routes20',
+ '/auth-start-v19.js?v=20261129-pwa-resume',
  '/lite/manifest.webmanifest?v=20261123-splash-r41',
- '/pwa-install-v120.js?v=20261128-qa11-settings',
+ '/pwa-install-v120.js?v=20261129-pwa-resume',
  '/icons/pwa-icon-192-v17.png',
  '/icons/pwa-icon-512-v17.png',
  '/icons/pwa-maskable-512-v17.png',
@@ -15,7 +15,7 @@ const STATIC_ASSETS=['/web/interactive-hover-v1.css?v=20261129-pager-hover','/we
  '/lite/lite.css?v=20261124-r117b',
  '/auth-extension-bridge.js?v=20261107sync121b',
  '/account-flow.js?v=20261125-r125',
- '/web/account-modal.js?v=20261125-r126',
+ '/web/account-modal.js?v=20261129-pwa-resume',
 
 
  '/web/hddt-api.js?v=20261129-qa13-rate-fix',
@@ -67,13 +67,15 @@ self.addEventListener('activate',event=>{
  })());
 });
 
+const offlinePage=()=>new Response('<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AutoTax</title><body style="font:16px system-ui;padding:32px;background:#f5f7fa;color:#19232d"><h2>Chưa kết nối được AutoTax</h2><p>Kiểm tra mạng rồi thử lại. Dữ liệu trên thiết bị vẫn được giữ nguyên.</p><button onclick="location.reload()">Thử lại</button></body></html>',{status:503,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}});
 self.addEventListener('fetch',event=>{
  const req=event.request;
  if(req.method!=='GET')return;
  const url=new URL(req.url);
  // Navigations are always fresh. This prevents an old app shell after deploy.
  if(req.mode==='navigate'){
-  event.respondWith(fetch(req));
+  if(url.origin!==self.location.origin)return;
+  event.respondWith(fetch(req,{cache:'no-store'}).catch(offlinePage));
   return;
  }
  // Only cache same-origin public static files. API/data requests always bypass SW.
@@ -88,6 +90,6 @@ self.addEventListener('fetch',event=>{
    if(res.ok)event.waitUntil(cache.put(req,res.clone()));
    return res;
   }).catch(()=>null);
-  return fresh||hit||Response.error();
+  return fresh?.ok?fresh:(hit||fresh||Response.error());
  })());
 });

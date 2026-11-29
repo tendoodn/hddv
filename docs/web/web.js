@@ -517,8 +517,9 @@ function refreshAccount({force=false}={}){
 async function refreshAccountCore(epoch){
  if(!client){show('Không tải được thư viện đăng nhập Supabase. Vui lòng tải lại trang.');return}
  try{
-  const {data:{session}}=await client.auth.getSession();
+  const {data:{session},error:sessionError}=await client.auth.getSession();
   if(epoch!==accountRefreshEpoch)return;
+  if(sessionError)throw sessionError; // transport/refresh failure is not confirmed logout
   const previousAccount=account;
   account=session?.user||null;
   if(previousAccount?.id!==account?.id){
@@ -2046,9 +2047,10 @@ function init(){
  // Bring MST profiles and mode from Supabase whenever this tab becomes active.
  // Both Web and Add-on use the same account records; never sync tax passwords.
  let profileRefreshBusy=false,lastProfileRefreshAt=0;
+ const profileRefreshInterval=window.AutoTaxRuntime?.kind==='pwa'?120000:45000;
  const refreshVisibleProfiles=async()=>{
   if(busy||document.hidden||profileRefreshBusy||
-     (!mstGrantReturnPending&&Date.now()-lastProfileRefreshAt<45000))return;
+     (!mstGrantReturnPending&&Date.now()-lastProfileRefreshAt<profileRefreshInterval))return;
   // Only an explicit grant action bypasses the normal tab-focus throttle.
   mstGrantReturnPending=false;
   profileRefreshBusy=true;lastProfileRefreshAt=Date.now();
@@ -2058,7 +2060,7 @@ function init(){
   if(!document.hidden)void refreshVisibleProfiles()
  });
  window.addEventListener('focus',()=>void refreshVisibleProfiles());
- setInterval(()=>{if(account?.id)void refreshVisibleProfiles()},45000);
+ setInterval(()=>{if(account?.id&&!document.hidden)void refreshVisibleProfiles()},profileRefreshInterval);
  $('changeOutputFolderWeb').addEventListener('click',async()=>{
   try{show('Đã chọn thư mục '+await AutoTaxDownloadFolder.change(),true)}
   catch(error){if(error.name!=='AbortError')show(error.message)}

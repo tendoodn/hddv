@@ -53,14 +53,14 @@ dialog.at-query-small{width:min(564px,calc(100vw - 24px))}
 .at-mst-granted{color:var(--at-query-grant);font-weight:650}
 .at-mst-ungranted{color:var(--at-query-denied)}
 .at-query-pages{justify-content:center;margin:12px 0 0}
-#atMstEdit{padding:28px}
-#atMstEditForm{display:grid;gap:13px;margin:0}
+#atMstEdit{padding:16px;width:min(560px,calc(100% - 20px));max-height:calc(100dvh - 20px);overflow:auto}
+#atMstEditForm{display:grid;gap:7px;margin:0}
 #atMstEditForm [hidden]{display:none!important}
 #atMstEditForm input[data-at-tax-secret="true"]{-webkit-text-security:disc}
 #atMstEditForm input[data-at-tax-secret="true"].at-tax-secret-reveal{-webkit-text-security:none}
-#atMstEditForm .at-edit-field{display:grid;gap:6px;min-width:0}
+#atMstEditForm .at-edit-field{display:grid;gap:3px;min-width:0}
 #atMstEditForm .at-edit-field>label{display:block;margin:0;font-size:14px;font-weight:750;color:var(--at-query-ink)}
-#atMstEditForm input:not([type=checkbox]){width:100%;min-width:0;min-height:47px;font-size:16px;padding:10px 12px}
+#atMstEditForm input:not([type=checkbox]){width:100%;min-width:0;min-height:34px;font-size:16px;padding:5px 8px}
 #atMstEditForm input[readonly]{color:var(--at-query-ink);cursor:default}
 #atMstEditForm .at-edit-secret{display:grid!important;grid-template-columns:minmax(0,1fr) 54px;align-items:stretch;position:relative!important;min-width:0}
 #atMstEditForm .at-edit-secret input{grid-area:1/1/2/3;box-sizing:border-box;padding-right:64px!important;margin:0!important}
@@ -72,7 +72,7 @@ dialog.at-query-small{width:min(564px,calc(100vw - 24px))}
 #atMstEditStatus:empty{display:none}
 .at-query-actions{justify-content:flex-end;margin:8px 0 0}
 #atMstEditForm .at-query-actions{justify-content:flex-start;margin:0}
-#atMstEditForm .at-query-actions button{min-height:46px;padding:10px 16px;font-size:15px}
+#atMstEditForm .at-query-actions button{min-height:34px;padding:6px 12px;font-size:14px}
 #atMstEditForm [data-at-close="atMstEdit"]{background:var(--at-query-cancel)}
 .at-range-head{display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"title title close" "dates dates apply";align-items:center;gap:8px;margin-bottom:10px}
 .at-range-head h2{grid-area:title;margin:0;min-width:0}
@@ -99,8 +99,8 @@ dialog.at-query-small{width:min(564px,calc(100vw - 24px))}
  #atRangeDialog .at-range-inputs input{font-size:14px!important;padding:8px 5px!important;min-width:0!important;width:100%!important}
  .at-range-row button{font-size:12px;padding:8px 2px}
  .at-query-dialog{padding:14px!important}
- #atMstEdit{padding:18px!important}
- #atMstEditForm{gap:10px}
+ #atMstEdit{padding:10px!important}
+ #atMstEditForm{gap:5px}
 }
 
 #autotaxCloudUsageMeter{width:100%}

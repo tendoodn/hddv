@@ -1722,7 +1722,7 @@ async function exportFileCore(kind,excelOptions=null){
     sheets:excelOptions?{reduction:excelOptions.reduction,hdkd:excelOptions.hdkd,list:excelOptions.lists,risk:excelOptions.risk,seller:excelOptions.seller,adjust:excelOptions.adjust,gtgt:false}:{reduction:true,hdkd:true,risk:true,seller:true,adjust:true,gtgt:false}
    });
    if(!book.length)throw Error('Không có sheet phù hợp với lựa chọn. Hãy chọn thêm loại bảng kê.');
-   if(!excelOptions?.full)window.Report.projectDetailColumns?.(book,window.AutoTaxInvoiceLedger?.savedExcelColumns());
+   window.Report.projectDetailColumns?.(book,window.AutoTaxInvoiceLedger?.savedExcelColumns(),{full:!!excelOptions?.full});
    await saveFile('Bang_ke_chi_tiet_'+safe(govtMst)+'_'+stamp+'.xlsx',await window.AutoTaxFastWorkbook.build(book),
     'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
    show('Đã tạo Excel '+book.length+' sheet.'+

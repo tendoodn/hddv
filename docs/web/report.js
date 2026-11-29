@@ -117,7 +117,9 @@
   // R63: EXACT schemas from supplied 42-column summary and 52-column detail
   // workbooks. Types, widths, invoice masks, amounts and colors are source-bound.
   const SUMMARY_HEADERS=["Ký hiệu mẫu số","Ký hiệu hóa đơn","Số hóa đơn","Ngày lập","Ngày người bán ký số","Chữ ký số","Ngày CQT ký số","MST người bán/MST người xuất hàng","Tên người bán/Tên người xuất hàng","Người lập","Điểm bán hàng","Địa chỉ người bán","SĐT người bán","Số tài khoản người bán","Ngân hàng người bán","Địa chỉ giao hàng","Số phương tiện","Mã khách hàng","Họ tên người mua","Căn cước công dân","Số hộ chiếu","Hình thức thanh toán","Tổng tiền chưa thuế","Tổng tiền thuế","Tổng tiền chiết khấu thương mại","Tổng tiền phí","Tổng tiền thanh toán","Đơn vị tiền tệ","Tỷ giá","Trạng thái hóa đơn","Hóa đơn liên quan","Thông tin liên quan","Kết quả kiểm tra hóa đơn","Link tra cứu","Mã tra cứu","MST người mua/MST người nhận hàng","Tên người mua/Tên người nhận hàng","Địa chỉ người mua","Ghi chú","Ghi chú XML","Tag","Loại chi phí"];
-  const DETAIL_TEMPLATE_HEADERS=["Ký hiệu mẫu số","Ký hiệu hóa đơn","Số hóa đơn","Ngày lập","Ngày người bán ký số","MCCQT","Ngày CQT ký số","Đơn vị tiền tệ","Tỷ giá","Tên người bán/Tên người xuất hàng","Người lập","Điểm bán hàng","MST người bán/MST người xuất hàng","Địa chỉ người bán","Tên người mua/Tên người nhận hàng","Họ tên người mua","MST người mua/MST người nhận hàng","Địa chỉ người mua","Địa chỉ giao hàng","Số phương tiện","Mã khách hàng","Căn cước công dân","Số hộ chiếu","Hình thức thanh toán","Tính chất","Mã vật tư","Số lô","Hạn sử dụng","Tên hàng hóa, dịch vụ","Mã bill","Đơn vị tính","Số lượng","Đơn giá","Chiết khấu","Thuế suất","Thành tiền chưa thuế","Tiền thuế","Tổng tiền mặt hàng","Tổng tiền chiết khấu thương mại","Tổng tiền phí","Tổng tiền thanh toán","Trạng thái hóa đơn","Hóa đơn liên quan","Thông tin liên quan","Kết quả kiểm tra hóa đơn","Link tra cứu","Mã tra cứu","Ghi chú XML","Thông tin thêm","Ghi chú","Tổng tiền chưa thuế","Tổng tiền thuế"];
+  const DETAIL_TEMPLATE_HEADERS=["Tên loại hóa đơn","Ký hiệu mẫu","Ký hiệu hóa đơn","Số hóa đơn","Ngày lập","Ngày người bán ký số","Mã cơ quan thuế","Ngày CQT ký số","Đơn vị tiền tệ","Tỷ giá","Người bán - Tên","Người lập","Điểm bán hàng","Người bán - MST","Người bán - Địa chỉ","Người bán - SĐT","Người bán - Email","Người bán - STK NH","Người bán - Tên ngân hàng","Họ tên người mua","Người mua - MST","Người mua - Địa chỉ","Người mua - SĐT","Người mua - STK NH","Người mua - Tên ngân hàng","Người mua - Mã đơn vị QHNS","Địa chỉ giao hàng","Số phương tiện","Người mua - Mã KH","Người mua - Số CCCD","Người mua - Số hộ chiếu","Hình thức thanh toán","Tính chất","Mã hàng hóa","Số lô","Hạn sử dụng","Tên hàng hóa","Mã bill","Đơn vị tính","Số lượng","Đơn giá gốc","Thành tiền trước CK","Chiết khấu (%)","Tiền chiết khấu","Thuế suất","Thành tiền chưa thuế","Tiền thuế GTGT","Tổng tiền mặt hàng","Tổng chiết khấu thương mại","Tổng tiền phí","Tổng tiền chưa thuế","Tổng tiền thuế","Tổng thanh toán","Trạng thái hóa đơn","Hóa đơn liên quan","Thông tin liên quan","Kết quả kiểm tra hóa đơn","Link tra cứu","Mã tra cứu","Ghi chú XML","Thông tin thêm","Ghi chú"];
+  const DETAIL_DEFAULT_IDS=[0,1,2,3,4,5,6,7,8,9,10,13,14,19,20,21,31,33,34,35,36,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61];
+  const detailDefaultColumns=()=>DETAIL_DEFAULT_IDS.map(id=>({id,name:DETAIL_TEMPLATE_HEADERS[id]}));
   const templateWidths=(length,ranges)=>{
     const out=Array(length).fill(16);
     for(const [first,last,width] of ranges)
@@ -125,9 +127,9 @@
     return out;
   };
   const SUMMARY_WIDTHS=templateWidths(42,[[1,5,16],[6,6,60],[7,8,16],[9,9,35],[10,10,25],[11,11,16],[12,12,40],[13,13,16],[14,14,20],[15,15,25],[16,16,40],[17,18,16],[19,19,25],[20,21,16],[22,22,20],[23,29,16],[30,30,20],[31,31,40],[32,32,60],[33,33,25],[34,34,45],[35,36,16],[37,37,35],[38,38,40],[39,39,30],[40,40,16],[41,41,20],[42,42,22]]);
-  const DETAIL_ONCE_FROM=DETAIL_TEMPLATE_HEADERS.indexOf('Tổng tiền chiết khấu thương mại');
-  const DETAIL_ONCE_TO=DETAIL_TEMPLATE_HEADERS.indexOf('Thông tin thêm');
-  const DETAIL_WIDTHS=templateWidths(52,[[1,9,16],[10,10,35],[11,11,25],[12,13,16],[14,14,40],[15,15,35],[16,16,25],[17,17,16],[18,19,40],[20,23,16],[24,24,20],[25,25,25],[26,28,16],[29,29,40],[30,30,24],[31,41,16],[42,42,20],[43,43,16],[44,44,60],[45,45,25],[46,46,45],[47,49,16],[50,50,30],[51,52,16]]);
+  const DETAIL_ONCE_FROM=DETAIL_TEMPLATE_HEADERS.indexOf('Tổng chiết khấu thương mại');
+  const DETAIL_ONCE_TO=DETAIL_TEMPLATE_HEADERS.length-1;
+  const DETAIL_WIDTHS=DETAIL_TEMPLATE_HEADERS.map(h=>Math.min(42,Math.max(15,h.length*0.9)));
   const absent=value=>value===null||value===undefined||value==='';
   const firstPresent=(...values)=>values.find(v=>!absent(v))??null;
   const numeric=value=>{
@@ -210,8 +212,8 @@
   }));
   const SOURCE_SUM_NUM=new Set([22,23,24,25,26,28]);
   const SOURCE_SUM_TEXT=new Set([7,13,19,20,35]);
-  const SOURCE_DETAIL_NUM=new Set([8,31,32,33,35,36,37,38,39,40,50,51]);
-  const SOURCE_DETAIL_TEXT=new Set([12,16,20,21,22,29,46]);
+  const SOURCE_DETAIL_NUM=new Set([9,39,40,41,42,43,44,45,46,47,48,49,50,51,52]);
+  const SOURCE_DETAIL_TEXT=new Set([3,6,13,15,17,20,22,23,25,28,29,30,33,34,35,37,58]);
   const preparedLink=(r,h)=>{
     const lookup=window.HDDT?.originalLookup?.(r,h)||{};
     return {url:lookup.link||h?.lookup?.link||'',code:lookup.code||h?.lookup?.code||''};
@@ -317,6 +319,24 @@
   // Chi tiết của hóa đơn có dòng hàng hóa (details có thể chỉ có head khi không chọn Chi tiết sản phẩm)
   const withLinesOf = (details, r) => { const d = details.get(r.key); return d?.lines ? d : null; };
 
+  // TTKhac/TTin stores the name and value in sibling nodes; never use a
+  // different product's Amount or a similarly named AmountOC.
+  const detailExtra=(d,idx,name)=>{
+    const fields=d?.xmlFields||{};
+    for(const [path,label] of Object.entries(fields)){
+      const match=path.match(/(?:^|\/)\s*(?:[\w.-]+:)?HHDVu\[(\d+)\]/i);
+      if(!match||Number(match[1])!==idx+1||String(label).trim().toLowerCase()!==name.toLowerCase())continue;
+      if(!/\/\s*(?:[\w.-]+:)?TTruong\[\d+\]$/i.test(path))continue;
+      const parent=path.slice(0,path.lastIndexOf('/'));
+      for(const [k,v] of Object.entries(fields))if(k.startsWith(parent+'/')&&/\/\s*(?:[\w.-]+:)?DLieu\[\d+\]$/i.test(k)&&k.slice(parent.length+1).indexOf('/')===-1)return v;
+    }
+    return null;
+  };
+  const detailPercent=v=>{
+    if(absent(v))return '';
+    const raw=String(v).trim(), n=numeric(raw.replace(/%$/,''));
+    return n===null?raw:n/100;
+  };
   function linesSheet(rows,details,name='Chi tiết sản phẩm'){
     const out=[],rowFills=[];
     for(const r of sorted(rows)){
@@ -338,39 +358,45 @@
           const n=numeric(value);return discountLine&&n!==null?-Math.abs(n):n;
         };
         const base=signedSource(firstPresent(l.thtien,value('HHDVu',['ThTien'])));
-        const tax=signedSource(firstPresent(value('HHDVu',['TThue','VATAmount','TienThue']),l.tthue));
+        const tax=signedSource(firstPresent(value('HHDVu',['TThue','VATAmount','TienThue']),detailExtra(d,idx,'VATAmount'),l.tthue));
         const explicitLineTotal=value('HHDVu',['TgTTTBSo','ThanhTienCoThue']);
         const itemTotal=absent(explicitLineTotal)?
           (base===null?null:exactSum([base,tax??0])):signedSource(explicitLineTotal);
+        const ck=numeric(firstPresent(value('HHDVu',['STCKhau']),detailExtra(d,idx,'DiscountAmount'),l.ck));
+        const pre=signedSource(firstPresent(detailExtra(d,idx,'Amount'),value('HHDVu',['Amount','ThTienTruocCK']),base!==null&&ck!==null&&!discountLine?exactSum([base,ck]):null));
+        const ckPct=detailPercent(firstPresent(value('HHDVu',['TLCKhau']),l.tlckhau));
+        const v=(section,names)=>xmlVal(d,section,names);
         const values=[
+          firstPresent(v('TTChung','THDon'),h.thdon,r.thdon,''),
           digitsOrText(firstPresent(h.khmshdon,r.khmshdon,'')),
-          String(firstPresent(h.khhdon,r.khhdon,'')),invoiceNumberCell({...r,shdon:firstPresent(h.shdon,r.shdon)}),
+          String(firstPresent(h.khhdon,r.khhdon,'')),String(firstPresent(h.shdon,r.shdon,'')),
           dateVN(firstPresent(h.nlap,r.tdlap,'')),signDate(h),
-          h.mccqt||xmlVal(d,'DLHDon','MCCQT'),
-          dateVN(xmlVal(d,'CQT',['SigningTime','TgKy','NgayKy'])),curr,
+          firstPresent(h.mccqt,v(null,'MCCQT'),''),dateVN(v('CQT',['SigningTime','TgKy','NgayKy'])),curr,
           numeric(firstPresent(h.tgia,r.tgia,1)),String(firstPresent(h.nbten,r.nbten,'')),
-          xmlVal(d,'NBan',['NLap','NguoiLap','HTen']),xmlVal(d,'NBan',['DDiemBan','DDBHang','DDanh']),
+          v('NBan',['NLap','NguoiLap','HTen']),v('NBan',['DDiemBan','DDBHang','DDanh']),
           String(firstPresent(h.nbmst,r.nbmst,'')),String(h.nbdchi||''),
-          String(firstPresent(h.nmten,r.nmten,'')),value('NMua',['HVTNMHang','HTen']),
+          v('NBan',['SDThoai','SDT','DThoai']),v('NBan',['DCTDTu','Email']),
+          v('NBan',['STKNHang','STKhoan','STK']),v('NBan',['TNHang','TenNHang','NganHang']),
+          firstPresent(v('NMua',['HVTNMHang','HTen']),h.nmten,r.nmten,''),
           String(firstPresent(h.nmmst,r.nmmst,'')),String(h.nmdchi||''),
-          value('NMua',['DChiGHang','DCGiaoHang']),value('NMua',['SoPTien','BSoXe']),
-          value('NMua',['MKHang','MaKH']),value('NMua',['CCCD','SoCCCD','SoDinhDanh']),
-          value('NMua',['SHChieu','SoHoChieu','HoChieu']),firstPresent(h.httt,r.httt,''),
+          v('NMua',['SDThoai','SDT','DThoai']),v('NMua',['STKNHang','STKhoan','STK']),
+          v('NMua',['TNHang','TenNHang','NganHang']),v('NMua',['MDVQHNS']),
+          v('NMua',['DChiGHang','DCGiaoHang']),v('NMua',['SoPTien','BSoXe']),
+          v('NMua',['MKHang','MaKH']),v('NMua',['CCCDan','CCCD','SoCCCD','SoDinhDanh']),
+          v('NMua',['SHChieu','SoHoChieu','HoChieu']),firstPresent(h.httt,r.httt,''),
           l.tchat||value('HHDVu',['TChat']),String(itemCode??''),
           value('HHDVu',['SLo','SoLo']),value('HHDVu',['HSDung','HanSuDung']),
           l.ten||value('HHDVu',['THHDVu']),value('HHDVu',['MBill','MaBill']),
           l.dvt||value('HHDVu',['DVTinh']),
           numeric(firstPresent(value('HHDVu',['SLuong']),l.sl)),
-          signedSource(firstPresent(l.dgia,value('HHDVu',['DGia']))),
-          numeric(firstPresent(value('HHDVu',['STCKhau']),l.ck)),
-          l.tsuat||value('HHDVu',['TSuat']),base,tax,itemTotal,
-          idx===0?amounts[2]:null,idx===0?amounts[3]:null,idx===0?amounts[4]:null,
+          signedSource(firstPresent(l.dgia,value('HHDVu',['DGia']),detailExtra(d,idx,'UnitPrice'))),
+          pre,ckPct,ck,detailPercent(firstPresent(l.tsuat,value('HHDVu',['TSuat']))),base,tax,itemTotal,
+          amounts[2],amounts[3],amounts[0],amounts[1],amounts[4],
           HDDT.TTHAI?.[r.tthai]||'',relationInfo,h.related?.gchu||'',
-          HDDT.TTXLY?.[r.ttxly]||'',idx===0?look.url:'',
-          idx===0?look.code:'',idx===0?(h.related?.gchu||xmlVal(d,'TTChung',['GChu','GhiChu'])):'',
+          HDDT.TTXLY?.[r.ttxly]||'',look.url,look.code,
+          h.related?.gchu||v('TTChung',['GChu','GhiChu']),
           [l.tsuatSuy?'Thuế suất suy từ tổng hợp':'',l.tthueTinh?'Tiền thuế ước tính':''].filter(Boolean).join('; '),
-          idx===0?xmlVal(d,'TTChung',['GChu','GhiChu']):'',
-          idx===0?amounts[0]:null,idx===0?amounts[1]:null
+          v('TTChung',['GChu','GhiChu'])
         ];
         if(values.length!==DETAIL_TEMPLATE_HEADERS.length)throw Error('Sai số cột chi tiết mẫu');
         // Invoice-level columns (Tổng tiền chiết khấu thương mại → Thông tin thêm)
@@ -380,8 +406,7 @@
       }
     }
     // Original 52-column detail template has only source-item rows.
-    return {name,template:true,columns:templateColumns(DETAIL_TEMPLATE_HEADERS,
-      DETAIL_WIDTHS,SOURCE_DETAIL_NUM,SOURCE_DETAIL_TEXT),rowFills,rows:out};
+    return {name,template:true,detailTemplate:true,columns:DETAIL_TEMPLATE_HEADERS.map((header,i)=>({header,width:DETAIL_WIDTHS[i],type:i===42||i===44?'pct':SOURCE_DETAIL_NUM.has(i)?'general':i===1?'general':'text'})),rowFills,rows:out};
   }
 
   const KXD = 'Không xác định';
@@ -1060,7 +1085,7 @@
   const buildWorkbook = (rows, details, opts) => Xlsx.buildXlsx(buildSheets(rows, details, opts));
 
   function projectDetailColumns(sheets,config){
-    if(!Array.isArray(config)||!config.length)return sheets;
+    if(!Array.isArray(config)||!config.length)config=detailDefaultColumns();
     const seen=new Set(),selected=config.filter(c=>Number.isInteger(c?.id)&&c.id>=0&&c.id<DETAIL_TEMPLATE_HEADERS.length&&!seen.has(c.id)&&seen.add(c.id));
     if(!selected.length)return sheets;
     for(const sheet of sheets){
@@ -1070,5 +1095,5 @@
     }
     return sheets;
   }
-  window.Report = { buildWorkbook, buildSheets, dateVN, isAdjusting, refKey, indexByRef,detailHeaders:()=>DETAIL_TEMPLATE_HEADERS.slice(),projectDetailColumns };
+  window.Report = { buildWorkbook, buildSheets, dateVN, isAdjusting, refKey, indexByRef,detailHeaders:()=>DETAIL_TEMPLATE_HEADERS.slice(),detailDefaultColumns,projectDetailColumns };
 })();

@@ -1,0 +1,2 @@
+# Excel detail contract — candidate
+62 full / 45 default, names and order from owner-supplied files, AW/AF onward only first row; dark #002060 white text, row state fills unchanged. Old Excel preference key retained for rollback; v2 starts at the new 45 default. Full ignores selected columns. No changes to XML retrieval, PDFs, vault, or Tendoo. Requires local syntax and workbook fixture checks, real Chrome export, and approval before deployment.

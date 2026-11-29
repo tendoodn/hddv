@@ -225,12 +225,13 @@ function setDisplayDate(from,to){ensureScope();if(!/^\d{4}-\d{2}-\d{2}$/.test(fr
 function getDisplayDate(){ensureScope();return filters.displayDate?{...filters.displayDate}:null;}
 function reset(){filters={};updateDateRangeLabel();if(activePopover?.popup.matches(':popover-open'))activePopover.popup.hidePopover();activePopover=null;for(const i of $('atLedgerHead').querySelectorAll('.at-ledger-choice-pop input'))i.checked=false;for(const b of $('atLedgerHead').querySelectorAll('.at-ledger-funnel.is-filtered'))b.classList.remove('is-filtered');for(const i of $('atLedgerHead').querySelectorAll('input[type=search]')){i.value='';if(i.parentElement.querySelector('.at-ledger-funnel'))i.hidden=true}ensureScope()}
 let excelDraft=[],excelHeaders=[],excelOwner='',excelDrag=null;
-const configKey=()=>{const id=api?.app()?.getAccount?.()?.id;return id?'autotax-excel-detail-v1:'+id:''};
+const configKey=()=>{const id=api?.app()?.getAccount?.()?.id;return id?'autotax-excel-detail-v2:'+id:''};
 function savedExcelColumns(){
  const key=configKey();if(!key)return null;
  try{return JSON.parse(localStorage.getItem(key)||'null')}catch{return null}
 }
-function defaultExcel(){return excelHeaders.map((name,id)=>({id,name}))}
+function allExcel(){return excelHeaders.map((name,id)=>({id,name}))}
+function defaultExcel(){return window.Report.detailDefaultColumns()}
 function cleanExcel(raw){const seen=new Set();return (Array.isArray(raw)?raw:defaultExcel()).filter(x=>Number.isInteger(x?.id)&&x.id>=0&&x.id<excelHeaders.length&&!seen.has(x.id)&&seen.add(x.id)).map(x=>({id:x.id,name:String(x.name||excelHeaders[x.id]).trim().slice(0,200)||excelHeaders[x.id]}))}
 function syncExcelViewport(){
  const dialog=$('atLedgerExcelDialog'),v=viewportBounds();
@@ -272,7 +273,7 @@ function drawExcel(){
 }
 function bindExcel(){
  $('atExcelSearch').addEventListener('input',drawExcel);
- $('atExcelAll').addEventListener('click',()=>{for(const x of defaultExcel())if(!excelDraft.some(y=>y.id===x.id))excelDraft.push(x);drawExcel()});
+ $('atExcelAll').addEventListener('click',()=>{for(const x of allExcel())if(!excelDraft.some(y=>y.id===x.id))excelDraft.push(x);drawExcel()});
  $('atExcelNone').addEventListener('click',()=>{excelDraft=[];drawExcel()});
  $('atExcelDefault').addEventListener('click',()=>{excelDraft=defaultExcel();drawExcel()});
  $('atExcelSelected').addEventListener('dragover',e=>e.preventDefault());$('atExcelSelected').addEventListener('drop',e=>{e.preventDefault();if(excelDrag!==null)moveExcel(excelDrag);excelDrag=null});

@@ -53,7 +53,7 @@
   // Source-template column formats: General (no forced decimals), Text for IDs,
   // and the original invoice-number masks 00000000 / 00000. Header/fills are
   // copied from the user-supplied worksheets; other sheets keep legacy styles.
-  const TEMPLATE_COLOR = {header:'FFFDE047',pink:'FFFFC7CE',green:'FFC6EFCE',yellow:'FFFEF08A'};
+  const TEMPLATE_COLOR = {header:'FFFDE047',detailHeader:'FF002060',pink:'FFFFC7CE',green:'FFC6EFCE',yellow:'FFFEF08A'};
   const templateFillStart=4+Object.keys(FILLS).length;
   const templateFillIds=Object.fromEntries(Object.keys(TEMPLATE_COLOR).map((k,i)=>[k,templateFillStart+i]));
   const TEMPLATE_STYLE=Object.create(null);
@@ -61,12 +61,14 @@
   const templateFillXml=Object.values(TEMPLATE_COLOR).map(rgb=>
     `<fill><patternFill patternType="solid"><fgColor rgb="${rgb}"/></patternFill></fill>`).join('');
   putTemplate('header',`<xf fontId="1" fillId="${templateFillIds.header}" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>`);
+  putTemplate('detailHeader',`<xf fontId="7" fillId="${templateFillIds.detailHeader}" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>`);
   for(const name of ['plain','pink','green','yellow']){
     const f=name==='plain'?'':` fillId="${templateFillIds[name]}" applyFill="1"`;
     putTemplate(name+'General',`<xf${f}/>`);
     putTemplate(name+'Text',`<xf numFmtId="49"${f} applyNumberFormat="1"/>`);
     putTemplate(name+'Invoice8',`<xf numFmtId="167"${f} applyNumberFormat="1"/>`);
     putTemplate(name+'Invoice5',`<xf numFmtId="168"${f} applyNumberFormat="1"/>`);
+    putTemplate(name+'Pct',`<xf numFmtId="169"${f} applyNumberFormat="1"/>`);
   }
   putTemplate('totalGeneral','<xf fontId="1" applyFont="1"/>');
   putTemplate('totalText','<xf fontId="1" numFmtId="49" applyFont="1" applyNumberFormat="1"/>');
@@ -76,7 +78,7 @@
     const v=descriptor?descriptor.v:entry;
     const fmt=descriptor?.fmt||type||'general';
     const category=fmt==='invoice8'?'Invoice8':fmt==='invoice5'?'Invoice5':
-      fmt==='text'?'Text':'General';
+      fmt==='text'?'Text':fmt==='pct'?'Pct':'General';
     const style=bold?TEMPLATE_STYLE[category==='Text'?'totalText':'totalGeneral']:
       TEMPLATE_STYLE[(rowFill&&templateFillIds[rowFill]?'pink green yellow'.split(' ').includes(rowFill)?rowFill:'plain':'plain')+category];
     const attr=` s="${style}"`;
@@ -88,8 +90,8 @@
   }
   const STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
-<numFmts count="5"><numFmt numFmtId="164" formatCode="#,##0.####"/><numFmt numFmtId="165" formatCode="#,##0.0"/><numFmt numFmtId="166" formatCode="#,##0.000"/><numFmt numFmtId="167" formatCode="00000000"/><numFmt numFmtId="168" formatCode="00000"/></numFmts>
-<fonts count="7"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><sz val="8"/><name val="Calibri"/></font><font><b/><sz val="8"/><name val="Calibri"/></font><font><b/><sz val="13"/><name val="Calibri"/></font><font><i/><sz val="10"/><color rgb="FF555555"/><name val="Calibri"/></font><font><u/><sz val="11"/><color rgb="FF0563C1"/><name val="Calibri"/></font></fonts>
+<numFmts count="6"><numFmt numFmtId="164" formatCode="#,##0.####"/><numFmt numFmtId="165" formatCode="#,##0.0"/><numFmt numFmtId="166" formatCode="#,##0.000"/><numFmt numFmtId="167" formatCode="00000000"/><numFmt numFmtId="168" formatCode="00000"/><numFmt numFmtId="169" formatCode="0.##%"/></numFmts>
+<fonts count="8"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><sz val="8"/><name val="Calibri"/></font><font><b/><sz val="8"/><name val="Calibri"/></font><font><b/><sz val="13"/><name val="Calibri"/></font><font><i/><sz val="10"/><color rgb="FF555555"/><name val="Calibri"/></font><font><u/><sz val="11"/><color rgb="FF0563C1"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts>
 <fills count="${4+Object.keys(FILLS).length+Object.keys(TEMPLATE_COLOR).length}"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE6F0FA"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFCCFFCC"/></patternFill></fill>${Object.values(FILLS).map((c)=>`<fill><patternFill patternType="solid"><fgColor rgb="${c}"/></patternFill></fill>`).join('')}${templateFillXml}</fills>
 <borders count="2"><border/><border><left style="thin"/><right style="thin"/><top style="thin"/><bottom style="thin"/><diagonal/></border></borders>
 <cellStyleXfs count="1"><xf/></cellStyleXfs>
@@ -114,9 +116,9 @@
     return `<c r="${ref}" t="inlineStr"${bold ? ' s="4"' : ''}><is><t xml:space="preserve">${esc(v)}</t></is></c>`;
   }
 
-  function sheetXml({ columns, rows, totalRow, boldRows, template, rowFills }) {
+  function sheetXml({ columns, rows, totalRow, boldRows, template, rowFills  , detailTemplate}) {
     const cols = columns.map((c, i) => `<col min="${i + 1}" max="${i + 1}" width="${c.width || 14}" customWidth="1"/>`).join('');
-    const head = `<row r="1">${columns.map((c, i) => `<c r="${colName(i)}1" t="inlineStr" s="${template?TEMPLATE_STYLE.header:1}"><is><t>${esc(c.header)}</t></is></c>`).join('')}</row>`;
+    const head = `<row r="1">${columns.map((c, i) => `<c r="${colName(i)}1" t="inlineStr" s="${detailTemplate?TEMPLATE_STYLE.detailHeader:template?TEMPLATE_STYLE.header:1}"><is><t>${esc(c.header)}</t></is></c>`).join('')}</row>`;
     const body = rows.map((r, ri) => {
       const n = ri + 2, bold = (totalRow && ri === rows.length - 1) || !!boldRows?.has(ri);
       return `<row r="${n}">${r.map((v, ci) => template?

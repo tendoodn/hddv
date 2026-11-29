@@ -1194,16 +1194,15 @@ test('production Cloud XML allows fixed Add-on origin, preserves bearer and Work
  assert.ok(calls[0].url.includes('/production/v1/xml'));
 });
 
-// 29/11 owner: XML retrieval is Tax-first like the Add-on QA13 while Cloud is
-// repaired. A Cloud account must still download and read XML from Tax, and a
-// broken Cloud must never be contacted first or stop the run.
+// 29/11 owner: XML order is device -> Cloud -> Tax. A broken Cloud falls back
+// to Tax (never stops the run) and a verified device original is not refetched.
 for (const flow of ['primeInvoiceXml', 'loadDetails']) {
   const run = (f, options) => flow === 'primeInvoiceXml'
     ? f.api.primeInvoiceXml([row], scope, options) : f.api.loadDetails([row]);
-  test(`${flow} Tax-first: Cloud account downloads XML from Tax and saves it on the device`, async () => {
+  test(`${flow} Tax-first: a failing Cloud falls back to Tax and saves XML on the device`, async () => {
     const f = fixture({cloudFirstOrder: false, source: 'cloud', respond: () => new Response(null, {status: 503})});
     await run(f);
-    assert.deepEqual(f.calls, ['Tax']);
+    assert.deepEqual(f.calls, ['GET', 'Tax']);
     assert.equal(f.saved.length, 1);
     assert.deepEqual(f.saved[0].detail.xml, original);
   });
@@ -1219,3 +1218,11 @@ test('loadDetails Tax-first: without a Tax session the Cloud copy is still reada
   await f.api.loadDetails([row]);
   assert.deepEqual(f.calls.filter(c => c === 'Tax'), []);
 });
+for (const flow of ['primeInvoiceXml']) {
+  test(`${flow} device->Cloud->Tax: a Cloud hit is used without a Tax request`, async () => {
+    const f = fixture({cloudFirstOrder: false, source: 'cloud'});
+    await (flow === 'primeInvoiceXml' ? f.api.primeInvoiceXml([row], scope) : f.api.loadDetails([row]));
+    assert.deepEqual(f.calls, ['GET']);
+    assert.deepEqual(f.saved[0].detail.xml, original);
+  });
+}

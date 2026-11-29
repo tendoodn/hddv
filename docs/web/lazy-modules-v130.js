@@ -49,16 +49,16 @@ function load(name){
 let common=null,pdf=null;
 async function ensureCommon(){
  if(!common)common=(async()=>{
-  await load('xlsx.js?v=20261123-excel-r63-3');
+  await load('xlsx.js?v=20261129-excel62');
   await load('workbook-fast-v120.js?v=20261123-excel-r63-3');
-  await load('report.js?v=20261129-once1');
+  await load('report.js?v=20261129-excel62');
   await load('export-zip.js?v=20261120-symbol-zeros-21');
  })().catch(error=>{common=null;throw error});
  return common;
 }
 async function ensureExport(kind){
  if(kind==='stock'){
-  await load('xlsx.js?v=20261123-excel-r63-3');
+  await load('xlsx.js?v=20261129-excel62');
   await load('export-zip.js?v=20261120-symbol-zeros-21');
   return;
  }

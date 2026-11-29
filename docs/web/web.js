@@ -603,8 +603,10 @@ async function refreshAccountCore(epoch){
    previewMerged.set(mst,{...original,...sharedRow,source:'share',mst,
     mst_allowed:sharedRow.shared_readonly===true||original.mst_allowed===true});
   }
-  // Render MST picker immediately, independently from package/entitlement UI.
-  await window.GdtVault?.setUser(account.id,[...previewMerged.values()],selectedMode);
+  // Only authoritative profile snapshots may remove cached credentials.
+  if(profiles.error||sharedRows.error||!Array.isArray(profiles.data)||!Array.isArray(sharedRows.data)){show('Đang đồng bộ lại hồ sơ MST.');return;}
+  // Successful entitlement path renders the picker once, after mode is known.
+  if(ent.error)await window.GdtVault?.setUser(account.id,[...previewMerged.values()],selectedMode);
   if(epoch!==accountRefreshEpoch||account?.id!==requestedUserId)return;
 
   if(ent.error){
@@ -2060,6 +2062,7 @@ function init(){
   if(!document.hidden)void refreshVisibleProfiles()
  });
  window.addEventListener('focus',()=>void refreshVisibleProfiles());
+ window.addEventListener('online',()=>{if(!busy&&!document.hidden)void refreshAccount()});
  setInterval(()=>{if(account?.id&&!document.hidden)void refreshVisibleProfiles()},profileRefreshInterval);
  $('changeOutputFolderWeb').addEventListener('click',async()=>{
   try{show('Đã chọn thư mục '+await AutoTaxDownloadFolder.change(),true)}

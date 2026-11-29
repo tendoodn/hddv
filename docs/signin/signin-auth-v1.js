@@ -16,7 +16,7 @@
  const allowedEmail=v=>/^[^@\s]+@(gmail\.com)$/i.test(v);
  const redirectTo=location.origin+'/signin/';
  const recovery=location.hash.includes('type=recovery')||new URLSearchParams(location.search).get('type')==='recovery';
- const manualRecovery=new URLSearchParams(location.search).get('manual')==='1';
+ const manualRecovery=new URLSearchParams(location.search).get('otp_reset')==='done'||new URLSearchParams(location.search).get('reset')==='done';
  let passwordRecovery=recovery,loginPending=false,signupPending=false,resetTimeout=null;
  let activeScreen='webLoginForm';
  function errorText(err){return authFlow.message(err)}
@@ -147,7 +147,7 @@
  });
  $('webLoginForm')?.addEventListener('submit',async event=>{
   event.preventDefault();
-  if(loginPending)return;loginPending=true;
+  if(loginPending)return;loginPending=true;window.__autotaxLoginBusy=true;
   const name=$('webLoginEmail').value.trim().toLowerCase(),pass=$('webLoginPassword').value;
   const btn=$('webLoginSubmit'),old=btn.textContent;
   btn.disabled=true;btn.textContent='Đang đăng nhập…';
@@ -162,19 +162,24 @@
    const session=login.data?.session;
    if(!session?.user?.id)throw Error('Không nhận được phiên đăng nhập hợp lệ.');
    saveEmail(session.user.email||name);
-   message('webLoginStatus','Đang mở kho mật khẩu MST…');
-   try{
-    if(!window.AutoTaxSharedMstVault?.unlockForLogin)throw Error('Thiếu mô-đun kho MST.');
-    await window.AutoTaxSharedMstVault.unlockForLogin(client,session,pass);
-   }catch(error){console.warn('Kho MST chưa mở khóa:',error.message);}
    window.AutoTaxAuthBridgeExplicitLogin?.(session);
+   // Auth is complete. Give only read-only vault preparation a short window.
+   // Existing device keys stay in IndexedDB. Never persist the typed password.
+   let vaultTimer;
+   try{
+    await Promise.race([
+     Promise.resolve().then(()=>window.AutoTaxSharedMstVault?.unlockForLogin(client,session,pass,{deferRekey:true})),
+     new Promise(resolve=>{vaultTimer=setTimeout(resolve,4000)})
+    ]);
+   }catch(error){console.warn('Kho MST sẽ mở riêng khi cần:',error.message);}
+   finally{clearTimeout(vaultTimer);}
    $('webLoginPassword').value='';
    proceed();
   }catch(e){
    const detail=errorText(e);
    message('webLoginStatus',detail,true);
    $('webLoginResend').hidden=!/chưa được xác minh/i.test(detail);
-  }finally{loginPending=false;btn.disabled=false;btn.textContent=old}
+  }finally{loginPending=false;window.__autotaxLoginBusy=false;btn.disabled=false;btn.textContent=old}
  });
  $('webSignupForm')?.addEventListener('submit',async event=>{
   event.preventDefault();
@@ -253,14 +258,23 @@
   finally{btn.disabled=false}
  });
  client.auth.onAuthStateChange((event,session)=>{
-  queueMicrotask(()=>{
+  setTimeout(()=>{
    if(event==='PASSWORD_RECOVERY'){passwordRecovery=true;resetView();return}
    if(event==='SIGNED_IN'&&session?.user&&!loginPending&&!signupPending&&!passwordRecovery&&!manualRecovery)proceed();
   });
  });
  loginView();
- client.auth.getSession().then(({data,error})=>{
-  if(error){message('webLoginStatus','Không khôi phục được phiên đăng nhập. Bạn có thể đăng nhập lại.',true);return}
-  if(data?.session?.user&&!loginPending&&!signupPending)displaySession(data.session.user);
- }).catch(()=>message('webLoginStatus','Không thể kiểm tra phiên đăng nhập. Vui lòng thử lại.',true));
+ let restoreFlight=null;
+ function restoreSavedSession(){
+  if(restoreFlight||!(!loginPending&&!signupPending)||passwordRecovery||manualRecovery)return;
+  restoreFlight=client.auth.getSession().then(({data,error})=>{
+   if(error)return;
+   if(data?.session?.user&&(!loginPending&&!signupPending))displaySession(data.session.user);
+  }).catch(()=>{}).finally(()=>{restoreFlight=null});
+ }
+ window.addEventListener('online',restoreSavedSession);
+ window.addEventListener('pageshow',restoreSavedSession);
+ // Recovery links still go through their dedicated flow.
+ if(passwordRecovery)client.auth.getSession().then(({data})=>{if(data?.session?.user)displaySession(data.session.user)}).catch(()=>{});
+ else restoreSavedSession();
 })();

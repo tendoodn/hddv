@@ -209,7 +209,7 @@ window.addEventListener('message',event=>{
  });
 });
 client.auth.onAuthStateChange((event,session)=>{
- queueMicrotask(()=>{
+ setTimeout(()=>{
   if(event==='INITIAL_SESSION'){lastObservedToken=session?.access_token||'';return}
   if(applying)return;
   if(['SIGNED_IN','TOKEN_REFRESHED','USER_UPDATED'].includes(event)&&session){

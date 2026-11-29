@@ -20,6 +20,7 @@
    r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('keys'))r.result.createObjectStore('keys')};
    r.onsuccess=()=>resolve(r.result);
    r.onerror=()=>reject(r.error||Error('Không mở được bộ nhớ khóa đồng bộ.'));
+   r.onblocked=()=>reject(Error('Kho khóa đang bận.'));
   }).catch(e=>{opening=null;throw e});
   return opening;
  }
@@ -114,7 +115,7 @@
   if(!key)throw Error('Kho đồng bộ chưa mở khóa. Hãy đăng nhập AutoTax bằng email và mật khẩu của tài khoản này một lần.');
   return key;
  }
- async function unlock(user,password){
+ async function unlock(user,password,{deferRekey=false}={}){
   if(!/^[0-9a-f-]{36}$/i.test(user)||typeof password!=='string'||!password)throw Error('Tài khoản không hợp lệ.');
   const ctx=await context();
   if(ctx.userId!==user)throw Error('Bạn đang đăng nhập tài khoản khác.');
@@ -127,6 +128,7 @@
     if(cached){
      try{
       await uncrypt(cached,rows[0]);
+      if(deferRekey)return {unlocked:true,needsRekey:true};
       // The user has successfully logged in with a newer AutoTax password,
       // but this device still holds the previous non-exportable vault key.
       // Automatically rewrap cloud records with the new account password.
@@ -185,13 +187,13 @@
   invalidateRowCache();
   return true;
  }
- async function unlockForLogin(client,session,password){
+ async function unlockForLogin(client,session,password,{deferRekey=false}={}){
   if(!session?.user?.id||session.user.app_metadata?.autotax_force_password_change===true)return false;
   setAuthProvider(async()=>{
    const {data}=await client.auth.getSession();
    return {userId:data?.session?.user?.id,token:data?.session?.access_token};
   });
-  const result=await unlock(session.user.id,password);
+  const result=await unlock(session.user.id,password,{deferRekey});
   if(!result?.unlocked||result.needsRekey)throw Error('Kho mật khẩu MST cần được khôi phục trên thiết bị cũ.');
   document.dispatchEvent(new CustomEvent('autotax-vault-unlocked',{detail:{userId:session.user.id}}));
   return true;

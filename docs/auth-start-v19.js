@@ -8,7 +8,7 @@
  if(!workspace&&!signin)return;
  const tokenKey='sb-lggtdlxztweyyzdcjkbg-auth-token';
  const bridgeFence='autotax_web_logout_fence_v12415';
- const base=pathname.startsWith('/lite/')?'/lite/':'/';
+ const base=pathname.startsWith('/lite')?'/lite/':'/';
  const params=new URLSearchParams(location.search);
  const allowedPanels=new Set(['account','team','inbox','plans','mst','feedback','pricing','profile']);
  const panel=allowedPanels.has(params.get('panel'))?params.get('panel'):'';
@@ -29,31 +29,25 @@
   let cachedToken=false;
   try{cachedToken=!!localStorage.getItem(tokenKey)}catch{}
   if(!cachedToken){signIn();return}
-  // A cached token never grants access. On slow/offline startup keep the gate
-  // closed, but provide recovery instead of an automatic redirect/login loop.
-  let timer;
+  // Never authorize a cached identity. Only the SDK session releases the gate.
+  // Show a small neutral startup state, not a failure screen or timed logout.
   const recoveryId='atWorkspaceSessionRecovery';
-  function clearRecovery(){clearTimeout(timer);timer=null;document.getElementById(recoveryId)?.remove()}
+  function clearRecovery(){document.getElementById(recoveryId)?.remove()}
   function showRecovery(){
-   if(!document.documentElement.classList.contains('autotax-auth-gated')||!document.body)return;
-   if(document.getElementById(recoveryId))return;
+   if(!document.documentElement.classList.contains('autotax-auth-gated')||!document.body||document.getElementById(recoveryId))return;
    const box=document.createElement('section');box.id=recoveryId;box.setAttribute('role','status');
-   box.style.cssText='position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px;padding:24px;background:#f5f7fa;color:#19232d;text-align:center;font:16px system-ui';
-   const title=document.createElement('strong');title.textContent='Chưa kết nối được AutoTax';
-   const info=document.createElement('p');info.textContent='Kiểm tra mạng rồi thử lại. Dữ liệu hóa đơn và phiên lưu trên thiết bị không bị xóa.';
-   const retry=document.createElement('button');retry.type='button';retry.textContent='Thử lại';retry.addEventListener('click',()=>location.reload());
-   const login=document.createElement('button');login.type='button';login.textContent='Mở trang đăng nhập';login.addEventListener('click',()=>signIn(true));
-   box.append(title,info,retry,login);document.body.append(box);
+   box.style.cssText='position:fixed;inset:0;z-index:2147483000;display:grid;place-content:center;justify-items:center;gap:12px;padding:24px;background:var(--at-bg,#f5f7fa);color:var(--at-ink,#19232d);text-align:center;font:15px system-ui';
+   const brand=document.createElement('strong');brand.textContent='AutoTax';
+   const title=document.createElement('span');title.textContent='Đang khôi phục phiên…';
+   const retry=document.createElement('button');retry.type='button';retry.textContent='Tải lại';retry.hidden=true;
+   retry.addEventListener('click',()=>location.reload());
+   box.append(brand,title,retry);document.body.append(box);
+   setTimeout(()=>{if(box.isConnected)retry.hidden=false},12000);
   }
-  function checkGate(){
-   if(!document.documentElement.classList.contains('autotax-auth-gated')){clearRecovery();return}
-   if(!timer)timer=setTimeout(()=>{timer=null;showRecovery()},10000);
-  }
-  const watch=new MutationObserver(checkGate);
-  watch.observe(document.documentElement,{attributes:true,attributeFilter:['class']});
-  document.addEventListener('DOMContentLoaded',checkGate,{once:true});
+  const checkGate=()=>{if(document.documentElement.classList.contains('autotax-auth-gated'))showRecovery();else clearRecovery()};
+  new MutationObserver(checkGate).observe(document.documentElement,{attributes:true,attributeFilter:['class']});
+  if(document.body)checkGate();else document.addEventListener('DOMContentLoaded',checkGate,{once:true});
   window.addEventListener('pageshow',checkGate);
-  checkGate();
  }
  function resetLocalSession(){
   for(const store of [localStorage,sessionStorage]){

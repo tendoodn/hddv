@@ -24,8 +24,8 @@ function authStartup({path='/',token='',grace=0,manual=false}={}){
  getElementById:k=>elements[k]};
  let redirected='';
  const location={pathname:path,search:manual?'?manual=1':'',origin:'https://tracuuhoadon.top',replace:u=>redirected=u};
- const context={document,location,window:{confirm:()=>true},localStorage:storage,
-  sessionStorage:storage,URL,URLSearchParams,Date,setTimeout:(fn,delay)=>timers.push({fn,delay})};
+ const context={document,location,window:{confirm:()=>true,addEventListener:()=>{}},localStorage:storage,
+  sessionStorage:storage,URL,URLSearchParams,Date,MutationObserver:class{observe(){}},setTimeout:(fn,delay)=>timers.push({fn,delay})};
  vm.runInNewContext(auth,context);
  return {entries,timers,links,elements,get redirected(){return redirected}};
 }
@@ -41,14 +41,13 @@ test('guest without cached session goes straight to sign-in, no full-page gate',
 test('cached session still requires real Supabase confirmation',()=>{
  const e=authStartup({token:'unverified-token'});
  assert.equal(e.redirected,'');
- assert.equal(e.timers[0].delay,7000);
- e.timers[0].fn();
- assert.match(e.redirected,/\/signin\/\?next=%2F&manual=1/);
+ assert.equal(e.timers.length,0);
+ assert.equal(e.redirected,'');
  assert.match(root,/web\/account-modal\.js/);
 });
 test('fresh login gets extra time rather than an immediate redirect loop',()=>{
  const e=authStartup({token:'new-session',grace:Date.now()});
- assert.equal(e.timers[0].delay,16000);
+ assert.equal(e.redirected,'');
  assert.match(read('signin/signin-auth-v1.js'),/autotax_auth_login_grace_v19/);
 });
 test('session reset only happens after explicit confirmation and preserves invoice cache',()=>{

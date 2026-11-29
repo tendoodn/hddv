@@ -15,6 +15,30 @@ const isUploadedAvatar=value=>/^data:image\/jpeg;base64,/.test(value||'');
 const allowedEmail=v=>/^[^@\s]+@(gmail\.com)$/i.test(v);
 let account=null,recovery=false,resetCloseTimer=null,avatar=defaultAvatar();
 let loginSubmitting=false,logoutSubmitting=false;
+let restoreFlight=null,restoreRetry=null,restoreAttempt=0;
+function scheduleRestore(){
+ if(restoreRetry||account||logoutSubmitting||loginSubmitting)return;
+ restoreRetry=setTimeout(()=>{restoreRetry=null;void restoreSession()},Math.min(15000,1000*2**Math.min(restoreAttempt++,4)));
+}
+function restoreSession(){
+ if(restoreFlight)return restoreFlight;
+ if(logoutSubmitting||loginSubmitting)return Promise.resolve();
+ restoreFlight=Promise.resolve(window.AutoTaxAuthBridgeReady).catch(()=>{}).then(()=>client.auth.getSession()).then(({data,error})=>{
+  if(error){console.warn('Chưa xác minh được phiên AutoTax:',error.message);scheduleRestore();return;}
+  if(logoutSubmitting||loginSubmitting)return;
+  if(data?.session?.user?.id){restoreAttempt=0;clearTimeout(restoreRetry);restoreRetry=null;sync(data.session.user);if(window.__autotaxRecoveryFromUrl){recovery=true;$('webNewPasswordTitle').textContent='Đặt mật khẩu mới';if(!$('webNewPasswordDialog').open)open('webNewPasswordDialog');}return;}
+  if(account)return; // a newer auth event won the race
+  if(navigator.onLine===false){scheduleRestore();return;}
+  window.__autotaxLoginRedirecting=true;
+  const next=location.pathname.startsWith('/lite')?'/lite/':'/';
+  const params=new URLSearchParams({next});
+  if(new URLSearchParams(location.search).get('type')==='recovery')params.set('type','recovery');
+  location.replace('/signin/?'+params+location.hash);
+ }).catch(()=>scheduleRestore()).finally(()=>{restoreFlight=null});
+ return restoreFlight;
+}
+window.addEventListener('online',()=>{if(!account)void restoreSession()});
+window.addEventListener('pageshow',()=>{if(!account)void restoreSession()});
 let usernameOwner='',usernameCache='',usernameRequest=null;
 async function loadProfileUsername(user){
  const field=$('webProfileUsername');
@@ -56,27 +80,14 @@ function update(){
  // Root and Lite are authenticated workspaces: no login form is displayed here.
  // Do not redirect during INITIAL_SESSION/token refresh or while the Add-on bridge
  // is restoring a valid session. Confirm the final browser session first.
- if(!signedIn&&!logoutSubmitting&&!loginSubmitting&&!window.__autotaxLoginRedirecting&&!window.__autotaxGuestCheckPending){
-  window.__autotaxGuestCheckPending=true;
-  Promise.resolve(window.AutoTaxAuthBridgeReady).catch(()=>{}).then(()=>client.auth.getSession())
-   .then(({data,error})=>{
-    if(error||account||data?.session?.user?.id||loginSubmitting||logoutSubmitting)return;
-    window.__autotaxLoginRedirecting=true;
-    const next=location.pathname.startsWith('/lite')?'/lite/':'/';
-    const params=new URLSearchParams({next});
-    const recovery=new URLSearchParams(location.search);
-    if(recovery.get('type')==='recovery')params.set('type','recovery');
-    location.replace('/signin/?'+params+location.hash);
-   }).catch(err=>console.warn('Chưa thể kiểm tra phiên AutoTax:',err?.message||err))
-   .finally(()=>{window.__autotaxGuestCheckPending=false});
- }
+ if(!signedIn&&!logoutSubmitting&&!loginSubmitting&&!window.__autotaxLoginRedirecting)void restoreSession();
  const login=$('webLoginDialog');
  if(login){
   const anotherAuthDialog=dialogs.slice(1).some(id=>$(id)?.open);
   if(!signedIn&&!login.open&&!anotherAuthDialog)login.show();
   else if(signedIn&&login.open)login.close();
  }
- if(signedIn)saveEmail(account.email||'');
+ if(signedIn){saveEmail(account.email||'');clearTimeout(restoreRetry);restoreRetry=null;restoreAttempt=0;}
  document.dispatchEvent(new Event('autotax-sidebar-profile-changed'));
 }
 function sync(user){
@@ -344,7 +355,7 @@ $('webNewPasswordForm').addEventListener('submit',async e=>{
  finally{btn.disabled=false}
 });
 client.auth.onAuthStateChange((event,session)=>{
- queueMicrotask(()=>{
+ setTimeout(()=>{
   const previousUserId=account?.id||null;
   const nextUserId=session?.user?.id||null;
   // Initial session restoration can finish after a fresh login. Ignore a
@@ -368,17 +379,5 @@ client.auth.onAuthStateChange((event,session)=>{
      .catch(error=>console.warn('Không đồng bộ được phiên AutoTax:',error.message||error));
  });
 });
-client.auth.getSession().then(({data:{session},error})=>{
- if(error){console.warn('Chưa xác minh được phiên AutoTax:',error.message);return;}
- // The startup getSession() promise may resolve after signInWithPassword().
- // Never replace a newer authenticated user with that older null snapshot.
- if((loginSubmitting||account?.id)&&!session?.user?.id)return;
- account=session?.user||null;update();
- if(window.__autotaxRecoveryFromUrl&&account){
-  recovery=true;$('webNewPasswordTitle').textContent='Đặt mật khẩu mới';open('webNewPasswordDialog');
- }else if(account?.app_metadata?.autotax_force_password_change&&!recovery){
-  $('webNewPasswordTitle').textContent='Đổi mật khẩu sau khi Admin cấp lại';
-  open('webNewPasswordDialog');
- }
-}).catch(()=>{});
+void restoreSession();
 })();

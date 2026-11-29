@@ -231,8 +231,7 @@ html:not(.autotax-auth-gated) .stock-actions button.outline {
   border:1px solid #526586!important;
   border-radius:10px!important;
 }
-html:not(.autotax-auth-gated) .table-detail-btn:hover,
-html:not(.autotax-auth-gated) .result-page-nav button:hover:not(:disabled) { background:#3b4e6e!important; }
+html:not(.autotax-auth-gated) .table-detail-btn:hover { background:#3b4e6e!important; }
 html:not(.autotax-auth-gated) :is(.invoice-detail-dialog,.stock-map-dialog,.k-warning-dialog) {
   background:#151e31;
   color:#eef3ff;

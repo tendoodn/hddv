@@ -527,9 +527,20 @@ async function listSavedPeriod(scope,{from,to,kinds,mode='mst',onPartial=null}={
  };
  partial(true);
  await readScopeXmlRows(db,scope,row=>{
-  if(byKey.size>=MAX_SEARCH_ROWS||!wanted.includes(row.kind))return;
+  if(!wanted.includes(row.kind))return;
   const day=savedRowDay(row);if(!day||day<from||day>to)return;
-  const key=savedRowKey(row);if(byKey.has(key)){delete byKey.get(key).xmlMissing;delete byKey.get(key).xmlFailure;return;}
+  const key=savedRowKey(row);if(byKey.has(key)){
+   const listed=byKey.get(key),placeholder=listed.cloudPlaceholder||listed.taxPlaceholder;
+   for(const field of ['nbten','nmten','tdlap','signedDay','tgtcthue','tgtthue','tgtttbso','tthai']){
+    const value=row[field];
+    if(value!==undefined&&value!==null&&value!==''&&(typeof value!=='number'||Number.isFinite(value))&&
+       ((placeholder&&field!=='tthai')||listed[field]===undefined||listed[field]===null||listed[field]===''))listed[field]=value;
+   }
+   if(placeholder&&!row.nbten)listed.nbten=listed.sellerName||'';
+   listed.savedSource=row.savedSource;
+   delete listed.cloudPlaceholder;delete listed.taxPlaceholder;delete listed.sellerName;delete listed.xmlMissing;delete listed.xmlFailure;return;
+  }
+  if(byKey.size>=MAX_SEARCH_ROWS)return;
   const listed=known.get(key);
   // Keep the XML identity/date; take list-only fields (status, processing) from any saved list.
   const merged=listed?{...listed,...row,tthai:(listed.tthai===''||listed.tthai==null)?row.tthai:listed.tthai,ttxly:listed.ttxly,nbten:row.nbten||listed.nbten,

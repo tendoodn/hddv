@@ -110,7 +110,7 @@ function invoiceCalendarDay(value){
  m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:$|\s|T)/.exec(raw);
  return m?parseVnDate(m[1].padStart(2,'0')+'/'+m[2].padStart(2,'0')+'/'+m[3]):'';
 }
-const invoiceIssueDay=row=>invoiceCalendarDay(details.get(idOf(row))?.head?.nlap)||invoiceCalendarDay(row?.issueDay)||invoiceCalendarDay(row?.tdlap)||invoiceCalendarDay(row?.nlap);
+const invoiceIssueDay=row=>invoiceCalendarDay(details.get(idOf(row))?.head?.nlap)||invoiceCalendarDay(row?.issueDay)||invoiceCalendarDay(row?.tdlap)||invoiceCalendarDay(row?.nlap)||invoiceCalendarDay(row?.catalogDay);
 const invoiceSignedDay=row=>{const head=details.get(idOf(row))?.head;return invoiceCalendarDay(head?.seller?.time)||invoiceCalendarDay(head?.signatureTime)||invoiceCalendarDay(row?.signedDay)||invoiceCalendarDay(row?.nky);};
 function invoiceRange(items,dayOf){
  if(!items.length)return null;
@@ -1034,6 +1034,26 @@ async function search(e,{forceXml=false}={}){
  }
 }
 const pendingDetails=new Map();
+// Promote an already-authorized placeholder only after the original XML has
+// been read and matched. This is display-only: no new lookup, write or quota.
+function hydrateVerifiedRow(scope,row,d){
+ if(!row||(!row.cloudPlaceholder&&!row.taxPlaceholder&&!row.xmlMissing&&!row.xmlFailure)||
+    !validOriginalXml(d)||!window.AutoTaxManualXml?.matches(scope,row,d.head))return false;
+ const h=d.head;
+ const seller=String(h.nbten||row.sellerName||'').trim();
+ if(seller)row.nbten=seller;
+ else if(row.cloudPlaceholder||row.taxPlaceholder)row.nbten='';
+ for(const field of ['nmten','dvtte','tgia','tgtcthue','tgtthue','tgtttbso']){
+  const v=h[field];if(v!==undefined&&v!==null&&v!==''&&(typeof v!=='number'||Number.isFinite(v)))row[field]=v;
+ }
+ const issued=invoiceCalendarDay(h.nlap),signed=invoiceCalendarDay(h.seller?.time)||invoiceCalendarDay(h.signatureTime);
+ if(issued){row.issueDay=issued;row.tdlap=h.nlap;}
+ if(signed)row.signedDay=signed;
+ if((row.tthai==null||row.tthai==='')&&Number.isInteger(d.cloudMeta?.taxStatus))row.tthai=d.cloudMeta.taxStatus;
+ if(d.diagnostics?.xml==='cloud_restored')row.savedSource='cloud';
+ delete row.cloudPlaceholder;delete row.taxPlaceholder;delete row.xmlMissing;delete row.xmlFailure;delete row.sellerName;
+ return true;
+}
 // 29/11 (owner): XML order is device store -> Cloud -> Tax portal, like the
 // Add-on. An invoice whose verified original is already on the device is never
 // fetched again ("bỏ qua HĐ không gắn tag đỏ"). Any Cloud failure falls back to
@@ -1201,24 +1221,33 @@ async function addTaxPlaceholders(scope,{from,to,kinds},current){
  if(!result?.rows||!current())return;
  if(!result.stopped&&result.listComplete===true&&!result.skipped?.length)
   lastQuickScan={key:savedPeriodKey(scope,from,to,kinds),forms:JSON.stringify([...forms].sort()),at:Date.now(),rows:result.rows};
- const have=new Set(rows.map(cache.savedRowKey)),added=[];
+ const have=new Map(rows.map(r=>[cache.savedRowKey(r),r])),added=[];let updated=false;
  for(const row of result.rows){
-  const key=cache.savedRowKey(row);if(have.has(key))continue;have.add(key);
+  const key=cache.savedRowKey(row),existing=have.get(key);
+  if(existing){
+   if(existing.cloudPlaceholder){
+    if(String(row.nbten||'').trim())existing.sellerName=String(row.nbten).trim();
+    for(const field of QUICK_LIST_FIELDS)if(row[field]!==undefined&&row[field]!==null&&row[field]!=='')existing[field]=row[field];
+    updated=true;
+   }
+   continue;
+  }
   // Owner 28/11: quick-scan row = symbol + number + seller name + warning.
   const item={taxPlaceholder:true,cloudPlaceholder:true,nbten:TAX_UNSYNCED,sellerName:String(row.nbten||'').trim()};
   for(const field of PLACEHOLDER_FIELDS)if(row[field]!==undefined)item[field]=row[field];
   // Owner 29/11: the quick list already carries date, status and amounts (no XML
   // needed) — show them. Anything that would need the XML stays "—".
   for(const field of QUICK_LIST_FIELDS)if(row[field]!==undefined&&row[field]!==null&&row[field]!=='')item[field]=row[field];
-  added.push(item);
+  added.push(item);have.set(key,item);
  }
  window.AutoTaxSavedPeriodTiming={...(window.AutoTaxSavedPeriodTiming||{}),taxScanMs:Math.round(performance.now()-started),
   taxListed:result.rows.length,taxNew:added.length,taxPartial:!!result.stopped||!result.listComplete};
  if(!current())return;
  taxScanNote={key:scope.userId+'|'+mst,count:added.length};renderCloudRestoreStatus(scope);
- if(!added.length)return;
+ if(!added.length&&!updated)return;
  rows=[...rows,...added];
  if(window.WebResults?.finish)window.WebResults.finish(rows,[]);else renderResults(rows,[]);
+ if(!added.length)return;
  show('Hóa đơn đã lưu: '+(rows.length-added.length)+' hóa đơn. Cổng Thuế có thêm '+added.length+
   ' hóa đơn mới chưa đồng bộ (chỉ hiện ký hiệu, số). Bấm Tra cứu để tải chi tiết.'+
   (result.stopped||!result.listComplete?' Danh sách quét nhanh có thể chưa đủ.':''),true);
@@ -1652,12 +1681,15 @@ async function loadDetails(scopeRows=rows,{quiet=false,retryIncomplete=false,inc
  // Wait for each invoice detail and its cache write before advancing.
  await worker();
  if(!current())return new Map();
- if(queue.length)document.dispatchEvent(new CustomEvent('autotax-invoice-detail-changed'));
- const good=new Map();
+ const good=new Map();let rowMetadataChanged=false;
  for(const row of scopeRows){
   const result=details.get(idOf(row));
-  if(result&&!result.cachedOnly&&(!result.error||includeErrors)&&(!requireXml||validOriginalXml(result)))good.set(row.key,result);
+  if(result&&!result.cachedOnly&&(!result.error||includeErrors)&&(!requireXml||validOriginalXml(result))){
+   good.set(row.key,result);
+   if(hydrateVerifiedRow(scope,row,result))rowMetadataChanged=true;
+  }
  }
+ if(queue.length||rowMetadataChanged)document.dispatchEvent(new CustomEvent('autotax-invoice-detail-changed',{detail:{rowMetadataChanged}}));
  return good;
 }
 
@@ -1953,8 +1985,12 @@ window.WebInvoiceApp={
     (validOriginalXml(cachedDetail)&&!prioritizesCloudXml(scope))||Number(row.ttxly)===6)){
    const memory=details.get(idOf(row));
    if(needsOriginalEnrichment(cachedDetail)&&validOriginalXml(memory)&&!needsOriginalEnrichment(memory)&&
-      window.AutoTaxManualXml?.equalBytes(cachedDetail.xml,memory.xml))return memory;
+      window.AutoTaxManualXml?.equalBytes(cachedDetail.xml,memory.xml)){
+    if(hydrateVerifiedRow(scope,row,memory))document.dispatchEvent(new CustomEvent('autotax-invoice-detail-changed',{detail:{rowMetadataChanged:true}}));
+    return memory;
+   }
    details.set(idOf(row),cachedDetail);
+   if(hydrateVerifiedRow(scope,row,cachedDetail))document.dispatchEvent(new CustomEvent('autotax-invoice-detail-changed',{detail:{rowMetadataChanged:true}}));
    if(!needsOriginalEnrichment(cachedDetail))return cachedDetail;
   }
   const existing=details.get(idOf(row));

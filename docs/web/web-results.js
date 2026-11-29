@@ -253,7 +253,7 @@ function renderVisible(){
   checkbox.dataset.key=keyOf(r);checkbox.checked=checked.has(keyOf(r));
   checkbox.setAttribute('aria-label','Chọn hóa đơn '+(r.shdon||''));
   choice.append(checkbox);tr.append(choice);
-  const partner=r.nbten||r.nbmst||'—'; // This column is explicitly the seller, including outbound invoices.
+  const partner=(r.cloudPlaceholder&&r.sellerName)||r.nbten||r.nbmst||'—'; // This column is explicitly the seller, including outbound invoices.
   const d=displayIssueDay(r);
   const values=[r.kind==='purchase'?'Mua vào':'Bán ra',d,
    [r.khhdon,r.shdon].filter(Boolean).join(' / '),partner||'—',
@@ -700,7 +700,11 @@ function init(){
   const menu=$('atLedgerActions');if(menu)menu.open=false;
   try{await app().resyncInvoices(syncRows());}catch(error){app()?.show(error.message||String(error));}
  });
- document.addEventListener('autotax-invoice-detail-changed',()=>{if(!window.AutoTaxInvoiceLedger&&!$('results').hidden)renderVisible();});
+ document.addEventListener('autotax-invoice-detail-changed',event=>{
+  if($('results').hidden)return;
+  if(event.detail?.rowMetadataChanged){const st=totals(dataset);$('purchaseTotal').textContent=money(st.buy);$('totalVat').textContent=money(st.vat);$('salesTotal').textContent=money(st.sold);if(!window.AutoTaxLite)kAlert(st,false);}
+  if(!window.AutoTaxInvoiceLedger)renderVisible();
+ });
  $('resultPageSize')?.addEventListener('change',event=>{
   const next=Number(event.target.value);
   resultPageSize=RESULT_PAGE_SIZES.has(next)?next:10;

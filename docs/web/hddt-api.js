@@ -630,10 +630,27 @@
     if(b[0]===0xff&&b[1]===0xfe)charset='utf-16le';
     else if(b[0]===0xfe&&b[1]===0xff)charset='utf-16be';
     else{
-      const header=new TextDecoder('ascii').decode(b.subarray(0,180));
-      const declared=/^\s*<\?xml[^>]*encoding=["']([^"']+)["']/i.exec(header)?.[1];
-      if(declared&&/^(?:utf-8|utf8|utf-16(?:le|be)?|windows-1258|iso-8859-1)$/i.test(declared))
-        charset=declared.replace(/^utf8$/i,'utf-8');
+      // UTF-16 without a BOM has interleaved zero bytes. Detect the opening
+      // XML markup before reading its encoding declaration as ASCII. Scan
+      // only a bounded prefix of XML whitespace; do not mutate the source.
+      const startsUtf16=(little)=>{
+        const limit=Math.min(b.length-1,512);
+        const unit=i=>little?(b[i]|(b[i+1]<<8)):((b[i]<<8)|b[i+1]);
+        for(let i=0;i<limit;i+=2){
+          const c=unit(i);
+          if(c===9||c===10||c===13||c===32)continue;
+          return c===60&&i+3<b.length&&unit(i+2)!==0;
+        }
+        return false;
+      };
+      if(startsUtf16(true))charset='utf-16le';
+      else if(startsUtf16(false))charset='utf-16be';
+      else{
+        const header=new TextDecoder('ascii').decode(b.subarray(0,180));
+        const declared=/^\s*<\?xml[^>]*encoding=["']([^"']+)["']/i.exec(header)?.[1];
+        if(declared&&/^(?:utf-8|utf8|utf-16(?:le|be)?|windows-1258|iso-8859-1)$/i.test(declared))
+          charset=declared.replace(/^utf8$/i,'utf-8');
+      }
     }
     try{return new TextDecoder(charset).decode(b)}
     catch{return new TextDecoder('utf-8').decode(b)}
@@ -658,7 +675,10 @@
       const groups=new Map();
       for(const child of children){
         const name=child.nodeName||child.localName;
-        const next=(groups.get(name)||0)+1;groups.set(name,next);
+        // Consumers match by local name, regardless of namespace prefix.
+        // Keep the qualified path but count siblings in their original order.
+        const group=child.localName||name;
+        const next=(groups.get(group)||0)+1;groups.set(group,next);
         walk(child,path+' / '+name+'['+next+']');
       }
     };

@@ -4,7 +4,7 @@
   "web": {
     "docs/web/report.js": "66665f2c7daf19690a3b3335038f3d49ed1addf5",
     "docs/web/pdf.js": "08b9041feab2696ad00af5a0b27d2fe5ad5fc7b3",
-    "docs/web/hddt-api.js": "476863982444094d66dce97fb653abe8df9fc6b7",
+    "docs/web/hddt-api.js": "26b0e1412a4d310aecad7e88f7f4190fcec6c51c",
     "docs/web/xlsx.js": "b50698c6a0eeb144596ebce181b76a9b59828cda",
     "docs/web/zip.js": "0cc0ac1fd49623f2f30fe89a7646224a4b2d327a",
     "docs/xml-columns-v128.js": "397e9188ab560a7536fc53697193dc13d3a8aac3",
@@ -134,6 +134,6 @@
     "official/web/fonts/pdf-italic.ttf": "e9b4eb2a4f090ab2c1d19864c652280770866fd2",
     "official/web/pdf.js": "6f5413cba668d3fb85b2c0ba3f209f58ee70214e",
     "official/web/report.js": "4951edd0998ec891843bcbc4f641f5efca494df1",
-    "official/web/hddt-api.js": "9fdc12be825394edbf507c2023c1c8f8ea8a9bbf"
+    "official/web/hddt-api.js": "58b700e2e356641c723c355093908f2f8f69a845"
   }
 }

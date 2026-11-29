@@ -8,15 +8,15 @@
 :where(html[data-at-theme="dark"] body.at-autotax-hover,#at-mini-menu[data-at-theme="dark"],#at-mini-pdf[data-at-theme="dark"]){--at-menu-hover-bg:var(--at-query-bg,var(--at-bg,#1f2229))}
 :where(body.at-autotax-hover) :is(.at-ledger-menu,.at-ledger-choice-pop,.at-side-submenu) :is(button,label,a,.at-ledger-choice),:where(#at-mini-menu) label{border-radius:var(--at-hover-radius)!important}
 @media (hover:hover) and (pointer:fine){
- :is(body.at-autotax-hover,#at-mini-menu,#at-mini-pdf) :is(button:not(:disabled):not(#atSidebarEdgeToggle):not(#atSidebarToggle):not(#atLedgerDateRange),summary:not(#stockExport>summary),a.web-dialog-button,a.outline,.exports a,#atQueryKind,#atSidebar .at-side-nav a,.at-ledger-menu label,.at-ledger-choice,#at-mini-menu label){
+ :is(body.at-autotax-hover,#at-mini-menu,#at-mini-pdf) :is(button:not(:disabled):not(#atSidebarEdgeToggle):not(#atSidebarToggle),summary:not(#stockExport>summary),a.web-dialog-button,a.outline,.exports a,#atQueryKind,#atSidebar .at-side-nav a,.at-ledger-menu label,.at-ledger-choice,#at-mini-menu label){
   transition:transform .16s ease,box-shadow .16s ease,filter .16s ease,background-color .16s ease,border-color .16s ease!important;
  }
- :is(body.at-autotax-hover,#at-mini-menu,#at-mini-pdf) :is(button:not(:disabled):not(#atSidebarEdgeToggle):not(#atSidebarToggle):not(#atLedgerDateRange),summary:not(#stockExport>summary),a.web-dialog-button,a.outline,.exports a,#atQueryKind,#atSidebar .at-side-nav a,.at-ledger-menu label,.at-ledger-choice):not([aria-disabled="true"]):not(:has(input:disabled)):hover,
+ :is(body.at-autotax-hover,#at-mini-menu,#at-mini-pdf) :is(button:not(:disabled):not(#atSidebarEdgeToggle):not(#atSidebarToggle),summary:not(#stockExport>summary),a.web-dialog-button,a.outline,.exports a,#atQueryKind,#atSidebar .at-side-nav a,.at-ledger-menu label,.at-ledger-choice):not([aria-disabled="true"]):not(:has(input:disabled)):hover,
  #at-mini-menu label:not(:has(input:disabled)):hover{
   transform:translateY(var(--at-hover-lift))!important;box-shadow:var(--at-hover-shadow)!important;outline:1px solid var(--at-hover-line)!important;outline-offset:0!important;filter:brightness(1.04);
  }
  /* Menu rows and their higher-specificity ledger styles share this same lift. */
- body.at-autotax-hover #results :is(.at-ledger-toolbar,.at-ledger-choice-pop,.at-ledger-menu) :is(button:not(:disabled),summary,label):not(#atLedgerDateRange):not(#stockExport>summary):not(:has(input:disabled)):hover{
+ body.at-autotax-hover #results :is(.at-ledger-toolbar,.at-ledger-choice-pop,.at-ledger-menu) :is(button:not(:disabled),summary,label):not(#stockExport>summary):not(:has(input:disabled)):hover{
   transform:translateY(var(--at-hover-lift))!important;box-shadow:var(--at-hover-shadow)!important;outline:1px solid var(--at-hover-line)!important;outline-offset:0!important;
  }
  body.at-autotax-hover #results :is(.at-ledger-menu,.at-ledger-choice-pop) :is(button:not(:disabled),label):not(:has(input:disabled)):hover{background:var(--at-menu-hover-bg)!important;border-radius:var(--at-hover-radius)!important;position:relative;z-index:2}
@@ -26,7 +26,7 @@
  }
  body.at-autotax-hover #resultPageNav :is(#resultPagePrev,#resultPageNext,#clearLocalInvoiceHistory):not(:disabled):hover{position:relative;z-index:2;background:var(--at-raised)!important;color:var(--at-ink)!important;border-color:var(--at-border)!important;filter:none!important}
  body.at-autotax-hover #atSidebar .at-side-nav :is(button:not(:disabled),summary,a):hover{position:relative;z-index:501!important;transform:translateY(var(--at-hover-lift))!important;box-shadow:var(--at-hover-shadow)!important;outline:1px solid var(--at-hover-line)!important}
- :is(body.at-autotax-hover,#at-mini-menu,#at-mini-pdf) :is(button,summary,a,label):not(#stockExport>summary):not(#atLedgerDateRange):active:not(:disabled){transform:translateY(0)!important;box-shadow:none!important}
+ :is(body.at-autotax-hover,#at-mini-menu,#at-mini-pdf) :is(button,summary,a,label):not(#stockExport>summary):active:not(:disabled){transform:translateY(0)!important;box-shadow:none!important}
  body.at-autotax-hover #searchBtn:hover:not(:disabled){background:#16a34a!important;border-color:#22c55e!important;color:#fff!important;filter:none!important}
 }
 @supports (appearance:base-select){

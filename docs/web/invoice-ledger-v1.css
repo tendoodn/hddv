@@ -128,8 +128,8 @@ body.autotax-web-main #results .invoice-stats .k-ratio-card .k-ratio-heading>spa
 body.autotax-web-main #results .invoice-stats .k-ratio-card .at-k-options{grid-column:2;grid-row:1/3}
 body.autotax-web-main #results .invoice-stats .k-ratio-card>strong{grid-column:1;grid-row:2;align-self:start!important}
 #results .at-ledger-date-display{display:flex;align-items:center;gap:6px;min-width:0;flex-wrap:wrap}
-#results #atLedgerDateRange{min-height:34px;font-size:12px;padding:6px 9px;background:var(--ledger-action)!important;color:var(--ledger-action-ink)!important;-webkit-text-fill-color:var(--ledger-action-ink)!important;box-shadow:none!important;transform:none!important;filter:none!important;transition:none!important}
-#results #atLedgerDateRange:hover{background:var(--ledger-action)!important;box-shadow:none!important;transform:none!important;filter:none!important;outline:none!important}
+#results #atLedgerDateLabel{font-size:12px;font-weight:600;color:var(--ledger-ink);white-space:nowrap}
+#results #atLedgerDateRange{min-height:34px;font-size:12px;padding:6px 9px}
 #results #atLedgerDateRange:focus-visible{outline:2px solid var(--ledger-action-ink)!important;outline-offset:2px}
 @media(max-width:1023px),(pointer:coarse){
  body.autotax-web-main #results .invoice-stats strong{font-size:clamp(20.16px,5.76vw,25.92px)!important;line-height:1.2!important}

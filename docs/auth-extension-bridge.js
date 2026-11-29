@@ -165,36 +165,38 @@ const selectedWebMst=()=>normalizeMst(document.getElementById('mstFree')?.value|
  document.getElementById('mst')?.value||'');
 let pendingMst=null;
 function sendWebMst(user,mst,at=Math.max(Date.now(),mstAt(user)+1)){
- if(!user||!validMst(mst))return;
+ if(!user||!validMst(mst)||logoutFenced())return;
  setMstAt(user,at);
  post('mst-push',{userId:user,mst,syncedAt:at});
 }
 function applyPendingMst(userId){
  const item=pendingMst;
  if(!item||item.userId!==userId)return;
- const localAt=mstAt(userId),current=selectedWebMst();
- if(item.syncedAt>localAt){
-  setMstAt(userId,item.syncedAt);
-  document.dispatchEvent(new CustomEvent('autotax-sync-selected-mst',{detail:item}));
- }else if(validMst(current)&&localAt>item.syncedAt){
-  sendWebMst(userId,current);
- }
  pendingMst=null;
+ if(logoutFenced()||window.GdtVault?.getOwner?.()!==userId)return;
+ const localAt=mstAt(userId),current=selectedWebMst();
+ // Only explicit local selection creates a revision. Never echo an older
+ // snapshot with a fresh timestamp; another tab may have advanced localAt.
+ if(item.syncedAt<localAt)return;
+ if(item.syncedAt>localAt)setMstAt(userId,item.syncedAt);
+ if(current!==item.mst)document.dispatchEvent(new CustomEvent('autotax-sync-selected-mst',{detail:item}));
 }
 document.addEventListener('autotax-web-user-ready',event=>{
- if(event.detail?.userId)applyPendingMst(event.detail.userId);
+ const userId=event.detail?.userId;
+ if(!userId||(pendingMst&&pendingMst.userId!==userId))pendingMst=null;
+ if(userId)applyPendingMst(userId);
 });
 document.addEventListener('autotax-web-mst-selected',event=>{
  const {userId,mst}=event.detail||{};
- if(userId&&validMst(mst))sendWebMst(userId,mst);
+ if(userId&&validMst(mst)&&window.GdtVault?.getOwner?.()===userId)sendWebMst(userId,mst);
 });
 async function receiveMstState(msg){
- const mst=normalizeMst(msg.mst),userId=String(msg.userId||'');
- if(!validMst(mst)||!/^[0-9a-f-]{36}$/i.test(userId))return;
+ const mst=normalizeMst(msg.mst),userId=String(msg.userId||''),syncedAt=Number(msg.syncedAt);
+ if(!validMst(mst)||!/^[0-9a-f-]{36}$/i.test(userId)||!Number.isSafeInteger(syncedAt)||syncedAt<=0||logoutFenced())return;
  const {data:{session}}=await client.auth.getSession();
- if(session?.user?.id!==userId)return;
- pendingMst={userId,mst,syncedAt:Number(msg.syncedAt)||0};
- // The vault also checks its owner ID; replay after the account picker loads.
+ if(session?.user?.id!==userId||logoutFenced()||syncedAt<mstAt(userId))return;
+ if(pendingMst?.userId===userId&&pendingMst.syncedAt>syncedAt)return;
+ pendingMst={userId,mst,syncedAt};
  if(window.GdtVault?.getOwner?.()===userId)applyPendingMst(userId);
 }
 window.addEventListener('message',event=>{

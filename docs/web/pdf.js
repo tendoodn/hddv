@@ -654,7 +654,7 @@
     doc.pages.forEach((ops, i) => {
       doc.ops = ops;
       // Một cảnh báo duy nhất ở đầu mỗi trang PDF dựng; màu đỏ và in đậm toàn bộ câu.
-      doc.text(X0, BOTTOM - 9, 'Bản thể hiện dựng từ dữ liệu trên hoadondientu.gdt.gov.vn – không phải bản PDF gốc của nhà cung cấp hóa đơn điện tử', { size: 7.3, bold: true, color: RED, w: CW, align: 'center' });
+      doc.text(X0, BOTTOM - 4, 'Bản thể hiện dựng từ dữ liệu trên hoadondientu.gdt.gov.vn – không phải bản PDF gốc của nhà cung cấp hóa đơn điện tử', { size: 7.3, bold: true, color: RED, w: CW, align: 'center' });
       // Outer black page frame removed. Original table rows/columns remain untouched.
       doc.line(M, BOTTOM + 4, W - M, BOTTOM + 4, LIGHT, 0.4);
       if (look) doc.para(X0, BOTTOM + 8, look, CW - 60, { size: 7.5, color: MUTED });

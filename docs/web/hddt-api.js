@@ -699,9 +699,11 @@
     const lines = byName(doc, 'HHDVu').map((h) => {
       const tc = t(h, 'TChat'), thtien = signed(tc, num(t(h, 'ThTien'))), tsuat = t(h, 'TSuat'), r = rateOf(tsuat);
       const tinh = r !== null && thtien !== null ? Math.round(thtien * r) : null;
-      // Có phần mềm ghi VATAmount = 0 cho dòng 8% (trường để trống) → coi như không ghi khi tự tính ra khác 0
-      let ghi = signed(tc, extra(h, /^(VATAmount|TThue|TienThue)$/i));
-      if (ghi === 0 && tinh) ghi = null;
+      // Keep explicit line tax (including zero); only estimate when absent.
+      // Invoice-level totals remain independent, never allocated to this row.
+      const directTax = ['TThue', 'VATAmount', 'TienThue'].map(tag=>num(t(h,tag))).find(n=>n!==null&&Number.isFinite(n));
+      const recordedTax = directTax ?? extra(h, /^(VATAmount|TThue|TienThue)$/i);
+      const ghi = signed(tc, Number.isFinite(recordedTax)?recordedTax:null);
       return { tchat: TCHAT[tc] || tc, ma: productCodeOf(h), ten: t(h, 'THHDVu'), dvt: t(h, 'DVTinh'),
         sl: num(t(h, 'SLuong')), dgia: signed(tc, num(t(h, 'DGia'))), ck: num(t(h, 'STCKhau')), thtien, tsuat,
         tthue: ghi ?? tinh, tthueTinh: ghi === null && tinh !== null };

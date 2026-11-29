@@ -1,0 +1,139 @@
+{
+  "web_baseline": "be9b605866eb186c1609b94dc211bd840b5abf1b",
+  "addon_baseline": "50ecd6040856ac5797adfb44d7029f7d19617838",
+  "web": {
+    "docs/web/report.js": "66665f2c7daf19690a3b3335038f3d49ed1addf5",
+    "docs/web/pdf.js": "08b9041feab2696ad00af5a0b27d2fe5ad5fc7b3",
+    "docs/web/hddt-api.js": "476863982444094d66dce97fb653abe8df9fc6b7",
+    "docs/web/xlsx.js": "b50698c6a0eeb144596ebce181b76a9b59828cda",
+    "docs/web/zip.js": "0cc0ac1fd49623f2f30fe89a7646224a4b2d327a",
+    "docs/xml-columns-v128.js": "397e9188ab560a7536fc53697193dc13d3a8aac3",
+    "docs/xml-columns-v129.js": "01afff1183963325b706152b167f718d7e3e3208",
+    "docs/web/fonts/pdf-regular.ttf": "c4d20ad39ed642a3bde0d05aa3f36e441e759775",
+    "docs/web/fonts/pdf-bold.ttf": "94a5d32e7c107cdf9c26219b659ff2285d30d490",
+    "docs/web/fonts/pdf-italic.ttf": "e9b4eb2a4f090ab2c1d19864c652280770866fd2"
+  },
+  "addon": {
+    "official/web/report.js": "b8c0f7f172ceea6766011017d1d508837e8d4e8d",
+    "official/web/pdf.js": "6f5413cba668d3fb85b2c0ba3f209f58ee70214e",
+    "official/web/hddt-api.js": "4e912ef556bbcb09d2a511d638653b187fe4e26e",
+    "official/web/xlsx.js": "b50698c6a0eeb144596ebce181b76a9b59828cda",
+    "official/web/zip.js": "0cc0ac1fd49623f2f30fe89a7646224a4b2d327a",
+    "official/xml-columns-v128.js": "397e9188ab560a7536fc53697193dc13d3a8aac3",
+    "official/xml-columns-v129.js": "01afff1183963325b706152b167f718d7e3e3208",
+    "official/web/fonts/pdf-regular.ttf": "c4d20ad39ed642a3bde0d05aa3f36e441e759775",
+    "official/web/fonts/pdf-bold.ttf": "94a5d32e7c107cdf9c26219b659ff2285d30d490",
+    "official/web/fonts/pdf-italic.ttf": "e9b4eb2a4f090ab2c1d19864c652280770866fd2"
+  },
+  "copies": {
+    "official/web/xlsx.js": "docs/web/xlsx.js",
+    "official/web/zip.js": "docs/web/zip.js",
+    "official/xml-columns-v128.js": "docs/xml-columns-v128.js",
+    "official/xml-columns-v129.js": "docs/xml-columns-v129.js",
+    "official/web/fonts/pdf-regular.ttf": "docs/web/fonts/pdf-regular.ttf",
+    "official/web/fonts/pdf-bold.ttf": "docs/web/fonts/pdf-bold.ttf",
+    "official/web/fonts/pdf-italic.ttf": "docs/web/fonts/pdf-italic.ttf"
+  },
+  "pdf_adapter": [
+    {
+      "start": 0,
+      "end": 118,
+      "old_sha256": "72753cde716f22edb2acae8617a8982581adff8c22fd9f588c099469ceab6347",
+      "addon": "// AutoTax Web PDF renderer adapter: same Web production renderer; fonts loaded from Chrome Extension bundled assets only.\n"
+    },
+    {
+      "start": 212965,
+      "end": 212967,
+      "old_sha256": "75a11da44c802486bc6f65640aa48a730f0f684c5c07a42ba3cd1735eb3fb070",
+      "addon": ""
+    },
+    {
+      "start": 217522,
+      "end": 217844,
+      "old_sha256": "018545a402994927e9c3fd23d9ffcfc6af792672cf8db930067ac04f44303dbc",
+      "addon": "    const fontUrl = chrome.runtime.getURL('web/fonts/pdf-' + n + '.ttf');\n    const res = await fetch(fontUrl, { cache: 'force-cache' });\n"
+    },
+    {
+      "start": 236645,
+      "end": 236730,
+      "old_sha256": "a3fa77d512d40fb73653a0be848c97bffc7ca4845e15bb04ed59ae96400946fe",
+      "addon": "      chu: v(tt, 'TgTTTBChu'), ttcktmai: nz(v(tt, 'TTCKTMai')),\n"
+    },
+    {
+      "start": 237309,
+      "end": 237385,
+      "old_sha256": "0accd1328fd03895bc33947864984968380244c30ef11dbf1f4a28f9008077bf",
+      "addon": "      chu: d.tgtttbchu || '', ttcktmai: nz(d.ttcktmai),\n"
+    },
+    {
+      "start": 238014,
+      "end": 239590,
+      "old_sha256": "0ccff73f68ad0040e06b1252b80dcd47de50151bd067cd898d159fe5557671bf",
+      "addon": ""
+    },
+    {
+      "start": 269781,
+      "end": 269821,
+      "old_sha256": "318faddedcc11403cf794ecc14131bf1386019549a776f0d30521eb60730c0ec",
+      "addon": "    if(lookup.referenceLayout===true){\n"
+    },
+    {
+      "start": 281326,
+      "end": 281326,
+      "old_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "addon": "    const rates = (x.rates.length ? x.rates : row.rates || []).filter((r) => r.thtien || r.tthue);\n"
+    },
+    {
+      "start": 281516,
+      "end": 281516,
+      "old_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "addon": "    // Mỗi dòng: [nhãn, tiền trước thuế, tiền thuế, tiền sau thuế, in đậm].\n    const sums = [];\n    const L = (vn, en, bold) => [{ t: vn + ' ', bold }, { t: '(' + en + ')', italic: true }, { t: ':', bold }];\n    if (vatColumns) {\n      for (const r of rates) {\n        const before = Number(r.thtien), vat = Number(r.tthue || 0);\n        sums.push([L('Tổng tiền chịu thuế suất ' + r.tsuat, 'Amount at VAT rate ' + r.tsuat),\n          fmt(r.thtien, 2), fmt(r.tthue, 2),\n          Number.isFinite(before) && Number.isFinite(vat) ? fmt(before + vat, 2) : '']);\n      }\n      if (has(cthue) || has(thue) || has(tong))\n        sums.push([L('Tổng cộng tiền thanh toán', 'Total payment', true),\n          fmt(cthue, 2), fmt(thue, 2), fmt(tong, 2), true]);\n    } else {\n      // Mẫu hóa đơn bán hàng/MTT không tự chèn hàng thuế GTGT.\n      if (has(tong))\n        sums.push([L('Cộng tiền hàng hóa, dịch vụ', 'Goods and services total', true),\n          fmt(tong, 2), '', '', true]);\n    }\n"
+    },
+    {
+      "start": 281584,
+      "end": 281584,
+      "old_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "addon": "    const wordsLines = chu ? doc.wrap(chu, CW - 200, 9.5, 1) : [];\n    const sumH = sums.length * 16 + (chu ? wordsLines.length * 12.5 + 6 : 0);\n"
+    },
+    {
+      "start": 281607,
+      "end": 285647,
+      "old_sha256": "7b5e60b95d8cf201c2c55fbb5b2a18cc241b3aa01babff9fa5ec67617e0f0ca4",
+      "addon": "\n    // Dòng trống cho kín khung như bản giấy (chỉ khi còn chỗ cho phần tổng + chữ ký trên cùng trang)\n    for (let k = 0; k < 10 && doc.y + 15 + sumH + signH <= BOTTOM; k++) bodyRow([], 15);\n    if (doc.y + sumH + signH > BOTTOM) { doc.line(X0, doc.y, X0 + CW, doc.y); newPage(); }\n    doc.line(X0, doc.y, X0 + CW, doc.y);\n    const amtX = colX[5], amtW = cols[5][2];\n    for (const [label, a, t, payment, bold] of sums) {\n      doc.rect(X0, doc.y, CW, 16);\n      doc.runs(X0 + 4, doc.y + 4, label, { size: vatColumns ? 8.6 : 9.5 });\n      doc.line(amtX, doc.y, amtX, doc.y + 16);\n      doc.text(amtX + 3, doc.y + 4, a, { size: 9, bold, w: amtW - 6, align: 'right' });\n      if (vatColumns) {\n        const vatX = colX[7], grossX = colX[8];\n        doc.line(vatX, doc.y, vatX, doc.y + 16);\n        doc.line(grossX, doc.y, grossX, doc.y + 16);\n        doc.text(vatX + 2, doc.y + 4, t || '', { size: 8.6, bold, w: cols[7][2] - 4, align: 'right' });\n        doc.text(grossX + 2, doc.y + 4, payment || '', { size: 8.6, bold, w: cols[8][2] - 4, align: 'right' });\n"
+    },
+    {
+      "start": 285655,
+      "end": 285970,
+      "old_sha256": "b5eae6db415f9f02f10c4821f6aa4049de22eae21137760c1ee36e147217b651",
+      "addon": "      doc.y += 16;\n    }\n    if (chu) {\n      const rh = wordsLines.length * 12.5 + 6;\n      doc.rect(X0, doc.y, CW, rh);\n      const moneyLabel=vatColumns?[{t:'Tổng số tiền viết bằng chữ'}]:[{t:'Số tiền viết bằng chữ'}];\n      const lw=doc.runs(X0+4,doc.y+4,[...moneyLabel,{t:': '}],{size:9.5});\n      wordsLines.forEach((t, k) => doc.text(X0 + 4 + lw, doc.y + 4 + k * 12.5, t, { size: 9.5, bold: true, italic: false }));\n      doc.y += rh;\n"
+    },
+    {
+      "start": 286852,
+      "end": 286940,
+      "old_sha256": "cd8ce9c9d90f0970ee9c2a859740e90290685f406040944ab5d500998f00fd74",
+      "addon": "    // Tick graphic is always shown; it is not a cryptographic verification result.\n"
+    },
+    {
+      "start": 288872,
+      "end": 289086,
+      "old_sha256": "b455f8ddc95d109ae90a922e50f5c8cd23b4b2326e57934f355945fd3817b285",
+      "addon": "      doc.text(X0, BOTTOM - 9, 'Bản thể hiện dựng từ dữ liệu trên hoadondientu.gdt.gov.vn – không phải bản PDF gốc của nhà cung cấp hóa đơn điện tử', { size: 7.3, bold: true, color: RED, w: CW, align: 'center' });\n"
+    }
+  ],
+  "xml_boundaries": [
+    "  // Dòng hàng hóa chuẩn hóa từ XML (HHDVu) hoặc JSON detail (hdhhdvu).\n",
+    "  const MAX_TAX_ARCHIVE_BYTES = 24 * 1024 * 1024;\n"
+  ],
+  "generated": {
+    "official/web/xlsx.js": "b50698c6a0eeb144596ebce181b76a9b59828cda",
+    "official/web/zip.js": "0cc0ac1fd49623f2f30fe89a7646224a4b2d327a",
+    "official/xml-columns-v128.js": "397e9188ab560a7536fc53697193dc13d3a8aac3",
+    "official/xml-columns-v129.js": "01afff1183963325b706152b167f718d7e3e3208",
+    "official/web/fonts/pdf-regular.ttf": "c4d20ad39ed642a3bde0d05aa3f36e441e759775",
+    "official/web/fonts/pdf-bold.ttf": "94a5d32e7c107cdf9c26219b659ff2285d30d490",
+    "official/web/fonts/pdf-italic.ttf": "e9b4eb2a4f090ab2c1d19864c652280770866fd2",
+    "official/web/pdf.js": "6f5413cba668d3fb85b2c0ba3f209f58ee70214e",
+    "official/web/report.js": "4951edd0998ec891843bcbc4f641f5efca494df1",
+    "official/web/hddt-api.js": "9fdc12be825394edbf507c2023c1c8f8ea8a9bbf"
+  }
+}

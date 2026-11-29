@@ -179,13 +179,14 @@
     let order=0;
     for(const [path,value] of Object.entries(fields)){
       const bits=path.replace(/\s+/g,'').replace(/\[\d+\]/g,'')
-        .toLowerCase().split('/').filter(Boolean);
+        .toLowerCase().split('/').map(part=>part.replace(/^[\w.-]+:/,'')).filter(Boolean);
       if(!bits.length){order++;continue;}
       const leaf=bits[bits.length-1],entry={order:order++,value};
       put('|'+leaf+'|*',entry);
       for(const sec of new Set(bits))put(sec+'|'+leaf+'|*',entry);
       if(bits.includes('hhdvu')){
-        const match=/HHDVu\[(\d+)\]/i.exec(path);
+        // Match the exact item segment, never the containing DSHHDVu list.
+        const match=/(?:^|\/)\s*(?:[\w.-]+:)?HHDVu\[(\d+)\](?=\s*(?:\/|$))/i.exec(path);
         if(match)put('hhdvu|'+leaf+'|'+match[1],entry);
       }
     }

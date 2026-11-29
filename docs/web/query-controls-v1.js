@@ -449,10 +449,9 @@ function init(){
  if($('atMstQuick')){
   $('atMstQuickOpen').addEventListener('click',()=>void openQuick());
   // Account-wide Cloud usage (all personal MSTs with an active Cloud right).
-  $('atCloudUsageOpen')?.addEventListener('click',async()=>{
+  $('atCloudUsageOpen')?.addEventListener('click',()=>{
    const msts=profiles().filter(p=>!borrowed(p)).map(p=>p.mst);
-   await window.AutoTaxCloudStatus?.request?.(msts);
-   window.AutoTaxCloudXml?.openUsage?.(msts.filter(mst=>window.AutoTaxCloudStatus?.peek?.(mst)?.state==='active'));
+   window.AutoTaxCloudXml?.openUsage?.(msts);
   });
   $('atMstQuickClose').addEventListener('click',()=>{if(!quickBusy)$('atMstQuick').close()});
   $('atMstQuickTemplate').addEventListener('click',downloadQuickTemplate);

@@ -361,63 +361,75 @@
     return usageQueue;
   }
   let usageRequest = 0;
-  // openUsage() = current MST; openUsage(msts) = whole account (owner 28/11/2026: Cloud is per account).
+  // Cloud is billed per account. Only the account summary belongs in this dialog.
+  function cloudExpiryLabel(statuses) {
+    const dates = [...new Set(statuses.filter(s => s?.state === 'active' && Number.isSafeInteger(s.expiresAt) && s.expiresAt > 0).map(s => s.expiresAt))];
+    if (dates.length !== 1) return 'Thời hạn gói Cloud: Chưa xác minh';
+    return 'Thời hạn gói Cloud: đến ' + new Intl.DateTimeFormat('vi-VN', {
+      day:'2-digit', month:'2-digit', year:'numeric', timeZone:'Asia/Ho_Chi_Minh'
+    }).format(dates[0]);
+  }
   function openUsage(msts) {
     const app = window.WebInvoiceApp;
     const dialog = document.getElementById('autotaxCloudUsageDialog');
-    if (!app?.getCloudScope || !dialog?.showModal) return false;
+    if (!app?.getCloudScope || !dialog?.showModal || !Array.isArray(msts)) return false;
     const scope = app.getCloudScope();
     if (!scope) return false;
-    const account = Array.isArray(msts);
-    const list = account ? [...new Set(msts)].filter(mst => mstPattern.test(mst)) : [scope.mst];
-    const mstLabel = document.getElementById('autotaxCloudUsageMst');
+    const list = [...new Set(msts)].filter(mst => mstPattern.test(mst));
+    const accountLabel = document.getElementById('autotaxCloudUsageAccount');
+    const expiry = document.getElementById('autotaxCloudUsageExpiry');
     const meter = document.getElementById('autotaxCloudUsageMeter');
     const status = document.getElementById('autotaxCloudUsageStatus');
-    const rowsBox = document.getElementById('autotaxCloudUsageRows');
     const requestId = ++usageRequest;
     meter.hidden = true;
-    if (rowsBox) { rowsBox.replaceChildren(); rowsBox.hidden = !account; }
-    mstLabel.textContent = account ? 'Tài khoản · ' + list.length + ' MST có Cloud' : (scope.mst ? 'MST ' + scope.mst : '');
-    status.textContent = !scope.userId ? 'Đăng nhập để xem dung lượng Cloud.' :
-      list.length ? 'Đang kiểm tra dung lượng…' : 'Chưa có MST nào đang dùng Cloud.';
+    accountLabel.textContent = 'Tài khoản';
+    expiry.textContent = 'Thời hạn gói Cloud: Chưa xác minh';
+    status.textContent = !scope.userId ? 'Đăng nhập để xem dung lượng Cloud.' : 'Đang kiểm tra dung lượng…';
     if (!dialog.open) dialog.showModal();
-    if (!scope.userId || !list.length) return true;
-    const current = () => dialog.open && requestId === usageRequest && app.getCloudScope()?.userId === scope.userId &&
-      (account || app.getCloudScope()?.mst === scope.mst);
+    if (!scope.userId) return true;
+    const current = () => dialog.open && requestId === usageRequest && app.getCloudScope()?.userId === scope.userId;
     void (async () => {
-      const results = [];
-      for (const mst of list) {
+      // Resolve all personal MSTs in bounded chunks; no shared MST storage is counted.
+      const resolver = window.AutoTaxCloudStatus;
+      for (let i=0;i<list.length;i+=10) {
         if (!current()) return;
-        try {
-          const data = peekUsage(mst) || await usage({userId: scope.userId, mst}, current, appSession);
-          usageCache.set(usageKey(scope.userId, mst), {at: Date.now(), data});
-          results.push({mst, data});
-        } catch (cause) {
-          results.push({mst, error: cause?.xmlState ? cause.message : 'Chưa đọc được'});
-        }
+        const chunk=list.slice(i,i+10);
+        await resolver?.request?.(chunk);
+        if (!current()) return;
+        // Another request may have been in flight when this popup was opened.
+        if (chunk.some(mst => !resolver?.peek?.(mst))) await resolver?.request?.(chunk);
       }
       if (!current()) return;
-      const ok = results.filter(r => r.data);
-      if (!ok.length) { status.textContent = results[0]?.error || 'Chưa đọc được dung lượng Cloud. Vui lòng thử lại.'; return; }
-      const used = ok.reduce((n, r) => n + r.data.allocatedBytes, 0);
-      // Package size: the storage limit the Worker reports (1 GB today; larger plans later).
-      const limit = Math.max(...ok.map(r => r.data.limitBytes));
-      if (limit > 0) { meter.max = limit; meter.value = Math.min(used, limit); meter.hidden = false; }
-      status.textContent = (account ? 'Tổng đã dùng ' : 'Đã dùng ') + formatBytes(used) + ' / ' + formatBytes(limit) +
-        ' (gói Cloud)' + (used >= limit * 0.9 ? ' · Dung lượng gần đầy.' : '');
-      if (account && rowsBox) {
-        for (const r of results) {
-          const line = document.createElement('div');
-          line.className = 'at-cloud-usage-row';
-          const id = document.createElement('span'), value = document.createElement('span');
-          id.textContent = r.mst;
-          value.textContent = r.data ? formatBytes(r.data.allocatedBytes) : r.error;
-          line.append(id, value);
-          rowsBox.append(line);
-        }
+      const statuses=list.map(mst => ({mst, value:resolver?.peek?.(mst)}));
+      const active=statuses.filter(x=>x.value?.state==='active');
+      expiry.textContent=cloudExpiryLabel(active.map(x=>x.value));
+      accountLabel.textContent='Tài khoản · '+active.length+' MST có Cloud';
+      const unresolved=statuses.some(x=>!x.value || x.value.state==='unknown');
+      if (!active.length) {
+        status.textContent=unresolved?'Chưa xác minh được quyền Cloud. Vui lòng thử lại.':'Chưa có MST nào đang dùng Cloud.';
+        return;
+      }
+      let used=0,limit=0,failed=0;
+      for (const {mst} of active) {
+        if (!current()) return;
+        try {
+          const data=peekUsage(mst)||await usage({userId:scope.userId,mst},current,appSession);
+          if (!current()) return;
+          usageCache.set(usageKey(scope.userId,mst),{at:Date.now(),data});
+          used+=data.allocatedBytes;
+          limit=Math.max(limit,data.limitBytes);
+        } catch {failed++;}
+      }
+      if (!current()) return;
+      if (failed || unresolved) {
+        status.textContent=failed===active.length?'Chưa đọc được dung lượng Cloud. Vui lòng thử lại.':'Chưa đủ dữ liệu để xác định tổng dung lượng. Vui lòng thử lại.';
+      } else {
+        if (limit>0) {meter.max=limit;meter.value=Math.min(used,limit);meter.hidden=false;}
+        status.textContent='Tổng đã dùng '+formatBytes(used)+' / '+formatBytes(limit)+' (gói Cloud)'+
+          (limit>0&&used>=limit*.9?' · Dung lượng gần đầy.':'');
       }
       document.dispatchEvent(new CustomEvent('autotax-cloud-status'));
-    })();
+    })().catch(()=>{if(current())status.textContent='Chưa đọc được dung lượng Cloud. Vui lòng thử lại.';});
     return true;
   }
   const identity = (scope, row) => JSON.stringify(invoiceKey(row, scope.mst));

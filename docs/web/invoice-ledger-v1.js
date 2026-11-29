@@ -295,9 +295,6 @@ function init(callbacks){
  $('atLedgerTagSave').addEventListener('click',()=>{if(applyClassification(row=>({tags:bulkTagClear||dialogTarget.rows.length===1?[...draftTags]:[...new Set([...existingTags(row).filter(t=>!bulkTagInitial.includes(t)||draftTags.includes(t)),...draftTags])]}))){$('atLedgerTagDialog').close();api.refresh()}});
  for(const b of document.querySelectorAll('[data-ledger-close]'))b.addEventListener('click',()=>$(b.dataset.ledgerClose).close());
  $('atLedgerImportToggle').addEventListener('change',e=>{showImport=e.target.checked;optionalCol('import',showImport)});
- $('atLedgerCloud').addEventListener('click',()=>{
-  if(!window.AutoTaxCloudXml?.openUsage?.())comingSoon('Lưu trữ đám mây');
- });
  $('atLedgerExcelConfig').addEventListener('click',()=>{ $('atLedgerSettings').open=false;void openExcel() });
  $('atLedgerClearTags').addEventListener('click',()=>{bulkTagClear=true;draftTags=[];drawTags()});
  $('atLedgerClearFilters').addEventListener('click',()=>{reset();api.refresh()});

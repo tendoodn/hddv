@@ -843,3 +843,16 @@ test('Raised hover covers menu rows, summaries, select and pagination',()=>{cons
 test('MST Cloud row does not expose expiry date; usage remains read only',()=>{
  const source=read('web/query-controls-v1.js');const scope={AutoTaxCloudStatus:{peek:()=>({state:'active',expiresAt:Date.now()+86400000})}};const fn=new Function('globalThis',source.slice(source.indexOf('function cloudLabel('),source.indexOf('function measureCloudListNames('))+';return cloudLabel')(scope);assert.equal(fn({mst:'fixture'})[0],'Có quyền Cloud · Chưa xác định dung lượng');scope.AutoTaxCloudXml={peekUsage:()=>({allocatedBytes:1024}),formatBytes:()=> '1 KB'};assert.equal(fn({mst:'fixture'})[0],'Cloud: đã dùng 1 KB');scope.AutoTaxCloudStatus.peek=()=>({state:'grace'});assert.match(fn({mst:'fixture'})[0],/tự xoá Cloud/);
 });
+
+test('Cloud usage summary has one entry point, expiry and no per-MST popup rows',()=>{
+ const cloud=read('web/cloud-xml-sync.js'),query=read('web/query-controls-v1.js'),css=read('web/query-controls-v1.css'),ledger=read('web/invoice-ledger-v1.js'),web=read('web/web.js');
+ assert.equal((root.match(/id="atCloudUsageOpen"/g)||[]).length,1);
+ assert.match(root,/id="autotaxCloudUsageExpiry"/);assert.match(root,/id="autotaxCloudUsageMeter"/);
+ for(const source of [root,lite,cloud,query,css,ledger,web])assert.doesNotMatch(source,/atLedgerCloud|autotaxCloudUsageRows|at-cloud-usage-row/);
+ const label=new Function(cloud.slice(cloud.indexOf('function cloudExpiryLabel('),cloud.indexOf('  function openUsage('))+';return cloudExpiryLabel')();
+ const date=Date.parse('2027-11-29T00:00:00Z');
+ assert.equal(label([{state:'active',expiresAt:date},{state:'active',expiresAt:date}]),'Thời hạn gói Cloud: đến 29/11/2027');
+ assert.match(label([{state:'active',expiresAt:date},{state:'active',expiresAt:date+86400000}]),/Chưa xác minh/);
+ assert.match(label([]),/Chưa xác minh/);
+ assert.match(cloud,/failed \|\| unresolved/);assert.match(cloud,/used\+=data\.allocatedBytes/);
+});

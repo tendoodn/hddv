@@ -103,5 +103,4 @@ dialog.at-query-small{width:min(564px,calc(100vw - 24px))}
  #atMstEditForm{gap:10px}
 }
 
-.at-cloud-usage-rows{display:grid;gap:4px;margin-top:8px;max-height:50vh;overflow:auto}.at-cloud-usage-row{display:flex;justify-content:space-between;gap:12px;padding:6px 8px;border-radius:8px;background:rgba(0,0,0,.04);font-variant-numeric:tabular-nums}
 #autotaxCloudUsageMeter{width:100%}

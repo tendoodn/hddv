@@ -22,7 +22,7 @@
  const run=async task=>{try{await task()}catch(error){message(String(error?.message||error),true)}};
  let userId='',capacity=0,groups=[],ownMsts=[],active='',currentMember=null;
  let refreshSequence=0,detailsSequence=0,renderSignature='';
- let refreshFlight=null,refreshScheduled=false,authOwner='',renderedFree=null;
+ let refreshFlight=null,refreshScheduled=false,refreshAgain=false,authOwner='',renderedFree=null;
  let ready=false,requestedShare=false;
  const details=$('atShareDetails'),dialog=$('atShareMstDialog');
  // Search is presentation-only: keep every checkbox in the form so hidden
@@ -195,10 +195,14 @@
   refreshScheduled=true;
   queueMicrotask(()=>{
    refreshScheduled=false;
-   if(refreshFlight)return;
+   if(refreshFlight){refreshAgain=true;return;}
    const flight=run(refresh);
    refreshFlight=flight;
-   void flight.finally(()=>{if(refreshFlight===flight)refreshFlight=null;});
+   void flight.finally(()=>{
+    if(refreshFlight!==flight)return;
+    refreshFlight=null;
+    if(refreshAgain){refreshAgain=false;scheduleRefresh();}
+   });
   });
  }
  async function refresh(){
@@ -212,6 +216,8 @@
    if(requestedShare&&!ready)message('Đang xác minh phiên Chia sẻ MST…');
    return;
   }
+  if(authOwner&&authOwner!==id)return;
+  authOwner=id;
   const [cap,grp,assign]=await Promise.all([
    client.rpc('autotax_share_capacity_v1'),
    client.rpc('autotax_share_groups_list_v1'),
@@ -333,15 +339,23 @@
  });
  document.addEventListener('autotax-web-account-ready',scheduleRefresh);
  document.addEventListener('autotax-web-user-ready',scheduleRefresh);
+ function resetShareOwner(preserveView=false){
+  refreshSequence++;detailsSequence++;renderSignature='';refreshFlight=null;refreshAgain=false;authOwner='';renderedFree=null;
+  ready=false;if(!preserveView)requestedShare=false;
+  userId='';groups=[];ownMsts=[];capacity=0;active='';
+  closeDialog();details.hidden=true;tab.hidden=true;panel.hidden=true;
+  $('atShareGroups').replaceChildren();$('atShareMemberRows').replaceChildren();
+  $('atShareInvitations').replaceChildren();$('atShareMstChoices').replaceChildren();
+  basicInvites.hidden=true;basicInvites.replaceChildren();
+  if(requestedShare)setView(true);
+ }
  client.auth.onAuthStateChange((event,session)=>{
   if(event==='SIGNED_OUT'){
-   refreshSequence++;detailsSequence++;renderSignature='';refreshFlight=null;authOwner='';renderedFree=null;
-   ready=false;requestedShare=false;userId='';groups=[];ownMsts=[];capacity=0;active='';
-   details.hidden=true;tab.hidden=true;panel.hidden=true;basicInvites.hidden=true;basicInvites.replaceChildren();
+   resetShareOwner();
   }else if(['SIGNED_IN','INITIAL_SESSION','TOKEN_REFRESHED','USER_UPDATED'].includes(event)){
    // Initial session restoration can complete without a SIGNED_IN event.
    const nextOwner=session?.user?.id||'';
-   if(nextOwner&&authOwner&&nextOwner!==authOwner){refreshSequence++;detailsSequence++;refreshFlight=null;}
+   if(nextOwner&&authOwner&&nextOwner!==authOwner)resetShareOwner(true);
    if(nextOwner)authOwner=nextOwner;
    scheduleRefresh();
   }

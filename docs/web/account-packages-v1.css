@@ -1,0 +1,18 @@
+#planSection .package-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+#planSection .package-grid .plan{padding:14px;display:flex;flex-direction:column;min-width:0}
+#planSection .package-grid .plan h3{font-size:15px;margin:0 0 8px}
+#planSection .package-grid .plan p{font-size:12px;line-height:1.5;flex:1}
+#planSection .package-grid .plan .price{font-size:19px;margin:10px 0}
+#planSection .package-grid .plan button{width:100%;padding:9px 7px;margin-top:auto}
+#planSection .package-grid .plan[hidden]{display:none!important}
+#planSection .package-grid .package-group-title{grid-column:1/-1;margin:12px 0 0;color:var(--at-account-modal-ink)}
+#planSection .package-grid .plan .package-note{flex:0 0 auto;margin:0 0 8px}
+@media(max-width:900px){#planSection .package-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){#planSection .package-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:360px){#planSection .package-grid{grid-template-columns:1fr}}
+#planSection .package-grid[hidden],#planSection #packageLoadStatus[hidden]{display:none!important}
+#planSection #cloudPackagePanel{grid-column:1/-1}
+#planSection #cloudPackagePanel .actions{display:flex;flex-wrap:wrap;gap:8px}
+#planSection #cloudPackagePanel .actions[hidden],#planSection #cloudPackageSaleStatus[hidden]{display:none!important}
+#planSection #cloudPackagePanel .actions button{width:auto;margin-top:0}
+#planSection #packageLoadStatus{min-height:44px;margin:8px 0}

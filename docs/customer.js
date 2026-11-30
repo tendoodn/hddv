@@ -185,7 +185,6 @@ async function refresh(){
   $("dashboard").hidden=!signedIn;
   const forceDialog=$('forcedPasswordDialog');
   if(signedIn&&forceChange){
-   $('passwordPanel').hidden=true;
    if(!forceDialog.open){
     $('forcedPasswordNew').value='';
     $('forcedPasswordConfirm').value='';
@@ -396,7 +395,7 @@ window.AutoTaxPackageCard=packageCard;
 // Optional Combo benefits: display only, keyed by package code, not DOM position.
 let comboMetadataKey='',comboMetadataRows=new Map(),comboMetadataFlight=null,comboMetadataExpiry=0;
 function comboMetadataForUi(rows){
- const codes=rows.filter(p=>p.family==='mst'&&p.is_combo).map(p=>p.code).sort();
+ const codes=rows.filter(p=>p.family==='mst'&&p.is_combo!==false&&p.code!=='TRACUU').map(p=>p.code).sort();
  if(!codes.length)return Promise.resolve(new Map());
  const key=JSON.stringify(codes);
  if(comboMetadataKey===key&&Date.now()<comboMetadataExpiry)return Promise.resolve(comboMetadataRows);
@@ -430,7 +429,7 @@ async function loadPackages(userId,current=()=>true){
  const standard=defaults.map(code=>rows.find(p=>p.code===code)).filter(Boolean);
  const additional=rows.filter(p=>p.code!=='TRACUU'&&p.code!=='TENDOO365'&&!defaults.includes(p.code)&&p.family!=='storage');
  function append(item){
-  if(item.family==='mst')mstPackageMeta.set(item.code,{quantity:item.quantity,validity_days:item.validity_days,is_combo:!!item.is_combo});
+  if(item.family==='mst')mstPackageMeta.set(item.code,{quantity:item.quantity,validity_days:item.validity_days,is_combo:!!item.is_combo||combos.has(item.code)});
   const description=comboDescription(item,combos.get(item.code))||(item.family==="invoice"
    ? item.quantity+" lượt hóa đơn (cộng dồn khi mua thêm)"+(item.validity_days?" · hiệu lực "+item.validity_days+" ngày.":" · không hết hạn.")+" Không giới hạn MST tra cứu theo số lượt đã mua; tối đa 100 hồ sơ MST lưu cùng lúc."
    : item.quantity+" MST · "+(item.validity_days?item.validity_days+" ngày":"Chưa mở thời hạn")+". Không giới hạn số hóa đơn tra cứu trong phạm vi MST được quản lý.");
@@ -839,13 +838,6 @@ async function action(id,fn){
 // The customer portal does not accept credentials. Sign in/up/reset on / only.
 $("logoutBtn").addEventListener("click",()=>action("logoutBtn",async()=>{closePayment();await Promise.resolve(window.AutoTaxAuthBridgeExplicitLogout?.()).catch(()=>false);await client.auth.signOut({scope:'local'}).catch(()=>null);location.replace('/')}));
 
-$("passwordOpenBtn").addEventListener("click",()=>{
- $("passwordPanel").hidden=false;
- $("passwordPanel").scrollIntoView({behavior:"smooth",block:"center"});
- $("newPassword").focus();
-});
-$("passwordCloseBtn").addEventListener("click",()=>{$("passwordPanel").hidden=true});
-
 window.addEventListener('message',event=>{
  if(event.source!==window.parent||event.origin!==location.origin||event.data?.type!=='autotax:usage-mode-changed')return;
  void refresh();
@@ -909,37 +901,6 @@ $('forcedPasswordForm').addEventListener('submit',async e=>{
  }catch(err){fail('Không lưu được mật khẩu: '+(err.message||String(err)))}
  finally{button.disabled=false}
 });
-$("changePasswordBtn").addEventListener("click",()=>action("changePasswordBtn",async()=>{
- const password=$("newPassword").value;
- const forced=$('dashboard').classList.contains('autotax-force-password');
- if(password.length<(forced?10:8))throw Error('Mật khẩu mới phải có ít nhất '+(forced?10:8)+' ký tự.');
- if(forced){
-  const {data:{session}}=await client.auth.getSession();
-  if(!session?.access_token)throw Error('Bạn cần đăng nhập lại.');
-  const res=await fetch('https://lggtdlxztweyyzdcjkbg.supabase.co/functions/v1/autotax-admin-password-reset',{
-   method:'POST',headers:{Authorization:'Bearer '+session.access_token,
-    apikey:'sb_publishable_AQwqzKthtToSqBVIVUy7Kw_dzNJMkIn',
-    'Content-Type':'application/json'},
-   body:JSON.stringify({action:'complete',new_password:password})
-  });
-  const data=await res.json().catch(()=>({}));
-  if(!res.ok||!data.ok)throw Error(data.error||'Không đổi được mật khẩu tạm.');
-  try{await window.AutoTaxSharedMstVault?.rekey(password)}
-  catch(e){showMessage('Cần cập nhật lại khóa dữ liệu MST: '+e.message,true)}
-  await client.auth.signOut();
-  $('newPassword').value='';
-  location.replace('/');
-  return;
- }else{
-  const {error}=await client.auth.updateUser({password});
-  if(error)throw error;
-  try{await window.AutoTaxSharedMstVault?.rekey(password)}
-  catch(e){showMessage('Khóa mật khẩu MST chưa chuyển sang mật khẩu tài khoản mới: '+e.message,true)}
- }
- $('newPassword').value='';
- showMessage('Mật khẩu đã được thay đổi.');
- await refresh();
-}));
 client.auth.onAuthStateChange((event)=>{if(event==="PASSWORD_RECOVERY")location.replace("/");});
 // Membership and quota figures are live entitlements, never permanent account balances.
 // Re-query the server when returning to the page, so removal from a team drops its

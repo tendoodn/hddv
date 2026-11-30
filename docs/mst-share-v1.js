@@ -107,7 +107,11 @@
   for(const group of groups){
    if(group.status==='invited'&&!owner(group))continue;
    const expanded=group.id===active&&!details.hidden;
-   const btn=element('button',group.name+' - '+(owner(group)?'Trưởng nhóm':'Thành viên'),'autotax-share-group');
+   const role=owner(group)?'Trưởng nhóm':'Thành viên';
+   const btn=element('button',null,'autotax-share-group');
+   btn.append(element('span',group.name,'at-share-group-name'),element('span',role,'at-share-group-role'));
+   btn.setAttribute('data-share-role',owner(group)?'owner':'member');
+   btn.setAttribute('aria-label',group.name+' · '+role);
    btn.type='button';btn.classList.toggle('is-open',expanded);
    btn.setAttribute('aria-expanded',String(expanded));btn.setAttribute('aria-controls','atShareDetails');
    btn.addEventListener('click',()=>void run(async()=>{
@@ -154,28 +158,44 @@
   const group=selectedGroup();if(!group)return;
   const ticket=++detailsSequence;
   details.hidden=false;
+  $('atShareGroupTitle').textContent=group.name;
+  $('atShareGroupRole').textContent=owner(group)?'Bạn là trưởng nhóm':'Bạn là thành viên';
+  $('atShareMemberCount').textContent='Đang tải…';
   $('atShareInvite').hidden=!owner(group);
   $('atShareLeave').hidden=owner(group);
   $('atShareDelete').hidden=!owner(group);
   const rows=$('atShareMemberRows');rows.replaceChildren();
   const people=await rpc('autotax_share_members_list_v1',{p_group:group.id});
   if(ticket!==detailsSequence||details.hidden||active!==group.id)return;
+  $('atShareMemberCount').textContent=(people||[]).length+' thành viên';
   for(const p of people||[]){
-   const row=element('tr');
-   row.append(element('td',p.display_name||'Thành viên'));
-   row.append(element('td',owner(group)?(p.email||'—'):'—'));
-   const grant=element('td');
+   const row=element('tr');row.setAttribute('role','row');
+   const name=element('td',p.display_name||'Thành viên','at-share-member-name');
+   const email=element('td',owner(group)?(p.email||'—'):'—','at-share-member-email');
+   name.setAttribute('role','cell');email.setAttribute('role','cell');
+   row.append(name,email);
+   const grant=element('td',null,'at-share-member-grant');grant.setAttribute('role','cell');
    if(owner(group)){
     const gear=element('button','⚙︎','autotax-share-gear');
     gear.type='button';gear.title='Chỉ quản lý MST được chia sẻ';
     gear.setAttribute('aria-label','Chọn MST chia sẻ cho '+(p.display_name||p.email));
     gear.addEventListener('click',()=>grantDialog(p));
-    grant.append(gear);
+    const box=element('div',null,'at-share-grant-control');
+    if(Array.isArray(p.shared_msts)){
+     const count=p.shared_msts.length;
+     const pending=p.status==='invited';
+     const state=element('span',pending?'Chờ chấp nhận':count?'Đã cấp quyền gói MST':'Chưa cấp quyền','at-share-grant-state');
+     state.setAttribute('data-state',pending?'pending':count?'granted':'empty');
+     const label=element('div',null,'at-share-grant-label');label.append(state);
+     if(count)label.append(element('small',count+' MST','at-share-grant-count'));
+     box.append(label);
+    }
+    box.append(gear);grant.append(box);
    }else grant.textContent=(p.user_id===userId?(p.shared_msts||[]).join(', '):'')||'—';
    row.append(grant);
-   const action=element('td');
+   const action=element('td',null,'at-share-member-action');action.setAttribute('role','cell');
    if(owner(group)){
-    const remove=element('button','Xóa thành viên','secondary');remove.type='button';
+    const remove=element('button','Xóa thành viên','secondary at-share-danger');remove.type='button';
     remove.addEventListener('click',()=>void run(async()=>{
      if(!confirm('Thu hồi toàn bộ quyền MST của thành viên này?'))return;
      await rpc('autotax_share_remove_v1',{p_group:group.id,p_user:p.user_id});
@@ -186,8 +206,8 @@
    row.append(action);rows.append(row);
   }
   if(!rows.children.length){
-   const row=element('tr'),td=element('td','Chưa có thành viên.','muted');
-   td.colSpan=4;row.append(td);rows.append(row);
+   const row=element('tr'),td=element('td','Chưa có thành viên.','muted at-share-empty');
+   row.setAttribute('role','row');td.setAttribute('role','cell');td.colSpan=4;row.append(td);rows.append(row);
   }
  }
  function scheduleRefresh(){

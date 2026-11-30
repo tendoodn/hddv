@@ -1,108 +1,192 @@
-/* Chia sẻ MST v1: a new component with no dependency on old team styles. */
-#atShareTab[hidden],#autotaxSharePanel[hidden],#atShareDetails[hidden],
-#atShareCreate[hidden]{display:none!important}
-#dashboard.autotax-share-active>:not(#autotaxAccountSummary):not(#autotaxSharePanel):not(#forcedPasswordNotice){
- display:none!important;
-}
+/* Share MST: compact responsive workspace, with the account theme as the single palette. */
+#atShareTab[hidden],#autotaxSharePanel[hidden],#atShareDetails[hidden],#atShareCreate[hidden]{display:none!important}
+#dashboard.autotax-share-active>:not(#autotaxAccountSummary):not(#autotaxSharePanel):not(#forcedPasswordNotice){display:none!important}
 #dashboard.autotax-share-active #autotaxAccountSummary>:not(.portal-account-head){display:none!important}
-#dashboard.autotax-share-active #autotaxAccountSummary>.portal-account-head{
- display:flex!important;
+#dashboard.autotax-share-active #autotaxAccountSummary>.portal-account-head,
+#dashboard.autotax-share-active #autotaxAccountSummary .autotax-primary-nav{display:flex!important}
+
+#autotaxSharePanel,#atShareMstDialog{
+ --share-ink:var(--at-account-modal-ink,#182537);
+ --share-muted:var(--at-account-modal-muted,#526176);
+ --share-bg:var(--at-account-modal-bg,#fff);
+ --share-inset:var(--at-account-modal-inset,#f0f4f8);
+ --share-field:var(--at-account-modal-field,#fff);
+ --share-border:var(--at-account-modal-border,#cbd5e1);
+ --share-accent:#c31936;--share-success:#087747;--share-warn:#946200;
+ --share-radius:10px;
 }
-#dashboard.autotax-share-active #autotaxAccountSummary .autotax-primary-nav{
- display:flex!important;
+html[data-at-ui-theme="dark"] :is(#autotaxSharePanel,#atShareMstDialog){
+ --share-accent:#fb7185;--share-success:#62d6a0;--share-warn:#f2c572;
+}
+html[data-at-ui-theme] #autotaxSharePanel{
+ padding:clamp(12px,2vw,22px)!important;border:1px solid var(--share-border)!important;
+ border-radius:14px!important;box-shadow:none!important;min-width:0;
+}
+#autotaxSharePanel .at-share-header{
+ display:flex;align-items:center;justify-content:space-between;gap:12px;
+ padding:0 0 16px;margin:0 0 16px;border-bottom:1px solid var(--share-border);
+}
+#autotaxSharePanel .at-share-heading{min-width:0;flex:1}
+#autotaxSharePanel .at-share-heading h2{font-size:clamp(20px,2vw,25px);line-height:1.25;margin:0;font-weight:750;letter-spacing:-.025em}
+#autotaxSharePanel .at-share-subtitle,#atShareMstDialog .at-share-subtitle{
+ color:var(--share-muted)!important;-webkit-text-fill-color:var(--share-muted)!important;
+ font-size:12px;line-height:1.45;margin:5px 0 0;overflow-wrap:anywhere;
+}
+#autotaxSharePanel .at-share-toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#autotaxSharePanel .at-share-toolbar button{
+ display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;
+ min-height:38px;padding:8px 12px;font-size:13px;font-weight:650;border-radius:8px;
+}
+#autotaxSharePanel .at-share-toolbar svg{width:16px;height:16px;flex:0 0 16px}
+#autotaxSharePanel .at-share-list-heading,#autotaxSharePanel .at-share-detail-heading{
+ display:flex;justify-content:space-between;align-items:center;gap:10px;min-width:0;
+}
+#autotaxSharePanel .at-share-list-heading h3,#autotaxSharePanel .at-share-detail-heading h3{
+ font-size:15px;line-height:1.35;font-weight:700;margin:0;overflow-wrap:anywhere;
+}
+#autotaxSharePanel .at-share-detail-heading>div{min-width:0}
+#autotaxSharePanel .at-share-count{
+ display:inline-flex;align-items:center;justify-content:center;min-height:24px;
+ padding:3px 8px;border-radius:6px;border:1px solid var(--share-border);background:var(--share-inset);
+ color:var(--share-muted)!important;-webkit-text-fill-color:var(--share-muted)!important;
+ font-size:11px;font-weight:650;white-space:nowrap;font-variant-numeric:tabular-nums;
 }
 .autotax-share-groups{
- display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
- gap:10px;margin:12px 0;align-items:stretch;
+ display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0 0;align-items:stretch;
 }
-.autotax-share-group{
- width:100%;min-width:0;min-height:44px;padding:9px 7px;
- border:1px solid #d32945;border-radius:10px;
- color:#c31936;background:transparent;
- -webkit-text-fill-color:#c31936;
- font-weight:750;white-space:normal;overflow-wrap:anywhere;
- cursor:pointer;transition:transform .18s,box-shadow .18s;
+html[data-at-ui-theme] body #autotaxSharePanel button.autotax-share-group{
+ display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:6px;
+ width:100%;min-width:0;min-height:72px;padding:10px 12px;text-align:left;
+ border:1px solid var(--share-border)!important;border-radius:var(--share-radius)!important;
+ color:var(--share-ink)!important;-webkit-text-fill-color:var(--share-ink)!important;
+ background:var(--share-bg)!important;background-image:none!important;
+ white-space:normal;overflow-wrap:anywhere;box-shadow:none!important;transform:none!important;
 }
-.autotax-share-group.is-open{
- color:#088747!important;-webkit-text-fill-color:#088747!important;
- border-color:#088747;background:transparent;
+#autotaxSharePanel .at-share-group-name{font-size:14px;font-weight:700;line-height:1.35;max-width:100%;overflow-wrap:anywhere}
+#autotaxSharePanel .at-share-group-role{
+ display:inline-flex;align-items:center;gap:5px;color:var(--share-muted)!important;
+ -webkit-text-fill-color:var(--share-muted)!important;font-size:11px;font-weight:600;line-height:1.35;
 }
-.autotax-share-group:hover,.autotax-share-group:focus-visible{
- transform:translateY(-2px);
- box-shadow:0 7px 18px #0003;outline:1px solid currentColor;outline-offset:1px;
+#autotaxSharePanel .at-share-group-role::before{content:"";width:6px;height:6px;flex:0 0 6px;border-radius:50%;background:currentColor}
+#autotaxSharePanel [data-share-role="owner"] .at-share-group-role{color:var(--share-success)!important;-webkit-text-fill-color:var(--share-success)!important}
+html[data-at-ui-theme] body #autotaxSharePanel button.autotax-share-group.is-open{
+ border-color:var(--share-success)!important;box-shadow:inset 0 0 0 1px var(--share-success)!important;background:var(--share-inset)!important;
 }
-.autotax-share-groups>.muted{grid-column:1/-1}
-.autotax-share-panel .table-wrap{overflow-x:auto}
+html[data-at-ui-theme] body #autotaxSharePanel button.autotax-share-group:hover{border-color:var(--share-accent)!important;filter:none!important}
+#autotaxSharePanel button:focus-visible,#atShareMstDialog button:focus-visible{outline:2px solid var(--at-account-modal-focus,#168f60)!important;outline-offset:2px}
+.autotax-share-groups>.muted{
+ grid-column:1/-1;margin:0;padding:18px 10px;text-align:center;border:1px dashed var(--share-border);border-radius:var(--share-radius);font-size:13px;
+}
+#autotaxSharePanel #atShareInvitations:not(:empty){margin-top:10px}
+#autotaxSharePanel #atShareInvitations .notice{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:8px 0}
+#autotaxSharePanel #atShareNotice{margin:0 0 12px;padding:10px;border:1px solid var(--share-border);border-radius:8px}
+#atShareDetails{min-width:0;margin-top:16px;border:1px solid var(--share-border);border-radius:var(--share-radius);overflow:hidden}
+#autotaxSharePanel .at-share-detail-heading{padding:13px 14px;border-bottom:1px solid var(--share-border);background:var(--share-inset)}
+#atShareInvite:not([hidden]),#atShareCreate:not([hidden]){
+ display:flex!important;flex-wrap:wrap;align-items:end;gap:8px;margin:10px 0;padding:10px;border:1px solid var(--share-border);border-radius:8px;
+}
+#atShareInvite:not([hidden]){margin:12px 14px}
+#atShareInvite>label,#atShareCreate>label{display:block;flex:1 1 180px;min-width:0;margin:0;font-size:12px;font-weight:650}
+#atShareInvite input,#atShareCreate input{box-sizing:border-box;width:100%;min-height:38px;margin-top:5px;padding:8px 10px}
+#atShareInvite button,#atShareCreate button{min-height:38px;font-size:12px;padding:8px 12px}
+#autotaxSharePanel .at-share-table-wrap{min-width:0;overflow-x:auto}
 html[data-at-ui-theme] #autotaxSharePanel table{
- border-collapse:separate;border-spacing:0;
- background:var(--at-account-modal-bg)!important;
- color:var(--at-account-modal-ink)!important;
+ width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;
+ background:var(--share-bg)!important;color:var(--share-ink)!important;
 }
 html[data-at-ui-theme] #autotaxSharePanel :is(th,td){
- vertical-align:middle;padding:10px 8px!important;
- color:var(--at-account-modal-ink)!important;
- -webkit-text-fill-color:var(--at-account-modal-ink)!important;
- background:var(--at-account-modal-bg)!important;
- border-color:var(--at-account-modal-border)!important;
+ vertical-align:middle;padding:11px 12px!important;font-size:12px;line-height:1.4;
+ color:var(--share-ink)!important;-webkit-text-fill-color:var(--share-ink)!important;
+ background:var(--share-bg)!important;border:0!important;border-bottom:1px solid var(--share-border)!important;
+ overflow-wrap:anywhere;text-align:left;
 }
 html[data-at-ui-theme] #autotaxSharePanel th{
- background:var(--at-account-modal-inset)!important;
+ background:var(--share-inset)!important;color:var(--share-muted)!important;-webkit-text-fill-color:var(--share-muted)!important;font-weight:650;
 }
-html[data-at-ui-theme] body #autotaxSharePanel table td:nth-child(3){text-align:center}
+#autotaxSharePanel th:nth-child(1){width:23%}
+#autotaxSharePanel th:nth-child(2){width:29%}
+#autotaxSharePanel th:nth-child(3){width:30%}
+#autotaxSharePanel th:nth-child(4){width:18%}
+#autotaxSharePanel .at-share-member-name{font-weight:700}
+html[data-at-ui-theme] #autotaxSharePanel td.at-share-member-email{color:var(--share-muted)!important;-webkit-text-fill-color:var(--share-muted)!important}
+#autotaxSharePanel .at-share-grant-control{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0}
+#autotaxSharePanel .at-share-grant-label{display:grid;flex:1 1 auto;gap:3px;min-width:0}
+#autotaxSharePanel .at-share-grant-state{display:block;font-size:11px;line-height:1.3;font-weight:650;color:var(--share-muted)!important;-webkit-text-fill-color:var(--share-muted)!important}
+#autotaxSharePanel .at-share-grant-state[data-state="granted"]{color:var(--share-success)!important;-webkit-text-fill-color:var(--share-success)!important}
+#autotaxSharePanel .at-share-grant-state[data-state="pending"]{color:var(--share-warn)!important;-webkit-text-fill-color:var(--share-warn)!important}
+#autotaxSharePanel .at-share-grant-count{font-size:11px;color:var(--share-muted)!important;-webkit-text-fill-color:var(--share-muted)!important;font-variant-numeric:tabular-nums}
 html[data-at-ui-theme] body #autotaxSharePanel table button.autotax-share-gear{
- display:inline-grid!important;place-items:center;
- width:32px!important;min-width:32px!important;height:32px!important;min-height:32px!important;max-height:32px!important;
- padding:0!important;margin:0!important;border:0!important;
- border-radius:0!important;background:none!important;background-image:none!important;
- color:var(--at-account-modal-muted)!important;
- -webkit-text-fill-color:var(--at-account-modal-muted)!important;
- box-shadow:none!important;outline:none;font:23px/1 Arial,sans-serif!important;filter:none!important;transform:none!important;
- cursor:pointer;
+ display:inline-grid!important;place-items:center;flex:0 0 34px;
+ width:34px!important;min-width:34px!important;height:34px!important;min-height:34px!important;
+ padding:0!important;margin:0!important;border:1px solid var(--share-border)!important;border-radius:8px!important;
+ background:var(--share-bg)!important;background-image:none!important;
+ color:var(--share-muted)!important;-webkit-text-fill-color:var(--share-muted)!important;
+ box-shadow:none!important;font:21px/1 Arial,sans-serif!important;filter:none!important;transform:none!important;
 }
 html[data-at-ui-theme] #autotaxSharePanel .autotax-share-gear::before,
-html[data-at-ui-theme] #autotaxSharePanel .autotax-share-gear::after{
- content:none!important;display:none!important;
+html[data-at-ui-theme] #autotaxSharePanel .autotax-share-gear::after{content:none!important;display:none!important}
+html[data-at-ui-theme] body #autotaxSharePanel .autotax-share-gear:hover{
+ color:var(--share-accent)!important;-webkit-text-fill-color:var(--share-accent)!important;border-color:var(--share-accent)!important;
 }
-html[data-at-ui-theme] #autotaxSharePanel .autotax-share-gear:focus-visible{
- outline:2px solid var(--at-account-modal-focus)!important;
- outline-offset:2px;
+html[data-at-ui-theme] body #autotaxSharePanel button.at-share-danger{
+ border:1px solid var(--share-border)!important;border-radius:7px!important;
+ background:transparent!important;color:var(--share-accent)!important;-webkit-text-fill-color:var(--share-accent)!important;
+ padding:7px 9px;font-size:11px;font-weight:650;min-height:32px;white-space:normal;line-height:1.35;box-shadow:none!important;
 }
+#autotaxSharePanel .at-share-detail-footer{display:flex;justify-content:flex-end;padding:10px 14px}
+#autotaxSharePanel .at-share-detail-footer:not(:has(>button:not([hidden]))){display:none}
+#autotaxSharePanel .at-share-policy{display:flex;align-items:flex-start;gap:7px;margin:14px 0 0;font-size:11px;line-height:1.5;color:var(--share-muted)!important;-webkit-text-fill-color:var(--share-muted)!important}
+#autotaxSharePanel .at-share-policy svg{width:14px;height:14px;flex:0 0 14px;margin-top:1px}
+#atShareMstDialog{
+ box-sizing:border-box;width:min(500px,calc(100vw - 24px))!important;
+ max-width:calc(100vw - 24px)!important;max-height:calc(100dvh - 24px)!important;padding:16px!important;overflow-y:auto;
+}
+#atShareMstDialog #atShareMstForm{gap:9px}
+#atShareMstDialog .at-share-dialog-heading{padding-bottom:10px;border-bottom:1px solid var(--share-border)}
+#atShareMstDialog #atShareMstTitle{font-size:17px;line-height:1.3;overflow-wrap:anywhere}
 #atShareMstSearch{
- box-sizing:border-box;width:100%;min-width:0;min-height:38px;
- margin:6px 0 2px;padding:8px 10px;border:1px solid var(--at-account-modal-border,#cbd5e1);
- border-radius:9px;background:var(--at-account-modal-field,#fff);color:var(--at-account-modal-ink,#182537);
- font:inherit;
+ box-sizing:border-box;width:100%;min-width:0;min-height:40px;margin:0;padding:9px 11px;
+ border:1px solid var(--share-border);border-radius:8px;background:var(--share-field);color:var(--share-ink);font:inherit;
 }
-#atShareMstSearch:focus-visible{
- outline:2px solid var(--at-account-modal-focus,#168f60);outline-offset:2px;
-}
-#atShareMstSearchStatus{margin:4px 0 8px;font-size:13px}
+#atShareMstSearch:focus-visible{outline:2px solid var(--at-account-modal-focus,#168f60);outline-offset:2px}
+#atShareMstSearchStatus{margin:0;font-size:12px}
 #atShareMstChoices label[hidden],#atShareMstSearchStatus[hidden]{display:none!important}
 #atShareMstChoices{
- display:grid;gap:7px;max-height:230px;overflow-y:auto;padding:8px 0;
+ display:grid;gap:0;max-height:min(42dvh,320px);overflow-y:auto;padding:0 8px;
+ border:1px solid var(--share-border);border-radius:8px;overscroll-behavior:contain;scrollbar-width:thin;
 }
 #atShareMstChoices label{
- display:flex;align-items:center;gap:9px;padding:7px 4px;
+ display:flex;align-items:center;gap:9px;min-height:42px;padding:8px 2px;margin:0;
+ border-bottom:1px solid var(--share-border);overflow-wrap:anywhere;
 }
-#atShareMstChoices input[type=checkbox]{
- flex:0 0 auto;width:auto!important;min-height:0!important;
+#atShareMstChoices label:last-child{border-bottom:0}
+#atShareMstChoices label:hover{background:var(--share-inset)}
+#atShareMstChoices input[type=checkbox]{flex:0 0 auto;width:17px!important;height:17px!important;min-height:0!important;accent-color:var(--share-success)}
+#atShareMstChoices input[type="checkbox"]:focus-visible{outline:2px solid var(--at-account-modal-focus,#168f60)!important;outline-offset:3px!important}
+#atShareMstDialog .at-share-dialog-actions{margin:0;padding-top:4px}
+@media(max-width:900px){.autotax-share-groups{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:720px){
+ .autotax-share-groups{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #autotaxSharePanel .at-share-header{align-items:flex-start;flex-wrap:wrap;padding-bottom:12px;margin-bottom:12px;gap:9px}
+ #autotaxSharePanel .at-share-toolbar{flex:1 1 auto;justify-content:flex-end}
+ #autotaxSharePanel .at-share-heading{flex:1 1 190px}
 }
-#atShareMstChoices input[type="checkbox"]:focus-visible{
- outline:2px solid var(--at-account-modal-focus,#c31936)!important;
- outline-offset:3px!important;
+@media(max-width:590px){
+ #autotaxSharePanel .at-share-header .at-share-toolbar{flex:1 1 100%}
+ #autotaxSharePanel .at-share-toolbar button{flex:1 1 0}
+ #autotaxSharePanel .at-share-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ #autotaxSharePanel .at-share-table,#autotaxSharePanel .at-share-table tbody{display:block;width:100%}
+ #autotaxSharePanel .at-share-table tbody tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 10px;padding:11px 12px;border-bottom:1px solid var(--share-border)}
+ html[data-at-ui-theme] #autotaxSharePanel .at-share-table tbody td{display:block;padding:0!important;border:0!important;min-width:0}
+ #autotaxSharePanel .at-share-member-name{align-self:center}
+ #autotaxSharePanel .at-share-member-email{text-align:right!important;align-self:center}
+ #autotaxSharePanel .at-share-member-grant{grid-column:1;align-self:center}
+ #autotaxSharePanel .at-share-member-action{grid-column:2;display:flex!important;justify-content:flex-end;align-items:center}
+ #autotaxSharePanel .at-share-empty{grid-column:1/-1}
+ #autotaxSharePanel .at-share-grant-control{justify-content:flex-start}
+ #autotaxSharePanel .at-share-grant-label{flex:1}
+ #atShareInvite:not([hidden]){margin:10px}
+ #autotaxSharePanel .at-share-detail-heading,#autotaxSharePanel .at-share-detail-footer{padding:11px 10px}
+ #autotaxSharePanel .at-share-group-name{font-size:13px}
 }
-#atShareInvite:not([hidden]),#atShareCreate:not([hidden]){
- display:flex!important;flex-wrap:wrap;align-items:end;gap:10px;
-}
-#atShareInvite>label,#atShareCreate>label{
- display:block;flex:1 1 220px;min-width:0;
-}
-#atShareInvite input,#atShareCreate input{
- box-sizing:border-box;width:100%;min-height:44px;
-}
-#atShareMstDialog{
- box-sizing:border-box;max-width:min(510px,calc(100vw - 24px));
- max-height:calc(100dvh - 24px);overflow-y:auto;
-}
-@media(max-width:750px){.autotax-share-groups{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:340px){.autotax-share-groups{grid-template-columns:1fr}}

@@ -22,6 +22,7 @@
  const run=async task=>{try{await task()}catch(error){message(String(error?.message||error),true)}};
  let userId='',capacity=0,groups=[],ownMsts=[],active='',currentMember=null;
  let refreshSequence=0,detailsSequence=0,renderSignature='';
+ let refreshFlight=null,refreshScheduled=false,authOwner='',renderedFree=null;
  let ready=false,requestedShare=false;
  const details=$('atShareDetails'),dialog=$('atShareMstDialog');
  // Search is presentation-only: keep every checkbox in the form so hidden
@@ -98,6 +99,7 @@
  };
  const closeDialog=()=>{if(dialog?.open)dialog.close();currentMember=null};
  const putGroups=()=>{
+  renderedFree=free();
   const container=$('atShareGroups');container.replaceChildren();
   const count=groups.filter(owner).length;
   $('atShareCount').textContent=count+' / 50 nhóm';
@@ -188,6 +190,17 @@
    td.colSpan=4;row.append(td);rows.append(row);
   }
  }
+ function scheduleRefresh(){
+  if(refreshScheduled)return;
+  refreshScheduled=true;
+  queueMicrotask(()=>{
+   refreshScheduled=false;
+   if(refreshFlight)return;
+   const flight=run(refresh);
+   refreshFlight=flight;
+   void flight.finally(()=>{if(refreshFlight===flight)refreshFlight=null;});
+  });
+ }
  async function refresh(){
   const req=++refreshSequence;
   const auth=await client.auth.getSession();
@@ -218,6 +231,7 @@
    shared_msts:[...(g.shared_msts||[])].sort()
   })).sort((a,b)=>String(a.id).localeCompare(String(b.id)));
   const signature=JSON.stringify([id,newCapacity,normalizedGroups]);
+  const readyBefore=ready;
   const changed=!ready||signature!==renderSignature;
   if(userId&&userId!==id){active='';details.hidden=true;closeDialog();}
   userId=id;capacity=newCapacity;groups=newGroups;ownMsts=newMsts;
@@ -225,7 +239,7 @@
   tab.hidden=capacity<=0&&!free();
   if(capacity<=0){details.hidden=true;active='';}
   if(changed)putGroups(); // Preserve live buttons on identical refreshes.
-  if(requestedShare)setView(true);
+  if(requestedShare&&(!readyBefore||changed))setView(true);
   if(changed&&active&&groups.some(g=>g.id===active)&&!details.hidden)await openGroup();
  }
  const passwordDialog=mst=>new Promise(resolve=>{
@@ -267,7 +281,7 @@
  document.addEventListener('autotax:account-panel-change',event=>{
   setView(event.detail?.panel==='share');
  });
- window.addEventListener('message',event=>{if(event.source!==window.parent||event.origin!==location.origin||event.data?.type!=='autotax:account-tier-changed')return;tab.hidden=capacity<=0&&!free();if(ready)putGroups();if(requestedShare)setView(true);});
+ window.addEventListener('message',event=>{if(event.source!==window.parent||event.origin!==location.origin||event.data?.type!=='autotax:account-tier-changed')return;tab.hidden=capacity<=0&&!free();if(ready&&renderedFree!==free()){putGroups();if(requestedShare)setView(true);}});
  $('atShareRefresh').addEventListener('click',()=>void run(refresh));
  $('atShareNew').addEventListener('click',()=>{
   if(!paid())return;
@@ -317,17 +331,20 @@
    }finally{save.disabled=false}
   });
  });
- document.addEventListener('autotax-web-account-ready',()=>void run(refresh));
- document.addEventListener('autotax-web-user-ready',()=>void run(refresh));
- client.auth.onAuthStateChange(event=>{
+ document.addEventListener('autotax-web-account-ready',scheduleRefresh);
+ document.addEventListener('autotax-web-user-ready',scheduleRefresh);
+ client.auth.onAuthStateChange((event,session)=>{
   if(event==='SIGNED_OUT'){
-   refreshSequence++;detailsSequence++;renderSignature='';
+   refreshSequence++;detailsSequence++;renderSignature='';refreshFlight=null;authOwner='';renderedFree=null;
    ready=false;requestedShare=false;userId='';groups=[];ownMsts=[];capacity=0;active='';
    details.hidden=true;tab.hidden=true;panel.hidden=true;basicInvites.hidden=true;basicInvites.replaceChildren();
   }else if(['SIGNED_IN','INITIAL_SESSION','TOKEN_REFRESHED','USER_UPDATED'].includes(event)){
    // Initial session restoration can complete without a SIGNED_IN event.
-   queueMicrotask(()=>void run(refresh));
+   const nextOwner=session?.user?.id||'';
+   if(nextOwner&&authOwner&&nextOwner!==authOwner){refreshSequence++;detailsSequence++;refreshFlight=null;}
+   if(nextOwner)authOwner=nextOwner;
+   scheduleRefresh();
   }
  });
- tab.hidden=true;void run(refresh);
+ tab.hidden=true;scheduleRefresh();
 })();

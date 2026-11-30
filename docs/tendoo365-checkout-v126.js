@@ -292,6 +292,16 @@ download.addEventListener('click',async()=>{
   }
  }finally{download.disabled=qr.hidden}
 });
-client.auth.onAuthStateChange(()=>setTimeout(()=>void refresh(),0));
-void refresh();
+let catalogOwner='',catalogScheduled=false;
+function scheduleCatalog(){
+ if(catalogScheduled)return;
+ catalogScheduled=true;
+ queueMicrotask(()=>{catalogScheduled=false;void refresh();});
+}
+client.auth.onAuthStateChange((event,session)=>{
+ const next=session?.user?.id||'';
+ if(event==='SIGNED_OUT'||next!==catalogOwner){catalogOwner=next;scheduleCatalog();}
+});
+document.addEventListener('autotax:account-panel-change',event=>{if(event.detail?.panel==='account')scheduleCatalog();});
+scheduleCatalog();
 })();

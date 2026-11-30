@@ -16,7 +16,7 @@ html[data-at-ui-theme] body{
 html[data-at-ui-theme]{
  --tendoo:#e00024;--tendoo-dark:#c40b2a;--tendoo-soft:var(--at-account-modal-inset);--tendoo-line:var(--at-account-modal-border);
 }
-html[data-at-ui-theme] body :is(.notice,.autotax-account-safety,.autotax-coupon-box,.feedback-item,.feedback-thread,.feedback-reply){
+html[data-at-ui-theme] body :is(.notice,.autotax-coupon-box,.feedback-item,.feedback-thread,.feedback-reply){
  background:var(--at-account-modal-inset)!important;color:var(--at-account-modal-ink)!important;
  -webkit-text-fill-color:var(--at-account-modal-ink)!important;border-color:var(--at-account-modal-border)!important;
 }
@@ -54,11 +54,11 @@ html[data-at-ui-theme] body :is(input,textarea):is([readonly],[disabled]){
  background:var(--at-account-modal-inset)!important;color:var(--at-account-modal-muted)!important;
  -webkit-text-fill-color:var(--at-account-modal-muted)!important;opacity:1!important;
 }
-html[data-at-ui-theme] body :is(.secondary,.autotax-tab,.account-link-btn){
+html[data-at-ui-theme] body :is(.secondary,.autotax-tab){
  background:var(--at-account-modal-secondary)!important;color:var(--at-account-modal-ink)!important;
  -webkit-text-fill-color:var(--at-account-modal-ink)!important;border-color:var(--at-account-modal-border)!important;
 }
-html[data-at-ui-theme] body :is(button[type="submit"],button.primary,.primary-btn,.btn-primary,.package-grid .plan button,.autotax-tab.is-active):not(.autotax-share-gear){
+html[data-at-ui-theme] body :is(button[type="submit"],button.primary,.btn-primary,.package-grid .plan button,.autotax-tab.is-active):not(.autotax-share-gear){
  background:#e00024!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border-color:#e00024!important;text-shadow:none!important;
 }
 html[data-at-ui-theme] body table :is(th,td){

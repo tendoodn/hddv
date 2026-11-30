@@ -297,16 +297,23 @@ download.addEventListener('click',async()=>{
  }finally{download.disabled=qr.hidden}
 });
 let catalogOwner='',catalogScheduled=false,catalogFlight=null,catalogExpiresAt=0;
+function ensureCatalog(){
+ if(catalogFlight)return catalogFlight;
+ if(Date.now()<catalogExpiresAt)return Promise.resolve();
+ const flight=refresh();catalogFlight=flight;
+ void flight.finally(()=>{if(catalogFlight===flight)catalogFlight=null;});
+ return flight;
+}
 function scheduleCatalog(){
  if(catalogScheduled)return;
  catalogScheduled=true;
  queueMicrotask(()=>{
   catalogScheduled=false;
-  if(catalogFlight||Date.now()<catalogExpiresAt)return;
-  const flight=refresh();catalogFlight=flight;
-  void flight.finally(()=>{if(catalogFlight===flight)catalogFlight=null;});
+  void ensureCatalog();
  });
 }
+window.AutoTaxLoadTendooCatalog=ensureCatalog;
+document.dispatchEvent(new Event('autotax:tendoo-catalog-loader'));
 client.auth.onAuthStateChange((event,session)=>{
  const next=session?.user?.id||'';
  if(event==='SIGNED_OUT'||(next&&next!==catalogOwner)){

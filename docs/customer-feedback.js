@@ -25,19 +25,29 @@
    if(f.size>MAX_BYTES)throw Error('Mỗi ảnh phải nhỏ hơn hoặc bằng 2 MB: '+f.name);
   }
  }
+ const imageCurrent=(owner,sequence)=>sequence===feedbackRenderGeneration&&owner===feedbackOwner;
+ let imageObserver=null;
+ const clearImageObserver=()=>{imageObserver?.disconnect();imageObserver=null;};
+ function queueImages(row,owner,article,sequence){
+  if(typeof IntersectionObserver==='undefined'){void showImages(row,owner,article,sequence).catch(()=>{});return;}
+  if(!imageObserver)imageObserver=new IntersectionObserver(entries=>{for(const entry of entries){if(!entry.isIntersecting)continue;imageObserver?.unobserve(entry.target);entry.target.__atLoadImages?.();delete entry.target.__atLoadImages;}},{root:$('feedbackInboxList'),rootMargin:'100px'});
+  article.__atLoadImages=()=>{if(imageCurrent(owner,sequence))void showImages(row,owner,article,sequence).catch(()=>{});};
+  imageObserver.observe(article);
+ }
  async function showImages(row,owner,article,sequence){
+  if(!imageCurrent(owner,sequence))return;
   const prefix=owner+'/'+row.id;
   const {data:files,error}=await client.storage.from(BUCKET).list(prefix,{limit:6});
   if(error||sequence!==feedbackRenderGeneration||owner!==feedbackOwner)return;
   const holder=document.createElement('div');
-  holder.style.cssText='display:flex;flex-wrap:wrap;gap:8px;margin:8px 0';
+  holder.className='at-chat-attachments';
   for(const file of (files||[]).filter(f=>f.name&&!f.name.startsWith('.')).slice(0,5)){
    const {data}=await client.storage.from(BUCKET).createSignedUrl(prefix+'/'+file.name,300);
    if(sequence!==feedbackRenderGeneration||owner!==feedbackOwner)return;
    if(!data?.signedUrl)continue;
    const link=document.createElement('a');link.href=data.signedUrl;link.target='_blank';link.rel='noopener noreferrer';
    const img=document.createElement('img');img.src=data.signedUrl;img.loading='lazy';
-   img.alt='Ảnh đính kèm phản ánh';img.style.cssText='width:120px;height:95px;object-fit:cover;border-radius:8px';
+   img.alt='Ảnh đính kèm phản ánh';img.decoding='async';
    link.append(img);holder.append(link);
   }
   if(sequence===feedbackRenderGeneration&&owner===feedbackOwner&&holder.children.length)article.append(holder);
@@ -56,7 +66,7 @@
  }
  let feedbackView='all',feedbackSequence=0,feedbackOwner='',feedbackKey='',feedbackRenderedAt=0,feedbackRenderGeneration=0,feedbackFlight=null,feedbackScheduled=false,feedbackAgain=false,feedbackAuthOwner='';
  const inboxActive=()=>{
-  if(document.hidden)return false;
+  if(document.hidden||$('atChatSupportPane')?.hidden)return false;
   if(window.parent===window)return true;
   try{return document.documentElement.dataset.atEmbeddedPanel==='inbox'&&window.parent.document.documentElement.dataset.atView==='settings'&&!window.parent.document.getElementById('atAccountPanel')?.hidden}catch{return false;}
  };
@@ -80,11 +90,11 @@
   const box=$('feedbackInboxList');if(!box)return;
   const {data:{session}}=await client.auth.getSession();
   if(sequence!==feedbackSequence)return;
-  if(!session){feedbackOwner='';feedbackKey='';feedbackRenderGeneration++;box.textContent='Đăng nhập để đọc phản hồi từ quản trị.';return}
+  if(!session){clearImageObserver();feedbackOwner='';feedbackKey='';feedbackRenderGeneration++;box.textContent='Đăng nhập để đọc phản hồi từ quản trị.';return}
   const owner=session.user.id;
   if(feedbackAuthOwner&&feedbackAuthOwner!==owner)return;
   feedbackAuthOwner=owner;
-  if(feedbackOwner!==owner){feedbackOwner=owner;feedbackKey='';box.replaceChildren();}
+  if(feedbackOwner!==owner){clearImageObserver();feedbackOwner=owner;feedbackKey='';feedbackRenderGeneration++;box.replaceChildren();}
   const {data,error}=await client.rpc('addon_feedback_my_inbox');
   if(sequence!==feedbackSequence||feedbackOwner!==owner)return;
   if(error){if(!feedbackKey)box.textContent='Không tải được tin nhắn: '+error.message;return}
@@ -93,6 +103,8 @@
   if(!force&&key===feedbackKey&&Date.now()-feedbackRenderedAt<240000)return;
   feedbackKey=key;feedbackRenderedAt=Date.now();
   const renderGeneration=++feedbackRenderGeneration;
+  clearImageObserver();
+  const oldTop=box.scrollTop,nearBottom=box.scrollHeight-box.scrollTop-box.clientHeight<80;
   box.replaceChildren();
   if(!threads.length){box.textContent=feedbackView==='sent'?'Chưa có tin đã gửi.':feedbackView==='received'?'Chưa có tin trả lời.':'Chưa có phản ánh hoặc tin nhắn nào.';return}
   for(const row of [...threads].reverse()){
@@ -124,9 +136,9 @@
     catch(e){status('Không xóa được: '+e.message,true);remove.disabled=false;}
    });
    sent.append(remove);box.append(article);
-   void showImages(row,owner,sent,renderGeneration);
+   queueImages(row,owner,sent,renderGeneration);
   }
-  box.scrollTop=box.scrollHeight;
+  box.scrollTop=force||nearBottom||!Number.isFinite(oldTop)?box.scrollHeight:oldTop;
  }
  async function submit(event){
   event.preventDefault();
@@ -166,7 +178,8 @@
  function init(){
   if(!$('feedbackOpen'))return;
   $('feedbackOpen').addEventListener('click',()=>$('feedbackBody').focus());
-  $('atChatSupport')?.addEventListener('click',()=>$('feedbackBody').focus());
+  $('atChatSupport')?.addEventListener('click',()=>{ $('feedbackBody').focus();scheduleInbox(); });
+  document.addEventListener('autotax:chat-support-open',scheduleInbox);
   $('atChatFilter')?.addEventListener('input',event=>{
    $('atChatSupport').hidden=!('hỗ trợ autotax'.includes(event.target.value.trim().toLocaleLowerCase('vi')));
   });
@@ -178,12 +191,12 @@
    document.querySelectorAll('[data-feedback-view]').forEach(b=>{
     const active=b===button;b.classList.toggle('secondary',!active);b.setAttribute('aria-pressed',String(active));
    });
-   void inbox();
+   scheduleInbox();
   }));
   $('feedbackForm').addEventListener('submit',submit);
   $('feedbackBody').addEventListener('input',count);
   $('feedbackImages').addEventListener('change',count);
-  $('feedbackInboxRefresh').addEventListener('click',()=>void inbox(true));
+  $('feedbackInboxRefresh').addEventListener('click',()=>{if(inboxActive())void inbox(true);});
   window.addEventListener('message',event=>{
    if(event.source!==window.parent||event.origin!==location.origin)return;
    if(event.data?.type==='autotax:feedback-refresh'){scheduleInbox();if(event.data.focus)$('feedbackBody').focus();}
@@ -192,7 +205,7 @@
   client.auth.onAuthStateChange((event,session)=>{
    const owner=session?.user?.id||'';
    if(event==='SIGNED_OUT'||(feedbackAuthOwner&&owner&&owner!==feedbackAuthOwner)){
-    feedbackSequence++;feedbackRenderGeneration++;feedbackFlight=null;feedbackAgain=false;feedbackOwner='';feedbackKey='';$('feedbackInboxList')?.replaceChildren();
+    clearImageObserver();feedbackSequence++;feedbackRenderGeneration++;feedbackFlight=null;feedbackAgain=false;feedbackOwner='';feedbackKey='';$('feedbackInboxList')?.replaceChildren();
    }
    if(event==='SIGNED_OUT'){feedbackAuthOwner='';return;}
    if(owner)feedbackAuthOwner=owner;

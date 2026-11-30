@@ -74,7 +74,7 @@ visit(SOURCE);
 for(const asset of bundleCccdOcr(join(OUTPUT,'tp/vendor/cccd-ocr-v5'))){stats.files++;stats.bytes+=asset.bytes}
 // R125: prune retired versioned static assets only after checking every other
 // served text asset for references. Historical source fixtures stay in Git.
-const retiredCandidates=['site-footer-v123d.js','site-footer.js','extension-link-v120.js','signin/auth-paper-v6.js','signin/auth-paper-v6.css','signin/signin-panels-v2.css'];
+const retiredCandidates=['site-footer-v123d.js','site-footer.js','extension-link-v120.js','extension-link-v118.js','combo-portal-v118.js','signin/auth-paper-v6.js','signin/auth-paper-v6.css','signin/signin-panels-v2.css'];
 const staticText=[];
 function collectText(dir){for(const entry of readdirSync(dir,{withFileTypes:true})){const p=join(dir,entry.name);if(entry.isDirectory())collectText(p);else if(/\.(?:html?|css|m?js|json|webmanifest|txt)$/i.test(p))staticText.push({p,content:readFileSync(p,'utf8')});}}
 collectText(OUTPUT);

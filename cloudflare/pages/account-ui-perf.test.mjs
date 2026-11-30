@@ -22,6 +22,8 @@ test('Account UI: burst of refresh events coalesces and tier notifications retai
   before(...nodes){this.beforeNodes=(this.beforeNodes||[]).concat(nodes)}
   after(...nodes){this.afterNodes=(this.afterNodes||[]).concat(nodes)}
   get childElementCount(){return this.children.length}
+  get textContent(){return this._textContent||this.children.map(n=>n.textContent||'').join(' ')}
+  set textContent(value){this._textContent=String(value||'')}
   focus(){}
  }
  const nodes=new Map();

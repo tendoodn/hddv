@@ -829,7 +829,7 @@ test('Ledger dark selector applies to the root; light/dark wordmarks are restore
 
 test('Supplemental plans and Tendoo share a card factory and one grid',()=>{
  const c=read('customer.js'),t=read('tendoo365-checkout-v126.js');
- assert.match(account,/id="packageList"[^>]*><article id="tendoo365SaleContainer" class="plan"/);
+ assert.match(account,/id="packageList"[^>]*\bhidden\b[^>]*>\s*<article id="tendoo365SaleContainer" class="plan"[\s\S]*?<article id="cloudPackagePanel" class="plan"[\s\S]*?<\/article>\s*<\/div>/);
  assert.match(c,/window\.AutoTaxPackageCard=packageCard/);assert.match(t,/factory\(\{card:root/);
  assert.match(c,/fragment\.append\(tendooPackageCard\);\s*additional\.forEach\(append\)/);
  assert.doesNotMatch(t,/root\.style\.display/);new Function(c);new Function(t);

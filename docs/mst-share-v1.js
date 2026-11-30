@@ -24,6 +24,37 @@
  let refreshSequence=0,detailsSequence=0,renderSignature='';
  let ready=false,requestedShare=false;
  const details=$('atShareDetails'),dialog=$('atShareMstDialog');
+ // Search is presentation-only: keep every checkbox in the form so hidden
+ // selected MSTs are still included in the existing save operation.
+ const shareChoices=$('atShareMstChoices');
+ const shareSearch=element('input');
+ shareSearch.id='atShareMstSearch';shareSearch.type='search';
+ shareSearch.placeholder='Tìm MST hoặc tên hồ sơ';shareSearch.autocomplete='off';
+ shareSearch.setAttribute('aria-label','Tìm nhanh MST hoặc tên hồ sơ chia sẻ');
+ shareSearch.setAttribute('aria-controls','atShareMstChoices');
+ const shareSearchStatus=element('p','Không tìm thấy MST phù hợp.','muted');
+ shareSearchStatus.id='atShareMstSearchStatus';shareSearchStatus.hidden=true;
+ shareSearchStatus.setAttribute('role','status');
+ shareChoices.before(shareSearch);shareChoices.after(shareSearchStatus);
+ const foldSearch=value=>String(value||'').normalize('NFD')
+  .replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/đ/g,'d').trim();
+ const filterShareChoices=()=>{
+  const query=foldSearch(shareSearch.value);
+  const terms=query.split(/\s+/).filter(Boolean);
+  const numeric=/^[\d\s.-]+$/.test(query)?query.replace(/\D/g,''):'';
+  const rows=[...shareChoices.querySelectorAll('label')];
+  let visible=0;
+  for(const row of rows){
+   const mst=row.querySelector('input').value;
+   const matches=numeric?mst.includes(numeric):terms.every(term=>foldSearch(row.textContent).includes(term));
+   row.hidden=!matches;if(matches)visible++;
+  }
+  shareSearchStatus.hidden=!query||!rows.length||visible>0;
+ };
+ shareSearch.addEventListener('input',filterShareChoices);
+ shareSearch.addEventListener('keydown',event=>{
+  if(event.key==='Enter'&&!event.isComposing)event.preventDefault();
+ });
  // Invitations must remain actionable even if the invited member owns no MST package.
  // The Chia sẻ MST tab itself stays hidden unless that member purchases an MST package.
  const basicInvites=document.createElement('div');
@@ -114,6 +145,7 @@
    choices.append(label);
   }
   if(!choices.children.length)choices.append(element('p','Hãy cấp quyền MST cho hồ sơ của trưởng nhóm trước.','muted'));
+  shareSearch.value='';filterShareChoices();
   $('atShareMstStatus').hidden=true;dialog.showModal();
  };
  async function openGroup(){

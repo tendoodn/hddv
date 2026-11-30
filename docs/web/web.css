@@ -394,18 +394,35 @@ html[data-at-theme="dark"] body .result-page-nav :is(.result-page-size-label,#re
 
 /* Accessible MST-grant next step. Authority and quotas remain server controlled. */
 #mstPermissionRequiredDialog{width:min(450px,calc(100vw - 28px));max-width:calc(100vw - 28px);
- border:1px solid #f87171;border-radius:16px;background:#1b1b20;color:#f8fafc;
- padding:21px;box-shadow:0 20px 60px #0009}
-#mstPermissionRequiredDialog::backdrop{background:#000b}
-#mstPermissionRequiredDialog h2{font-size:20px;margin:0 0 10px;color:#fda4af}
-#mstPermissionRequiredDialog p{font-size:13px;line-height:1.6;color:#e2e8f0}
+ border:1px solid var(--at-border,#cdd6e1);border-radius:16px;background:var(--at-surface,#fff);color:var(--at-ink,#131d2a);
+ padding:21px;box-shadow:0 20px 60px #0006}
+#mstPermissionRequiredDialog::backdrop{background:#0009}
+#mstPermissionRequiredDialog h2{font-size:20px;margin:0 0 10px;color:var(--at-ink,#131d2a)}
+#mstPermissionRequiredDialog p{font-size:13px;line-height:1.6;color:var(--at-muted,#303a46)}
 #mstPermissionRequiredDialog .web-consent-actions{display:flex;align-items:stretch;gap:9px;flex-wrap:wrap}
 #mstPermissionManageLink.web-grant-cta{display:inline-flex;align-items:center;justify-content:center;flex:1 1 170px;
  background:#dc2626;color:#fff;text-decoration:none;font-weight:850;font-size:13px;
- border:1px solid #f87171;border-radius:9px;padding:10px 13px}
+ border:1px solid #dc2626;border-radius:9px;padding:10px 13px}
 #mstPermissionRequiredDialog #mstPermissionRequiredClose{flex:1 1 90px;
- background:#34343b;color:#fff;border:1px solid #64646d;border-radius:9px;padding:10px 13px}
-#mstPermissionManageLink:focus-visible,#mstPermissionRequiredClose:focus-visible{outline:3px solid #fda4af;outline-offset:2px}
+ background:var(--at-raised,#eef1f5);color:var(--at-ink,#131d2a);border:1px solid var(--at-border,#cdd6e1);border-radius:9px;padding:10px 13px}
+/* The parent workspace theme also colors nested text. Keep this dialog's
+ * surface, text and actions on the same palette, including text-fill. */
+html[data-at-theme] body #mstPermissionRequiredDialog{
+ background:var(--at-surface)!important;color:var(--at-ink)!important;border-color:var(--at-border)!important;
+}
+html[data-at-theme] body #mstPermissionRequiredDialog h2{
+ color:var(--at-ink)!important;-webkit-text-fill-color:var(--at-ink)!important;opacity:1!important;
+}
+html[data-at-theme] body #mstPermissionRequiredDialog p{
+ color:var(--at-muted)!important;-webkit-text-fill-color:var(--at-muted)!important;opacity:1!important;
+}
+html[data-at-theme] body #mstPermissionRequiredDialog #mstPermissionManageLink{
+ background:#dc2626!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border-color:#dc2626!important;
+}
+html[data-at-theme] body #mstPermissionRequiredDialog #mstPermissionRequiredClose{
+ background:var(--at-raised)!important;color:var(--at-ink)!important;-webkit-text-fill-color:var(--at-ink)!important;border-color:var(--at-border)!important;
+}
+#mstPermissionManageLink:focus-visible,#mstPermissionRequiredClose:focus-visible{outline:3px solid var(--at-accent,#b40d27);outline-offset:2px}
 @media(max-width:580px){.invoice-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
  .invoice-stats>div{padding:9.9px 9px}
  .invoice-stats strong{font-size:clamp(16.8px,4.8vw,21.6px)}}

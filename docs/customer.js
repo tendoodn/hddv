@@ -209,6 +209,7 @@ async function refresh(){
   if(userResult.user.id!==session.user.id)throw Error('Tài khoản đã thay đổi trong lúc đồng bộ. Vui lòng tải lại thông tin.');
   const forceChange=!!(userResult?.user||session?.user)?.app_metadata?.autotax_force_password_change;
   $('dashboard').classList.toggle('autotax-force-password',forceChange);
+  preparePackageView(session.user.id);
   $("dashboard").hidden=!signedIn;
   const forceDialog=$('forcedPasswordDialog');
   if(signedIn&&forceChange){
@@ -263,7 +264,7 @@ async function refresh(){
   selectedCard.setAttribute('aria-current','true');otherCard.removeAttribute('aria-current');
   const trialEnds=Date.parse(license.trial_expires_at||'');
   $("trialStatus").textContent=Number.isFinite(trialEnds)&&trialEnds>Date.now()?"Dùng thử 7 ngày đã tự động kích hoạt · Hạn đến "+vnDate(license.trial_expires_at):"";
-  await loadPackages(session.user.id);
+  await loadUnifiedPackages(session.user.id);
   lastQuotaSnapshot=entitlementSnapshot(license);
   if($("accountMessage").textContent.includes("Chưa đồng bộ được dữ liệu Supabase V3.2"))showMessage("");
  }catch(error){
@@ -279,7 +280,8 @@ async function refresh(){
   }
   // Background/transient failures should not blank the existing dashboard.
   if(!state){
-   $("packageList").replaceChildren(...(tendooPackageCard?[tendooPackageCard]:[]));
+   $("packageList").replaceChildren(...packageSpecialCards());
+   failPackageView();
   }
   if(isPendingV32Backend(error)){
    if(!state)$("licenseTitle").textContent="Đang chuyển đổi sang AutoTax V3.2";
@@ -365,6 +367,56 @@ async function packageCatalogForUi(){
 }
 // One presentation factory for all purchasable catalog cards; payment remains server-specific.
 const tendooPackageCard=$('tendoo365SaleContainer');
+const cloudPackageCard=$('cloudPackagePanel');
+const packageLoadStatus=$('packageLoadStatus');
+const packageGrid=$('packageList');
+const cloudInUnifiedGrid=!!(packageLoadStatus&&cloudPackageCard?.parentElement===packageGrid);
+const packageSpecialCards=()=>[tendooPackageCard,cloudInUnifiedGrid?cloudPackageCard:null].filter(Boolean);
+let packageViewOwner='',packageViewEpoch=0;
+function preparePackageView(owner){
+ if(!packageLoadStatus||packageViewOwner===owner)return;
+ packageViewOwner=owner;++packageViewEpoch;
+ packageGrid.hidden=true;packageGrid.setAttribute('aria-busy','true');
+ packageLoadStatus.hidden=false;packageLoadStatus.textContent='Đang tải danh sách gói…';
+ packageGrid.replaceChildren(...packageSpecialCards());
+ packageRenderKey='';
+ if(cloudPackageCard){cloudPackageCard.hidden=true;$('cloudPackageOffers').replaceChildren();$('cloudPackageOffers').hidden=true;}
+}
+function failPackageView(){
+ if(!packageLoadStatus||!packageGrid.hidden)return;
+ packageGrid.setAttribute('aria-busy','false');
+ packageLoadStatus.hidden=false;packageLoadStatus.textContent='Chưa tải được danh sách gói. Mở lại trang hoặc tải lại để thử.';
+}
+function waitTendooCatalogLoader(){
+ if(!tendooPackageCard)return Promise.resolve(null);
+ if(window.AutoTaxLoadTendooCatalog)return Promise.resolve(window.AutoTaxLoadTendooCatalog);
+ return new Promise(resolve=>{
+  let timer;
+  const finish=()=>{clearTimeout(timer);document.removeEventListener('autotax:tendoo-catalog-loader',finish);resolve(window.AutoTaxLoadTendooCatalog||null);};
+  document.addEventListener('autotax:tendoo-catalog-loader',finish,{once:true});
+  timer=setTimeout(finish,5000);
+  if(window.AutoTaxLoadTendooCatalog)finish();
+ });
+}
+async function loadUnifiedPackages(userId){
+ if(!packageLoadStatus)return loadPackages(userId);
+ const epoch=packageViewEpoch;
+ const current=()=>epoch===packageViewEpoch&&packageViewOwner===userId;
+ const slowTimer=setTimeout(()=>{if(current()&&packageGrid.hidden)packageLoadStatus.textContent='Danh sách gói đang tải lâu hơn bình thường. Có thể tải lại trang nếu mạng bị gián đoạn.';},12000);
+ const results=await Promise.allSettled([
+  loadPackages(userId,current),
+  waitTendooCatalogLoader().then(loader=>{if(current()&&tendooPackageCard){if(!loader)throw Error('Không tải được danh mục TENDOO365.');return loader();}}),
+  awaitCurrentCloudCatalog(current)
+ ]);
+ clearTimeout(slowTimer);
+ if(!current())return;
+ packageGrid.setAttribute('aria-busy','false');
+ if(results[0].status==='rejected'){failPackageView();throw results[0].reason;}
+ packageGrid.hidden=false;
+ const failed=results.slice(1).some(result=>result.status==='rejected');
+ packageLoadStatus.hidden=!failed;
+ packageLoadStatus.textContent=failed?'Một số gói chưa tải được. Tải lại trang để thử.':'';
+}
 function packageCard({card=document.createElement('article'),title,description,price,note='',label='Chọn mua',disabled=false,onBuy}){
  card.classList.add('plan');card.replaceChildren();
  addText(card,'h3',title);addText(card,'p',description,'muted');
@@ -377,8 +429,9 @@ function packageCard({card=document.createElement('article'),title,description,p
 window.AutoTaxPackageCard=packageCard;
 const mstPackageMeta=new Map();
 let packageRenderKey='';
-async function loadPackages(userId){
+async function loadPackages(userId,current=()=>true){
  const rows=await packageCatalogForUi();
+ if(!current())return;
  const list=$('packageList');
  const key=JSON.stringify([userId,rows]);
  if(key===packageRenderKey&&list.childElementCount)return;
@@ -400,6 +453,7 @@ async function loadPackages(userId){
   if(tendooPackageCard)fragment.append(tendooPackageCard);
   additional.forEach(append);
  }
+ if(cloudInUnifiedGrid)fragment.append(cloudPackageCard);
  if(!fragment.childNodes.length)addText(fragment,'p','Hiện chưa mở bán gói nào.','muted');
  list.replaceChildren(fragment);
  packageRenderKey=key;
@@ -534,7 +588,26 @@ function cloudCheckoutResponse(value,packageCode,mst){
  return {success:true,order:{order_id:value.order_id,amount_vnd:p.amount_vnd},payment:{...p,bank_name:p.bank_code,qr_url:qr.href}};
 }
 let cloudOfferRequest=0,cloudOfferKey='',cloudOfferLoading=false,cloudOfferExpiresAt=0;
-async function refreshCloudOffers(){
+let cloudCatalogFlight=null,cloudCatalogFlightKey=null;
+function refreshCloudOffers(){
+ const scope=activeCloudCheckoutScope();
+ const key=JSON.stringify([scope?.userId||'',scope?.mst||'']);
+ if(cloudCatalogFlight&&cloudCatalogFlightKey===key)return cloudCatalogFlight;
+ const flight=refreshCloudOffersNow();
+ cloudCatalogFlight=flight;cloudCatalogFlightKey=key;
+ const clear=()=>{if(cloudCatalogFlight===flight){cloudCatalogFlight=null;cloudCatalogFlightKey=null;}};
+ void flight.then(clear,clear);
+ return flight;
+}
+async function awaitCurrentCloudCatalog(current){
+ let flight=refreshCloudOffers();
+ while(current()){
+  await flight;
+  if(!current()||!cloudCatalogFlight||cloudCatalogFlight===flight)return;
+  flight=cloudCatalogFlight;
+ }
+}
+async function refreshCloudOffersNow(){
  const panel=$('cloudPackagePanel');
  if(!cloudCheckoutEnabled()||!panel||$('dashboard').hidden)return;
  const scope=activeCloudCheckoutScope(),offers=$('cloudPackageOffers'),status=$('cloudPackageSaleStatus');
@@ -921,7 +994,8 @@ client.auth.onAuthStateChange((event,session)=>{
   queueMicrotask(async()=>{
    const {data,error}=await client.auth.getSession().catch(e=>({error:e,data:null}));
    if(error||data?.session)return;
-   state=null;lastQuotaSnapshot='';packageRenderKey='';cloudOfferKey='';cloudOfferExpiresAt=0;cloudOfferLoading=false;cloudOfferRequest++;
+   state=null;lastQuotaSnapshot='';packageRenderKey='';cloudOfferKey='';cloudOfferExpiresAt=0;cloudOfferLoading=false;cloudOfferRequest++;cloudCatalogFlight=null;cloudCatalogFlightKey=null;
+   preparePackageView('');
    $("dashboard").hidden=true;
    const pending=$("accountSessionPending");
    pending.textContent='Phiên đăng nhập đã kết thúc. Quay trở lại trang tra cứu để đăng nhập.';

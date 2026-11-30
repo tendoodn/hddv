@@ -210,7 +210,7 @@ async function refresh(){
   const forceChange=!!(userResult?.user||session?.user)?.app_metadata?.autotax_force_password_change;
   $('dashboard').classList.toggle('autotax-force-password',forceChange);
   preparePackageView(session.user.id);
-   $("dashboard").hidden=!signedIn;
+  $("dashboard").hidden=!signedIn;
   const forceDialog=$('forcedPasswordDialog');
   if(signedIn&&forceChange){
    $('passwordPanel').hidden=true;
@@ -370,7 +370,8 @@ const tendooPackageCard=$('tendoo365SaleContainer');
 const cloudPackageCard=$('cloudPackagePanel');
 const packageLoadStatus=$('packageLoadStatus');
 const packageGrid=$('packageList');
-const packageSpecialCards=()=>[tendooPackageCard,cloudPackageCard].filter(card=>card&&card.parentElement===packageGrid);
+const cloudInUnifiedGrid=!!(packageLoadStatus&&cloudPackageCard?.parentElement===packageGrid);
+const packageSpecialCards=()=>[tendooPackageCard,cloudInUnifiedGrid?cloudPackageCard:null].filter(Boolean);
 let packageViewOwner='',packageViewEpoch=0;
 function preparePackageView(owner){
  if(!packageLoadStatus||packageViewOwner===owner)return;
@@ -401,11 +402,13 @@ async function loadUnifiedPackages(userId){
  if(!packageLoadStatus)return loadPackages(userId);
  const epoch=packageViewEpoch;
  const current=()=>epoch===packageViewEpoch&&packageViewOwner===userId;
+ const slowTimer=setTimeout(()=>{if(current()&&packageGrid.hidden)packageLoadStatus.textContent='Danh sách gói đang tải lâu hơn bình thường. Có thể tải lại trang nếu mạng bị gián đoạn.';},12000);
  const results=await Promise.allSettled([
   loadPackages(userId,current),
   waitTendooCatalogLoader().then(loader=>{if(current()&&tendooPackageCard){if(!loader)throw Error('Không tải được danh mục TENDOO365.');return loader();}}),
-  refreshCloudOffers()
+  awaitCurrentCloudCatalog(current)
  ]);
+ clearTimeout(slowTimer);
  if(!current())return;
  packageGrid.setAttribute('aria-busy','false');
  if(results[0].status==='rejected'){failPackageView();throw results[0].reason;}
@@ -450,7 +453,7 @@ async function loadPackages(userId,current=()=>true){
   if(tendooPackageCard)fragment.append(tendooPackageCard);
   additional.forEach(append);
  }
- if(cloudPackageCard?.parentElement===list)fragment.append(cloudPackageCard);
+ if(cloudInUnifiedGrid)fragment.append(cloudPackageCard);
  if(!fragment.childNodes.length)addText(fragment,'p','Hiện chưa mở bán gói nào.','muted');
  list.replaceChildren(fragment);
  packageRenderKey=key;
@@ -592,8 +595,17 @@ function refreshCloudOffers(){
  if(cloudCatalogFlight&&cloudCatalogFlightKey===key)return cloudCatalogFlight;
  const flight=refreshCloudOffersNow();
  cloudCatalogFlight=flight;cloudCatalogFlightKey=key;
- void flight.finally(()=>{if(cloudCatalogFlight===flight){cloudCatalogFlight=null;cloudCatalogFlightKey=null;}});
+ const clear=()=>{if(cloudCatalogFlight===flight){cloudCatalogFlight=null;cloudCatalogFlightKey=null;}};
+ void flight.then(clear,clear);
  return flight;
+}
+async function awaitCurrentCloudCatalog(current){
+ let flight=refreshCloudOffers();
+ while(current()){
+  await flight;
+  if(!current()||!cloudCatalogFlight||cloudCatalogFlight===flight)return;
+  flight=cloudCatalogFlight;
+ }
 }
 async function refreshCloudOffersNow(){
  const panel=$('cloudPackagePanel');

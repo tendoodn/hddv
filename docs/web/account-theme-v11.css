@@ -150,3 +150,40 @@ html[data-at-ui-theme] #customerInbox .feedback-thread{display:flex;flex-directi
 #customerInbox #atChatPrivateHistory .at-chat-person{flex-wrap:wrap;gap:5px}
 #customerInbox #atChatPrivateHistory .at-chat-person .at-chat-avatar{width:23px;height:23px;flex-basis:23px}
 #customerInbox #atChatPrivateHistory .at-chat-person small{font-size:10px;color:var(--at-account-modal-muted)}
+
+/* Inbox R1: compact support/private workspace. Scoped to the inbox only. */
+#customerInbox .at-chat-support{grid-template-rows:auto auto minmax(0,1fr) auto}
+#customerInbox .at-inbox-tabs{padding:7px 12px;margin:0;border-bottom:1px solid var(--at-account-modal-border)}
+#customerInbox .at-chat-header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#customerInbox .at-chat-header>div{min-width:0}
+#customerInbox .at-chat-header h2{overflow-wrap:anywhere}
+#customerInbox .at-chat-header small{display:block;margin-top:3px;color:var(--at-account-modal-muted)}
+#customerInbox .at-chat-list{background:var(--at-account-modal-inset)}
+#customerInbox .at-chat-list input{width:100%;box-sizing:border-box}
+#customerInbox .at-chat-contact{border:1px solid var(--at-account-modal-border)!important;border-radius:8px!important;box-shadow:none!important}
+#customerInbox .at-chat-history{overscroll-behavior:contain;scrollbar-width:thin}
+#customerInbox .at-chat-sent,#customerInbox .feedback-reply{min-width:0;max-width:min(92%,680px);box-sizing:border-box}
+#customerInbox .at-chat-sent p,#customerInbox .feedback-reply p{margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+#customerInbox .feedback-thread button{font-size:11px;min-height:28px;padding:5px 8px}
+#customerInbox .feedback-reply small{display:block;margin:6px 0;color:var(--at-account-modal-muted)}
+#customerInbox .at-chat-attachments{display:flex;flex-wrap:wrap;gap:6px;margin:7px 0}
+#customerInbox .at-chat-attachments img{width:104px;height:80px;max-width:100%;object-fit:cover;border-radius:7px}
+#customerInbox .at-chat-composer textarea{box-sizing:border-box;min-width:0}
+#customerInbox .at-chat-attach{display:inline-flex;align-items:center;min-height:32px;max-width:100%;font-weight:650}
+#customerInbox .at-chat-composer button[type=submit]{min-width:68px}
+@media(max-width:480px){
+ html[data-at-ui-theme] #customerInbox{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,auto) minmax(0,1fr);height:100dvh}
+ #customerInbox .at-chat-list{max-height:min(30dvh,210px);padding:9px;border-right:0;border-bottom:1px solid var(--at-account-modal-border)}
+ #customerInbox .at-chat-tools{margin-bottom:6px}
+ #customerInbox .at-chat-friends{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+ #customerInbox .at-chat-friends h3{grid-column:1/-1}
+ #customerInbox .at-chat-header{padding:9px 11px;align-items:center}
+ #customerInbox .at-chat-history{padding:9px 10px}
+ #customerInbox .at-chat-bottom{padding:8px}
+ #customerInbox .at-inbox-tabs{padding:5px 8px}
+ #customerInbox :is(p,strong,textarea,input,button){font-size:12px!important}
+ #customerInbox h2{font-size:15px!important}
+ #customerInbox button{min-height:32px!important}
+ #customerInbox .at-chat-quick{gap:4px}
+ #customerInbox .at-chat-composer textarea{min-height:52px!important}
+}

@@ -59,6 +59,9 @@ async function refresh(){
  try{
   const {data:{session}}=await client.auth.getSession();
   if(i!==generation)return;
+  const nextOwner=session?.user?.id||'';
+  if(catalogOwner&&catalogOwner!==nextOwner)return;
+  catalogOwner=nextOwner;
   root.hidden=!session;
   if(!session){active=false;chooseDialog.close();if(ownsDialog()&&dialog.open)close();return}
   const data=await catalog();if(i!==generation)return;
@@ -68,6 +71,7 @@ async function refresh(){
    'Gói TENDOO365 hiện tạm dừng mở bán.';
   button.textContent=active?'Mua TENDOO365':'Chưa mở thanh toán';
   button.disabled=!active||busy;
+  catalogExpiresAt=Date.now()+30000;
  }catch(error){if(i===generation){active=false;button.disabled=true;note.textContent=error.message}}
 }
 async function open(){
@@ -292,16 +296,30 @@ download.addEventListener('click',async()=>{
   }
  }finally{download.disabled=qr.hidden}
 });
-let catalogOwner='',catalogScheduled=false;
+let catalogOwner='',catalogScheduled=false,catalogFlight=null,catalogExpiresAt=0;
 function scheduleCatalog(){
  if(catalogScheduled)return;
  catalogScheduled=true;
- queueMicrotask(()=>{catalogScheduled=false;void refresh();});
+ queueMicrotask(()=>{
+  catalogScheduled=false;
+  if(catalogFlight||Date.now()<catalogExpiresAt)return;
+  const flight=refresh();catalogFlight=flight;
+  void flight.finally(()=>{if(catalogFlight===flight)catalogFlight=null;});
+ });
 }
 client.auth.onAuthStateChange((event,session)=>{
  const next=session?.user?.id||'';
- if(event==='SIGNED_OUT'||next!==catalogOwner){catalogOwner=next;scheduleCatalog();}
+ if(event==='SIGNED_OUT'||(next&&next!==catalogOwner)){
+  ++generation;catalogFlight=null;catalogOwner=next;catalogExpiresAt=0;
+  active=false;button.disabled=true;
+  if(chooseDialog.open)chooseDialog.close();
+  if(ownsDialog())close();
+  scheduleCatalog();
+ }
 });
 document.addEventListener('autotax:account-panel-change',event=>{if(event.detail?.panel==='account')scheduleCatalog();});
+window.addEventListener('message',event=>{
+ if(event.source===window.parent&&event.origin===location.origin&&event.data?.type==='autotax:show-account-panel'&&event.data.panel==='account')scheduleCatalog();
+});
 scheduleCatalog();
 })();

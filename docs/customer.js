@@ -16,7 +16,6 @@ const mstExpiryText=mst=>mst?.nearest_expiry?
   ("MST cá nhân: "+Number(mst.expiring_quantity||0)+" MST hết hạn gần nhất vào "+vnDate(mst.nearest_expiry)+
    " · Hạn xa nhất: "+vnDate(mst.farthest_expiry)):
   "MST cá nhân: hiện chưa có gói MST còn hiệu lực.";
-const DUP_EMAIL="Email đã tồn tại.";
 const accountFlow=window.AutoTaxAccountFlow;
 let state=null,ordersWatch=null,paymentCloseTimer=null,checking=false;
 let paymentSuccessTimer=null,paymentSuccessTick=null;
@@ -32,33 +31,6 @@ function entitlementSnapshot(license){
   // Entitlement snapshots must detect that permission change and refresh UI.
   'trial_used','trial_expires_at','ever_had_package'];
  return JSON.stringify(keys.map(key=>license[key]??null));
-}
-let adminRoleCheckedUser='',adminRoleCheckedAt=0,adminRoleRequest=0;
-const EXTENSION_FOLDER_URL='https://drive.google.com/drive/folders/1q8l5pDqb0UzxFF2ma7Nm6KQyGX9UB0WF';
-async function refreshExtensionDownloadLink(){
- const a=$('extensionDownloadBtn');if(!a)return;
- a.href=EXTENSION_FOLDER_URL;a.target='_blank';a.rel='noopener noreferrer';
- a.removeAttribute('aria-disabled');a.textContent='Tải Extension Chrome';
-}
-function setAdminVisibility(show){
- for(const id of ['adminLink','adminFooterLink']){
-  const el=$(id);if(el)el.hidden=!show;
- }
-}
-async function refreshAdminVisibility(userId){
- if(!userId){adminRoleCheckedUser='';adminRoleCheckedAt=0;++adminRoleRequest;setAdminVisibility(false);return}
- if(adminRoleCheckedUser===userId&&Date.now()-adminRoleCheckedAt<60000)return;
- setAdminVisibility(false);
- const request=++adminRoleRequest;
- adminRoleCheckedUser=userId;
- try{
-  const {data,error}=await client.rpc('addon_is_admin');
-  if(request!==adminRoleRequest)return;
-  const {data:{session}}=await client.auth.getSession();
-  if(request!==adminRoleRequest||session?.user?.id!==userId)return;
-  setAdminVisibility(!error&&data===true);
-  adminRoleCheckedAt=Date.now();
- }catch(error){if(request===adminRoleRequest){setAdminVisibility(false);adminRoleCheckedAt=0;console.warn('Không xác minh được quyền admin:',error.message)}}
 }
 let paymentCountdownTimer=null,paymentChannel=null,paymentOrder=null;
 let paymentCreating=false,paymentRequestEpoch=0;
@@ -221,8 +193,6 @@ async function refresh(){
     forceDialog.showModal();
    }
   }else if(forceDialog.open)forceDialog.close();
-  void refreshAdminVisibility(session.user.id);
-  void refreshExtensionDownloadLink();
   $("userEmail").textContent=session.user.email||"";
   // The server-side entitlements RPC already persists an automatic mode
   // switch in addon_usage_modes. Calling set_usage_mode and re-fetching here
@@ -231,11 +201,6 @@ async function refresh(){
   if(entitlement?.error)throw entitlement.error;
   const license=entitlement.data;
   const modeChoice=accountFlow.quotaModes(license);
-  const hasInvoice=Number(license.packages?.invoice?.purchased||0)>0||
-    modeChoice.invoiceUsable||!!license.can_reread_charged_invoices;
-  const hasMst=modeChoice.mstUsable;
-  const canInvoice=modeChoice.invoiceUsable;
-  const canMst=modeChoice.mstUsable;
   state=license;
   const invoice=license.packages?.invoice||{};
   const mst=license.packages?.mst||{};
@@ -344,6 +309,7 @@ const PACKAGE_CATALOG_UI_TTL_MS=30000;
 let packageCatalogUiRows=null,packageCatalogUiPending=null,packageCatalogUiExpiresAt=0;
 function clearPackageCatalogUiCache(){
  packageCatalogUiRows=null;packageCatalogUiPending=null;packageCatalogUiExpiresAt=0;
+ comboMetadataKey='';comboMetadataRows=new Map();comboMetadataExpiry=0;comboMetadataFlight=null;
 }
 async function packageCatalogForUi(){
  if(packageCatalogUiPending)return packageCatalogUiPending;
@@ -427,13 +393,36 @@ function packageCard({card=document.createElement('article'),title,description,p
  return {card,price:priceEl,note:noteEl,button};
 }
 window.AutoTaxPackageCard=packageCard;
+// Optional Combo benefits: display only, keyed by package code, not DOM position.
+let comboMetadataKey='',comboMetadataRows=new Map(),comboMetadataFlight=null,comboMetadataExpiry=0;
+function comboMetadataForUi(rows){
+ const codes=rows.filter(p=>p.family==='mst'&&p.is_combo).map(p=>p.code).sort();
+ if(!codes.length)return Promise.resolve(new Map());
+ const key=JSON.stringify(codes);
+ if(comboMetadataKey===key&&Date.now()<comboMetadataExpiry)return Promise.resolve(comboMetadataRows);
+ if(comboMetadataFlight?.key===key)return comboMetadataFlight.promise;
+ const flight={key,promise:null};
+ flight.promise=Promise.resolve().then(()=>client.from('autotax_combo_catalog_v118').select('package_code,invoice_quantity,invoice_validity_days').in('package_code',codes)).then(({data,error})=>{
+  if(error)throw error;
+  const result=new Map((Array.isArray(data)?data:[]).filter(x=>codes.includes(x.package_code)).map(x=>[x.package_code,x]));
+  if(comboMetadataFlight===flight){comboMetadataKey=key;comboMetadataRows=result;comboMetadataExpiry=Date.now()+PACKAGE_CATALOG_UI_TTL_MS}
+  return result;
+ }).catch(error=>{console.warn('AutoTax: chưa hiển thị được quyền lợi combo',error);return new Map()}).finally(()=>{if(comboMetadataFlight===flight)comboMetadataFlight=null});
+ comboMetadataFlight=flight;return flight.promise;
+}
+function comboDescription(item,combo){
+ if(!combo)return null;
+ return item.quantity+' MST · '+item.validity_days+' ngày, kèm '+Number(combo.invoice_quantity).toLocaleString('vi-VN')+' lượt hóa đơn'+(combo.invoice_validity_days?' · hạn số tờ '+combo.invoice_validity_days+' ngày':' · cùng hạn MST')+'. Hai quyền được cấp cùng lúc; có thể chuyển chế độ sử dụng khi cần.';
+}
 const mstPackageMeta=new Map();
 let packageRenderKey='';
 async function loadPackages(userId,current=()=>true){
  const rows=await packageCatalogForUi();
  if(!current())return;
+ const combos=await comboMetadataForUi(rows);
+ if(!current())return;
  const list=$('packageList');
- const key=JSON.stringify([userId,rows]);
+ const key=JSON.stringify([userId,rows,[...combos]]);
  if(key===packageRenderKey&&list.childElementCount)return;
  const fragment=document.createDocumentFragment();
  mstPackageMeta.clear();
@@ -442,9 +431,9 @@ async function loadPackages(userId,current=()=>true){
  const additional=rows.filter(p=>p.code!=='TRACUU'&&p.code!=='TENDOO365'&&!defaults.includes(p.code)&&p.family!=='storage');
  function append(item){
   if(item.family==='mst')mstPackageMeta.set(item.code,{quantity:item.quantity,validity_days:item.validity_days,is_combo:!!item.is_combo});
-  const description=item.family==="invoice"
+  const description=comboDescription(item,combos.get(item.code))||(item.family==="invoice"
    ? item.quantity+" lượt hóa đơn (cộng dồn khi mua thêm)"+(item.validity_days?" · hiệu lực "+item.validity_days+" ngày.":" · không hết hạn.")+" Không giới hạn MST tra cứu theo số lượt đã mua; tối đa 100 hồ sơ MST lưu cùng lúc."
-   : item.quantity+" MST · "+(item.validity_days?item.validity_days+" ngày":"Chưa mở thời hạn")+". Không giới hạn số hóa đơn tra cứu trong phạm vi MST được quản lý.";
+   : item.quantity+" MST · "+(item.validity_days?item.validity_days+" ngày":"Chưa mở thời hạn")+". Không giới hạn số hóa đơn tra cứu trong phạm vi MST được quản lý.");
   fragment.append(packageCard({title:item.name,description,price:vnMoney(item.price_vnd),disabled:item.family==='mst'&&!item.validity_days,onBuy:b=>buy(item.code,b)}).card);
  }
  standard.forEach(append);
@@ -984,9 +973,8 @@ document.addEventListener('autotax-share-msts-changed',()=>{lastQuotaRefresh=0;v
 window.addEventListener('focus',()=>{void refreshShareBalances()});
 // Reconcile pending payments immediately when returning to this tab.
 document.addEventListener('visibilitychange',()=>{
- if(!document.hidden&&paymentOrder&&!paymentOrder.completed)void checkPaymentStatus();
+ if(!document.hidden){if(paymentOrder&&!paymentOrder.completed)void checkPaymentStatus();void refreshShareBalances()}
 });
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refreshShareBalances()});
 // A cross-tab SIGNED_OUT event must not force a full-page redirect or leave
 // account details exposed. Confirm the session, then hide the workspace only.
 client.auth.onAuthStateChange((event,session)=>{

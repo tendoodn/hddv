@@ -234,6 +234,8 @@ test('R87 share panel survives transient auth and retains clickable group button
   before(...nodes){this.beforeNodes=(this.beforeNodes||[]).concat(nodes)}
   after(...nodes){this.afterNodes=(this.afterNodes||[]).concat(nodes)}
   get childElementCount(){return this.children.length}
+  get textContent(){return this._textContent||this.children.map(n=>n.textContent||'').join(' ')}
+  set textContent(value){this._textContent=String(value||'')}
   focus(){}
  }
  const nodes=new Map();
@@ -331,7 +333,7 @@ test('R89 physically removes legacy group CSS while keeping new sharing controls
  for(const page of ['index.html','lite/index.html']){
   assert.ok(read(page).includes(releaseAsset('account-contrast-r31.css')));
  }
- assert.match(read('web/account-embedded.html'),/\/web\/mst-share-v1\.css\?v=20261130-mst-ui1/);
+ assert.match(read('web/account-embedded.html'),/\/web\/mst-share-v1\.css\?v=20261201-share-design1/);
 });
 
 test('R90 compact rail preserves direct actions and one scroll surface',()=>{

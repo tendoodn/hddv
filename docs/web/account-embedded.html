@@ -52,18 +52,7 @@ h1{font-size:26px;margin:10px 0}h2{font-size:18px;margin:0 0 14px}h3{font-size:1
 .panel,.plan{background:var(--at-account-modal-bg);border:1px solid var(--at-account-modal-border);border-radius:15px;padding:18px;margin:14px 0;box-shadow:0 6px 20px #1e293b09}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
 .grid .plan{margin:0}
-.package-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
-.package-grid .plan{padding:14px;display:flex;flex-direction:column;min-width:0}
-.package-grid .plan h3{font-size:15px;margin:0 0 8px}
-.package-grid .plan p{font-size:12px;line-height:1.5;flex:1}
-.package-grid .plan .price{font-size:19px;margin:10px 0}
-.package-grid .plan button{width:100%;padding:9px 7px;margin-top:auto}
-.package-grid .plan[hidden]{display:none!important}
-.package-grid .package-group-title{grid-column:1/-1;margin:12px 0 0;color:var(--at-account-modal-ink)}
-.package-grid .plan .package-note{flex:0 0 auto;margin:0 0 8px}
-@media(max-width:900px){.package-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:600px){.package-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:360px){.package-grid{grid-template-columns:1fr}} .muted,small{color:#64748b}.price{font-size:21px;display:block;margin:12px 0}
+.muted,small{color:#64748b}.price{font-size:21px;display:block;margin:12px 0}
 label{font-size:13px;font-weight:650;display:block;margin:12px 0 6px}
 input,select{font:inherit;padding:10px 12px;border-radius:9px;border:1px solid #cbd5e1;max-width:100%;min-width:0}
 input{width:100%}button{border:0;padding:11px 15px;border-radius:9px;background:var(--tendoo);color:#fff;font:inherit;font-weight:700;cursor:pointer}
@@ -364,6 +353,7 @@ html.at-user-embed .portal-account-head {margin-top:0!important}
 <script defer src="/assets/content-protection-v1.js?v=20261123-r25"></script>
 <link rel="stylesheet" href="/web/account-contrast-r31.css?v=20261124-chat-r97">
 <link rel="stylesheet" href="/web/account-theme-v11.css?v=20261130-account-clean3">
+<link rel="stylesheet" href="/web/account-packages-v1.css?v=20261201-unified1">
 </head>
 <body>
 <main class="wrap"><h1 class="autotax-page-title" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">Thông tin tài khoản AutoTax</h1>
@@ -522,13 +512,16 @@ html.at-user-embed .portal-account-head {margin-top:0!important}
  </dialog>
  <div class="panel" id="planSection">
   <div class="row"><h2>Mua gói sử dụng</h2></div>
-  <div id="packageList" class="grid package-grid"><article id="tendoo365SaleContainer" class="plan" hidden aria-label="Gói TENDOO365 đồng bộ nhập hàng"></article></div>
+  <p id="packageLoadStatus" class="muted" role="status">Đang tải danh sách gói…</p>
+  <div id="packageList" class="grid package-grid" hidden aria-busy="true">
+   <article id="tendoo365SaleContainer" class="plan" hidden aria-label="Gói TENDOO365 đồng bộ nhập hàng"></article>
   <article id="cloudPackagePanel" class="plan" hidden>
    <h3>Gói Cloud XML</h3>
    <p>Một gói cho cả tài khoản, không giới hạn số MST: mọi MST đã được cấp quyền sử dụng đều được lưu XML gốc và khôi phục trên thiết bị khác. Huỷ quyền hoặc xoá MST khỏi danh sách thì dữ liệu Cloud của MST đó tự xoá sau 7 ngày.</p>
    <p id="cloudPackageSaleStatus" class="muted" role="status" hidden></p>
    <div id="cloudPackageOffers" class="actions" hidden></div>
   </article>
+  </div>
  </div>
 
  <div class="panel" id="passwordPanel" hidden>
@@ -591,8 +584,8 @@ html.at-user-embed .portal-account-head {margin-top:0!important}
 <script src="./profile-credential.js?v=20261108password12454"></script>
 
 <script src="./account-flow.js?v=20261125-r125"></script>
-<script src="./customer.js?v=20261130-account-perf2&amp;payment=20261124-session-r69&amp;success=20261116autoclose1&amp;gift=off&amp;ui=manualv15&amp;auth=forcechange-r62"></script>
- <script src="/tendoo365-checkout-v126.js?v=20261130-account-perf2" defer></script>
+<script src="./customer.js?v=20261201-unified1&amp;payment=20261124-session-r69&amp;success=20261116autoclose1&amp;gift=off&amp;ui=manualv15&amp;auth=forcechange-r62"></script>
+ <script src="/tendoo365-checkout-v126.js?v=20261201-unified1" defer></script>
 <script src="./account-settings-v120.js?v=20261123-avatar-r28"></script>
 <script src="./combo-portal-v118.js?v=1118combo3"></script>
 <link rel="stylesheet" href="/web/mst-share-v1.css?v=20261201-share-design1">

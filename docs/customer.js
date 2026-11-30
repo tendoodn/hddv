@@ -533,14 +533,14 @@ function cloudCheckoutResponse(value,packageCode,mst){
  qr.searchParams.set('accountName',String(p.account_name||'').slice(0,100));
  return {success:true,order:{order_id:value.order_id,amount_vnd:p.amount_vnd},payment:{...p,bank_name:p.bank_code,qr_url:qr.href}};
 }
-let cloudOfferRequest=0,cloudOfferKey='',cloudOfferLoading=false;
+let cloudOfferRequest=0,cloudOfferKey='',cloudOfferLoading=false,cloudOfferExpiresAt=0;
 async function refreshCloudOffers(){
  const panel=$('cloudPackagePanel');
  if(!cloudCheckoutEnabled()||!panel||$('dashboard').hidden)return;
  const scope=activeCloudCheckoutScope(),offers=$('cloudPackageOffers'),status=$('cloudPackageSaleStatus');
  const key=scope?.userId&&scope.mst?JSON.stringify([scope.userId,scope.mst]):'';
- if(!panel.hidden&&key===cloudOfferKey)return;
- cloudOfferKey=key;
+ if(!panel.hidden&&key===cloudOfferKey&&(!key||cloudOfferLoading||Date.now()<cloudOfferExpiresAt))return;
+ cloudOfferKey=key;cloudOfferExpiresAt=0;
  const request=++cloudOfferRequest;
  const sameScope=()=>{
   const active=activeCloudCheckoutScope();
@@ -569,6 +569,7 @@ async function refreshCloudOffers(){
   offers.hidden=!offers.children.length;
   status.textContent=offers.hidden?'Chưa có gói Cloud cho hồ sơ đang chọn.':'';
   status.hidden=!offers.hidden;
+  cloudOfferExpiresAt=Date.now()+30000;
  }catch{
   if(sameScope()){
    status.textContent='Chưa tải được gói Cloud. Mở lại mục mua gói để thử lại.';
@@ -920,7 +921,7 @@ client.auth.onAuthStateChange((event,session)=>{
   queueMicrotask(async()=>{
    const {data,error}=await client.auth.getSession().catch(e=>({error:e,data:null}));
    if(error||data?.session)return;
-   state=null;lastQuotaSnapshot='';packageRenderKey='';cloudOfferKey='';cloudOfferRequest++;
+   state=null;lastQuotaSnapshot='';packageRenderKey='';cloudOfferKey='';cloudOfferExpiresAt=0;cloudOfferLoading=false;cloudOfferRequest++;
    $("dashboard").hidden=true;
    const pending=$("accountSessionPending");
    pending.textContent='Phiên đăng nhập đã kết thúc. Quay trở lại trang tra cứu để đăng nhập.';

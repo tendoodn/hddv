@@ -40,7 +40,6 @@ header>a.brand{color:inherit;text-decoration:none;cursor:pointer}
 header>a.brand:focus-visible{outline:2px solid #e11d48;outline-offset:3px;border-radius:6px}
 </style>
 <link rel="preconnect" href="https://lggtdlxztweyyzdcjkbg.supabase.co" crossorigin>
-<link rel="icon" type="image/x-icon" href="/favicon.svg?v=20261121logo4">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=20261121logo4">
 <link rel="apple-touch-icon" sizes="192x192" href="/icons/pwa-icon-192-v17.png">
 <title>AutoTax - Tra Cứu &amp; Tải HĐĐT</title>
@@ -89,33 +88,30 @@ button:hover:not(:disabled){filter:brightness(.97)}
 .portal-account-head{padding-bottom:8px;border-bottom:1px solid var(--tendoo-line)}
 .portal-account-head strong{color:#930013;overflow-wrap:anywhere}
 input:not([type=checkbox]):focus,select:focus{outline:2px solid #e6001240;border-color:#e60012}
-.license-token{color:#b00014}
+
 
 
 /* Portal shares the compact red account layout from the extension. */
-.extension-download-link{display:inline-flex;align-items:center;padding:10px 13px;border-radius:9px;background:var(--tendoo);color:#fff;text-decoration:none;font-size:13px;font-weight:750}
-.extension-download-link:hover{background:var(--tendoo-dark);color:#fff}
-/* Five account actions always stay on one line. Narrow screens scroll this row horizontally. */
 .portal-account-head{display:flex;flex-direction:column;align-items:stretch;gap:10px}
-.account-quick-actions{display:grid;grid-template-columns:repeat(5,minmax(145px,1fr));gap:7px;width:100%;overflow-x:auto;padding-bottom:4px}
-.account-quick-actions .account-link-btn,.account-quick-actions button{box-sizing:border-box;display:flex;align-items:center;justify-content:center;min-height:39px;height:auto;min-width:0;margin:0;padding:7px 8px;text-align:center;white-space:nowrap;font-size:12px;line-height:1.15;border-radius:9px;text-decoration:none;font-weight:750}
-.account-quick-actions .account-link-btn{border:1px solid var(--tendoo-line);background:#fff1f2;color:var(--tendoo-dark)}
-.account-quick-actions .account-link-btn:hover{background:#ffe4e6}
-.account-quick-actions .extension-download-link{border-color:var(--tendoo);background:var(--tendoo);color:#fff}
-.account-quick-actions .extension-download-link:hover{background:var(--tendoo-dark);color:#fff}
-@media(max-width:600px){.portal-account-head .account-quick-actions{grid-template-columns:repeat(5,minmax(124px,1fr));gap:5px;max-width:100%}}
+
+
+
+
+
+
+
 
 .portal-header-actions{gap:8px;margin:0}
 .portal-admin-link{display:inline-flex;align-items:center;padding:10px 13px;border:1px solid var(--tendoo-line);border-radius:9px;background:#fff1f2;color:var(--tendoo-dark);font-size:13px;font-weight:750;text-decoration:none}
 .portal-admin-link:hover{background:#ffe4e6;color:var(--tendoo-dark)}
 #adminLink[hidden],#adminFooterLink[hidden]{display:none!important}
-.web-search-blink{background:#ffedf2!important;border-color:#e11d48!important;color:#9f1239!important;animation:autotaxWebBlink 1.8s ease-in-out infinite;will-change:box-shadow}
-@keyframes autotaxWebBlink{0%,100%{box-shadow:0 0 0 0 rgba(225,29,72,.32);opacity:1}50%{box-shadow:0 0 0 5px rgba(225,29,72,0);opacity:.58}}
-@media(prefers-reduced-motion:reduce){.web-search-blink{animation:none;will-change:auto}}
+
+
+
 @media(max-width:430px){.portal-header-actions{display:grid;grid-template-columns:1fr 1fr;width:100%}.portal-header-actions a{justify-content:center;text-align:center;padding:9px 6px;font-size:12px}}
 
-.portal-quick-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
-.portal-quick-actions button{min-width:0;white-space:nowrap;padding:9px 5px}
+
+
 #passwordPanel{border-color:var(--tendoo-line)}
 #dashboard.autotax-force-password > *{opacity:.32;pointer-events:none}
 #forcedPasswordDialog{width:min(440px,calc(100vw - 22px));max-width:96vw;border-radius:15px;border:1px solid #fda4af;padding:22px;background:#fff;color:#1f2937;box-shadow:0 25px 90px #17050c55}
@@ -126,7 +122,7 @@ input:not([type=checkbox]):focus,select:focus{outline:2px solid #e6001240;border
 #forcedPasswordDialog input{width:100%;box-sizing:border-box;min-width:0}
 #forcedPasswordDialog button{width:100%;margin-top:13px}
 #forcedPasswordDialog .notice[hidden]{display:none!important}
-@media(max-width:450px){.portal-quick-actions{gap:5px}.portal-quick-actions button{font-size:11px;padding:8px 3px}}
+
 
 .feedback-thread{margin:12px 0;padding:13px 15px;border:1px solid var(--tendoo-line);border-radius:11px;background:var(--at-account-modal-bg)}
 .feedback-thread p{white-space:pre-wrap;overflow-wrap:anywhere;margin:9px 0}
@@ -136,25 +132,24 @@ input:not([type=checkbox]):focus,select:focus{outline:2px solid #e6001240;border
 #feedbackImages{margin:8px 0}
 .autotax-coupon-box{margin-top:14px;padding:12px;border:1px dashed #e9aab3;border-radius:12px;background:#fffafb}.autotax-coupon-box .actions{display:flex;align-items:center;gap:10px}.autotax-coupon-box input{width:auto;flex:1 1 200px}.autotax-coupon-box button{white-space:nowrap}.autotax-license-notice{margin-top:10px}
 
-/* Download Extension always sits to the right of the AutoTax brand, even on the login screen. */
 header{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 header .portal-header-actions{display:flex;align-items:center;gap:8px;width:auto;margin:0 0 0 auto}
-.portal-header-download{background:#a9071b;color:#fff;border-color:#a9071b;white-space:nowrap}
-.portal-header-download:hover{background:#830213;color:#fff}
-@media(max-width:520px){header{padding:9px 10px;gap:6px;flex-wrap:nowrap}header .brand{font-size:15px;white-space:nowrap}header .brand img{width:25px;height:25px;margin-right:3px!important}header .portal-header-actions{display:flex;grid-template-columns:none;width:auto;min-width:0;gap:5px}header .portal-header-download{font-size:10px;padding:7px 6px;text-align:center;white-space:normal;line-height:1.2;max-width:130px}header #adminLink:not([hidden]){font-size:10px;padding:7px 5px}}
+
+
+@media(max-width:520px){header{padding:9px 10px;gap:6px;flex-wrap:nowrap}header .brand{font-size:15px;white-space:nowrap}header .brand img{width:25px;height:25px;margin-right:3px!important}header .portal-header-actions{display:flex;grid-template-columns:none;width:auto;min-width:0;gap:5px}header #adminLink:not([hidden]){font-size:10px;padding:7px 5px}}
 
 </style>
 <style>
-.autotax-account-safety{font-size:12px;line-height:1.5;color:#475569;margin:9px 0 13px;padding:10px 12px;border:1px solid #e2e8f0;border-radius:9px;background:#f8fafc}.autotax-account-safety strong{color:#1f2937}.autotax-account-safety a{font-weight:700}
+
 
 /* Same-row account heading and team switch, without displacing quick actions. */
 .portal-account-head{display:grid;grid-template-columns:minmax(180px,1fr) auto;align-items:center;gap:10px 14px}
 .portal-account-head>.autotax-account-tabs{justify-content:flex-end;align-items:center}
-.portal-account-head>.account-quick-actions{grid-column:1/-1}
+
 @media(max-width:680px){
  .portal-account-head{grid-template-columns:minmax(0,1fr)}
  .portal-account-head>.autotax-account-tabs{justify-content:flex-start}
- .portal-account-head>.account-quick-actions{grid-column:1}
+ 
 }
 .autotax-account-tabs{display:flex;gap:6px;flex-wrap:wrap}.autotax-tab{border:1px solid #cbd5e1;background:#f8fafc;color:#334155;border-radius:9px;padding:9px 12px;cursor:pointer;font-weight:700}.autotax-tab.is-active{background:#164e63;color:#fff;border-color:#164e63}
 
@@ -165,11 +160,11 @@ header .portal-header-actions{display:flex;align-items:center;gap:8px;width:auto
 .autotax-signup-dialog label{font-weight:700;font-size:13px}
 .autotax-signup-dialog input{display:block;width:100%;min-width:0;padding:11px 12px;border-radius:9px;border:1px solid #cfd4db;background:#fff;color:#20242a;font:inherit}
 .autotax-signup-dialog input:not([type=checkbox]):focus{outline:2px solid #e60012;outline-offset:1px}
-.autotax-signup-dialog .autotax-signup-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+
 .autotax-signup-dialog h2{font-size:21px;margin:0}
 .autotax-signup-dialog .actions{display:flex;gap:10px;flex-wrap:wrap;padding-top:8px}
 .autotax-signup-dialog .actions button{flex:1;white-space:nowrap}
-.autotax-signup-dialog #signupStatus{margin:4px 0}
+
 @media(max-width:480px){.autotax-signup-dialog{padding:17px}.autotax-signup-dialog h2{font-size:18px}}
 /* AutoTax v120 compact signup + profile UI */
 .autotax-signup-dialog{width:min(440px,calc(100vw - 16px));padding:14px 17px;max-height:calc(100dvh - 16px)}
@@ -192,39 +187,32 @@ header .portal-header-actions{display:flex;align-items:center;gap:8px;width:auto
 .portal-head-tools{display:flex;align-items:center;justify-content:flex-end;gap:8px;min-width:0;flex-wrap:wrap}
 .portal-head-tools .autotax-primary-nav{margin:0;gap:4px;flex-wrap:nowrap}
 .portal-head-tools .autotax-primary-nav button{font-size:11px;padding:8px 9px;white-space:nowrap}
-.portal-head-tools .autotax-primary-nav .autotax-web-tab{
-  display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;
-  font-size:11px;padding:8px 9px;text-decoration:none;border-radius:9px;
-  color:#9f1239;border:1px solid #f6abbc;background:#ffe4eb;font-weight:750
-}
 .portal-account-head{flex-wrap:wrap!important}
-.autotax-signup-mail-link{display:block;background:#e5fff1;color:#065f46;padding:10px;border-radius:9px;border:1px solid #59c7a1;font-size:12px;margin-top:8px;text-decoration:underline}
-.autotax-signup-mail-link[hidden]{display:none!important}
-.mst-auto-grant-row{display:flex!important;align-items:center;gap:10px;border:1px solid #b4dcc3;background:#f0fff5;border-radius:9px;padding:9px;font-size:13px}
-.mst-auto-grant-row input{flex:0 0 auto;width:18px;height:18px;min-height:auto}
-.web-search-blink{display:inline-flex;justify-content:center;align-items:center;border:1px solid #15803d!important;background:#ecfdf5!important;color:#166534!important;animation:autotaxWebPulse 2.2s ease-in-out infinite}
-@keyframes autotaxWebPulse{50%{box-shadow:0 0 0 5px rgba(34,197,94,.18),0 0 15px rgba(34,197,94,.3)}}
-@media(prefers-reduced-motion:reduce){.web-search-blink{animation:none}}
+
+
+
+
+
+
+
 @media(max-width:640px){.portal-head-tools{width:100%;justify-content:flex-end}.portal-head-tools .autotax-primary-nav button{font-size:10px;padding:7px 6px}.portal-header-actions{flex-wrap:wrap}.portal-header-actions a{white-space:normal;font-size:11px}}
 
 
 
-#headerLogoutBtn[hidden]{display:none!important}
-.portal-header-logout{cursor:pointer;white-space:nowrap;min-width:0}
+
 #invoicePlanCard,#mstPlanCard{transition:background .15s,border-color .15s,color .15s,box-shadow .15s}
 .plan.stat.is-selected-mode{background:#e7f8ed!important;border:2px solid #27ae63!important;color:#11512f!important;box-shadow:0 1px 10px #2ea86919}
 .plan.stat.is-selected-mode strong,.plan.stat.is-selected-mode small{color:#11512f!important}
 .plan.stat.is-other-mode{background:#f1f2f4!important;border:1px solid #cbd0d6!important;color:#606670!important;opacity:.86;box-shadow:none}
 .plan.stat.is-other-mode strong,.plan.stat.is-other-mode small{color:#606670!important}
-@media(max-width:520px){#headerLogoutBtn{font-size:10px!important;padding:6px 7px!important}}
+
 </style>
-<link rel="preconnect" href="https://lggtdlxztweyyzdcjkbg.supabase.co" crossorigin>
+
 <link rel="preconnect" href="https://img.vietqr.io">
 <link rel="dns-prefetch" href="//img.vietqr.io">
-<style>#webSearchLink .autotax-web-link-copy{display:inline-block;transform:scale(1.5);transform-origin:center;line-height:1;white-space:nowrap}#webSearchLink{overflow:visible!important}
-/* AutoTax 1.1.30: contain the entire search label inside its green button */
-#webSearchLink{box-sizing:border-box!important;min-height:40px!important;max-width:100%;padding:9px 13px!important;line-height:1.25!important;white-space:normal!important;text-align:center!important;overflow-wrap:break-word!important}
-#webSearchLink .autotax-web-link-copy{display:block;transform:none!important;font-size:clamp(10px,1.1vw,13px)!important;line-height:1.35!important;white-space:normal!important;max-width:100%}
+<style>
+
+
 
 /* Account popup geometry; colors supplied by account-theme and account-contrast. */
 .autotax-signup-dialog{box-sizing:border-box!important;width:min(450px,calc(100vw - 20px))!important;max-height:calc(100dvh - 22px)!important;overflow:auto;border-radius:17px!important;padding:17px 20px!important}
@@ -250,7 +238,7 @@ header .portal-header-actions{display:flex;align-items:center;gap:8px;width:auto
  .portal-account-head .autotax-settings-menu{right:0!important;top:calc(100% + 4px)!important;z-index:80!important}
  .portal-account-head .autotax-account-tabs{grid-column:1!important;grid-row:2!important;display:flex!important;width:100%!important;justify-content:flex-start!important;flex-wrap:nowrap!important;gap:5px!important;margin:0!important}
  .portal-account-head .autotax-account-tabs button{width:auto!important;flex:0 1 auto!important;min-width:0!important;font-size:clamp(10px,2.75vw,12px)!important;padding:7px 8px!important;white-space:nowrap!important}
- .portal-account-head>.account-quick-actions{grid-column:1!important;grid-row:3!important}
+ 
 }
 </style><style id="autotax-payment-success-green-v120">
 #paymentSuccessDialog{background:#effdf3!important;color:#14532d!important;border:2px solid #22c55e!important;box-shadow:0 18px 55px #16653444!important}
@@ -375,7 +363,7 @@ html.at-user-embed .portal-account-head {margin-top:0!important}
 <script defer src="/web/mobile-display-r25.js?v=20261123-r25"></script>
 <script defer src="/assets/content-protection-v1.js?v=20261123-r25"></script>
 <link rel="stylesheet" href="/web/account-contrast-r31.css?v=20261124-chat-r97">
-<link rel="stylesheet" href="/web/account-theme-v11.css?v=20261124-mobile-r107">
+<link rel="stylesheet" href="/web/account-theme-v11.css?v=20261130-account-clean3">
 </head>
 <body>
 <main class="wrap"><h1 class="autotax-page-title" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">Thông tin tài khoản AutoTax</h1>

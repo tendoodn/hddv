@@ -54,7 +54,7 @@
   const {error}=await client.rpc('addon_feedback_delete_thread',{p_feedback_id:row.id});
   if(error)throw error;
  }
- let feedbackView='all',feedbackSequence=0,feedbackOwner='',feedbackKey='',feedbackRenderedAt=0,feedbackRenderGeneration=0,feedbackFlight=null,feedbackScheduled=false;
+ let feedbackView='all',feedbackSequence=0,feedbackOwner='',feedbackKey='',feedbackRenderedAt=0,feedbackRenderGeneration=0,feedbackFlight=null,feedbackScheduled=false,feedbackAgain=false,feedbackAuthOwner='';
  const inboxActive=()=>{
   if(document.hidden)return false;
   if(window.parent===window)return true;
@@ -65,25 +65,32 @@
   feedbackScheduled=true;
   queueMicrotask(()=>{
    feedbackScheduled=false;
-   if(!inboxActive()||feedbackFlight)return;
+   if(!inboxActive())return;
+   if(feedbackFlight){feedbackAgain=true;return;}
    const flight=inbox();feedbackFlight=flight;
-   void flight.finally(()=>{if(feedbackFlight===flight)feedbackFlight=null;}).catch(()=>{});
+   void flight.finally(()=>{
+    if(feedbackFlight!==flight)return;
+    feedbackFlight=null;
+    if(feedbackAgain){feedbackAgain=false;scheduleInbox();}
+   }).catch(()=>{});
   });
  }
- async function inbox(){
+ async function inbox(force=false){
   const sequence=++feedbackSequence;
   const box=$('feedbackInboxList');if(!box)return;
   const {data:{session}}=await client.auth.getSession();
   if(sequence!==feedbackSequence)return;
-  if(!session){feedbackOwner='';feedbackKey='';box.textContent='Đăng nhập để đọc phản hồi từ quản trị.';return}
+  if(!session){feedbackOwner='';feedbackKey='';feedbackRenderGeneration++;box.textContent='Đăng nhập để đọc phản hồi từ quản trị.';return}
   const owner=session.user.id;
+  if(feedbackAuthOwner&&feedbackAuthOwner!==owner)return;
+  feedbackAuthOwner=owner;
   if(feedbackOwner!==owner){feedbackOwner=owner;feedbackKey='';box.replaceChildren();}
   const {data,error}=await client.rpc('addon_feedback_my_inbox');
   if(sequence!==feedbackSequence||feedbackOwner!==owner)return;
   if(error){if(!feedbackKey)box.textContent='Không tải được tin nhắn: '+error.message;return}
   const threads=(Array.isArray(data)?data:[]).filter(row=>feedbackView!=='received'||(row.replies||[]).length);
   const key=JSON.stringify([owner,feedbackView,threads]);
-  if(key===feedbackKey&&Date.now()-feedbackRenderedAt<240000)return;
+  if(!force&&key===feedbackKey&&Date.now()-feedbackRenderedAt<240000)return;
   feedbackKey=key;feedbackRenderedAt=Date.now();
   const renderGeneration=++feedbackRenderGeneration;
   box.replaceChildren();
@@ -106,14 +113,14 @@
      del.disabled=true;
      const {error}=await client.rpc('addon_feedback_hide_reply',{p_reply_id:reply.id});
      if(error){status(error.message,true);del.disabled=false;return}
-     await inbox();
+     await inbox(true);
     });
     boxReply.append(title,text,until,del);article.append(boxReply);
    }
    const remove=button('Xóa phản ánh',async()=>{
     if(!confirm('Xóa toàn bộ phản ánh này, tin nhắn và ảnh đính kèm?'))return;
     remove.disabled=true;
-    try{await deleteThread(row,session.user.id);await inbox();}
+    try{await deleteThread(row,session.user.id);await inbox(true);}
     catch(e){status('Không xóa được: '+e.message,true);remove.disabled=false;}
    });
    sent.append(remove);box.append(article);
@@ -142,7 +149,7 @@
    }
    $('feedbackForm').reset();
    $('feedbackWordCount').textContent='0 / 1000 từ · 0 / 5 ảnh';
-   await inbox();
+   await inbox(true);
    if(failed.length)status('Phản hồi đã gửi nhưng có ảnh không tải được: '+failed.join('; '),true);
    else{
     status('Phản hồi đã gửi thành công.');
@@ -176,7 +183,7 @@
   $('feedbackForm').addEventListener('submit',submit);
   $('feedbackBody').addEventListener('input',count);
   $('feedbackImages').addEventListener('change',count);
-  $('feedbackInboxRefresh').addEventListener('click',()=>void inbox());
+  $('feedbackInboxRefresh').addEventListener('click',()=>void inbox(true));
   window.addEventListener('message',event=>{
    if(event.source!==window.parent||event.origin!==location.origin)return;
    if(event.data?.type==='autotax:feedback-refresh'){scheduleInbox();if(event.data.focus)$('feedbackBody').focus();}
@@ -184,9 +191,11 @@
   document.addEventListener('autotax:account-panel-change',event=>{if(event.detail?.panel==='inbox')scheduleInbox();});
   client.auth.onAuthStateChange((event,session)=>{
    const owner=session?.user?.id||'';
-   if(event==='SIGNED_OUT'||(feedbackOwner&&owner&&owner!==feedbackOwner)){
-    feedbackSequence++;feedbackRenderGeneration++;feedbackFlight=null;feedbackOwner='';feedbackKey='';$('feedbackInboxList')?.replaceChildren();
+   if(event==='SIGNED_OUT'||(feedbackAuthOwner&&owner&&owner!==feedbackAuthOwner)){
+    feedbackSequence++;feedbackRenderGeneration++;feedbackFlight=null;feedbackAgain=false;feedbackOwner='';feedbackKey='';$('feedbackInboxList')?.replaceChildren();
    }
+   if(event==='SIGNED_OUT'){feedbackAuthOwner='';return;}
+   if(owner)feedbackAuthOwner=owner;
    scheduleInbox();
   });
   scheduleInbox();

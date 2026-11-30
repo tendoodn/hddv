@@ -376,9 +376,14 @@ function packageCard({card=document.createElement('article'),title,description,p
 }
 window.AutoTaxPackageCard=packageCard;
 const mstPackageMeta=new Map();
+let packageRenderKey='';
 async function loadPackages(userId){
  const rows=await packageCatalogForUi();
- const list=$('packageList'),fragment=document.createDocumentFragment();
+ const list=$('packageList');
+ const key=JSON.stringify([userId,rows]);
+ if(key===packageRenderKey&&list.childElementCount)return;
+ const fragment=document.createDocumentFragment();
+ mstPackageMeta.clear();
  const defaults=['MST1','MST5','MST10','MST20','MST50','T100','T200','T500','T1000','T5000'];
  const standard=defaults.map(code=>rows.find(p=>p.code===code)).filter(Boolean);
  const additional=rows.filter(p=>p.code!=='TRACUU'&&p.code!=='TENDOO365'&&!defaults.includes(p.code)&&p.family!=='storage');
@@ -397,6 +402,7 @@ async function loadPackages(userId){
  }
  if(!fragment.childNodes.length)addText(fragment,'p','Hiện chưa mở bán gói nào.','muted');
  list.replaceChildren(fragment);
+ packageRenderKey=key;
 }
 // Bank QR is valid for ten minutes, based on the server-issued deadline.
 // A transfer cannot be technically revoked at the bank; late confirmation
@@ -578,7 +584,6 @@ if(cloudCheckoutEnabled()){
  });
  window.addEventListener('message',event=>{
   if(event.source===window.parent&&event.origin===location.origin&&event.data?.type==='autotax:show-account-panel'&&event.data.panel==='account'){
-   if(!cloudOfferLoading)cloudOfferKey='';
    void refreshCloudOffers();
   }
  });
@@ -915,7 +920,7 @@ client.auth.onAuthStateChange((event,session)=>{
   queueMicrotask(async()=>{
    const {data,error}=await client.auth.getSession().catch(e=>({error:e,data:null}));
    if(error||data?.session)return;
-   state=null;lastQuotaSnapshot='';
+   state=null;lastQuotaSnapshot='';packageRenderKey='';cloudOfferKey='';cloudOfferRequest++;
    $("dashboard").hidden=true;
    const pending=$("accountSessionPending");
    pending.textContent='Phiên đăng nhập đã kết thúc. Quay trở lại trang tra cứu để đăng nhập.';

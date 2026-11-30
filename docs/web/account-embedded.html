@@ -33,17 +33,12 @@
 <base href="/">
 <!-- Supabase Auth verifies the session before displaying account data.
      No synchronous localStorage redirect: tokens may be rotating between tabs. --><noscript><meta http-equiv="refresh" content="0;url=/"></noscript>
-<meta charset="utf-8"><meta name="color-scheme" content="only light"><meta name="viewport" content="width=device-width,initial-scale=1"><style id="autotax-early-zoom-v12410">/* Apply the intended 80% zoom before first paint, not after other portal styles. */
-@supports (zoom:.8){body{zoom:.8}}
-@supports not (zoom:.8){body{transform:scale(.8);transform-origin:top left;width:125%}}
-header>a.brand{color:inherit;text-decoration:none;cursor:pointer}
-header>a.brand:focus-visible{outline:2px solid #e11d48;outline-offset:3px;border-radius:6px}
-</style>
+<meta charset="utf-8"><meta name="color-scheme" content="only light"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://lggtdlxztweyyzdcjkbg.supabase.co" crossorigin>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=20261121logo4">
 <link rel="apple-touch-icon" sizes="192x192" href="/icons/pwa-icon-192-v17.png">
 <title>AutoTax - Tra Cứu &amp; Tải HĐĐT</title>
-<style>
+<style id="autotax-account-base">
 :root{font-family:Roboto,Inter,system-ui,-apple-system,Segoe UI,sans-serif;color:#291b1f;background:#fff8f8;--tendoo:#e60012;--tendoo-dark:#ba0010;--tendoo-soft:#fff1f2;--tendoo-line:#fecdd3}
 *{box-sizing:border-box}body{margin:0}.wrap{max-width:1100px;margin:auto;padding:28px 16px}
 header,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
@@ -78,28 +73,8 @@ button:hover:not(:disabled){filter:brightness(.97)}
 .portal-account-head strong{color:#930013;overflow-wrap:anywhere}
 input:not([type=checkbox]):focus,select:focus{outline:2px solid #e6001240;border-color:#e60012}
 
-
-
 /* Portal shares the compact red account layout from the extension. */
 .portal-account-head{display:flex;flex-direction:column;align-items:stretch;gap:10px}
-
-
-
-
-
-
-
-
-.portal-header-actions{gap:8px;margin:0}
-.portal-admin-link{display:inline-flex;align-items:center;padding:10px 13px;border:1px solid var(--tendoo-line);border-radius:9px;background:#fff1f2;color:var(--tendoo-dark);font-size:13px;font-weight:750;text-decoration:none}
-.portal-admin-link:hover{background:#ffe4e6;color:var(--tendoo-dark)}
-#adminLink[hidden],#adminFooterLink[hidden]{display:none!important}
-
-
-
-@media(max-width:430px){.portal-header-actions{display:grid;grid-template-columns:1fr 1fr;width:100%}.portal-header-actions a{justify-content:center;text-align:center;padding:9px 6px;font-size:12px}}
-
-
 
 #passwordPanel{border-color:var(--tendoo-line)}
 #dashboard.autotax-force-password > *{opacity:.32;pointer-events:none}
@@ -112,7 +87,6 @@ input:not([type=checkbox]):focus,select:focus{outline:2px solid #e6001240;border
 #forcedPasswordDialog button{width:100%;margin-top:13px}
 #forcedPasswordDialog .notice[hidden]{display:none!important}
 
-
 .feedback-thread{margin:12px 0;padding:13px 15px;border:1px solid var(--tendoo-line);border-radius:11px;background:var(--at-account-modal-bg)}
 .feedback-thread p{white-space:pre-wrap;overflow-wrap:anywhere;margin:9px 0}
 .feedback-reply{padding:11px;margin-top:9px;border-left:4px solid var(--tendoo);background:var(--at-account-modal-inset);border-radius:7px}
@@ -122,14 +96,8 @@ input:not([type=checkbox]):focus,select:focus{outline:2px solid #e6001240;border
 .autotax-coupon-box{margin-top:14px;padding:12px;border:1px dashed #e9aab3;border-radius:12px;background:#fffafb}.autotax-coupon-box .actions{display:flex;align-items:center;gap:10px}.autotax-coupon-box input{width:auto;flex:1 1 200px}.autotax-coupon-box button{white-space:nowrap}.autotax-license-notice{margin-top:10px}
 
 header{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-header .portal-header-actions{display:flex;align-items:center;gap:8px;width:auto;margin:0 0 0 auto}
 
-
-@media(max-width:520px){header{padding:9px 10px;gap:6px;flex-wrap:nowrap}header .brand{font-size:15px;white-space:nowrap}header .brand img{width:25px;height:25px;margin-right:3px!important}header .portal-header-actions{display:flex;grid-template-columns:none;width:auto;min-width:0;gap:5px}header #adminLink:not([hidden]){font-size:10px;padding:7px 5px}}
-
-</style>
-<style>
-
+@media(max-width:520px){header{padding:9px 10px;gap:6px;flex-wrap:nowrap}}
 
 /* Same-row account heading and team switch, without displacing quick actions. */
 .portal-account-head{display:grid;grid-template-columns:minmax(180px,1fr) auto;align-items:center;gap:10px 14px}
@@ -178,30 +146,13 @@ header .portal-header-actions{display:flex;align-items:center;gap:8px;width:auto
 .portal-head-tools .autotax-primary-nav button{font-size:11px;padding:8px 9px;white-space:nowrap}
 .portal-account-head{flex-wrap:wrap!important}
 
-
-
-
-
-
-
 @media(max-width:640px){.portal-head-tools{width:100%;justify-content:flex-end}.portal-head-tools .autotax-primary-nav button{font-size:10px;padding:7px 6px}.portal-header-actions{flex-wrap:wrap}.portal-header-actions a{white-space:normal;font-size:11px}}
-
-
-
 
 #invoicePlanCard,#mstPlanCard{transition:background .15s,border-color .15s,color .15s,box-shadow .15s}
 .plan.stat.is-selected-mode{background:#e7f8ed!important;border:2px solid #27ae63!important;color:#11512f!important;box-shadow:0 1px 10px #2ea86919}
 .plan.stat.is-selected-mode strong,.plan.stat.is-selected-mode small{color:#11512f!important}
 .plan.stat.is-other-mode{background:#f1f2f4!important;border:1px solid #cbd0d6!important;color:#606670!important;opacity:.86;box-shadow:none}
 .plan.stat.is-other-mode strong,.plan.stat.is-other-mode small{color:#606670!important}
-
-</style>
-
-<link rel="preconnect" href="https://img.vietqr.io">
-<link rel="dns-prefetch" href="//img.vietqr.io">
-<style>
-
-
 
 /* Account popup geometry; colors supplied by account-theme and account-contrast. */
 .autotax-signup-dialog{box-sizing:border-box!important;width:min(450px,calc(100vw - 20px))!important;max-height:calc(100dvh - 22px)!important;overflow:auto;border-radius:17px!important;padding:17px 20px!important}
@@ -213,8 +164,8 @@ header .portal-header-actions{display:flex;align-items:center;gap:8px;width:auto
 /* V1.2.2: account page has a single return-to-search action and an admin-only link. */
 .portal-return-search{background:#a9071b;color:#fff;border-color:#a9071b;white-space:nowrap}
 .portal-return-search:hover{background:#830213;color:#fff}
-@media(max-width:520px){header .portal-header-actions{flex-wrap:wrap;justify-content:flex-end}header .portal-return-search{font-size:11px;padding:8px 9px;white-space:normal;text-align:center}header #adminLink:not([hidden]){font-size:11px;padding:8px 9px}}
-</style><style id="autotax-user-mobile-head-tight-v120">
+@media(max-width:520px){}
+
 @media(max-width:640px){
  .portal-account-head{display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto!important;align-items:center!important;row-gap:6px!important;column-gap:0!important;position:relative!important;padding-right:0!important}
  .portal-account-head>.autotax-welcome{grid-column:1!important;grid-row:1!important;display:flex!important;align-items:center!important;gap:7px!important;min-width:0!important;width:100%!important;padding-right:42px!important}
@@ -229,46 +180,32 @@ header .portal-header-actions{display:flex;align-items:center;gap:8px;width:auto
  .portal-account-head .autotax-account-tabs button{width:auto!important;flex:0 1 auto!important;min-width:0!important;font-size:clamp(10px,2.75vw,12px)!important;padding:7px 8px!important;white-space:nowrap!important}
  
 }
-</style><style id="autotax-payment-success-green-v120">
+
 #paymentSuccessDialog{background:#effdf3!important;color:#14532d!important;border:2px solid #22c55e!important;box-shadow:0 18px 55px #16653444!important}
 #paymentSuccessDialog h2{color:#15803d!important}
 #paymentSuccessDialog .notice{background:#d1fae5!important;color:#14532d!important;border-color:#86efac!important;white-space:pre-line}
 #paymentSuccessDialog #closePaymentSuccessBtn{background:#15803d!important;border-color:#15803d!important;color:#fff!important}
 #paymentSuccessDialog #paymentSuccessAutoClose{color:#166534;font-size:12px}
-</style>
-<script defer src="/pwa-install-v120.js?v=20261121-brand17"></script>
 
-<style id="autotax-settings-icon-v121">.autotax-settings-toggle{background:transparent!important;border:0!important;box-shadow:none!important;color:inherit!important}.autotax-settings-toggle svg{display:block;width:26px;height:26px;stroke:currentColor}</style><style id="autotax-brand-scale-v121">
-.topbar a.logo,.brand{display:inline-flex!important;align-items:center!important;gap:8px;font-size:1.5em!important;font-weight:850!important;line-height:1.15!important;white-space:nowrap}
-.topbar a.logo img,.brand img{width:51px!important;height:51px!important;object-fit:contain;flex:none}
-.topbar a.logo span,.brand span{font-size:25%!important;line-height:1.3!important;font-weight:750!important;letter-spacing:.01em}
-@media(max-width:480px){.topbar a.logo,.brand{gap:5px}.topbar a.logo img,.brand img{width:44px!important;height:44px!important}}
-</style><style id="autotax-brand-final-v121">
-body .topbar a.logo,body header .brand{display:inline-flex!important;align-items:center!important;gap:8px!important;font-size:30px!important;font-weight:900!important;line-height:1.12!important;letter-spacing:.01em!important;white-space:nowrap}
-body .topbar a.logo img,body header .brand img{width:64px!important;height:64px!important;max-width:none!important;max-height:none!important;object-fit:contain!important;flex:none}
-body .topbar a.logo span,body header .brand span{font-size:7.5px!important;line-height:1.2!important;font-weight:800!important;letter-spacing:0!important}
-@media(max-width:600px){body .topbar a.logo,body header .brand{font-size:24px!important;gap:5px!important}body .topbar a.logo img,body header .brand img{width:54px!important;height:54px!important}body .topbar a.logo span,body header .brand span{font-size:6px!important}}
-</style><style id="autotax-brand-adjust-v121">
-body .topbar a.logo img,body header .brand img{width:43px!important;height:43px!important;max-width:none!important;max-height:none!important;object-fit:contain!important}
-body .topbar a.logo span,body header .brand span{font-size:50%!important;line-height:1.15!important;font-weight:800!important}
-@media(max-width:600px){body .topbar a.logo img,body header .brand img{width:36px!important;height:36px!important}}
-</style><script defer src="/app-runtime-v123.js?v=20261128-r138c"></script>
+.autotax-settings-toggle{background:transparent!important;border:0!important;box-shadow:none!important;color:inherit!important}.autotax-settings-toggle svg{display:block;width:26px;height:26px;stroke:currentColor}
+</style>
+
+
+<link rel="preconnect" href="https://img.vietqr.io">
+<link rel="dns-prefetch" href="//img.vietqr.io">
+
+
+<script defer src="/app-runtime-v123.js?v=20261128-r138c"></script>
 <link rel="stylesheet" href="/autotax-ui-v1249.css?v=20261128-r138f">
-<style id="autotax-account-avatar-greeting">
+<style id="autotax-account-layout">
 #accountAvatar{cursor:pointer}
 #accountAvatar:focus-visible{outline:2px solid #e11d48;outline-offset:3px}
 @keyframes autotaxUserGreetingPulse{0%,100%{opacity:1}50%{opacity:.53}}
 #accountGreeting{animation:autotaxUserGreetingPulse 2s ease-in-out infinite}
 @media(prefers-reduced-motion:reduce){#accountGreeting{animation:none!important}}
-</style><style id="autotax-integrated-wordmark-v12418">
-body .topbar a.logo,body header a.brand{display:inline-flex!important;align-items:center!important;gap:8px!important;min-width:0;white-space:nowrap!important}
-body .topbar a.logo img.autotax-wordmark,body header a.brand img.autotax-wordmark{width:clamp(145px,18vw,200px)!important;height:auto!important;max-height:46px!important;min-width:0!important;max-width:none!important;object-fit:contain!important;object-position:left center!important;border:0!important;border-radius:0!important;margin:0!important;padding:0!important;background:transparent!important;flex:none}
-body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-height:1.2!important;white-space:nowrap!important}
-@media(max-width:600px){body .topbar a.logo img.autotax-wordmark,body header a.brand img.autotax-wordmark{width:clamp(118px,32vw,155px)!important;max-height:38px!important}body .topbar a.logo>span,body header a.brand>span{font-size:10px!important}}
-</style>
-<style id="autotax-avatar-cover-v1">
+
 #accountAvatar,#accountAvatarPreview{box-sizing:border-box!important;object-fit:cover!important;object-position:center!important;border:0!important;padding:0!important;margin:0!important;border-radius:50%!important;overflow:hidden;background:#07121b!important;display:block}
-</style><style id="autotax-payment-checkout">
+
 .autotax-payment-modal{
   position:fixed;inset:0;width:min(548px,calc(100vw - 16px));height:fit-content;
   min-height:0!important;max-width:none;max-height:calc(100dvh - 12px);margin:auto;padding:12px 14px;
@@ -329,21 +266,16 @@ body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-
 @media(max-height:620px){
   .autotax-payment-modal .payment-qr{--qr-available-height:clamp(120px,calc(100dvh - 245px),350px)}
 }
-</style>
 
-<style id="at-user-embedded-style">
 html.at-user-embed,html.at-user-embed body {
  margin:0!important;padding:0!important;min-width:0!important;max-width:none!important;
  zoom:1!important;transform:none!important;overflow-x:hidden!important;
 }
 html.at-user-embed body>main.wrap {width:100%!important;max-width:none!important;margin:0!important;padding:15px!important}
-html.at-user-embed body>main.wrap>header,
-html.at-user-embed .autotax-public-footer {display:none!important}
 html.at-user-embed #dashboard {margin:0!important;max-width:none!important}
 html.at-user-embed .portal-account-head {margin-top:0!important}
 </style>
 
-<style id="at-no-admin-discovery-v8">#adminLink,#adminFooterLink{display:none!important}</style>
 <script defer src="/brand-browser-v13.js?v=20261128-logo14"></script>
 <link rel="stylesheet" href="/ui-v15.css?v=20261124-inbox-r95">
 <meta name="autotax-ui-build" content="20261121-ux132">
@@ -357,11 +289,6 @@ html.at-user-embed .portal-account-head {margin-top:0!important}
 </head>
 <body>
 <main class="wrap"><h1 class="autotax-page-title" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">Thông tin tài khoản AutoTax</h1>
-<header>
-  <a class="brand" href="/" aria-label="Về trang chủ AutoTax"><picture><source media="(prefers-color-scheme: light)" srcset="/assets/autotax-logo-supplied-light-v4.svg?v=20261121v4"><img class="autotax-wordmark" src="/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4" alt="AutoTax" width="185" height="36" decoding="async"></picture><span>WEB</span></a>
-  <nav class="actions portal-header-actions" aria-label="Điều hướng AutoTax"><button id="atUserThemeToggle" data-at-theme-toggle type="button">Chế độ tối</button><span id="adminLink" hidden aria-hidden="true"></span><a href="/" id="returnSearchLink" class="portal-admin-link portal-return-search" title="Quay trở lại trang tra cứu hóa đơn">QUAY TRỞ LẠI TRA CỨU</a></nav>
-</header>
-
 
 <div id="accountSessionPending" class="panel" role="status" aria-live="polite" hidden>Đang kết nối tài khoản AutoTax…</div>
 <!-- Sign in, sign up and password recovery are exclusively available on /. -->
@@ -416,7 +343,6 @@ html.at-user-embed .portal-account-head {margin-top:0!important}
    </div>
   </div>
   <div class="autotax-hidden-actions" hidden>
-   <a id="extensionDownloadBtn" href="https://drive.google.com/drive/folders/1q8l5pDqb0UzxFF2ma7Nm6KQyGX9UB0WF" target="_blank" rel="noopener noreferrer">Tải Extension Chrome</a>
    <button id="logoutBtn" type="button">Đăng xuất</button>
 <button id="passwordOpenBtn" type="button">Đổi mật khẩu</button>
   </div>
@@ -464,9 +390,6 @@ html.at-user-embed .portal-account-head {margin-top:0!important}
    </form>
   </dialog>
  </section>
-
-
-
 
  <template id="paymentCheckoutLayout">
   <h2 id="paymentHeading" tabindex="-1" autofocus>Thanh toán chuyển khoản</h2>
@@ -574,7 +497,6 @@ html.at-user-embed .portal-account-head {margin-top:0!important}
  <p id="paymentSuccessAutoClose" aria-live="polite">Tự đóng sau 5 giây</p>
  <div class="actions"><button id="closePaymentSuccessBtn" type="button">Đóng thông báo</button></div>
 </dialog>
-<section id="passwordRecovery" class="panel" hidden><h2>Đặt mật khẩu mới</h2><p class="muted">Nếu bạn vừa mở liên kết khôi phục, đăng nhập bằng liên kết và đổi mật khẩu ở phía trên.</p></section>
 
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.76.1/dist/umd/supabase.js"></script>
@@ -584,29 +506,22 @@ html.at-user-embed .portal-account-head {margin-top:0!important}
 <script src="./profile-credential.js?v=20261108password12454"></script>
 
 <script src="./account-flow.js?v=20261125-r125"></script>
-<script src="./customer.js?v=20261201-unified1&amp;payment=20261124-session-r69&amp;success=20261116autoclose1&amp;gift=off&amp;ui=manualv15&amp;auth=forcechange-r62"></script>
+<script src="./customer.js?v=20261201-account-clean1&amp;payment=20261124-session-r69&amp;success=20261116autoclose1&amp;gift=off&amp;ui=manualv15&amp;auth=forcechange-r62"></script>
  <script src="/tendoo365-checkout-v126.js?v=20261201-unified1" defer></script>
 <script src="./account-settings-v120.js?v=20261123-avatar-r28"></script>
-<script src="./combo-portal-v118.js?v=1118combo3"></script>
 <link rel="stylesheet" href="/web/mst-share-v1.css?v=20261201-share-design1">
 <script id="at-account-paid-action-gate">
 window.AutoTaxAccountRequirePaid=()=>{try{return window.parent.AutoTaxRequirePaid?.()===true}catch{return false}};
 window.AutoTaxAccountIsFree=()=>{try{return window.parent.AutoTaxTier?.free_only===true}catch{return false}};
 </script>
 <script src="/mst-share-v1.js?v=20261201-share-design1"></script>
-<script src="./extension-link-v118.js?v=20261116folder12302"></script>
 <script src="/customer-feedback.js?v=20261201-inbox1"></script>
 <script src="/web/chat-friends-v1.js?v=20261201-inbox1"></script>
 <script src="./password-toggle.js?v=20261128-r138"></script>
-<script src="/site-footer-v124.js?v=20261121-ux23"></script>
 <script src="/web/account-route-panels.js?v=20261124-settings-r94"></script>
-<script src="./release-notice-v128.js?v=20261111cost1"></script>
 <script src="../dialog-lock-v122.js?v=20261128-r138c"></script><script src="/autotax-brand-contrast-v126.js?v=20261121-originalkeep-v15"></script>
 <script id="at-user-embed-bridge">(()=>{
  if(!document.documentElement.classList.contains('at-user-embed'))return;
- document.getElementById('returnSearchLink')?.addEventListener('click',e=>{
-  e.preventDefault();if(window.parent!==window)window.parent.postMessage({type:'autotax:close-account-panel'},location.origin);
- });
  const panel=new URLSearchParams(location.search).get('panel');
  if(panel!=='plans')return;
  let attempts=0;

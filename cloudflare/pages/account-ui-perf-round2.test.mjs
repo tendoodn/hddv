@@ -44,7 +44,7 @@ test('Cloud catalog coalesces requests, refreshes after bounded TTL, and discard
  const rpc=async()=>{calls++;return new Promise(resolve=>release=resolve)};
  const plan=[{code:'CLOUDXML30',days:30,priceVnd:10000}];
  const refresh=new Function('$','cloudCheckoutEnabled','activeCloudCheckoutScope','rpc','addText','vnMoney','buy','Date',source.slice(start,end)+'\nreturn refreshCloudOffers;')(get,()=>true,()=>scope,rpc,(parent,tag,text)=>{let n=new Node();n.textContent=text;parent.append(n);return n},String,()=>{}, {now:()=>now});
- const first=refresh();for(let i=0;i<20;i++)await refresh();assert.equal(calls,1);release(plan);await first;
+ const first=refresh();const concurrent=Array.from({length:20},()=>refresh());assert.equal(calls,1);assert.ok(concurrent.every(p=>p===first));release(plan);await Promise.all([first,...concurrent]);
  const offer=get('cloudPackageOffers').children[0];await refresh();assert.equal(get('cloudPackageOffers').children[0],offer);
  now+=30001;const second=refresh();assert.equal(calls,2);const late=release;
  scope={userId:'B',mst:'9876543210'};const third=refresh();assert.equal(calls,3);release(plan);await third;const current=get('cloudPackageOffers').children[0];

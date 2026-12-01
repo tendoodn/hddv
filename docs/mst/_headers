@@ -1,0 +1,17 @@
+# AutoTax MST — header cho Cloudflare Pages
+# (nếu file này không được đọc, gộp các dòng dưới vào docs/_headers ở gốc repo)
+
+/mst/sw.js
+  Cache-Control: no-cache
+
+/mst/index.html
+  Cache-Control: no-cache
+
+/mst/assets/model/*
+  Cache-Control: public, max-age=604800
+
+/mst/assets/lib/*
+  Cache-Control: public, max-age=604800
+
+/mst/assets/*
+  Cache-Control: public, max-age=3600

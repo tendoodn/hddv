@@ -1,0 +1,43 @@
+{
+  "name": "AutoTax · Tra cứu mã số thuế",
+  "short_name": "AutoTax MST",
+  "description": "Tra cứu mã số thuế 10 số, 13 số chi nhánh và 12 số định danh: một MST trả về cả người nộp thuế và TNCN, tra hàng loạt, xuất Excel.",
+  "lang": "vi",
+  "dir": "ltr",
+  "start_url": "/mst",
+  "scope": "/mst",
+  "display": "standalone",
+  "display_override": ["standalone", "browser"],
+  "orientation": "any",
+  "background_color": "#f4f7fb",
+  "theme_color": "#0b62d6",
+  "categories": ["business", "productivity", "utilities"],
+  "icons": [
+    {
+      "src": "/mst/assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/mst/assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/mst/assets/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Tra cứu MST",
+      "short_name": "Tra cứu",
+      "url": "/mst",
+      "icons": [{ "src": "/mst/assets/icons/icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}

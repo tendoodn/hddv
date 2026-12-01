@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Tra cứu mã số thuế · AutoTax</title>
+<meta name="description" content="AutoTax tra cứu mã số thuế 10 số, chi nhánh 13 số và định danh 12 số: một MST trả về cả người nộp thuế và TNCN, tra hàng loạt, xuất Excel." />
+<meta name="color-scheme" content="light dark" />
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#0a0e13" media="(prefers-color-scheme: dark)" />
+<link rel="canonical" href="https://tracuuhoadon.top/mst" />
+<link rel="icon" href="/mst/assets/icons/favicon.svg" type="image/svg+xml" />
+<link rel="icon" href="/mst/assets/icons/favicon-32.png" sizes="32x32" type="image/png" />
+<link rel="apple-touch-icon" href="/mst/assets/icons/apple-touch-icon.png" />
+<link rel="manifest" href="/mst/manifest.webmanifest" />
+<link rel="stylesheet" href="/mst/assets/app.css" />
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">AT</div>
+      <div class="brand-text">
+        <div class="brand-name">Auto<b>Tax</b></div>
+        <div class="brand-sub">Tra cứu mã số thuế</div>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <button id="installBtn" class="icon-btn" type="button" hidden title="Cài AutoTax lên thiết bị">
+        <span aria-hidden="true">⤓</span><span class="lbl">Cài đặt</span>
+      </button>
+      <button id="themeBtn" class="icon-btn" type="button" title="Đổi giao diện sáng / tối" aria-label="Đổi giao diện sáng hoặc tối">
+        <span id="themeIcon" aria-hidden="true">☾</span><span class="lbl" id="themeLabel">Tối</span>
+      </button>
+      <button id="settingsBtn" class="icon-btn" type="button" title="Cài đặt và thông tin phiên bản" aria-label="Mở cài đặt">
+        <span aria-hidden="true">⚙</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="shell">
+
+  <div class="page-head">
+    <h1>Tra cứu mã số thuế</h1>
+    <p>
+      Nhập một hoặc nhiều MST — cách nhau bằng dấu cách, dấu phẩy hoặc xuống dòng.
+      Mỗi MST 10 số, 13 số (chi nhánh) hoặc 12 số (định danh cá nhân) được tra ở
+      <b>nguồn dữ liệu được cấp phép</b> và đối chiếu <b>Cổng Thuế</b>; một MST có cả
+      người nộp thuế và TNCN sẽ trả về cả hai, không ghi đè.
+    </p>
+    <div class="badge-row">
+      <span class="badge live"><span class="dot"></span>Nguồn: AutoTax Edge + Cổng Thuế</span>
+      <span class="badge">CAPTCHA xác minh phía máy chủ</span>
+      <span class="badge">OCR chạy trong máy bạn</span>
+      <span class="badge">Không lưu dữ liệu tra cứu</span>
+    </div>
+  </div>
+
+  <div class="panels">
+    <!-- ------------------------------ nhập liệu ------------------------------ -->
+    <section class="card" aria-labelledby="searchTitle">
+      <div class="card-head">
+        <h2 id="searchTitle">Danh sách mã số thuế</h2>
+        <span class="hint" id="inputCount">0 mã</span>
+      </div>
+      <div class="card-body">
+        <label class="field-label" for="mstInput">
+          MST cần tra
+          <span class="count">Tối đa <b id="maxLabel">50</b> mã / lượt</span>
+        </label>
+        <textarea id="mstInput" rows="4" spellcheck="false" autocomplete="off" inputmode="numeric"
+          placeholder="0101243150&#10;075182007153&#10;0101243150-001"></textarea>
+
+        <div class="chips" id="examples">
+          <button class="chip-btn" type="button" data-code="0101243150">0101243150</button>
+          <button class="chip-btn" type="button" data-code="075182007153">075182007153</button>
+          <button class="chip-btn" type="button" data-code="0101243150-001">0101243150-001</button>
+        </div>
+
+        <div class="search-row">
+          <button id="pasteBtn" class="btn btn-secondary" type="button">Dán</button>
+          <button id="clearBtn" class="btn btn-secondary" type="button">Xoá</button>
+          <button id="goBtn" class="btn btn-primary grow" type="button">Tra cứu</button>
+          <button id="stopBtn" class="btn btn-danger" type="button" hidden>Dừng</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ------------------------------- tuỳ chọn ------------------------------- -->
+    <section class="card" aria-labelledby="optTitle">
+      <div class="card-head">
+        <h2 id="optTitle">Tuỳ chọn tra cứu</h2>
+      </div>
+      <div class="card-body">
+        <div class="opt-list">
+          <div class="opt">
+            <div>
+              <div class="t">Đối chiếu Cổng Thuế</div>
+              <div class="d">CAPTCHA do cổng cấp, xác minh ở máy chủ</div>
+            </div>
+            <select id="optPortal" class="sel" aria-label="Mức đối chiếu Cổng Thuế">
+              <option value="auto" selected>Đủ 2 cổng</option>
+              <option value="primary">Cổng chính</option>
+              <option value="off">Tắt</option>
+            </select>
+          </div>
+
+          <div class="opt">
+            <div>
+              <div class="t">Tự đọc CAPTCHA (OCR)</div>
+              <div class="d">Web Worker · model trong Cache Storage</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="optOcr" checked aria-label="Tự đọc CAPTCHA bằng OCR" />
+              <i></i>
+            </label>
+          </div>
+
+          <div class="opt">
+            <div>
+              <div class="t">Dừng ngay khi có kết quả</div>
+              <div class="d">Có dữ liệu là dừng, không đọc thêm CAPTCHA</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="optStop" checked aria-label="Dừng ngay khi có kết quả" />
+              <i></i>
+            </label>
+          </div>
+        </div>
+
+        <div class="stat-grid" aria-live="polite">
+          <div class="stat"><div class="k">Tổng MST</div><div class="v" id="statTotal">0</div></div>
+          <div class="stat ok"><div class="k">Có dữ liệu</div><div class="v" id="statOk">0</div></div>
+          <div class="stat bad"><div class="k">Chưa tra được</div><div class="v" id="statFail">0</div></div>
+          <div class="stat"><div class="k">Thời gian</div><div class="v" id="statTime">—</div></div>
+        </div>
+        <div class="stat-grid" style="margin-top:8px">
+          <div class="stat"><div class="k">Dòng người nộp thuế</div><div class="v" id="statNnt">0</div></div>
+          <div class="stat"><div class="k">Dòng TNCN</div><div class="v" id="statTncn">0</div></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ------------------------------- tiến trình ------------------------------ -->
+  <section class="card progress-card" id="progressCard" hidden aria-live="polite">
+    <div class="card-body">
+      <div class="progress-row">
+        <div class="bar" id="bar"><i id="barFill"></i></div>
+        <div class="prog-num" id="progNum">0/0</div>
+      </div>
+      <div class="status-line" id="statusLine">
+        <span class="spinner" id="spinner" aria-hidden="true"></span>
+        <span class="txt" id="statusText">Đang chuẩn bị…</span>
+        <span class="phase" id="statusPhase"></span>
+      </div>
+    </div>
+  </section>
+
+  <div id="alertBox" hidden></div>
+
+  <!-- --------------------------------- captcha ------------------------------- -->
+  <section class="manual hidden" id="manualCard" aria-live="polite">
+    <div class="manual-title" id="manualContext">Mã xác nhận đọc chưa ra — nhập giúp một lần:</div>
+    <div class="manual-row">
+      <img id="capimg" alt="Mã xác nhận của Cổng Thuế" />
+      <input id="capinput" type="text" autocomplete="off" spellcheck="false" maxlength="8"
+        placeholder="mã trong hình" aria-label="Nhập mã xác nhận" />
+      <button id="capsubmit" class="btn btn-primary btn-sm" type="button">Gửi</button>
+      <button id="manualSkip" class="btn btn-sm" type="button">Bỏ qua mã này</button>
+    </div>
+    <div class="manual-sub">Bấm vào ảnh để đổi mã khác · CAPTCHA vẫn được Cổng Thuế xác minh như bình thường.</div>
+  </section>
+
+  <!-- -------------------------------- kết quả -------------------------------- -->
+  <section class="card results-card" id="resultsCard" hidden aria-labelledby="resultsTitle">
+    <div class="toolbar">
+      <div class="title" id="resultsTitle">Kết quả</div>
+      <span class="chip" id="countLabel">0 dòng</span>
+      <div class="spacer"></div>
+      <div class="segmented" id="filterSeg" role="group" aria-label="Lọc kết quả">
+        <button type="button" data-filter="all" aria-pressed="true">Tất cả</button>
+        <button type="button" data-filter="api" aria-pressed="false">Nguồn API</button>
+        <button type="button" data-filter="portal" aria-pressed="false">Cổng Thuế</button>
+        <button type="button" data-filter="fail" aria-pressed="false">Lỗi</button>
+      </div>
+      <button id="xlsxBtn" class="btn btn-sm" type="button">⬇ Excel</button>
+      <button id="csvBtn" class="btn btn-sm" type="button">⬇ CSV</button>
+      <button id="copyBtn" class="btn btn-sm" type="button">⧉ Sao chép</button>
+      <button id="printBtn" class="btn btn-sm" type="button" title="In hoặc lưu PDF">⎙ In</button>
+    </div>
+
+    <div class="table-wrap" id="tableWrap">
+      <table class="tbl" id="resultTable">
+        <thead>
+          <tr>
+            <th class="c-stt">#</th>
+            <th class="c-src">Nguồn</th>
+            <th class="c-mst">MST</th>
+            <th class="c-name">Tên người nộp thuế</th>
+            <th class="c-addr">Địa chỉ</th>
+            <th class="c-office">Cơ quan thuế</th>
+            <th class="c-status">Trạng thái</th>
+            <th class="c-act"></th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+      <div class="empty-state" id="emptyState">
+        <div class="big" aria-hidden="true">⌕</div>
+        <p id="emptyText">Chưa có kết quả. Nhập MST rồi bấm Tra cứu.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ------------------------------ tra gần đây ------------------------------ -->
+  <section class="card" id="historyCard" hidden aria-labelledby="historyTitle" style="margin-top:14px">
+    <div class="card-head">
+      <h2 id="historyTitle">Tra gần đây</h2>
+      <span class="hint">Chỉ trong tab này, đóng tab là mất</span>
+      <button id="historyClear" class="btn btn-sm" type="button" style="margin-left:auto">Xoá</button>
+    </div>
+    <div class="card-body">
+      <div class="chips" id="historyList"></div>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <div class="row">
+      <div>
+        Nguồn dữ liệu: <b>AutoTax Edge</b> (XInvoice được cấp phép) và
+        <b>Cổng Thuế</b> — tracuunnt.gdt.gov.vn. CAPTCHA do cổng cấp và được cổng xác minh.
+      </div>
+      <div>AutoTax · MST Web <span id="verLabel">v1.0.0</span></div>
+    </div>
+    <div class="row" style="margin-top:6px">
+      <div>Ảnh CAPTCHA chỉ được đọc trong trình duyệt của bạn, không gửi tới dịch vụ OCR nào.</div>
+      <div><a href="https://gdt.gov.vn" target="_blank" rel="noopener noreferrer">Cổng thông tin Cục Thuế</a></div>
+    </div>
+  </footer>
+</main>
+
+<!-- --------------------------------- toast --------------------------------- -->
+<div class="toast-wrap" id="toastWrap" aria-live="polite" aria-atomic="true"></div>
+
+<!-- -------------------------------- settings -------------------------------- -->
+<dialog id="settingsDialog" aria-labelledby="settingsTitle">
+  <div class="dialog-head">
+    <h3 id="settingsTitle">Cài đặt</h3>
+    <button class="icon-btn x" type="button" data-close aria-label="Đóng">✕</button>
+  </div>
+  <div class="dialog-body">
+    <div class="kv">
+      <dt>Phiên bản</dt><dd id="setVersion">1.0.0</dd>
+      <dt>Nguồn dữ liệu</dt><dd id="setTransport">Đang kiểm tra…</dd>
+      <dt>Bộ đọc CAPTCHA</dt><dd id="setOcr">Chưa khởi động</dd>
+      <dt>Bộ nhớ đệm</dt><dd id="setCache">—</dd>
+    </div>
+
+    <div>
+      <div class="setting-row">
+        <div class="txt"><b>Xoá bộ nhớ đệm tài nguyên</b><span>Model OCR và thư viện sẽ tải lại khi cần.</span></div>
+        <button class="btn btn-sm" type="button" id="clearCacheBtn">Xoá</button>
+      </div>
+      <div class="setting-row">
+        <div class="txt"><b>Xoá dữ liệu tra cứu</b><span>Kết quả và danh sách gần đây trong tab này.</span></div>
+        <button class="btn btn-sm btn-danger" type="button" id="clearDataBtn">Xoá</button>
+      </div>
+      <div class="setting-row">
+        <div class="txt"><b>Giao diện</b><span>Theo hệ thống, sáng hoặc tối.</span></div>
+        <select id="setTheme" class="sel">
+          <option value="system">Hệ thống</option>
+          <option value="light">Sáng</option>
+          <option value="dark">Tối</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="alert info" style="margin:0">
+      <span class="ic">i</span>
+      <div class="body">
+        Trang chỉ gọi nguồn dữ liệu đã cấp phép qua đường dẫn cùng gốc <code class="mono">/mst/api</code>
+        khi proxy được bật; nếu không, trình duyệt gọi trực tiếp broker của AutoTax.
+        Không có khoá bí mật nào trong trang.
+      </div>
+    </div>
+  </div>
+  <div class="dialog-foot">
+    <button class="btn" type="button" data-close>Đóng</button>
+  </div>
+</dialog>
+
+<!-- --------------------------------- detail -------------------------------- -->
+<dialog id="detailDialog" aria-labelledby="detailTitle">
+  <div class="dialog-head">
+    <h3 id="detailTitle">Chi tiết</h3>
+    <button class="icon-btn x" type="button" data-close aria-label="Đóng">✕</button>
+  </div>
+  <div class="dialog-body">
+    <dl class="kv" id="detailKv"></dl>
+  </div>
+  <div class="dialog-foot">
+    <button class="btn" type="button" data-close>Đóng</button>
+  </div>
+</dialog>
+
+<noscript>
+  <div class="shell"><div class="alert error">Trang cần JavaScript để tra cứu. Hãy bật JavaScript rồi tải lại.</div></div>
+</noscript>
+
+<script src="/mst/assets/config.js"></script>
+<script src="/mst/assets/app.js" defer></script>
+</body>
+</html>

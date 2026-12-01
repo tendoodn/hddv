@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>AutoTax OCR</title>
+<meta name="robots" content="noindex" />
+<style>
+  html, body { margin: 0; background: transparent; color-scheme: light dark; }
+  #s {
+    position: fixed; right: 8px; bottom: 6px;
+    font: 11px/1.2 -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    color: #8a97a6; opacity: .85;
+  }
+</style>
+</head>
+<body>
+<div id="s" aria-live="polite">AutoTax OCR: đang nạp…</div>
+<script>
+/* ==========================================================================
+   AutoTax — cầu OCR dùng chung (cho addon và trang khác trên cùng tên miền)
+   --------------------------------------------------------------------------
+   Giao thức postMessage (cùng nguồn gốc hoặc iframe):
+     gửi  : { channel: "autotax-ocr", type: "ocr", id, image: "data:image/png;base64,…" }
+     nhận : { channel: "autotax-ocr", type: "ready", cached }
+            { channel: "autotax-ocr", type: "result", id, code, error }
+   Model + wasm lấy từ /mst/assets và lưu trong Cache Storage (có thì dùng,
+   thiếu thì tải). Không gửi ảnh đi đâu.
+   ========================================================================== */
+(function () {
+  "use strict";
+
+  var CHANNEL = "autotax-ocr";
+  var WORKER_URL = "/mst/assets/worker/ocr.worker.js";
+  var statusEl = document.getElementById("s");
+
+  var worker = null;
+  var ready = false;
+  var fatal = null;
+  var seq = 1;
+  var pending = new Map();
+  var queue = [];
+  var running = false;
+  var cachedInfo = null;
+
+  function tell(type, data) {
+    var msg = { channel: CHANNEL, type: type };
+    if (data) {
+      for (var k in data) if (Object.prototype.hasOwnProperty.call(data, k)) msg[k] = data[k];
+    }
+    try {
+      if (window.parent && window.parent !== window) window.parent.postMessage(msg, "*");
+    } catch (e) {
+      /* ignore */
+    }
+    try {
+      if (window !== window.parent) window.postMessage(msg, "*");
+    } catch (e) {
+      /* ignore */
+    }
+  }
+
+  function setStatus(text) {
+    if (statusEl) statusEl.textContent = text;
+  }
+
+  function boot() {
+    try {
+      worker = new Worker(WORKER_URL);
+    } catch (e) {
+      fatal = "Không tạo được Web Worker";
+      setStatus("AutoTax OCR: lỗi");
+      tell("ready", { error: fatal });
+      return;
+    }
+
+    worker.addEventListener("message", function (ev) {
+      var msg = ev.data || {};
+      if (msg.t === "ready") {
+        ready = true;
+        cachedInfo = msg.cached || null;
+        setStatus("AutoTax OCR: sẵn sàng");
+        tell("ready", { cached: cachedInfo });
+        pump();
+        return;
+      }
+      if (msg.t === "fatal") {
+        fatal = String(msg.error || "Lỗi model");
+        setStatus("AutoTax OCR: " + fatal);
+        tell("ready", { error: fatal });
+        return;
+      }
+      if (msg.t === "result") {
+        var item = pending.get(msg.id);
+        if (item) {
+          pending.delete(msg.id);
+          clearTimeout(item.timer);
+          tell("result", { id: item.outerId, code: msg.code || null, error: msg.error || null });
+        }
+        running = false;
+        pump();
+      }
+    });
+
+    worker.addEventListener("error", function (e) {
+      fatal = (e && e.message) || "Worker lỗi";
+      setStatus("AutoTax OCR: " + fatal);
+      tell("ready", { error: fatal });
+    });
+
+    worker.postMessage({ t: "init" });
+  }
+
+  function pump() {
+    if (running || !ready) return;
+    var job = queue.shift();
+    if (!job) return;
+    running = true;
+    var innerId = seq++;
+    var timer = setTimeout(function () {
+      pending.delete(innerId);
+      running = false;
+      tell("result", { id: job.id, code: null, error: "timeout" });
+      pump();
+    }, 30000);
+    pending.set(innerId, { outerId: job.id, timer: timer });
+    var buf = job.buffer;
+    worker.postMessage({ t: "ocr", id: innerId, buffer: buf }, [buf]);
+  }
+
+  function toBytes(dataUrl) {
+    var s = String(dataUrl || "");
+    var comma = s.indexOf(",");
+    if (comma < 0) return null;
+    if (!/base64/i.test(s.slice(0, comma))) return null;
+    try {
+      var bin = atob(s.slice(comma + 1));
+      var out = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+      return out;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  window.addEventListener("message", function (ev) {
+    var data = ev.data || {};
+    if (!data || data.channel !== CHANNEL) return;
+
+    if (data.type === "ping") {
+      tell("ready", { cached: cachedInfo, error: fatal || null });
+      return;
+    }
+
+    if (data.type === "ocr") {
+      if (fatal) {
+        tell("result", { id: data.id, code: null, error: fatal });
+        return;
+      }
+      var bytes = toBytes(data.image);
+      if (!bytes) {
+        tell("result", { id: data.id, code: null, error: "bad_image" });
+        return;
+      }
+      var buffer = bytes.buffer;
+      if (!ready) {
+        queue.push({ id: data.id, buffer: buffer });
+        return;
+      }
+      queue.push({ id: data.id, buffer: buffer });
+      pump();
+    }
+  });
+
+  boot();
+})();
+</script>
+</body>
+</html>

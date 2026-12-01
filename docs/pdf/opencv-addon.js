@@ -5,9 +5,9 @@
 // - "✨ OpenCV" opens the corner editor with a before/after preview.
 // - The CCCD holder name for the file name is read from the QR code (no OCR, no CDN).
 // - The comparison signature is the member's own one (TP › Cấu hình chữ ký), only while ticked.
-import {createScanner} from '/tp/opencv-scanner.js?v=record29';
+import {createScanner} from '/tp/opencv-scanner.js?v=cccd-side1';
 import {scanDialog,autoCropDocument} from '/tp/comparison.js?v=mysign34';
-import {recognizeCccdName} from '/tp/cccd-name-ocr.js?v=ocr31';
+import {recognizeCccdName,classifyCccdImages} from '/tp/cccd-name-ocr.js?v=cccd-side1';
 const nameOcrLifetime=new AbortController();
 
 const $=id=>document.getElementById(id);
@@ -151,9 +151,101 @@ window.scanName=async function(r){
  await job;
 };
 
+
+ // Each upload belongs to one record + one slot. Do not overwrite its sibling.
+const sideImports=new Map();
+function slotsFor(r){let slots=sideImports.get(r);if(!slots){slots=new Map();sideImports.set(r,slots)}return slots}
+function releaseSideJob(job,keep=null){if(!job)return;for(const c of job.candidates||[])if(c.data!==keep&&c.data?.startsWith('blob:'))URL.revokeObjectURL(c.data);job.candidates=[]}
+function cancelSideJob(r,i){const slots=sideImports.get(r),job=slots?.get(i);if(!job)return;job.cancel.abort();releaseSideJob(job);slots.delete(i);if(!slots.size)sideImports.delete(r)}
+function sideCurrent(r,i,job){return mode==='cccd'&&records.includes(r)&&sideImports.get(r)?.get(i)===job&&r.images[i]===job.previous&&!job.cancel.signal.aborted&&!nameOcrLifetime.signal.aborted}
+function sideStatus(job,msg){job.message=msg;render()}
+async function commitSide(r,i,job,candidate){
+ if(!sideCurrent(r,i,job))return;
+ const data=candidate.data;
+ releaseSideJob(job,data);sideImports.get(r)?.delete(i);if(!sideImports.get(r)?.size)sideImports.delete(r);
+ const obj={data,filename:job.filename,cropMode:'manual',cropRects:{},fromPdf:job.fromPdf,sourceImageUnmodified:false,sourceBitmapModified:true,sourceUnmodified:false};
+ r.images[i]=obj;attempted.add(obj);
+ setNote(obj,candidate.manual?'Đã chọn vùng thủ công; dùng OpenCV để chỉnh 4 góc nếu cần.':'✓ OpenCV đã cắt '+(i?'mặt sau':'mặt trước'));
+ if(i===0){r.name='';r.ocrStatus=''}
+ render();window.scanName(r);
+}
+async function addSideCandidates(sc,src,job,valid,page){
+ const c=await toCanvas(src);
+ try{
+  if(!valid())throw Error('Đã hủy');
+  const small=imageData(c,1400),found=await sc.detectCards(small.data);
+  const regions=(found.candidates||[]).map(x=>x.corners.map(([a,b])=>[a/small.s,b/small.s]));
+  // A tightly cropped card can legitimately have no surrounding contour.
+  const ratio=Math.max(c.width,c.height)/Math.min(c.width,c.height);
+  if(!regions.length&&ratio>=1.45&&ratio<=1.75)regions.push([[0,0],[c.width-1,0],[c.width-1,c.height-1],[0,c.height-1]]);
+  if(!regions.length){
+   const data=await pngURL(c);if(!valid()){URL.revokeObjectURL(data);return}
+   job.candidates.push({data,page,side:'unknown',manual:true});return;
+  }
+  for(const corners of regions){
+   if(!valid())throw Error('Đã hủy');
+   const input=imageData(c,3200);
+   const scaled=corners.map(([x,y])=>[x*input.s,y*input.s]);
+   // Protect QR in this card only, not a QR on the other card in the upload.
+   const xs=scaled.map(p=>p[0]),ys=scaled.map(p=>p[1]);
+   const x=Math.max(0,Math.floor(Math.min(...xs))),y=Math.max(0,Math.floor(Math.min(...ys)));
+   const w=Math.min(input.data.width-x,Math.ceil(Math.max(...xs))-x+1),h=Math.min(input.data.height-y,Math.ceil(Math.max(...ys))-y+1);
+   let before=null;
+   if(w>8&&h>8){
+    const bytes=new Uint8ClampedArray(w*h*4);
+    for(let j=0;j<h;j++)bytes.set(input.data.data.subarray(((y+j)*input.data.width+x)*4,((y+j)*input.data.width+x+w)*4),j*w*4);
+    before=await sc.qr(new ImageData(bytes,w,h));
+   }
+   const result=await sc.scan(input.data,scaled,{kind:'card',maxWidth:1600});
+   const data=await pngURL(result.image);
+   if(!valid()){URL.revokeObjectURL(data);return}
+   job.candidates.push({data,page,side:'unknown',manual:false,qrUnsafe:Boolean(before?.decoded&&(!result.qr?.decoded||before.hash!==result.qr.hash))});
+  }
+ }finally{c.width=c.height=0}
+}
+async function importCccdSide(r,i,file){
+ if(!file||mode!=='cccd'||!records.includes(r)||(i!==0&&i!==1))return;
+ cancelSideJob(r,i);
+ const job={previous:r.images[i],filename:file.name,fromPdf:isPdfFile(file),cancel:new AbortController(),candidates:[],busy:true,message:'OpenCV đang tìm các vùng CCCD…'};
+ slotsFor(r).set(i,job);render();
+ const valid=()=>sideCurrent(r,i,job),sc=createScanner();
+ const stop=()=>sc.close();job.cancel.signal.addEventListener('abort',stop,{once:true});nameOcrLifetime.signal.addEventListener('abort',stop,{once:true});
+ try{
+  await sc.init();if(!valid())return;
+  if(job.fromPdf){
+   await readPdfPages(file,(p,n)=>{if(valid())sideStatus(job,'OpenCV đang đọc trang '+p+'/'+n+'…')},async entry=>{if(!valid())throw Error('Đã hủy');await addSideCandidates(sc,entry.data,job,valid,entry.sourcePageIndex+1)});
+  }else{
+   if(!file.type.startsWith('image/')&&!/\.(?:png|jpe?g|webp|gif|bmp|avif)$/i.test(file.name||''))throw Error('Chỉ hỗ trợ ảnh hoặc PDF.');
+   const src=URL.createObjectURL(file);try{await addSideCandidates(sc,src,job,valid,1)}finally{URL.revokeObjectURL(src)}
+  }
+  if(!valid())return;
+  const candidates=job.candidates.filter(c=>!c.manual&&!c.qrUnsafe);
+  sideStatus(job,'Đang nhận diện mặt '+(i?'sau':'trước')+' từ các vùng OpenCV…');
+  const results=await classifyCccdImages(candidates.map(c=>c.data),valid,job.cancel.signal);
+  if(!valid())return;
+  for(let k=0;k<candidates.length;k++){
+   const c=candidates[k],result=results[k];c.side=result.side;
+   if(result.rotate===180){
+    const canvas=await toCanvas(c.data);
+    try{const out=canvasOf(canvas.width,canvas.height),ctx=out.getContext('2d');ctx.translate(out.width,out.height);ctx.rotate(Math.PI);ctx.drawImage(canvas,0,0);const data=await pngURL(out);out.width=out.height=0;if(!valid()){URL.revokeObjectURL(data);return}URL.revokeObjectURL(c.data);c.data=data}finally{canvas.width=canvas.height=0}
+   }
+  }
+  const wanted=i?'back':'front',matches=candidates.filter(c=>c.side===wanted);
+  // Only an unambiguous matching face may be committed automatically.
+  if(matches.length===1){await commitSide(r,i,job,matches[0]);return}
+  job.busy=false;job.message=matches.length>1?'Có nhiều vùng cùng mặt. Chọn đúng vùng bên dưới.':'Chưa xác định chắc chắn '+(i?'mặt sau':'mặt trước')+'. Chọn vùng đúng hoặc tải tệp khác.';
+ }catch(e){
+  if(valid()){job.busy=false;job.message='Chưa xử lý được mặt CCCD: '+(e?.message||'Lỗi nhận diện')+'. Có thể chọn vùng thủ công nếu có.'}
+ }finally{
+  job.cancel.signal.removeEventListener('abort',stop);nameOcrLifetime.signal.removeEventListener('abort',stop);sc.close();
+  if(!valid()){if(sideImports.get(r)?.get(i)===job)cancelSideJob(r,i);else releaseSideJob(job)}
+  render();
+ }
+}
+
 // Hooks on the inherited /pdf functions (global function declarations).
 const baseChange=window.changeImage,baseAdd=window.addRecord,baseRender=window.render;
-window.changeImage=async function(r,i,file){await baseChange(r,i,file);autoProcess(r.images[i]);if(mode==='cccd'&&i!==0)window.scanName(r)};
+window.changeImage=async function(r,i,file){if(mode==='cccd')return importCccdSide(r,i,file);await baseChange(r,i,file);autoProcess(r.images[i])};
 window.addRecord=function(images=[]){
  const out=baseAdd(images);
  if(images.some(Boolean)){const r=records.at(-1);for(const obj of r?.images||[])autoProcess(obj);if(mode==='cccd'&&!r?.images?.[0]?.data)window.scanName(r)}
@@ -164,11 +256,22 @@ window.render=function(){const out=baseRender.apply(this,arguments);try{decorate
 function button(text,title,fn,cls='secondary'){const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=text;b.title=title;b.onclick=fn;return b}
 function decorate(){
  const root=$('profiles');if(!root||!mode)return;
+ for(const [r,slots] of sideImports){for(const [i,job] of slots){if(!sideCurrent(r,i,job))cancelSideJob(r,i)}}
+ const importing=[...sideImports.values()].some(slots=>[...slots.values()].some(job=>job.busy));
+ if(mode==='cccd'&&$('export'))$('export').disabled=importing;
  [...root.children].forEach((card,ri)=>{
   const r=records[ri],list=mode==='cccd'?card._faces:card._pages;if(!r||!list)return;
   if(mode==='cccd'&&r.images.some(o=>o?.data)&&card._info)card._info.append(button('Đọc lại QR / tên','Đọc QR, Họ và tên mặt trước và MRZ mặt sau',()=>window.scanName(r)));
   [...list.children].forEach((block,i)=>{
-   const obj=r.images[i],box=block.querySelector('.cropbox');if(!obj?.data||!box)return;
+   const obj=r.images[i],box=block.querySelector('.cropbox');if(!box)return;
+   const job=mode==='cccd'?sideImports.get(r)?.get(i):null;
+   if(job){
+    const note=document.createElement('small');note.className='tp-cv-note'+(job.busy?'':' warn');note.textContent=job.message;box.append(note);
+    box.append(button('Hủy tải','Giữ nguyên ảnh đang có',()=>{cancelSideJob(r,i);render()}));
+    if(!job.busy){const wanted=i?'back':'front';for(const candidate of job.candidates.filter(c=>!c.qrUnsafe&&(c.side===wanted||c.side==='unknown'))){const select=button('Chọn vùng · trang '+candidate.page,'Chỉ dùng vùng này cho ô hiện tại',()=>commitSide(r,i,job,candidate));const img=new Image();img.src=candidate.data;img.className='thumb';img.alt='Vùng CCCD cần kiểm tra';select.prepend(img);box.append(select)}}
+   }
+   if(mode==='cccd'&&sideImports.get(r)&&card._info){for(const b of card._info.querySelectorAll('button'))if(b.textContent==='Tải PDF hồ sơ này')b.disabled=[...sideImports.get(r).values()].some(j=>j.busy)}
+   if(!obj?.data)return;
    const busy=pending.has(obj);
    const cv=button(busy?'⏳ OpenCV…':'✨ OpenCV','Nắn thẳng bằng OpenCV: kéo 4 góc, xem trước rồi dùng',()=>manual(r,i),'tp-cv');
    cv.disabled=busy;box.append(cv);

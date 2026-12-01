@@ -536,7 +536,7 @@ function showPdfImportStatus(message){
  status.textContent=message;
 }
 // Mỗi trang PDF trở thành một ảnh để giữ nguyên cơ chế cắt, xem trước và xuất PDF.
-async function readPdfPages(file,onProgress){
+async function readPdfPages(file,onProgress,visitPage=null){
  const pdfjs=await ensurePdfJs();
  let task=null,pdf=null;
  try{
@@ -549,7 +549,7 @@ async function readPdfPages(file,onProgress){
    const page=await pdf.getPage(pageNum);
    try{
     const extracted=await pdfPageToImage(page,2,mode==='makepdf');
-    images.push({
+    const entry={
      data:extracted.data,
      orientation:extracted.orientation,
      imageWidthPx:extracted.width,imageHeightPx:extracted.height,
@@ -565,7 +565,8 @@ async function readPdfPages(file,onProgress){
      pageHeightPt:extracted.pageHeightPt,
      filename:(file.name||'tailen.pdf')+'#'+pageNum,
      cropMode:'manual',cropRects:{}
-    });
+    };
+    if(visitPage)await visitPage(entry);else images.push(entry);
    }finally{page.cleanup()}
   }
   return images;
@@ -706,7 +707,7 @@ for(let i=0;i<r.images.length;i++){
     const droppedFiles=[...(e.dataTransfer?.files||[])];
     if(droppedFiles.length){
       if(r.images[i]?.data)return;
-      const file=droppedFiles.find(f=>f.type.startsWith('image/'));
+      const file=droppedFiles.find(f=>f.type.startsWith('image/')||(mode==='cccd'&&isPdfFile(f)));
       if(file)try{await changeImage(r,i,file)}catch(err){alert('Không tải được ảnh: '+err.message)}
       return;
     }
@@ -724,11 +725,11 @@ for(let i=0;i<r.images.length;i++){
     window.__dragImage=null;block.classList.remove('drag-target','file-drop-target');
   });
   const fields=document.createElement('div');fields.className='fields';
-  const input=document.createElement('input');input.type='file';input.accept='image/*';input.className='native-file-hidden';
+  const input=document.createElement('input');input.type='file';input.accept=mode==='cccd'?'image/*,application/pdf,.pdf':'image/*';input.className='native-file-hidden';
   const actions=document.createElement('div');actions.className='image-input-actions';
   const pick=document.createElement('button');pick.type='button';pick.className='secondary choose-file';
-  pick.textContent=obj.data?'↻ Thay ảnh':'+ Chọn ảnh';pick.onclick=()=>input.click();
-  input.onchange=async()=>{const f=input.files[0];if(f)await changeImage(r,i,f)};
+  pick.textContent=mode==='cccd'?(obj.data?'↻ Thay ảnh/PDF':'+ Chọn ảnh/PDF'):(obj.data?'↻ Thay ảnh':'+ Chọn ảnh');pick.onclick=()=>input.click();
+  input.onchange=async()=>{const f=input.files[0];if(f)try{await changeImage(r,i,f)}catch(e){alert('Không đọc được tệp: '+(e?.message||e))}};
   const paste=document.createElement('button');paste.type='button';paste.className='secondary choose-file';
   paste.textContent='📋 Dán ảnh';paste.classList.add('paste-image-action');paste.title='Dán ảnh vừa sao chép hoặc chụp màn hình';
   paste.onclick=()=>pasteImageAt(r,i);

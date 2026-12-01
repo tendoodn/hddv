@@ -3,7 +3,7 @@ import {initialize as initializeEngine,expiry as calculateExpiry,debt as calcula
 import {customerGroups,customerIds} from '/tp/customers.js?v=1';
 import {createDocumentManager} from '/tp/documents.js?v=cccd-preserve1';
 import {createSignatureStore} from '/tp/signature.js?v=scan15';
-import {createSettings} from '/tp/settings.js?v=mobile36';
+import {createSettings} from '/tp/settings.js?v=cccd-preserve1';
 import {createMySign} from '/tp/mysign.js?v=cccd-preserve1';
 import {bindPasswords,temporaryPasswordRequest} from '/tp/passwords.js';
 const $=id=>document.getElementById(id);

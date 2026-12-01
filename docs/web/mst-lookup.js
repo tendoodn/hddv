@@ -78,150 +78,50 @@ function render(){
  tbody.replaceChildren();
  const subset=state.map((value,index)=>({value,index})).filter(({value})=>
   value&&(kind==='all'||(kind==='ok'?value.verified:!value.verified)));
- for(const {value:v,index:i} of subset){
+ function button(text,handler){
+  const b=document.createElement('button');b.type='button';b.className='mst-personal-copy';
+  b.textContent=text;b.addEventListener('click',handler);return b;
+ }
+ function recordRow(v,label,r,portal){
   const tr=document.createElement('tr');
-  createCell(tr,i+1);
+  createCell(tr,'');
+  const type=createCell(tr,label);type.className='mst-kind '+(portal==='personal'?'tncn':'nnt');
   createCell(tr,v.mst);
-  const info=document.createElement('td');
-  const tag=document.createElement('span');
-  tag.className='mst-kind';tag.textContent=v.personalOnly?'12 SỐ · CÁ NHÂN TNCN':
-   v.type==='personal'?'12 SỐ · HKD / TNCN':
-   v.type==='branch'?'CHI NHÁNH':'DOANH NGHIỆP / MST';
-  const name=document.createElement('div');
-  name.className='mst-entity';
-  const checks=v.officialChecks||{},numberOfChecks=Number(!!checks.business)+Number(!!checks.personal);
-  const officialVerified=Object.values(checks).some(x=>x?.serverVerified===true&&x.found!==false);
-  const verified=!!v.verified||officialVerified;
-  // Official TNCN must never be silently replaced by a household name.
-  const personalVerified=v.type==='personal'&&checks.personal?.serverVerified&&checks.personal?.found;
-  name.textContent=personalVerified?checks.personal.name:
-   v.personalOnly?(v.name||'Chưa có kết quả TNCN'):
-   checks.business?.name||v.name||checks.personal?.name||'Chưa có dữ liệu xác minh';
-  const address=document.createElement('div');
-  address.className='mst-address';
-  address.textContent=personalVerified?
-   (checks.personal.address||'Cổng TNCN không công bố địa chỉ trong bảng tra cứu'):
-   v.personalOnly?(v.address||v.source||'Chưa có địa chỉ TNCN'):
-   checks.business?.address||v.address||v.source||'—';
-  if(Array.isArray(v.relatedRecords)&&v.relatedRecords.length){
-   const details=document.createElement('details');
-   details.style.cssText='margin:9px 0;padding:9px;border:1px solid #40434b;border-radius:8px';
-   const summary=document.createElement('summary');summary.style.cursor='pointer';
-   summary.textContent='XInvoice: '+String(v.relatedCount||v.relatedRecords.length+1)+
-    ' bản ghi cùng MST · Xem cơ sở liên quan';
-   details.append(summary);
-   for(const item of v.relatedRecords){
-    const entry=document.createElement('div');entry.className='mst-address';
-    entry.style.cssText='padding:7px 4px;border-top:1px solid #393942';
-    entry.textContent=[item.name,item.orgType,item.address,item.office,item.status]
-     .filter(Boolean).join(' · ');
-    details.append(entry);
-   }
-   info.append(details);
+  createCell(tr,r?.found===false?'Người dùng ghi nhận không thấy kết quả':r?.name||'Chưa có kết quả');
+  createCell(tr,r?.address||'—');
+  createCell(tr,r?.office||'—');
+  const td=createCell(tr,r?.status||'—');
+  const note=document.createElement('div');note.className='mst-source';
+  note.textContent=r?.found===false?'Chưa xác minh không tồn tại':r?.serverVerified?
+   (portal==='personal'?'Đã xác minh TNCN tại cổng Thuế':'Nhận trực tiếp từ cổng Thuế'):
+   r?'Dữ liệu tham khảo / người dùng ghi nhận':'Chưa đối chiếu';
+  td.append(note);tbody.append(tr);
+ }
+ for(const {value:v,index:i} of subset){
+  const checks=v.officialChecks||{},group=document.createElement('tr');
+  group.className='mst-group';
+  const td=createCell(group,'#'+(i+1)+' · '+v.mst);td.colSpan=7;
+  const actions=document.createElement('div');actions.className='mst-personal-actions';
+  actions.append(button('Tra NTT',()=>openOfficial(i,'business')),
+   button('Tra TNCN',()=>openOfficial(i,'personal')));
+  if(v.type==='personal')actions.append(button('Đối chiếu cả hai',()=>openOfficial(i,'personal',true)));
+  for(const [portal,label] of [['business','Mở cổng NTT'],['personal','Mở cổng TNCN']]){
+   const a=document.createElement('a');a.href=window.MstOfficial.officialUrl(v.mst,portal);
+   a.target='_blank';a.rel='noopener noreferrer';a.textContent=label;actions.append(a);
   }
-  if(v.orgType||v.updatedAt){
-   const providerMeta=document.createElement('div');providerMeta.className='mst-source';
-   providerMeta.textContent=[v.orgType, v.updatedAt?'Dữ liệu cập nhật: '+v.updatedAt:'']
-    .filter(Boolean).join(' · ');
-   info.append(providerMeta);
+  td.append(actions);tbody.append(group);
+  if(v.name)recordRow(v,v.personalOnly?'TNCN · API':'NTT · API',v,v.personalOnly?'personal':'business');
+  if(v.type==='personal'||checks.business||!v.name)recordRow(v,'NTT',checks.business,'business');
+  if(v.type==='personal'||checks.personal)recordRow(v,'TNCN',checks.personal,'personal');
+  if(checks.business?.name&&checks.personal?.name){
+   const tr=document.createElement('tr'),cell=createCell(tr,window.MstOfficial.comparePortalNames(checks,v.mst));
+   cell.colSpan=7;cell.className='mst-source';tbody.append(tr);
   }
-  if(numberOfChecks){
-   const compare=document.createElement('div');compare.className='mst-source';
-   compare.textContent='Đối chiếu hai cổng: '+(checks.business?'DN ✓':'DN —')+
-    ' · '+(checks.personal?'TNCN ✓':'TNCN —')+
-    (numberOfChecks===2?' · '+window.MstOfficial.comparePortalNames(checks,v.mst):'');
-   info.append(compare);
-   for(const [portal,label] of [['business','Cổng DN'],['personal','Cổng TNCN']]){
-    const record=checks[portal];
-    if(!record)continue;
-    const source=document.createElement('div');source.className='mst-address';
-    source.textContent=record.found===false?
-      label+': người dùng ghi nhận không thấy kết quả (chưa xác minh máy chủ)':
-      label+(record.serverVerified?' (đã nhận qua API Thuế)':' (người dùng dán)')+': '+record.name+(record.status?' · '+record.status:'');
-    info.append(source);
-   }
-  }
-  info.append(tag,name,address);
-  if(personalVerified&&!v.personalOnly&&v.name&&v.name!==checks.personal.name){
-   const hkd=document.createElement('div');hkd.className='mst-source';
-   hkd.textContent='HKD từ XInvoice (riêng biệt): '+v.name;
-   info.append(hkd);
-  }
-  // Official portals require their own CAPTCHA session. We do not send tax IDs
-  // in query strings and we never claim that an arbitrary pasted row is verified.
-  const actions=document.createElement('div');
-  actions.className='mst-personal-actions';
-  for(const [portal,label] of [['business','Mở cổng DN'],['personal','Mở cổng TNCN']]){
-   const official=document.createElement('a');
-   official.href=window.MstOfficial.officialUrl(v.mst,portal);
-   official.target='_blank';official.rel='noopener noreferrer';
-   official.textContent=label;
-   actions.append(official);
-  }
-  // Explicit source link for diagnostics: opens the provider URL only on click.
-  const xinvoiceLink=document.createElement('a');
-  xinvoiceLink.href='https://api.xinvoice.vn/gdt-api/tax-payer/'+encodeURIComponent(v.mst);
-  xinvoiceLink.target='_blank';xinvoiceLink.rel='noopener noreferrer';
-  xinvoiceLink.textContent='Xem JSON XInvoice';
-  xinvoiceLink.title='Mở phản hồi trực tiếp của nhà cung cấp XInvoice trong tab mới.';
-  if(!v.personalOnly)actions.append(xinvoiceLink);
-  const copy=document.createElement('button');
-  copy.type='button';copy.className='mst-personal-copy';
-  copy.textContent='Sao chép mã';
-  copy.addEventListener('click',async()=>{
-   try{
-    await navigator.clipboard.writeText(v.mst);
-    status(v.type==='personal'?'Đã sao chép mã 12 số. Có thể tra trên cả cổng doanh nghiệp/hộ kinh doanh và TNCN ở trường Mã số thuế; nhập CAPTCHA của từng cổng.':
-     'Đã sao chép MST. Dán vào đúng cổng Thuế và nhập mã xác nhận.');
-   }catch{
-    status('Không thể sao chép tự động. Hãy chọn mã trong bảng và bấm Ctrl+C.');
-   }
-  });
-  actions.append(copy);
-  const chromeBtn=document.createElement('button');
-  chromeBtn.type='button';chromeBtn.className='mst-personal-copy';
-  chromeBtn.textContent=v.type==='personal'?'Tra TNCN 12 số':'Mở tra cứu Thuế';
-  chromeBtn.title='Tra cứu trên đúng cổng TNCN; CAPTCHA nhập trong AutoTax.';
-  chromeBtn.addEventListener('click',()=>openOfficial(i,v.type==='personal'?'personal':'business'));
-  actions.append(chromeBtn);
-  for(const [portal,label] of [['business','Tra chính thức DN'],['personal','Tra chính thức TNCN']]){
-   const importButton=document.createElement('button');
-   importButton.type='button';importButton.className='mst-personal-copy';
-   importButton.textContent=checks[portal]?'Tra lại '+(portal==='business'?'DN':'TNCN'):label;
-   importButton.addEventListener('click',()=>openOfficial(i,portal));
-   actions.append(importButton);
-  }
-  info.append(actions);
-  tr.append(info);
-  createCell(tr,personalVerified?checks.personal.office||'Chưa có dữ liệu':
-   checks.business?.office||v.office||checks.personal?.office||'Chưa có dữ liệu');
-  const cell=document.createElement('td'),pill=document.createElement('span');
-  pill.className='mst-pill '+(verified?'ok':'error');
-  pill.textContent=personalVerified?'Đã xác minh TNCN tại cổng Thuế':
-   officialVerified?'Đã nhận kết quả từ cổng Thuế qua API':numberOfChecks===2?'Đã ghi nhận cả 2 cổng · chưa xác minh tự động':
-   numberOfChecks===1?'Đã ghi nhận 1 cổng · chưa xác minh tự động':v.verified?
-   (v.status&&v.status!=='Chưa có dữ liệu trạng thái'?v.status:'Có dữ liệu API · chưa xác minh trạng thái'):
-   '⚠ Chưa có dữ liệu xác minh';
-  cell.append(pill);
-  const small=document.createElement('div');small.className='mst-source';
-  small.textContent=officialVerified?'Dữ liệu nhận qua CAPTCHA từ cổng Thuế, có thể tra lại để cập nhật.':numberOfChecks?
-   'Dữ liệu từ người dùng dán vào: không tự động kiểm chứng tại máy chủ Cục Thuế.':
-   v.verified?(v.source||'Nguồn API tham khảo, không phải xác nhận của Cục Thuế'):
-   ((v.error==='personal_portal_required'||v.error==='personal_source_not_configured')?
-    'Mã 12 số chưa có dữ liệu API. Hãy tra trực tiếp cổng Thuế và nhập CAPTCHA khi được yêu cầu.':
-    v.error==='xinvoice_not_configured'?'XInvoice yêu cầu client-id và api-key. Cần cấu hình hai khóa trong Supabase để nhận dữ liệu API.':
-    v.error==='xinvoice_access_denied'?'XInvoice từ chối truy cập (401/403). Kiểm tra client-id, api-key và gói API.':
-    v.error==='personal_api_unavailable'?'Chưa kiểm tra được quyền API 12 số. Có thể tra trực tiếp cổng Thuế.':
-    v.error==='rate_limited'?'Nguồn giới hạn lượt; hãy thử lại sau.':
-    v.error==='upstream_unavailable'?'Dịch vụ nguồn tạm thời không truy cập được.':
-    'Chưa tìm thấy thông tin đủ để xác minh.');
-  cell.append(small);tr.append(cell);tbody.append(tr);
+  for(const related of v.relatedRecords||[])recordRow(v,'NTT · liên quan',related,'business');
  }
  if(!subset.length){
-  const tr=document.createElement('tr'),td=document.createElement('td');
-  td.colSpan=5;td.className='mst-empty';
-  td.textContent=completed?'Không có kết quả theo bộ lọc này.':'Chưa có kết quả tra cứu.';
-  tr.append(td);tbody.append(tr);
+  const tr=document.createElement('tr'),td=createCell(tr,completed?'Không có kết quả theo bộ lọc.':'Chưa có kết quả tra cứu.');
+  td.colSpan=7;td.className='mst-empty';tbody.append(tr);
  }
  $('mstResultCount').textContent='Danh sách chi tiết ('+subset.length+'/'+completed+')';
  counts();
@@ -256,6 +156,7 @@ async function run(){
  const parsed=parseInput();
  if(!parsed.valid.length){status('Vui lòng nhập ít nhất một MST hợp lệ: 10 số, 10 số–3 số hoặc 12 số.');return}
  if(parsed.valid.length>20){status('Chỉ hỗ trợ tối đa 20 MST một lượt. Hãy giảm danh sách.');return}
+ if(!parsed.invalid.length&&parsed.valid.length===1&&parsed.valid[0].kind==='personal')return runPersonal();
  running=true;const stamp=++sequence;
  let caps;
  try{caps=await getApiCapabilities()}
@@ -295,7 +196,7 @@ async function run(){
      const item=items[j],out=data[j]||errorFor(item);
      // Never invent CQT status or personal taxpayer names.
      state[index+j]={...out,mst:item.display,type:item.kind,
-      verified:out.verified===true&&!!String(out.name||'').trim()};
+      verified:out.verified===true&&!!String(out.name||'').trim(),apiVerified:out.verified===true&&!!String(out.name||'').trim()};
      completed++;
     }
     render();
@@ -307,11 +208,9 @@ async function run(){
   status('Tra được '+state.filter(x=>x?.verified).length+'/'+total+
    ' MST có dữ liệu từ API. Các MST chưa có dữ liệu cần đối chiếu nguồn chính thức'+
    (parsed.valid.some(x=>x.kind==='personal')?
-    '; mã 12 số chưa có dữ liệu API có thể chọn Chrome OCR dự phòng.':'.'));
+    '; mã 12 số có thể đối chiếu NTT và TNCN riêng.':'.'));
  }finally{running=false;setBusy(false);render()}
- if(parsed.valid.length===1&&parsed.valid[0].kind==='personal'&&state[0]&&!state[0].verified){
-  openOfficial(0,'personal');
- }
+
 }
 // TNCN-only lookup: use the approved personal API when configured and
 // automatically fall back to the official GDT CAPTCHA when it is unavailable.
@@ -325,7 +224,7 @@ async function runPersonal(){
  state.length=0;total=1;completed=0;
  $('mstFilter').value='all';
  state[0]={mst:code,type:'personal',personalOnly:true,name:'',address:'',office:'',
-  status:'Đang tra cứu TNCN',source:'Nguồn TNCN 12 số',verified:false};
+  status:'Đang tra cứu TNCN',source:'Nguồn TNCN 12 số',verified:false,apiVerified:false};
  running=true;
  setBusy(true);
  $('mstState').textContent='Đang kiểm tra quyền truy cập API TNCN 12 số…';
@@ -345,7 +244,7 @@ async function runPersonal(){
     const data=await res.json().catch(()=>null);
     if(data?.success&&data.found&&data.record?.mst===code&&
        data.record?.personalOnly===true&&String(data.record?.name||'').trim()){
-     state[0]={...data.record,mst:code,type:'personal',personalOnly:true,verified:true};
+     state[0]={...data.record,mst:code,type:'personal',personalOnly:true,verified:true,apiVerified:true};
      matched=true;
     }else{
      const error=data?.error||'personal_api_unavailable';
@@ -374,7 +273,8 @@ async function runPersonal(){
  if(stamp!==sequence)return;
  if(matched){
   $('mstState').textContent='Đã nhận dữ liệu TNCN từ API Pay2S';
-  status('Đã tra được tên cá nhân 12 số từ Pay2S. Đây là dữ liệu tham khảo; có thể chọn “Tra chính thức TNCN” để đối chiếu Cục Thuế.');
+  status('Đã nhận dữ liệu TNCN tham khảo. Đối chiếu riêng từng cổng Thuế.');
+  openOfficial(0,'business',true);
  }else{
   state[0]={...state[0],status:'Chưa có dữ liệu TNCN API',
    source:'Cổng Thuế TNCN · cần CAPTCHA',verified:false,
@@ -382,7 +282,7 @@ async function runPersonal(){
   render();
   $('mstState').textContent='Tra TNCN 12 số · đối chiếu cổng Thuế bằng CAPTCHA';
   status((explanation?explanation+' ':'')+'Chuyển sang CAPTCHA cổng Thuế TNCN.');
-  openOfficial(0,'personal');
+  openOfficial(0,'personal',true);
  }
 }
 function exportXlsx(){
@@ -392,12 +292,12 @@ function exportXlsx(){
   const checks=r.officialChecks||{};
   const fields=(p)=>p?[p.found===false?
      'Người dùng ghi nhận không tìm thấy · chưa xác minh máy chủ':
-     'Có dữ liệu người dùng nhập · chưa xác minh máy chủ',p.name||'',
+     p.serverVerified?'Nhận trực tiếp từ cổng Thuế':'Có dữ liệu người dùng nhập · chưa xác minh máy chủ',p.name||'',
     p.address||'',p.office||'',p.status||'']:
     ['Chưa đối chiếu','','','',''];
   return [i+1,r.mst,r.type==='personal'?'Cá nhân':r.type==='branch'?'Chi nhánh':'Tổ chức',
    r.name||'',r.address||'',r.office||'',r.status||'',
-   r.verified?'Có dữ liệu API tham khảo':'Chưa xác minh API',r.source||'',
+   (r.apiVerified??r.verified)?'Có dữ liệu API tham khảo':'Chưa xác minh API',r.source||'',
    ...fields(checks.business),...fields(checks.personal),
    window.MstOfficial.comparePortalNames(checks,r.mst),r.orgType||'',r.updatedAt||'',r.relatedCount||''];
  });
@@ -447,6 +347,7 @@ async function officialApi(payload){
 }
 async function loadOfficialCaptcha(){
  if(!officialSelection)return;
+ officialSelection={...officialSelection};
  const selection=officialSelection,portal=selection.portal;
  const img=$('mstOfficialCaptchaImage'),hint=$('mstOfficialCaptchaHint');
  $('mstOfficialCaptchaReload').disabled=true;
@@ -468,7 +369,7 @@ async function loadOfficialCaptcha(){
    img.hidden=false;
    $('mstOfficialCaptchaInput').disabled=false;
    $('mstOfficialCaptchaSubmit').disabled=false;
-   hint.textContent='Đã tải ảnh. Nhập mã CAPTCHA trên ảnh để tra cứu. AutoTax chưa có bộ tự giải CAPTCHA.';
+   hint.textContent='Nhập mã xác nhận trong ảnh để tra cứu cổng này.';
   };
   img.onerror=()=>{
    if(officialSelection!==selection||selection.portal!==portal)return;
@@ -500,7 +401,7 @@ async function submitOfficialLookup(){
   const data=await officialApi({
    op:'official_lookup',kind:s.portal,identifier:s.code,captcha,session:officialCaptchaSession
   });
-  if(!officialSelection||officialSelection.stamp!==s.stamp||officialSelection.portal!==s.portal)return;
+  if(officialSelection!==s)return;
   if(data.error==='captcha_invalid'){
    $('mstOfficialNotice').textContent='CAPTCHA không đúng. Đang lấy mã mới…';
    await loadOfficialCaptcha();return;
@@ -521,14 +422,14 @@ async function submitOfficialLookup(){
   }
   officialSaveState();
  }catch(error){
-  $('mstOfficialNotice').textContent='Tra cứu cổng Thuế chưa thành công: '+error.message;
+  if(officialSelection===s)$('mstOfficialNotice').textContent='Tra cứu cổng Thuế chưa thành công: '+error.message;
  }finally{
-  $('mstOfficialCaptchaSubmit').disabled=false;
+  if(officialSelection===s)$('mstOfficialCaptchaSubmit').disabled=!officialCaptchaSession;
  }
 }
-function selectOfficialPortal(portal,options={}){
- if(!officialSelection)return;
- officialSelection.portal=portal;
+function selectOfficialPortal(portal){
+ if(!officialSelection||!['business','personal'].includes(portal))return;
+ officialSelection={...officialSelection,portal};
  $('mstOfficialSource').value=portal;
  $('mstOfficialPaste').value='';
  officialParsed=null;
@@ -544,24 +445,35 @@ function selectOfficialPortal(portal,options={}){
   'Đã có kết quả đã lưu từ cổng này. Có thể tra lại bằng CAPTCHA để cập nhật.':
   'Đang chuẩn bị CAPTCHA cổng Thuế…';
  officialSaveState();
- if(options.chromeFallback){
-  officialCaptchaSession='';
-  $('mstOfficialCaptchaImage').hidden=true;
-  $('mstOfficialCaptchaInput').disabled=true;
-  $('mstOfficialCaptchaSubmit').disabled=true;
-  $('mstOfficialCaptchaHint').textContent='Chrome OCR: cài tiện ích AutoTax MST OCR rồi dùng nút Tra bằng Chrome xuất hiện tại đây. Nếu chưa cài, mở cổng Thuế trực tiếp.';
- }else void loadOfficialCaptcha();
+ void loadOfficialCaptcha();
 }
-function openOfficial(index,portal,chromeFallback=false){
+function openOfficial(index,portal,paired=false){
  const v=state[index];
  if(!v||running)return status('Chỉ đối chiếu khi kết quả tra cứu đã tải xong.');
  clearOfficial();
- officialSelection={index,code:v.mst,stamp:sequence,portal};
+ officialSelection={index,code:v.mst,stamp:sequence,portal,paired};
  $('mstOfficialCode').textContent=v.mst;
  $('mstOfficialPortalBusiness').href=window.MstOfficial.officialUrl(v.mst,'business');
  $('mstOfficialPortalPersonal').href=window.MstOfficial.officialUrl(v.mst,'personal');
- $('mstOfficialDialog').showModal();
- selectOfficialPortal(portal,{chromeFallback});
+ if(!$('mstOfficialDialog').open)$('mstOfficialDialog').showModal();
+ selectOfficialPortal(portal);
+}
+function finishOfficialCheck(s){
+ const row=state[s.index],other=s.portal==='personal'?'business':'personal';
+ render();
+ if(s.paired&&row?.type==='personal'&&!row.officialChecks?.[other]){
+  selectOfficialPortal(other);
+  status('Đã ghi nhận một cổng. Tiếp tục cổng còn lại với mã xác nhận riêng.');
+  return true;
+ }
+ $('mstOfficialDialog').close();
+ return false;
+}
+function setPortalRecord(s,record){
+ const row=state[s.index],officialChecks={...(row.officialChecks||{}),[s.portal]:record};
+ const apiVerified=row.apiVerified??row.verified;
+ state[s.index]={...row,apiVerified,officialChecks,verified:!!apiVerified||
+  Object.values(officialChecks).some(x=>x?.serverVerified===true&&x.found===true)};
 }
 function officialSaveState(){
  $('mstOfficialSave').disabled=!officialSelection||!officialParsed?.ok||
@@ -598,28 +510,22 @@ $('mstOfficialSave').addEventListener('click',()=>{
  if(running||sequence!==s.stamp||!row||
   normalize(row.mst)?.digits!==normalize(s.code)?.digits)
   return $('mstOfficialNotice').textContent='Danh sách đã đổi. Hãy tra cứu và đối chiếu lại.';
+ const viaServer=!!officialParsed.serverVerified&&[['mstOfficialName','name',250],['mstOfficialAddress','address',450],['mstOfficialOffice','office',250],['mstOfficialStatus','status',250]].every(([id,key,max])=>String($(id).value||'').trim().slice(0,max)===String(officialParsed[key]||'').trim().slice(0,max));
  const record={found:true,
   name:$('mstOfficialName').value.trim().slice(0,250),
   address:$('mstOfficialAddress').value.trim().slice(0,450),
   office:$('mstOfficialOffice').value.trim().slice(0,250),
   status:$('mstOfficialStatus').value.trim().slice(0,250),
   source:window.MstOfficial.officialUrl(s.code,s.portal),
-  matchedClipboard:!officialParsed.serverVerified,
-  serverVerified:!!officialParsed.serverVerified,
+  matchedClipboard:!viaServer,
+  serverVerified:viaServer,
   manuallyCheckedAt:new Date().toISOString()
  };
- // A TNCN record must not overwrite the independent XInvoice HKD record.
- // Only promote official details into the main columns for TNCN-only queries.
- const promote=officialParsed.serverVerified&&(row.personalOnly||row.type!=='personal');
- state[s.index]={...row,officialChecks:{...(row.officialChecks||{}),[s.portal]:record},
-  ...(officialParsed.serverVerified?{verified:true}:{}),
-  ...(promote?{name:record.name,office:record.office,status:record.status,
-   address:record.address,source:'Cổng Thuế · CAPTCHA'}:{})};
- const viaServer=!!officialParsed.serverVerified; // read before close() clears it
- $('mstOfficialDialog').close();render();
+ setPortalRecord(s,record);
+ if(finishOfficialCheck(s))return;
  status('Đã ghi nhận dữ liệu '+(viaServer?'nhận trực tiếp qua CAPTCHA':'do người dùng dán')+' cho '+s.code+' từ cổng '+
   (s.portal==='business'?'doanh nghiệp':'TNCN')+
-  '. Cổng còn lại vẫn phải kiểm tra riêng.');
+  (state[s.index]?.officialChecks?.business&&state[s.index]?.officialChecks?.personal?'. Đã ghi nhận cả hai cổng.':'. Cổng còn lại vẫn phải kiểm tra riêng.'));
 });
 // An absent result is also a user-reported observation, not a government
 // response verified by AutoTax. It must not erase the other portal's check.
@@ -631,8 +537,8 @@ $('mstOfficialNoResult').addEventListener('click',()=>{
   status:'Người dùng ghi nhận không tìm thấy kết quả',
   source:window.MstOfficial.officialUrl(s.code,s.portal),
   matchedClipboard:false,manuallyCheckedAt:new Date().toISOString()};
- state[s.index]={...row,officialChecks:{...(row.officialChecks||{}),[s.portal]:record}};
- $('mstOfficialDialog').close();render();
+ setPortalRecord(s,record);
+ if(finishOfficialCheck(s))return;
  status('Đã ghi nhận người dùng KHÔNG thấy kết quả ở cổng '+
   (s.portal==='business'?'DN':'TNCN')+' cho '+s.code+
   '. Điều này không xác nhận MST không tồn tại và không thay thế tra cứu nguồn chính thức.');

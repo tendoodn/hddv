@@ -37,14 +37,14 @@ const fetch=async(_url,init)=>{
  const reply=o=>({ok:true,status:200,json:async()=>o});
  if(body.op==='capabilities')return reply({success:true,xinvoiceConfigured:false,personalApiConfigured:false});
  if(body.op==='official_captcha'){
-  assert.equal(body.kind,'personal');
-  return reply({success:true,image:'data:image/png;base64,AAAA',session:'JSESSIONID=test',page:'mstcn.jsp'});
+  assert.ok(['personal','business'].includes(body.kind));
+  return reply({success:true,image:'data:image/png;base64,AAAA',session:'test-'+body.kind,page:body.kind==='personal'?'mstcn.jsp':'mstdn.jsp'});
  }
  if(body.op==='official_lookup'){
-  assert.equal(body.kind,'personal');assert.equal(body.identifier,'001099000001');
-  assert.equal(body.captcha,'ab12c');assert.equal(body.session,'JSESSIONID=test');
-  return reply({success:true,ok:true,found:true,record:{mst:'001099000001',name:'Nguyễn Văn Thử',
-   office:'Thuế cơ sở 1',status:'NNT đang hoạt động',address:''}});
+  assert.ok(['personal','business'].includes(body.kind));assert.equal(body.identifier,'001099000001');
+  assert.equal(body.captcha,body.kind==='personal'?'ab12c':'cd34e');assert.equal(body.session,'test-'+body.kind);
+  return reply({success:true,ok:true,found:true,record:{mst:'001099000001',name:body.kind==='personal'?'Nguyễn Văn Thử':'Hộ kinh doanh Thử',
+   office:body.kind==='personal'?'Thuế cơ sở 1':'Thuế cơ sở 2',status:'NNT đang hoạt động',address:body.kind==='personal'?'':'Địa chỉ HKD giả lập'}});
  }
  throw Error('unexpected op '+body.op);
 };
@@ -73,6 +73,24 @@ assert.match(els.get('mstResults').text,/Nguyễn Văn Thử/);
 assert.match(els.get('mstResults').text,/Đã xác minh TNCN tại cổng Thuế/);
 assert.equal(els.get('startMst').disabled,false,'Nút Tra Cứu không được kẹt');
 
-// 3) The normal "Tra Cứu" button must also finish (not stay stuck).
-assert.deepEqual(calls,['capabilities','official_captcha','official_lookup']);
+// Both independent portal results must remain after the second manual check.
+for(let i=0;i<5;i++)await tick();
+assert.ok(els.get('mstOfficialDialog').open);
+assert.equal(els.get('mstOfficialSource').value,'business');
+assert.equal(els.get('mstOfficialCaptchaInput').value,'');
+assert.equal(els.get('mstOfficialCaptchaSubmit').disabled,false);
+els.get('mstOfficialCaptchaInput').value='cd34e';
+await els.get('mstOfficialCaptchaSubmit').fire('click');
+for(let i=0;i<5;i++)await tick();
+assert.equal(els.get('mstOfficialName').value,'Hộ kinh doanh Thử');
+els.get('mstOfficialConfirm').checked=true;
+await els.get('mstOfficialConfirm').fire('change');
+await els.get('mstOfficialSave').fire('click');
+assert.equal(els.get('mstOfficialDialog').open,false);
+assert.match(els.get('mstResults').text,/Nguyễn Văn Thử/);
+assert.match(els.get('mstResults').text,/Hộ kinh doanh Thử/);
+assert.match(els.get('mstResults').text,/Thuế cơ sở 1/);
+assert.match(els.get('mstResults').text,/Thuế cơ sở 2/);
+assert.match(els.get('mstResults').text,/Địa chỉ HKD giả lập/);
+assert.deepEqual(calls,['capabilities','official_captcha','official_lookup','official_captcha','official_lookup']);
 console.log('mst-tncn-12: OK');

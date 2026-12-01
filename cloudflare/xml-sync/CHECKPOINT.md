@@ -1,5 +1,12 @@
 # AutoTax Cloud XML Sync checkpoint
 
+## 2026-11-28 · Đồng bộ XML với Add-on qua cổng riêng
+
+- Mã Web `eaa5ed39ab229f6af4ac9e6ef09033f5f76bdb94`, nhánh `feat/addon-xml-cloud-pilot`; base `main` đọc trên remote `2e31fc327adaca9d93ddadfda3d2acdbd90170a4`. Add-on thử `aca80cc360e85ec0167dea643ad2fc031625b499` trên nhánh cùng tên ở `tendoodn/tax`.
+- Cổng `/api/cloud-xml-addon` mặc định đóng bằng `CLOUD_XML_ADDON_ENABLED`. Chỉ đọc XML theo đúng định danh và ghi XML gốc theo chế độ tạo mới. Giữ kiểm quyền qua binding Web/Worker hiện có, không tạo kho thứ hai. Phản hồi XML phải có đúng SHA-256. Không mở catalog, metadata, sửa revision hoặc xóa qua cổng Add-on.
+- Qua 149 ca Pages/Web/đăng nhập/PDF, 89 ca JS Worker, 9 SQLite và 3 Workerd trên D1/R2 cục bộ. Một ca đi cả hai chiều qua hai cổng Pages dùng chung vault, đúng bytes và SHA, khác tài khoản/MST và sau thu hồi nhận 403, ghi lặp trả `unchanged`. [Kết quả thử](TEST-RESULTS.md) · [Changelog](CHANGELOG.md)
+- Chưa có deployment hoặc cấu hình từ nhánh này trên Cloudflare. Cần nghiệm thu Chrome với Add-on thực và một tài khoản/MST thử trước khi mở rộng. Dùng Worker, D1 và R2 test riêng trong lần thử được cấp phép. Giữ PDF ở luồng hiện có và dữ liệu khách hàng ngoài fixture. [Commit mã Web](https://github.com/tendoodn/hddv/commit/eaa5ed39ab229f6af4ac9e6ef09033f5f76bdb94) · [Commit mã Add-on](https://github.com/tendoodn/tax/commit/aca80cc360e85ec0167dea643ad2fc031625b499)
+
 ## 2026-11-27 20:36 · Nghiệm thu tuyến kiểm quyền Cloud XML trên staging · Asia/Ho_Chi_Minh
 
 - Mã Web/Worker đã kiểm thử và xác nhận tại remote `19f308caf5883d6f343d1e2e2f96f9fcfecaf1bf` trên `tendoodn/hddv:feature/cloud-xml-sync`. Tuyến eligibility có cờ staging riêng và chỉ mở trên alias qua Access. Đăng nhập tài khoản giả lập thật trả 200. MST chưa từng đăng ký trả `403 cloud_never_enrolled`, quyền hết hạn và quyền thu hồi trả `403 cloud_access_denied`. Tuyến usage vẫn trả 429 khi hạn mức XML bằng 0. Các phản hồi dùng `no-store`. [Commit mã](https://github.com/tendoodn/hddv/commit/19f308caf5883d6f343d1e2e2f96f9fcfecaf1bf) · [Kết quả thử](TEST-RESULTS.md)

@@ -1,5 +1,11 @@
 # Kết quả thử AutoTax Cloud XML
 
+## 2026-11-28 · Cổng thử Web ↔ Add-on
+
+- Web SHA đã kiểm thử `eaa5ed39ab229f6af4ac9e6ef09033f5f76bdb94`, base `main` đọc lại `2e31fc327adaca9d93ddadfda3d2acdbd90170a4`. Môi trường Codex Cloud, Node 24.22.3, Workerd/Miniflare cục bộ, Supabase fixture giả lập. Hai đường Pages dùng cùng Workerd, D1/R2 tạm.
+- `node --test --test-isolation=none supabase/functions/autotax-username-login/index.test.mjs cloudflare/pages/{build,cloud-xml-web,payment-polling,pdf-source,sold-xml-hkd-regression}.test.mjs` đạt 149/149. `bash cloudflare/xml-sync/verify-local.sh` đạt 89 JS + 9 SQLite. `NODE_PATH=/workspace/autotax-runtime-validation/node_modules node --experimental-transform-types --test --test-isolation=none cloudflare/xml-sync/storage-runtime.test.mjs` đạt 3/3. `node cloudflare/pages/build.mjs --mode=production` tạo static bundle cục bộ thành công.
+- Fixture thử Web ghi rồi Add-on đọc, Add-on ghi rồi Web đọc, đối chiếu bytes và SHA. PUT lặp giữ revision. Origin khác, bearer thiếu, tài khoản khác, MST khác, thu hồi, thay revision và cờ đóng đều bị chặn. 0 lượt gọi Cổng Thuế trong fixture này. Chưa có CI/deployment preview từ phiên này và chưa thử Chrome trên hai thiết bị. [Checkpoint](CHECKPOINT.md)
+
 ## 2026-11-27 20:36 · Tuyến eligibility trên staging thật · Asia/Ho_Chi_Minh
 
 - SHA đã kiểm thử và remote trước commit bàn giao đều là `19f308caf5883d6f343d1e2e2f96f9fcfecaf1bf`. Codex Cloud chạy `node --test --test-isolation=none supabase/functions/autotax-username-login/index.test.mjs cloudflare/pages/{build,cloud-xml-web,payment-polling,pdf-source,sold-xml-hkd-regression}.test.mjs` đạt 148/148. `bash cloudflare/xml-sync/verify-local.sh` đạt 78/78 JavaScript Worker và 9/9 SQLite. `NODE_PATH=/workspace/autotax-runtime-validation/node_modules node --experimental-transform-types --test --test-isolation=none cloudflare/xml-sync/storage-runtime.test.mjs` đạt 3/3.

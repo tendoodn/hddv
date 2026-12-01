@@ -5,6 +5,8 @@ import { createRequire } from 'node:module';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import validator from './validator.mjs';
+import {onRequest as webXml} from '../../functions/api/cloud-xml.js';
+import {onRequest as addonXml} from '../../functions/api/cloud-xml-addon.js';
 
 const { Miniflare } = createRequire(import.meta.url)('miniflare');
 const root = fileURLToPath(new URL('.', import.meta.url));
@@ -81,10 +83,12 @@ test('production Workerd uses its own paid MST and bindings', async (t) => {
         assert.equal(url.origin, 'https://lggtdlxztweyyzdcjkbg.supabase.co');
         assert.equal(request.headers.get('apikey'), 'fixture-production-key');
         if (url.pathname === '/auth/v1/user') {
-          return Response.json({id: owner, email_confirmed_at: '2026-11-25T00:00:00Z'});
+          const id = request.headers.get('Authorization') === 'Bearer unrelated' ? unrelated : owner;
+          return Response.json({id, email_confirmed_at: '2026-11-25T00:00:00Z'});
         }
         assert.equal(url.pathname, '/rest/v1/rpc/autotax_cloud_paid_snapshot_v1');
-        assert.deepEqual(await request.json(), {p_mst: mst});
+        if ((await request.json()).p_mst !== mst || request.headers.get('Authorization') === 'Bearer unrelated')
+          return Response.json(null);
         return Response.json(snapshot);
       }},
   ]});
@@ -128,13 +132,58 @@ test('production Workerd uses its own paid MST and bindings', async (t) => {
   assert.equal((await db.prepare('SELECT cap_bytes FROM cloud_budget').first()).cap_bytes,2_000_000_000);
   assert.equal((await request(usage)).status,200);
   assert.equal((await db.prepare('SELECT cap_bytes FROM cloud_budget').first()).cap_bytes,2_000_000_000);
-  const saved = await request(xmlLookup, {method: 'PUT', body: xml, headers: {'Content-Type': 'application/xml', 'X-Expected-Revision': '0'}});
+  const site = 'https://tracuuhoadon.top';
+  const extension = 'chrome-extension://mkiaplokedmdchiblhfgjgopbfnibhij';
+  const pages = {CLOUD_XML_WEB_ENABLED: approved, CLOUD_XML_WEB_ORIGIN: site,
+    CLOUD_XML_STORAGE: {async fetch(url, options) {
+      const body = options.body ? await new Response(options.body).arrayBuffer() : undefined;
+      return mf.dispatchFetch(url, {...options, body});
+    }}};
+  const call = (addon, query, options, env = pages) => (addon ? addonXml : webXml)({env,
+    request: new Request(site + '/api/cloud-xml' + (addon ? '-addon' : '') + '?' + query, {...options,
+      headers: {Authorization: 'Bearer fixture', ...(addon ? {Origin: extension, 'X-AutoTax-Addon': 'xml-v1'} : {}),
+        ...options?.headers}}),
+  });
+  const enabled = {...pages, CLOUD_XML_ADDON_ENABLED: approved};
+  const rowQuery = 'mst=' + mst + '&identity=' + identity;
+  const xmlPut = body => ({method: 'PUT', body, headers: {'Content-Type': 'application/xml'}});
+  const saved = await call(false, 'mst=' + mst, xmlPut(xml));
   assert.equal(saved.status, 201);
   assert.equal((await saved.json()).sha256, sha);
   const found = await request(xmlLookup + '&sha256=' + sha);
   assert.equal(found.status, 200);
   assert.deepEqual(Buffer.from(await found.arrayBuffer()), xml);
+  assert.equal((await call(true, rowQuery)).status, 503);
+  const preflight = await call(true, rowQuery, {method: 'OPTIONS', headers: {
+    'Access-Control-Request-Method': 'GET', 'Access-Control-Request-Headers': 'authorization, x-autotax-addon',
+  }}, enabled);
+  assert.equal(preflight.status, 204);
+  assert.equal(preflight.headers.get('Access-Control-Allow-Origin'), extension);
+  const fromAddon = await call(true, rowQuery, undefined, enabled);
+  assert.equal(fromAddon.status, 200);
+  assert.equal(fromAddon.headers.get('Access-Control-Allow-Origin'), extension);
+  assert.equal(fromAddon.headers.get('X-XML-SHA256'), sha);
+  assert.deepEqual(Buffer.from(await fromAddon.arrayBuffer()), xml);
+  for (const headers of [{Origin: 'https://elsewhere.invalid'}, {Authorization: 'Bearer unrelated'}]) {
+    assert.equal((await call(true, rowQuery, {headers}, enabled)).status, 403);
+  }
+  assert.equal((await call(true, rowQuery, {headers: {Authorization: ''}}, enabled)).status, 401);
+  assert.equal((await call(true, rowQuery.replace(mst, '1111111111'), undefined, enabled)).status, 403);
+  const newXml = Buffer.from(xml.toString().replace('00000123', '00000124'));
+  const newSha = createHash('sha256').update(newXml).digest('hex');
+  assert.equal((await call(true, 'mst=' + mst + '&replace=1', xmlPut(newXml), enabled)).status, 400);
+  const newSave = await call(true, 'mst=' + mst, xmlPut(newXml), enabled);
+  assert.equal(newSave.status, 201);
+  assert.equal((await newSave.json()).sha256, newSha);
+  const retrySave = await call(true, 'mst=' + mst, xmlPut(newXml), enabled);
+  assert.equal(retrySave.status, 200);
+  assert.equal((await retrySave.json()).state, 'unchanged');
+  const fromWeb = await call(false, rowQuery.replace('%22123%22', '%22124%22'));
+  assert.equal(fromWeb.status, 200);
+  assert.equal(fromWeb.headers.get('X-XML-SHA256'), newSha);
+  assert.deepEqual(Buffer.from(await fromWeb.arrayBuffer()), newXml);
   snapshot = null;
+  assert.equal((await call(true, rowQuery, undefined, enabled)).status, 403);
   assert.equal((await request(xmlLookup + '&sha256=' + sha)).status, 403);
   snapshot = {mst,state:'never_enrolled'};
   assert.deepEqual(await (await request(lookup)).json(),{error:'cloud_access_denied'});

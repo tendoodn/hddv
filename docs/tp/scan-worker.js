@@ -108,7 +108,7 @@ function median(mat){
 
 // Find the most plausible card/document quadrilateral.
 function detectQuad(cv,image,opts){
- const card=opts.kind!=='document';
+ const card=opts.kind!=='document',multiple=opts.multiple===true&&card;
  return scope(keep=>{
   const W=image.width,H=image.height,scale=Math.min(1,1000/Math.max(W,H));
   const src=keep(cv.matFromImageData(image)),small=keep(new cv.Mat());
@@ -138,7 +138,7 @@ function detectQuad(cv,image,opts){
    }
    return worst;
   };
-  let best=null;
+  let best=null;const candidates=[];
   const consider=(binary,mode)=>{
    const contours=new cv.MatVector(),hierarchy=new cv.Mat();
    try{
@@ -147,7 +147,7 @@ function detectQuad(cv,image,opts){
      const c=contours.get(i),hull=new cv.Mat(),approx=new cv.Mat();
      try{
       const area=Math.abs(cv.contourArea(c));
-      if(area<total*0.06||area>total*0.985)continue;
+      if(area<total*(multiple?0.018:0.06)||area>total*0.985)continue;
       cv.convexHull(c,hull,false,true);
       const hullArea=Math.abs(cv.contourArea(hull)),peri=cv.arcLength(hull,true);
       if(hullArea<=0)continue;
@@ -174,6 +174,7 @@ function detectQuad(cv,image,opts){
        if(edge<0.55)break;
        const score=(qa/total)*fill*fill*shape*edge*edge*edge;
        if(!best||score>best.score)best={score,quad:q,fill,aspect};
+       if(multiple)candidates.push({score,quad:q,fill,aspect});
        break;
       }
      }finally{c.delete();hull.delete();approx.delete()}
@@ -189,6 +190,19 @@ function detectQuad(cv,image,opts){
    cv.threshold(blur,work,0,255,(inv?cv.THRESH_BINARY_INV:cv.THRESH_BINARY)+cv.THRESH_OTSU);
    cv.morphologyEx(work,work,cv.MORPH_OPEN,kernel);
    consider(work,cv.RETR_EXTERNAL);
+  }
+  if(multiple){
+   const box=q=>{const x=q.map(p=>p[0]),y=q.map(p=>p[1]);return [Math.min(...x),Math.min(...y),Math.max(...x),Math.max(...y)]};
+   const size=b=>(b[2]-b[0])*(b[3]-b[1]);
+   const overlap=(a,b)=>Math.max(0,Math.min(a[2],b[2])-Math.max(a[0],b[0]))*Math.max(0,Math.min(a[3],b[3])-Math.max(a[1],b[1]));
+   const unique=[];
+   for(const c of candidates.sort((a,b)=>b.score-a.score)){
+    const b=box(c.quad);if(unique.some(u=>overlap(b,u.box)/(size(b)+size(u.box)-overlap(b,u.box))>.65))continue;
+    unique.push({...c,box:b});if(unique.length>=24)break;
+   }
+   // Reject a surrounding frame when it contains two separate plausible cards.
+   const filtered=unique.filter(c=>{const inside=unique.filter(u=>u!==c&&size(u.box)<size(c.box)*.8&&overlap(c.box,u.box)>size(u.box)*.93);return !inside.some((a,i)=>inside.slice(i+1).some(b=>overlap(a.box,b.box)<Math.min(size(a.box),size(b.box))*.15))});
+   return {candidates:filtered.slice(0,8).map(c=>({corners:c.quad.map(([x,y])=>[Math.min(W-1,Math.max(0,x/scale)),Math.min(H-1,Math.max(0,y/scale))]),confidence:Math.round(Math.min(1,c.score*1.4)*100)/100}))};
   }
   if(!best)return {corners:[],confidence:0};
   return {
@@ -434,6 +448,7 @@ function rotate180(image){
 const OPS={
  async init(){const cv=await getCv();return {opencv:(cv.getBuildInformation().match(/OpenCV (\d+\.\d+\.\d+)/)||[])[1]||'unknown',qr:typeof cv.QRCodeDetector==='function'}},
  async detect({image,kind}){const cv=await getCv();return detectQuad(cv,image,{kind})},
+ async detectCards({image}){const cv=await getCv();return detectQuad(cv,image,{kind:'card',multiple:true})},
  // Warp, fix 0/180 orientation, measure sharpness, check QR and locate date tokens.
  async scan({image,corners,kind,maxWidth,rotate}){
   const cv=await getCv();

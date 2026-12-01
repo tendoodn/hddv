@@ -143,3 +143,56 @@ export async function recognizeCccdName(faces,valid,signal,{readNumber=false,onP
   return result;
  }finally{signal?.removeEventListener('abort',stop);stop()}
 }
+
+// Explicit side evidence. QR alone is NOT a side marker (different card generations).
+export function cccdSideFromText(raw){
+ const t=String(raw||'').normalize('NFD').replace(/\p{M}/gu,'').replace(/[đĐ]/g,'D').toUpperCase();
+ const words=t.replace(/[^A-Z0-9]+/g,' ').trim();
+ const front=/\b(?:CAN CUOC CONG DAN|THE CAN CUOC|CITIZEN IDENTITY CARD|IDENTITY CARD)\b/.test(words)
+   ||(/\b(?:HO VA TEN|HO CHU DEM VA TEN|FULL NAME)\b/.test(words)&&/\b(?:NGAY SINH|DATE OF BIRTH|QUOC TICH|NATIONALITY)\b/.test(words));
+ const back=/\b(?:DAC DIEM NHAN DANG|PERSONAL IDENTIFICATION|DATE OF ISSUE|NGAY CAP|NGAY THANG NAM CAP)\b/.test(words)
+   ||t.split(/\r?\n/).some(l=>/^I[D<]VNM[0-9A-Z<]{12,}/.test(l.replace(/\s/g,'')))
+   ||Boolean(parseMrzName(t));
+ return front===back?'unknown':front?'front':'back';
+}
+// One local OCR worker per import, reused for every cropped candidate. Never transmit images.
+export async function classifyCccdImages(sources,valid,signal){
+ let worker,stopped=false,timer,rejectWait;
+ const stop=()=>{stopped=true;clearTimeout(timer);rejectWait?.(Error('Đã hủy nhận diện mặt CCCD'));rejectWait=null;if(worker)void worker.terminate().catch(()=>{})};
+ const check=()=>{if(stopped||signal?.aborted||!valid())throw Error('Đã hủy nhận diện mặt CCCD')};
+ const bounded=p=>new Promise((resolve,reject)=>{
+  if(stopped)return reject(Error('Đã hủy nhận diện mặt CCCD'));
+  rejectWait=reject;const done=()=>{clearTimeout(timer);rejectWait=null};
+  timer=setTimeout(()=>{done();reject(Error('Nhận diện mặt CCCD quá thời gian'));stop()},45000);
+  p.then(v=>{done();resolve(v)},e=>{done();reject(e)});
+ });
+ signal?.addEventListener('abort',stop,{once:true});
+ try{
+  check();const lib=await bounded(loadLibrary());check();
+  worker=await bounded(lib.createWorker('vie+eng',1,{workerPath:ROOT+'worker.min.js',corePath:ROOT+'core',langPath:ROOT+'lang',workerBlobURL:false,logger:()=>{},errorHandler:()=>{}}).then(w=>{if(stopped){void w.terminate();throw Error('Đã hủy')}return w}));
+  await bounded(worker.setParameters({tessedit_pageseg_mode:'11'}));
+  const results=[];
+  for(const src of sources){
+   check();const c=await crop(src,[0,0,1,1]);
+   try{
+    const read=async canvas=>{const {data}=await bounded(worker.recognize(canvas));check();return Number(data.confidence)>=35?cccdSideFromText(data.text):'unknown'};
+    let side=await read(c),rotate=0;
+    if(side==='unknown'){
+     const flip=document.createElement('canvas');flip.width=c.width;flip.height=c.height;
+     const ctx=flip.getContext('2d');ctx.translate(flip.width,flip.height);ctx.rotate(Math.PI);ctx.drawImage(c,0,0);
+     try{side=await read(flip);if(side!=='unknown')rotate=180}finally{flip.width=flip.height=0}
+    }
+    results.push({side,rotate});
+   }finally{c.width=c.height=0}
+  }
+  return results;
+ }finally{signal?.removeEventListener('abort',stop);stop()}
+}
+
+// Only one proven face may be committed; never pick a candidate by page order.
+export function selectCccdCandidate(candidates,slot){
+ if(slot!==0&&slot!==1)return null;
+ const wanted=slot===0?'front':'back';
+ const matches=candidates.filter(c=>!c.manual&&!c.qrUnsafe&&c.side===wanted);
+ return matches.length===1?matches[0]:null;
+}

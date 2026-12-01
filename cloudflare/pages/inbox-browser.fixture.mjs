@@ -49,8 +49,8 @@ try{
   await page.waitForTimeout(200);
   const count=await page.evaluate(()=>window.__calls.filter(x=>x.action==='images').length);
   assert.ok(count>0&&count<35,'lazy images '+count);
-  const layout=()=>page.evaluate(()=>{const n=document.getElementById('customerInbox'),r=n.getBoundingClientRect(),pane=document.querySelector('.at-chat-main:not([hidden])'),box=pane.querySelector('.at-chat-history'),br=box.getBoundingClientRect(),composer=pane.querySelector('textarea').getBoundingClientRect();return {right:r.right,doc:document.documentElement.scrollWidth,width:innerWidth,history:br.height,composer:composer.width,composerRight:composer.right};});
-  const checkLayout=async()=>{const l=await layout();assert.ok(l.right<=width+1&&l.doc<=width+1&&l.history>30&&l.composer>100&&l.composerRight<=width+1,JSON.stringify(l));};
+  const layout=()=>page.evaluate(()=>{const n=document.getElementById('customerInbox'),r=n.getBoundingClientRect(),pane=document.querySelector('.at-chat-main:not([hidden])'),box=pane.querySelector('.at-chat-history'),br=box.getBoundingClientRect(),composer=pane.querySelector('textarea').getBoundingClientRect();const list=n.querySelector('.at-chat-list').getBoundingClientRect(),pr=pane.getBoundingClientRect();return {right:r.right,doc:document.documentElement.scrollWidth,width:innerWidth,history:br.height,composer:composer.width,composerRight:composer.right,listLeft:list.left,listRight:list.right,listTop:list.top,listWidth:list.width,paneLeft:pr.left,paneTop:pr.top,paneWidth:pr.width};});
+  const checkLayout=async()=>{const l=await layout();assert.ok(l.right<=width+1&&l.doc<=width+1&&l.history>30&&l.composer>100&&l.composerRight<=width+1&&l.listWidth>0&&l.paneWidth>0&&l.listRight<=l.paneLeft+1&&Math.abs(l.listTop-l.paneTop)<=1,JSON.stringify(l));};
   await checkLayout();
   if(width===390||width===1280)await page.screenshot({path:output+'/support-'+width+'-'+theme+'.png'});
   await page.evaluate(()=>window.__delay=true);

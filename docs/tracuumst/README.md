@@ -1,2 +1,0 @@
-# AutoTax /tracuumst (TEST/NO-GO)
-Independent route: docs/tracuumst/index.html; lookup logic is local to this route. Shared existing Excel and official manual confirmation helpers are read-only dependencies. /mst remains unchanged. Based on the earlier safe dual-portal candidate 066726f4c08bca07f8c808c0f8fb471e5f8c3776, not the complete uploaded Zaka archive. No automatic CAPTCHA solving, Add-on, new backend or PWA service worker. Browser/real API checks remain pending. No GitHub Actions, no deployment.

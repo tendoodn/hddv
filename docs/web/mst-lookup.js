@@ -28,7 +28,8 @@ const columns=['STT','Mã số thuế','Loại mã','Thông tin API','Địa ch�
  'Cơ quan quản lý API','Trạng thái API','Kết quả API','Nguồn API',
  'Cổng DN - Ghi nhận','Cổng DN - Tên','Cổng DN - Địa chỉ','Cổng DN - CQT','Cổng DN - Trạng thái',
  'Cổng TNCN - Ghi nhận','Cổng TNCN - Tên','Cổng TNCN - Địa chỉ','Cổng TNCN - CQT',
- 'Cổng TNCN - Trạng thái','So sánh tên 2 cổng', 'Loại hình API', 'Dữ liệu cập nhật','Số bản ghi XInvoice'];
+ 'Cổng TNCN - Trạng thái','So sánh tên 2 cổng', 'Loại hình API', 'Dữ liệu cập nhật','Số bản ghi XInvoice',
+ 'API TNCN - Tên','API TNCN - Địa chỉ','API TNCN - CQT','API TNCN - Trạng thái','API TNCN - Nguồn'];
 function normalize(value){
  const s=String(value||'').trim();
  if(!/^\d{10}(?:-\d{3}|\d{3})?$/.test(s)&&!/^\d{12}$/.test(s))return null;
@@ -85,7 +86,7 @@ function render(){
  function recordRow(v,label,r,portal){
   const tr=document.createElement('tr');
   createCell(tr,'');
-  const type=createCell(tr,label);type.className='mst-kind '+(portal==='personal'?'tncn':'nnt');
+  const type=createCell(tr,'');const tag=document.createElement('span');tag.className='mst-kind '+(portal==='personal'?'tncn':'nnt');tag.textContent=label;type.append(tag);
   createCell(tr,v.mst);
   createCell(tr,r?.found===false?'Người dùng ghi nhận không thấy kết quả':r?.name||'Chưa có kết quả');
   createCell(tr,r?.address||'—');
@@ -111,6 +112,7 @@ function render(){
   }
   td.append(actions);tbody.append(group);
   if(v.name)recordRow(v,v.personalOnly?'TNCN · API':'NTT · API',v,v.personalOnly?'personal':'business');
+  if(v.personalApiRecord)recordRow(v,'TNCN · API',v.personalApiRecord,'personal');
   if(v.type==='personal'||checks.business||!v.name)recordRow(v,'NTT',checks.business,'business');
   if(v.type==='personal'||checks.personal)recordRow(v,'TNCN',checks.personal,'personal');
   if(checks.business?.name&&checks.personal?.name){
@@ -224,16 +226,26 @@ async function runPersonal(){
  state.length=0;total=1;completed=0;
  $('mstFilter').value='all';
  state[0]={mst:code,type:'personal',personalOnly:true,name:'',address:'',office:'',
-  status:'Đang tra cứu TNCN',source:'Nguồn TNCN 12 số',verified:false,apiVerified:false};
+  status:'Đang tra cứu NTT / TNCN',source:'',verified:false,apiVerified:false};
  running=true;
  setBusy(true);
- $('mstState').textContent='Đang kiểm tra quyền truy cập API TNCN 12 số…';
+ $('mstState').textContent='Đang tra cứu NTT và kiểm tra quyền API TNCN 12 số…';
  render();
  let matched=false,explanation='';
  try{
   const caps=await getApiCapabilities();
   if(stamp!==sequence)return;
-  if(caps.personalApiConfigured||caps.unknown){
+  // Preserve the existing NTT/HKD lookup. It is independent of the approved personal API.
+  const businessTask=requestBatch(parsed.valid).then(data=>{
+   if(stamp!==sequence)return;
+   const out=data[0];
+   if(!out||normalize(out.mst)?.digits!==code||out.personalOnly===true)return;
+   const verified=out.verified===true&&!!String(out.name||'').trim();
+   state[0]={...state[0],...out,mst:code,type:'personal',personalOnly:false,apiVerified:verified,
+    verified:verified||!!state[0].personalApiRecord};
+   render();
+  }).catch(()=>{});
+  if(caps.personalApiConfigured){
    const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),23000);
    try{
     const res=await fetch(API+'?forceFunctionRegion=ap-southeast-1',{
@@ -244,7 +256,7 @@ async function runPersonal(){
     const data=await res.json().catch(()=>null);
     if(data?.success&&data.found&&data.record?.mst===code&&
        data.record?.personalOnly===true&&String(data.record?.name||'').trim()){
-     state[0]={...data.record,mst:code,type:'personal',personalOnly:true,verified:true,apiVerified:true};
+     state[0]={...state[0],personalApiRecord:{...data.record},verified:true};
      matched=true;
     }else{
      const error=data?.error||'personal_api_unavailable';
@@ -263,8 +275,9 @@ async function runPersonal(){
      'Không kết nối được API TNCN.';
    }finally{clearTimeout(timer)}
   }else{
-   explanation='Chưa có Secret Key Pay2S được phê duyệt tra cứu cá nhân 12 số.';
+   explanation='Chưa xác nhận quyền API TNCN 12 số; dùng xác minh thủ công.';
   }
+  await businessTask;
  }finally{
   running=false;completed=1;
   setBusy(false);
@@ -276,9 +289,7 @@ async function runPersonal(){
   status('Đã nhận dữ liệu TNCN tham khảo. Đối chiếu riêng từng cổng Thuế.');
   openOfficial(0,'business',true);
  }else{
-  state[0]={...state[0],status:'Chưa có dữ liệu TNCN API',
-   source:'Cổng Thuế TNCN · cần CAPTCHA',verified:false,
-   error:'personal_portal_required'};
+  state[0]={...state[0],personalApiError:'personal_portal_required'};
   render();
   $('mstState').textContent='Tra TNCN 12 số · đối chiếu cổng Thuế bằng CAPTCHA';
   status((explanation?explanation+' ':'')+'Chuyển sang CAPTCHA cổng Thuế TNCN.');
@@ -299,7 +310,8 @@ function exportXlsx(){
    r.name||'',r.address||'',r.office||'',r.status||'',
    (r.apiVerified??r.verified)?'Có dữ liệu API tham khảo':'Chưa xác minh API',r.source||'',
    ...fields(checks.business),...fields(checks.personal),
-   window.MstOfficial.comparePortalNames(checks,r.mst),r.orgType||'',r.updatedAt||'',r.relatedCount||''];
+   window.MstOfficial.comparePortalNames(checks,r.mst),r.orgType||'',r.updatedAt||'',r.relatedCount||'',
+   ...['name','address','office','status','source'].map(k=>r.personalApiRecord?.[k]||'')];
  });
  const book=[{name:'Tra cứu MST',columns:columns.map(header=>({header,width:32})),rows:array}];
  try{
@@ -355,7 +367,9 @@ async function loadOfficialCaptcha(){
  $('mstOfficialCaptchaInput').disabled=true;
  $('mstOfficialNotice').textContent='';
  hint.textContent='Đang tải CAPTCHA cổng Thuế '+(portal==='personal'?'TNCN':'doanh nghiệp / hộ kinh doanh')+'…';
- officialCaptchaSession='';
+ officialCaptchaSession='';officialParsed=null;
+ for(const id of ['mstOfficialName','mstOfficialAddress','mstOfficialOffice','mstOfficialStatus'])$(id).value='';
+ $('mstOfficialConfirm').checked=false;officialSaveState();
  $('mstOfficialCaptchaInput').value='';
  img.hidden=true;img.removeAttribute('src');
  img.onload=null;img.onerror=null;
@@ -392,6 +406,7 @@ async function loadOfficialCaptcha(){
 }
 async function submitOfficialLookup(){
  const s=officialSelection;if(!s)return;
+ if($('mstOfficialCaptchaSubmit').disabled)return;
  const captcha=$('mstOfficialCaptchaInput').value.trim();
  if(!captcha)return $('mstOfficialNotice').textContent='Nhập CAPTCHA trên ảnh trước.';
  if(!officialCaptchaSession)return void loadOfficialCaptcha();
@@ -472,7 +487,7 @@ function finishOfficialCheck(s){
 function setPortalRecord(s,record){
  const row=state[s.index],officialChecks={...(row.officialChecks||{}),[s.portal]:record};
  const apiVerified=row.apiVerified??row.verified;
- state[s.index]={...row,apiVerified,officialChecks,verified:!!apiVerified||
+ state[s.index]={...row,apiVerified,officialChecks,verified:!!apiVerified||!!row.personalApiRecord||
   Object.values(officialChecks).some(x=>x?.serverVerified===true&&x.found===true)};
 }
 function officialSaveState(){

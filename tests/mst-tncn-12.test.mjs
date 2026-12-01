@@ -31,11 +31,12 @@ class El{
 const els=new Map([...ids].map(id=>[id,new El('div',id)]));
 els.get('mstFilter').value='all';
 const document={getElementById:id=>els.get(id)||null,createElement:t=>new El(t),body:new El('body')};
-const calls=[];
+const calls=[];let exportedBook=null;
 const fetch=async(_url,init)=>{
  const body=JSON.parse(init.body);calls.push(body.op||'codes');
  const reply=o=>({ok:true,status:200,json:async()=>o});
- if(body.op==='capabilities')return reply({success:true,xinvoiceConfigured:false,personalApiConfigured:false});
+ if(body.op==='capabilities')return reply({success:true,xinvoiceConfigured:true,personalApiConfigured:false});
+ if(Array.isArray(body.codes))return reply({data:body.codes.map(mst=>({mst,name:'HKD XInvoice giả lập',address:'Địa chỉ API',office:'CQT API',status:'Tham khảo',source:'XInvoice',verified:true}))});
  if(body.op==='official_captcha'){
   assert.ok(['personal','business'].includes(body.kind));
   return reply({success:true,image:'data:image/png;base64,AAAA',session:'test-'+body.kind,page:body.kind==='personal'?'mstcn.jsp':'mstdn.jsp'});
@@ -50,12 +51,13 @@ const fetch=async(_url,init)=>{
 };
 const ctx=vm.createContext({document,fetch,window:{},navigator:{},URL,Blob:class{},setTimeout,clearTimeout,AbortController,queueMicrotask,console});
 ctx.window=ctx;
+ctx.Xlsx={buildXlsx:book=>{exportedBook=book;return new Uint8Array()}};
 vm.runInContext(officialSrc,ctx);
 vm.runInContext(lookupSrc,ctx); // must not throw at load
 const tick=()=>new Promise(r=>setTimeout(r,0));
 
 els.get('mstInput').value='001099000001';
-await els.get('startPersonalMst').fire('click');
+await els.get('startMst').fire('click');
 for(let i=0;i<5;i++)await tick();
 assert.ok(els.get('mstOfficialDialog').open,'Phải mở hộp CAPTCHA cổng TNCN');
 assert.equal(els.get('mstOfficialSource').value,'personal');
@@ -92,5 +94,14 @@ assert.match(els.get('mstResults').text,/Hộ kinh doanh Thử/);
 assert.match(els.get('mstResults').text,/Thuế cơ sở 1/);
 assert.match(els.get('mstResults').text,/Thuế cơ sở 2/);
 assert.match(els.get('mstResults').text,/Địa chỉ HKD giả lập/);
-assert.deepEqual(calls,['capabilities','official_captcha','official_lookup','official_captcha','official_lookup']);
+assert.match(els.get('mstResults').text,/HKD XInvoice giả lập/);
+assert.deepEqual(calls,['capabilities','codes','official_captcha','official_lookup','official_captcha','official_lookup']);
+await els.get('downloadMst').fire('click');
+assert.ok(exportedBook);
+const sheet=exportedBook[0],headers=sheet.columns.map(c=>c.header),row=sheet.rows[0];
+assert.equal(headers.length,row.length);
+assert.equal(row[headers.indexOf('Mã số thuế')],'001099000001');
+assert.equal(row[headers.indexOf('Thông tin API')],'HKD XInvoice giả lập');
+assert.equal(row[headers.indexOf('Cổng DN - Tên')],'Hộ kinh doanh Thử');
+assert.equal(row[headers.indexOf('Cổng TNCN - Tên')],'Nguyễn Văn Thử');
 console.log('mst-tncn-12: OK');

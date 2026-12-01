@@ -106,6 +106,7 @@ function render(){
   actions.append(button('Tra NTT',()=>openOfficial(i,'business')),
    button('Tra TNCN',()=>openOfficial(i,'personal')));
   if(v.type==='personal')actions.append(button('Đối chiếu cả hai',()=>openOfficial(i,'personal',true)));
+  actions.append(button('Sao chép MST',async()=>{try{await navigator.clipboard.writeText(v.mst);status('Đã sao chép MST.')}catch{status('Không thể sao chép tự động.')}}));
   for(const [portal,label] of [['business','Mở cổng NTT'],['personal','Mở cổng TNCN']]){
    const a=document.createElement('a');a.href=window.MstOfficial.officialUrl(v.mst,portal);
    a.target='_blank';a.rel='noopener noreferrer';a.textContent=label;actions.append(a);
@@ -411,6 +412,8 @@ async function submitOfficialLookup(){
  if(!captcha)return $('mstOfficialNotice').textContent='Nhập CAPTCHA trên ảnh trước.';
  if(!officialCaptchaSession)return void loadOfficialCaptcha();
  $('mstOfficialCaptchaSubmit').disabled=true;
+ officialParsed=null;$('mstOfficialConfirm').checked=false;officialSaveState();
+ for(const id of ['mstOfficialName','mstOfficialAddress','mstOfficialOffice','mstOfficialStatus'])$(id).value='';
  $('mstOfficialNotice').textContent='Đang tra cứu trực tiếp trên cổng Thuế…';
  try{
   const data=await officialApi({
@@ -421,7 +424,7 @@ async function submitOfficialLookup(){
    $('mstOfficialNotice').textContent='CAPTCHA không đúng. Đang lấy mã mới…';
    await loadOfficialCaptcha();return;
   }
-  if(data.found&&data.record){
+  if(data.found&&data.record&&normalize(data.record.mst)?.digits===normalize(s.code)?.digits){
    const record=data.record;
    officialParsed={ok:true,portal:s.portal,serverVerified:true,
     name:String(record.name||''),address:String(record.address||''),
@@ -559,7 +562,7 @@ $('mstOfficialNoResult').addEventListener('click',()=>{
   '. Điều này không xác nhận MST không tồn tại và không thay thế tra cứu nguồn chính thức.');
 });
 $('mstOfficialClose').addEventListener('click',()=>$('mstOfficialDialog').close());
-$('mstOfficialDialog').addEventListener('close',clearOfficial);
+$('mstOfficialDialog').addEventListener('close',()=>{if(!$('mstOfficialDialog').open)clearOfficial()});
 
 $('mstInput').addEventListener('input',()=>{
  const x=parseInput(),n=x.valid.length;

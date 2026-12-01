@@ -31,12 +31,13 @@ class El{
 const els=new Map([...ids].map(id=>[id,new El('div',id)]));
 els.get('mstFilter').value='all';
 const document={getElementById:id=>els.get(id)||null,createElement:t=>new El(t),body:new El('body')};
-const calls=[];let exportedBook=null;
+const calls=[];let exportedBook=null,approved=false,nttAvailable=true,mismatch=false,officialMismatch=false;
 const fetch=async(_url,init)=>{
  const body=JSON.parse(init.body);calls.push(body.op||'codes');
  const reply=o=>({ok:true,status:200,json:async()=>o});
- if(body.op==='capabilities')return reply({success:true,xinvoiceConfigured:true,personalApiConfigured:false});
- if(Array.isArray(body.codes))return reply({data:body.codes.map(mst=>({mst,name:'HKD XInvoice giả lập',address:'Địa chỉ API',office:'CQT API',status:'Tham khảo',source:'XInvoice',verified:true}))});
+ if(body.op==='capabilities')return reply({success:true,xinvoiceConfigured:true,personalApiConfigured:approved});
+ if(Array.isArray(body.codes))return reply({data:body.codes.map(mst=>({mst,name:nttAvailable?'HKD XInvoice giả lập':'',address:'Địa chỉ API',office:'CQT API',status:'Tham khảo',source:'XInvoice',verified:nttAvailable}))});
+ if(body.op==='personal_lookup')return reply({success:true,found:true,record:{mst:mismatch?'001099000002':body.identifier,personalOnly:true,name:'TNCN Pay2S giả lập',source:'Pay2S'}});
  if(body.op==='official_captcha'){
   assert.ok(['personal','business'].includes(body.kind));
   return reply({success:true,image:'data:image/png;base64,AAAA',session:'test-'+body.kind,page:body.kind==='personal'?'mstcn.jsp':'mstdn.jsp'});
@@ -44,7 +45,7 @@ const fetch=async(_url,init)=>{
  if(body.op==='official_lookup'){
   assert.ok(['personal','business'].includes(body.kind));assert.equal(body.identifier,'001099000001');
   assert.equal(body.captcha,body.kind==='personal'?'ab12c':'cd34e');assert.equal(body.session,'test-'+body.kind);
-  return reply({success:true,ok:true,found:true,record:{mst:'001099000001',name:body.kind==='personal'?'Nguyễn Văn Thử':'Hộ kinh doanh Thử',
+  return reply({success:true,ok:true,found:true,record:{mst:officialMismatch?'001099000002':'001099000001',name:body.kind==='personal'?'Nguyễn Văn Thử':'Hộ kinh doanh Thử',
    office:body.kind==='personal'?'Thuế cơ sở 1':'Thuế cơ sở 2',status:'NNT đang hoạt động',address:body.kind==='personal'?'':'Địa chỉ HKD giả lập'}});
  }
  throw Error('unexpected op '+body.op);
@@ -104,4 +105,23 @@ assert.equal(row[headers.indexOf('Mã số thuế')],'001099000001');
 assert.equal(row[headers.indexOf('Thông tin API')],'HKD XInvoice giả lập');
 assert.equal(row[headers.indexOf('Cổng DN - Tên')],'Hộ kinh doanh Thử');
 assert.equal(row[headers.indexOf('Cổng TNCN - Tên')],'Nguyễn Văn Thử');
+// API sources must be independent; wrong identity must not appear in results.
+for(const scenario of [{ntt:true,mismatch:false},{ntt:false,mismatch:false},{ntt:true,mismatch:true}]){
+ approved=true;nttAvailable=scenario.ntt;mismatch=scenario.mismatch;calls.length=0;
+ const fresh=vm.createContext({document,fetch,window:{},navigator:{},URL,Blob:class{},setTimeout,clearTimeout,AbortController,queueMicrotask,console});fresh.window=fresh;
+ for(const el of els.values()){el.listeners={};el.open=false;el.disabled=false;el.value='';el.children=[];}
+ els.get('mstFilter').value='all';vm.runInContext(officialSrc,fresh);vm.runInContext(lookupSrc,fresh);
+ els.get('mstInput').value='001099000001';await els.get('startMst').fire('click');for(let i=0;i<10;i++)await tick();
+ const output=els.get('mstResults').text;
+ assert.equal(output.includes('HKD XInvoice giả lập'),scenario.ntt);
+ assert.equal(output.includes('TNCN Pay2S giả lập'),!scenario.mismatch);
+ assert.ok(calls.includes('codes')&&calls.includes('personal_lookup'));
+ assert.equal(els.get('startMst').disabled,false);
+}
+// A response for a different code must never be marked as the requested person.
+officialMismatch=true;
+els.get('mstOfficialCaptchaInput').value='ab12c';
+await els.get('mstOfficialCaptchaSubmit').fire('click');for(let i=0;i<5;i++)await tick();
+els.get('mstOfficialConfirm').checked=true;await els.get('mstOfficialConfirm').fire('change');
+assert.equal(els.get('mstOfficialSave').disabled,true);
 console.log('mst-tncn-12: OK');

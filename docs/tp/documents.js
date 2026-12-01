@@ -1,4 +1,4 @@
-import {buildComparison,downloadComparison,cropDocument,autoCropDocument,compressUploadedPdf} from '/tp/comparison.js?v=mysign34';
+import {buildComparison,downloadComparison,cropDocument,autoCropDocument,compressUploadedPdf,selectCccdInput} from '/tp/comparison.js?v=cccd-preserve1';
 // Isolated TP Office private document manager.
 // No public URLs, no localStorage, no document content in PostgreSQL.
 const TYPES=[
@@ -13,7 +13,7 @@ export const MYSIGN_FILES={
 const BUCKET='tp-private-files';
 const MAX_SIZE=10*1024*1024;
 const SCHOOL_KINDS=new Set(MYSIGN_FILES.school.map(x=>x.kind));
-const acceptFor=kind=>SCHOOL_KINDS.has(kind)?'application/pdf,.pdf':'image/jpeg,image/png,image/webp'+(kind.startsWith('cccd_')?'':',application/pdf');
+const acceptFor=kind=>SCHOOL_KINDS.has(kind)?'application/pdf,.pdf':'image/jpeg,image/png,image/webp,application/pdf,.pdf';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const path=(r,kind)=>r.group_id+'/'+r.id+'/'+kind;
 
@@ -123,7 +123,7 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox,ge
    draftUrls.clear();refreshLabels();
  }
  function autoDraft(kind){
-   const source=fileFor(kind),generation=draftVersion;
+   let source=fileFor(kind);const generation=draftVersion;
    autoJobs.get(kind)?.controller.abort();autoJobs.delete(kind);
    draftCrops.delete(kind);draftNotes.delete(kind);updateDraftThumb(kind);
    if(!source||!canStage()||!$('recordDialog').open){refreshLabels();onDraftChanged(kind);return}
@@ -134,6 +134,21 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox,ge
    autoQueue=autoQueue.catch(()=>{}).then(async()=>{
      if(!valid())return;
      try{
+       if(kind.startsWith('cccd_')){
+        let selected;
+        try{
+         if(source.size>MAX_SIZE)throw Error('Tệp CCCD vượt 10 MB.');
+         selected=await selectCccdInput(source,kind,{signal:controller.signal});
+        }catch(e){
+         if(valid()){form.elements.namedItem(TYPES.find(t=>t.kind===kind).input).value='';updateDraftThumb(kind);fail(e)}
+         return;
+        }
+        if(!valid())return;
+        if(selected!==source){
+         const input=form.elements.namedItem(TYPES.find(t=>t.kind===kind).input),transfer=new DataTransfer();transfer.items.add(selected);input.files=transfer.files;
+         source=fileFor(kind);job.source=source;updateDraftThumb(kind);
+        }
+       }
        const mime=await detectMime(source,kind);if(!valid())return;
        if(mime==='application/pdf'){draftNotes.set(kind,'PDF gốc');return}
        const result=await autoCropDocument(source,kind,{signal:controller.signal});
@@ -361,9 +376,11 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox,ge
    if(!canReplace(r,kind)||(request!==null&&(!preview.open||previewTarget?.request!==request)))return;
    replacing=true;syncReplace();
    try{
-     const contentType=await detectMime(file,kind);
-     if(!canReplace(r,kind))return;
-     await writeFile(r,kind,file,contentType);
+     if(file.size>MAX_SIZE)throw Error('Tệp vượt quá 10 MB.');
+     const selected=kind.startsWith('cccd_')?await selectCccdInput(file,kind):file;
+     const contentType=await detectMime(selected,kind);
+     if(!canReplace(r,kind)||(request!==null&&(!preview.open||previewTarget?.request!==request)))return;
+     await writeFile(r,kind,selected,contentType);
      toast('Đã cập nhật '+documentTypes(r).find(x=>x.kind===kind).label+'.');
      if(modal.open&&!r.entity&&current?.id===r.id)await renderList(r);
      if(preview.open&&previewTarget?.r.id===r.id&&previewTarget.r.entity===r.entity&&previewTarget.kind===kind)await view(r,kind);

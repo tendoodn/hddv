@@ -3,7 +3,7 @@
    opens "PDF gốc" or exports, and is preloaded once the page is idle. */
 (()=>{'use strict';
 const base=new URL('./',document.currentScript?.src||location.href);
-const FILES=['issuer-reference-provider-registry.js?v=20261118standalone1','issuer-reference-core.js?v=20261118standalone1','issuer-standalone.js?v=20261119-p46-issuer-http404','pdf.js?v=20261129-pdf-pagefix1','issuer-archive.js?v=20261118source12','vinvoice-bridge.js?v=20261119-pdf-popup-bridge-a2','pdf-preview-v120a.js?v=20261128-qa11-settings','pdf-source.js?v=20261120-web-standalone','issuer-pdf.js?v=20261129-pdf-pagefix1'];
+const FILES=['issuer-reference-provider-registry.js?v=20261118standalone1','issuer-reference-core.js?v=20261118standalone1','issuer-standalone.js?v=20261119-p46-issuer-http404','pdf.js?v=20261201-pdfnotice2','issuer-archive.js?v=20261118source12','vinvoice-bridge.js?v=20261119-pdf-popup-bridge-a2','pdf-preview-v120a.js?v=20261128-qa11-settings','pdf-source.js?v=20261120-web-standalone','issuer-pdf.js?v=20261201-pdfnotice2'];
 let task=null;
 function inject(name){return new Promise((resolve,reject)=>{
  const src=new URL(name,base).href;

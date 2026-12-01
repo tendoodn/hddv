@@ -112,7 +112,19 @@
 
   // ---------- Trang + chữ ----------
   const W = 595.28, H = 841.89, M = 28; // A4, khung viền cách mép 10 mm
-  const FRAME = 24, TOP = FRAME + 10, BOTTOM = H - M - 30; // khung viền: dòng ghi chú phía trên, chân trang phía dưới
+  const FRAME = 24, TOP = FRAME + 10, BOTTOM = H - M - 47, FOOTER_RULE = H - M - 26; // khung viền: dòng ghi chú phía trên, chân trang phía dưới
+  // Keep both rebuilt-PDF notices centered above the existing lookup divider.
+  function drawRebuiltNotice(doc, x, w, ruleY, color) {
+    const lines = [
+      ['Bản thể hiện dựng từ dữ liệu trên hoadondientu.gdt.gov.vn – không phải bản PDF gốc của nhà cung cấp hóa đơn điện tử', 7.3, ruleY - 18],
+      ['!!! LƯU Ý : ĐÂY LÀ HĐ DỰNG LẠI, KHÔNG PHẢI HĐ GỐC, ĐỂ NHẬN HĐ GỐC VUI LÒNG DÙNG LINK TRA CỨU BÊN DƯỚI HOẶC LIÊN HỆ ĐỐI TÁC', 6.6, ruleY - 8.5],
+    ];
+    for (const [text, maxSize, y] of lines) {
+      const width = doc.width(text, maxSize, 1);
+      const size = Math.floor(Math.min(maxSize, maxSize * (w - 4) / width) * 100) / 100;
+      doc.text(x, y, text, { size, bold: true, color, w, align: 'center' });
+    }
+  }
   const hex4 = (n) => n.toString(16).padStart(4, '0');
   const num = (v) => (Math.round(v * 100) / 100).toString();
 
@@ -528,7 +540,7 @@
   }
   async function buildReferencePdf(d,kind,lookup={},tallReceipt=false,tight=false){
     if(!REF_SIZES[kind])throw Error('Unsupported reference layout');
-    const [W,H]=kind==='receipt'&&tallReceipt?[566.929,813.543]:REF_SIZES[kind],M=28,TOP=34,BOTTOM=H-M-30,X0=M+8,CW=W-2*M-16;
+    const [W,H]=kind==='receipt'&&tallReceipt?[566.929,813.543]:REF_SIZES[kind],M=28,TOP=34,BOTTOM=H-M-47,FOOTER_RULE=H-M-26,X0=M+8,CW=W-2*M-16;
     const compact=['receipt','ticketsale','ticketvat'].includes(kind)?kind:false,stock=kind==='stock'||kind==='agent',vat=kind==='vat'||kind==='vatm',sale=kind==='sale'||kind==='salem',ticket=kind==='ticketvat'||kind==='ticketsale',mtt=kind==='vatm'||kind==='salem';
     const doc=new Doc(await loadFonts(),{W,H,compactDrum:compact,redTick:true});
     const {common:c,seller:s,buyer:b,total:t,extra:e,sellerExtra:se,totalExtra:te,items,rates}=d;
@@ -676,7 +688,7 @@
     doc.rect(bx,sy,bw,bh,{color:markColor,lw:1.1});drawSignatureTick(doc,bx,sy,bw,bh);doc.text(bx+7,sy+5,'Signature valid',{size:11.5,bold:true,color:markColor});wrapped.forEach((z,k)=>doc.text(bx+7,sy+23+k*12,z,{size:9,bold:true,color:markColor}));
     sy+=bh+8;doc.text(X0,sy,'(Cần kiểm tra, đối chiếu khi lập, giao, nhận hóa đơn)',{size:8.5,italic:true,w:CW,align:'center'});
     const look=[(lookup.code||d.lookup)&&`Mã tra cứu: ${lookup.code||d.lookup}`,lookup.link&&`Tra cứu tại: ${lookup.link}`,provider&&`Nhà cung cấp HĐĐT: ${provider}`].filter(Boolean).join('   ·   ');
-    doc.pages.forEach((ops,i)=>{doc.ops=ops;fit(X0,BOTTOM-4,CW,'Bản thể hiện dựng từ dữ liệu trên hoadondientu.gdt.gov.vn – không phải bản PDF gốc của nhà cung cấp hóa đơn điện tử',7.3,{bold:true,color:brightRed,align:'center'});doc.line(M,BOTTOM+4,W-M,BOTTOM+4,LIGHT,.4);if(look)doc.para(X0,BOTTOM+8,look,CW-60,{size:7.5,color:MUTED});doc.text(X0,BOTTOM+8,`Trang ${i+1}/${doc.pages.length}`,{size:7.5,italic:true,color:MUTED,w:CW,align:'right'});});
+    doc.pages.forEach((ops,i)=>{doc.ops=ops;drawRebuiltNotice(doc,X0,CW,FOOTER_RULE,brightRed);doc.line(M,FOOTER_RULE,W-M,FOOTER_RULE,LIGHT,.4);if(look)doc.para(X0,FOOTER_RULE + 4,look,CW-60,{size:7.5,color:MUTED});doc.text(X0,FOOTER_RULE + 4,`Trang ${i+1}/${doc.pages.length}`,{size:7.5,italic:true,color:MUTED,w:CW,align:'right'});});
     return doc.build(`${titles[kind]} ${symbol} số ${invoiceNo}`);
   }
 
@@ -994,12 +1006,12 @@
     const look = [lookup.code && `Mã tra cứu: ${lookup.code}`, lookup.link && `Tra cứu tại: ${lookup.link}`, lookup.name && `Nhà cung cấp HĐĐT: ${lookup.name}`,!vatColumns&&h.mccqt&&`Mã của CQT: ${h.mccqt}`].filter(Boolean).join('   ·   ');
     doc.pages.forEach((ops, i) => {
       doc.ops = ops;
-      // Một cảnh báo duy nhất ở đầu mỗi trang PDF dựng; màu đỏ và in đậm toàn bộ câu.
-      doc.text(X0, BOTTOM - 4, 'Bản thể hiện dựng từ dữ liệu trên hoadondientu.gdt.gov.vn – không phải bản PDF gốc của nhà cung cấp hóa đơn điện tử', { size: 7.3, bold: true, color: RED, w: CW, align: 'center' });
+      // Hai cảnh báo PDF dựng, in đậm màu đỏ, phía trên đường kẻ tra cứu.
+      drawRebuiltNotice(doc, X0, CW, FOOTER_RULE, RED);
       // Outer black page frame removed. Original table rows/columns remain untouched.
-      doc.line(M, BOTTOM + 4, W - M, BOTTOM + 4, LIGHT, 0.4);
-      if (look) doc.para(X0, BOTTOM + 8, look, CW - 60, { size: 7.5, color: MUTED });
-      doc.text(X0, BOTTOM + 8, `Trang ${i + 1}/${doc.pages.length}`, { size: 7.5, italic: true, color: MUTED, w: CW, align: 'right' });
+      doc.line(M, FOOTER_RULE, W - M, FOOTER_RULE, LIGHT, 0.4);
+      if (look) doc.para(X0, FOOTER_RULE + 4, look, CW - 60, { size: 7.5, color: MUTED });
+      doc.text(X0, FOOTER_RULE + 4, `Trang ${i + 1}/${doc.pages.length}`, { size: 7.5, italic: true, color: MUTED, w: CW, align: 'right' });
     });
     return doc.build(`Hóa đơn ${khhdon} số ${shdon}`);
   }

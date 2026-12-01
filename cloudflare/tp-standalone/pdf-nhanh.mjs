@@ -22,7 +22,12 @@ function once(text, anchor, replacement, label) {
 }
 const decode = s => s.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 
-export function transformPdfPage(html, addon) {
+// Public Pages and standalone TP Office are separately deployed. Version-sensitive
+// scanner modules must stay on the same deployment as their caller.
+export function localizePublicPdfRuntime(code){
+ return code.replace(/\/tp\/(comparison|opencv-scanner|cccd-name-ocr|scan-worker)\.js/g,'/pdf/runtime/$1.js');
+}
+export function transformPdfPage(html, addon, {publicRuntime=false}={}) {
   const files = {};
   // 1. External scripts and links.
   html = html.replace(/<script\b[^>]*\bsrc="([^"]+)"[^>]*><\/script>/g, (tag, src) => {
@@ -99,6 +104,15 @@ export function transformPdfPage(html, addon) {
   if (/(?:src|href)="https?:\/\//.test(html)) throw new Error('PDF nhanh: remote resource left in page');
   files['index.html'] = html;
   Object.assign(files, embeddedPdfFiles(html, files, addon));
+  if(publicRuntime){
+   const publicApp=localizePublicPdfRuntime(files['app.js']);
+   const publicAddon=localizePublicPdfRuntime(addon['opencv-addon.js']);
+   files['index.html']=files['index.html']
+     .replace(v('app.js'),BASE+'app.js?v='+hash(publicApp))
+     .replace(v('opencv-addon.js'),BASE+'opencv-addon.js?v='+hash(publicAddon));
+   files['app.js']=publicApp;
+   files['opencv-addon.js']=publicAddon;
+  }
   return files;
 }
 

@@ -12,7 +12,7 @@ import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {generateAutoTaxIcons} from '../../scripts/build-brand-icons-v17.mjs';
-import {transformPdfPage} from '../tp-standalone/pdf-nhanh.mjs';
+import {transformPdfPage,localizePublicPdfRuntime} from '../tp-standalone/pdf-nhanh.mjs';
 import {bundleCccdOcr} from '../tp-standalone/bundle-cccd-ocr.mjs';
 const ROOT=resolve(fileURLToPath(new URL('../../',import.meta.url)));
 const SOURCE=join(ROOT,'docs');
@@ -66,9 +66,16 @@ visit(SOURCE);
 {
  const dir=join(OUTPUT,'pdf'),addon={};
  for(const name of ['prelude.js','tp-addon.css','opencv-addon.js'])addon[name]=readFileSync(join(dir,name),'utf8');
- for(const [name,text] of Object.entries(transformPdfPage(readFileSync(join(SOURCE,'pdf/index.html'),'utf8'),addon))){
+ for(const [name,text] of Object.entries(transformPdfPage(readFileSync(join(SOURCE,'pdf/index.html'),'utf8'),addon,{publicRuntime:true}))){
   const target=join(name.startsWith('tp-embedded')?join(OUTPUT,'tp'):dir,name);if(existsSync(target)){stats.bytes-=lstatSync(target).size}else stats.files++;
   writeFileSync(target,text);stats.bytes+=Buffer.byteLength(text);
+ }
+ // Only version-sensitive runtime source is copied; pinned vendor binaries remain
+ // shared at /tp/vendor. Never load mutable TP Office JS through the gateway.
+ const runtime=join(dir,'runtime');mkdirSync(runtime,{recursive:true});
+ for(const name of ['comparison.js','opencv-scanner.js','cccd-name-ocr.js','scan-worker.js']){
+  const text=localizePublicPdfRuntime(readFileSync(join(OUTPUT,'tp',name),'utf8'));
+  const target=join(runtime,name);writeFileSync(target,text);stats.files++;stats.bytes+=Buffer.byteLength(text);
  }
 }
 for(const asset of bundleCccdOcr(join(OUTPUT,'tp/vendor/cccd-ocr-v5'))){stats.files++;stats.bytes+=asset.bytes}

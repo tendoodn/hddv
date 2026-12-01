@@ -7,7 +7,7 @@
 // - The comparison signature is the member's own one (TP › Cấu hình chữ ký), only while ticked.
 import {createScanner} from '/tp/opencv-scanner.js?v=cccd-side1';
 import {scanDialog,autoCropDocument} from '/tp/comparison.js?v=mysign34';
-import {recognizeCccdName,classifyCccdImages} from '/tp/cccd-name-ocr.js?v=cccd-side1';
+import {recognizeCccdName,classifyCccdImages,selectCccdCandidate} from '/tp/cccd-name-ocr.js?v=cccd-side2';
 const nameOcrLifetime=new AbortController();
 
 const $=id=>document.getElementById(id);
@@ -153,21 +153,38 @@ window.scanName=async function(r){
 
 
  // Each upload belongs to one record + one slot. Do not overwrite its sibling.
-const sideImports=new Map();
+const sideImports=new Map();let sideQueue=Promise.resolve();
 function slotsFor(r){let slots=sideImports.get(r);if(!slots){slots=new Map();sideImports.set(r,slots)}return slots}
-function releaseSideJob(job,keep=null){if(!job)return;for(const c of job.candidates||[])if(c.data!==keep&&c.data?.startsWith('blob:'))URL.revokeObjectURL(c.data);job.candidates=[]}
+function releaseSideJob(job,keep=[]){if(!job)return;for(const data of new Set((job.candidates||[]).flatMap(c=>[c.data,c.rawData]).filter(Boolean)))if(!keep.includes(data)&&data.startsWith('blob:'))URL.revokeObjectURL(data);job.candidates=[]}
 function cancelSideJob(r,i){const slots=sideImports.get(r),job=slots?.get(i);if(!job)return;job.cancel.abort();releaseSideJob(job);slots.delete(i);if(!slots.size)sideImports.delete(r)}
 function sideCurrent(r,i,job){return mode==='cccd'&&records.includes(r)&&sideImports.get(r)?.get(i)===job&&r.images[i]===job.previous&&!job.cancel.signal.aborted&&!nameOcrLifetime.signal.aborted}
 function sideStatus(job,msg){job.message=msg;render()}
 async function commitSide(r,i,job,candidate){
  if(!sideCurrent(r,i,job))return;
- const data=candidate.data;
- releaseSideJob(job,data);sideImports.get(r)?.delete(i);if(!sideImports.get(r)?.size)sideImports.delete(r);
+ const data=candidate.data,rawData=candidate.rawData;
+ releaseSideJob(job,[data,rawData]);sideImports.get(r)?.delete(i);if(!sideImports.get(r)?.size)sideImports.delete(r);
  const obj={data,filename:job.filename,cropMode:'manual',cropRects:{},fromPdf:job.fromPdf,sourceImageUnmodified:false,sourceBitmapModified:true,sourceUnmodified:false};
  r.images[i]=obj;attempted.add(obj);
- setNote(obj,candidate.manual?'Đã chọn vùng thủ công; dùng OpenCV để chỉnh 4 góc nếu cần.':'✓ OpenCV đã cắt '+(i?'mặt sau':'mặt trước'));
+ if(rawData&&rawData!==data){const snap={};for(const k of FIELDS)snap[k]=obj[k];snap.data=rawData;original.set(obj,snap)}
+ setNote(obj,'✓ OpenCV đã cắt '+(i?'mặt sau':'mặt trước'));
  if(i===0){r.name='';r.ocrStatus=''}
  render();window.scanName(r);
+}
+async function chooseSideRegion(r,i,job,candidate){
+ if(!sideCurrent(r,i,job)||job.busy)return;
+ if(!candidate.manual)return commitSide(r,i,job,candidate);
+ job.busy=true;sideStatus(job,'Chỉnh 4 góc của mặt '+(i?'sau':'trước')+'…');
+ let sc=null,c=null,output=null;
+ try{
+  sc=use();c=await toCanvas(candidate.data);
+  const res=await scanDialog(c,{title:'OpenCV — chọn '+(i?'mặt sau':'mặt trước'),kind:'card',scanner:sc,signal:job.cancel.signal});
+  if(!sideCurrent(r,i,job)||res.meta?.original)return;
+  output=await pngURL(res.canvas);
+  if(!sideCurrent(r,i,job))return;
+  job.candidates.push({data:output});
+  await commitSide(r,i,job,{data:output});output=null;
+ }catch(e){if(sideCurrent(r,i,job))job.message='Chưa chọn được vùng thẻ. Vui lòng thử lại.'}
+ finally{if(output)URL.revokeObjectURL(output);if(c)c.width=c.height=0;if(sc)done();if(sideCurrent(r,i,job))job.busy=false;render()}
 }
 async function addSideCandidates(sc,src,job,valid,page){
  const c=await toCanvas(src);
@@ -179,27 +196,33 @@ async function addSideCandidates(sc,src,job,valid,page){
   const ratio=Math.max(c.width,c.height)/Math.min(c.width,c.height);
   if(!regions.length&&ratio>=1.45&&ratio<=1.75)regions.push([[0,0],[c.width-1,0],[c.width-1,c.height-1],[0,c.height-1]]);
   if(!regions.length){
+   if(job.candidates.length>=24)throw Error('Tệp có quá nhiều vùng giấy tờ; hãy tải riêng trang CCCD cần đối chiếu.');
    const data=await pngURL(c);if(!valid()){URL.revokeObjectURL(data);return}
    job.candidates.push({data,page,side:'unknown',manual:true});return;
   }
   for(const corners of regions){
    if(!valid())throw Error('Đã hủy');
+   if(job.candidates.length>=24)throw Error('Tệp có quá nhiều vùng giấy tờ; hãy tải riêng trang CCCD cần đối chiếu.');
    const input=imageData(c,3200);
    const scaled=corners.map(([x,y])=>[x*input.s,y*input.s]);
    // Protect QR in this card only, not a QR on the other card in the upload.
    const xs=scaled.map(p=>p[0]),ys=scaled.map(p=>p[1]);
    const x=Math.max(0,Math.floor(Math.min(...xs))),y=Math.max(0,Math.floor(Math.min(...ys)));
    const w=Math.min(input.data.width-x,Math.ceil(Math.max(...xs))-x+1),h=Math.min(input.data.height-y,Math.ceil(Math.max(...ys))-y+1);
-   let before=null;
-   if(w>8&&h>8){
-    const bytes=new Uint8ClampedArray(w*h*4);
-    for(let j=0;j<h;j++)bytes.set(input.data.data.subarray(((y+j)*input.data.width+x)*4,((y+j)*input.data.width+x+w)*4),j*w*4);
-    before=await sc.qr(new ImageData(bytes,w,h));
-   }
-   const result=await sc.scan(input.data,scaled,{kind:'card',maxWidth:1600});
-   const data=await pngURL(result.image);
-   if(!valid()){URL.revokeObjectURL(data);return}
-   job.candidates.push({data,page,side:'unknown',manual:false,qrUnsafe:Boolean(before?.decoded&&(!result.qr?.decoded||before.hash!==result.qr.hash))});
+   let before=null,rawData=null,data=null;
+   try{
+    if(w>8&&h>8){
+     const bytes=new Uint8ClampedArray(w*h*4);
+     for(let j=0;j<h;j++)bytes.set(input.data.data.subarray(((y+j)*input.data.width+x)*4,((y+j)*input.data.width+x+w)*4),j*w*4);
+     const raw=new ImageData(bytes,w,h);rawData=await pngURL(raw);before=await sc.qr(raw);
+    }
+    const result=await sc.scan(input.data,scaled,{kind:'card',maxWidth:1600});
+    data=await pngURL(result.image);
+    if(!valid())return;
+    const qrUnsafe=Boolean(before?.decoded&&(!result.qr?.decoded||before.hash!==result.qr.hash));
+    if(qrUnsafe){job.candidates.push({data:rawData,page,side:'unknown',manual:true});rawData=null;continue}
+    job.candidates.push({data,rawData,page,side:'unknown',manual:false});data=rawData=null;
+   }finally{if(data)URL.revokeObjectURL(data);if(rawData)URL.revokeObjectURL(rawData)}
   }
  }finally{c.width=c.height=0}
 }
@@ -208,8 +231,12 @@ async function importCccdSide(r,i,file){
  cancelSideJob(r,i);
  const job={previous:r.images[i],filename:file.name,fromPdf:isPdfFile(file),cancel:new AbortController(),candidates:[],busy:true,message:'OpenCV đang tìm các vùng CCCD…'};
  slotsFor(r).set(i,job);render();
- const valid=()=>sideCurrent(r,i,job),sc=createScanner();
- const stop=()=>sc.close();job.cancel.signal.addEventListener('abort',stop,{once:true});nameOcrLifetime.signal.addEventListener('abort',stop,{once:true});
+ const work=sideQueue.catch(()=>{}).then(()=>processSideJob(r,i,file,job));sideQueue=work;return work;
+}
+async function processSideJob(r,i,file,job){
+ const valid=()=>sideCurrent(r,i,job);if(!valid())return;
+ const sc=createScanner();
+ const stop=()=>sc.close(),stopLifetime=()=>job.cancel.abort();job.cancel.signal.addEventListener('abort',stop,{once:true});nameOcrLifetime.signal.addEventListener('abort',stopLifetime,{once:true});
  try{
   await sc.init();if(!valid())return;
   if(job.fromPdf){
@@ -221,7 +248,7 @@ async function importCccdSide(r,i,file){
   if(!valid())return;
   const candidates=job.candidates.filter(c=>!c.manual&&!c.qrUnsafe);
   sideStatus(job,'Đang nhận diện mặt '+(i?'sau':'trước')+' từ các vùng OpenCV…');
-  const results=await classifyCccdImages(candidates.map(c=>c.data),valid,job.cancel.signal);
+  const results=candidates.length?await classifyCccdImages(candidates.map(c=>c.data),valid,job.cancel.signal):[];
   if(!valid())return;
   for(let k=0;k<candidates.length;k++){
    const c=candidates[k],result=results[k];c.side=result.side;
@@ -232,12 +259,12 @@ async function importCccdSide(r,i,file){
   }
   const wanted=i?'back':'front',matches=candidates.filter(c=>c.side===wanted);
   // Only an unambiguous matching face may be committed automatically.
-  if(matches.length===1){await commitSide(r,i,job,matches[0]);return}
+  const selected=selectCccdCandidate(candidates,i);if(selected){await commitSide(r,i,job,selected);return}
   job.busy=false;job.message=matches.length>1?'Có nhiều vùng cùng mặt. Chọn đúng vùng bên dưới.':'Chưa xác định chắc chắn '+(i?'mặt sau':'mặt trước')+'. Chọn vùng đúng hoặc tải tệp khác.';
  }catch(e){
   if(valid()){job.busy=false;job.message='Chưa xử lý được mặt CCCD: '+(e?.message||'Lỗi nhận diện')+'. Có thể chọn vùng thủ công nếu có.'}
  }finally{
-  job.cancel.signal.removeEventListener('abort',stop);nameOcrLifetime.signal.removeEventListener('abort',stop);sc.close();
+  job.cancel.signal.removeEventListener('abort',stop);nameOcrLifetime.signal.removeEventListener('abort',stopLifetime);sc.close();
   if(!valid()){if(sideImports.get(r)?.get(i)===job)cancelSideJob(r,i);else releaseSideJob(job)}
   render();
  }
@@ -257,8 +284,8 @@ function button(text,title,fn,cls='secondary'){const b=document.createElement('b
 function decorate(){
  const root=$('profiles');if(!root||!mode)return;
  for(const [r,slots] of sideImports){for(const [i,job] of slots){if(!sideCurrent(r,i,job))cancelSideJob(r,i)}}
- const importing=[...sideImports.values()].some(slots=>[...slots.values()].some(job=>job.busy));
- if(mode==='cccd'&&$('export'))$('export').disabled=importing;
+ const importing=mode==='cccd'&&sideImports.size>0,exportButton=$('export');
+ if(exportButton){if(importing&&!exportButton.disabled){exportButton.dataset.cccdImportLock='1';exportButton.disabled=true}else if(!importing&&exportButton.dataset.cccdImportLock){delete exportButton.dataset.cccdImportLock;exportButton.disabled=false}}
  [...root.children].forEach((card,ri)=>{
   const r=records[ri],list=mode==='cccd'?card._faces:card._pages;if(!r||!list)return;
   if(mode==='cccd'&&r.images.some(o=>o?.data)&&card._info)card._info.append(button('Đọc lại QR / tên','Đọc QR, Họ và tên mặt trước và MRZ mặt sau',()=>window.scanName(r)));
@@ -268,9 +295,9 @@ function decorate(){
    if(job){
     const note=document.createElement('small');note.className='tp-cv-note'+(job.busy?'':' warn');note.textContent=job.message;box.append(note);
     box.append(button('Hủy tải','Giữ nguyên ảnh đang có',()=>{cancelSideJob(r,i);render()}));
-    if(!job.busy){const wanted=i?'back':'front';for(const candidate of job.candidates.filter(c=>!c.qrUnsafe&&(c.side===wanted||c.side==='unknown'))){const select=button('Chọn vùng · trang '+candidate.page,'Chỉ dùng vùng này cho ô hiện tại',()=>commitSide(r,i,job,candidate));const img=new Image();img.src=candidate.data;img.className='thumb';img.alt='Vùng CCCD cần kiểm tra';select.prepend(img);box.append(select)}}
+    if(!job.busy){const wanted=i?'back':'front';for(const candidate of job.candidates.filter(c=>!c.qrUnsafe&&(c.side===wanted||c.side==='unknown'))){const select=button('Chọn vùng · trang '+candidate.page,'Chỉ dùng vùng này cho ô hiện tại',()=>chooseSideRegion(r,i,job,candidate));const img=new Image();img.src=candidate.data;img.className='thumb';img.alt='Vùng CCCD cần kiểm tra';select.prepend(img);box.append(select)}}
    }
-   if(mode==='cccd'&&sideImports.get(r)&&card._info){for(const b of card._info.querySelectorAll('button'))if(b.textContent==='Tải PDF hồ sơ này')b.disabled=[...sideImports.get(r).values()].some(j=>j.busy)}
+   if(mode==='cccd'&&sideImports.get(r)&&card._info){for(const b of card._info.querySelectorAll('button'))if(b.textContent==='Tải PDF hồ sơ này')b.disabled=true}
    if(!obj?.data)return;
    const busy=pending.has(obj);
    const cv=button(busy?'⏳ OpenCV…':'✨ OpenCV','Nắn thẳng bằng OpenCV: kéo 4 góc, xem trước rồi dùng',()=>manual(r,i),'tp-cv');

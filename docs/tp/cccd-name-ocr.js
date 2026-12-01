@@ -188,3 +188,11 @@ export async function classifyCccdImages(sources,valid,signal){
   return results;
  }finally{signal?.removeEventListener('abort',stop);stop()}
 }
+
+// Only one proven face may be committed; never pick a candidate by page order.
+export function selectCccdCandidate(candidates,slot){
+ if(slot!==0&&slot!==1)return null;
+ const wanted=slot===0?'front':'back';
+ const matches=candidates.filter(c=>!c.manual&&!c.qrUnsafe&&c.side===wanted);
+ return matches.length===1?matches[0]:null;
+}

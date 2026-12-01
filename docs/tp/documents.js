@@ -145,7 +145,9 @@ export function createDocumentManager({getDb,isEditable,toast,fail,confirmBox,ge
         }
         if(!valid())return;
         if(selected!==source){
-         const input=form.elements.namedItem(TYPES.find(t=>t.kind===kind).input),transfer=new DataTransfer();transfer.items.add(selected);input.files=transfer.files;
+         const input=form.elements.namedItem(TYPES.find(t=>t.kind===kind).input);
+         try{const transfer=new DataTransfer();transfer.items.add(selected);input.files=transfer.files;if(!input.files[0]||input.files[0].type!=='image/png')throw Error('Không thể gán ảnh đã chọn.')}
+         catch(e){input.value='';updateDraftThumb(kind);fail(e);return}
          source=fileFor(kind);job.source=source;updateDraftThumb(kind);
         }
        }

@@ -1,4 +1,4 @@
-import {createScanner} from '/tp/opencv-scanner.js?v=cccd-side1';
+import {createScanner} from '/tp/opencv-scanner.js?v=record29';
 // TP comparison export. Original files stay unchanged in private storage.
 // All pixel work runs on this device (OpenCV.js 4.12.0 in a worker, JS fallback).
 // No OCR service, no generative reconstruction, no CDN, no logging of document content.
@@ -514,65 +514,6 @@ async function forEachPdfPage(blob,fn){
 const losslessBlob=c=>new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(Error('Không lưu được ảnh đã cắt.')),'image/png'));
 // Automatic corner detection / perspective correction, using the same OpenCV
 // detect + scan path as PDF nhanh. No user dialog, no synthesized text.
-
-// Input adapter only: select one face before the established OpenCV crop pipeline.
-// A normal single image never requires OCR classification and is returned byte-for-byte.
-export async function selectCccdInput(file,kind,{signal=null}={}){
- if(kind!=='cccd_front'&&kind!=='cccd_back')return file;
- const check=()=>{if(signal?.aborted)throw Error('Đã hủy xử lý ảnh.')};
- check();
- const pdf=await isPdf(file);check();
- const scanner=createScanner();const stop=()=>scanner.close();
- signal?.addEventListener('abort',stop,{once:true});
- const candidates=[];let multiple=false,source=null;
- const named=blob=>new File([blob],(file.name||'cccd').replace(/\.[^.]+$/,'')+'.png',{type:'image/png'});
- const box=(quad,s,w,h)=>{
-  const xs=quad.map(p=>p[0]/s),ys=quad.map(p=>p[1]/s);
-  const x=Math.max(0,Math.floor(Math.min(...xs))),y=Math.max(0,Math.floor(Math.min(...ys)));
-  return {x,y,w:Math.min(w-x,Math.ceil(Math.max(...xs))-x+1),h:Math.min(h-y,Math.ceil(Math.max(...ys))-y+1)};
- };
- const area=b=>b.w*b.h;
- const overlap=(a,b)=>Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x))*Math.max(0,Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y));
- async function inspect(c,page,total){
-  check();let small=null;
-  try{
-   const reduced=scaled(c,1400);small=reduced.c;
-   const result=await scanner.detectCards(pixels(small));check();
-   const boxes=(result.candidates||[]).map(q=>box(q.corners,reduced.s,c.width,c.height)).filter(b=>b.w>=40&&b.h>=40);
-   // Ignore duplicate/nested contours. Only two spatially separate, comparable cards
-   // trigger the multi-card path; retain the legacy full image for all other images.
-   const pair=boxes.flatMap((a,i)=>boxes.slice(i+1).map(b=>[a,b])).filter(([a,b])=>Math.min(area(a),area(b))>=.30*Math.max(area(a),area(b))&&overlap(a,b)<=.10*Math.min(area(a),area(b))).sort((a,b)=>area(b[0])+area(b[1])-area(a[0])-area(a[1]))[0];
-   if(!pair&&total===1&&!pdf)return;
-   if(pair)multiple=true;
-   const regions=pair||((total>1&&boxes.length)?[boxes[0]]:[]);
-   if(!regions.length){candidates.push({file:named(await losslessBlob(c)),page});return}
-   for(const b of regions){
-    check();const pad=Math.round(Math.min(b.w,b.h)*.025),x=Math.max(0,b.x-pad),y=Math.max(0,b.y-pad);
-    const w=Math.min(c.width-x,b.x+b.w+pad-x),h=Math.min(c.height-y,b.y+b.h+pad-y),roi=canvas(w,h);
-    try{ctx2d(roi).drawImage(c,x,y,w,h,0,0,w,h);candidates.push({file:named(await losslessBlob(roi)),page})}finally{release(roi)}
-   }
-   if(candidates.length>24)throw Error('Quá nhiều vùng CCCD; vui lòng tách tệp.');
-  }finally{if(small!==c)release(small)}
- }
- try{
-  try{await scanner.init();check();if(pdf){await forEachPdfPage(file,inspect)}else{source=await loadImage(file,matchMedia('(max-width:780px)').matches?2800:Infinity);await inspect(source,1,1)}}
-  catch(e){check();if(!pdf&&!multiple)return file;throw e}
-  check();
-  if(!multiple&&!pdf)return file;
-  if(candidates.length===1&&!multiple)return candidates[0].file;
-  if(!candidates.length)throw Error('Không tìm thấy mặt CCCD trong tệp.');
-  const {classifyCccdImages,selectCccdCandidate}=await import('/tp/cccd-name-ocr.js?v=cccd-side2');
-  const urls=candidates.map(c=>URL.createObjectURL(c.file));
-  try{
-   const results=await classifyCccdImages(urls,()=>!signal?.aborted,signal);check();
-   candidates.forEach((c,i)=>{c.side=results[i]?.side||'unknown'});
-   const match=selectCccdCandidate(candidates,kind==='cccd_back'?1:0);
-   if(!match)throw Error('Chưa xác định chắc chắn '+(kind==='cccd_back'?'mặt sau':'mặt trước')+'. Vui lòng tải riêng mặt cần dùng.');
-   return match.file;
-  }finally{urls.forEach(u=>URL.revokeObjectURL(u))}
- }finally{signal?.removeEventListener('abort',stop);scanner.close();release(source)}
-}
-
 export async function autoCropDocument(file,kind,{signal=null}={}){
  if(await isPdf(file))return {file:null,note:'PDF gốc'};
  const cancelled=()=>{if(signal?.aborted)throw Error('Đã hủy xử lý ảnh.')};

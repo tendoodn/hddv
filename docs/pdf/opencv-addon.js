@@ -6,7 +6,7 @@
 // - The CCCD holder name for the file name is read from the QR code (no OCR, no CDN).
 // - The comparison signature is the member's own one (TP › Cấu hình chữ ký), only while ticked.
 import {createScanner} from '/tp/opencv-scanner.js?v=record29';
-import {scanDialog,autoCropDocument,selectCccdInput} from '/tp/comparison.js?v=cccd-preserve1';
+import {scanDialog,autoCropDocument} from '/tp/comparison.js?v=mysign34';
 import {recognizeCccdName} from '/tp/cccd-name-ocr.js?v=ocr31';
 const nameOcrLifetime=new AbortController();
 
@@ -153,20 +153,7 @@ window.scanName=async function(r){
 
 // Hooks on the inherited /pdf functions (global function declarations).
 const baseChange=window.changeImage,baseAdd=window.addRecord,baseRender=window.render;
-const inputJobs=new WeakMap();
-window.changeImage=async function(r,i,file){
- if(mode!=='cccd'||!file){await baseChange(r,i,file);autoProcess(r.images[i]);return}
- let slots=inputJobs.get(r);if(!slots){slots=new Map();inputJobs.set(r,slots)}
- slots.get(i)?.abort();const controller=new AbortController();slots.set(i,controller);
- const stop=()=>controller.abort();nameOcrLifetime.signal.addEventListener('abort',stop,{once:true});
- const previous=r.images[i],valid=()=>!controller.signal.aborted&&mode==='cccd'&&records.includes(r)&&r.images[i]===previous&&slots.get(i)===controller;
- try{
-  const selected=await selectCccdInput(file,i===0?'cccd_front':'cccd_back',{signal:controller.signal});
-  if(!valid())return;
-  await baseChange(r,i,selected);autoProcess(r.images[i]);if(i!==0)window.scanName(r);
- }catch(e){if(valid())throw e}
- finally{nameOcrLifetime.signal.removeEventListener('abort',stop);if(slots.get(i)===controller)slots.delete(i)}
-};
+window.changeImage=async function(r,i,file){await baseChange(r,i,file);autoProcess(r.images[i]);if(mode==='cccd'&&i!==0)window.scanName(r)};
 window.addRecord=function(images=[]){
  const out=baseAdd(images);
  if(images.some(Boolean)){const r=records.at(-1);for(const obj of r?.images||[])autoProcess(obj);if(mode==='cccd'&&!r?.images?.[0]?.data)window.scanName(r)}

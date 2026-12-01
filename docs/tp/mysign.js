@@ -61,7 +61,7 @@ export function createMySign({getContext,documents,request,head,E,toast,fail,con
   try{
    for(const [i,doc] of MYSIGN_FILES.teacher.entries()){
     const uploaded=form.elements.namedItem(doc.kind).files[0];if(!uploaded)continue;
-    if(uploaded.size>10*1024*1024)throw Error('CCCD tối đa 10 MB.');
+    if(uploaded.size>10*1024*1024||!['image/jpeg','image/png','image/webp','application/pdf'].includes(uploaded.type)&&!/\.pdf$/i.test(uploaded.name||''))throw Error('CCCD nhận JPG/PNG/WEBP/PDF tối đa 10 MB.');
     const original=await selectCccdInput(uploaded,doc.kind,{signal:controller.signal});if(!valid())return;
     status.textContent='Đang tự cắt '+doc.label+'…';
     const cropped=await autoCropDocument(original,doc.kind,{signal:controller.signal});if(!valid())return;

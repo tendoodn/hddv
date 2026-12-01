@@ -1,6 +1,6 @@
 import {createSchoolPdfWorkspace} from '/tp/school-pdf.js?v=mobile36';
-import {MYSIGN_FILES} from '/tp/documents.js?v=clean38';
-import {autoCropDocument} from '/tp/comparison.js?v=mysign34';
+import {MYSIGN_FILES} from '/tp/documents.js?v=cccd-preserve1';
+import {autoCropDocument,selectCccdInput} from '/tp/comparison.js?v=cccd-preserve1';
 
 export function createMySign({getContext,documents,request,head,E,toast,fail,confirmBox}) {
  const body=document.getElementById('pageBody');
@@ -8,7 +8,7 @@ export function createMySign({getContext,documents,request,head,E,toast,fail,con
  let generation=0,job=null;const drafts=new WeakMap();
  let selectedSchool=null,schoolCount=0,schoolNameDialog=null;const workspace=createSchoolPdfWorkspace({documents,toast,fail,valid:()=>getContext().active});
  const attachments=()=>MYSIGN_FILES.teacher.map(doc=>
-  '<label>'+E(doc.label)+'<input type="file" name="'+doc.kind+'" accept="image/jpeg,image/png,image/webp" required></label>').join('');
+  '<label>'+E(doc.label)+'<input type="file" name="'+doc.kind+'" accept="image/jpeg,image/png,image/webp,application/pdf,.pdf" required></label>').join('');
  const buttons=(entity,id,doc)=>'<div class="action-bar">'+
   ['Xem','Tải lên','Gỡ'].map((label,i)=>'<button type="button" class="link-btn" data-mysign-action="'+
    ['view','put','remove'][i]+'" data-entity="'+entity+'" data-id="'+E(id)+'" data-kind="'+doc.kind+'">'+label+'</button>').join('')+'</div>';
@@ -60,8 +60,9 @@ export function createMySign({getContext,documents,request,head,E,toast,fail,con
   const urls=[],sources=[[],[]];
   try{
    for(const [i,doc] of MYSIGN_FILES.teacher.entries()){
-    const original=form.elements.namedItem(doc.kind).files[0];if(!original)continue;
-    if(original.size>10*1024*1024||!['image/jpeg','image/png','image/webp'].includes(original.type))throw Error('CCCD chỉ nhận ảnh JPG/PNG/WEBP tối đa 10 MB.');
+    const uploaded=form.elements.namedItem(doc.kind).files[0];if(!uploaded)continue;
+    if(uploaded.size>10*1024*1024||!['image/jpeg','image/png','image/webp','application/pdf'].includes(uploaded.type)&&!/\.pdf$/i.test(uploaded.name||''))throw Error('CCCD nhận JPG/PNG/WEBP/PDF tối đa 10 MB.');
+    const original=await selectCccdInput(uploaded,doc.kind,{signal:controller.signal});if(!valid())return;
     status.textContent='Đang tự cắt '+doc.label+'…';
     const cropped=await autoCropDocument(original,doc.kind,{signal:controller.signal});if(!valid())return;
     draft.files[i]=cropped.file||original;
@@ -124,11 +125,11 @@ export function createMySign({getContext,documents,request,head,E,toast,fail,con
    toast('Đã gỡ giấy tờ.');
   });
   if(mysignAction!=='put')return;
-  picker.accept='image/jpeg,image/png,image/webp';
+  picker.accept='image/jpeg,image/png,image/webp,application/pdf,.pdf';
   picker.value='';
   picker.onchange=async()=>{
    if(!picker.files?.length)return;
-   try{let file=picker.files[0];const crop=await autoCropDocument(file,kind);file=crop.file||file;await documents.saveSchoolFile(entity,id,kind,file);toast('Đã tải giấy tờ.')}
+   try{let file=picker.files[0];if(file.size>10*1024*1024)throw Error('CCCD tối đa 10 MB.');file=await selectCccdInput(file,kind);const crop=await autoCropDocument(file,kind);file=crop.file||file;await documents.saveSchoolFile(entity,id,kind,file);toast('Đã tải giấy tờ.')}
    catch(error){fail(error)}
   };
   picker.click();

@@ -158,13 +158,14 @@ window.changeImage=async function(r,i,file){
  if(mode!=='cccd'||!file){await baseChange(r,i,file);autoProcess(r.images[i]);return}
  let slots=inputJobs.get(r);if(!slots){slots=new Map();inputJobs.set(r,slots)}
  slots.get(i)?.abort();const controller=new AbortController();slots.set(i,controller);
+ const stop=()=>controller.abort();nameOcrLifetime.signal.addEventListener('abort',stop,{once:true});
  const previous=r.images[i],valid=()=>!controller.signal.aborted&&mode==='cccd'&&records.includes(r)&&r.images[i]===previous&&slots.get(i)===controller;
  try{
   const selected=await selectCccdInput(file,i===0?'cccd_front':'cccd_back',{signal:controller.signal});
   if(!valid())return;
   await baseChange(r,i,selected);autoProcess(r.images[i]);if(i!==0)window.scanName(r);
  }catch(e){if(valid())throw e}
- finally{if(slots.get(i)===controller)slots.delete(i)}
+ finally{nameOcrLifetime.signal.removeEventListener('abort',stop);if(slots.get(i)===controller)slots.delete(i)}
 };
 window.addRecord=function(images=[]){
  const out=baseAdd(images);

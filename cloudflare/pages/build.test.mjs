@@ -45,7 +45,7 @@ test('single QR popup and mobile edge chevron are the only active controls',()=>
 });
 
 test('mandatory password flow and QR fallback use current canonical modules',()=>{
- const auth=read('signin/r28/signin-auth-v1.js');
+ const auth=read('signin/signin-auth-v1.js');
  const customer=read('customer.js');
  const contrast=read('web/account-contrast-r31.css');
  assert.match(auth,/destination='\/\?panel=account'/);
@@ -632,8 +632,8 @@ test('R120b monthly Free quota filters server results and revalidates cached row
 });
 
 test('OTP signup/recovery use the existing Auth provider and versioned asset',()=>{
- const auth=read('signin/r28/signin-auth-v1.js'), page=read('xac-nhan/index.html');
- assert.match(read('signin/index.html'),/signin-auth-v1\.js\?v=20261203-auth-fresh-login/);
+ const auth=read('signin/signin-auth-v1.js'), page=read('xac-nhan/index.html');
+ assert.match(read('signin/index.html'),/\/signin\/signin-auth-v1\.js\?v=20261203-auth-fresh-login/);
  assert.match(auth,/openOtp\(email,'email'\)/);
  assert.match(auth,/openOtp\(email,'recovery'\)/);
  assert.match(page,/auth\.verifyOtp\(/);
@@ -651,7 +651,7 @@ test('OTP signup/recovery use the existing Auth provider and versioned asset',()
 test('R121a trial is automatic and old activation block/listener is removed',()=>{const portal=read('web/account-embedded.html'),customer=read('customer.js');assert.doesNotMatch(portal,/id="trial(?:Btn|Area|Mst)"/);assert.doesNotMatch(customer,/addon_start_dual_trial|\$\("trial(?:Btn|Area|Mst)"\)/);assert.match(customer,/Dùng thử 7 ngày đã tự động kích hoạt/);assert.match(read('web/web.js'),/if\(tier.free_only===true\)progress\('Gói Free:/);});
 
 test('OTP is the existing fourth auth swipe screen, not a route redirect',()=>{
- const page=read('signin/index.html'),auth=read('signin/r28/signin-auth-v1.js');
+ const page=read('signin/index.html'),auth=read('signin/signin-auth-v1.js');
  assert.match(page,/id="webResetSentDialog"[^>]*aria-label="Xác thực OTP"/);
  assert.match(page,/id="webOtpCode"[^>]*pattern="\[0-9\]\{6\}" maxlength="6"/);
  assert.match(auth,/showModal\('webResetSentDialog'\)/);
@@ -688,7 +688,7 @@ test('Ordinary search skips valid cached XML before requesting source details',(
 });
 
 test('R124 unverified login offers OTP resend and provider-specific mail popup',()=>{
- const auth=read('signin/r28/signin-auth-v1.js'),html=read('signin/index.html'),css=read('signin/r45-scene-fit.css');
+ const auth=read('signin/signin-auth-v1.js'),html=read('signin/index.html'),css=read('signin/r45-scene-fit.css');
  assert.match(html,/id="webLoginRecoveryActions"[^>]*hidden/);
  assert.match(html,/id="webLoginOpenEmail"/);
  assert.ok(auth.includes('mail.google.com'));assert.doesNotMatch(auth,/outlook\.live\.com|mail\.yahoo\.com/);
@@ -707,7 +707,7 @@ test('R124 ledger choice popovers follow their column and retain exclusive squar
  new Function(js);
 });
 
-test('R125 Gmail-only new signup, Gmail popup and neutral account copy',()=>{const auth=read('signin/r28/signin-auth-v1.js'),html=read('signin/index.html'),flow=read('account-flow.js');assert.match(html,/>Kiểm tra Gmail<\/button>/);assert.doesNotMatch(auth,/Anh có thể/);assert.match(flow,/Chỉ hỗ trợ đăng ký bằng địa chỉ Gmail/);const sandbox={};new Function('globalThis',flow)(sandbox);assert.equal(sandbox.AutoTaxAccountFlow.validEmail('example@gmail.com'),true);assert.equal(sandbox.AutoTaxAccountFlow.validEmail('example@hotmail.com'),false);});
+test('R125 Gmail-only new signup, Gmail popup and neutral account copy',()=>{const auth=read('signin/signin-auth-v1.js'),html=read('signin/index.html'),flow=read('account-flow.js');assert.match(html,/>Kiểm tra Gmail<\/button>/);assert.doesNotMatch(auth,/Anh có thể/);assert.match(flow,/Chỉ hỗ trợ đăng ký bằng địa chỉ Gmail/);const sandbox={};new Function('globalThis',flow)(sandbox);assert.equal(sandbox.AutoTaxAccountFlow.validEmail('example@gmail.com'),true);assert.equal(sandbox.AutoTaxAccountFlow.validEmail('example@hotmail.com'),false);});
 
 test('R126 invoice kind and Excel scope',()=>{const l=read('web/invoice-ledger-v1.js'),w=read('web/web-results.js'),r=read('web/report.js');assert.match(l,/\['invoiceType','Loại hóa đơn',158\],\['symbol'/);assert.match(l,/\['type','Trạng thái'/);assert.match(w,/function excelRows\(\)\{const selected=dataset.filter/);assert.match(r,/if\(want.list!==false\)sheets.push/);assert.match(read('password-toggle.js'),/record.addedNodes/);new Function(l);new Function(w);new Function(read('web/web.js'));});
 

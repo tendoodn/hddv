@@ -21,7 +21,7 @@ const authScripts=[
  /<script src="\/account-flow\.js\?v=[^"]+"><\/script>\n?/,
  /<script src="\/auth-extension-bridge\.js\?v=[^"]+"><\/script>\n?/,
  /<script src="\/mst-sync\.js\?v=[^"]+"><\/script>\n?/,
- /<script src="\/signin\/r28\/signin-auth-v1\.js\?v=[^"]+"><\/script>\n?/,
+ /<script src="\/signin\/(?:r28\/)?signin-auth-v1\.js\?v=[^"]+"><\/script>\n?/,
  /<script defer src="\/signin\/v4-auth-fixed-height-v10\.js\?v=[^"]+"><\/script>\n?/,
 ];
 for(const re of authScripts){if(!re.test(out))fail('script not found: '+re);out=out.replace(re,'');}

@@ -29,8 +29,8 @@
  const allowedEmail=v=>/^[^@\s]+@(gmail\.com)$/i.test(v);
  const redirectTo=location.origin+'/signin/';
  const recovery=location.hash.includes('type=recovery')||new URLSearchParams(location.search).get('type')==='recovery';
- const manualRecovery=new URLSearchParams(location.search).get('manual')==='1'||new URLSearchParams(location.search).get('otp_reset')==='done'||new URLSearchParams(location.search).get('reset')==='done';
- let passwordRecovery=recovery,loginPending=false,signupPending=false,resetTimeout=null,loginGeneration=0;
+ const manualRecovery=new URLSearchParams(location.search).get('otp_reset')==='done'||new URLSearchParams(location.search).get('reset')==='done';
+ let passwordRecovery=recovery,loginPending=false,signupPending=false,resetTimeout=null;
  let activeScreen='webLoginForm';
  let otpEmail='',otpType='',otpSentAt=0,otpBusy=false,otpRecoveryClient=null,otpRecoveryVerified=false,otpRequestPending=false;
  function recoveryClient(){
@@ -125,28 +125,6 @@
  }
  function loginView(){if(otpBusy||otpRequestPending||signupPending)return;showScreen('webLoginForm',false)}
  function showModal(id){showScreen(id)}
- async function confirmFreshSession(session){
-  if(!session?.user?.id||!session.access_token||!session.refresh_token)throw Error('Không nhận được phiên đăng nhập hợp lệ.');
-  const proof=await client.auth.getUser(session.access_token);
-  if(proof.error)throw proof.error;
-  if(proof.data?.user?.id!==session.user.id)throw Error('Tài khoản xác thực không khớp.');
-  const saved=await client.auth.getSession();
-  const current=saved.data?.session;
-  if(saved.error&&!['session_not_found','refresh_token_not_found','refresh_token_already_used'].includes(saved.error.code))throw saved.error;
-  if(!saved.error&&current?.user?.id===session.user.id&&current.access_token===session.access_token)return current;
-  if(current?.user?.id&&current.user.id!==session.user.id)throw Error('Tài khoản đã thay đổi. Vui lòng đăng nhập lại.');
-  if(current?.access_token&&current.access_token!==session.access_token){
-   const valid=await client.auth.getUser(current.access_token);
-   if(!valid.error&&valid.data?.user?.id===session.user.id)return current;
-   if(!['session_not_found','refresh_token_not_found'].includes(valid.error?.code))throw valid.error||Error('Phiên đăng nhập đã thay đổi.');
-   const latest=await client.auth.getSession();
-   if(latest.data?.session&&latest.data.session.access_token!==current.access_token)throw Error('Phiên đăng nhập đã thay đổi.');
-  }
-  const installed=await client.auth.setSession({access_token:session.access_token,refresh_token:session.refresh_token});
-  if(installed.error)throw installed.error;
-  if(installed.data?.session?.user?.id!==session.user.id)throw Error('Không lưu được phiên đăng nhập hợp lệ.');
-  return installed.data.session;
- }
  function proceed(user=null){
   try{sessionStorage.setItem('autotax_auth_login_grace_v19',String(Date.now()))}catch{}
   const requested=new URLSearchParams(location.search).get('next')||'/';
@@ -251,7 +229,7 @@
  });
  $('webLoginForm')?.addEventListener('submit',async event=>{
   event.preventDefault();
-  if(loginPending||otpRequestPending||otpBusy)return;loginPending=true;loginGeneration++;window.__autotaxLoginBusy=true;
+  if(loginPending||otpRequestPending||otpBusy)return;loginPending=true;window.__autotaxLoginBusy=true;
   const name=$('webLoginEmail').value.trim().toLowerCase(),pass=$('webLoginPassword').value;
   const btn=$('webLoginSubmit'),old=btn.textContent;
   btn.disabled=true;btn.textContent='Đang đăng nhập…';
@@ -263,7 +241,8 @@
      return client.auth.setSession({access_token:data.access_token,refresh_token:data.refresh_token});
     })();
    if(login.error)throw login.error;
-   const session=await confirmFreshSession(login.data?.session);
+   const session=login.data?.session;
+   if(!session?.user?.id)throw Error('Không nhận được phiên đăng nhập hợp lệ.');
    saveEmail(session.user.email||name);
    window.AutoTaxAuthBridgeExplicitLogin?.(session);
    // Auth is complete. Give only read-only vault preparation a short window.
@@ -364,28 +343,18 @@
  client.auth.onAuthStateChange((event,session)=>{
   setTimeout(()=>{
    if(event==='PASSWORD_RECOVERY'){passwordRecovery=true;resetView();return}
-   if(event==='SIGNED_IN'&&session?.user)restoreSavedSession();
+   if(event==='SIGNED_IN'&&session?.user&&!loginPending&&!signupPending&&!otpBusy&&!otpEmail&&!otpRequestPending&&!passwordRecovery&&!manualRecovery)proceed();
   });
  });
  loginView();
  if(new URLSearchParams(location.search).get('otp_reset')==='done')message('webLoginStatus','Đã đổi mật khẩu. Vui lòng đăng nhập bằng mật khẩu mới.');
  let restoreFlight=null;
- function mayRestore(generation){
-  return generation===loginGeneration&&!loginPending&&!signupPending&&!otpBusy&&!otpEmail&&!otpRequestPending&&!passwordRecovery&&!manualRecovery;
- }
  function restoreSavedSession(){
-  if(restoreFlight||!mayRestore(loginGeneration))return;
-  const generation=loginGeneration;
-  restoreFlight=client.auth.getSession().then(async({data,error})=>{
-   const session=data?.session;
-   if(error||!session?.user?.id||!session.access_token||!mayRestore(generation))return;
-   const verified=await client.auth.getUser(session.access_token);
-   if(verified.error||verified.data?.user?.id!==session.user.id||!mayRestore(generation))return;
-   const saved=await client.auth.getSession();
-   if(saved.error||saved.data?.session?.access_token!==session.access_token||!mayRestore(generation))return;
-   displaySession(verified.data.user);
+  if(restoreFlight||!(!loginPending&&!signupPending&&!otpBusy&&!otpEmail&&!otpRequestPending)||passwordRecovery||manualRecovery)return;
+  restoreFlight=client.auth.getSession().then(({data,error})=>{
+   if(error)return;
+   if(data?.session?.user&&(!loginPending&&!signupPending&&!otpBusy&&!otpEmail&&!otpRequestPending))displaySession(data.session.user);
   }).catch(()=>{}).finally(()=>{restoreFlight=null});
-  return restoreFlight;
  }
  window.addEventListener('online',restoreSavedSession);
  window.addEventListener('pageshow',restoreSavedSession);

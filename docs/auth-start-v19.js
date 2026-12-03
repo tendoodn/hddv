@@ -29,25 +29,7 @@
   let cachedToken=false;
   try{cachedToken=!!localStorage.getItem(tokenKey)}catch{}
   if(!cachedToken){signIn();return}
-  // Never authorize a cached identity. Only the SDK session releases the gate.
-  // Show a small neutral startup state, not a failure screen or timed logout.
-  const recoveryId='atWorkspaceSessionRecovery';
-  function clearRecovery(){document.getElementById(recoveryId)?.remove()}
-  function showRecovery(){
-   if(!document.documentElement.classList.contains('autotax-auth-gated')||!document.body||document.getElementById(recoveryId))return;
-   const box=document.createElement('section');box.id=recoveryId;box.setAttribute('role','status');
-   box.style.cssText='position:fixed;inset:0;z-index:2147483000;display:grid;place-content:center;justify-items:center;gap:12px;padding:24px;background:var(--at-bg,#f5f7fa);color:var(--at-ink,#19232d);text-align:center;font:15px system-ui';
-   const brand=document.createElement('strong');brand.textContent='AutoTax';
-   const title=document.createElement('span');title.textContent='Đang khôi phục phiên…';
-   const retry=document.createElement('button');retry.type='button';retry.textContent='Tải lại';retry.hidden=true;
-   retry.addEventListener('click',()=>location.reload());
-   box.append(brand,title,retry);document.body.append(box);
-   setTimeout(()=>{if(box.isConnected)retry.hidden=false},12000);
-  }
-  const checkGate=()=>{if(document.documentElement.classList.contains('autotax-auth-gated'))showRecovery();else clearRecovery()};
-  new MutationObserver(checkGate).observe(document.documentElement,{attributes:true,attributeFilter:['class']});
-  if(document.body)checkGate();else document.addEventListener('DOMContentLoaded',checkGate,{once:true});
-  window.addEventListener('pageshow',checkGate);
+  // The normal account flow handles the SDK session. No recovery overlay.
  }
  function resetLocalSession(){
   for(const store of [localStorage,sessionStorage]){

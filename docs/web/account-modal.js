@@ -15,26 +15,31 @@ const isUploadedAvatar=value=>/^data:image\/jpeg;base64,/.test(value||'');
 const allowedEmail=v=>/^[^@\s]+@(gmail\.com)$/i.test(v);
 let account=null,recovery=false,resetCloseTimer=null,avatar=defaultAvatar();
 let loginSubmitting=false,logoutSubmitting=false;
-let restoreFlight=null,restoreRetry=null,restoreAttempt=0;
-function scheduleRestore(){
- if(restoreRetry||account||logoutSubmitting||loginSubmitting)return;
- restoreRetry=setTimeout(()=>{restoreRetry=null;void restoreSession()},Math.min(15000,1000*2**Math.min(restoreAttempt++,4)));
+let restoreFlight=null;
+function redirectToSignin(manual=false){
+ if(account||logoutSubmitting||loginSubmitting||window.__autotaxLoginRedirecting)return;
+ window.__autotaxLoginRedirecting=true;
+ const next=location.pathname.startsWith('/lite')?'/lite/':'/';
+ const params=new URLSearchParams({next});
+ if(new URLSearchParams(location.search).get('type')==='recovery')params.set('type','recovery');
+ if(manual)params.set('manual','1');
+ location.replace('/signin/?'+params+location.hash);
 }
 function restoreSession(){
  if(restoreFlight)return restoreFlight;
- if(logoutSubmitting||loginSubmitting)return Promise.resolve();
- restoreFlight=Promise.resolve(window.AutoTaxAuthBridgeReady).catch(()=>{}).then(()=>client.auth.getSession()).then(({data,error})=>{
-  if(error){console.warn('Chưa xác minh được phiên AutoTax:',error.message);scheduleRestore();return;}
+ if(logoutSubmitting||loginSubmitting||window.__autotaxLoginRedirecting)return Promise.resolve();
+ // Local Web authentication does not depend on an installed Add-on.
+ restoreFlight=Promise.resolve().then(()=>client.auth.getSession()).then(({data,error})=>{
   if(logoutSubmitting||loginSubmitting)return;
-  if(data?.session?.user?.id){restoreAttempt=0;clearTimeout(restoreRetry);restoreRetry=null;sync(data.session.user);if(window.__autotaxRecoveryFromUrl){recovery=true;$('webNewPasswordTitle').textContent='Đặt mật khẩu mới';if(!$('webNewPasswordDialog').open)open('webNewPasswordDialog');}return;}
-  if(account)return; // a newer auth event won the race
-  if(navigator.onLine===false){scheduleRestore();return;}
-  window.__autotaxLoginRedirecting=true;
-  const next=location.pathname.startsWith('/lite')?'/lite/':'/';
-  const params=new URLSearchParams({next});
-  if(new URLSearchParams(location.search).get('type')==='recovery')params.set('type','recovery');
-  location.replace('/signin/?'+params+location.hash);
- }).catch(()=>scheduleRestore()).finally(()=>{restoreFlight=null});
+  if(error){redirectToSignin(true);return;}
+  if(data?.session?.user?.id){
+   if(account&&account.id!==data.session.user.id)return;
+   sync(data.session.user);
+   if(window.__autotaxRecoveryFromUrl){recovery=true;$('webNewPasswordTitle').textContent='Đặt mật khẩu mới';if(!$('webNewPasswordDialog').open)open('webNewPasswordDialog');}
+   return;
+  }
+  redirectToSignin(navigator.onLine===false);
+ }).catch(()=>redirectToSignin(true)).finally(()=>{restoreFlight=null});
  return restoreFlight;
 }
 window.addEventListener('online',()=>{if(!account)void restoreSession()});
@@ -87,7 +92,7 @@ function update(){
   if(!signedIn&&!login.open&&!anotherAuthDialog)login.show();
   else if(signedIn&&login.open)login.close();
  }
- if(signedIn){saveEmail(account.email||'');clearTimeout(restoreRetry);restoreRetry=null;restoreAttempt=0;}
+ if(signedIn){saveEmail(account.email||'');}
  document.dispatchEvent(new Event('autotax-sidebar-profile-changed'));
 }
 function sync(user){

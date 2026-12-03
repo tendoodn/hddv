@@ -11,7 +11,11 @@ const pages=[read('index.html'),read('lite/index.html')],nav=read('web/premium-s
 test('sidebar current route is separate from expanded menu',()=>{
  assert.match(nav,/setActive=key/);
  assert.match(nav,/setAttribute\('aria-current','page'\)/);
- assert.match(nav,/for\(const other of sections\)if\(other!==detail\)other.open=false/);
+ for(const html of pages){
+  for(const id of ['atInvoiceSection','atCatalogSection','atSettingsSection']){
+   assert.ok(html.includes('<details id="'+id+'" name="at-sidebar-section"'));
+  }
+ }
  const css=read('web/sidebar-pricing-v14.css');
  assert.match(css,/\[aria-current="page"\]/);
  assert.match(css,/details\[open\]>summary/);

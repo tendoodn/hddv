@@ -582,23 +582,31 @@ async function refreshAccountCore(epoch){
   const currentShareOwner=()=>epoch===accountRefreshEpoch&&shareEntryOwner===requestedUserId;
   // Both results are already needed by the workspace. Render as soon as each
   // resolves, independently of the MST list and device cache read.
+  let capacityProbeStarted=false,fullCapacityVerified=false;
+  const probeShareCapacity=()=>{
+   if(capacityProbeStarted||!shareEntry||!currentShareOwner())return;
+   capacityProbeStarted=true;
+   void client.rpc('autotax_share_capacity_v1').then(({data,error})=>{
+    if(currentShareOwner()&&!fullCapacityVerified&&!error&&Number.isSafeInteger(data)&&data>=0){
+     shareOwnMstCapacity=data;
+     renderShareEntry();
+    }
+   }).catch(()=>{});
+  };
+  // Use the existing narrow permission query if the full account snapshot is slow.
+  const capacityTimer=shareOwnMstCapacity===null?setTimeout(probeShareCapacity,650):null;
   const entitlements=client.rpc('autotax_my_entitlements_v118').then(result=>{
    const capacity=result.data?.packages?.mst?.active_quantity;
    if(!currentShareOwner())return result;
    if(!result.error&&Number.isSafeInteger(capacity)&&capacity>=0){
+    fullCapacityVerified=true;
     shareOwnMstCapacity=capacity;
     renderShareEntry();
-   }else if(shareEntry){
-    // Fall back only when the primary response omits personal capacity.
-    void client.rpc('autotax_share_capacity_v1').then(({data,error})=>{
-     if(currentShareOwner()&&!error&&Number.isSafeInteger(data)&&data>=0){
-      shareOwnMstCapacity=data;
-      renderShareEntry();
-     }
-    }).catch(()=>{});
+   }else{
+    probeShareCapacity();
    }
    return result;
-  });
+  }).finally(()=>clearTimeout(capacityTimer));
   const tierRequest=Promise.resolve().then(()=>client.rpc('autotax_tracuu_access_v1'))
    .then(result=>{
     if(currentShareOwner()&&!result.error&&typeof result.data?.free_only==='boolean'){

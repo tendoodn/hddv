@@ -20,8 +20,8 @@
   el.classList.toggle('error',bad);
  };
  const run=async task=>{try{await task()}catch(error){message(String(error?.message||error),true)}};
- let userId='',capacity=0,groups=[],ownMsts=[],active='',currentMember=null;
- let refreshSequence=0,detailsSequence=0,renderSignature='';
+ let userId='',capacity=0,groups=[],active='',currentMember=null;
+ let refreshSequence=0,detailsSequence=0,grantSequence=0,renderSignature='';
  let refreshFlight=null,refreshScheduled=false,authOwner='',renderedFree=null;
  let ready=false,requestedShare=false;
  const details=$('atShareDetails'),dialog=$('atShareMstDialog');
@@ -70,6 +70,7 @@
  const owner=g=>g?.owner_id===userId;
  const setView=open=>{
   requestedShare=Boolean(open);
+  if(!open)grantSequence++;
   const unavailable=$('atShareUnavailable');
   if(unavailable)unavailable.hidden=true;
   const dashboard=$('dashboard');if(!dashboard||dashboard.hidden)return;
@@ -100,7 +101,7 @@
   document.dispatchEvent(new CustomEvent('autotax-share-msts-changed'));
   if(window.parent!==window)window.parent.postMessage({type:'autotax:share-refresh'},location.origin);
  };
- const closeDialog=()=>{if(dialog?.open)dialog.close();currentMember=null};
+ const closeDialog=()=>{grantSequence++;if(dialog?.open)dialog.close();currentMember=null};
  const putGroups=()=>{
   renderedFree=free();
   const container=$('atShareGroups');container.replaceChildren();
@@ -140,14 +141,18 @@
   }
   basicInvites.hidden=!basicInvites.childElementCount;
  };
- const grantDialog=member=>{
+ const grantDialog=async member=>{
   if(!paid())return;
   const group=selectedGroup();if(!owner(group))return;
+  const requestingOwner=userId,requestingGroup=active,request=++grantSequence;
+  const {data,error}=await client.from('addon_mst_assignments').select('mst,display_name,mst_allowed').eq('user_id',requestingOwner);
+  if(request!==grantSequence||userId!==requestingOwner||active!==requestingGroup||!requestedShare)return;
+  if(error)throw error;
   currentMember=member;
   $('atShareMstTitle').textContent='Quản lý MST chia sẻ · '+(member.display_name||member.email||'Thành viên');
   const choices=$('atShareMstChoices');choices.replaceChildren();
   const already=new Set(member.shared_msts||[]);
-  for(const item of ownMsts.filter(m=>m.mst_allowed===true)){
+  for(const item of (data||[]).filter(m=>m.mst_allowed===true)){
    const label=element('label');
    const input=element('input');input.type='checkbox';input.value=item.mst;input.checked=already.has(item.mst);
    label.append(input,element('span',item.mst+(item.display_name?' · '+item.display_name:'')));
@@ -182,7 +187,7 @@
     const gear=element('button','⚙︎','autotax-share-gear');
     gear.type='button';gear.title='Chỉ quản lý MST được chia sẻ';
     gear.setAttribute('aria-label','Chọn MST chia sẻ cho '+(p.display_name||p.email));
-    gear.addEventListener('click',()=>grantDialog(p));
+    gear.addEventListener('click',()=>void run(()=>grantDialog(p)));
     const box=element('div',null,'at-share-grant-control');
     if(Array.isArray(p.shared_msts)){
      const count=p.shared_msts.length;
@@ -242,18 +247,15 @@
   authOwner=id;
   let ownCapacity=null;
   try{ownCapacity=window.parent.WebInvoiceApp?.getOwnMstShareCapacity?.(id);}catch{}
-  const [cap,grp,assign]=await Promise.all([
+  const [cap,grp]=await Promise.all([
    Number.isSafeInteger(ownCapacity)?{data:ownCapacity}:client.rpc('autotax_share_capacity_v1'),
-   client.rpc('autotax_share_groups_list_v1'),
-   client.from('addon_mst_assignments').select('mst,display_name,mst_allowed').eq('user_id',id)
+   client.rpc('autotax_share_groups_list_v1')
   ]);
   if(req!==refreshSequence)return;
   if(cap.error)throw cap.error;
   if(grp.error)throw grp.error;
-  if(assign.error)throw assign.error;
   const newCapacity=Number(cap.data||0);
   const newGroups=Array.isArray(grp.data)?grp.data:[];
-  const newMsts=assign.data||[];
   // Reordering server rows or refreshing a personal MST catalog must not
   // replace group buttons while a member is clicking them.
   const normalizedGroups=newGroups.map(g=>({
@@ -264,7 +266,7 @@
   const readyBefore=ready;
   const changed=!ready||signature!==renderSignature;
   if(userId&&userId!==id){active='';details.hidden=true;closeDialog();}
-  userId=id;capacity=newCapacity;groups=newGroups;ownMsts=newMsts;
+  userId=id;capacity=newCapacity;groups=newGroups;
   renderSignature=signature;ready=true;
   tab.hidden=capacity<=0&&!free();
   if(capacity<=0){details.hidden=true;active='';}
@@ -366,7 +368,7 @@
  function resetShareOwner(preserveView=false){
   refreshSequence++;detailsSequence++;renderSignature='';refreshFlight=null;authOwner='';renderedFree=null;
   ready=false;if(!preserveView)requestedShare=false;
-  userId='';groups=[];ownMsts=[];capacity=0;active='';
+  userId='';groups=[];capacity=0;active='';
   closeDialog();details.hidden=true;tab.hidden=true;panel.hidden=true;
   $('atShareGroups').replaceChildren();$('atShareMemberRows').replaceChildren();
   $('atShareInvitations').replaceChildren();$('atShareMstChoices').replaceChildren();

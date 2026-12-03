@@ -216,7 +216,6 @@ async function refresh(){
   if(session.user.email){try{localStorage.setItem('autotax_recent_email',session.user.email)}catch{}}
   if(!userResult?.user)throw Error('Chưa xác minh được tài khoản. Vui lòng thử lại.');
   if(userResult.user.id!==session.user.id)throw Error('Tài khoản đã thay đổi trong lúc đồng bộ. Vui lòng tải lại thông tin.');
-  const entitlementPending=rpc("autotax_my_entitlements_v118").then(data=>({data}),error=>({error}));
   const forceChange=!!(userResult?.user||session?.user)?.app_metadata?.autotax_force_password_change;
   $('dashboard').classList.toggle('autotax-force-password',forceChange);
   preparePackageView(session.user.id);
@@ -234,15 +233,15 @@ async function refresh(){
   void refreshAdminVisibility(session.user.id);
   void refreshExtensionDownloadLink();
   $("userEmail").textContent=session.user.email||"";
+  if(document.documentElement.dataset.atEmbeddedPanel!=='account')return;
   // The server-side entitlements RPC already persists an automatic mode
   // switch in addon_usage_modes. Calling set_usage_mode and re-fetching here
   // added two sequential network round trips on EVERY login or account refresh.
-  const entitlement=await entitlementPending;
+  const entitlement=await rpc("autotax_my_entitlements_v118");
   const latest=await client.auth.getSession();
   if(latest.error)throw latest.error;
   if(latest.data.session?.user?.id!==session.user.id)return;
-  if(entitlement?.error)throw entitlement.error;
-  const license=entitlement.data;
+  const license=entitlement;
   const modeChoice=accountFlow.quotaModes(license);
   const hasInvoice=Number(license.packages?.invoice?.purchased||0)>0||
     modeChoice.invoiceUsable||!!license.can_reread_charged_invoices;
@@ -420,19 +419,23 @@ async function loadUnifiedPackages(userId){
  const epoch=packageViewEpoch;
  const current=()=>epoch===packageViewEpoch&&packageViewOwner===userId;
  const slowTimer=setTimeout(()=>{if(current()&&packageGrid.hidden)packageLoadStatus.textContent='Danh sách gói đang tải lâu hơn bình thường. Có thể tải lại trang nếu mạng bị gián đoạn.';},12000);
- const results=await Promise.allSettled([
-  loadPackages(userId,current),
+ const extras=Promise.allSettled([
   waitTendooCatalogLoader().then(loader=>{if(current()&&tendooPackageCard){if(!loader)throw Error('Không tải được danh mục TENDOO365.');return loader();}}),
-  awaitCurrentCloudCatalog(current)
+  refreshCloudOffers()
  ]);
- clearTimeout(slowTimer);
+ try{await loadPackages(userId,current)}catch(error){
+  if(current())failPackageView();
+  throw error;
+ }finally{clearTimeout(slowTimer)}
  if(!current())return;
  packageGrid.setAttribute('aria-busy','false');
- if(results[0].status==='rejected'){failPackageView();throw results[0].reason;}
  packageGrid.hidden=false;
- const failed=results.slice(1).some(result=>result.status==='rejected');
- packageLoadStatus.hidden=!failed;
- packageLoadStatus.textContent=failed?'Một số gói chưa tải được. Tải lại trang để thử.':'';
+ packageLoadStatus.hidden=true;
+ void extras.then(results=>{
+  if(!current()||!results.some(result=>result.status==='rejected'))return;
+  packageLoadStatus.hidden=false;
+  packageLoadStatus.textContent='Một số gói chưa tải được. Tải lại trang để thử.';
+ });
 }
 function packageCard({card=document.createElement('article'),title,description,price,note='',label='Chọn mua',disabled=false,onBuy}){
  card.classList.add('plan');card.replaceChildren();
@@ -616,14 +619,6 @@ function refreshCloudOffers(){
  void flight.then(clear,clear);
  return flight;
 }
-async function awaitCurrentCloudCatalog(current){
- let flight=refreshCloudOffers();
- while(current()){
-  await flight;
-  if(!current()||!cloudCatalogFlight||cloudCatalogFlight===flight)return;
-  flight=cloudCatalogFlight;
- }
-}
 async function refreshCloudOffersNow(){
  const panel=$('cloudPackagePanel');
  if(!cloudCheckoutEnabled()||!panel||$('dashboard').hidden)return;
@@ -652,9 +647,8 @@ async function refreshCloudOffersNow(){
   for(const plan of Array.isArray(packages)?packages:[]){
    if(!['CLOUDXML30','CLOUDXML365'].includes(plan?.code)||plan.days!==(plan.code==='CLOUDXML30'?30:365)||
       !Number.isSafeInteger(plan.priceVnd)||plan.priceVnd<1000||plan.priceVnd>100000000)continue;
-   const button=addText(offers,'button',vnMoney(plan.priceVnd)+' / '+plan.days+' ngày');
-   button.type='button';
-   button.addEventListener('click',()=>{if(sameScope())void buy(plan.code,button,{cloudMst:scope.mst});});
+   offers.append(packageCard({title:'Cloud XML',description:plan.days+' ngày',price:vnMoney(plan.priceVnd),
+    onBuy:button=>{if(sameScope())void buy(plan.code,button,{cloudMst:scope.mst});}}).card);
   }
   offers.hidden=!offers.children.length;
   status.textContent=offers.hidden?'Chưa có gói Cloud cho hồ sơ đang chọn.':'';
@@ -984,10 +978,13 @@ client.auth.onAuthStateChange((event)=>{if(event==="PASSWORD_RECOVERY")location.
 // Re-query the server when returning to the page, so removal from a team drops its
 // contributed quota without touching the member's personal quota or history.
 let lastQuotaRefresh=0;
+document.addEventListener('autotax:account-panel-change',event=>{
+ if(event.detail?.panel==='account'&&packageGrid.hidden)void refresh();
+});
 function accountVisible(){
  try{
   const panel=window.parent.document.getElementById('atAccountPanel');
-  return panel&&!panel.hidden&&!window.frameElement?.hidden;
+  return panel&&!panel.hidden&&!window.frameElement?.hidden&&document.documentElement.dataset.atEmbeddedPanel==='account';
  }catch{return false}
 }
 async function refreshShareBalances(){

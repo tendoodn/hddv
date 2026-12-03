@@ -227,7 +227,7 @@ body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-
 <link rel="stylesheet" href="./web/workspace-tendoo-red-v8.css?v=20261128-qa11-settings">
 <link rel="stylesheet" href="./web/workspace-ui-v11.css?v=20261128-qa11-settings">
 <link rel="stylesheet" href="/web/theme-unified-v12.css?v=20261203-settings-ui1">
-<link rel="stylesheet" href="/web/sidebar-pricing-v14.css?v=20261124-pricing-r102">
+<link rel="stylesheet" href="/web/sidebar-pricing-v14.css?v=20261203-sidebar1">
 <script defer src="/brand-browser-v13.js?v=20261128-restore-theme"></script>
 <link rel="stylesheet" href="/ui-v15.css?v=20261124-inbox-r95">
 <link rel="stylesheet" href="/web/liquid-glass-v17.css?v=20261121-glass-login-v17">
@@ -280,16 +280,16 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 
  <nav class="at-side-nav" aria-label="Điều hướng công việc">
   <button type="button" data-at-go="overview" title="Tra cứu"><span class="at-side-icon" aria-hidden="true">⌂</span><span class="at-side-copy">TRA CỨU</span></button>
-  <details id="atInvoiceSection" open hidden><summary title="Hóa đơn"><span class="at-side-icon" aria-hidden="true">▤</span><span class="at-side-copy">Hóa đơn</span></summary><div class="at-side-submenu">
+  <details id="atInvoiceSection" name="at-sidebar-section" hidden><summary title="Hóa đơn"><span class="at-side-icon" aria-hidden="true">▤</span><span class="at-side-copy">Hóa đơn</span></summary><div class="at-side-submenu">
    <button type="button" data-at-go="purchase" title="Mua vào"><span class="at-side-copy">Mua vào</span></button>
    <button type="button" data-at-go="sold" title="Bán ra"><span class="at-side-copy">Bán ra</span></button>
   </div></details>
-  <details id="atCatalogSection"><summary title="Danh mục"><span class="at-side-icon" aria-hidden="true">▦</span><span class="at-side-copy">Danh mục</span></summary><div class="at-side-submenu">
+  <details id="atCatalogSection" name="at-sidebar-section"><summary title="Danh mục"><span class="at-side-icon" aria-hidden="true">▦</span><span class="at-side-copy">Danh mục</span></summary><div class="at-side-submenu">
    <button type="button" data-at-go="utils" title="Tiện ích"><span class="at-side-copy">Tiện ích</span></button>
    <button type="button" data-at-go="pricing" title="Báo giá"><span class="at-side-copy">Báo giá</span></button>
    
   </div></details>
-  <details id="atSettingsSection" class="at-side-section--settings" open><summary title="Thiết lập tài khoản"><span class="at-side-icon" aria-hidden="true">⚙</span><span class="at-side-copy">Thiết lập tài khoản</span></summary><div class="at-side-submenu">
+  <details id="atSettingsSection" name="at-sidebar-section" class="at-side-section--settings" open><summary title="Thiết lập tài khoản"><span class="at-side-icon" aria-hidden="true">⚙</span><span class="at-side-copy">Thiết lập tài khoản</span></summary><div class="at-side-submenu">
     <button type="button" data-at-go="settings-profile" title="Cập nhật thông tin"><span class="at-side-copy">Cập nhật thông tin</span></button>
     <button type="button" data-at-go="settings-account" title="Mua gói sử dụng"><span class="at-side-copy">Mua gói sử dụng</span></button>
     <button type="button" data-at-go="settings-share" title="Chia sẻ MST" hidden><span class="at-side-copy">Chia sẻ MST</span></button>
@@ -343,7 +343,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
     <button id="atFeeAdd" class="at-catalog-add" type="button">+ Thêm vào giỏ</button>
    </section>
    <div id="atPricingTabs" class="at-pricing-tabs" role="group" aria-label="Lọc nhóm sản phẩm"></div>
-  <div id="atInvoicePricingSubtabs" class="at-pricing-subtabs" role="group" aria-label="Loại hóa đơn" hidden></div>
+  <div id="atInvoicePricingSubtabs" class="at-pricing-tabs at-pricing-subtabs" role="group" aria-label="Loại hóa đơn" hidden></div>
    <div class="at-pricing-search"><input id="atPricingSearch" type="search" placeholder="Tìm sản phẩm, gói hóa đơn, thiết bị…" aria-label="Tìm sản phẩm báo giá"><span id="atPricingCount"></span></div>
   <div id="atPricingCards" class="at-pricing-grid" aria-live="polite"></div>
  </div>
@@ -785,7 +785,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 <script src="/web/query-controls-v1.js?v=20261129-cloudsummary"></script>
 <script src="./issuer-reference-v1.js?v=20261106footer134"></script>
 <script src="./web/manual-xml-repair-v1.js?v=20261128-qa13-enrich"></script>
-<script src="./web/web.js?v=20261203-login-settings2"></script>
+<script src="./web/web.js?v=20261203-sidebar1"></script>
 
 <script src="/web/invoice-ledger-v1.js?v=20261129-excel46"></script>
 <script src="./web/web-results.js?v=20261128-qa13-enrich"></script>
@@ -801,8 +801,8 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
  <iframe id="invoicePdfPreviewFrame" title="Bản xem PDF hóa đơn" hidden></iframe>
 </dialog>
 <script src="/autotax-brand-contrast-v126.js?v=20261121-originalkeep-v15"></script>
-<script src="./web/premium-shell-v2.js?v=20261203-settings-ui2"></script>
-<script src="./web/pricing-native-v12.js?v=20261124-pricing-r102"></script>
+<script src="./web/premium-shell-v2.js?v=20261203-sidebar1"></script>
+<script src="./web/pricing-native-v12.js?v=20261203-sidebar1"></script>
 
 
  

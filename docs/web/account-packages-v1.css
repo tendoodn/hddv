@@ -12,7 +12,5 @@
 @media(max-width:360px){#planSection .package-grid{grid-template-columns:1fr}}
 #planSection .package-grid[hidden],#planSection #packageLoadStatus[hidden]{display:none!important}
 #planSection #cloudPackagePanel{grid-column:1/-1}
-#planSection #cloudPackagePanel .actions{display:flex;flex-wrap:wrap;gap:8px}
-#planSection #cloudPackagePanel .actions[hidden],#planSection #cloudPackageSaleStatus[hidden]{display:none!important}
-#planSection #cloudPackagePanel .actions button{width:auto;margin-top:0}
+#planSection #cloudPackageSaleStatus[hidden]{display:none!important}
 #planSection #packageLoadStatus{min-height:44px;margin:8px 0}

@@ -305,7 +305,7 @@ function ensureCatalog(){
  return flight;
 }
 function scheduleCatalog(){
- if(catalogScheduled)return;
+ if(catalogScheduled||document.documentElement.dataset.atEmbeddedPanel!=='account')return;
  catalogScheduled=true;
  queueMicrotask(()=>{
   catalogScheduled=false;

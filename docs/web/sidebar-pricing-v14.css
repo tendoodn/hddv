@@ -88,17 +88,7 @@ html.at-workspace-route #atPricingPanel .at-fee-card .at-catalog-add{
 html.at-workspace-route #atPricingPanel .at-fee-card .at-catalog-add:disabled{
  opacity:.55;cursor:not-allowed
 }
-html.at-workspace-route #atPricingPanel .at-pricing-subtabs:not([hidden]){
- display:flex;flex-wrap:wrap;gap:8px;margin:-2px 0 16px;padding:0 0 4px
-}
-html.at-workspace-route #atPricingPanel .at-pricing-subtabs button{
- padding:9px 17px;min-height:38px;border-radius:10px;cursor:pointer;font-weight:750;
- background:var(--at-raised);border:1px solid var(--at-border);color:var(--at-ink)
-}
-html.at-workspace-route #atPricingPanel .at-pricing-subtabs button.is-active{
- background:#c20b2b!important;border-color:#c20b2b!important;color:#fff!important
-}
-html.at-workspace-route #atPricingPanel .at-pricing-subtabs button:focus-visible,
+html.at-workspace-route #atPricingPanel .at-pricing-tabs button:focus-visible,
 html.at-workspace-route #atSidebar .at-side-nav :is(button,summary):focus-visible{
  outline:2px solid #e00024;outline-offset:2px
 }

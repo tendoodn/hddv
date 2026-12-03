@@ -146,6 +146,8 @@ test('admin controls stay wired to confirmed account deletion and package admini
 });
 
 test('Settings has one borderless Extension entry after Guide, no retired controls',()=>{
+ const sidebar=html=>html.match(/<aside id="atSidebar"[\s\S]*?<\/aside>/)?.[0];
+ assert.equal(sidebar(root),sidebar(lite),'Web and Lite must ship the same sidebar markup');
  for(const page of ['index.html','lite/index.html']){
   const html=read(page),begin=html.indexOf('<details id="atSettingsSection"'),end=html.indexOf('</details>',begin),bottom=html.indexOf('<div class="at-side-bottom"',end);
   assert.ok(begin>=0&&end>begin&&bottom>end,page+' missing Settings structure');

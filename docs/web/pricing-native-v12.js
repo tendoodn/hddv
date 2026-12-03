@@ -23,15 +23,20 @@ function invoiceType(x){
  if(x.name.toLocaleLowerCase('vi').includes('đầu vào'))return 'input';
  return /\bCTY\b/i.test(x.name)?'cty':'hkd';
 }
+function filterButton(label,key,selected,onSelect){
+ const active=key===selected,b=create('button',active?'is-active':'',label);
+ b.type='button';b.setAttribute('aria-pressed',String(active));
+ b.addEventListener('click',onSelect);
+ return b;
+}
 function drawInvoiceSubtabs(){
  if(!invoiceSubtabs)return;
  invoiceSubtabs.hidden=filter!=='sub_hoadon';
  invoiceSubtabs.replaceChildren();
  if(filter!=='sub_hoadon')return;
  for(const [key,description] of [['hkd','HĐ HKD'],['cty','HĐ CTY'],['input','HĐ Đầu Vào']]){
-  const b=create('button',key===invoiceGroup?'is-active':'',description);
-  b.type='button';b.dataset.invoiceKind=key;b.setAttribute('aria-pressed',String(key===invoiceGroup));
-  b.addEventListener('click',()=>{invoiceGroup=key;drawInvoiceSubtabs();drawCatalog()});
+  const b=filterButton(description,key,invoiceGroup,()=>{invoiceGroup=key;drawInvoiceSubtabs();drawCatalog()});
+  b.dataset.invoiceKind=key;
   invoiceSubtabs.append(b);
  }
 }
@@ -50,14 +55,18 @@ function drawTabs(){
 tabs.replaceChildren();
 for(const cat of categoryNames){
  const count=catalog.filter(x=>cat==='all'||x.category===cat).length+(['all','autotax_plans'].includes(cat)?quotePlans.size:0);
- const b=create('button',cat===filter?'is-active':'',names[cat]+' ('+count+')');
- b.type='button';b.dataset.cat=cat;b.setAttribute('aria-pressed',String(cat===filter));
- b.addEventListener('click',()=>{filter=cat;if(cat==='sub_hoadon')invoiceGroup='hkd';if(cat==='autotax_plans')void loadQuotePlans();drawTabs();drawInvoiceSubtabs();drawCatalog()});tabs.append(b);
+ const b=filterButton(names[cat]+' ('+count+')',cat,filter,()=>{
+  filter=cat;if(cat==='sub_hoadon')invoiceGroup='hkd';if(showsQuotePlans())void loadQuotePlans();
+  drawTabs();drawInvoiceSubtabs();drawCatalog();
+ });
+ b.dataset.cat=cat;tabs.append(b);
 }}
 const itemId=i=>String(i),quotePlans=new Map();
 const lookupItem=id=>String(id).startsWith('plan:')?quotePlans.get(String(id)):catalog[Number(id)];
 const status=text=>{const e=$('atCartStatus');if(e)e.textContent=text};
 let planFlight=null,planLoaded=false;
+const showsQuotePlans=()=>filter==='all'||filter==='autotax_plans';
+const cartContainsQuotePlans=()=>Object.keys(cart).some(id=>id.startsWith('plan:'));
 async function loadQuotePlans(){
  const client=window.AutoTaxSharedClient;
  if(planFlight||planLoaded||!client)return;
@@ -73,7 +82,7 @@ async function loadQuotePlans(){
     const id='plan:'+x.code,price=Number(x.price_vnd);
     quotePlans.set(id,{id,name:'AutoTax · '+x.name,price,category:'autotax_plans',specs:(x.validity_days?x.validity_days+' ngày. ':'')+'Chỉ tính báo giá, không mua hoặc kích hoạt gói.'});
    }
-   planLoaded=true;drawTabs();drawCatalog();drawCart();
+   planLoaded=true;drawTabs();if(showsQuotePlans())drawCatalog();if(cartContainsQuotePlans())drawCart();
   }catch(e){if(filter==='autotax_plans'){grid.replaceChildren(create('p','at-catalog-empty','Không tải được bảng giá. Mở lại Báo giá để thử lại.'));}}
   finally{planFlight=null;}
  })();
@@ -139,7 +148,7 @@ function drawCart(){
  cartCount.textContent=String(count);cartTotal.textContent=currency(total);
  cartBtn.setAttribute('aria-label','Giỏ hàng, '+count+' sản phẩm');
 }
-const open=()=>{void loadQuotePlans();drawCart();if(typeof cartDialog.showModal==='function'&&!cartDialog.open)cartDialog.showModal();else cartDialog.setAttribute('open','')};
+const open=()=>{if(cartContainsQuotePlans())void loadQuotePlans();drawCart();if(typeof cartDialog.showModal==='function'&&!cartDialog.open)cartDialog.showModal();else cartDialog.setAttribute('open','')};
 const close=()=>{if(typeof cartDialog.close==='function'&&cartDialog.open)cartDialog.close();else cartDialog.removeAttribute('open')};
 cartBtn.addEventListener('click',open);
 $('atCartClose')?.addEventListener('click',close);
@@ -196,7 +205,7 @@ $('atCartZalo')?.addEventListener('click',async event=>{
 });
 search.addEventListener('input',drawCatalog);
 drawTabs();drawInvoiceSubtabs();drawCatalog();drawCart();syncFee();
- new MutationObserver(()=>{if(!panel.hidden)void loadQuotePlans()}).observe(panel,{attributes:true,attributeFilter:['hidden']});
- if(!panel.hidden)void loadQuotePlans();
+new MutationObserver(()=>{if(!panel.hidden&&showsQuotePlans())void loadQuotePlans()}).observe(panel,{attributes:true,attributeFilter:['hidden']});
+if(cartContainsQuotePlans())void loadQuotePlans();
 window.AutoTaxPricingCatalog={getCount:()=>catalog.length,openCart:open};
 })();

@@ -49,9 +49,6 @@
   // In rail mode the active parent summary is the visible navigation target.
   for(const group of sections)group.dataset.atActiveSection=String(!!group.querySelector('[data-at-go].is-active'));
  };
- for(const detail of sections)detail.addEventListener('toggle',()=>{
-  if(detail.open)for(const other of sections)if(other!==detail)other.open=false;
- });
  const setExpanded=expanded=>{
   if(window.AutoTaxMobileNav?.setExpanded){window.AutoTaxMobileNav.setExpanded(expanded);return}
   root.dataset.atSidebar=expanded?'expanded':'collapsed';
@@ -100,7 +97,7 @@
    selectedAccountPanel=accountPanel;
    focusFeedback=panel==='feedback';
    scrollPlans=panel==='plans';
-   const src='/web/account-embedded.html?build=20261203-settings-ui2&embedded=1&ui_theme='+accountTheme()
+   const src='/web/account-embedded.html?build=20261203-sidebar1&embedded=1&ui_theme='+accountTheme()
     +(panel?'&panel='+encodeURIComponent(panel):'');
    if(frame.getAttribute('src')==='about:blank'){
     accountFrameLoaded=false;

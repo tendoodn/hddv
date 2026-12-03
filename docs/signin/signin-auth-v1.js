@@ -224,8 +224,6 @@
   event.preventDefault();
   if(loginPending||otpRequestPending||otpBusy)return;loginPending=true;loginGeneration++;window.__autotaxLoginBusy=true;
   const name=$('webLoginEmail').value.trim().toLowerCase(),pass=$('webLoginPassword').value;
-  const btn=$('webLoginSubmit');
-  btn.disabled=true;
   message('webLoginStatus');$('webLoginRecoveryActions').hidden=true;
   try{
    const ticket=await beginFreshLogin();
@@ -238,23 +236,15 @@
    const session=await window.AutoTaxFreshLogin.commit(ticket,login.data?.session);
    saveEmail(session.user.email||name);
    window.AutoTaxAuthBridgeExplicitLogin?.(session);
-   // Auth is complete. Give only read-only vault preparation a short window.
-   // Existing device keys stay in IndexedDB. Never persist the typed password.
-   let vaultTimer;
-   try{
-    await Promise.race([
-     Promise.resolve().then(()=>window.AutoTaxSharedMstVault?.unlockForLogin(client,session,pass,{deferRekey:true})),
-     new Promise(resolve=>{vaultTimer=setTimeout(resolve,4000)})
-    ]);
-   }catch(error){console.warn('Kho MST sẽ mở riêng khi cần:',error.message);}
-   finally{clearTimeout(vaultTimer);}
    $('webLoginPassword').value='';
    proceed(session.user);
   }catch(e){
-   const detail=errorText(e);
-   message('webLoginStatus',detail,true);
-   $('webLoginRecoveryActions').hidden=!/chưa được xác minh/i.test(detail);
-  }finally{loginPending=false;window.__autotaxLoginBusy=false;btn.disabled=false}
+   if(e?.name!=='AbortError'&&!e?.isAcquireTimeout){
+    const detail=errorText(e);
+    message('webLoginStatus',detail,true);
+    $('webLoginRecoveryActions').hidden=!/chưa được xác minh/i.test(detail);
+   }
+  }finally{loginPending=false;window.__autotaxLoginBusy=false}
  });
  $('webSignupForm')?.addEventListener('submit',async event=>{
   event.preventDefault();

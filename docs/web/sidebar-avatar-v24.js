@@ -6,7 +6,6 @@
  const root=document.documentElement;
  const toggle=$('atSidebarToggle'),edge=$('atSidebarEdgeToggle');
  const avatar=$('atSideToggleAvatar'),greet=$('atSideGreeting'),text=$('atSideGreetingText');
- const settings=$('atSettingsSection');
  if(!toggle||!edge||!avatar||!greet||!text)return;
  // Kept as a direct body child in Web/Lite HTML, before the workspace main.
  // Never reparent after first paint (it made the control visibly jump on F5).
@@ -78,45 +77,4 @@
  if('ResizeObserver'in window){const observer=new ResizeObserver(scheduleMeasure);observer.observe(greet);observer.observe(text);}
  if(document.fonts?.ready)document.fonts.ready.then(scheduleMeasure).catch(()=>{});
  syncAvatar();syncName();
- // HTML default open keeps the original native <details> interaction.
- // If other menus were initialized first, reopen settings once on startup.
-   // Only accounts owning an active MST package see the sidebar sharing entry.
- // Invitation membership alone never grants access to this menu.
- const shareEntry=document.querySelector('#atSettingsSection [data-at-go="settings-share"]');
- let shareGateSequence=0,knownUser='';
- const refreshShareEntry=async()=>{
-  if(!shareEntry)return;
-  const ticket=++shareGateSequence;
-  const client=window.AutoTaxSharedClient;
-  if(!client)return;
-  try{
-   const {data:{session}}=await client.auth.getSession();
-   if(ticket!==shareGateSequence)return;
-   const id=session?.user?.id||'';
-   if(id!==knownUser){
-    knownUser=id;
-    // Never flash a previous account's MST menu during a new login.
-    shareEntry.hidden=true;
-   }
-   if(!id){shareEntry.hidden=true;return}
-   const {data,error}=await client.rpc('autotax_share_capacity_v1');
-   if(ticket!==shareGateSequence)return;
-   // Keep the last stable state during temporary API errors.
-   if(!error)shareEntry.hidden=!(Number(data)>0)&&window.AutoTaxTier?.free_only!==true;
-  }catch{
-   // A transient focus/session read failure must not blink a visible menu.
-  }
- };
- document.addEventListener('autotax-web-account-ready',()=>void refreshShareEntry());
- document.addEventListener('autotax-share-entitlement-changed',()=>void refreshShareEntry());
- document.addEventListener('autotax-tier-change',()=>{if(window.AutoTaxTier?.free_only===true&&shareEntry)shareEntry.hidden=false;else void refreshShareEntry()});
- window.AutoTaxSharedClient?.auth?.onAuthStateChange(event=>{
-  if(event==='SIGNED_OUT'){
-   shareGateSequence++;knownUser='';
-   if(shareEntry)shareEntry.hidden=true;
-  }else if(event==='SIGNED_IN'||event==='TOKEN_REFRESHED'){
-   void refreshShareEntry();
-  }
- });
- void refreshShareEntry();
 })();

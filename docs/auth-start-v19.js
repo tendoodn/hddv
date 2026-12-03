@@ -12,7 +12,7 @@
  if(!workspace&&!signin)return;
  const tokenKey='sb-lggtdlxztweyyzdcjkbg-auth-token';
  const params=new URLSearchParams(location.search);
- const allowedPanels=new Set(['account','team','inbox','plans','mst','feedback','pricing','profile']);
+ const allowedPanels=new Set(['account','team','inbox','plans','mst','feedback','pricing','profile','share','guide']);
  function workspacePath(requested){
   let parsed;
   try{parsed=new URL(requested,location.origin)}catch{return '/'}

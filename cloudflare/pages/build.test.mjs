@@ -88,7 +88,10 @@ test('R86 entitlement gate does not hide sharing menu on each focus/token refres
  const share=read('mst-share-v1.js');
  const account=read('web/account-embedded.html');
  assert.doesNotMatch(js,/window\.addEventListener\('focus',\(\)=>void refreshShareEntry\(\)\)/);
- assert.match(js,/if\(id!==knownUser\)/);
+ assert.doesNotMatch(js,/autotax_share_capacity_v1/);
+ const workspace=read('web/web.js');
+ assert.match(workspace,/if\(shareEntryOwner!==userId\)/);
+ assert.match(workspace,/packages\?\.mst\?\.active_quantity/);
  assert.match(share,/requestedShare=true|requestedShare=Boolean\(open\)/);
  assert.match(share,/if\(requestedShare\)setView\(true\)/);
  assert.doesNotMatch(account,/#autotaxSharePanel\{display:block!important/);
@@ -635,7 +638,7 @@ test('R120b monthly Free quota filters server results and revalidates cached row
 
 test('OTP signup/recovery use the existing Auth provider and versioned asset',()=>{
  const auth=read('signin/signin-auth-v1.js'), page=read('xac-nhan/index.html');
- assert.match(read('signin/index.html'),/\/signin\/signin-auth-v1\.js\?v=20261203-auth-simple6/);
+ assert.match(read('signin/index.html'),/\/signin\/signin-auth-v1\.js\?v=20261203-login-settings2/);
  assert.match(auth,/openOtp\(email,'email'\)/);
  assert.match(auth,/openOtp\(email,'recovery'\)/);
  assert.match(page,/auth\.verifyOtp\(/);
@@ -748,7 +751,8 @@ test('R131 shared vault uses AutoTax account password and isolates tax inputs',(
  assert.ok(vault.includes('verified?.user?.id!==expectedUser'));
  assert.ok(vault.includes('resolution=ignore-duplicates'));
  for(const path of ['signin/index.html','login/index.html'])assert.ok(read(path).includes(releaseAsset('mst-sync.js')));
- for(const path of ['signin/r28/signin-auth-v1.js','signin/signin-auth-v1.js'])assert.ok(read(path).includes('unlockForLogin(client,session,pass,{deferRekey:true})'));
+ assert.ok(read('signin/r28/signin-auth-v1.js').includes('unlockForLogin(client,session,pass,{deferRekey:true})'));
+ assert.doesNotMatch(read('signin/signin-auth-v1.js'),/unlockForLogin\(/);
  new Function(vault);new Function(query);
 });
 
@@ -867,6 +871,21 @@ test('Pagination hover preserves theme and excludes stock summary and keeps date
 
 test('Workspace uses normal sign-in without recovery overlay and avoids PWA update reload',()=>{const auth=read('auth-start-v19.js'),pwa=read('pwa-install-v120.js'),web=read('web/web.js'),modal=read('web/account-modal.js'),css=read('web/invoice-ledger-v1.css');assert.doesNotMatch(auth,/atWorkspaceSessionRecovery|showRecovery|clearRecovery/);assert.match(auth,/if\(!cachedToken\)\{signIn\(\);return\}/);assert.doesNotMatch(auth,/hardLimit/);assert.match(pwa,/if\(scope==='lite'\|\|scope===''\)return;/);assert.match(web,/if\(sessionError\)throw sessionError/);assert.match(modal,/if\(error\)\{redirectToSignin\(true\);return;\}/);assert.doesNotMatch(modal,/scheduleRestore|restoreRetry|Promise\.resolve\(window\.AutoTaxAuthBridgeReady\)/);assert.match(modal,/classList\.toggle\('autotax-auth-gated',!signedIn\)/);assert.match(modal,/client\.auth\.getSession\(\)/);assert.match(modal,/window\.AutoTaxWorkspaceSignIn\(manual\)/);assert.match(auth,/location\.replace\(target\.pathname\+target\.search/);assert.doesNotMatch(auth,/Chưa kết nối được AutoTax/);assert.match(root,/<span id="atLedgerDateLabel">Lọc ngày hiển thị<\/span><button id="atLedgerDateRange"/);assert.doesNotMatch(css,/#atLedgerDateRange:hover/);assert.match(css,/#atLedgerDateLabel\{[^}]*font-size:12px/);for(const worker of [sw,liteSw]){assert.match(worker,/catch\(offlinePage\)/);assert.match(worker,/Cache-Control':'no-store'/);}for(const source of [auth,pwa,web,modal,sw,liteSw])new Function(source);});
 
-test('Login vault cannot block workspace forever; session restore remains SDK authenticated',()=>{for(const p of ['signin/signin-auth-v1.js','signin/r28/signin-auth-v1.js']){const js=read(p);assert.match(js,/Promise\.race\(/);assert.match(js,/setTimeout\(resolve,4000\)/);assert.match(js,/deferRekey:true/);assert.match(js,/restoreSavedSession/);new Function(js);}const vault=read('mst-sync.js');assert.match(vault,/if\(deferRekey\)return \{unlocked:true,needsRekey:true\}/);const web=read('web/web.js');assert.match(web,/Only authoritative profile snapshots/);for(const worker of [sw,liteSw])assert.match(worker,/if\(hit&&url.searchParams.has\('v'\)/);});
+test('Sign-in navigates directly after verification and restoration still checks the SDK session',()=>{
+ const signin=read('signin/signin-auth-v1.js');
+ assert.match(signin,/AutoTaxFreshLogin\.commit\(ticket,login\.data\?\.session\)[\s\S]*?proceed\(session\.user\)/);
+ assert.doesNotMatch(signin,/unlockForLogin\(|webLoginSubmit'\);\s*btn\.disabled/);
+ assert.match(signin,/client\.auth\.getSession\(\)/);
+ assert.match(signin,/restoreSavedSession/);
+ const historical=read('signin/r28/signin-auth-v1.js');
+ assert.match(historical,/Promise\.race\(/);
+ assert.match(historical,/setTimeout\(resolve,4000\)/);
+ assert.match(historical,/deferRekey:true/);
+ assert.match(historical,/restoreSavedSession/);
+ new Function(signin);new Function(historical);
+ assert.match(read('mst-sync.js'),/if\(deferRekey\)return \{unlocked:true,needsRekey:true\}/);
+ assert.match(read('web/web.js'),/Only authoritative profile snapshots/);
+ for(const worker of [sw,liteSw])assert.match(worker,/if\(hit&&url.searchParams.has\('v'\)/);
+});
 
 test('Owner Excel 46 column template and stable widths under custom order',()=>{const win={};new Function('window',read('web/report.js'))(win);const R=win.Report;assert.deepEqual(R.detailDefaultColumns().map(x=>x.id),[0,1,2,3,4,5,6,7,8,9,10,13,14,19,20,21,31,32,33,34,35,36,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61]);assert.equal(R.detailHeaders()[5],'Ngày ký');assert.equal(R.detailHeaders()[38],'ĐVT');const make=()=>[{name:'Chi tiết mua vào',columns:R.detailHeaders().map(header=>({header})),rows:[R.detailHeaders().map((_,i)=>i)]}];const a=make();R.projectDetailColumns(a,null);assert.deepEqual(a[0].columns.map(c=>c.width),[15.42578125,12.7109375,15.7109375,15,15,18,37.5703125,15,15,7.140625,15,15,17.140625,15,15,17.140625,20,16.5703125,15,15,15,68.85546875,10,15,15,19,14,14.5703125,9.5703125,20.140625,14.85546875,18.140625,26.42578125,15,19,14,15.42578125,18,17.7109375,18.28515625,29.140625,34,14.42578125,12,17.42578125,21.7109375]);const b=make();R.projectDetailColumns(b,[{id:36,name:'Hàng hóa'}],{full:true});assert.equal(b[0].columns.length,62);assert.equal(b[0].columns[0].width,68.85546875);assert.equal(b[0].rows[0][0],36);assert.match(root,/Mặc định \(46\)/);assert.match(read('web/invoice-ledger-v1.css'),/grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);});

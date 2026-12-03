@@ -22,7 +22,7 @@
  const run=async task=>{try{await task()}catch(error){message(String(error?.message||error),true)}};
  let userId='',capacity=0,groups=[],ownMsts=[],active='',currentMember=null;
  let refreshSequence=0,detailsSequence=0,renderSignature='';
- let refreshFlight=null,refreshScheduled=false,refreshAgain=false,authOwner='',renderedFree=null;
+ let refreshFlight=null,refreshScheduled=false,authOwner='',renderedFree=null;
  let ready=false,requestedShare=false;
  const details=$('atShareDetails'),dialog=$('atShareMstDialog');
  // Search is presentation-only: keep every checkbox in the form so hidden
@@ -218,13 +218,12 @@
   refreshScheduled=true;
   queueMicrotask(()=>{
    refreshScheduled=false;
-   if(refreshFlight){refreshAgain=true;return;}
+   if(refreshFlight)return;
    const flight=run(refresh);
    refreshFlight=flight;
    void flight.finally(()=>{
     if(refreshFlight!==flight)return;
     refreshFlight=null;
-    if(refreshAgain){refreshAgain=false;scheduleRefresh();}
    });
   });
  }
@@ -241,8 +240,10 @@
   }
   if(authOwner&&authOwner!==id)return;
   authOwner=id;
+  let ownCapacity=null;
+  try{ownCapacity=window.parent.WebInvoiceApp?.getOwnMstShareCapacity?.(id);}catch{}
   const [cap,grp,assign]=await Promise.all([
-   client.rpc('autotax_share_capacity_v1'),
+   Number.isSafeInteger(ownCapacity)?{data:ownCapacity}:client.rpc('autotax_share_capacity_v1'),
    client.rpc('autotax_share_groups_list_v1'),
    client.from('addon_mst_assignments').select('mst,display_name,mst_allowed').eq('user_id',id)
   ]);
@@ -363,7 +364,7 @@
  document.addEventListener('autotax-web-account-ready',scheduleRefresh);
  document.addEventListener('autotax-web-user-ready',scheduleRefresh);
  function resetShareOwner(preserveView=false){
-  refreshSequence++;detailsSequence++;renderSignature='';refreshFlight=null;refreshAgain=false;authOwner='';renderedFree=null;
+  refreshSequence++;detailsSequence++;renderSignature='';refreshFlight=null;authOwner='';renderedFree=null;
   ready=false;if(!preserveView)requestedShare=false;
   userId='';groups=[];ownMsts=[];capacity=0;active='';
   closeDialog();details.hidden=true;tab.hidden=true;panel.hidden=true;

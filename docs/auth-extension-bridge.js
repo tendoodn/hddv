@@ -14,7 +14,10 @@ const EXT_LOGOUT_SEEN=CONTRACT?.auth.logoutSeenKey||'autotax_ext_logout_seen_v12
 const WEB_LOGOUT_FENCE=CONTRACT?.auth.webLogoutFenceKey||'autotax_web_logout_fence_v12415';
 async function authFetch(input,options={}){
  const url=new URL(typeof input==='string'||input instanceof URL?input:input.url,BASE);
- if(url.origin!==BASE||url.pathname!=='/auth/v1/user'||(options.method||input?.method||'GET')!=='GET')return fetch(input,options);
+ const method=options.method||input?.method||'GET';
+ const interactiveRead=method==='GET'&&url.pathname==='/auth/v1/user';
+ const passwordGrant=method==='POST'&&url.pathname==='/auth/v1/token'&&url.searchParams.get('grant_type')==='password';
+ if(url.origin!==BASE||!(interactiveRead||passwordGrant))return fetch(input,options);
  const controller=new AbortController();
  const external=options.signal;
  const abort=()=>controller.abort();
@@ -23,11 +26,25 @@ async function authFetch(input,options={}){
  try{return await fetch(input,{...options,signal:controller.signal})}
  finally{clearTimeout(timeout);external?.removeEventListener('abort',abort)}
 }
-// Older open pages can keep the SDK's previous Web Lock while suspended.
-// Keep the session key and cross-tab broadcast channel, but let updated pages
-// coordinate on the new lock. The durable auth action fences old refresh writes.
+// Scope SDK refresh locks to the saved session. A newly verified login does
+// not wait for a suspended Web tab or PWA that is holding the previous lock.
 const lock=window.navigator.locks&&window.supabase?.navigatorLock;
-const authOptions=lock?{lock:(name,timeout,operation)=>lock(name+':autotax-handoff-v2',timeout,operation)}:{};
+const readLockScope=name=>{
+ try{
+  const scope=JSON.parse(localStorage.getItem(name.slice(5)))?.autotax_lock_scope;
+  if(typeof scope==='string'&&/^[a-f0-9-]{36}$/.test(scope))return 'autotax-session-'+scope;
+ }catch{}
+ return 'autotax-handoff-v2';
+};
+const authOptions=lock?{lock:async(name,timeout,operation)=>{
+ const changedScope=Symbol();
+ while(true){
+  const scope=readLockScope(name);
+  const result=await lock(name+':'+scope,timeout,()=>
+   readLockScope(name)===scope?operation():changedScope);
+  if(result!==changedScope)return result;
+ }
+}}:{};
 const client=window.AutoTaxSharedClient||(window.AutoTaxSharedClient=window.supabase?.createClient(BASE,KEY,{
  auth:authOptions,global:{fetch:authFetch}
 }));
@@ -69,22 +86,31 @@ const sameTokens=(a,b)=>!a&&!b||!!a&&!!b&&a.user?.id===b.user?.id&&
  a.access_token===b.access_token&&a.refresh_token===b.refresh_token;
 const changed=()=>new window.supabase.AuthRetryableFetchError('Phiên AutoTax đã thay đổi. Vui lòng thử lại.',0);
 const auth=client.auth;
+// Serialize only SDK storage writes across session generations. Network
+// refresh and credential verification run before entering this lock.
+const writeSession=operation=>lock?
+ lock('lock:'+auth.storageKey+':autotax-write-v1',4000,operation):operation();
 if(typeof auth._callRefreshToken==='function'&&typeof auth._refreshAccessToken==='function'){
  auth._callRefreshToken=async refreshToken=>{
   const epoch=action(),current=await readSession();
   if(!validSession(current)||current.refresh_token!==refreshToken)return {session:null,error:changed()};
   const {data,error}=await auth._refreshAccessToken(refreshToken);
-  const latest=await readSession();
-  if(action()!==epoch||!sameTokens(current,latest))return {session:null,error:changed()};
-  if(error){
-   if(error.name!=='AuthRetryableFetchError')await auth._removeSession();
-   return {session:null,error};
-  }
-  const renewed=data?.session;
-  if(!validSession(renewed)||renewed.user.id!==current.user.id)return {session:null,error:changed()};
-  await auth._saveSession(renewed);
-  await auth._notifyAllSubscribers('TOKEN_REFRESHED',renewed);
-  return {session:renewed,error:null};
+  const result=await writeSession(async()=>{
+   const latest=await readSession();
+   if(action()!==epoch||!sameTokens(current,latest))return {session:null,error:changed()};
+   if(error){
+    if(error.name!=='AuthRetryableFetchError')await auth._removeSession();
+    return {session:null,error};
+   }
+   const renewed=data?.session;
+   if(!validSession(renewed)||renewed.user.id!==current.user.id)return {session:null,error:changed()};
+   const session=current.autotax_lock_scope?
+    {...renewed,autotax_lock_scope:current.autotax_lock_scope}:renewed;
+   await auth._saveSession(session);
+   return {session,error:null};
+  });
+  if(result.session&&action()===epoch)await auth._notifyAllSubscribers('TOKEN_REFRESHED',result.session);
+  return result;
  };
 }
 const proofClient=()=>window.supabase.createClient(BASE,KEY,{auth:{
@@ -105,14 +131,7 @@ window.AutoTaxFreshLogin=Object.freeze({
   const verified=await ticket.client.auth.getUser(session.access_token);
   if(verified.error)throw verified.error;
   if(verified.data?.user?.id!==session.user.id)throw denied();
-  // A suspended tab from the current version must not leave the form waiting
-  // forever. An expired wait never publishes or persists the candidate session.
-  let timeout;
-  const busy=()=>Error('Đăng nhập chưa hoàn tất. Vui lòng bấm lại.');
-  try{
-   await Promise.race([auth.initializePromise,new Promise((_,reject)=>{timeout=setTimeout(()=>reject(busy()),4000)})]);
-  }finally{clearTimeout(timeout)}
-  return auth._acquireLock(4000,async()=>{
+  const persist=async()=>{
    const current=await readSession();
    if(action()!==ticket.epoch||current&&!sameTokens(current,ticket.prior))throw denied();
    const peerOwner=extensionState?.state==='signed_in'&&extensionState.session?.user?.id;
@@ -120,11 +139,25 @@ window.AutoTaxFreshLogin=Object.freeze({
     throw Error('AutoTax đang dùng tài khoản khác trên Add-on. Hãy đăng xuất trước khi đổi tài khoản.');
    const fresh={...session,user:verified.data.user};
    if(!Number.isFinite(fresh.expires_at)||fresh.expires_at*1000<=Date.now())throw denied();
+   if(lock)fresh.autotax_lock_scope=crypto.randomUUID();
    noteAction();
+   const committedAction=action();
    await auth._saveSession(fresh);
-   await auth._notifyAllSubscribers('SIGNED_IN',fresh);
-   return fresh;
-  }).catch(error=>{if(error?.name==='AbortError'||error?.isAcquireTimeout)throw busy();throw error});
+   return {fresh,committedAction};
+  };
+  const save=async()=>{
+   if(lock)return writeSession(persist);
+   let timer;
+   try{
+    await Promise.race([auth.initializePromise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new DOMException('', 'AbortError')),4000)})]);
+   }finally{clearTimeout(timer)}
+   return auth._acquireLock(4000,persist);
+  };
+  const {fresh,committedAction}=await save();
+  if(action()!==committedAction)throw denied();
+  await auth._notifyAllSubscribers('SIGNED_IN',fresh);
+  if(action()!==committedAction)throw denied();
+  return fresh;
  }
 });
 const post=(type,data={})=>window.postMessage({source:SOURCE,type,...data},location.origin);
@@ -189,7 +222,9 @@ window.AutoTaxSignOut=async()=>{
  const relay=session?.user?.id?pushAccountAction({state:'signed_out',session:null,
   syncedAt:at,explicitLogout:true},session.user.id):Promise.resolve(false);
  revokeSession(session);
- await auth._removeSession();
+ await writeSession(async()=>{
+  if(action()===epoch)await auth._removeSession();
+ });
  await relay;
 };
 
@@ -214,13 +249,17 @@ async function applyExtensionState(msg,epoch){
   ['extension','web'].includes(msg.authSource);
  if(authoritativeLogout&&extAt<=lastLoginAt()){finish();return}
  if(authoritativeLogout&&(extAt>seenExtensionLogout()||(logoutFenced()&&!!current))){
-  noteAction();setLogoutFence(true,extAt);
-  setWebAt(Math.max(extAt,webAt()));
-  lastObservedToken='';
-  applying=true;
-  try{
-   if(current){revokeSession(current);await auth._removeSession()}
-  }finally{applying=false}
+  await writeSession(async()=>{
+   if(action()!==epoch)return;
+   noteAction();setLogoutFence(true,extAt);
+   setWebAt(Math.max(extAt,webAt()));
+   lastObservedToken='';
+   applying=true;
+   try{
+    const latest=await readSession();
+    if(latest){revokeSession(latest);await auth._removeSession()}
+   }finally{applying=false}
+  });
   finish();return;
  }
  // A passive or uninitialized Add-on snapshot must never sign the Web out.

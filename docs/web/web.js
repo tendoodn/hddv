@@ -501,6 +501,18 @@ async function shareProfilesFromEntitlementsOrFetch(ent,fetchFallback){
  if(Array.isArray(rows))return {data:rows,error:null};
  return fetchFallback();
 }
+const shareEntry=document.querySelector('#atSettingsSection [data-at-go="settings-share"]');
+let shareEntryOwner=null,shareOwnMstCapacity=null,shareHasFreeTier=false;
+function renderShareEntry(){
+ if(shareEntry)shareEntry.hidden=!shareEntryOwner||!(shareOwnMstCapacity>0||shareHasFreeTier);
+}
+client?.auth?.onAuthStateChange?.((event,session)=>{
+ if(event==='SIGNED_OUT'||(event==='SIGNED_IN'&&session?.user?.id!==shareEntryOwner)){
+  shareEntryOwner=null;
+  shareOwnMstCapacity=null;shareHasFreeTier=false;
+  renderShareEntry();
+ }
+});
 function refreshAccount({force=false}={}){
  const wanted=account?.id||null;
  if(!force&&accountRefreshFlight&&accountRefreshOwner===wanted)
@@ -522,6 +534,12 @@ async function refreshAccountCore(epoch){
   if(sessionError)throw sessionError; // transport/refresh failure is not confirmed logout
   const previousAccount=account;
   account=session?.user||null;
+  const userId=account?.id||null;
+  if(shareEntryOwner!==userId){
+   shareEntryOwner=userId;
+   shareOwnMstCapacity=null;shareHasFreeTier=false;
+   renderShareEntry();
+  }
   if(previousAccount?.id!==account?.id){
    cloudRestoreRun=null;cloudRestorePaused=null;
    verifiedTierOwner='';syncTierUi({free_only:false,free_active:false});
@@ -561,16 +579,41 @@ async function refreshAccountCore(epoch){
   // The entitlement RPC already invokes autotax_share_profiles_v1
   // and returns the exact row array. A second RPC repeats the same expensive
   // MST sharing permission work. Fetch separately ONLY on failed/legacy responses.
+  const currentShareOwner=()=>epoch===accountRefreshEpoch&&shareEntryOwner===requestedUserId;
+  // Both results are already needed by the workspace. Render as soon as each
+  // resolves, independently of the MST list and device cache read.
+  const entitlements=client.rpc('autotax_my_entitlements_v118').then(result=>{
+   const capacity=result.data?.packages?.mst?.active_quantity;
+   if(!currentShareOwner())return result;
+   if(!result.error&&Number.isSafeInteger(capacity)&&capacity>=0){
+    shareOwnMstCapacity=capacity;
+    renderShareEntry();
+   }else if(shareEntry){
+    // Fall back only when the primary response omits personal capacity.
+    void client.rpc('autotax_share_capacity_v1').then(({data,error})=>{
+     if(currentShareOwner()&&!error&&Number.isSafeInteger(data)&&data>=0){
+      shareOwnMstCapacity=data;
+      renderShareEntry();
+     }
+    }).catch(()=>{});
+   }
+   return result;
+  });
+  const tierRequest=Promise.resolve().then(()=>client.rpc('autotax_tracuu_access_v1'))
+   .then(result=>{
+    if(currentShareOwner()&&!result.error&&typeof result.data?.free_only==='boolean'){
+     verifiedTierOwner=requestedUserId;
+     syncTierUi(result.data);
+     shareHasFreeTier=result.data.free_only;
+     renderShareEntry();
+    }
+    return result;
+   }).catch(error=>({data:null,error}));
   let [ent,profiles,invalidated,tier]=await Promise.all([
-    client.rpc('autotax_my_entitlements_v118'),
-    client.rpc('addon_list_my_mst_assignments'),
-    resetPromise,
-    Promise.resolve().then(()=>client.rpc('autotax_tracuu_access_v1'))
-     .catch(error=>({data:null,error}))
-   ]);
+   entitlements,client.rpc('addon_list_my_mst_assignments'),resetPromise,tierRequest
+  ]);
   if(epoch!==accountRefreshEpoch||account?.id!==requestedUserId)return;
    if(tier?.error)console.warn('Chưa nhận được quyền TRACUU:',tier.error.message);
-   if(!tier?.error&&tier?.data&&typeof tier.data.free_only==='boolean'){verifiedTierOwner=requestedUserId;syncTierUi(tier.data);}
    $('webLiteHeader')?.removeAttribute('aria-disabled');
   const sharedRows=await shareProfilesFromEntitlementsOrFetch(ent,
    ()=>client.rpc('autotax_share_profiles_v1'));
@@ -1936,6 +1979,7 @@ window.WebInvoiceApp={
  getPeriod:()=>({from:readVnDate('fromDate'),to:readVnDate('toDate')}),
  getIssueDay:invoiceIssueDay,getSignedDay:invoiceSignedDay,
  getAccount:()=>account,
+ getOwnMstShareCapacity:ownerId=>ownerId&&ownerId===shareEntryOwner?shareOwnMstCapacity:null,
  getClient:()=>client,
  peekDetail:row=>row?details.get(idOf(row)):null,
  refreshAccount,

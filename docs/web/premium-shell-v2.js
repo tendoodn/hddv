@@ -89,20 +89,18 @@
   account.hidden=next!=='settings';
   const guide=next==='settings'&&panel==='guide';$('atGuideCard').hidden=!guide;frame.hidden=guide;
   pricing.hidden=next!=='pricing';
-  const active=next==='pricing'?'pricing':next==='settings'
-   ?(panel==='guide'?'settings-guide':panel==='share'?'settings-share':panel==='inbox'?'settings-inbox':'settings-account')
-   :'overview';
-  setActive(active);
+  const accountPanel=panel==='feedback'?'inbox':['share','inbox','guide'].includes(panel)?panel:'account';
+  setActive(next==='settings'?'settings-'+accountPanel:next==='pricing'?'pricing':'overview');
   if(next==='settings'){
-   const headings={share:'Chia sẻ MST',account:'Mua gói sử dụng',inbox:'Tin nhắn',feedback:'Tin nhắn',guide:'Hướng dẫn'};
    const title=$('atAccountPanelTitle');
-   if(title)title.textContent=headings[panel]||'Mua gói sử dụng';
+   const headings={account:'Mua gói sử dụng',share:'Chia sẻ MST',inbox:'Tin nhắn',guide:'Hướng dẫn'};
+   if(title)title.textContent=headings[accountPanel];
   }
   if(next==='settings'&&!guide){
-   selectedAccountPanel=panel==='feedback'?'inbox':['account','share','inbox'].includes(panel)?panel:'account';
+   selectedAccountPanel=accountPanel;
    focusFeedback=panel==='feedback';
    scrollPlans=panel==='plans';
-   const src='/web/account-embedded.html?build=20261203-settings-ui1&embedded=1&ui_theme='+accountTheme()
+   const src='/web/account-embedded.html?build=20261203-settings-ui2&embedded=1&ui_theme='+accountTheme()
     +(panel?'&panel='+encodeURIComponent(panel):'');
    if(frame.getAttribute('src')==='about:blank'){
     accountFrameLoaded=false;

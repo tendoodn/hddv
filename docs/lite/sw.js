@@ -1,11 +1,11 @@
 /* AutoTax Lite PWA static accelerator v1.2.4.
    Cache only public static runtime assets. Never cache invoice/API responses,
    credentials, Supabase requests, GDT requests, or HTML navigation responses. */
-const STATIC_CACHE='autotax-lite-static-v304-auth-simple6-settings-ui1';
-const STATIC_ASSETS=['/signin/signin-auth-v1.js?v=20261203-auth-simple6','/vendor/supabase-js-2.76.1/supabase.js?v=2.76.1','/auth-extension-bridge.js?v=20261203-auth-simple6','/web/interactive-hover-v1.css?v=20261129-date-label','/web/workspace-theme-v1.css?v=20261129-pager-hover','/web/query-controls-v1.css?v=20261129-excel46','/profile-credential.js?v=20261126-r131','/web/cta-led-mobile-r25.css?v=20261123-clean-r33','/web/mobile-display-r25.js?v=20261123-r25','/assets/content-protection-v1.js?v=20261203-auth-simple6','/web/manual-xml-repair-v1.js?v=20261128-qa13-enrich','/web/web.js?v=20261129-excel46','/web/pdf-stack-v1.js?v=20261201-pdfnotice2','/web/ux-fixes-v132.css?v=20261124-query-clean-v2','/web/account-contrast-r31.css?v=20261124-chat-r97','/web/autotax-splash-r41.css?v=20261123-r41','/web/autotax-splash-r41.js?v=20261123-r41','/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4','/web/pdf-viewer-center-r45.css?v=20261124-filters-r104','/web/sidebar-avatar-v24.css?v=20261124-query-clean-v2','/web/sidebar-avatar-v24.js?v=20261128-qa11-settings','/app-runtime-v123.js?v=20261128-r138c',
+const STATIC_CACHE='autotax-lite-static-v304-auth-simple6-settings-ui2';
+const STATIC_ASSETS=['/signin/signin-auth-v1.js?v=20261203-login-settings2','/vendor/supabase-js-2.76.1/supabase.js?v=2.76.1','/auth-extension-bridge.js?v=20261203-login-settings2','/web/interactive-hover-v1.css?v=20261129-date-label','/web/workspace-theme-v1.css?v=20261129-pager-hover','/web/query-controls-v1.css?v=20261129-excel46','/profile-credential.js?v=20261126-r131','/web/cta-led-mobile-r25.css?v=20261123-clean-r33','/web/mobile-display-r25.js?v=20261123-r25','/assets/content-protection-v1.js?v=20261203-auth-simple6','/web/manual-xml-repair-v1.js?v=20261128-qa13-enrich','/web/web.js?v=20261203-login-settings2','/web/pdf-stack-v1.js?v=20261201-pdfnotice2','/web/ux-fixes-v132.css?v=20261124-query-clean-v2','/web/account-contrast-r31.css?v=20261124-chat-r97','/web/autotax-splash-r41.css?v=20261123-r41','/web/autotax-splash-r41.js?v=20261123-r41','/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4','/web/pdf-viewer-center-r45.css?v=20261124-filters-r104','/web/sidebar-avatar-v24.css?v=20261124-query-clean-v2','/web/sidebar-avatar-v24.js?v=20261203-login-settings2','/app-runtime-v123.js?v=20261128-r138c',
  '/web/liquid-glass-v17.css?v=20261121-glass-login-v17',
  '/web/auth-glass-contrast-v18.css?v=20261124-ledger-v3',
- '/auth-start-v19.js?v=20261203-auth-simple6',
+ '/auth-start-v19.js?v=20261203-login-settings2',
  '/lite/manifest.webmanifest?v=20261123-splash-r41',
  '/pwa-install-v120.js?v=20261129-pwa-resume',
  '/icons/pwa-icon-192-v17.png',
@@ -34,7 +34,7 @@ const STATIC_ASSETS=['/signin/signin-auth-v1.js?v=20261203-auth-simple6','/vendo
  '/assets/autotax-favicon-browser-light-v14.png',
  '/assets/autotax-favicon-browser-dark-v14.png',
  '/web/pricing-native-v12.js?v=20261124-pricing-r102',
- '/web/premium-shell-v2.js?v=20261203-settings-ui1',
+ '/web/premium-shell-v2.js?v=20261203-settings-ui2',
  '/mobile-sidebar-start-v19.js?v=20261129-sidebar-toggle',
  '/web/sidebar-pricing-v14.css?v=20261124-pricing-r102',
  

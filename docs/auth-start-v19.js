@@ -8,17 +8,46 @@
   return;
  }
  const workspace=pathname==='/'||/^\/lite\/?$/.test(pathname);
- if(!workspace)return;
+ const signin=/^\/signin\/?$/.test(pathname);
+ if(!workspace&&!signin)return;
  const tokenKey='sb-lggtdlxztweyyzdcjkbg-auth-token';
- const base=pathname.startsWith('/lite')?'/lite/':'/';
  const params=new URLSearchParams(location.search);
  const allowedPanels=new Set(['account','team','inbox','plans','mst','feedback','pricing','profile']);
- const panel=allowedPanels.has(params.get('panel'))?params.get('panel'):'';
- const nextParams=new URLSearchParams();
- if(panel)nextParams.set('panel',panel);
- const requestedMst=params.get('mst');
- if(panel==='mst'&&/^(?:[0-9]{10}|[0-9]{12}|[0-9]{13})$/.test(requestedMst||''))nextParams.set('mst',requestedMst);
- const next=base+(nextParams.toString()?'?'+nextParams:'');
+ function workspacePath(requested){
+  let parsed;
+  try{parsed=new URL(requested,location.origin)}catch{return '/'}
+  if(parsed.origin!==location.origin||!['/','/lite','/lite/'].includes(parsed.pathname))return '/';
+  const nextParams=new URLSearchParams();
+  const panel=parsed.searchParams.get('panel');
+  if(allowedPanels.has(panel))nextParams.set('panel',panel);
+  const mst=parsed.searchParams.get('mst');
+  if(panel==='mst'&&/^(?:[0-9]{10}|[0-9]{12}|[0-9]{13})$/.test(mst||''))nextParams.set('mst',mst);
+  const base=parsed.pathname.startsWith('/lite')?'/lite/':'/';
+  return base+(nextParams.toString()?'?'+nextParams:'');
+ }
+ if(signin){
+  window.AutoTaxOpenWorkspace=user=>{
+   let destination=workspacePath(params.get('next')||'/');
+   if(user?.app_metadata?.autotax_force_password_change===true)destination='/?panel=account';
+   window.__autotaxSigninForwarding=true;
+   location.replace(destination);
+  };
+  const hash=new URLSearchParams(location.hash.slice(1));
+  const callback=['code','token_hash','access_token','refresh_token','error','error_code'];
+  if(params.has('type')||hash.has('type')||params.get('otp_reset')==='done'||params.get('reset')==='done'||
+     callback.some(key=>params.has(key)||hash.has(key)))return;
+  try{
+   if(params.get('manual')==='1'&&sessionStorage.getItem('autotax_auth_pause_restore_v1')==='1')return;
+   if(localStorage.getItem('autotax_web_logout_fence_v12415')==='1')return;
+   const cached=JSON.parse(localStorage.getItem(tokenKey));
+   // Navigation only. The workspace initializes the SDK and owns all session
+   // restoration; opening the sign-in URL never refreshes these credentials.
+   if(cached?.user?.id&&typeof cached.access_token==='string'&&cached.access_token&&
+      typeof cached.refresh_token==='string'&&cached.refresh_token)window.AutoTaxOpenWorkspace(cached.user);
+  }catch{}
+  return;
+ }
+ const next=workspacePath(location.href);
  const signIn=(manualMode=false)=>{
   if(window.__autotaxLoginRedirecting)return;
   window.__autotaxLoginRedirecting=true;

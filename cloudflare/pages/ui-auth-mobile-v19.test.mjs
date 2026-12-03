@@ -19,7 +19,8 @@ function authStartup({path='/',token='',gated=true}={}){
  const storage={getItem:k=>entries.get(k)||null};
  const timers=[],document={documentElement:{classList:{contains:k=>gated&&k==='autotax-auth-gated'}}};
  let redirected='';
- const location={pathname:path,search:'',hash:'',origin:'https://tracuuhoadon.top',replace:u=>redirected=u};
+ const origin='https://tracuuhoadon.top';
+ const location={pathname:path,search:'',hash:'',origin,href:origin+path,replace:u=>redirected=u};
  const context={document,location,window:{},localStorage:storage,
   URL,URLSearchParams,setTimeout:(fn,delay)=>timers.push({fn,delay})};
  vm.runInNewContext(auth,context);
@@ -104,7 +105,7 @@ test('Admin always uses dark palette and /hddt has no redundant top logo',()=>{
 });
 test('PWA cache version is current, old full-screen gate and old CSS removed',()=>{
  for(const sw of [read('sw.js'),read('lite/sw.js')]){
-  assert.match(sw,/auth-start-v19\.js\?v=20261203-auth-simple5/);
+  assert.match(sw,/auth-start-v19\.js\?v=20261203-auth-simple6/);
   assert.match(sw,/\/vendor\/supabase-js-2\.76\.1\/supabase\.js\?v=2\.76\.1/);
   assert.match(sw,/mobile-sidebar-start-v19/);
   assert.doesNotMatch(sw,/mobile-sidebar-lite-kind-v16\.css/);

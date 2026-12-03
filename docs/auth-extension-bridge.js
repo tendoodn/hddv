@@ -2,7 +2,7 @@
  * The Android WebView keeps its own isolated app data (never bridged). */
 (()=>{
 'use strict';
-if(window.__AutoTaxExtensionAuthBridge)return;
+if(window.__AutoTaxExtensionAuthBridge||window.__autotaxSigninForwarding)return;
 window.__AutoTaxExtensionAuthBridge=true;
 const CONTRACT=window.AutoTaxContract;
 const BASE=CONTRACT?.supabase?.url||'https://lggtdlxztweyyzdcjkbg.supabase.co';

@@ -1,6 +1,7 @@
 /* AutoTax /signin route — same Supabase production as Web/Lite.
  * Dedicated authentication only: never handles invoice data or PDFs. */
 (()=>{'use strict';
+ if(window.__autotaxSigninForwarding)return;
  const $=id=>document.getElementById(id);
  // Native password reveal controls for login, signup, confirmation and recovery.
  document.addEventListener('click',event=>{
@@ -34,7 +35,7 @@
  let pauseRestore=new URLSearchParams(location.search).get('otp_reset')==='done';
  try{
   const pauseKey='autotax_auth_pause_restore_v1';
-  pauseRestore||=sessionStorage.getItem(pauseKey)==='1';
+  pauseRestore||=new URLSearchParams(location.search).get('manual')==='1'&&sessionStorage.getItem(pauseKey)==='1';
   sessionStorage.removeItem(pauseKey);
  }catch{}
  let passwordRecovery=recovery,loginPending=false,signupPending=false,resetTimeout=null,loginGeneration=0;
@@ -139,28 +140,7 @@
   return window.AutoTaxFreshLogin.begin();
  }
  function proceed(user=null){
-  const requested=new URLSearchParams(location.search).get('next')||'/';
-  let destination='/';
-  // Only the main Web/Lite pages are destinations; never redirect to arbitrary
-  // URLs or resurrect the retired /user route.
-  try{
-   const parsed=new URL(requested,location.origin);
-   if(parsed.origin===location.origin&&['/','/lite/','/lite'].includes(parsed.pathname)){
-    const root=parsed.pathname.startsWith('/lite')?'/lite/':'/';
-    const qs=new URLSearchParams();
-    const p=parsed.searchParams.get('panel');
-    if(['account','team','inbox','plans','mst','feedback','pricing','profile'].includes(p))
-     qs.set('panel',p);
-    const mst=parsed.searchParams.get('mst');
-    if(p==='mst'&&/^(?:[0-9]{10}|[0-9]{12}|[0-9]{13})$/.test(mst||''))qs.set('mst',mst);
-    destination=root+(qs.toString()?'?'+qs:'');
-   }
-  }catch{}
-  // Temporary-password sessions open account settings immediately for the
-  // mandatory change-password dialog already implemented by customer.js.
-  if(user?.app_metadata?.autotax_force_password_change===true)
-   destination='/?panel=account';
-  location.replace(destination);
+  window.AutoTaxOpenWorkspace(user);
  }
  function openOtp(email,type){
   clearOtp();

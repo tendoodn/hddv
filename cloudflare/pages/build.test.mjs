@@ -46,9 +46,11 @@ test('single QR popup and mobile edge chevron are the only active controls',()=>
 
 test('mandatory password flow and QR fallback use current canonical modules',()=>{
  const auth=read('signin/signin-auth-v1.js');
+ const authEntry=read('auth-start-v19.js');
  const customer=read('customer.js');
  const contrast=read('web/account-contrast-r31.css');
- assert.match(auth,/destination='\/\?panel=account'/);
+ assert.match(authEntry,/destination='\/\?panel=account'/);
+ assert.match(auth,/AutoTaxOpenWorkspace\(user\)/);
  assert.match(auth,/proceed\(session\.user\)/);
  assert.match(customer,/password\.length<10\|\|password\.length>128/);
  assert.match(customer,/function qrFallbackLink\(/);
@@ -633,7 +635,7 @@ test('R120b monthly Free quota filters server results and revalidates cached row
 
 test('OTP signup/recovery use the existing Auth provider and versioned asset',()=>{
  const auth=read('signin/signin-auth-v1.js'), page=read('xac-nhan/index.html');
- assert.match(read('signin/index.html'),/\/signin\/signin-auth-v1\.js\?v=20261203-auth-simple5/);
+ assert.match(read('signin/index.html'),/\/signin\/signin-auth-v1\.js\?v=20261203-auth-simple6/);
  assert.match(auth,/openOtp\(email,'email'\)/);
  assert.match(auth,/openOtp\(email,'recovery'\)/);
  assert.match(page,/auth\.verifyOtp\(/);

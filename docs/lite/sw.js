@@ -5,7 +5,7 @@ const STATIC_CACHE='autotax-lite-static-v301-pdfnotice2';
 const STATIC_ASSETS=['/auth-extension-bridge.js?v=20261129-session-fast','/web/interactive-hover-v1.css?v=20261129-date-label','/web/workspace-theme-v1.css?v=20261129-pager-hover','/web/query-controls-v1.css?v=20261129-excel46','/profile-credential.js?v=20261126-r131','/web/cta-led-mobile-r25.css?v=20261123-clean-r33','/web/mobile-display-r25.js?v=20261123-r25','/assets/content-protection-v1.js?v=20261125-r119a','/web/manual-xml-repair-v1.js?v=20261128-qa13-enrich','/web/web.js?v=20261129-excel46','/web/pdf-stack-v1.js?v=20261201-pdfnotice2','/web/ux-fixes-v132.css?v=20261124-query-clean-v2','/web/account-contrast-r31.css?v=20261124-chat-r97','/web/autotax-splash-r41.css?v=20261123-r41','/web/autotax-splash-r41.js?v=20261123-r41','/assets/autotax-logo-supplied-dark-v4.svg?v=20261121v4','/web/pdf-viewer-center-r45.css?v=20261124-filters-r104','/web/sidebar-avatar-v24.css?v=20261128-sidebar-edge-fix','/web/sidebar-avatar-v24.js?v=20261128-qa11-settings','/app-runtime-v123.js?v=20261128-r138c',
  '/web/liquid-glass-v17.css?v=20261121-glass-login-v17',
  '/web/auth-glass-contrast-v18.css?v=20261124-ledger-v3',
- '/auth-start-v19.js?v=20261129-session-fast',
+ '/auth-start-v19.js?v=20261203-auth-no-overlay',
  '/lite/manifest.webmanifest?v=20261123-splash-r41',
  '/pwa-install-v120.js?v=20261129-pwa-resume',
  '/icons/pwa-icon-192-v17.png',
@@ -14,7 +14,7 @@ const STATIC_ASSETS=['/auth-extension-bridge.js?v=20261129-session-fast','/web/i
  '/web/web.css?v=20261130-mst-ui1','/web/premium-workspace-v2.css?v=20261125-r124',
  '/lite/lite.css?v=20261124-r117b',
  '/account-flow.js?v=20261125-r125',
- '/web/account-modal.js?v=20261129-session-fast',
+ '/web/account-modal.js?v=20261203-auth-no-overlay',
 
 
  '/web/hddt-api.js?v=20261129-pdf-receipt1',

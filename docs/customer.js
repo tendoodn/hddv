@@ -190,23 +190,17 @@ async function refresh(){
   const {data:{session}}=await client.auth.getSession();
   const signedIn=!!session;
   if(signedIn&&session.user?.email){try{localStorage.setItem('autotax_recent_email',session.user.email)}catch{}}
-  // Start entitlement lookup while Supabase verifies the user identity.
-  // Nothing protected is rendered until getUser() has verified the session.
-  const entitlementPending=signedIn?
-   rpc("autotax_my_entitlements_v118").then(data=>({data}),error=>({error})):
-   Promise.resolve(null);
-  let {data:userResult,error:userError}=signedIn?
-   await client.auth.getUser():{data:{user:null},error:null};
-  if(userError&&isAuthSessionError(userError)){
-   // Recover once if the token changed while the account page was opening.
-   const renewed=await client.auth.refreshSession();
-   if(!renewed.error&&renewed.data?.session)
-    ({data:userResult,error:userError}=await client.auth.getUser());
-  }
-  if(userError)throw userError;
   if(!signedIn){location.replace('/');return;}
+  // Validate the captured credential without letting an old 403 delete a
+  // newer session shared with the workspace. This read does not force refresh.
+  const {data:userResult,error:userError}=await window.AutoTaxFreshLogin.verify(session);
+  const current=await client.auth.getSession();
+  if(current.error)throw current.error;
+  if(current.data.session?.access_token!==session.access_token)return;
+  if(userError)throw userError;
   if(!userResult?.user)throw Error('Chưa xác minh được tài khoản. Vui lòng thử lại.');
   if(userResult.user.id!==session.user.id)throw Error('Tài khoản đã thay đổi trong lúc đồng bộ. Vui lòng tải lại thông tin.');
+  const entitlementPending=rpc("autotax_my_entitlements_v118").then(data=>({data}),error=>({error}));
   const forceChange=!!(userResult?.user||session?.user)?.app_metadata?.autotax_force_password_change;
   $('dashboard').classList.toggle('autotax-force-password',forceChange);
   preparePackageView(session.user.id);
@@ -228,6 +222,9 @@ async function refresh(){
   // switch in addon_usage_modes. Calling set_usage_mode and re-fetching here
   // added two sequential network round trips on EVERY login or account refresh.
   const entitlement=await entitlementPending;
+  const latest=await client.auth.getSession();
+  if(latest.error)throw latest.error;
+  if(latest.data.session?.user?.id!==session.user.id)return;
   if(entitlement?.error)throw entitlement.error;
   const license=entitlement.data;
   const modeChoice=accountFlow.quotaModes(license);
@@ -848,7 +845,23 @@ async function action(id,fn){
  finally{button.disabled=false}
 }
 // The customer portal does not accept credentials. Sign in/up/reset on / only.
-$("logoutBtn").addEventListener("click",()=>action("logoutBtn",async()=>{closePayment();await Promise.resolve(window.AutoTaxAuthBridgeExplicitLogout?.()).catch(()=>false);await client.auth.signOut({scope:'local'}).catch(()=>null);location.replace('/')}));
+$("logoutBtn").addEventListener("click",()=>action("logoutBtn",async()=>{
+ closePayment();
+ let workspace=null;
+ try{
+  if(window.parent!==window&&window.parent.AutoTaxSignOut)workspace=window.parent;
+ }catch{}
+ try{
+  // The Add-on content script runs only in the top-level Web page.
+  if(workspace)await workspace.AutoTaxSignOut();
+  else if(window.AutoTaxSignOut)await window.AutoTaxSignOut();
+  else await client.auth.signOut({scope:'local'});
+ }finally{
+  try{if(workspace?.AutoTaxWorkspaceSignIn){workspace.AutoTaxWorkspaceSignIn(true);return}}
+  catch{}
+  location.replace('/signin/?manual=1');
+ }
+}));
 
 $("passwordOpenBtn").addEventListener("click",()=>{
  $("passwordPanel").hidden=false;
@@ -997,9 +1010,7 @@ client.auth.onAuthStateChange((event,session)=>{
    state=null;lastQuotaSnapshot='';packageRenderKey='';cloudOfferKey='';cloudOfferExpiresAt=0;cloudOfferLoading=false;cloudOfferRequest++;cloudCatalogFlight=null;cloudCatalogFlightKey=null;
    preparePackageView('');
    $("dashboard").hidden=true;
-   const pending=$("accountSessionPending");
-   pending.textContent='Phiên đăng nhập đã kết thúc. Quay trở lại trang tra cứu để đăng nhập.';
-   pending.hidden=false;
+   $("accountSessionPending").hidden=true;
   });
  }else if(event==='SIGNED_IN'&&session?.user&&!state&&!checking){
   queueMicrotask(()=>{void refresh()});

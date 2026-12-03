@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="vi" class="at-liquid-glass-v17 autotax-auth-gated at-login-route at-signin-framed">
 <head>
-<script src="/auth-start-v19.js?v=20261203-auth-handoff2"></script>
+<script src="/auth-start-v19.js?v=20261203-auth-simple3"></script>
 <script src="/theme-browser-v13.js?v=20261121-manual-v15"></script>
 <script src="/mobile-rules-v126.js?v=20261121-v1301"></script>
 <script id="at-auth-private-destination-v8">
@@ -93,7 +93,6 @@
     <div class="autotax-login-actions-grid"><button id="webLoginSubmit" type="submit">Đăng nhập</button><button id="webLoginToSignup" type="button" class="outline">Tạo tài khoản</button><button id="webLoginToForgot" type="button" class="outline">Quên mật khẩu</button><a href="https://zalo.me/0393906086" target="_blank" rel="noopener noreferrer" class="at-login-support-link">Liên hệ hỗ trợ đặt lại mật khẩu</a></div>
     <button id="webLoginResend" type="button" class="outline" hidden style="margin-top:8px;width:100%">Gửi lại email xác minh</button>
     <div class="autotax-identity-hint at-login-legal-v17" role="note"><span class="at-login-legal-account">Tài khoản của <strong>AutoTax · tracuuhoadon.top</strong>.</span><div class="at-login-legal-row"><a href="/chinh-sach-bao-mat/">Chính sách bảo mật</a><button type="button" data-at-theme-toggle id="atSigninThemeToggle">Chế độ tối</button></div></div>
-    <button id="atSigninRecoverSession" type="button" data-at-reset-local-auth hidden>Đăng xuất phiên bị kẹt trên trình duyệt này</button>
    </form>
    <section id="webSignupDialog" class="at-auth-panel at-signup-dialog" aria-labelledby="webSignupTitle" hidden>
     <form id="webSignupForm">
@@ -138,12 +137,11 @@
 
 
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.76.1/dist/umd/supabase.js"></script>
-<script id="autotax-supabase-cdn-fallback">if(!window.supabase){document.write('<scr'+'ipt src="https://unpkg.com/@supabase/supabase-js@2.76.1/dist/umd/supabase.js"></scr'+'ipt>')}</script>
+<script src="/vendor/supabase-js-2.76.1/supabase.js?v=2.76.1"></script>
 <script src="/account-flow.js?v=20261107pass8"></script>
-<script src="/auth-extension-bridge.js?v=20261203-auth-handoff2"></script>
+<script src="/auth-extension-bridge.js?v=20261203-auth-simple3"></script>
 <script src="/mst-sync.js?v=20261129-session-fast"></script>
- <script src="/signin/signin-auth-v1.js?v=20261203-auth-handoff2"></script>
+ <script src="/signin/signin-auth-v1.js?v=20261203-auth-simple3"></script>
 <script src="/password-toggle.js?v=20261128-r138"></script>
 </body>
 </html>

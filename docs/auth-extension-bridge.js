@@ -14,7 +14,7 @@ const EXT_LOGOUT_SEEN=CONTRACT?.auth.logoutSeenKey||'autotax_ext_logout_seen_v12
 const WEB_LOGOUT_FENCE=CONTRACT?.auth.webLogoutFenceKey||'autotax_web_logout_fence_v12415';
 const client=window.AutoTaxSharedClient||(window.AutoTaxSharedClient=window.supabase?.createClient(BASE,KEY));
 if(!client)return;
-let applying=false,resolved=false,lastSent='',lastObservedToken='',stateQueue=Promise.resolve();
+let applying=false,resolved=false,extensionState=null,extensionAuthority=null,lastSent='',lastObservedToken='',stateQueue=Promise.resolve();
 let resolveReady;
 window.AutoTaxAuthBridgeReady=new Promise(resolve=>{resolveReady=resolve});
 const finish=()=>{if(resolved)return;resolved=true;resolveReady?.()};
@@ -23,6 +23,7 @@ const compact=s=>validSession(s)?{
  access_token:s.access_token,refresh_token:s.refresh_token,token_type:s.token_type||'bearer',
  expires_in:Number(s.expires_in||0)||undefined,expires_at:Number(s.expires_at||0)||undefined,user:s.user
 }:null;
+const sessionFingerprint=s=>JSON.stringify([s?.user?.id||'',s?.access_token||'',s?.refresh_token||'']);
 const webAt=()=>{try{return Number(localStorage.getItem(WEB_AT)||0)||0}catch{return 0}};
 const setWebAt=value=>{try{localStorage.setItem(WEB_AT,String(value))}catch{}};
 const seenExtensionLogout=()=>{try{return Number(localStorage.getItem(EXT_LOGOUT_SEEN)||0)||0}catch{return 0}};
@@ -38,8 +39,10 @@ const setLogoutFence=(on,at=0)=>{
 // grants can complete independently. Do not let an in-flight refresh write
 // or remove a credential that has changed while the request was outstanding.
 const ACTION_KEY='autotax_auth_action_v1';
+const LOGIN_AT='autotax_auth_explicit_login_at_v1';
 const action=()=>{try{return localStorage.getItem(ACTION_KEY)||''}catch{return ''}};
 const noteAction=()=>{try{localStorage.setItem(ACTION_KEY,crypto.randomUUID())}catch{}};
+const lastLoginAt=()=>{try{return Number(localStorage.getItem(LOGIN_AT))||0}catch{return 0}};
 const readSession=async()=>{
  try{return JSON.parse(await client.auth.storage.getItem(client.auth.storageKey))}
  catch{return null}
@@ -95,53 +98,91 @@ window.AutoTaxFreshLogin=Object.freeze({
   });
  }
 });
+const post=(type,data={})=>window.postMessage({source:SOURCE,type,...data},location.origin);
+const validAuthority=value=>value?.version===1&&!value.invalid&&typeof value.epoch==='string'&&
+ value.epoch.length>0&&value.epoch.length<=160&&Number.isSafeInteger(value.revision)&&value.revision>0;
+function pushAccountAction(payload,ownerId){
+ const authority=extensionAuthority,logout=payload.explicitLogout===true;
+ const requestId=crypto.randomUUID();
+ const active=authority?.active===true;
+ if(active&&(!validAuthority(authority)||
+    (authority.state==='signed_in'&&authority.ownerId!==ownerId)||
+    (logout&&authority.state!=='signed_in')))return Promise.resolve(false);
+ if(!active&&extensionState?.session?.user?.id&&extensionState.session.user.id!==ownerId)return Promise.resolve(false);
+ const message={...payload,requestId};
+ if(active){
+  message.userId=ownerId;
+  message.p0={version:1,epoch:authority.epoch,baseRevision:authority.revision,actionId:requestId};
+ }
+ if(!logout||!extensionState){post('push',message);return Promise.resolve(false)}
+ return new Promise(resolve=>{
+  const done=ok=>{clearTimeout(timeout);window.removeEventListener('message',onReply);resolve(ok)};
+  const onReply=event=>{
+   if(event.source!==window||event.origin!==location.origin||event.data?.source!==EXT_SOURCE)return;
+   const reply=event.data;
+   if(active&&reply.type==='p0-ack'&&reply.actionId===requestId){
+    const result=reply.authority;
+    done(['applied','duplicate'].includes(reply.status)&&validAuthority(result)&&
+     result.state==='signed_out'&&result.epoch!==authority.epoch&&result.revision>authority.revision);
+   }
+   if(!active&&reply.type==='auth-ack'&&reply.requestId===requestId)done(reply.ok===true);
+  };
+  const timeout=setTimeout(()=>done(false),1800);
+  window.addEventListener('message',onReply);
+  post('push',message);
+ });
+}
 window.AutoTaxAuthBridgeExplicitLogin=session=>{
  if(!validSession(session))return;
  // The Web login form confirmed real credentials, not a focus/refresh event.
  noteAction();setLogoutFence(false);
  lastObservedToken=session.access_token;
- pushState('signed_in',session,Date.now(),true);
-};
-const post=(type,data={})=>window.postMessage({source:SOURCE,type,...data},location.origin);
-window.AutoTaxAuthBridgeExplicitLogout=()=>{
+ lastSent=sessionFingerprint(session);
  const at=Math.max(Date.now(),webAt()+1);
- noteAction();setLogoutFence(true,at);setWebAt(at);lastObservedToken='';
- const requestId=crypto.randomUUID();
- return new Promise(resolve=>{
-  let settled=false;
-  const finishAck=ok=>{if(settled)return;settled=true;clearTimeout(timeout);
-   window.removeEventListener('message',onReply);resolve(ok)};
-  const onReply=event=>{
-   if(event.source!==window||event.origin!==location.origin)return;
-   if(event.data?.source===EXT_SOURCE&&event.data?.type==='auth-ack'&&
-      event.data.requestId===requestId)finishAck(event.data.ok===true);
-  };
-  const timeout=setTimeout(()=>finishAck(false),1800);
-  window.addEventListener('message',onReply);
-  post('push',{state:'signed_out',session:null,syncedAt:at,
-   explicitLogout:true,requestId});
- });
+ setWebAt(at);
+ try{localStorage.setItem(LOGIN_AT,String(at))}catch{}
+ void pushAccountAction({state:'signed_in',session:compact(session),syncedAt:at,explicitLogin:true},session.user.id);
+};
+window.AutoTaxSignOut=async()=>{
+ const at=Math.max(Date.now(),webAt()+1,Number(extensionState?.syncedAt||0)+1);
+ noteAction();setLogoutFence(true,at);setWebAt(at);lastObservedToken='';lastSent='';
+ const epoch=action(),session=await readSession();
+ if(action()!==epoch)return;
+ const relay=session?.user?.id?pushAccountAction({state:'signed_out',session:null,
+  syncedAt:at,explicitLogout:true},session.user.id):Promise.resolve(false);
+ if(validSession(session)){
+  // Keep the scoped server revocation alive while the browser opens the form.
+  void fetch(new URL('/auth/v1/logout?scope=local',BASE),{
+   method:'POST',keepalive:true,credentials:'omit',
+   headers:{apikey:KEY,Authorization:'Bearer '+session.access_token}
+  }).then(response=>{
+   if(!response.ok&&![401,403,404].includes(response.status))console.warn('AutoTax logout HTTP',response.status);
+  }).catch(error=>console.warn('AutoTax logout:',error?.message||error));
+ }
+ await auth._removeSession();
+ await relay;
 };
 
-function pushState(state,session,syncedAt=Date.now(),explicitLogin=false,explicitLogout=false){
- if(state==='signed_in'&&logoutFenced()&&!explicitLogin)return;
+function pushState(state,session,syncedAt=Date.now()){
+ if(extensionAuthority?.active===true||logoutFenced())return;
  const at=Math.max(syncedAt,webAt()+1);
- const payload={state,session:state==='signed_in'?compact(session):null,syncedAt:at,
-  ...(explicitLogin?{explicitLogin:true}:{}),...(explicitLogout?{explicitLogout:true}:{})};
- const fp=JSON.stringify([payload.state,payload.session?.access_token||'',payload.session?.refresh_token||'',at,explicitLogin,explicitLogout]);
+ const payload={state,session:compact(session),syncedAt:at};
+ const fp=sessionFingerprint(payload.session);
  if(fp===lastSent)return;
  lastSent=fp;setWebAt(at);post('push',payload);
 }
-async function applyExtensionState(msg){
+async function applyExtensionState(msg,epoch){
+ if(action()!==epoch){finish();return}
  const extAt=Number(msg.syncedAt)||0;
- const {data:{session:current}}=await client.auth.getSession();
+ const current=await readSession();
  // Explicit user login takes precedence over an extension state arriving
  // during the password verification request.
- if(window.__autotaxLoginBusy){finish();return}
+ if(window.__autotaxLoginBusy||action()!==epoch){finish();return}
  // A click on Add-on "Đăng xuất" beats all old Web tokens and timestamps.
  // Apply it once, across every Web tab, even if webAt was artificially newer.
  const authoritativeLogout=msg.state==='signed_out'&&msg.explicitLogout===true&&
   ['extension','web'].includes(msg.authSource);
+ if(authoritativeLogout&&extAt<=lastLoginAt()){finish();return}
  if(authoritativeLogout&&(extAt>seenExtensionLogout()||(logoutFenced()&&!!current))){
   noteAction();setLogoutFence(true,extAt);
   setWebAt(Math.max(extAt,webAt()));
@@ -183,6 +224,7 @@ async function applyExtensionState(msg){
   setWebAt(Math.max(extAt,webAt()));
   finish();return;
  }
+ if(current&&sameTokens(current,msg.session)){finish();return}
  const at=webAt();
  if(extAt<=at){
   // Two-way last-action-wins: relay the more recent Web session to Add-on.
@@ -192,6 +234,7 @@ async function applyExtensionState(msg){
  }
  if(msg.state==='signed_in'&&validSession(msg.session)){
   if(logoutFenced()){finish();return}
+  if(msg.authority?.active&&current){finish();return}
   // Ignore an identical token; avoid repeated SIGNED_IN events and refresh loops.
   if(!current||current.user.id!==msg.session.user.id){
    if(extAt<=webAt()){finish();return}
@@ -262,15 +305,21 @@ window.addEventListener('message',event=>{
  if(event.source!==window||event.origin!==location.origin)return;
  const msg=event.data;
  if(!msg||msg.source!==EXT_SOURCE)return;
+ if(msg.type==='p0-authority'){extensionAuthority=msg.authority;return}
  if(msg.type==='mst-state'){void receiveMstState(msg).catch(()=>{});return}
  if(msg.type!=='state')return;
- stateQueue=stateQueue.then(()=>applyExtensionState(msg)).catch(error=>{
+ extensionState=msg;
+ extensionAuthority=msg.authority||null;
+ const epoch=action();
+ stateQueue=stateQueue.then(()=>applyExtensionState(msg,epoch)).catch(error=>{
   console.warn('AutoTax: chưa đồng bộ được phiên từ Add-on:',error?.message||error);
   finish();
  });
 });
 client.auth.onAuthStateChange((event,session)=>{
+ const epoch=action();
  setTimeout(()=>{
+  if(action()!==epoch)return;
   if(event==='INITIAL_SESSION'){lastObservedToken=session?.access_token||'';return}
   if(applying)return;
   if(['SIGNED_IN','TOKEN_REFRESHED','USER_UPDATED'].includes(event)&&session){
@@ -282,9 +331,7 @@ client.auth.onAuthStateChange((event,session)=>{
    pushState('signed_in',session);
   }else if(event==='SIGNED_OUT'){
    lastObservedToken='';
-   // A failed refresh can also emit SIGNED_OUT. Only manual Web logout
-   // propagates the durable sign-out fence to Add-on and other tabs.
-   if(logoutFenced())pushState('signed_out',null,Date.now(),false,true);
+   // Explicit logout was already sent with its original action timestamp.
   }
  });
 });

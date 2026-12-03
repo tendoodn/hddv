@@ -14,20 +14,16 @@ const auth=read('auth-start-v19.js'),mobile=read('mobile-sidebar-start-v19.js');
 const css=read('web/auth-glass-contrast-v18.css');
 const theme=read('admin/admin-theme-v11.css'),admin=read('admin/index.html'),hddt=read('hddt/index.html');
 
-function authStartup({path='/',token='',grace=0,manual=false}={}){
+function authStartup({path='/',token='',gated=true}={}){
  const entries=new Map();if(token)entries.set('sb-lggtdlxztweyyzdcjkbg-auth-token',token);
- if(grace)entries.set('autotax_auth_login_grace_v19',String(grace));
- const storage={getItem:k=>entries.get(k)||null,setItem:(k,v)=>entries.set(k,v),removeItem:k=>entries.delete(k)};
- const timers=[],links={},rootElement={classList:{contains:k=>k==='autotax-auth-gated'}};
- const elements={atSigninRecoverSession:{hidden:true}};
- const document={documentElement:rootElement,readyState:'complete',addEventListener:(k,fn)=>{links[k]=fn},
- getElementById:k=>elements[k]};
+ const storage={getItem:k=>entries.get(k)||null};
+ const timers=[],document={documentElement:{classList:{contains:k=>gated&&k==='autotax-auth-gated'}}};
  let redirected='';
- const location={pathname:path,search:manual?'?manual=1':'',origin:'https://tracuuhoadon.top',replace:u=>redirected=u};
- const context={document,location,window:{confirm:()=>true,addEventListener:()=>{}},localStorage:storage,
-  sessionStorage:storage,URL,URLSearchParams,Date,MutationObserver:class{observe(){}},setTimeout:(fn,delay)=>timers.push({fn,delay})};
+ const location={pathname:path,search:'',hash:'',origin:'https://tracuuhoadon.top',replace:u=>redirected=u};
+ const context={document,location,window:{},localStorage:storage,
+  URL,URLSearchParams,setTimeout:(fn,delay)=>timers.push({fn,delay})};
  vm.runInNewContext(auth,context);
- return {entries,timers,links,elements,get redirected(){return redirected}};
+ return {entries,timers,get redirected(){return redirected}};
 }
 test('guest without cached session goes straight to sign-in, no full-page gate',()=>{
  const e=authStartup();
@@ -41,23 +37,25 @@ test('guest without cached session goes straight to sign-in, no full-page gate',
 test('cached session still requires real Supabase confirmation',()=>{
  const e=authStartup({token:'unverified-token'});
  assert.equal(e.redirected,'');
- assert.equal(e.timers.length,0);
- assert.equal(e.redirected,'');
+ assert.equal(e.timers.length,1);
+ assert.equal(e.timers[0].delay,8000);
  assert.match(root,/web\/account-modal\.js/);
 });
-test('fresh login gets extra time rather than an immediate redirect loop',()=>{
- const e=authStartup({token:'new-session',grace:Date.now()});
+test('successful workspace restore is not redirected by the deadline',()=>{
+ const e=authStartup({token:'new-session',gated:false});
+ e.timers[0].fn();
  assert.equal(e.redirected,'');
- assert.match(read('signin/signin-auth-v1.js'),/autotax_auth_login_grace_v19/);
 });
-test('session reset only happens after explicit confirmation and preserves invoice cache',()=>{
- const e=authStartup({path:'/signin/',manual:true,token:'old'});
+test('a stalled Lite page returns to the usual form and preserves data',()=>{
+ const e=authStartup({path:'/lite/',token:'old'});
  e.entries.set('autotax_invoice_cache','keep');
- assert.equal(e.elements.atSigninRecoverSession.hidden,false);
- e.links.click({target:{closest:()=>({})},preventDefault:()=>{}});
- assert.equal(e.entries.has('sb-lggtdlxztweyyzdcjkbg-auth-token'),false);
+ e.timers[0].fn();
+ assert.equal(e.redirected,'/signin/?next=%2Flite%2F&manual=1');
+ assert.equal(e.entries.get('sb-lggtdlxztweyyzdcjkbg-auth-token'),'old');
  assert.equal(e.entries.get('autotax_invoice_cache'),'keep');
- assert.equal(e.entries.get('autotax_web_logout_fence_v12415'),'1');
+ for(const route of [root,lite,login,read('login/index.html')]){
+  assert.doesNotMatch(route,/at-workspace-signin-link|atSigninRecoverSession/);
+ }
 });
 test('Web and Lite both initialize the mobile menu immediately after the trigger',()=>{
  for(const html of [root,lite]){
@@ -106,8 +104,8 @@ test('Admin always uses dark palette and /hddt has no redundant top logo',()=>{
 });
 test('PWA cache version is current, old full-screen gate and old CSS removed',()=>{
  for(const sw of [read('sw.js'),read('lite/sw.js')]){
-  assert.match(sw,/authmobile19/);
-  assert.match(sw,/auth-start-v19/);
+  assert.match(sw,/auth-start-v19\.js\?v=20261203-auth-simple3/);
+  assert.match(sw,/\/vendor\/supabase-js-2\.76\.1\/supabase\.js\?v=2\.76\.1/);
   assert.match(sw,/mobile-sidebar-start-v19/);
   assert.doesNotMatch(sw,/mobile-sidebar-lite-kind-v16\.css/);
  }

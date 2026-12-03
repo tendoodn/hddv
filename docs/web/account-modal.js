@@ -16,35 +16,24 @@ const allowedEmail=v=>/^[^@\s]+@(gmail\.com)$/i.test(v);
 let account=null,recovery=false,resetCloseTimer=null,avatar=defaultAvatar();
 let loginSubmitting=false,logoutSubmitting=false;
 let restoreFlight=null;
-function redirectToSignin(manual=false,reason=''){
+function redirectToSignin(manual=false){
  if(account||logoutSubmitting||loginSubmitting||window.__autotaxLoginRedirecting)return;
- window.__autotaxLoginRedirecting=true;
- const next=location.pathname.startsWith('/lite')?'/lite/':'/';
- const params=new URLSearchParams({next});
- if(new URLSearchParams(location.search).get('type')==='recovery')params.set('type','recovery');
- if(manual)params.set('manual','1');
- if(reason)params.set('auth',reason);
- location.replace('/signin/?'+params+location.hash);
+ window.AutoTaxWorkspaceSignIn(manual);
 }
 function restoreSession(){
  if(restoreFlight)return restoreFlight;
  if(logoutSubmitting||loginSubmitting||window.__autotaxLoginRedirecting)return Promise.resolve();
- // Local Web authentication does not depend on an installed Add-on.
- let deadline;
- const timeout=new Promise(resolve=>{deadline=setTimeout(()=>resolve({error:true}),8000)});
- restoreFlight=Promise.race([client.auth.getSession(),timeout]).then(({data,error})=>{
+ restoreFlight=client.auth.getSession().then(({data,error})=>{
   if(logoutSubmitting||loginSubmitting)return;
-  if(error){redirectToSignin(true,'unavailable');return;}
+  if(error){redirectToSignin(true);return;}
   if(data?.session?.user?.id){
    if(account&&account.id!==data.session.user.id)return;
    sync(data.session.user);
    if(window.__autotaxRecoveryFromUrl){recovery=true;$('webNewPasswordTitle').textContent='Đặt mật khẩu mới';if(!$('webNewPasswordDialog').open)open('webNewPasswordDialog');}
    return;
   }
-  let recent=false;
-  try{const age=Date.now()-Number(sessionStorage.getItem('autotax_auth_login_grace_v19')||0);recent=age>=0&&age<15000}catch{}
-  redirectToSignin(recent||navigator.onLine===false,recent?'interrupted':'');
- }).catch(()=>redirectToSignin(true,'unavailable')).finally(()=>{clearTimeout(deadline);restoreFlight=null});
+  redirectToSignin(true);
+ }).catch(()=>redirectToSignin(true)).finally(()=>{restoreFlight=null});
  return restoreFlight;
 }
 window.addEventListener('online',()=>{if(!account)void restoreSession()});
@@ -299,17 +288,6 @@ $('webProfileForm').addEventListener('submit',async e=>{
  }catch(error){message('webProfileStatus',accountFlow.message(error),true)}
  finally{btn.disabled=false}
 });
-function clearAutoTaxLocalSession(){
- const prefixes=['sb-lggtdlxztweyyzdcjkbg-auth-token','supabase.auth.token'];
- for(const store of [localStorage,sessionStorage]){
-  try{
-   for(let i=store.length-1;i>=0;i--){
-    const key=store.key(i)||'';
-    if(prefixes.some(prefix=>key===prefix||key.startsWith(prefix+'-')))store.removeItem(key);
-   }
-  }catch{}
- }
-}
 async function logout(){
  closeAll();
  if(logoutSubmitting)return;
@@ -317,16 +295,10 @@ async function logout(){
  account=null;update();
  message('webAccountNotice');
  try{
-  // Local sign-out is enough for this browser and must still work when the JWT
-  // or refresh token has already expired.
-  await Promise.resolve(window.AutoTaxAuthBridgeExplicitLogout?.()).catch(()=>false);
-  await client.auth.signOut({scope:'local'}).catch(()=>null);
+  if(window.AutoTaxSignOut)await window.AutoTaxSignOut();
+  else await client.auth.signOut({scope:'local'});
  }finally{
-  clearAutoTaxLocalSession();
-  logoutSubmitting=false;
-  // Recreate the Supabase client from a clean browser session so a stale
-  // in-memory token cannot re-authenticate the page after logout.
-  window.location.replace('/signin/');
+  window.AutoTaxWorkspaceSignIn(true);
  }
 }
 $('webNewPasswordForm').addEventListener('submit',async e=>{

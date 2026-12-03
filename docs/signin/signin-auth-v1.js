@@ -29,7 +29,7 @@
  const allowedEmail=v=>/^[^@\s]+@(gmail\.com)$/i.test(v);
  const redirectTo=location.origin+'/signin/';
  const recovery=location.hash.includes('type=recovery')||new URLSearchParams(location.search).get('type')==='recovery';
- const manualRecovery=new URLSearchParams(location.search).get('manual')==='1'||new URLSearchParams(location.search).get('otp_reset')==='done'||new URLSearchParams(location.search).get('reset')==='done';
+ const manualSignin=new URLSearchParams(location.search).get('manual')==='1'||new URLSearchParams(location.search).get('otp_reset')==='done';
  let passwordRecovery=recovery,loginPending=false,signupPending=false,resetTimeout=null,loginGeneration=0;
  let activeScreen='webLoginForm';
  let otpEmail='',otpType='',otpSentAt=0,otpBusy=false,otpRecoveryClient=null,otpRecoveryVerified=false,otpRequestPending=false;
@@ -54,8 +54,6 @@
  }
  setInterval(()=>{if(activeScreen==='webResetSentDialog')otpCooldown()},1000);
  function errorText(err){
-  const code=sessionRejectionCode(err);
-  if(code)return 'Máy chủ đã từ chối phiên AutoTax. Vui lòng thử lại sau. Mã: '+code;
   return authFlow.message(err);
  }
  function message(id,value='',error=false){
@@ -133,10 +131,7 @@
   if(!window.AutoTaxFreshLogin)throw Error('Chưa tải được bộ đăng nhập AutoTax. Vui lòng tải lại trang.');
   return window.AutoTaxFreshLogin.begin();
  }
- const sessionRejectionCode=e=>e?.name==='AuthSessionMissingError'?'session_not_found':
-  ['session_not_found','refresh_token_not_found','refresh_token_already_used'].includes(e?.code)?e.code:'';
  function proceed(user=null){
-  try{sessionStorage.setItem('autotax_auth_login_grace_v19',String(Date.now()))}catch{}
   const requested=new URLSearchParams(location.search).get('next')||'/';
   let destination='/';
   // Only the main Web/Lite pages are destinations; never redirect to arbitrary
@@ -214,7 +209,6 @@
  function displaySession(user){
   if(!user?.id)return false;
   if(passwordRecovery){resetView();return true}
-  if(manualRecovery){if(new URLSearchParams(location.search).get('otp_reset')!=='done')message('webLoginStatus','Phiên đăng nhập cũ vẫn được lưu. Bạn có thể đăng nhập lại hoặc chọn Đăng xuất phiên bị kẹt bên dưới.');return true}
   proceed(user);return true;
  }
  document.querySelectorAll('[data-auth-back]').forEach(btn=>btn.addEventListener('click',()=>{
@@ -243,9 +237,9 @@
   event.preventDefault();
   if(loginPending||otpRequestPending||otpBusy)return;loginPending=true;loginGeneration++;window.__autotaxLoginBusy=true;
   const name=$('webLoginEmail').value.trim().toLowerCase(),pass=$('webLoginPassword').value;
-  const btn=$('webLoginSubmit'),old=btn.textContent;
-  btn.disabled=true;btn.textContent='Đang đăng nhập…';
-  message('webLoginStatus','Đang xác thực tài khoản…');$('webLoginRecoveryActions').hidden=true;
+  const btn=$('webLoginSubmit');
+  btn.disabled=true;
+  message('webLoginStatus');$('webLoginRecoveryActions').hidden=true;
   try{
    const ticket=await beginFreshLogin();
    const login=name.includes('@')?await ticket.client.auth.signInWithPassword({email:name,password:pass}):
@@ -273,7 +267,7 @@
    const detail=errorText(e);
    message('webLoginStatus',detail,true);
    $('webLoginRecoveryActions').hidden=!/chưa được xác minh/i.test(detail);
-  }finally{loginPending=false;window.__autotaxLoginBusy=false;btn.disabled=false;btn.textContent=old}
+  }finally{loginPending=false;window.__autotaxLoginBusy=false;btn.disabled=false}
  });
  $('webSignupForm')?.addEventListener('submit',async event=>{
   event.preventDefault();
@@ -359,13 +353,10 @@
   });
  });
  loginView();
- const handoffReason=new URLSearchParams(location.search).get('auth');
- if(handoffReason==='interrupted')message('webLoginStatus','Trang tra cứu chưa nhận được phiên đăng nhập. Vui lòng đăng nhập lại.',true);
- if(handoffReason==='unavailable')message('webLoginStatus','Kết nối xác thực chưa phản hồi. Bạn vẫn có thể đăng nhập từ trang này.',true);
  if(new URLSearchParams(location.search).get('otp_reset')==='done')message('webLoginStatus','Đã đổi mật khẩu. Vui lòng đăng nhập bằng mật khẩu mới.');
  let restoreFlight=null;
  function mayRestore(generation){
-  return generation===loginGeneration&&!loginPending&&!signupPending&&!otpBusy&&!otpEmail&&!otpRequestPending&&!passwordRecovery&&!manualRecovery;
+  return generation===loginGeneration&&!loginPending&&!signupPending&&!otpBusy&&!otpEmail&&!otpRequestPending&&!passwordRecovery&&!manualSignin;
  }
  function restoreSavedSession(){
   if(restoreFlight||!mayRestore(loginGeneration))return;

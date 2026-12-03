@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="vi" class="at-liquid-glass-v17 autotax-auth-gated at-workspace-route at-lite-workspace-theme">
 <head>
-<script src="/auth-start-v19.js?v=20261203-auth-handoff2"></script>
+<script src="/auth-start-v19.js?v=20261203-auth-simple3"></script>
 <script src="/theme-browser-v13.js?v=20261124-inbox-r95"></script>
 <script src="/autotax-contract.js?v=1.3.0.1"></script>
 <meta name="application-version" content="1.3.0.1">
@@ -29,7 +29,6 @@
 })();
 </script>
 <style id="autotax-lite-standalone-zoom-style">html.autotax-lite-no-pinch,html.autotax-lite-no-pinch body{touch-action:pan-x pan-y;-webkit-text-size-adjust:99%!important;text-size-adjust:99%!important}html.autotax-lite-no-pinch #liteHome{display:inline-flex!important}
-.at-workspace-signin-link{display:none}html.autotax-auth-gated .at-workspace-signin-link{display:block;width:max-content;margin:24px auto;padding:12px;color:var(--at-ink,#19232d)}
 </style>
 <meta name="theme-color" content="#09090b">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -320,7 +319,6 @@ body .topbar a.logo>span,body header a.brand>span{font-size:12px!important;line-
 <link rel="stylesheet" href="/web/interactive-hover-v1.css?v=20261129-date-label">
 </head>
 <body class="at-lite-page at-autotax-hover">
-<a class="at-workspace-signin-link" href="/signin/?manual=1&amp;next=%2Flite%2F">Đăng nhập AutoTax</a>
 <div id="atLiquidGlass" aria-hidden="true"></div>
 
 <style>
@@ -779,11 +777,10 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
  </form>
 </dialog>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.76.1/dist/umd/supabase.js"></script>
-<script id="autotax-supabase-cdn-fallback">if(!window.supabase){document.write('<scr'+'ipt src="https://unpkg.com/@supabase/supabase-js@2.76.1/dist/umd/supabase.js"></scr'+'ipt>')}</script>
-<script src="../auth-extension-bridge.js?v=20261203-auth-handoff2"></script>
+<script src="/vendor/supabase-js-2.76.1/supabase.js?v=2.76.1"></script>
+<script src="../auth-extension-bridge.js?v=20261203-auth-simple3"></script>
 <script src="../account-flow.js?v=20261125-r125"></script>
-<script src="../web/account-modal.js?v=20261203-auth-handoff2"></script>
+<script src="../web/account-modal.js?v=20261203-auth-simple3"></script>
 <script src="../web/zip.js?v=20261118zip12"></script>
 
 

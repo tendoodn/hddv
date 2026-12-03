@@ -3,6 +3,10 @@
  * Early head script, zero network requests, no application data deletion. */
 (()=>{'use strict';
  const pathname=location.pathname;
+ if(/^\/login\/?$/.test(pathname)){
+  location.replace('/signin/'+location.search+location.hash);
+  return;
+ }
  const workspace=pathname==='/'||/^\/lite\/?$/.test(pathname);
  if(!workspace)return;
  const tokenKey='sb-lggtdlxztweyyzdcjkbg-auth-token';
@@ -20,7 +24,10 @@
   window.__autotaxLoginRedirecting=true;
   const target=new URL('/signin/',location.origin);
   target.searchParams.set('next',next);
-  if(manualMode)target.searchParams.set('manual','1');
+  if(manualMode){
+   try{sessionStorage.setItem('autotax_auth_pause_restore_v1','1')}catch{}
+   target.searchParams.set('manual','1');
+  }
   if(params.get('type')==='recovery')target.searchParams.set('type','recovery');
   location.replace(target.pathname+target.search+(location.hash.includes('type=recovery')?location.hash:''));
  };

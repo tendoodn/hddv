@@ -104,7 +104,7 @@ test('Admin always uses dark palette and /hddt has no redundant top logo',()=>{
 });
 test('PWA cache version is current, old full-screen gate and old CSS removed',()=>{
  for(const sw of [read('sw.js'),read('lite/sw.js')]){
-  assert.match(sw,/auth-start-v19\.js\?v=20261203-auth-simple3/);
+  assert.match(sw,/auth-start-v19\.js\?v=20261203-auth-simple4/);
   assert.match(sw,/\/vendor\/supabase-js-2\.76\.1\/supabase\.js\?v=2\.76\.1/);
   assert.match(sw,/mobile-sidebar-start-v19/);
   assert.doesNotMatch(sw,/mobile-sidebar-lite-kind-v16\.css/);

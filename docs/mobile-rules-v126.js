@@ -9,7 +9,8 @@
  // Respect "Desktop site" on mobile browsers: Android Chromium exposes
  // userAgentData.mobile=false; iPad desktop mode drops the Mobile token.
  const uaDataMobile=navigator.userAgentData?.mobile;
- const desktopRequested=touch>0&&!mobileToken&&(
+ const installed=window.matchMedia?.('(display-mode: standalone)').matches||navigator.standalone===true;
+ const desktopRequested=!installed&&touch>0&&!mobileToken&&(
   uaDataMobile===false||ipadLike||
   !/Android|iPhone|iPad|iPod|Mobile|Tablet|Silk|Kindle/i.test(ua)
  );

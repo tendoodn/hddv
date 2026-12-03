@@ -12,7 +12,18 @@ const EXT_SOURCE=CONTRACT?.auth.addonSource||'autotax-extension-auth-v1';
 const WEB_AT=CONTRACT?.auth.webAtKey||'autotax_auth_web_sync_at_v1';
 const EXT_LOGOUT_SEEN=CONTRACT?.auth.logoutSeenKey||'autotax_ext_logout_seen_v12415';
 const WEB_LOGOUT_FENCE=CONTRACT?.auth.webLogoutFenceKey||'autotax_web_logout_fence_v12415';
-const client=window.AutoTaxSharedClient||(window.AutoTaxSharedClient=window.supabase?.createClient(BASE,KEY));
+async function authFetch(input,options={}){
+ const url=new URL(typeof input==='string'||input instanceof URL?input:input.url,BASE);
+ if(url.origin!==BASE||url.pathname!=='/auth/v1/user'||(options.method||input?.method||'GET')!=='GET')return fetch(input,options);
+ const controller=new AbortController();
+ const external=options.signal;
+ const abort=()=>controller.abort();
+ if(external?.aborted)abort();else external?.addEventListener('abort',abort,{once:true});
+ const timeout=setTimeout(abort,8000);
+ try{return await fetch(input,{...options,signal:controller.signal})}
+ finally{clearTimeout(timeout);external?.removeEventListener('abort',abort)}
+}
+const client=window.AutoTaxSharedClient||(window.AutoTaxSharedClient=window.supabase?.createClient(BASE,KEY,{global:{fetch:authFetch}}));
 if(!client)return;
 let applying=false,resolved=false,extensionState=null,extensionAuthority=null,lastSent='',lastObservedToken='',stateQueue=Promise.resolve();
 let resolveReady;
@@ -72,8 +83,10 @@ if(typeof auth._callRefreshToken==='function'&&typeof auth._refreshAccessToken==
 const proofClient=()=>window.supabase.createClient(BASE,KEY,{auth:{
  storageKey:'autotax-signin-proof-'+crypto.randomUUID(),persistSession:false,
  autoRefreshToken:false,detectSessionInUrl:false
-}});
+},global:{fetch:authFetch}});
 window.AutoTaxFreshLogin=Object.freeze({
+ generation:action,
+ async isCurrent(session){return sameTokens(session,await readSession())},
  async begin(){
   const epoch=action(),prior=await readSession();
   return {epoch,prior,client:proofClient()};
@@ -89,6 +102,9 @@ window.AutoTaxFreshLogin=Object.freeze({
   return auth._acquireLock(-1,async()=>{
    const current=await readSession();
    if(action()!==ticket.epoch||current&&!sameTokens(current,ticket.prior))throw denied();
+   const peerOwner=extensionState?.state==='signed_in'&&extensionState.session?.user?.id;
+   if(peerOwner&&peerOwner!==verified.data.user.id)
+    throw Error('AutoTax đang dùng tài khoản khác trên Add-on. Hãy đăng xuất trước khi đổi tài khoản.');
    const fresh={...session,user:verified.data.user};
    if(!Number.isFinite(fresh.expires_at)||fresh.expires_at*1000<=Date.now())throw denied();
    noteAction();
@@ -143,6 +159,15 @@ window.AutoTaxAuthBridgeExplicitLogin=session=>{
  try{localStorage.setItem(LOGIN_AT,String(at))}catch{}
  void pushAccountAction({state:'signed_in',session:compact(session),syncedAt:at,explicitLogin:true},session.user.id);
 };
+function revokeSession(session){
+ if(!validSession(session))return;
+ void fetch(new URL('/auth/v1/logout?scope=local',BASE),{
+  method:'POST',keepalive:true,credentials:'omit',
+  headers:{apikey:KEY,Authorization:'Bearer '+session.access_token}
+ }).then(response=>{
+  if(!response.ok&&![401,403,404].includes(response.status))console.warn('AutoTax logout HTTP',response.status);
+ }).catch(error=>console.warn('AutoTax logout:',error?.message||error));
+}
 window.AutoTaxSignOut=async()=>{
  const at=Math.max(Date.now(),webAt()+1,Number(extensionState?.syncedAt||0)+1);
  noteAction();setLogoutFence(true,at);setWebAt(at);lastObservedToken='';lastSent='';
@@ -150,15 +175,7 @@ window.AutoTaxSignOut=async()=>{
  if(action()!==epoch)return;
  const relay=session?.user?.id?pushAccountAction({state:'signed_out',session:null,
   syncedAt:at,explicitLogout:true},session.user.id):Promise.resolve(false);
- if(validSession(session)){
-  // Keep the scoped server revocation alive while the browser opens the form.
-  void fetch(new URL('/auth/v1/logout?scope=local',BASE),{
-   method:'POST',keepalive:true,credentials:'omit',
-   headers:{apikey:KEY,Authorization:'Bearer '+session.access_token}
-  }).then(response=>{
-   if(!response.ok&&![401,403,404].includes(response.status))console.warn('AutoTax logout HTTP',response.status);
-  }).catch(error=>console.warn('AutoTax logout:',error?.message||error));
- }
+ revokeSession(session);
  await auth._removeSession();
  await relay;
 };
@@ -189,7 +206,7 @@ async function applyExtensionState(msg,epoch){
   lastObservedToken='';
   applying=true;
   try{
-   if(current)await client.auth.signOut({scope:'local'});
+   if(current){revokeSession(current);await auth._removeSession()}
   }finally{applying=false}
   finish();return;
  }
@@ -209,19 +226,22 @@ async function applyExtensionState(msg,epoch){
  // account. A silent token refresh is not a user account switch.
  if(msg.state==='signed_in'&&msg.authSource==='extension'&&
     msg.explicitLogin===true&&validSession(msg.session)){
-  setLogoutFence(false);
+  if(extAt<=Math.max(lastLoginAt(),seenExtensionLogout())){finish();return}
+  if(msg.authority?.active&&(!validAuthority(msg.authority)||msg.authority.ownerId!==msg.session.user.id)){
+   finish();return;
+  }
+  if(validSession(current)&&current.user.id!==msg.session.user.id){finish();return}
+  if(sameTokens(current,msg.session)&&!logoutFenced()){finish();return}
   applying=true;
   try{
-   if(!current||current.user.id!==msg.session.user.id||
-      current.access_token!==msg.session.access_token){
-    const {error}=await client.auth.setSession({
-     access_token:msg.session.access_token,refresh_token:msg.session.refresh_token
-    });
-    if(error)throw error;
-   }
+   const ticket=await window.AutoTaxFreshLogin.begin();
+   if(ticket.epoch!==epoch||window.__autotaxLoginBusy){finish();return}
+   const session=await window.AutoTaxFreshLogin.commit(ticket,msg.session);
+   setLogoutFence(false);
+   lastObservedToken=session.access_token;
+   setWebAt(Math.max(extAt,webAt()));
+   try{localStorage.setItem(LOGIN_AT,String(extAt))}catch{}
   }finally{applying=false}
-  lastObservedToken=msg.session.access_token;
-  setWebAt(Math.max(extAt,webAt()));
   finish();return;
  }
  if(current&&sameTokens(current,msg.session)){finish();return}
@@ -254,7 +274,7 @@ async function applyExtensionState(msg,epoch){
   if(extAt<=webAt()){finish();return}
   if(current){
    applying=true;
-   try{await client.auth.signOut({scope:'local'})}finally{applying=false}
+   try{revokeSession(current);await auth._removeSession()}finally{applying=false}
   }
   setWebAt(Math.max(extAt,webAt()));
  }

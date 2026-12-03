@@ -29,7 +29,14 @@
  const allowedEmail=v=>/^[^@\s]+@(gmail\.com)$/i.test(v);
  const redirectTo=location.origin+'/signin/';
  const recovery=location.hash.includes('type=recovery')||new URLSearchParams(location.search).get('type')==='recovery';
- const manualSignin=new URLSearchParams(location.search).get('manual')==='1'||new URLSearchParams(location.search).get('otp_reset')==='done';
+ const authState=window.AutoTaxFreshLogin;
+ const startupAction=authState?.generation();
+ let pauseRestore=new URLSearchParams(location.search).get('otp_reset')==='done';
+ try{
+  const pauseKey='autotax_auth_pause_restore_v1';
+  pauseRestore||=sessionStorage.getItem(pauseKey)==='1';
+  sessionStorage.removeItem(pauseKey);
+ }catch{}
  let passwordRecovery=recovery,loginPending=false,signupPending=false,resetTimeout=null,loginGeneration=0;
  let activeScreen='webLoginForm';
  let otpEmail='',otpType='',otpSentAt=0,otpBusy=false,otpRecoveryClient=null,otpRecoveryVerified=false,otpRequestPending=false;
@@ -349,27 +356,32 @@
  client.auth.onAuthStateChange((event,session)=>{
   setTimeout(()=>{
    if(event==='PASSWORD_RECOVERY'){passwordRecovery=true;resetView();return}
-   if(event==='SIGNED_IN'&&session?.user)restoreSavedSession();
+   if(['SIGNED_IN','TOKEN_REFRESHED'].includes(event)&&session?.user)restoreSavedSession();
   });
  });
  loginView();
  if(new URLSearchParams(location.search).get('otp_reset')==='done')message('webLoginStatus','Đã đổi mật khẩu. Vui lòng đăng nhập bằng mật khẩu mới.');
- let restoreFlight=null;
+ let restoreFlight=null,restorePending=false;
  function mayRestore(generation){
-  return generation===loginGeneration&&!loginPending&&!signupPending&&!otpBusy&&!otpEmail&&!otpRequestPending&&!passwordRecovery&&!manualSignin;
+  return generation===loginGeneration&&!loginPending&&!signupPending&&!otpBusy&&!otpEmail&&!otpRequestPending&&!passwordRecovery&&
+   (!pauseRestore||authState?.generation()!==startupAction);
  }
  function restoreSavedSession(){
-  if(restoreFlight||!mayRestore(loginGeneration))return;
+  if(!authState||!mayRestore(loginGeneration))return;
+  if(restoreFlight){restorePending=true;return}
   const generation=loginGeneration;
   restoreFlight=client.auth.getSession().then(async({data,error})=>{
    const session=data?.session;
    if(error||!session?.user?.id||!session.access_token||!mayRestore(generation))return;
-   const verified=await window.AutoTaxFreshLogin?.verify(session);
+   const verified=await authState.verify(session);
    if(!verified||verified.error||verified.data?.user?.id!==session.user.id||!mayRestore(generation))return;
-   const saved=await client.auth.getSession();
-   if(saved.error||saved.data?.session?.access_token!==session.access_token||!mayRestore(generation))return;
+   if(!await authState.isCurrent(session)||!mayRestore(generation))return;
+   restorePending=false;
    displaySession(verified.data.user);
-  }).catch(()=>{}).finally(()=>{restoreFlight=null});
+  }).catch(()=>{}).finally(()=>{
+   restoreFlight=null;
+   if(restorePending){restorePending=false;restoreSavedSession()}
+  });
   return restoreFlight;
  }
  window.addEventListener('online',restoreSavedSession);

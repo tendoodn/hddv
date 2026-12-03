@@ -34,17 +34,78 @@ const setLogoutFence=(on,at=0)=>{
   }else localStorage.removeItem(WEB_LOGOUT_FENCE);
  }catch{}
 };
+// The SDK storage lock serializes ordinary refresh, while password and OTP
+// grants can complete independently. Do not let an in-flight refresh write
+// or remove a credential that has changed while the request was outstanding.
+const ACTION_KEY='autotax_auth_action_v1';
+const action=()=>{try{return localStorage.getItem(ACTION_KEY)||''}catch{return ''}};
+const noteAction=()=>{try{localStorage.setItem(ACTION_KEY,crypto.randomUUID())}catch{}};
+const readSession=async()=>{
+ try{return JSON.parse(await client.auth.storage.getItem(client.auth.storageKey))}
+ catch{return null}
+};
+const sameTokens=(a,b)=>!a&&!b||!!a&&!!b&&a.user?.id===b.user?.id&&
+ a.access_token===b.access_token&&a.refresh_token===b.refresh_token;
+const changed=()=>new window.supabase.AuthRetryableFetchError('Phiên AutoTax đã thay đổi. Vui lòng thử lại.',0);
+const auth=client.auth;
+if(typeof auth._callRefreshToken==='function'&&typeof auth._refreshAccessToken==='function'){
+ auth._callRefreshToken=async refreshToken=>{
+  const epoch=action(),current=await readSession();
+  if(!validSession(current)||current.refresh_token!==refreshToken)return {session:null,error:changed()};
+  const {data,error}=await auth._refreshAccessToken(refreshToken);
+  const latest=await readSession();
+  if(action()!==epoch||!sameTokens(current,latest))return {session:null,error:changed()};
+  if(error){
+   if(error.name!=='AuthRetryableFetchError')await auth._removeSession();
+   return {session:null,error};
+  }
+  const renewed=data?.session;
+  if(!validSession(renewed)||renewed.user.id!==current.user.id)return {session:null,error:changed()};
+  await auth._saveSession(renewed);
+  await auth._notifyAllSubscribers('TOKEN_REFRESHED',renewed);
+  return {session:renewed,error:null};
+ };
+}
+const proofClient=()=>window.supabase.createClient(BASE,KEY,{auth:{
+ storageKey:'autotax-signin-proof-'+crypto.randomUUID(),persistSession:false,
+ autoRefreshToken:false,detectSessionInUrl:false
+}});
+window.AutoTaxFreshLogin=Object.freeze({
+ async begin(){
+  const epoch=action(),prior=await readSession();
+  return {epoch,prior,client:proofClient()};
+ },
+ verify(session){return proofClient().auth.getUser(session.access_token);},
+ async commit(ticket,session){
+  const denied=()=>Error('Phiên AutoTax đã thay đổi. Vui lòng đăng nhập lại.');
+  if(!validSession(session)||action()!==ticket.epoch)throw denied();
+  const verified=await ticket.client.auth.getUser(session.access_token);
+  if(verified.error)throw verified.error;
+  if(verified.data?.user?.id!==session.user.id)throw denied();
+  await auth.initializePromise;
+  return auth._acquireLock(-1,async()=>{
+   const current=await readSession();
+   if(action()!==ticket.epoch||current&&!sameTokens(current,ticket.prior))throw denied();
+   const fresh={...session,user:verified.data.user};
+   if(!Number.isFinite(fresh.expires_at)||fresh.expires_at*1000<=Date.now())throw denied();
+   noteAction();
+   await auth._saveSession(fresh);
+   await auth._notifyAllSubscribers('SIGNED_IN',fresh);
+   return fresh;
+  });
+ }
+});
 window.AutoTaxAuthBridgeExplicitLogin=session=>{
  if(!validSession(session))return;
  // The Web login form confirmed real credentials, not a focus/refresh event.
- setLogoutFence(false);
+ noteAction();setLogoutFence(false);
  lastObservedToken=session.access_token;
  pushState('signed_in',session,Date.now(),true);
 };
 const post=(type,data={})=>window.postMessage({source:SOURCE,type,...data},location.origin);
 window.AutoTaxAuthBridgeExplicitLogout=()=>{
  const at=Math.max(Date.now(),webAt()+1);
- setLogoutFence(true,at);setWebAt(at);lastObservedToken='';
+ noteAction();setLogoutFence(true,at);setWebAt(at);lastObservedToken='';
  const requestId=crypto.randomUUID();
  return new Promise(resolve=>{
   let settled=false;
@@ -82,7 +143,7 @@ async function applyExtensionState(msg){
  const authoritativeLogout=msg.state==='signed_out'&&msg.explicitLogout===true&&
   ['extension','web'].includes(msg.authSource);
  if(authoritativeLogout&&(extAt>seenExtensionLogout()||(logoutFenced()&&!!current))){
-  setLogoutFence(true,extAt);
+  noteAction();setLogoutFence(true,extAt);
   setWebAt(Math.max(extAt,webAt()));
   lastObservedToken='';
   applying=true;

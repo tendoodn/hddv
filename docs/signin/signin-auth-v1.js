@@ -53,7 +53,11 @@
   button.textContent=seconds?'Gửi lại sau '+seconds+' giây':'Gửi lại mã';
  }
  setInterval(()=>{if(activeScreen==='webResetSentDialog')otpCooldown()},1000);
- function errorText(err){return authFlow.message(err)}
+ function errorText(err){
+  const code=sessionRejectionCode(err);
+  if(code)return 'Máy chủ đã từ chối phiên AutoTax. Vui lòng thử lại sau. Mã: '+code;
+  return authFlow.message(err);
+ }
  function message(id,value='',error=false){
   const el=$(id);if(!el)return;el.textContent=value;el.hidden=!value;
   el.classList.toggle('error',error);
@@ -125,28 +129,12 @@
  }
  function loginView(){if(otpBusy||otpRequestPending||signupPending)return;showScreen('webLoginForm',false)}
  function showModal(id){showScreen(id)}
- async function confirmFreshSession(session){
-  if(!session?.user?.id||!session.access_token||!session.refresh_token)throw Error('Không nhận được phiên đăng nhập hợp lệ.');
-  const proof=await client.auth.getUser(session.access_token);
-  if(proof.error)throw proof.error;
-  if(proof.data?.user?.id!==session.user.id)throw Error('Tài khoản xác thực không khớp.');
-  const saved=await client.auth.getSession();
-  const current=saved.data?.session;
-  if(saved.error&&!['session_not_found','refresh_token_not_found','refresh_token_already_used'].includes(saved.error.code))throw saved.error;
-  if(!saved.error&&current?.user?.id===session.user.id&&current.access_token===session.access_token)return current;
-  if(current?.user?.id&&current.user.id!==session.user.id)throw Error('Tài khoản đã thay đổi. Vui lòng đăng nhập lại.');
-  if(current?.access_token&&current.access_token!==session.access_token){
-   const valid=await client.auth.getUser(current.access_token);
-   if(!valid.error&&valid.data?.user?.id===session.user.id)return current;
-   if(!['session_not_found','refresh_token_not_found'].includes(valid.error?.code))throw valid.error||Error('Phiên đăng nhập đã thay đổi.');
-   const latest=await client.auth.getSession();
-   if(latest.data?.session&&latest.data.session.access_token!==current.access_token)throw Error('Phiên đăng nhập đã thay đổi.');
-  }
-  const installed=await client.auth.setSession({access_token:session.access_token,refresh_token:session.refresh_token});
-  if(installed.error)throw installed.error;
-  if(installed.data?.session?.user?.id!==session.user.id)throw Error('Không lưu được phiên đăng nhập hợp lệ.');
-  return installed.data.session;
+ async function beginFreshLogin(){
+  if(!window.AutoTaxFreshLogin)throw Error('Chưa tải được bộ đăng nhập AutoTax. Vui lòng tải lại trang.');
+  return window.AutoTaxFreshLogin.begin();
  }
+ const sessionRejectionCode=e=>e?.name==='AuthSessionMissingError'?'session_not_found':
+  ['session_not_found','refresh_token_not_found','refresh_token_already_used'].includes(e?.code)?e.code:'';
  function proceed(user=null){
   try{sessionStorage.setItem('autotax_auth_login_grace_v19',String(Date.now()))}catch{}
   const requested=new URLSearchParams(location.search).get('next')||'/';
@@ -192,15 +180,17 @@
   otpBusy=true;$('webOtpSubmit').disabled=true;otpCooldown();
   try{
    const recovering=otpType==='recovery';
-   const auth=(recovering?recoveryClient():client).auth;
+   const ticket=recovering?null:await beginFreshLogin();
+   const auth=(recovering?recoveryClient():ticket.client).auth;
    const {data,error}=await auth.verifyOtp({email:otpEmail,token,type:otpType});
    if(error)throw error;
    if(!data?.session?.user?.id||String(data.session.user.email||'').toLowerCase()!==otpEmail)throw Error('Phiên xác thực không hợp lệ.');
    $('webOtpCode').value='';
    if(recovering){otpRecoveryVerified=true;passwordRecovery=true;message('webNewPasswordStatus');resetView();return}
+   const session=await window.AutoTaxFreshLogin.commit(ticket,data.session);
    saveEmail(otpEmail);
-   window.AutoTaxAuthBridgeExplicitLogin?.(data.session);
-   proceed(data.session.user);
+   window.AutoTaxAuthBridgeExplicitLogin?.(session);
+   proceed(session.user);
   }catch(e){message('webOtpStatus',/otp_expired|expired|invalid.*token/i.test(String(e?.code||'')+' '+String(e?.message||''))?'Mã OTP sai hoặc đã hết hạn. Hãy yêu cầu mã mới.':errorText(e),true)}
   finally{otpBusy=false;$('webOtpSubmit').disabled=false;otpCooldown()}
  });
@@ -257,13 +247,14 @@
   btn.disabled=true;btn.textContent='Đang đăng nhập…';
   message('webLoginStatus','Đang xác thực tài khoản…');$('webLoginRecoveryActions').hidden=true;
   try{
-   const login=name.includes('@')?await client.auth.signInWithPassword({email:name,password:pass}):
+   const ticket=await beginFreshLogin();
+   const login=name.includes('@')?await ticket.client.auth.signInWithPassword({email:name,password:pass}):
     await (async()=>{
      const data=await authFlow.usernameSession(name,pass);
-     return client.auth.setSession({access_token:data.access_token,refresh_token:data.refresh_token});
+     return ticket.client.auth.setSession({access_token:data.access_token,refresh_token:data.refresh_token});
     })();
    if(login.error)throw login.error;
-   const session=await confirmFreshSession(login.data?.session);
+   const session=await window.AutoTaxFreshLogin.commit(ticket,login.data?.session);
    saveEmail(session.user.email||name);
    window.AutoTaxAuthBridgeExplicitLogin?.(session);
    // Auth is complete. Give only read-only vault preparation a short window.
@@ -368,6 +359,9 @@
   });
  });
  loginView();
+ const handoffReason=new URLSearchParams(location.search).get('auth');
+ if(handoffReason==='interrupted')message('webLoginStatus','Trang tra cứu chưa nhận được phiên đăng nhập. Vui lòng đăng nhập lại.',true);
+ if(handoffReason==='unavailable')message('webLoginStatus','Kết nối xác thực chưa phản hồi. Bạn vẫn có thể đăng nhập từ trang này.',true);
  if(new URLSearchParams(location.search).get('otp_reset')==='done')message('webLoginStatus','Đã đổi mật khẩu. Vui lòng đăng nhập bằng mật khẩu mới.');
  let restoreFlight=null;
  function mayRestore(generation){
@@ -379,8 +373,8 @@
   restoreFlight=client.auth.getSession().then(async({data,error})=>{
    const session=data?.session;
    if(error||!session?.user?.id||!session.access_token||!mayRestore(generation))return;
-   const verified=await client.auth.getUser(session.access_token);
-   if(verified.error||verified.data?.user?.id!==session.user.id||!mayRestore(generation))return;
+   const verified=await window.AutoTaxFreshLogin?.verify(session);
+   if(!verified||verified.error||verified.data?.user?.id!==session.user.id||!mayRestore(generation))return;
    const saved=await client.auth.getSession();
    if(saved.error||saved.data?.session?.access_token!==session.access_token||!mayRestore(generation))return;
    displaySession(verified.data.user);

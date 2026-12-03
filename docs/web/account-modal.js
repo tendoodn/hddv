@@ -16,30 +16,35 @@ const allowedEmail=v=>/^[^@\s]+@(gmail\.com)$/i.test(v);
 let account=null,recovery=false,resetCloseTimer=null,avatar=defaultAvatar();
 let loginSubmitting=false,logoutSubmitting=false;
 let restoreFlight=null;
-function redirectToSignin(manual=false){
+function redirectToSignin(manual=false,reason=''){
  if(account||logoutSubmitting||loginSubmitting||window.__autotaxLoginRedirecting)return;
  window.__autotaxLoginRedirecting=true;
  const next=location.pathname.startsWith('/lite')?'/lite/':'/';
  const params=new URLSearchParams({next});
  if(new URLSearchParams(location.search).get('type')==='recovery')params.set('type','recovery');
  if(manual)params.set('manual','1');
+ if(reason)params.set('auth',reason);
  location.replace('/signin/?'+params+location.hash);
 }
 function restoreSession(){
  if(restoreFlight)return restoreFlight;
  if(logoutSubmitting||loginSubmitting||window.__autotaxLoginRedirecting)return Promise.resolve();
  // Local Web authentication does not depend on an installed Add-on.
- restoreFlight=Promise.resolve().then(()=>client.auth.getSession()).then(({data,error})=>{
+ let deadline;
+ const timeout=new Promise(resolve=>{deadline=setTimeout(()=>resolve({error:true}),8000)});
+ restoreFlight=Promise.race([client.auth.getSession(),timeout]).then(({data,error})=>{
   if(logoutSubmitting||loginSubmitting)return;
-  if(error){redirectToSignin(true);return;}
+  if(error){redirectToSignin(true,'unavailable');return;}
   if(data?.session?.user?.id){
    if(account&&account.id!==data.session.user.id)return;
    sync(data.session.user);
    if(window.__autotaxRecoveryFromUrl){recovery=true;$('webNewPasswordTitle').textContent='Đặt mật khẩu mới';if(!$('webNewPasswordDialog').open)open('webNewPasswordDialog');}
    return;
   }
-  redirectToSignin(navigator.onLine===false);
- }).catch(()=>redirectToSignin(true)).finally(()=>{restoreFlight=null});
+  let recent=false;
+  try{const age=Date.now()-Number(sessionStorage.getItem('autotax_auth_login_grace_v19')||0);recent=age>=0&&age<15000}catch{}
+  redirectToSignin(recent||navigator.onLine===false,recent?'interrupted':'');
+ }).catch(()=>redirectToSignin(true,'unavailable')).finally(()=>{clearTimeout(deadline);restoreFlight=null});
  return restoreFlight;
 }
 window.addEventListener('online',()=>{if(!account)void restoreSession()});
@@ -166,17 +171,18 @@ $('webLoginForm').addEventListener('submit',async e=>{
  const loginLabel=btn.textContent;btn.textContent='Đang đăng nhập…';
  message('webLoginStatus','Đang xác thực tài khoản…');$('webLoginResend').hidden=true;
  try{
+  if(!window.AutoTaxFreshLogin)throw Error('Chưa tải được bộ đăng nhập AutoTax. Vui lòng tải lại trang.');
+  const ticket=await window.AutoTaxFreshLogin.begin();
   const login=email.includes('@')?
-    await client.auth.signInWithPassword({email,password}):
+    await ticket.client.auth.signInWithPassword({email,password}):
     await (async()=>{
       const session=await accountFlow.usernameSession(email,password);
-      return client.auth.setSession({access_token:session.access_token,refresh_token:session.refresh_token});
+      return ticket.client.auth.setSession({access_token:session.access_token,refresh_token:session.refresh_token});
     })();
-  const {data,error}=login;
-  if(error)throw Error(accountFlow.message(error));
-  account=data.user||data.session?.user||null;
-  if(!account?.id)throw Error('Không nhận được phiên đăng nhập hợp lệ.');
-  window.AutoTaxAuthBridgeExplicitLogin?.(data.session);
+  if(login.error)throw Error(accountFlow.message(login.error));
+  const session=await window.AutoTaxFreshLogin.commit(ticket,login.data?.session);
+  account=session.user;
+  window.AutoTaxAuthBridgeExplicitLogin?.(session);
   saveEmail(account.email||email);
   // The account is authenticated. Close the popup immediately, without waiting
   // for vault decryption or the larger quota/profile refresh.

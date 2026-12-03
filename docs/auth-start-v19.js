@@ -28,7 +28,18 @@
  if(workspace){
   let cachedToken=false;
   try{cachedToken=!!localStorage.getItem(tokenKey)}catch{}
-  if(!cachedToken){signIn();return}
+  if(!cachedToken){
+   let recent=false;
+   try{const age=Date.now()-Number(sessionStorage.getItem('autotax_auth_login_grace_v19')||0);recent=age>=0&&age<15000}catch{}
+   if(recent){
+    const target=new URL('/signin/',location.origin);
+    target.searchParams.set('next',next);
+    target.searchParams.set('manual','1');
+    target.searchParams.set('auth','interrupted');
+    location.replace(target.pathname+target.search);
+   }else signIn();
+   return;
+  }
   // The normal account flow handles the SDK session. No recovery overlay.
  }
  function resetLocalSession(){

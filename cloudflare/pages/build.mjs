@@ -293,7 +293,7 @@ assert(r62Auth.includes("destination='/?panel=account'") &&
  r62AccountCss.includes('#paymentArea .at-qr-fallback[hidden]'),
  'R62 forced password redirect or QR fallback lost');
 
-const r28UrlRewrites=[["/assets/desktop-cinematic-scenes-v5.css?v=20261122-clean28","/signin/r28/desktop-cinematic-scenes-v5.css?v=20261123-scenes-r61"],["/assets/desktop-cinematic-scenes-v5.js?v=20261122-clean28","/signin/r28/desktop-cinematic-scenes-v5.js?v=a6a1fa4"],["/assets/scene-navigation-v10.js?v=20261122-clean28","/signin/r28/scene-navigation-v10.js?v=a6a1fa4"],["/assets/landing-pricing-dialog-r11.js?v=20261122-r11","/signin/r28/landing-pricing-dialog-r11.js?v=a6a1fa4"],["/assets/signin-swipe-nav-r17.css?v=20261122-compact09-10","/signin/r28/signin-swipe-nav-r17.css?v=20261128-mobile34"],["/signin/signin-auth-v1.js?v=20261122-authswipe17-r19","/signin/signin-auth-v1.js?v=20261203-auth-fresh-login"]];
+const r28UrlRewrites=[["/assets/desktop-cinematic-scenes-v5.css?v=20261122-clean28","/signin/r28/desktop-cinematic-scenes-v5.css?v=20261123-scenes-r61"],["/assets/desktop-cinematic-scenes-v5.js?v=20261122-clean28","/signin/r28/desktop-cinematic-scenes-v5.js?v=a6a1fa4"],["/assets/scene-navigation-v10.js?v=20261122-clean28","/signin/r28/scene-navigation-v10.js?v=a6a1fa4"],["/assets/landing-pricing-dialog-r11.js?v=20261122-r11","/signin/r28/landing-pricing-dialog-r11.js?v=a6a1fa4"],["/assets/signin-swipe-nav-r17.css?v=20261122-compact09-10","/signin/r28/signin-swipe-nav-r17.css?v=20261128-mobile34"],["/signin/signin-auth-v1.js?v=20261122-authswipe17-r19","/signin/signin-auth-v1.js?v=20261203-auth-handoff2"]];
 for(const [,newUrl] of r28UrlRewrites){
  assert(signinR28Html.includes(newUrl),'Missing original R28 script/style '+newUrl);
 }
@@ -893,7 +893,7 @@ assert(signinHtml.includes('/signin/r28/signin-swipe-nav-r17.css?v=20261128-mobi
  'Missing R17 full-height auth swipe and link-scroll style');
 assert(signinHtml.includes('/assets/signin-scene2-active-motion-r16.js?v=20261122-gentle17'),
  'Missing live motion controller for PDF / Team / phone');
-assert(signinHtml.includes('/signin/signin-auth-v1.js?v=20261203-auth-fresh-login'),
+assert(signinHtml.includes('/signin/signin-auth-v1.js?v=20261203-auth-handoff2'),
  'Missing slide animation controller for auth forms');
 for(const [asset,version] of [
  ['v8-motion-v4-auth-v10.css','20261122-v8-auth10'],

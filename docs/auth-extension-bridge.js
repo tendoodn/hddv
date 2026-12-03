@@ -23,7 +23,14 @@ async function authFetch(input,options={}){
  try{return await fetch(input,{...options,signal:controller.signal})}
  finally{clearTimeout(timeout);external?.removeEventListener('abort',abort)}
 }
-const client=window.AutoTaxSharedClient||(window.AutoTaxSharedClient=window.supabase?.createClient(BASE,KEY,{global:{fetch:authFetch}}));
+// Older open pages can keep the SDK's previous Web Lock while suspended.
+// Keep the session key and cross-tab broadcast channel, but let updated pages
+// coordinate on the new lock. The durable auth action fences old refresh writes.
+const lock=window.navigator.locks&&window.supabase?.navigatorLock;
+const authOptions=lock?{lock:(name,timeout,operation)=>lock(name+':autotax-handoff-v2',timeout,operation)}:{};
+const client=window.AutoTaxSharedClient||(window.AutoTaxSharedClient=window.supabase?.createClient(BASE,KEY,{
+ auth:authOptions,global:{fetch:authFetch}
+}));
 if(!client)return;
 let applying=false,resolved=false,extensionState=null,extensionAuthority=null,lastSent='',lastObservedToken='',stateQueue=Promise.resolve();
 let resolveReady;
@@ -98,8 +105,14 @@ window.AutoTaxFreshLogin=Object.freeze({
   const verified=await ticket.client.auth.getUser(session.access_token);
   if(verified.error)throw verified.error;
   if(verified.data?.user?.id!==session.user.id)throw denied();
-  await auth.initializePromise;
-  return auth._acquireLock(-1,async()=>{
+  // A suspended tab from the current version must not leave the form waiting
+  // forever. An expired wait never publishes or persists the candidate session.
+  let timeout;
+  const busy=()=>Error('Đăng nhập chưa hoàn tất. Vui lòng bấm lại.');
+  try{
+   await Promise.race([auth.initializePromise,new Promise((_,reject)=>{timeout=setTimeout(()=>reject(busy()),4000)})]);
+  }finally{clearTimeout(timeout)}
+  return auth._acquireLock(4000,async()=>{
    const current=await readSession();
    if(action()!==ticket.epoch||current&&!sameTokens(current,ticket.prior))throw denied();
    const peerOwner=extensionState?.state==='signed_in'&&extensionState.session?.user?.id;
@@ -111,7 +124,7 @@ window.AutoTaxFreshLogin=Object.freeze({
    await auth._saveSession(fresh);
    await auth._notifyAllSubscribers('SIGNED_IN',fresh);
    return fresh;
-  });
+  }).catch(error=>{if(error?.name==='AbortError'||error?.isAcquireTimeout)throw busy();throw error});
  }
 });
 const post=(type,data={})=>window.postMessage({source:SOURCE,type,...data},location.origin);

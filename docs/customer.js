@@ -1,9 +1,11 @@
 /* AutoTax V3.2 customer portal. Shares the same Supabase Auth + RPCs as the Chrome extension. */
 "use strict";
+// The workspace owns the session and the Add-on relay.
+const client=window.AutoTaxSharedClient;
+if(client)(()=>{
 const AUTOTAX_RUNTIME_CONTRACT=window.AutoTaxContract;
 const BASE=AUTOTAX_RUNTIME_CONTRACT?.supabase.url||"https://lggtdlxztweyyzdcjkbg.supabase.co";
 const PUBLIC_KEY=AUTOTAX_RUNTIME_CONTRACT?.supabase.publishableKey||"sb_publishable_AQwqzKthtToSqBVIVUy7Kw_dzNJMkIn";
-const client=window.AutoTaxSharedClient||(window.AutoTaxSharedClient=window.supabase.createClient(BASE,PUBLIC_KEY));
 window.AutoTaxSharedMstVault?.setAuthProvider(async()=>{
  const {data:{session}}=await client.auth.getSession();
  return {userId:session?.user?.id,token:session?.access_token};
@@ -184,29 +186,43 @@ function closePayment(){
 }
 async function refresh(){
  if(checking)return;
- if(window.AutoTaxAuthBridgeReady)await window.AutoTaxAuthBridgeReady.catch(()=>{});
  checking=true;
+ const dashboard=$('dashboard'),waiting=$('accountSessionPending');
+ if(dashboard.hidden){
+  waiting.textContent='Đang tải thiết lập tài khoản…';
+  waiting.hidden=false;
+ }
  try{
-  const {data:{session}}=await client.auth.getSession();
-  const signedIn=!!session;
-  if(signedIn&&session.user?.email){try{localStorage.setItem('autotax_recent_email',session.user.email)}catch{}}
-  if(!signedIn){location.replace('/');return;}
-  // Validate the captured credential without letting an old 403 delete a
-  // newer session shared with the workspace. This read does not force refresh.
-  const {data:userResult,error:userError}=await window.AutoTaxFreshLogin.verify(session);
-  const current=await client.auth.getSession();
-  if(current.error)throw current.error;
-  if(current.data.session?.access_token!==session.access_token)return;
+  if(window.AutoTaxAuthBridgeReady)await window.AutoTaxAuthBridgeReady.catch(()=>{});
+  const initial=await client.auth.getSession();
+  if(initial.error)throw initial.error;
+  let session=initial.data.session;
+  if(!session)return;
+  // A refresh already completed in the workspace can replace the credential
+  // while this request is pending. Verify that newer credential at most once.
+  let proof;
+  for(let attempt=0;attempt<2;attempt++){
+   proof=await window.AutoTaxFreshLogin.verify(session);
+   const current=await client.auth.getSession();
+   if(current.error)throw current.error;
+   const latest=current.data.session;
+   if(latest?.user?.id!==session.user.id)return;
+   if(latest.access_token===session.access_token)break;
+   if(attempt===1)return;
+   session=latest;
+  }
+  const {data:userResult,error:userError}=proof;
   if(userError)throw userError;
+  if(session.user.email){try{localStorage.setItem('autotax_recent_email',session.user.email)}catch{}}
   if(!userResult?.user)throw Error('Chưa xác minh được tài khoản. Vui lòng thử lại.');
   if(userResult.user.id!==session.user.id)throw Error('Tài khoản đã thay đổi trong lúc đồng bộ. Vui lòng tải lại thông tin.');
   const entitlementPending=rpc("autotax_my_entitlements_v118").then(data=>({data}),error=>({error}));
   const forceChange=!!(userResult?.user||session?.user)?.app_metadata?.autotax_force_password_change;
   $('dashboard').classList.toggle('autotax-force-password',forceChange);
   preparePackageView(session.user.id);
-  $("dashboard").hidden=!signedIn;
+  dashboard.hidden=false;waiting.hidden=true;
   const forceDialog=$('forcedPasswordDialog');
-  if(signedIn&&forceChange){
+  if(forceChange){
    $('passwordPanel').hidden=true;
    if(!forceDialog.open){
     $('forcedPasswordNew').value='';
@@ -271,7 +287,7 @@ async function refresh(){
    // A temporary RPC/JWT failure does not mean that the user signed out.
    // Only redirect if Supabase can confirm the session really disappeared.
    const current=await client.auth.getSession().catch(e=>({data:null,error:e}));
-   if(!current.error&&!current.data?.session){location.replace('/');return;}
+   if(!current.error&&!current.data?.session)dashboard.hidden=true;
    showMessage('Tạm thời chưa xác minh được phiên đăng nhập. Vui lòng thử lại sau hoặc đăng nhập lại nếu phiên đã hết hạn.',true);
    return;
   }
@@ -290,8 +306,12 @@ async function refresh(){
   checking=false;
   const waiting=$('accountSessionPending');
   if(waiting){
-   waiting.hidden=!$('dashboard').hidden;
-   if(!waiting.hidden)waiting.textContent='Không xác thực được phiên AutoTax. Kiểm tra mạng và tải lại trang.';
+   waiting.hidden=!dashboard.hidden;
+   if(!waiting.hidden){
+    waiting.textContent='Chưa tải được thiết lập tài khoản. ';
+    const retry=addText(waiting,'button','Thử lại');
+    retry.type='button';retry.addEventListener('click',()=>void refresh(),{once:true});
+   }
   }
  }
 }
@@ -653,11 +673,6 @@ if(cloudCheckoutEnabled()){
  document.addEventListener('autotax:account-panel-change',event=>{
   if(event.detail?.panel==='account')void refreshCloudOffers();
  });
- window.addEventListener('message',event=>{
-  if(event.source===window.parent&&event.origin===location.origin&&event.data?.type==='autotax:show-account-panel'&&event.data.panel==='account'){
-   void refreshCloudOffers();
-  }
- });
  try{
   if(window.parent!==window&&window.parent.location.origin===location.origin){
    const parentDoc=window.parent.document;
@@ -969,8 +984,14 @@ client.auth.onAuthStateChange((event)=>{if(event==="PASSWORD_RECOVERY")location.
 // Re-query the server when returning to the page, so removal from a team drops its
 // contributed quota without touching the member's personal quota or history.
 let lastQuotaRefresh=0;
+function accountVisible(){
+ try{
+  const panel=window.parent.document.getElementById('atAccountPanel');
+  return panel&&!panel.hidden&&!window.frameElement?.hidden;
+ }catch{return false}
+}
 async function refreshShareBalances(){
- if(document.hidden||$("dashboard").hidden||checking||quotaProbeBusy||
+ if(!accountVisible()||document.hidden||$("dashboard").hidden||checking||quotaProbeBusy||
    document.querySelector('dialog[open]')||
    document.activeElement?.matches('input,select,textarea,[contenteditable="true"]'))return;
  const now=Date.now();
@@ -1016,4 +1037,6 @@ client.auth.onAuthStateChange((event,session)=>{
   queueMicrotask(()=>{void refresh()});
  }
 });
+window.AutoTaxCustomerRefresh=refresh;
 refresh();
+})();

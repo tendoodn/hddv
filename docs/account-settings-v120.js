@@ -1,6 +1,7 @@
 /* AutoTax V1.1.20: customer greeting, avatar and privacy-aware account settings. */
 (()=>{
 'use strict';
+if(!client)return;
 const $=id=>document.getElementById(id);
 const defaultAvatar=()=>'/assets/autotax-favicon-browser-'+
  (document.documentElement.dataset.atTheme==='dark'?'dark':'light')+
@@ -122,7 +123,7 @@ $('accountProfileForm').addEventListener('submit',async event=>{
   }
   $('accountOldPassword').value='';$('accountNewPassword').value='';
   await render();
-  if(typeof refresh==='function')await refresh();
+  await window.AutoTaxCustomerRefresh?.();
   status('Đã lưu tên và avatar'+(newPass?' cùng mật khẩu mới':'')+'.');
  }catch(error){status('Không lưu được: '+(window.AutoTaxAuthErrorVi?.(error)||(/[À-ỹ]/.test(error.message||'')?error.message:'Vui lòng kiểm tra thông tin và thử lại.')),true)}
  finally{btn.disabled=false}

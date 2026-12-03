@@ -2,6 +2,7 @@
    images live in a private 2 MiB-per-file Storage bucket. */
 (() => {
  'use strict';
+ if(!client)return;
  const $=id=>document.getElementById(id);
  const BUCKET='autotax-feedback-images',MAX_BYTES=2*1024*1024,MAX_WORDS=1000;
  const formats={'image/png':'png','image/jpeg':'jpg','image/webp':'webp'};
@@ -68,7 +69,7 @@
  const inboxActive=()=>{
   if(document.hidden||$('atChatSupportPane')?.hidden)return false;
   if(window.parent===window)return true;
-  try{return document.documentElement.dataset.atEmbeddedPanel==='inbox'&&window.parent.document.documentElement.dataset.atView==='settings'&&!window.parent.document.getElementById('atAccountPanel')?.hidden}catch{return false;}
+  try{return document.documentElement.dataset.atEmbeddedPanel==='inbox'&&window.parent.document.documentElement.dataset.atView==='settings'&&!window.parent.document.getElementById('atAccountPanel')?.hidden&&!window.frameElement?.hidden}catch{return false;}
  };
  function scheduleInbox(){
   if(feedbackScheduled)return;
@@ -197,10 +198,6 @@
   $('feedbackBody').addEventListener('input',count);
   $('feedbackImages').addEventListener('change',count);
   $('feedbackInboxRefresh').addEventListener('click',()=>{if(inboxActive())void inbox(true);});
-  window.addEventListener('message',event=>{
-   if(event.source!==window.parent||event.origin!==location.origin)return;
-   if(event.data?.type==='autotax:feedback-refresh'){scheduleInbox();if(event.data.focus)$('feedbackBody').focus();}
-  });
   document.addEventListener('autotax:account-panel-change',event=>{if(event.detail?.panel==='inbox')scheduleInbox();});
   client.auth.onAuthStateChange((event,session)=>{
    const owner=session?.user?.id||'';

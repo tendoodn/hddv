@@ -24,7 +24,7 @@
   if(error)throw error;
   return data;
  };
- const active=()=>{try{return document.visibilityState==='visible'&&root.dataset.atEmbeddedPanel==='inbox'&&window.parent.document.documentElement.dataset.atView==='settings'&&!window.parent.document.getElementById('atAccountPanel')?.hidden}catch{return false}};
+ const active=()=>{try{return document.visibilityState==='visible'&&root.dataset.atEmbeddedPanel==='inbox'&&window.parent.document.documentElement.dataset.atView==='settings'&&!window.parent.document.getElementById('atAccountPanel')?.hidden&&!window.frameElement?.hidden}catch{return false}};
  function showSupport(focus=false){
   const changed=Boolean(peer)||support.hidden;
   peer='';generation++;historyFlight=null;historyKey='';privatePane.hidden=true;support.hidden=false;
@@ -153,8 +153,11 @@
   }catch(e){if(seq===generation&&owner===u)status(message(e),true);}
   finally{sending=false;b.disabled=false;}
  });
- document.addEventListener('autotax:account-panel-change',event=>{if(event.detail?.panel==='inbox')void refresh(true);});
- window.addEventListener('message',event=>{if(event.origin!==location.origin||event.source!==window.parent)return;if(event.data?.type==='autotax:feedback-refresh'){if(event.data.focus)showSupport(true);void refresh(true);}});
+ document.addEventListener('autotax:account-panel-change',event=>{
+  if(event.detail?.panel!=='inbox')return;
+  if(event.detail.focus)showSupport(true);
+  void refresh();
+ });
  api.auth.onAuthStateChange((event,s)=>{
   if(event==='SIGNED_OUT'){if(owner)resetOwner('');else{ownerEpoch++;flight=null;refreshAgain=false;historyFlight=null;}return;}
   if(!s?.user?.id)return;

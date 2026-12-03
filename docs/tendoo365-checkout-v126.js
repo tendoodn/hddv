@@ -325,8 +325,5 @@ client.auth.onAuthStateChange((event,session)=>{
  }
 });
 document.addEventListener('autotax:account-panel-change',event=>{if(event.detail?.panel==='account')scheduleCatalog();});
-window.addEventListener('message',event=>{
- if(event.source===window.parent&&event.origin===location.origin&&event.data?.type==='autotax:show-account-panel'&&event.data.panel==='account')scheduleCatalog();
-});
 scheduleCatalog();
 })();

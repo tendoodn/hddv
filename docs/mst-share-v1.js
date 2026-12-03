@@ -70,6 +70,8 @@
  const owner=g=>g?.owner_id===userId;
  const setView=open=>{
   requestedShare=Boolean(open);
+  const unavailable=$('atShareUnavailable');
+  if(unavailable)unavailable.hidden=true;
   const dashboard=$('dashboard');if(!dashboard||dashboard.hidden)return;
   if(open&&!ready){
    // Parent iframe can request Share before Supabase returns entitlements.
@@ -81,6 +83,7 @@
   }
   if(open&&capacity<1&&!free()){
    requestedShare=false;panel.hidden=true;
+   if(unavailable)unavailable.hidden=false;
    dashboard.classList.remove('autotax-share-active');
    message('Chỉ tài khoản có gói MST còn hiệu lực được sử dụng mục Chia sẻ MST.',true);
    return;

@@ -335,3 +335,17 @@ html.at-workspace-route #atSidebar .at-side-theme-bottom > button{
  }
  /* R48 mobile PDF geometry is defined only in pdf-viewer-center. */
 }
+
+/* Invoice pager: keep status and disabled labels readable in both palettes. */
+html[data-at-theme] body #results #resultPageNav :is(#resultPagePrev, #resultPageNext, #clearLocalInvoiceHistory, #resultPageSize) {
+ background:var(--at-field)!important;
+ border:1px solid var(--at-border)!important;
+ color:var(--at-ink)!important;
+ -webkit-text-fill-color:var(--at-ink)!important;
+}
+html[data-at-theme] body #results #resultPageNav button:disabled {
+ background:var(--at-raised)!important;
+ color:var(--at-muted)!important;
+ -webkit-text-fill-color:var(--at-muted)!important;
+ opacity:1!important;
+}

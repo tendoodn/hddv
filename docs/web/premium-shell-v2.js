@@ -26,11 +26,11 @@
  window.addEventListener('autotax-theme-change',broadcastTheme);
  document.addEventListener('autotax-tier-change',()=>{if(frame.getAttribute('src')!=='about:blank')frame.contentWindow?.postMessage({type:'autotax:account-tier-changed'},location.origin)});
  // Reuse one authenticated iframe for all three sidebar account views.
- let accountFrameLoaded=false,selectedAccountPanel='account';
+ let accountFrameLoaded=false,selectedAccountPanel='account',focusFeedback=false,scrollPlans=false;
  const updateAccountPanel=()=>{
   if(accountFrameLoaded&&frame.contentWindow){
-   frame.contentWindow.postMessage({type:'autotax:show-account-panel',panel:selectedAccountPanel},location.origin);
-   frame.contentWindow.postMessage({type:'autotax:account-tier-changed'},location.origin);
+   frame.contentWindow.postMessage({type:'autotax:show-account-panel',panel:selectedAccountPanel,focus:focusFeedback,scrollPlans},location.origin);
+   focusFeedback=false;scrollPlans=false;
   }
  };
  frame.addEventListener('load',()=>{
@@ -79,6 +79,9 @@
  function showView(next='workspace',panel=''){
   if(next==='settings'&&panel==='mst'){openMst(new URLSearchParams(location.search).get('mst')||'');return}
   if(guest()&&next!=='workspace')return;
+  if(next==='settings'&&panel==='profile'){
+   closeMobile();window.AutoTaxWebAccount?.openProfile?.();return;
+  }
   view=next;
   root.dataset.atView=next;
   root.classList.toggle('at-account-open',next==='settings');
@@ -97,13 +100,14 @@
   }
   if(next==='settings'&&!guide){
    selectedAccountPanel=panel==='feedback'?'inbox':['account','share','inbox'].includes(panel)?panel:'account';
-   const special=panel&&!['account','share','inbox','feedback'].includes(panel);
-   const src='/web/account-embedded.html?build=20261125-r121a&embedded=1&ui_theme='+accountTheme()
+   focusFeedback=panel==='feedback';
+   scrollPlans=panel==='plans';
+   const src='/web/account-embedded.html?build=20261203-settings-ui1&embedded=1&ui_theme='+accountTheme()
     +(panel?'&panel='+encodeURIComponent(panel):'');
-   if(frame.getAttribute('src')==='about:blank'||(special&&frame.getAttribute('src')!==src)){
+   if(frame.getAttribute('src')==='about:blank'){
     accountFrameLoaded=false;
     frame.src=src;
-   }else {sendAccountTheme();updateAccountPanel();if(selectedAccountPanel==='inbox')frame.contentWindow?.postMessage({type:'autotax:feedback-refresh',focus:panel==='feedback'},location.origin);}
+   }else updateAccountPanel();
   }
   closeMobile();
   window.scrollTo({top:0,behavior:'instant'});
@@ -151,10 +155,14 @@
  for(const id of ['mstFree','mst'])$(id)?.addEventListener('change',()=>void checkCached());
  setTimeout(()=>void checkCached(),500);
  setTimeout(()=>void checkCached(),1600);
+ let signedOut=guest();
  const observer=new MutationObserver(()=>{
-  if(guest()){
+  const next=guest();
+  if(next===signedOut)return;
+  signedOut=next;
+  if(signedOut){
    if(view!=='workspace')showView('workspace');
-   knownCached=false;showInvoice(false);
+   ++cacheCheckSeq;knownCached=false;showInvoice(false);
   }else void checkCached();
  });
  observer.observe(root,{attributes:true,attributeFilter:['class']});

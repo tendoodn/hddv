@@ -92,7 +92,7 @@
     <p id="webLoginStatus" class="web-dialog-status" hidden role="status" aria-live="polite"></p>
     <div class="autotax-login-actions-grid"><button id="webLoginSubmit" type="submit">Đăng nhập</button><button id="webLoginToSignup" type="button" class="outline">Tạo tài khoản</button><button id="webLoginToForgot" type="button" class="outline">Quên mật khẩu</button><a href="https://zalo.me/0393906086" target="_blank" rel="noopener noreferrer" class="at-login-support-link">Liên hệ hỗ trợ đặt lại mật khẩu</a></div>
     <button id="webLoginResend" type="button" class="outline" hidden style="margin-top:8px;width:100%">Gửi lại email xác minh</button>
-    <div class="autotax-identity-hint at-login-legal-v17" role="note"><span class="at-login-legal-account">Tài khoản của <strong>AutoTax · tracuuhoadon.top</strong>.</span><div class="at-login-legal-row"><a href="/chinh-sach-bao-mat/">Chính sách bảo mật</a><button type="button" data-at-theme-toggle id="atSigninThemeToggle">Chế độ tối</button></div></div>
+    <div class="autotax-identity-hint at-login-legal-v17" role="note"><span class="at-login-legal-account">Tài khoản của <strong>AutoTax · tracuuhoadon.top</strong>.</span><div class="at-login-legal-row"><a href="/chinh-sach-bao-mat/">Chính sách bảo mật</a> · <a href="/dieu-khoan-su-dung/">Điều khoản</a><button type="button" data-at-theme-toggle id="atSigninThemeToggle">Chế độ tối</button></div></div>
    </form>
    <section id="webSignupDialog" class="at-auth-panel at-signup-dialog" aria-labelledby="webSignupTitle" hidden>
     <form id="webSignupForm">
@@ -103,7 +103,8 @@
      <div class="at-signup-field"><label for="webSignupPassword">Mật khẩu AutoTax *</label><input id="webSignupPassword" type="password" required minlength="8" maxlength="128" autocomplete="new-password" placeholder="Tối thiểu 8 ký tự"></div>
      <div class="at-signup-field"><label for="webSignupConfirm">Xác nhận mật khẩu *</label><input id="webSignupConfirm" type="password" required minlength="8" maxlength="128" autocomplete="new-password" placeholder="Nhập lại mật khẩu"></div>
      <p class="autotax-identity-hint" role="note">Đặt mật khẩu riêng cho AutoTax, không dùng mật khẩu Gmail hoặc cổng Thuế. <a href="/chinh-sach-bao-mat/">Chính sách bảo mật</a>.</p>
-     <p id="webSignupStatus" class="web-dialog-status" hidden role="status" aria-live="polite"></p>
+     <p class="autotax-identity-hint"><label for="webSignupTerms" style="display:flex;align-items:flex-start;gap:8px"><input id="webSignupTerms" name="termsAccepted" type="checkbox" required autocomplete="off" style="width:auto;height:auto;flex:0 0 auto;margin:3px 0 0"><span>Tôi đồng ý với <a href="/dieu-khoan-su-dung/" target="_blank" rel="noopener noreferrer">Điều khoản sử dụng</a> và đã đọc <a href="/chinh-sach-bao-mat/" target="_blank" rel="noopener noreferrer">Chính sách bảo mật</a>.</span></label></p>
+  <p id="webSignupStatus" class="web-dialog-status" hidden role="status" aria-live="polite"></p>
      <div class="web-dialog-actions"><button id="webSignupSubmit" type="submit">Tạo tài khoản</button><button type="button" data-auth-back class="outline">Quay lại</button></div>
      <p class="at-auth-return-note">Đã có tài khoản? <button type="button" data-auth-back>Đăng nhập</button></p>
     </form>
@@ -141,7 +142,7 @@
 <script src="/account-flow.js?v=20261107pass8"></script>
 <script src="/auth-extension-bridge.js?v=20261203-login-settings2"></script>
 <script src="/mst-sync.js?v=20261129-session-fast"></script>
- <script src="/signin/signin-auth-v1.js?v=20261203-login-settings2"></script>
+ <script src="/signin/signin-auth-v1.js?v=20261204-legal2"></script>
 <script src="/password-toggle.js?v=20261128-r138"></script>
 </body>
 </html>

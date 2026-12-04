@@ -133,6 +133,7 @@ document.querySelectorAll('[data-web-close]').forEach(b=>b.addEventListener('cli
 $('webLoginToSignup').addEventListener('click',()=>{
  $('webSignupName').value='';$('webSignupUsername').value='';$('webSignupEmail').value=$('webLoginEmail').value.includes('@')?$('webLoginEmail').value:'';
  $('webSignupPassword').value='';$('webSignupConfirm').value='';
+ if($('webSignupTerms'))$('webSignupTerms').checked=false;
  message('webSignupStatus');open('webSignupDialog');
 });
 $('webLoginToForgot').addEventListener('click',()=>{
@@ -198,6 +199,8 @@ $('webLoginForm').addEventListener('submit',async e=>{
 });
 $('webSignupForm').addEventListener('submit',async e=>{
  e.preventDefault();
+ if(!$('webSignupTerms')?.checked)return message('webSignupStatus','Vui lòng đồng ý điều khoản sử dụng trước khi đăng ký.',true);
+ const termsAcceptedAt=new Date().toISOString();
  const btn=$('webSignupSubmit'),name=accountFlow.normalizeName($('webSignupName').value);
  const email=accountFlow.normalizeEmail($('webSignupEmail').value);
  const pass=$('webSignupPassword').value,confirm=$('webSignupConfirm').value;
@@ -209,9 +212,10 @@ $('webSignupForm').addEventListener('submit',async e=>{
   if(checkError)return message('webSignupStatus','Chưa kiểm tra được User đăng nhập, hãy thử lại.',true);
   if(!free)return message('webSignupStatus','User đăng nhập đã được sử dụng. Hãy chọn User khác.',true);
  if(invalid)return message('webSignupStatus',invalid,true);
+ if(!$('webSignupTerms')?.checked)return message('webSignupStatus','Vui lòng đồng ý điều khoản sử dụng.',true);
  btn.disabled=true;message('webSignupStatus');
  try{
-  const {data,error}=await client.auth.signUp({email,password:pass,options:{emailRedirectTo:'https://tracuuhoadon.top/signin/',data:{full_name:name,display_name:name,username}}});
+  const {data,error}=await client.auth.signUp({email,password:pass,options:{emailRedirectTo:'https://tracuuhoadon.top/signin/',data:{full_name:name,display_name:name,username,terms_version:'2026-12-04',terms_accepted_at:termsAcceptedAt}}});
   if(error){
    if(/already|exists|registered|identity/i.test(String(error.code||'')+' '+String(error.message||'')))
     throw Error('Email đã tồn tại.');

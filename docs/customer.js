@@ -679,10 +679,39 @@ if(cloudCheckoutEnabled()){
   }
  }catch{}
 }
+// One consent dialog for all checkout types; no persistent cross-account flag.
+let legalCheckoutPending=false,legalCheckoutOwner='';
+async function requestCheckoutConsent(summary,expectedOwner){
+ if(legalCheckoutPending||!expectedOwner)return null;
+ const dialog=$('atLegalCheckoutDialog'),check=$('atLegalCheckoutCheck');
+ if(!dialog||!check)return null;
+ legalCheckoutPending=true;legalCheckoutOwner=expectedOwner;
+ try{
+  const first=await client.auth.getSession();
+  if(first.error||first.data?.session?.user?.id!==expectedOwner||legalCheckoutOwner!==expectedOwner)return null;
+  $('atLegalCheckoutSummary').textContent=summary;
+  check.checked=false;dialog.returnValue='';
+  const accepted=await new Promise(resolve=>{
+   const closed=()=>resolve(dialog.returnValue==='accept'&&check.checked===true);
+   dialog.addEventListener('close',closed,{once:true});
+   try{dialog.showModal()}catch{dialog.removeEventListener('close',closed);resolve(false)}
+  });
+  check.checked=false;
+  if(!accepted||legalCheckoutOwner!==expectedOwner)return null;
+  const after=await client.auth.getSession();
+  if(after.error||after.data?.session?.user?.id!==expectedOwner||legalCheckoutOwner!==expectedOwner)return null;
+  return {owner:expectedOwner,version:'2026-12-04'};
+ }catch{return null}
+ finally{legalCheckoutPending=false;legalCheckoutOwner=''}
+}
+window.AutoTaxRequestCheckoutConsent=requestCheckoutConsent;
 async function buy(packageCode,button,options={}){
- if(paymentCreating||button.disabled)return;
+ if(paymentCreating||legalCheckoutPending||button.disabled)return;
  const cloudMst=options.cloudMst;
  const cloudScope=cloudMst?activeCloudCheckoutScope():null;
+ const checkoutOwner=cloudScope?.userId||packageViewOwner;
+ if(!checkoutOwner)return;
+ const consentEpoch=paymentRequestEpoch;
  if(cloudMst&&(!cloudCheckoutEnabled()||cloudScope?.mst!==cloudMst||!cloudScope.userId))return;
  // Never silently reinterpret a duration purchase as additional seats.
  // The option must be saved on the pending server order before showing its QR.
@@ -691,6 +720,12 @@ async function buy(packageCode,button,options={}){
   if(!mode)return;
   options={...options,purchaseMode:mode};
  }
+ const card=button.closest('.plan');
+ const summary=[packageCode,card?.querySelector('p')?.textContent,card?.querySelector('.price')?.textContent||(options.replaceId?$('paymentInfo').textContent:''),cloudMst?'MST '+cloudMst:'',options.purchaseMode==='duration'?'Gia hạn MST':options.purchaseMode==='capacity'?'Tăng số lượng MST':'',options.coupon?'Áp dụng mã '+options.coupon:options.replaceId?'Bỏ mã giảm giá':''].filter(Boolean).join('\n');
+ const consent=await requestCheckoutConsent(summary,checkoutOwner);
+ if(!consent||paymentCreating||button.disabled||consentEpoch!==paymentRequestEpoch||(options.replaceId&&paymentOrder?.id!==options.replaceId))return;
+ if(cloudMst){const active=activeCloudCheckoutScope();if(active?.userId!==consent.owner||active?.mst!==cloudMst)return;}
+ else if(packageViewOwner!==consent.owner)return;
  paymentCreating=true;button.disabled=true;
  // Show the checkout immediately. Do not show a QR or permit payment until
  // the server has created a real order with a validated amount and expiry.
@@ -717,8 +752,8 @@ async function buy(packageCode,button,options={}){
    let auth=forceRefresh?await client.auth.refreshSession():await client.auth.getSession();
    if(!forceRefresh&&(auth.error||!auth.data?.session?.access_token))
     auth=await client.auth.refreshSession();
-   if(auth.error||!auth.data?.session?.access_token)
-    throw Error("Phiên AutoTax không hợp lệ. Vui lòng đăng nhập lại.");
+   if(auth.error||!auth.data?.session?.access_token||auth.data.session.user?.id!==consent.owner||requestEpoch!==paymentRequestEpoch)
+    throw Error("Phiên hoặc yêu cầu AutoTax đã thay đổi. Vui lòng chọn mua lại.");
    const response=await fetch(BASE+"/functions/v1/autotax-checkout-v200",{
     method:"POST",headers:{apikey:PUBLIC_KEY,Authorization:"Bearer "+auth.data.session.access_token,"Content-Type":"application/json"},
     body:JSON.stringify(checkoutPayload),cache:"no-store"
@@ -727,7 +762,12 @@ async function buy(packageCode,button,options={}){
   };
   let checkout;
   if(cloudMst){
-   const data=await rpc('autotax_create_cloud_order_v1',{p_package_code:packageCode,p_mst:cloudMst});
+   const current=await client.auth.getSession();
+   if(current.error||current.data?.session?.user?.id!==consent.owner||requestEpoch!==paymentRequestEpoch)throw Error('Phiên hoặc yêu cầu AutoTax đã thay đổi.');
+   const active=activeCloudCheckoutScope();
+   if(active?.userId!==consent.owner||active?.mst!==cloudMst)throw Error('Tài khoản hoặc MST đã thay đổi.');
+   const {data,error}=await client.rpc('autotax_create_cloud_order_v1',{p_package_code:packageCode,p_mst:cloudMst});
+   if(error)throw error;
    const currentScope=activeCloudCheckoutScope();
    if(currentScope?.mst!==cloudMst||currentScope.userId!==cloudScope.userId)
     throw Error('Tài khoản hoặc MST đã thay đổi. Hãy chọn lại gói Cloud.');
@@ -1021,6 +1061,9 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refre
 // A cross-tab SIGNED_OUT event must not force a full-page redirect or leave
 // account details exposed. Confirm the session, then hide the workspace only.
 client.auth.onAuthStateChange((event,session)=>{
+ if(legalCheckoutPending&&(event==='SIGNED_OUT'||(session?.user?.id&&session.user.id!==legalCheckoutOwner))){
+  legalCheckoutOwner='';const d=$('atLegalCheckoutDialog');if(d?.open)d.close('cancel');
+ }
  if(event==='SIGNED_OUT'){
   queueMicrotask(async()=>{
    const {data,error}=await client.auth.getSession().catch(e=>({error:e,data:null}));

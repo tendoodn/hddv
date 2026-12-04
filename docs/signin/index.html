@@ -10,7 +10,7 @@
 <script defer src="/account-flow.js?v=20261125-r125"></script>
 <script defer src="/auth-extension-bridge.js?v=20261203-login-settings2"></script>
 <script defer src="/mst-sync.js?v=20261129-session-fast"></script>
-<script defer src="/signin/signin-auth-v1.js?v=20261203-login-settings2"></script>
+<script defer src="/signin/signin-auth-v1.js?v=20261204-legal2"></script>
   <meta name="theme-color" content="#f3f5f7">
   <script>try{const t=localStorage.getItem("autotax-theme-choice");if(t==="dark"||t==="light"){document.documentElement.dataset.atTheme=t;document.documentElement.dataset.atUiTheme=t;document.documentElement.style.colorScheme=t}}catch{}</script>
   <meta name="description" content="AutoTax kết hợp tra cứu hóa đơn mua vào, bán ra và AI hỗ trợ nhập hàng nhanh vào Tendoo; ghép SKU, chuẩn bị phiếu nhập, xuất PDF/Excel/XML/HTML qua Web, Lite và Add-on.">
@@ -5659,7 +5659,8 @@ html[data-at-theme="dark"] #goi .text-amber-300 {
      <div class="at-signup-field"><label for="webSignupPassword">Mật khẩu AutoTax *</label><span class="at-password-reveal"><input id="webSignupPassword" type="password" required minlength="8" maxlength="128" autocomplete="new-password" placeholder="Tối thiểu 8 ký tự"><button type="button" class="at-password-eye" tabindex="-1" data-password-target="webSignupPassword" aria-label="Hiện mật khẩu" aria-pressed="false">Hiện</button></span></div>
      <div class="at-signup-field"><label for="webSignupConfirm">Xác nhận mật khẩu *</label><span class="at-password-reveal"><input id="webSignupConfirm" type="password" required minlength="8" maxlength="128" autocomplete="new-password" placeholder="Nhập lại mật khẩu"><button type="button" class="at-password-eye" tabindex="-1" data-password-target="webSignupConfirm" aria-label="Hiện mật khẩu" aria-pressed="false">Hiện</button></span></div>
      <p class="autotax-identity-hint" role="note">Đặt mật khẩu riêng cho AutoTax, không dùng mật khẩu Gmail hoặc cổng Thuế. <a href="/chinh-sach-bao-mat/">Chính sách bảo mật</a> · <a href="/dieu-khoan-su-dung/">Điều khoản và chính sách giao dịch</a>.</p>
-     <p id="webSignupStatus" class="web-dialog-status" hidden role="status" aria-live="polite"></p>
+     <p class="autotax-identity-hint"><label for="webSignupTerms" style="display:flex;align-items:flex-start;gap:8px"><input id="webSignupTerms" name="termsAccepted" type="checkbox" required autocomplete="off" style="width:auto;height:auto;flex:0 0 auto;margin:3px 0 0"><span>Tôi đồng ý với <a href="/dieu-khoan-su-dung/" target="_blank" rel="noopener noreferrer">Điều khoản sử dụng</a> và đã đọc <a href="/chinh-sach-bao-mat/" target="_blank" rel="noopener noreferrer">Chính sách bảo mật</a>.</span></label></p>
+  <p id="webSignupStatus" class="web-dialog-status" hidden role="status" aria-live="polite"></p>
      <div class="web-dialog-actions"><button id="webSignupSubmit" type="submit">Tạo tài khoản</button><button type="button" data-auth-back class="outline">Quay lại</button></div>
      <p class="at-auth-return-note">Đã có tài khoản? <button type="button" data-auth-back>Đăng nhập</button></p>
     </form>

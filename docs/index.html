@@ -707,6 +707,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
   <div class="at-signup-field"><label for="webSignupPassword">Mật khẩu AutoTax *</label><input id="webSignupPassword" type="password" required minlength="8" maxlength="128" autocomplete="new-password" placeholder="Tối thiểu 8 ký tự"></div>
   <div class="at-signup-field"><label for="webSignupConfirm">Xác nhận mật khẩu *</label><input id="webSignupConfirm" type="password" required minlength="8" maxlength="128" autocomplete="new-password" placeholder="Nhập lại mật khẩu"></div>
   <p class="autotax-identity-hint" role="note">Đặt mật khẩu riêng cho AutoTax, không dùng mật khẩu Gmail hoặc cổng Thuế. <a href="/chinh-sach-bao-mat/">Chính sách bảo mật</a> · <a href="/dieu-khoan-su-dung/">Điều khoản và chính sách giao dịch</a>.</p>
+  <p class="autotax-identity-hint"><label for="webSignupTerms" style="display:flex;align-items:flex-start;gap:8px"><input id="webSignupTerms" name="termsAccepted" type="checkbox" required autocomplete="off" style="width:auto;height:auto;flex:0 0 auto;margin:3px 0 0"><span>Tôi đồng ý với <a href="/dieu-khoan-su-dung/" target="_blank" rel="noopener noreferrer">Điều khoản sử dụng</a> và đã đọc <a href="/chinh-sach-bao-mat/" target="_blank" rel="noopener noreferrer">Chính sách bảo mật</a>.</span></label></p>
   <p id="webSignupStatus" class="web-dialog-status" hidden role="status" aria-live="polite"></p>
   <div class="web-dialog-actions"><button id="webSignupSubmit" type="submit">Tạo tài khoản</button><button type="button" data-web-close="webSignupDialog" class="outline">Quay lại</button></div>
  </form>
@@ -756,7 +757,7 @@ document.getElementById('autotaxZaloSlide').addEventListener('click',function(){
 <script src="/vendor/supabase-js-2.76.1/supabase.js?v=2.76.1"></script>
 <script src="./auth-extension-bridge.js?v=20261203-login-settings2"></script>
 <script src="./account-flow.js?v=20261125-r125"></script>
-<script src="./web/account-modal.js?v=20261203-auth-simple6"></script>
+<script src="./web/account-modal.js?v=20261204-legal2"></script>
 <script src="./web/zip.js?v=20261118zip12"></script>
 
 

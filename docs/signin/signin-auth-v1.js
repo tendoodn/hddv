@@ -213,6 +213,7 @@
   clearOtp();$('webSignupName').value='';$('webSignupUsername').value='';
   $('webSignupEmail').value=$('webLoginEmail').value.includes('@')?$('webLoginEmail').value:'';
   $('webSignupPassword').value='';$('webSignupConfirm').value='';
+  if($('webSignupTerms'))$('webSignupTerms').checked=false;
   message('webSignupStatus');showModal('webSignupDialog');
  });
  $('webLoginToForgot')?.addEventListener('click',()=>{
@@ -249,6 +250,8 @@
  $('webSignupForm')?.addEventListener('submit',async event=>{
   event.preventDefault();
   if(signupPending)return;
+  if(!$('webSignupTerms')?.checked)return message('webSignupStatus','Vui lòng đồng ý điều khoản sử dụng trước khi đăng ký.',true);
+  const termsAcceptedAt=new Date().toISOString();
   const name=authFlow.normalizeName($('webSignupName').value),
    email=authFlow.normalizeEmail($('webSignupEmail').value),
    pass=$('webSignupPassword').value,confirm=$('webSignupConfirm').value,
@@ -262,8 +265,9 @@
    const check=await client.rpc('autotax_username_available_v130',{p_username:username});
    if(check.error)throw Error('Chưa kiểm tra được tên đăng nhập. Hãy thử lại.');
    if(!check.data)throw Error('Tên đăng nhập đã có người sử dụng.');
+   if(!$('webSignupTerms')?.checked)throw Error('Vui lòng đồng ý điều khoản sử dụng.');
    const {data,error}=await client.auth.signUp({
-    email,password:pass,options:{emailRedirectTo:redirectTo,data:{full_name:name,display_name:name,username}}
+    email,password:pass,options:{emailRedirectTo:redirectTo,data:{full_name:name,display_name:name,username,terms_version:'2026-12-04',terms_accepted_at:termsAcceptedAt}}
    });
    if(error)throw error;
    if(authFlow.duplicateSignup(data))throw Error('Email đã tồn tại.');

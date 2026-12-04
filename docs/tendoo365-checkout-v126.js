@@ -119,8 +119,14 @@ function stopPaymentControls(){
  countdownRow.hidden=true;check.disabled=true;
  couponInput.disabled=true;couponApply.disabled=true;
 }
-async function checkout(mst,coupon){
+async function checkout(mst,coupon,replacing=false){
  if(busy||!active||!allowedMst(mst))return;
+ busy=true;
+ const consentEpoch=paymentEpoch;
+ let consent;
+ try{consent=await window.AutoTaxRequestCheckoutConsent?.(['TENDOO365 · 365 ngày','MST '+mst,price.textContent,coupon?'Áp dụng mã '+coupon:replacing?'Bỏ mã giảm giá':''].filter(Boolean).join('\n'),catalogOwner)}catch{}
+ finally{busy=false}
+ if(!consent||!ownsDialog()||!dialog.open||paymentEpoch!==consentEpoch||select.value!==mst||!active){if(!replacing&&ownsDialog()&&paymentEpoch===consentEpoch)close();return;}
  const epoch=++paymentEpoch;
  let redemptionRecorded=false;
  const isCurrent=()=>ownsDialog()&&dialog.open&&epoch===paymentEpoch;
@@ -140,8 +146,8 @@ async function checkout(mst,coupon){
     if(!forceRefresh&&(auth.error||!auth.data?.session?.access_token))
       auth=await client.auth.refreshSession();
     const session=auth.data?.session;
-    if(auth.error||!session?.user?.id||!session?.access_token)
-      throw Error('Phiên AutoTax không hợp lệ. Vui lòng đăng nhập lại.');
+    if(auth.error||session?.user?.id!==consent.owner||!session?.access_token||!isCurrent())
+      throw Error('Phiên hoặc yêu cầu AutoTax đã thay đổi. Vui lòng chọn mua lại.');
     const endpoint=String(client.supabaseUrl||'https://lggtdlxztweyyzdcjkbg.supabase.co')
       .replace(/\/$/,'')+'/functions/v1/autotax-tendoo-checkout-v126';
     const response=await fetch(endpoint,{
@@ -277,7 +283,7 @@ couponApply.addEventListener('click',()=>{
  if(coupon&&!/^[A-Z0-9_-]{3,32}$/.test(coupon)){
   couponStatus.textContent='Mã giảm giá không hợp lệ.';return;
  }
- void checkout(select.value,coupon);
+ void checkout(select.value,coupon,true);
 });
 check.addEventListener('click',()=>{if(ownsDialog())void checkNow?.(true)});
 payment.closePaymentBtn.addEventListener('click',()=>{if(ownsDialog())close()});

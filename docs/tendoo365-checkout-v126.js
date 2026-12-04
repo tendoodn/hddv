@@ -14,7 +14,7 @@ const chooseDialog=document.getElementById('tendoo365MstDialog');
 const select=document.getElementById('tendoo365CheckoutMst');
 const buy=document.getElementById('tendoo365ChooseBuy');
 const chooseStatus=document.getElementById('tendoo365ChooseStatus');
-let active=false,busy=false,generation=0,paymentEpoch=0,timer=null,checkNow=null;
+let active=false,busy=false,generation=0,paymentEpoch=0,timer=null,checkNow=null,currentOrderId='';
 
 // Use the ONE shared QR dialog created by customer.js.
 // Only the TENDOO365 order and MST handling differ; presentation stays identical.
@@ -50,7 +50,7 @@ function showActionStatus(message=''){
 }
 function close(){
  if(!ownsDialog())return;
- ++paymentEpoch;cancelTimer();hideQr();
+ ++paymentEpoch;currentOrderId='';cancelTimer();hideQr();
  if(dialog.open)dialog.close();dialog.hidden=true;
  delete dialog.dataset.atCheckoutOwner;
 }
@@ -121,10 +121,13 @@ function stopPaymentControls(){
 }
 async function checkout(mst,coupon,replacing=false){
  if(busy||!active||!allowedMst(mst))return;
+ const replacement=replacing?currentOrderId:null;
+ if(replacing&&!replacement){showActionStatus('Không có đơn QR hợp lệ để thay thế.');return;}
  busy=true;
  const consentEpoch=paymentEpoch;
  let consent;
- try{consent=await window.AutoTaxRequestCheckoutConsent?.(['TENDOO365 · 365 ngày','MST '+mst,price.textContent,coupon?'Áp dụng mã '+coupon:replacing?'Bỏ mã giảm giá':''].filter(Boolean).join('\n'),catalogOwner)}catch{}
+ try{consent=await window.AutoTaxRequestCheckoutConsent?.({p_kind:'tendoo',p_package_code:'TENDOO365',
+  p_mst:mst,p_coupon:coupon||null,p_replace:replacement,p_mode:'capacity'},catalogOwner)}catch{}
  finally{busy=false}
  if(!consent||!ownsDialog()||!dialog.open||paymentEpoch!==consentEpoch||select.value!==mst||!active){if(!replacing&&ownsDialog()&&paymentEpoch===consentEpoch)close();return;}
  const epoch=++paymentEpoch;
@@ -139,31 +142,9 @@ async function checkout(mst,coupon,replacing=false){
   const plan=await catalog();
   if(!isCurrent())return;
   if(plan.active!==true)throw Error('Gói đang tạm đóng; không tạo đơn, không chuyển tiền.');
-  // Supply the actual session access token, not the SDK default apikey.
-  const body={mst,...(coupon?{coupon_code:coupon}:{})};
-  const sendCheckout=async(forceRefresh=false)=>{
-    let auth=forceRefresh?await client.auth.refreshSession():await client.auth.getSession();
-    if(!forceRefresh&&(auth.error||!auth.data?.session?.access_token))
-      auth=await client.auth.refreshSession();
-    const session=auth.data?.session;
-    if(auth.error||session?.user?.id!==consent.owner||!session?.access_token||!isCurrent())
-      throw Error('Phiên hoặc yêu cầu AutoTax đã thay đổi. Vui lòng chọn mua lại.');
-    const endpoint=String(client.supabaseUrl||'https://lggtdlxztweyyzdcjkbg.supabase.co')
-      .replace(/\/$/,'')+'/functions/v1/autotax-tendoo-checkout-v126';
-    const response=await fetch(endpoint,{
-      method:'POST',cache:'no-store',
-      headers:{apikey:String(client.supabaseKey||window.AutoTaxContract?.supabase?.publishableKey||'sb_publishable_AQwqzKthtToSqBVIVUy7Kw_dzNJMkIn'),
-        Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},
-      body:JSON.stringify(body)
-    });
-    return {response,data:await response.json().catch(()=>({}))};
-  };
-  let reply=await sendCheckout();
+  const data=await window.AutoTaxConfirmCheckoutConsent(consent,()=>isCurrent()&&catalogOwner===consent.owner&&select.value===mst);
   if(!isCurrent())return;
-  // HTTP 401 means no order was created; never retry other failure codes.
-  if(reply.response.status===401)reply=await sendCheckout(true);
-  if(!isCurrent())return;
-  const {response,data}=reply;
+  const response={ok:true,status:200};
   if(response.status===401)throw Error('Phiên AutoTax bị máy chủ từ chối (401). Vui lòng đăng nhập lại.');
   if(!response.ok||data?.success!==true||data.mst!==mst)
     throw Error(await describeOrderError(data,{context:{json:async()=>data}}));
@@ -171,7 +152,7 @@ async function checkout(mst,coupon,replacing=false){
    if(!coupon||data.coupon_code!==coupon||data.amount_vnd!==0||
       !/^[0-9a-f-]{36}$/i.test(String(data.entitlement_id||'')))
     throw Error('Máy chủ chưa xác nhận cấp gói bằng mã giảm giá.');
-   redemptionRecorded=true;
+   redemptionRecorded=true;currentOrderId='';
    stopPaymentControls();
    const {data:grant,error:grantErr}=await client.rpc('autotax_tendoo_entitlement_v125',{p_mst:mst});
    if(!isCurrent())return;
@@ -192,6 +173,7 @@ async function checkout(mst,coupon,replacing=false){
      Number(payinfo.amount_vnd)<1000||Number(payinfo.amount_vnd)>100000000||
      !(expires>Date.now()))
    throw Error('Dữ liệu thanh toán không hợp lệ, không hiện QR.');
+  currentOrderId=orderId;
   const url=new URL('https://img.vietqr.io/image/'+payinfo.bank_code+'-'+payinfo.bank_account+'-compact2.png');
   url.searchParams.set('amount',String(payinfo.amount_vnd));
   url.searchParams.set('addInfo',payinfo.transfer_content);
@@ -269,7 +251,7 @@ select.addEventListener('change',()=>{buy.disabled=!allowedMst(select.value)});
 buy.addEventListener('click',()=>{
  if(buy.disabled||!allowedMst(select.value))return;
  chooseDialog.close();
- dialog.dataset.atCheckoutOwner='tendoo365';
+ dialog.dataset.atCheckoutOwner='tendoo365';currentOrderId='';
  couponInput.value='';couponStatus.textContent='';showActionStatus();
  countdownRow.hidden=true;hideQr();check.disabled=true;
  payment.paymentHeading.textContent='Thanh toán chuyển khoản';

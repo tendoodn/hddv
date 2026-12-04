@@ -267,7 +267,7 @@
    if(!check.data)throw Error('Tên đăng nhập đã có người sử dụng.');
    if(!$('webSignupTerms')?.checked)throw Error('Vui lòng đồng ý điều khoản sử dụng.');
    const {data,error}=await client.auth.signUp({
-    email,password:pass,options:{emailRedirectTo:redirectTo,data:{full_name:name,display_name:name,username,terms_version:'2026-12-04',terms_accepted_at:termsAcceptedAt}}
+    email,password:pass,options:{emailRedirectTo:redirectTo,data:{full_name:name,display_name:name,username,terms_version:'2026-12-04',terms_accepted:true,terms_accepted_at:termsAcceptedAt}}
    });
    if(error)throw error;
    if(authFlow.duplicateSignup(data))throw Error('Email đã tồn tại.');

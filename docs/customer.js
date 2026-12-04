@@ -679,9 +679,34 @@ if(cloudCheckoutEnabled()){
   }
  }catch{}
 }
-// One consent dialog for all checkout types; no persistent cross-account flag.
+// One consent dialog for all checkout types. No persistent client-side consent flag.
+const legalPolicyVersion='2026-12-04';
 let legalCheckoutPending=false,legalCheckoutOwner='';
-async function requestCheckoutConsent(summary,expectedOwner){
+const legalUuid=value=>typeof value==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
+function legalQuoteMatches(q,scope){
+ const offer=q?.offer,request=q?.scope;
+ return legalUuid(q?.quote_id)&&q.policy_version===legalPolicyVersion&&q.kind===scope.p_kind&&
+  /^[0-9a-f]{64}$/.test(q.terms_sha256||'')&&/^[0-9a-f]{64}$/.test(q.privacy_sha256||'')&&
+  Number.isFinite(Date.parse(q.expires_at))&&request?.package_code===scope.p_package_code&&
+  (request.mst??null)===(scope.p_mst??null)&&(request.coupon_code??null)===(scope.p_coupon??null)&&
+  (request.replace_order_id??null)===(scope.p_replace??null)&&request.purchase_mode===(scope.p_mode||'capacity')&&
+  offer?.package_code===request.package_code&&offer.currency==='VND'&&
+  Number.isSafeInteger(offer.amount_vnd)&&offer.amount_vnd>=0&&offer.amount_vnd<=100000000&&
+  (offer.coupon_code??null)===(scope.p_coupon??null)&&
+  (scope.p_kind==='tendoo'?offer.validity_days===365:
+   Number.isSafeInteger(offer.quantity)&&offer.quantity>0&&offer.purchase_mode===request.purchase_mode&&
+   (offer.validity_days===null||Number.isSafeInteger(offer.validity_days)&&offer.validity_days>0));
+}
+function legalQuoteText(q){
+ const o=q.offer,s=q.scope;
+ return ['Gói: '+o.package_code,s.mst?'MST: '+s.mst:'',
+  o.quantity?'Số lượng: '+o.quantity:'',o.validity_days?'Thời hạn: '+o.validity_days+' ngày':'',
+  s.purchase_mode==='duration'?'Gia hạn MST':'',s.coupon_code?'Mã ưu đãi: '+s.coupon_code:'',
+  s.replace_order_id?'Thay thế đơn QR trước đó sau khi xác nhận thành công.':'',
+  'Tổng thanh toán: '+o.amount_vnd.toLocaleString('vi-VN')+' đ',
+  'Phiên bản điều khoản: '+q.policy_version].filter(Boolean).join('\n');
+}
+async function requestCheckoutConsent(scope,expectedOwner){
  if(legalCheckoutPending||!expectedOwner)return null;
  const dialog=$('atLegalCheckoutDialog'),check=$('atLegalCheckoutCheck');
  if(!dialog||!check)return null;
@@ -689,7 +714,11 @@ async function requestCheckoutConsent(summary,expectedOwner){
  try{
   const first=await client.auth.getSession();
   if(first.error||first.data?.session?.user?.id!==expectedOwner||legalCheckoutOwner!==expectedOwner)return null;
-  $('atLegalCheckoutSummary').textContent=summary;
+  const {data:quote,error}=await client.rpc('autotax_legal_quote_v1',{...scope,p_version:legalPolicyVersion});
+  if(error||!legalQuoteMatches(quote,scope))throw Error('Chưa xác minh được báo giá và điều khoản. Anh/chị vui lòng thử lại.');
+  const current=await client.auth.getSession();
+  if(current.error||current.data?.session?.user?.id!==expectedOwner||legalCheckoutOwner!==expectedOwner)return null;
+  $('atLegalCheckoutSummary').textContent=legalQuoteText(quote);
   check.checked=false;dialog.returnValue='';
   const accepted=await new Promise(resolve=>{
    const closed=()=>resolve(dialog.returnValue==='accept'&&check.checked===true);
@@ -700,11 +729,43 @@ async function requestCheckoutConsent(summary,expectedOwner){
   if(!accepted||legalCheckoutOwner!==expectedOwner)return null;
   const after=await client.auth.getSession();
   if(after.error||after.data?.session?.user?.id!==expectedOwner||legalCheckoutOwner!==expectedOwner)return null;
-  return {owner:expectedOwner,version:'2026-12-04'};
- }catch{return null}
+  return {owner:expectedOwner,version:legalPolicyVersion,quoteId:quote.quote_id,scope:Object.freeze({...quote.scope}),offer:Object.freeze({...quote.offer})};
+ }catch(error){showMessage(error.message||'Chưa xác minh được báo giá.',true);return null}
  finally{legalCheckoutPending=false;legalCheckoutOwner=''}
 }
+async function confirmCheckoutConsent(consent,isCurrent){
+ if(!legalUuid(consent?.quoteId)||consent.version!==legalPolicyVersion||!isCurrent())throw Error('Yêu cầu đã thay đổi. Anh/chị vui lòng chọn mua lại.');
+ const first=await client.auth.getSession();
+ if(first.error||first.data?.session?.user?.id!==consent.owner||!isCurrent())throw Error('Phiên đã thay đổi. Anh/chị vui lòng chọn mua lại.');
+ // Retry only with the original quote identity; never silently invoke a legacy checkout.
+ const args={p_quote_id:consent.quoteId,p_version:consent.version,p_accepted:true};
+ const {data,error}=await client.rpc('autotax_legal_confirm_v1',args);
+ if(error)throw Error(/legal_(quote_expired|offer_changed|policy_not_current)/.test(String(error.message||''))?
+  'Giá hoặc điều khoản đã thay đổi. Anh/chị vui lòng kiểm tra và xác nhận lại.':
+  'Chưa xác minh được kết quả tạo đơn. Anh/chị kiểm tra giao dịch hiện có trước khi mua lại.');
+ const after=await client.auth.getSession();
+ if(after.error||after.data?.session?.user?.id!==consent.owner||!isCurrent())throw Error('Phiên đã thay đổi. Không tiếp tục giao dịch trên tài khoản khác.');
+ if(data?.replayed===true)throw Error('Yêu cầu này đã được ghi nhận. Anh/chị kiểm tra đơn hàng hoặc quyền sử dụng; không mua lại.');
+ if(data?.replayed!==false||!legalUuid(data.receipt_id)||!legalUuid(data.transaction_id)||data.result?.success!==true)
+  throw Error('Chưa có biên nhận máy chủ hợp lệ. Anh/chị kiểm tra đơn hàng trước khi mua lại.');
+ return data.result;
+}
+function legalPackageCheckoutResponse(value,consent){
+ const amount=value?.amount_vnd,p=value?.payment;
+ if(value?.success!==true||!legalUuid(value.order_id)||value.package_code!==consent.scope.package_code||
+  value.mst_purchase_mode!==consent.scope.purchase_mode||amount!==consent.offer.amount_vnd)
+  throw Error('Máy chủ chưa xác nhận đúng gói đã đồng ý.');
+ if(amount===0&&value.auto_activated===true)return {success:true,order:value,auto_activated:true,payment:null};
+ if(!p||amount<1000||p.amount_vnd!==amount||!/^ADDON[0-9A-F]{10}$/.test(p.transfer_content||'')||
+  !/^[A-Z0-9]{2,16}$/.test(p.bank_code||'')||!/^\d{6,25}$/.test(p.bank_account||'')||
+  !Number.isFinite(Date.parse(p.expires_at))||Date.parse(p.expires_at)<=Date.now())throw Error('Thông tin thanh toán chưa hợp lệ.');
+ const qr=new URL('https://img.vietqr.io/image/'+p.bank_code+'-'+p.bank_account+'-compact2.png');
+ qr.searchParams.set('amount',String(amount));qr.searchParams.set('addInfo',p.transfer_content);
+ qr.searchParams.set('accountName',String(p.account_name||'').slice(0,100));
+ return {success:true,order:value,payment:{...p,bank_name:p.bank_code==='MB'?'MB Bank':p.bank_code,qr_url:qr.href}};
+}
 window.AutoTaxRequestCheckoutConsent=requestCheckoutConsent;
+window.AutoTaxConfirmCheckoutConsent=confirmCheckoutConsent;
 async function buy(packageCode,button,options={}){
  if(paymentCreating||legalCheckoutPending||button.disabled)return;
  const cloudMst=options.cloudMst;
@@ -720,9 +781,9 @@ async function buy(packageCode,button,options={}){
   if(!mode)return;
   options={...options,purchaseMode:mode};
  }
- const card=button.closest('.plan');
- const summary=[packageCode,card?.querySelector('p')?.textContent,card?.querySelector('.price')?.textContent||(options.replaceId?$('paymentInfo').textContent:''),cloudMst?'MST '+cloudMst:'',options.purchaseMode==='duration'?'Gia hạn MST':options.purchaseMode==='capacity'?'Tăng số lượng MST':'',options.coupon?'Áp dụng mã '+options.coupon:options.replaceId?'Bỏ mã giảm giá':''].filter(Boolean).join('\n');
- const consent=await requestCheckoutConsent(summary,checkoutOwner);
+ const scope={p_kind:cloudMst?'cloud':'package',p_package_code:packageCode,p_mst:cloudMst||null,
+  p_coupon:options.coupon||null,p_replace:options.replaceId||null,p_mode:options.purchaseMode||'capacity'};
+ const consent=await requestCheckoutConsent(scope,checkoutOwner);
  if(!consent||paymentCreating||button.disabled||consentEpoch!==paymentRequestEpoch||(options.replaceId&&paymentOrder?.id!==options.replaceId))return;
  if(cloudMst){const active=activeCloudCheckoutScope();if(active?.userId!==consent.owner||active?.mst!==cloudMst)return;}
  else if(packageViewOwner!==consent.owner)return;
@@ -742,40 +803,13 @@ async function buy(packageCode,button,options={}){
  $('paymentArea').scrollIntoView({behavior:'instant',block:'nearest'});
  showMessage('Đang yêu cầu mã QR thanh toán từ máy chủ…');
  try{
-  // Only retry an explicit 401 after session refresh: other replies may
-  // already have created an order and must never be duplicated.
-  const checkoutPayload={
-   package_code:packageCode,coupon_code:options.coupon||null,
-   replace_order_id:options.replaceId||null,mst_purchase_mode:options.purchaseMode||null
-  };
-  const requestCheckout=async(forceRefresh=false)=>{
-   let auth=forceRefresh?await client.auth.refreshSession():await client.auth.getSession();
-   if(!forceRefresh&&(auth.error||!auth.data?.session?.access_token))
-    auth=await client.auth.refreshSession();
-   if(auth.error||!auth.data?.session?.access_token||auth.data.session.user?.id!==consent.owner||requestEpoch!==paymentRequestEpoch)
-    throw Error("Phiên hoặc yêu cầu AutoTax đã thay đổi. Vui lòng chọn mua lại.");
-   const response=await fetch(BASE+"/functions/v1/autotax-checkout-v200",{
-    method:"POST",headers:{apikey:PUBLIC_KEY,Authorization:"Bearer "+auth.data.session.access_token,"Content-Type":"application/json"},
-    body:JSON.stringify(checkoutPayload),cache:"no-store"
-   });
-   return {response,result:await response.json().catch(()=>({}))};
-  };
-  let checkout;
-  if(cloudMst){
-   const current=await client.auth.getSession();
-   if(current.error||current.data?.session?.user?.id!==consent.owner||requestEpoch!==paymentRequestEpoch)throw Error('Phiên hoặc yêu cầu AutoTax đã thay đổi.');
-   const active=activeCloudCheckoutScope();
-   if(active?.userId!==consent.owner||active?.mst!==cloudMst)throw Error('Tài khoản hoặc MST đã thay đổi.');
-   const {data,error}=await client.rpc('autotax_create_cloud_order_v1',{p_package_code:packageCode,p_mst:cloudMst});
-   if(error)throw error;
-   const currentScope=activeCloudCheckoutScope();
-   if(currentScope?.mst!==cloudMst||currentScope.userId!==cloudScope.userId)
-    throw Error('Tài khoản hoặc MST đã thay đổi. Hãy chọn lại gói Cloud.');
-   checkout={response:{ok:true,status:200},result:cloudCheckoutResponse(data,packageCode,cloudMst)};
-  }else{
-   checkout=await requestCheckout();
-   if(checkout.response.status===401)checkout=await requestCheckout(true);
-  }
+  const isCurrent=()=>requestEpoch===paymentRequestEpoch&&(cloudMst?
+   activeCloudCheckoutScope()?.userId===consent.owner&&activeCloudCheckoutScope()?.mst===cloudMst:
+   packageViewOwner===consent.owner);
+  const raw=await confirmCheckoutConsent(consent,isCurrent);
+  if(!isCurrent())return;
+  const checkout={response:{ok:true,status:200},result:cloudMst?
+   cloudCheckoutResponse(raw,packageCode,cloudMst):legalPackageCheckoutResponse(raw,consent)};
   const {response,result}=checkout;
   if(response.status===401)throw Error("Phiên AutoTax bị máy chủ từ chối (401). Vui lòng đăng nhập lại.");
   if(requestEpoch!==paymentRequestEpoch)return;
@@ -797,10 +831,7 @@ async function buy(packageCode,button,options={}){
    return;
   }
   if(!result.payment?.qr_url)throw Error("Máy chủ chưa trả mã QR thanh toán.");
-  if(mstPackageMeta.has(packageCode)&&!result.order?.mst_purchase_mode){
-   const mode=options.purchaseMode||'capacity';
-   await rpc('autotax_set_mst_purchase_mode_v120',{p_order_id:result.order.order_id,p_mode:mode});
-  }
+  // Purchase mode is already validated by the atomic receipt; no post-confirm mutation.
   const expiresAt=Date.parse(result.payment.expires_at||result.order?.qr_expires_at);
   if(!Number.isFinite(expiresAt))throw Error("Hệ thống chưa trả về hạn QR. Vui lòng tải lại trang và thử lại.");
   // Keep the already-open checkout. Closing here would hide it and invalidate

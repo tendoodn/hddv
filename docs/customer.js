@@ -737,7 +737,7 @@ async function confirmCheckoutConsent(consent,isCurrent){
  if(!legalUuid(consent?.quoteId)||consent.version!==legalPolicyVersion||!isCurrent())throw Error('Yêu cầu đã thay đổi. Anh/chị vui lòng chọn mua lại.');
  const first=await client.auth.getSession();
  if(first.error||first.data?.session?.user?.id!==consent.owner||!isCurrent())throw Error('Phiên đã thay đổi. Anh/chị vui lòng chọn mua lại.');
- // Retry only with the original quote identity; never silently invoke a legacy checkout.
+ // Never retry a failed response using a fresh quote or invoke legacy checkout automatically.
  const args={p_quote_id:consent.quoteId,p_version:consent.version,p_accepted:true};
  const {data,error}=await client.rpc('autotax_legal_confirm_v1',args);
  if(error)throw Error(/legal_(quote_expired|offer_changed|policy_not_current)/.test(String(error.message||''))?
@@ -748,7 +748,7 @@ async function confirmCheckoutConsent(consent,isCurrent){
  if(data?.replayed===true)throw Error('Yêu cầu này đã được ghi nhận. Anh/chị kiểm tra đơn hàng hoặc quyền sử dụng; không mua lại.');
  if(data?.replayed!==false||!legalUuid(data.receipt_id)||!legalUuid(data.transaction_id)||data.result?.success!==true)
   throw Error('Chưa có biên nhận máy chủ hợp lệ. Anh/chị kiểm tra đơn hàng trước khi mua lại.');
- return data.result;
+ return {...data.result,server_time:data.server_time};
 }
 function legalPackageCheckoutResponse(value,consent){
  const amount=value?.amount_vnd,p=value?.payment;
@@ -762,7 +762,7 @@ function legalPackageCheckoutResponse(value,consent){
  const qr=new URL('https://img.vietqr.io/image/'+p.bank_code+'-'+p.bank_account+'-compact2.png');
  qr.searchParams.set('amount',String(amount));qr.searchParams.set('addInfo',p.transfer_content);
  qr.searchParams.set('accountName',String(p.account_name||'').slice(0,100));
- return {success:true,order:value,payment:{...p,bank_name:p.bank_code==='MB'?'MB Bank':p.bank_code,qr_url:qr.href}};
+ return {success:true,order:value,server_time:value.server_time,payment:{...p,bank_name:p.bank_code==='MB'?'MB Bank':p.bank_code,qr_url:qr.href}};
 }
 window.AutoTaxRequestCheckoutConsent=requestCheckoutConsent;
 window.AutoTaxConfirmCheckoutConsent=confirmCheckoutConsent;
@@ -808,12 +808,9 @@ async function buy(packageCode,button,options={}){
    packageViewOwner===consent.owner);
   const raw=await confirmCheckoutConsent(consent,isCurrent);
   if(!isCurrent())return;
-  const checkout={response:{ok:true,status:200},result:cloudMst?
-   cloudCheckoutResponse(raw,packageCode,cloudMst):legalPackageCheckoutResponse(raw,consent)};
-  const {response,result}=checkout;
-  if(response.status===401)throw Error("Phiên AutoTax bị máy chủ từ chối (401). Vui lòng đăng nhập lại.");
+  const result=cloudMst?{...cloudCheckoutResponse(raw,packageCode,cloudMst),server_time:raw.server_time}:legalPackageCheckoutResponse(raw,consent);
   if(requestEpoch!==paymentRequestEpoch)return;
-  if(!response.ok||!result.success)throw Error(result.error||("Không tạo được đơn hàng (HTTP "+response.status+")."));
+  if(!result.success)throw Error('Chưa xác minh được đơn hàng.');
   if(result.auto_activated||Number(result.order?.amount_vnd)<=0){
    closePayment();
    paymentOrder=null;

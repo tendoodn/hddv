@@ -175,7 +175,7 @@ begin
  -- All side effects above remain uncommitted until receipt verification succeeds.
  rid:=autotax_legal_private.record_checkout(q.policy_version,k,tx,q.offer,true);
  update autotax_legal_private.quotes set receipt_id=rid where id=q.id;
- return jsonb_build_object('replayed',false,'receipt_id',rid,'transaction_kind',k,'transaction_id',tx,'result',result);
+ return jsonb_build_object('replayed',false,'receipt_id',rid,'transaction_kind',k,'transaction_id',tx,'server_time',clock_timestamp(),'result',result);
 end $$;
 
 -- Restricted private definer functions, public invoker entry points.

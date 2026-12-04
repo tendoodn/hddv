@@ -144,9 +144,7 @@ async function checkout(mst,coupon,replacing=false){
   if(plan.active!==true)throw Error('Gói đang tạm đóng; không tạo đơn, không chuyển tiền.');
   const data=await window.AutoTaxConfirmCheckoutConsent(consent,()=>isCurrent()&&catalogOwner===consent.owner&&select.value===mst);
   if(!isCurrent())return;
-  const response={ok:true,status:200};
-  if(response.status===401)throw Error('Phiên AutoTax bị máy chủ từ chối (401). Vui lòng đăng nhập lại.');
-  if(!response.ok||data?.success!==true||data.mst!==mst)
+  if(data?.success!==true||data.mst!==mst)
     throw Error(await describeOrderError(data,{context:{json:async()=>data}}));
   if(data.auto_activated===true){
    if(!coupon||data.coupon_code!==coupon||data.amount_vnd!==0||

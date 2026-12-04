@@ -200,7 +200,7 @@ $('webLoginForm').addEventListener('submit',async e=>{
 $('webSignupForm').addEventListener('submit',async e=>{
  e.preventDefault();
  if(!$('webSignupTerms')?.checked)return message('webSignupStatus','Vui lòng đồng ý điều khoản sử dụng trước khi đăng ký.',true);
- const termsAcceptedAt=new Date().toISOString();
+
  const btn=$('webSignupSubmit'),name=accountFlow.normalizeName($('webSignupName').value);
  const email=accountFlow.normalizeEmail($('webSignupEmail').value);
  const pass=$('webSignupPassword').value,confirm=$('webSignupConfirm').value;
@@ -215,7 +215,7 @@ $('webSignupForm').addEventListener('submit',async e=>{
  if(!$('webSignupTerms')?.checked)return message('webSignupStatus','Vui lòng đồng ý điều khoản sử dụng.',true);
  btn.disabled=true;message('webSignupStatus');
  try{
-  const {data,error}=await client.auth.signUp({email,password:pass,options:{emailRedirectTo:'https://tracuuhoadon.top/signin/',data:{full_name:name,display_name:name,username,terms_version:'2026-12-04',terms_accepted:true,terms_accepted_at:termsAcceptedAt}}});
+  const {data,error}=await client.auth.signUp({email,password:pass,options:{emailRedirectTo:'https://tracuuhoadon.top/signin/',data:{full_name:name,display_name:name,username,terms_version:'2026-12-04',terms_accepted:true}}});
   if(error){
    if(/already|exists|registered|identity/i.test(String(error.code||'')+' '+String(error.message||'')))
     throw Error('Email đã tồn tại.');

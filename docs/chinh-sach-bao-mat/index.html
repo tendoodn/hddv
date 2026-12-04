@@ -1,6 +1,6 @@
 <!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="application-version" content="1.3.0.1">
-<title>Chính sách bảo mật AutoTax – Cập nhật 21/11/2026</title>
+<title>Chính sách bảo mật AutoTax – Bản rà soát 04/12/2026</title><meta name="robots" content="noindex,nofollow">
 <meta name="description" content="Thông tin về tài khoản AutoTax, bộ nhớ cục bộ, xử lý hóa đơn, liên kết Chrome Add-on, quyền riêng tư và bên thứ ba.">
 <link rel="canonical" href="https://tracuuhoadon.top/chinh-sach-bao-mat/"><link rel="icon" href="/favicon.svg">
 <style>
@@ -24,9 +24,9 @@ footer{color:#64748b;font-size:13px;margin:24px 0}
 </head><body><main class="wrap">
 <header class="bar"><a href="/" aria-label="AutoTax - trang chủ"><picture><source media="(prefers-color-scheme:light)" srcset="/assets/autotax-logo-supplied-light-v4.svg"><img src="/assets/autotax-logo-supplied-dark-v4.svg" alt="AutoTax"></picture></a><nav><a href="/">Trang chủ</a><a href="/lite/">Lite</a><a href="/gioi-thieu/">Giới thiệu</a></nav></header>
 <article>
-<p class="meta">Cập nhật: 21/11/2026 · Tài liệu cho Web, Lite/PWA và Chrome Add-on AutoTax 1.3.0.1 (phiên bản nguồn)</p>
+<p class="meta">Bản rà soát 04/12/2026 · DỰ THẢO, chưa có hiệu lực · Web, Lite/PWA và Chrome Add-on</p>
 <h1>Chính sách bảo mật AutoTax</h1>
-<p>Chính sách này mô tả những loại dữ liệu được AutoTax xử lý khi người dùng đăng nhập, tra cứu hóa đơn, quản lý MST, sử dụng Add-on và thanh toán dịch vụ. AutoTax là công cụ độc lập, không thuộc hoặc đại diện cơ quan Thuế.</p>
+<p>Chính sách này mô tả những loại dữ liệu được AutoTax xử lý khi người dùng đăng nhập, tra cứu hóa đơn, quản lý MST, sử dụng Add-on và thanh toán dịch vụ. AutoTax do Trần Đông Phương phát triển và vận hành, là công cụ độc lập, không thuộc hoặc đại diện cơ quan Thuế. Liên hệ: ptflorist68@gmail.com, 0393906086. Thông tin pháp lý đầy đủ sẽ được công bố sau khi xác minh tư cách chủ thể.</p>
 <h2>1. Những dữ liệu có thể được xử lý</h2>
 <ul><li><strong>Thông tin tài khoản:</strong> email/tên đăng nhập, tên hiển thị, avatar (nếu có), mã định danh tài khoản, trạng thái đăng nhập và thông tin liên quan đến gói sử dụng.</li>
 <li><strong>Dữ liệu nghiệp vụ:</strong> MST, thông tin tóm tắt và chi tiết hóa đơn, XML, dữ liệu hàng hóa/SKU, lựa chọn mua vào/bán ra và trạng thái tra cứu/nhập kho do người dùng chủ động sử dụng.</li>
@@ -38,7 +38,7 @@ footer{color:#64748b;font-size:13px;margin:24px 0}
 <p>Mật khẩu dùng để đăng nhập Cổng Thuế khác với mật khẩu tài khoản AutoTax. AutoTax hỗ trợ kho thông tin MST được mã hóa phía trình duyệt và đồng bộ dữ liệu đã mã hóa trong các luồng hỗ trợ. Không công bố hoặc chia sẻ mật khẩu, khóa giải mã của người dùng trong tài liệu hỗ trợ. Trình duyệt hoặc hệ điều hành vẫn có thể quản lý phiên, dữ liệu tạm và tính năng tự điền theo cài đặt riêng.</p>
 <p>Danh sách hóa đơn và chi tiết/XML đã đọc có thể được lưu bằng bộ nhớ cục bộ (ví dụ IndexedDB) theo tài khoản và MST trên thiết bị. Cache có thể hết hạn, bị xóa hoặc không chứa đủ thông tin để dựng PDF. Đổi MST chỉ khôi phục được những bản ghi thuộc MST đó; không tự động truy cập dữ liệu của MST khác.</p>
 <h2>4. PDF gốc, PDF dựng và dữ liệu tải xuống</h2>
-<p>AutoTax ưu tiên lấy PDF gốc từ nhà phát hành hóa đơn khi có quyền truy cập, đường dẫn và nội dung hợp lệ. Nếu không có PDF gốc, hệ thống sử dụng PDF dựng theo mẫu AutoTax hiện có, không dùng PDF nguồn Cổng Thuế làm phương án dự phòng. Một hóa đơn chỉ có một PDF trong PDF.zip. Tệp tải về được tạo và lưu trên trình duyệt hoặc thiết bị người dùng; cầu nối Add-on lấy PDF gốc không chuyển chính tệp PDF đó sang Supabase.</p>
+<p>AutoTax hỗ trợ xem hoặc xuất PDF theo chức năng được cung cấp ở phiên bản đang sử dụng. Người dùng cần kiểm tra nguồn và tính chất của tệp trước khi sử dụng. Việc xuất và lưu tệp phụ thuộc vào chức năng, quyền truy cập và môi trường sử dụng.</p>
 <h2>5. Nhà cung cấp dịch vụ liên quan</h2>
 <ul><li><strong>Supabase:</strong> dịch vụ xác thực, quản lý tài khoản, hạn mức, nhóm và những dữ liệu đồng bộ cần thiết của AutoTax.</li>
 <li><strong>Cổng Thuế và nhà phát hành:</strong> dữ liệu hóa đơn được truy xuất trực tiếp hoặc qua các kết nối kỹ thuật được phép theo phiên và quyền truy cập.</li>
@@ -46,14 +46,14 @@ footer{color:#64748b;font-size:13px;margin:24px 0}
 <li><strong>Hạ tầng website:</strong> Cloudflare Pages và các nhà cung cấp nội dung/tài nguyên hỗ trợ tính năng; dữ liệu mạng có thể được xử lý theo chính sách của họ.</li></ul>
 <h2>6. Lưu trữ, thời gian giữ và bảo vệ thông tin</h2>
 <p>Dữ liệu cục bộ có vòng đời theo từng chức năng hoặc cho đến khi người dùng xóa, trình duyệt dọn bộ nhớ hay ứng dụng được gỡ. Thông tin máy chủ về tài khoản, quyền sử dụng, giao dịch và nhật ký cần thiết có thể được lưu theo nhu cầu cung cấp dịch vụ, pháp luật và bảo mật; thời hạn cụ thể tùy loại dữ liệu và cấu hình hệ thống. AutoTax sử dụng phân quyền và các cơ chế bảo vệ kỹ thuật phù hợp, nhưng không thể cam kết an toàn tuyệt đối trước mọi sự cố mạng hoặc thiết bị.</p>
-<h2>7. Quyền và lựa chọn của người dùng</h2>
+<h2>7. Quyền và lựa chọn của người dùng</h2><p>Chủ thể dữ liệu có quyền được biết về việc xử lý, đồng ý hoặc không đồng ý, rút lại sự đồng ý, xem và yêu cầu chỉnh sửa, cung cấp, xóa, hạn chế hoặc phản đối xử lý, khiếu nại, tố cáo, khởi kiện, yêu cầu bồi thường và biện pháp bảo vệ theo pháp luật. Việc thực hiện quyền tuân theo điều kiện và thời hạn luật định; AutoTax xác minh quyền của người yêu cầu bằng thông tin tối thiểu cần thiết và thông báo căn cứ nếu không thể đáp ứng. Việc rút lại đồng ý không làm mất tính hợp pháp của xử lý đã thực hiện trước đó.</p>
 <p>Người dùng có thể đăng xuất, thay đổi thông tin tài khoản, sử dụng tính năng xóa dữ liệu hóa đơn cục bộ theo MST và kiểm soát quyền trình duyệt/Add-on. Đối với yêu cầu hỗ trợ truy cập, sửa đổi hoặc xóa dữ liệu tài khoản trên máy chủ, vui lòng liên hệ bộ phận hỗ trợ để được xác minh quyền sở hữu trước khi xử lý.</p>
 <h2>8. Trẻ em, chia sẻ và liên kết ngoài</h2>
 <p>Dịch vụ hướng tới người dùng quản lý hoạt động nghiệp vụ và không được thiết kế dành riêng cho trẻ em. Khi dùng tính năng nhóm, chủ nhóm cần quản lý phân quyền MST cho đúng đối tượng. Các liên kết ngoài như nhà phát hành, Cổng Thuế, Zalo hay dịch vụ thanh toán có điều khoản và chính sách riêng.</p>
 <h2>9. Thay đổi chính sách</h2>
-<p>Khi chức năng xử lý dữ liệu thay đổi đáng kể, AutoTax có thể cập nhật tài liệu này và ngày cập nhật. Phiên bản mã nguồn 1.3.0.1 không tự chứng minh rằng tất cả các APK/CRX hoặc site production đã phát hành hoặc nghiệm thu.</p>
+<p>Khi chức năng xử lý dữ liệu thay đổi đáng kể, AutoTax có thể cập nhật tài liệu này và ngày cập nhật. Các thay đổi quan trọng về mục đích xử lý sẽ được thông báo và xin lại sự đồng ý khi pháp luật yêu cầu.</p>
 <h2>10. Liên hệ</h2>
 <p>Hỗ trợ qua <a href="https://zalo.me/0393906086">Zalo 0393906086</a>, email <a href="mailto:lienhe@tracuuhoadon.top">lienhe@tracuuhoadon.top</a> hoặc <a href="mailto:ptflorist68@gmail.com">ptflorist68@gmail.com</a>.</p>
 <p class="note">Không gửi mật khẩu, mã OTP, mã CAPTCHA hoặc khóa bảo mật qua email hay tin nhắn hỗ trợ.</p>
-</article><footer>© 2026 AutoTax · <a href="/gioi-thieu/">Giới thiệu tính năng</a> · <a href="/">Tra cứu hóa đơn</a></footer>
+<p class="note">Bản rà soát cần xác minh căn cứ xử lý, cơ chế đồng ý/rút lại, thời hạn lưu giữ, danh mục bên xử lý và chuyển dữ liệu, cũng như quy trình thực hiện quyền trước khi công bố.</p></article><footer><a href="/dieu-khoan-su-dung/">Điều khoản sử dụng</a> · <a href="/dieu-khoan-su-dung/#thanh-toan">Thanh toán</a> · <a href="/dieu-khoan-su-dung/#hoan-tien">Hoàn tiền</a> · <a href="/dieu-khoan-su-dung/#khieu-nai">Khiếu nại</a> · © 2026 AutoTax · <a href="/gioi-thieu/">Giới thiệu tính năng</a> · <a href="/">Tra cứu hóa đơn</a></footer>
 </main></body></html>

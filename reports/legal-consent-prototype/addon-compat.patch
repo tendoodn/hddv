@@ -1,0 +1,360 @@
+diff --git a/official/index.html b/official/index.html
+--- a/official/index.html
++++ b/official/index.html
+@@ -92,7 +92,7 @@
+ <label for="lic-register-email" class="lic-signup-wide">Địa chỉ Gmail *<input id="lic-register-email" type="email" required autocomplete="email" pattern="[^@\s]+@[gG][mM][aA][iI][lL]\.[cC][oO][mM]" title="Chỉ hỗ trợ đăng ký bằng Gmail" placeholder="ten@gmail.com"></label>
+ <label for="lic-register-password">Mật khẩu AutoTax *<input id="lic-register-password" type="password" required minlength="8" maxlength="128" autocomplete="new-password" placeholder="Tối thiểu 8 ký tự"></label>
+ <label for="lic-register-confirm">Xác nhận mật khẩu *<input id="lic-register-confirm" type="password" required minlength="8" maxlength="128" autocomplete="new-password" placeholder="Nhập lại mật khẩu"></label></div>
+-<p class="autotax-identity-hint">Đặt mật khẩu riêng cho AutoTax, không dùng mật khẩu Gmail hoặc cổng Thuế. <a href="https://tracuuhoadon.top/chinh-sach-bao-mat/" target="_blank" rel="noopener">Chính sách bảo mật</a>.</p><p id="lic-register-status" class="lic-message" role="status" hidden></p><div class="web-dialog-actions"><button id="lic-register-submit" class="primary signin-submit" type="submit">Tạo tài khoản</button><button type="button" data-auth-back>Quay lại</button></div><p class="at-auth-return-note">Đã có tài khoản? <button type="button" data-auth-back>Đăng nhập</button></p></form>
++<p class="autotax-identity-hint">Đặt mật khẩu riêng cho AutoTax, không dùng mật khẩu Gmail hoặc cổng Thuế. <a href="https://tracuuhoadon.top/chinh-sach-bao-mat/" target="_blank" rel="noopener">Chính sách bảo mật</a>.</p><label class="autotax-identity-hint"><input id="lic-register-terms" type="checkbox" required autocomplete="off"> Tôi đồng ý <a href="https://tracuuhoadon.top/dieu-khoan-su-dung/" target="_blank" rel="noopener noreferrer">Điều khoản sử dụng</a> và đã đọc <a href="https://tracuuhoadon.top/chinh-sach-bao-mat/" target="_blank" rel="noopener noreferrer">Chính sách bảo mật</a>.</label><p id="lic-register-status" class="lic-message" role="status" hidden></p><div class="web-dialog-actions"><button id="lic-register-submit" class="primary signin-submit" type="submit">Tạo tài khoản</button><button type="button" data-auth-back>Quay lại</button></div><p class="at-auth-return-note">Đã có tài khoản? <button type="button" data-auth-back>Đăng nhập</button></p></form>
+ <form class="at-auth-screen" data-screen="forgot" id="lic-forgot-form" hidden><label for="lic-forgot-email">Email đã đăng ký (không dùng username)</label><input id="lic-forgot-email" type="email" required autocomplete="email"><p id="lic-forgot-status" class="lic-message" role="status" hidden></p><div class="web-dialog-actions"><button id="lic-forgot-submit" type="submit" class="primary signin-submit">Gửi mã OTP</button><button type="button" data-auth-back>Quay lại</button></div></form>
+ <section class="at-auth-screen" data-screen="otp" hidden><form id="lic-otp-form"><p class="signin-help">Mã xác thực gửi đến <strong id="lic-otp-recipient"></strong></p><label for="lic-otp-code">Nhập mã 6 chữ số</label><input id="lic-otp-code" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="000000" pattern="[0-9]{6}" required><div class="web-dialog-actions"><button id="lic-otp-submit" type="submit" class="primary signin-submit">Xác thực</button><button id="lic-otp-resend" type="button">Gửi lại mã</button></div><button id="lic-otp-gmail" type="button" class="auth-resend">Kiểm tra Gmail</button></form>
+ <form id="lic-otp-reset" hidden><label for="lic-otp-password">Mật khẩu mới</label><input id="lic-otp-password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required><label for="lic-otp-confirm">Nhập lại mật khẩu mới</label><input id="lic-otp-confirm" type="password" autocomplete="new-password" minlength="8" maxlength="128" required><div class="web-dialog-actions"><button id="lic-otp-save" type="submit" class="primary signin-submit">Đổi mật khẩu</button><button type="button" data-auth-back>Quay lại</button></div></form><p id="lic-otp-status" role="status" aria-live="polite"></p></section>
+@@ -148,7 +148,8 @@
+     <div class="license-status-row"><span id="lic-state" class="lic-state locked">Đang kiểm tra…</span></div>
+     <div id="lic-password-box" hidden><label for="lic-current-password">Mật khẩu hiện tại</label><input id="lic-current-password" type="password" autocomplete="current-password" placeholder="Nhập mật khẩu hiện tại"><label for="lic-new-password">Mật khẩu mới</label><input id="lic-new-password" type="password" autocomplete="new-password" minlength="8" placeholder="Ít nhất 8 ký tự"><button id="lic-password-save" type="button">Cập nhật mật khẩu</button></div>
+     <div id="lic-packages" class="license-packages" hidden><div class="license-package-head"><strong>Chọn gói muốn mua</strong><button id="lic-packages-close" type="button">Đóng</button></div><div id="lic-package-list"></div></div>
+-    <dialog id="lic-payment" class="license-payment autotax-qr-modal" aria-modal="true" aria-label="Thanh toán chuyển khoản" hidden>
++    <dialog id="lic-legal-dialog" class="license-gift-dialog" aria-labelledby="lic-legal-title"><form method="dialog"><h2 id="lic-legal-title">Xác nhận mua gói</h2><p id="lic-legal-summary" style="white-space:pre-line"></p><p>Kiểm tra báo giá máy chủ trước khi xác nhận.</p><label><input id="lic-legal-check" type="checkbox" required autocomplete="off"> Tôi đồng ý <a href="https://tracuuhoadon.top/dieu-khoan-su-dung/" target="_blank" rel="noopener noreferrer">điều khoản và chính sách giao dịch</a>.</label><div class="license-buttons"><button type="submit" value="accept">Xác nhận</button><button type="submit" value="cancel" formnovalidate>Hủy</button></div></form></dialog>
++<dialog id="lic-payment" class="license-payment autotax-qr-modal" aria-modal="true" aria-label="Thanh toán chuyển khoản" hidden>
+  <p id="lic-payment-info"></p><img id="lic-qr" alt="QR thanh toán AutoTax">
+   <p id="lic-qr-countdown" aria-live="polite">QR có thời hạn 10 phút</p>
+   <button id="lic-download-qr" type="button">Tải ảnh QR</button>
+@@ -602,6 +603,7 @@
+   <script src="./account-flow.js"></script>
+   <script src="./mst-share-v1.js"></script>
+   <script src="./mst-grant-dialog.js"></script>
++  <script src="./legal-checkout-v1.js"></script>
+   <script src="./license.js"></script>
+   <script src="./mst-marquee.js"></script>
+   <script src="./native-auth.js"></script>
+diff --git a/official/license.js b/official/license.js
+--- a/official/license.js
++++ b/official/license.js
+@@ -298,7 +298,7 @@
+  let authScreen='login',otpEmail='',otpType='',otpSentAt=0,otpBusy=false,recoverySession=null,pendingSignupPassword='';
+  const authBusy=()=>otpBusy||$('lic-login').disabled||$('lic-register-submit').disabled||$('lic-forgot-submit').disabled;
+  function showAuthScreen(screen){
+-  authScreen=screen;const root=$('lic-auth');root.dataset.authScreen=screen;
++  authScreen=screen;$('lic-register-terms').checked=false;const root=$('lic-auth');root.dataset.authScreen=screen;
+   for(const el of root.querySelectorAll('[data-screen]'))el.hidden=el.dataset.screen!==screen;
+   const title=$('lic-auth-title');title.textContent={login:'Chào mừng quay lại!',signup:'Đăng ký',forgot:'Quên mật khẩu',otp:'Xác thực OTP'}[screen];
+   $('lic-auth-tag').textContent={login:'Đăng nhập',signup:'Đăng ký',forgot:'Quên mật khẩu',otp:'OTP'}[screen];
+@@ -374,6 +374,7 @@
+   if(registering){$('lic-register-submit').disabled=true;registerStatus('Đang đăng ký tài khoản trên máy chủ…')}
+   try{
+    if(kind==='register'){
++    if(!$('lic-register-terms')?.checked)return registerStatus('Anh/chị vui lòng đồng ý điều khoản sử dụng.',true);
+     const name=accountFlow.normalizeName($('lic-register-name').value);
+     const username=$('lic-register-username').value.trim().toLowerCase();
+     const invalid=accountFlow.validateSignup({name,email,password,confirmPassword:$('lic-register-confirm').value});
+@@ -382,8 +383,9 @@
+     const available=await request('/rest/v1/rpc/autotax_username_available_v130',
+        {method:'POST',body:JSON.stringify({p_username:username}),signal:AbortSignal.timeout(15000)},null);
+     if(!available)return registerStatus('User đăng nhập đã được sử dụng.',true);
++    if(operationEpoch!==authActionEpoch||authScreen!=='signup'||session?.access_token||!$('lic-register-terms')?.checked)return;
+     const signup=await request('/auth/v1/signup',
+-       {method:'POST',body:JSON.stringify({email,password,data:{full_name:name,display_name:name,username}}),signal:AbortSignal.timeout(25000)},null);
++       {method:'POST',body:JSON.stringify({email,password,data:{full_name:name,display_name:name,username,terms_version:globalThis.AutoTaxLegalCheckout.version,terms_accepted:true}}),signal:AbortSignal.timeout(25000)},null);
+     // Supabase may return an obfuscated user with no identities instead of an error.
+     if(accountFlow.duplicateSignup(signup))
+      return registerStatus(DUPLICATE_EMAIL_MESSAGE,true);
+@@ -520,12 +522,14 @@
+   if(!session?.access_token){message('Đăng nhập AutoTax trước khi mua gói.',true);return}
+   if(inline||code==='DATA365')throw Error('DATA365 đã ngừng cung cấp. Danh mục chỉ lưu trên thiết bị.');
+   if(!btn||btn.disabled||paymentCreating)return;
++  const legalOwner=session.user?.id,legalStartEpoch=paymentEpoch;
+   const selectedPackage=(packages||[]).find(p=>p.code===code);
+   if(!inline&&selectedPackage?.family==='mst'&&!options.purchaseMode){
+    const chosen=await chooseMstPurchaseMode(selectedPackage);
+    if(!chosen)return;
+    options={...options,purchaseMode:chosen};
+   }
++  if(!legalOwner||session?.user?.id!==legalOwner||paymentEpoch!==legalStartEpoch||paymentCreating)return;
+   paymentCreating=true;btn.disabled=true;
+   const status=inline?$('tendooData365Status'):null;
+   const notify=text=>{if(status)status.textContent=text;else message(text)};
+@@ -543,14 +547,16 @@
+   info.textContent='Đang tạo đơn thanh toán '+code+' và mã QR bảo mật…';
+   notify('Đang yêu cầu QR từ máy chủ…');
+   try{
+-   const d=await authed('/functions/v1/addon-create-order',{
+-    method:'POST',body:JSON.stringify({package_code:code,coupon_code:options.coupon||null,replace_order_id:options.replaceId||null,mst_purchase_mode:options.purchaseMode||null})
+-   });
+-   if(epoch!==paymentEpoch)return;
++   const scope={p_kind:'package',p_package_code:code,p_mst:null,p_coupon:options.coupon||null,p_replace:options.replaceId||null,p_mode:options.purchaseMode||'capacity'};
++   const v=await globalThis.AutoTaxLegalCheckout.checkout(scope,()=>epoch===paymentEpoch&&session?.user?.id===legalOwner);
++   if(epoch!==paymentEpoch||session?.user?.id!==legalOwner)return;
++   if(!v){info.textContent='Đã hủy xác nhận mua gói.';return}
++   const d=globalThis.AutoTaxLegalCheckout.packageResponse(v);
+    if(!d.success||!d.order?.order_id)throw Error(d.error||'Không tạo được đơn thanh toán.');
+    if(d.auto_activated||Number(d.order?.amount_vnd)===0){
+     closePayment(inline);
+     await check();
++    if(session?.user?.id!==legalOwner)return;
+     notify('Mã khuyến mãi đã giảm đơn về 0đ. Gói '+code+' đã được kích hoạt.');
+     if(!inline)showPaidSuccess(code,options.purchaseMode);
+     if(inline){
+@@ -561,11 +567,7 @@
+     return;
+    }
+    if(!d.payment?.qr_url)throw Error('Máy chủ chưa trả mã QR thanh toán.');
+-   if(!inline&&selectedPackage?.family==='mst'&&!d.order?.mst_purchase_mode){
+-    const mode=options.purchaseMode||'capacity';
+-    await rpc('autotax_set_mst_purchase_mode_v120',{p_order_id:d.order.order_id,p_mode:mode});
+-    if(epoch!==paymentEpoch)return;
+-   }
++   // Purchase mode already bound to server receipt.
+    const qrUrl=d.payment.qr_url;
+    info.textContent=money(d.payment.amount_vnd)+' · '+d.payment.bank_name+
+     ' · '+d.payment.account_name+' · Nội dung: '+d.payment.transfer_content;
+@@ -589,7 +591,7 @@
+    // while a slow Supabase response is still pending; never pile up requests.
+    let statusPollBusy=false,lastStatusPollAt=0;
+    timer=setInterval(async()=>{
+-    if(epoch!==paymentEpoch)return;
++    if(epoch!==paymentEpoch||session?.user?.id!==legalOwner)return;
+     if(!inline){
+      const remain=Number.isFinite(expires)?Math.max(0,Math.ceil((expires-Date.now())/1000)):600;
+      $('lic-qr-countdown').textContent='QR còn hiệu lực: '+String(Math.floor(remain/60)).padStart(2,'0')+':'+String(remain%60).padStart(2,'0');
+@@ -598,7 +600,7 @@
+     statusPollBusy=true;lastStatusPollAt=Date.now();
+     try{
+      const order=await rpc('addon_my_order_status',{p_order_id:d.order.order_id});
+-     if(epoch!==paymentEpoch)return;
++     if(epoch!==paymentEpoch||session?.user?.id!==legalOwner)return;
+      if(order?.status==='paid'){
+       if(inline)closePayment(true);
+       else{
+diff --git a/official/tendoo-checkout-v126.js b/official/tendoo-checkout-v126.js
+--- a/official/tendoo-checkout-v126.js
++++ b/official/tendoo-checkout-v126.js
+@@ -5,7 +5,7 @@
+ const validMst=v=>/^(?:\d{10}|\d{12}|\d{13})$/.test(String(v||''));
+ const fmt=n=>Number(n).toLocaleString('vi-VN')+'đ';
+ const contract=()=>globalThis.AutoTaxContract?.supabase||{};
+-let dlg=null,stage=null,invoiceMst='',pollTimer=0,pollOrder='',pending=false,qrUrl='',couponCode='';
++let dlg=null,stage=null,invoiceMst='',pollTimer=0,pollOrder='',pending=false,qrUrl='',couponCode='',checkoutEpoch=0;
+ const token=async()=>{
+  const key=globalThis.AutoTaxContract?.auth?.sessionKey||'autotax_license_session_v1';
+  const row=(await chrome.storage.local.get(key))[key];
+@@ -60,41 +60,12 @@
+   }catch(error){text('autotaxTendooCheckoutStatus','Không tải được QR: '+String(error.message||error))}
+  });
+  dlg.addEventListener('close',()=>{
+-  stop();couponCode='';stage.hidden=true;
++  ++checkoutEpoch;stop();couponCode='';stage.hidden=true;
+   for(const child of dlg.children)if(child!==stage)child.hidden=false;
+  });
+ }
+-async function request(url,body){
+- const cfg=contract(),auth=await token();
+- if(!auth||!/https:\/\/[a-z0-9-]+\.supabase\.co/.test(String(cfg.url||''))||
+-  !cfg.publishableKey)throw Error('Vui lòng đăng nhập AutoTax và kiểm tra kết nối.');
+- const response=await fetch(url,{
+-  method:'POST',headers:{apikey:cfg.publishableKey,Authorization:'Bearer '+auth,
+-   'Content-Type':'application/json'},body:JSON.stringify(body),
+-  signal:AbortSignal.timeout(12000),cache:'no-store'
+- });
+- const data=await response.json().catch(()=>null);
+- if(!response.ok){
+-  const errors={
+-   mst_mode_required:'Hãy chuyển Chế độ sử dụng sang MST rồi mua lại.',
+-   mst_not_authorized:'MST chưa liên kết với tài khoản AutoTax này.',
+-   too_many_pending_tendoo_orders:'Đã có 3 đơn QR đang chờ. Hãy dùng QR còn hạn hoặc đợi hết hạn.',
+-   tendoo_sale_not_ready:'Gói TENDOO365 đang tạm dừng mở bán.',
+-   sepay_channel_disabled:'Kênh thanh toán chưa sẵn sàng; không chuyển tiền.',
+-   invalid_checkout_scope:'Hồ sơ MST không hợp lệ.',
+-   coupon_invalid_or_expired:'Mã giảm giá không hợp lệ, chưa hiệu lực hoặc đã hết hạn.',
+-   coupon_limit_reached:'Mã giảm giá đã hết lượt sử dụng.',
+-   coupon_amount_not_eligible:'Mã giảm giá không áp dụng được cho giá trị này.',
+-   coupon_already_redeemed_for_mst:'Mã miễn phí đã được sử dụng cho MST này.',
+-   old_order_not_replaceable:'Đơn QR trước không thể thay thế; kiểm tra lại đơn đang chờ.'
+-  };
+-  throw Error(errors[String(data?.error||'')]||
+-   'Máy chủ chưa xác nhận đơn TENDOO365 (HTTP '+response.status+'). Không chuyển tiền.');
+- }
+- return data;
+-}
+ async function open(mst){
+- create();stop();invoiceMst=String(mst||'');qrUrl='';couponCode='';
++ create();++checkoutEpoch;stop();invoiceMst=String(mst||'');qrUrl='';couponCode='';
+  for(const child of dlg.children)child.hidden=child!==stage;
+  stage.hidden=false;
+  stage.querySelector('#autotaxTendooCheckoutCoupon').value='';
+@@ -106,36 +77,22 @@
+  text('autotaxTendooCheckoutStatus','');
+  if(!dlg.open)dlg.showModal();
+  if(!validMst(invoiceMst)){text('autotaxTendooCheckoutStatus','Hãy chọn MST hợp lệ trước khi mua gói.');return}
+- // A user already clicked Mua gói in the plan dialog: request a real QR
+- // immediately, without another confirm/button click.
++ // Quote and affirmative confirmation replace the old automatic binding order.
+  void buy();
+- try{
+-  const cfg=contract(),auth=await token();
+-  if(!auth)throw Error('Chưa đăng nhập.');
+-  const resp=await fetch(cfg.url+'/rest/v1/rpc/autotax_tendoo_catalog_v126',{
+-   method:'POST',headers:{apikey:cfg.publishableKey,Authorization:'Bearer '+auth,
+-    'Content-Type':'application/json'},body:'{}',
+-   signal:AbortSignal.timeout(8000),cache:'no-store'});
+-  if(!resp.ok)throw Error('Gói chưa mở bán');
+-  const p=await resp.json();
+-  if(p?.code!=='TENDOO365')throw Error('Chưa có gói đồng bộ');
+-  text('autotaxTendooCheckoutPrice','TENDOO365 · '+fmt(p.price_vnd)+
+-   ' / '+p.validity_days+' ngày');
+- }catch{text('autotaxTendooCheckoutPrice','Gói TENDOO365 chưa được kích hoạt trên máy chủ.')}
+ }
+ async function buy(){
+  if(pending||!validMst(invoiceMst))return;
+- const mst=invoiceMst;
++ const mst=invoiceMst,epoch=checkoutEpoch,coupon=couponCode;
++ const current=()=>epoch===checkoutEpoch&&dlg.open&&invoiceMst===mst&&couponCode===coupon;
+  const existingOrder=pollOrder||'';
+  const existingQrVisible=!document.getElementById('autotaxTendooCheckoutQr').hidden;
+- pending=true;document.getElementById('autotaxTendooCheckoutBuy').disabled=true;
++ pending=true;document.getElementById('autotaxTendooCheckoutBuy').disabled=true;document.getElementById('autotaxTendooCheckoutApplyCoupon').disabled=true;
+  text('autotaxTendooCheckoutStatus','Đang tạo đơn đúng MST '+mst+'…');
+  document.getElementById('autotaxTendooCheckoutQr').hidden=true;
+  try{
+-  const cfg=contract();
+-  const body={mst,...(couponCode?{coupon_code:couponCode}:{}),
+-   ...(existingOrder?{replace_order_id:existingOrder}:{})};
+-  const data=await request(cfg.url+'/functions/v1/autotax-tendoo-checkout-v126',body);
++  const data=await globalThis.AutoTaxLegalCheckout.checkout({p_kind:'tendoo',p_package_code:'TENDOO365',p_mst:mst,p_coupon:coupon||null,p_replace:existingOrder||null,p_mode:'capacity'},current);
++  if(!current())return;
++  if(!data){text('autotaxTendooCheckoutStatus','Đã hủy xác nhận mua gói.');if(existingQrVisible)document.getElementById('autotaxTendooCheckoutQr').hidden=false;return;}
+   if(data?.success!==true||data?.mst!==mst)throw Error('Máy chủ chưa tạo đơn hợp lệ.');
+   if(data.auto_activated===true){
+    if(!couponCode||data.coupon_code!==couponCode||data.amount_vnd!==0||
+@@ -148,6 +105,7 @@
+       'Content-Type':'application/json'},body:JSON.stringify({p_mst:mst}),
+     signal:AbortSignal.timeout(8000),cache:'no-store'});
+    const right=await verify.json().catch(()=>null);
++   if(!current())return;
+    if(!verify.ok||right?.allowed!==true||right?.mst!==mst)
+     throw Error('Máy chủ đã ghi nhận mã giảm giá nhưng quyền MST chưa kiểm chứng được. Không thao tác lại.');
+    stop();qrUrl='';
+@@ -181,12 +139,12 @@
+   text('autotaxTendooCheckoutStatus','Chờ SePay xác minh thanh toán. Không chuyển sai số tiền/nội dung.');
+   poll(mst,data.order_id,exp);
+  }catch(e){
+-  const m=String(e.message||e);
+-  text('autotaxTendooCheckoutStatus',couponCode?'Mã giảm giá chưa được máy chủ xác nhận. Không tạo QR sai tiền. '+m:m);
+-  text('autotaxTendooCheckoutCouponStatus',couponCode?'Mã chưa được xác nhận; đơn trước vẫn còn nguyên.':'');
+-  if(existingQrVisible)document.getElementById('autotaxTendooCheckoutQr').hidden=false;
++  if(!current())return;
++  stop();qrUrl='';
++  text('autotaxTendooCheckoutStatus',String(e.message||e));
++  text('autotaxTendooCheckoutCouponStatus','Kiểm tra giao dịch hiện có trước khi mua lại.');
+  }
+- finally{pending=false;document.getElementById('autotaxTendooCheckoutBuy').disabled=false}
++ finally{pending=false;document.getElementById('autotaxTendooCheckoutBuy').disabled=false;document.getElementById('autotaxTendooCheckoutApplyCoupon').disabled=false}
+ }
+ function poll(mst,id,exp){
+  stop();pollOrder=id;
+diff --git a/official/legal-checkout-v1.js b/official/legal-checkout-v1.js
+new file mode 100644
+--- /dev/null
++++ b/official/legal-checkout-v1.js
+@@ -0,0 +1,101 @@
++/* Proposed shared Add-on legal checkout; requires paired reviewed server APIs. */
++(()=>{
++'use strict';
++const VERSION='2026-12-04';
++const uuid=v=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
++const hash=v=>typeof v==='string'&&/^[0-9a-f]{64}$/.test(v);
++const fail=()=>Error('Phiên hoặc thông tin giao dịch đã thay đổi. Anh/chị kiểm tra lại.');
++function identity(row){
++ try{
++  const token=row?.access_token,claims=JSON.parse(atob(token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));
++  if(!uuid(row.user?.id)||claims.sub!==row.user.id||!uuid(claims.session_id))return null;
++  return {token,key:claims.sub+':'+claims.session_id};
++ }catch{return null}
++}
++function scopeMatches(q,s){
++ const o=q?.offer,r=q?.scope;
++ return uuid(q?.quote_id)&&q.policy_version===VERSION&&hash(q.terms_sha256)&&hash(q.privacy_sha256)&&
++ q.kind===s.p_kind&&r?.package_code===s.p_package_code&&r.mst===s.p_mst&&
++ r.coupon_code===s.p_coupon&&r.replace_order_id===s.p_replace&&r.purchase_mode===s.p_mode&&
++ o?.package_code===r.package_code&&o.coupon_code===s.p_coupon&&o.currency==='VND'&&
++ Number.isSafeInteger(o.amount_vnd)&&o.amount_vnd>=0&&o.amount_vnd<=100000000&&
++ (s.p_kind==='tendoo'?o.validity_days===365:
++  o.purchase_mode===s.p_mode&&Number.isSafeInteger(o.quantity)&&o.quantity>0&&
++  (o.validity_days===null||Number.isSafeInteger(o.validity_days)&&o.validity_days>0))&&
++ Number.isFinite(Date.parse(q.expires_at));
++}
++function summary(q){
++ const o=q.offer,r=q.scope;
++ return ['Gói: '+o.package_code,r.mst?'MST: '+r.mst:'',
++ o.quantity?'Số lượng: '+o.quantity:'',o.validity_days?'Thời hạn: '+o.validity_days+' ngày':'',
++ r.purchase_mode==='duration'?'Gia hạn MST':'',r.coupon_code?'Mã ưu đãi: '+r.coupon_code:'',
++ r.replace_order_id?'Thay thế đơn QR trước khi xác nhận thành công.':'',
++ 'Tổng thanh toán: '+o.amount_vnd.toLocaleString('vi-VN')+' đ',
++ 'Phiên bản điều khoản: '+q.policy_version].filter(Boolean).join('\n');
++}
++function create({read,rpc,ask}){
++ let busy=false;
++ const checkout=async(scope,current)=>{
++  if(busy)return null;
++  busy=true;
++  try{
++   const start=identity(await read());
++   const check=async()=>{
++    const s=identity(await read());if(!s||!start||s.key!==start.key||!current())throw fail();return s;
++   };
++   const first=await check();
++   const q=await rpc('autotax_legal_quote_v1',{...scope,p_version:VERSION},first.token);
++   await check();
++   if(!scopeMatches(q,scope))throw Error('Chưa xác minh được báo giá.');
++   const accepted=await ask(summary(q));
++   if(accepted!==true)return null;
++   const before=await check();
++   let reply;
++   try{reply=await rpc('autotax_legal_confirm_v1',{p_quote_id:q.quote_id,p_version:VERSION,p_accepted:true},before.token)}
++   catch{throw Error('Chưa xác minh kết quả tạo đơn. Anh/chị kiểm tra giao dịch hiện có trước khi mua lại.')}
++   await check();
++   const v=reply?.result;
++   if(reply?.replayed!==false||!uuid(reply.receipt_id)||!uuid(reply.transaction_id)||v?.success!==true||
++    v.package_code!==scope.p_package_code||v.amount_vnd!==q.offer.amount_vnd||
++    (scope.p_kind==='tendoo'&&v.mst!==scope.p_mst)||
++    (scope.p_kind==='package'&&v.mst_purchase_mode!==scope.p_mode))
++    throw Error('Chưa có biên nhận giao dịch hợp lệ. Anh/chị kiểm tra đơn hàng trước khi mua lại.');
++   if(v.amount_vnd===0){
++    if(v.auto_activated!==true||reply.transaction_id!==(scope.p_kind==='tendoo'?v.entitlement_id:v.order_id))throw fail();
++   }else if(v.order_id!==reply.transaction_id||v.payment?.amount_vnd!==v.amount_vnd)throw fail();
++   return v;
++  }finally{busy=false}
++ };
++ return {checkout,version:VERSION};
++}
++function packageResponse(v){
++ if(v.amount_vnd===0)return {success:true,order:v,auto_activated:true};
++ const p=v.payment;
++ if(!p||!uuid(v.order_id)||!Number.isSafeInteger(p.amount_vnd)||p.amount_vnd<1000||
++ !/^[A-Z0-9]{2,16}$/.test(p.bank_code||'')||!/^\d{6,25}$/.test(p.bank_account||'')||
++ !/^ADDON[0-9A-F]{10}$/.test(p.transfer_content||'')||!(Date.parse(p.expires_at)>Date.now()))throw fail();
++ const url=new URL('https://img.vietqr.io/image/'+p.bank_code+'-'+p.bank_account+'-compact2.png');
++ url.searchParams.set('amount',String(p.amount_vnd));url.searchParams.set('addInfo',p.transfer_content);
++ url.searchParams.set('accountName',String(p.account_name||'').slice(0,100));
++ return {success:true,order:v,payment:{...p,bank_name:p.bank_code==='MB'?'MB Bank':p.bank_code,qr_url:url.href}};
++}
++const read=async()=>{const key=globalThis.AutoTaxContract?.auth?.sessionKey||'autotax_license_session_v1';return (await chrome.storage.local.get(key))[key]};
++const rpc=async(name,body,token)=>{
++ const cfg=globalThis.AutoTaxContract?.supabase||{},url=new URL(cfg.url);
++ if(url.protocol!=='https:'||!/^([a-z0-9-]+)\.supabase\.co$/.test(url.hostname)||url.username||url.password||url.port||url.pathname!=='/'||!cfg.publishableKey)throw fail();
++ const r=await fetch(url.origin+'/rest/v1/rpc/'+name,{method:'POST',headers:{apikey:cfg.publishableKey,Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(12000),cache:'no-store'});
++ if(!r.ok)throw Error('Máy chủ chưa xác nhận giao dịch.');
++ return r.json();
++};
++const ask=async(value)=>{
++ const d=document.getElementById('lic-legal-dialog'),c=document.getElementById('lic-legal-check');
++ if(!d||!c||d.open)return false;
++ document.getElementById('lic-legal-summary').textContent=value;c.checked=false;d.returnValue='';
++ return new Promise(resolve=>{
++  const closed=()=>{const yes=d.returnValue==='accept'&&c.checked===true;c.checked=false;resolve(yes)};
++  d.addEventListener('close',closed,{once:true});
++  try{d.showModal()}catch{d.removeEventListener('close',closed);resolve(false)}
++ });
++};
++globalThis.AutoTaxLegalCheckout=Object.freeze({...create({read,rpc,ask}),packageResponse});
++})();

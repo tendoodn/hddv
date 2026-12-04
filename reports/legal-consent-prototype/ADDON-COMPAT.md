@@ -1,0 +1,6 @@
+# Add-on legal compatibility proposal — not applied
+Exact Add-on main 517bb0df5ccbec333bdb17c1c892dc2c6da50b4d; preimage blobs:
+- official/index.html 73d2eeb665b1eb8e32184cba7738c6c7e6f2e02a
+- official/license.js 135733e3682f90c1dc35c3aa5f7dd45c0d77a16c
+- official/tendoo-checkout-v126.js 38e04faeaae0cd62908bc6829116339f5df6d033
+Apply only in CW1 disposable checkout after verifying exact source, with git apply --check then independent review. Patch is a proposal in Web reports, outside docs build, not applied to tax. Three paths modified, one helper added. Native signup requires affirmative checkbox before POST; package/Tendoo use same dialog and quote/confirm APIs; no automatic legacy binding checkout or fallback. No manifest/background/PDF/login/logout edits. Existing polling and UI require integrated MV3 regression; token session fence only client-side, server authorizes. Exact final policies and hashes, activation, old endpoint enforcement, uncertainty recovery, owner/session switch during existing poll and trial entry points remain review gates. Proposed patch may need rebase with CW1. JS parse 3/3. Isolated helper mock 8/8 PASS using synthetic tokens and RPC. Actual git apply and MV3 NOT_RUN. No build/deploy. No claims production compatibility.

@@ -1,0 +1,42 @@
+[
+  {
+    "name": "affirmative receipt",
+    "pass": true,
+    "confirmCalls": 1
+  },
+  {
+    "name": "cancel",
+    "pass": true,
+    "confirmCalls": 0
+  },
+  {
+    "name": "session changed after tick",
+    "pass": true,
+    "confirmCalls": 0
+  },
+  {
+    "name": "wrong MST quote",
+    "pass": true,
+    "confirmCalls": 0
+  },
+  {
+    "name": "uncertain network",
+    "pass": true,
+    "confirmCalls": 1
+  },
+  {
+    "name": "replay",
+    "pass": true,
+    "confirmCalls": 1
+  },
+  {
+    "name": "missing receipt",
+    "pass": true,
+    "confirmCalls": 1
+  },
+  {
+    "name": "stale operation",
+    "pass": true,
+    "confirmCalls": 0
+  }
+]

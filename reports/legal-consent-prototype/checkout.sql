@@ -158,8 +158,8 @@ begin
   if not exists(select 1 from autotax_cloud_private.checkout_scope s where s.order_id=tx and s.mst=v_mst)
   then raise exception 'legal_scope_changed';end if;
  else
-  if coupon is not null or repl is not null then result:=public.autotax_tendoo_checkout_v127(v_mst,coupon,repl);
-  else result:=public.autotax_tendoo_checkout_v126(v_mst);end if;
+  -- Never delegate to the legacy v126 header dispatcher: only the stored quote may select a replacement.
+  result:=public.autotax_tendoo_checkout_v127(v_mst,coupon,repl);
   if result->'auto_activated'='true'::jsonb then
    k:='tendoo_grant';tx:=(result->>'entitlement_id')::uuid;
    if not exists(select 1 from public.autotax_tendoo_entitlements_v125 e where e.id=tx and e.user_id=u and e.mst=v_mst)

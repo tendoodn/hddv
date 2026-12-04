@@ -46,13 +46,13 @@ declare
  pending public.addon_orders%rowtype;
  tp public.autotax_tendoo_plans_v125%rowtype;
  amt bigint; original bigint; disc bigint:=0;
- code text:=nullif(upper(btrim(coalesce(p_coupon,''))),'');
+ v_coupon_code text:=nullif(upper(btrim(coalesce(p_coupon,''))),'');
  mode text:=coalesce(nullif(btrim(coalesce(p_mode,'')),''),'capacity');
  snapshot jsonb; request_scope jsonb; q autotax_legal_private.quotes%rowtype;
 begin
  if p_kind is null or p_kind not in ('package','cloud','tendoo')
  or p_package_code is null or p_package_code !~ '^[A-Z0-9_]{2,24}$'
- or (code is not null and code !~ '^[A-Z0-9_-]{3,32}$')
+ or (v_coupon_code is not null and v_coupon_code !~ '^[A-Z0-9_-]{3,32}$')
  or mode not in ('capacity','duration')
  then raise exception 'legal_invalid_scope';end if;
  select * into v from autotax_legal_private.policy_versions where enabled and version=p_version for share;
@@ -72,7 +72,7 @@ begin
   original:=plan.price_vnd;
  elsif p_kind='cloud' then
   if p_mst is null or p_mst !~ '^([0-9]{10}|[0-9]{12}|[0-9]{13})$'
-  or p_package_code not in ('CLOUDXML30','CLOUDXML365') or code is not null or p_replace is not null or mode<>'capacity'
+  or p_package_code not in ('CLOUDXML30','CLOUDXML365') or v_coupon_code is not null or p_replace is not null or mode<>'capacity'
   then raise exception 'legal_invalid_scope';end if;
   if public.autotax_cloud_personal_allowed_v1(p_mst) is distinct from true then raise exception 'cloud_mst_not_authorized';end if;
   select * into plan from public.addon_package_catalog where addon_package_catalog.code=p_package_code and family='storage' and not active
@@ -101,8 +101,8 @@ begin
   original:=tp.price_vnd;
  end if;
  amt:=original;
- if code is not null then
-  select * into c from public.autotax_discount_coupons_v119 where autotax_discount_coupons_v119.code=issue_quote.code;
+ if v_coupon_code is not null then
+  select * into c from public.autotax_discount_coupons_v119 where autotax_discount_coupons_v119.code=v_coupon_code;
   if not found or not c.active or c.valid_from>now() or (c.valid_until is not null and c.valid_until<=now())
   then raise exception 'coupon_invalid_or_expired';end if;
   disc:=case when c.discount_type='percent' then floor(original::numeric*c.discount_value/100)::bigint else c.discount_value end;
@@ -111,15 +111,15 @@ begin
  end if;
  if snapshot is null then
   if p_kind='tendoo' then
-   snapshot:=jsonb_build_object('package_code',p_package_code,'amount_vnd',amt,'currency','VND','validity_days',365,'coupon_code',code);
+   snapshot:=jsonb_build_object('package_code',p_package_code,'amount_vnd',amt,'currency','VND','validity_days',365,'coupon_code',v_coupon_code);
   else
    snapshot:=jsonb_build_object('package_code',p_package_code,'amount_vnd',amt,'currency','VND',
-    'quantity',plan.quantity,'validity_days',plan.validity_days,'purchase_mode',mode,'coupon_code',code);
+    'quantity',plan.quantity,'validity_days',plan.validity_days,'purchase_mode',mode,'coupon_code',v_coupon_code);
   end if;
  end if;
  if snapshot->>'currency' is distinct from 'VND' or (snapshot->>'amount_vnd')::bigint not between 0 and 100000000
  then raise exception 'legal_invalid_offer';end if;
- request_scope:=jsonb_build_object('package_code',p_package_code,'mst',p_mst,'coupon_code',code,'replace_order_id',p_replace,'purchase_mode',mode);
+ request_scope:=jsonb_build_object('package_code',p_package_code,'mst',p_mst,'coupon_code',v_coupon_code,'replace_order_id',p_replace,'purchase_mode',mode);
  -- Invalidate only identical unused scope in this session; no effect on prior orders.
  delete from autotax_legal_private.quotes where owner_id=u and session_id=sid and kind=p_kind and scope=request_scope and receipt_id is null;
  insert into autotax_legal_private.quotes(owner_id,session_id,policy_version,kind,scope,offer,expires_at)
@@ -132,7 +132,7 @@ create function autotax_legal_api_private.confirm_quote(p_quote_id uuid,p_versio
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare u uuid:=autotax_legal_api_private.session_owner(); sid uuid:=(auth.jwt()->>'session_id')::uuid;
  q autotax_legal_private.quotes%rowtype; result jsonb; r autotax_legal_private.receipts%rowtype;
- k text; tx uuid; rid uuid; mst text; pkg text; coupon text; repl uuid; mode text;
+ k text; tx uuid; rid uuid; v_mst text; pkg text; coupon text; repl uuid; mode text;
 begin
  if p_quote_id is null or p_accepted is distinct from true then raise exception 'legal_invalid_confirmation';end if;
  select * into q from autotax_legal_private.quotes where id=p_quote_id and owner_id=u and session_id=sid for update;
@@ -147,26 +147,26 @@ begin
  -- Hold the same active version through the order transaction.
  perform 1 from autotax_legal_private.policy_versions where version=q.policy_version and enabled for share;
  if not found then raise exception 'legal_policy_not_current';end if;
- pkg:=q.scope->>'package_code';mst:=q.scope->>'mst';coupon:=q.scope->>'coupon_code';
+ pkg:=q.scope->>'package_code';v_mst:=q.scope->>'mst';coupon:=q.scope->>'coupon_code';
  repl:=(q.scope->>'replace_order_id')::uuid;mode:=q.scope->>'purchase_mode';
  if q.kind='package' then
   result:=public.autotax_create_package_order_v200(pkg,coupon,repl,mode);
   k:='package';tx:=(result->>'order_id')::uuid;
  elsif q.kind='cloud' then
-  result:=public.autotax_create_cloud_order_v1(pkg,mst);
+  result:=public.autotax_create_cloud_order_v1(pkg,v_mst);
   k:='cloud';tx:=(result->>'order_id')::uuid;
-  if not exists(select 1 from autotax_cloud_private.checkout_scope s where s.order_id=tx and s.mst=confirm_quote.mst)
+  if not exists(select 1 from autotax_cloud_private.checkout_scope s where s.order_id=tx and s.mst=v_mst)
   then raise exception 'legal_scope_changed';end if;
  else
-  if coupon is not null or repl is not null then result:=public.autotax_tendoo_checkout_v127(mst,coupon,repl);
-  else result:=public.autotax_tendoo_checkout_v126(mst);end if;
+  if coupon is not null or repl is not null then result:=public.autotax_tendoo_checkout_v127(v_mst,coupon,repl);
+  else result:=public.autotax_tendoo_checkout_v126(v_mst);end if;
   if result->'auto_activated'='true'::jsonb then
    k:='tendoo_grant';tx:=(result->>'entitlement_id')::uuid;
-   if not exists(select 1 from public.autotax_tendoo_entitlements_v125 e where e.id=tx and e.user_id=u and e.mst=confirm_quote.mst)
+   if not exists(select 1 from public.autotax_tendoo_entitlements_v125 e where e.id=tx and e.user_id=u and e.mst=v_mst)
    then raise exception 'legal_scope_changed';end if;
   else
    k:='tendoo_order';tx:=(result->>'order_id')::uuid;
-   if not exists(select 1 from public.autotax_tendoo_orders_v125 o where o.id=tx and o.user_id=u and o.mst=confirm_quote.mst)
+   if not exists(select 1 from public.autotax_tendoo_orders_v125 o where o.id=tx and o.user_id=u and o.mst=v_mst)
    then raise exception 'legal_scope_changed';end if;
   end if;
  end if;
